@@ -26,7 +26,7 @@ and no second role table.
 | Enter or approve a draft price | yes | yes | yes | no | yes | no | no | no |
 | Update items on a confirmed order: quantity, unit price, delivery date, add or remove an unreceived line | yes | yes | yes | no | no | no | no | no |
 | Set a customer to postpaid | yes | yes | no | no | no | no | no | no |
-| Record the prepaid override inside the open band | yes | no | no | no | yes | no | no | no |
+| Let a prepaid order proceed when money received is above zero and below half | yes | no | no | no | yes | no | no | no |
 | Record a receipt | yes | no | no | no | yes | no | no | no |
 | Allocate wallet money to an order | yes | no | no | no | yes | no | no | no |
 | Record a supplier payment | yes | no | no | no | yes | no | no | no |
@@ -78,7 +78,8 @@ The v2 screen codes `orders` and `finance` are retired and map to `sales` and `m
 - The shop floor never sees money.
 - The accountant creates cash refunds; the Director approves them.
 - The accountant records receipts, wallet allocations, and supplier payments.
-- The accountant records the prepaid override when allocated money is above 10 % and below 50 % of the order total.
+- The accountant lets a prepaid order proceed when money received is above zero and below half of the order total. At half or above the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
+- Money allocated to an order covers the cylinder charge first, and the cylinder's `paid` flag sets itself when it is covered.
 - Sales fills a draft. After it is sent for a price, Sales does not edit it. Sales may cancel or close a rejected draft with a reason note.
 - After the first order-driven purchase order, Admin, Director, and workshop manager may update item quantity, price, or delivery date, and may add or remove an unreceived line. Anything broader needs cancel and amend. The accountant may not.
 

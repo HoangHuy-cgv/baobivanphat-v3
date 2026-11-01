@@ -33,10 +33,11 @@ Allocation is **FIFO**: the oldest eligible order first, then the next, remainde
 - Eligible means `draft` or `sale`. `cancel` and fully paid orders are skipped.
 - The accountant may redirect an allocation to a specific order, for example when the customer transfers for one named order. The redirect writes a history entry.
 - The accountant may mark a `receive` voucher as a wallet top-up, which allocates nothing.
+- Money allocated to an order covers the **cylinder charge first**. When the cylinder is fully covered, its `paid` flag sets itself. The remainder counts toward goods.
 - A postpaid order is not eligible before delivery. Its wallet is used at delivery.
 - The system allocates up to the target order's balance; any excess enters the wallet.
 
-### 1.3 Payment mode and the prepaid block
+### 1.3 Payment mode and the prepaid gate
 
 Payment mode is a customer attribute, `prepaid` or `postpaid`. Every order snapshots it at creation.
 There is no per-order override. Changing the customer mode affects new orders only.
@@ -47,14 +48,16 @@ cylinder   = sum(cylinder.quantity * cylinder.unit_price)
 order_total = round((goods + cylinder) * (1 + vat_rate))
 ```
 
-| Mode | Block on a new `sales` work order |
+| Mode and money received | What happens |
 | :--- | :--- |
-| `prepaid` | waits until allocated money is at least half of the order total; the accountant may override when that amount is above 10 % and below 50 % |
-| `postpaid` | none |
+| `postpaid` | no gate. The order proceeds straight through |
+| `prepaid`, nothing received | **nothing proceeds.** No purchase order, no work order, no print dispatch |
+| `prepaid`, more than 0 and less than half | the accountant decides whether to go on; the decision and its reason are logged |
+| `prepaid`, half or more | the app advances on its own, no question asked |
 
 - Unit prices are ex-VAT. VAT applies to goods and cylinder at the same rate.
+- The gate covers every step that spends money: order purchase, work order submit, print dispatch.
 - The percent base is the order total.
-- At 10 % or below, including zero, the block holds. There is no override there.
 - A money override never bypasses a missing design file.
 
 ### 1.4 Settlement after the quantity lock

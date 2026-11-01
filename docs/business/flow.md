@@ -189,7 +189,7 @@ Money is not a state. This file only states when a document touches money; `mone
 
 - `sale` opens the receivable at the order total.
 - The quantity lock switches the amount to collect from order total to settlement total.
-- A prepaid order blocks a new `sales` work order until allocated money reaches half the order total.
+- A prepaid order with **nothing received** proceeds nowhere: no purchase, no work order, no print dispatch. Between zero and half, the accountant decides. At half or above, the app advances on its own.
 - `delivery_done` recognises revenue at the delivered value.
 - A short delivery after the lock creates a refund.
 - `receipt_done` opens a supplier payable on the received quantity.
