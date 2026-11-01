@@ -61,7 +61,7 @@ reproduce those tables has broken a rule, whatever the tests say.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| M1 | Sales work order | One line, one receipt batch | Skip set frozen at creation; several work orders per line is normal | Two work orders from two batches | [flow.md §4](../docs/business/flow.md#4-work-orders), [supply.md §8.1](../docs/business/supply.md#81-unit-of-work) |
+| M1 | Sales work order | One line, run size chosen by QLSX | Skip set frozen at creation; several work orders per line is normal | Two work orders from one line | [flow.md §4](business/flow.md#4-work-orders), [supply.md §8.1](business/supply.md#81-unit-of-work) |
 | M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output returns to stock | Stock work order after a shortage report | [glossary.md §4](../docs/business/glossary.md#4-work-order-origins), [flow.md §4.1](../docs/business/flow.md#41-two-origins) |
 | M3 | Material reservation | No negative stock | `waiting_materials` until fully reserved, then `ready` | Work order blocked, then released | [flow.md §4.2](../docs/business/flow.md#42-states) |
 | M4 | Report step | The worker reports output, not waste | Good quantity entered, waste computed, output > input rejected | Rejected over-report | [supply.md §8.2](../docs/business/supply.md#82-target-and-cut-pitch) |

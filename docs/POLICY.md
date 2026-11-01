@@ -177,8 +177,8 @@ The sales order is the root. Every other document hangs off it:
 ```
 sales_order
 ├── sales_order_line
-│   ├── receipt            many, per line, per batch
-│   ├── work_order         one per line per receipt batch
+│   ├── receipt            many, per line
+│   ├── work_order         many per line, size chosen by QLSX
 │   │   └── job_card       one per unskipped work step
 │   ├── print_job_line     many, per silk dispatch
 │   └── delivery_line      many, per delivery
@@ -189,7 +189,7 @@ Multiple deliveries, receipts, and work orders per order are the normal case, no
 
 One exception, and only one. A `work_order` has an origin:
 
-- `sales` — built for one order line and one receipt batch. Belongs to the tree above.
+- `sales` — built for one order line. Belongs to the tree above.
 - `stock` — built to refill inventory for a stocked bulk product (`tui_ngcs`) when the warehouse reports a shortage. It hangs off a `stock` purchase order, not a sales order, and its output returns to `stock_balance`.
 
 A `stock` work order never carries accessory steps. Accessories belong to a customer order.

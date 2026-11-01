@@ -3,7 +3,7 @@
 This file is the architecture of the two flows. State and quantity follow the ERPNext shape. The app
 runs neither ERPNext nor Odoo.
 
-Two records. The sales order, which is the root. The work order, which is one line and one batch.
+Two records. The sales order, which is the root. The work order, which covers one line.
 Neither record stores "the order is at step N".
 
 Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matrix.md`.
@@ -105,19 +105,21 @@ Receipts are their own documents. One line may have many receipts.
 Partial receipt is allowed and keeps the line open. Over-receipt is blocked. A correction after posting
 is a supplier return, never an edit.
 
-A partial receipt can make a batch ready. QLSX may create a work order for that batch; the open
-remainder stays on the purchase order. Receiving never creates a work order by itself.
+A partial receipt may be enough for QLSX to start. QLSX creates a work order once material is in stock; the
+open remainder of the purchase order simply stays open.
 
 ## 4. Work orders
 
-A work order covers one order line and one material receipt batch. Several receipts of one line mean
-several work orders. Several lines mean several work orders. They share one skip set.
+A work order covers one order line. **QLSX decides when to create it and how large a run to make**, from the
+need and from the material already in stock. A supplier's delivery batches do not decide it, and a receipt
+never creates one. A line may carry several work orders, and several lines may run at once; they share one
+skip set.
 
 ### 4.1 Two origins
 
 | Origin | Belongs to | Output |
 | :--- | :--- | :--- |
-| `sales` | one `sales_order_line` and one receipt batch | the customer |
+| `sales` | one `sales_order_line` | the customer |
 | `stock` | a warehouse shortage report, no sales order | `stock_balance` |
 
 A `stock` work order exists for a stocked bulk product (`tui_ngcs`) that the company builds ahead of
@@ -169,7 +171,7 @@ A rework is a new work order with a reason. It never reopens a finished step.
 ### 4.5 Kanban
 
 Columns are the work steps that were not skipped. One card is one job card of one work order. The card
-shows the line, the batch target, and the quantity ready. It never shows money. Dragging a card does not
+shows the line, the step target, and the quantity ready. It never shows money. Dragging a card does not
 change quantity.
 
 ## 5. Print jobs
@@ -179,7 +181,9 @@ the purchase. [supply.md §5](supply.md#5-procurement) owns shape, dispatch, ret
 
 ## 6. Deliveries
 
-Deliveries are their own documents. One line may have many deliveries.
+Deliveries are their own documents. One line may have many deliveries. **A delivery batch follows the
+customer's need and what is ready to hand over**; it is not tied to a production run and not tied to an
+accessory batch.
 
 | Stored state | Label | Meaning |
 | :--- | :--- | :--- |

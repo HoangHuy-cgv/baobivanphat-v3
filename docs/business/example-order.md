@@ -38,7 +38,7 @@ order_total                        = 226 800 000
 | 6 | accountant | Order purchase of printed film, BOM need 4 000 m plus 2 %, at 16 000 | `PO-2611-002` `order`, `ordered` | 4 080 m, 65 280 000 ex-VAT | [supply.md §5.1](supply.md#51-two-origins) |
 | 7 | app | The purchase order locks the record for Sales | — | — | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | 8 | warehouse | Receive 4 080 m | `PN-2611-004` `receipt_done` | stock +4 080 m, PO `received` | [supply.md §5.4](supply.md#54-receiving-and-returns) |
-| 9 | qlsx | Work order for the line and this receipt batch | `SX-2611-009` `sales` origin, `draft` | skip set frozen | [supply.md §8.1](supply.md#81-unit-of-work) |
+| 9 | qlsx | Work order for the line, once the film is in stock | `SX-2611-009` `sales` origin, `draft` | skip set frozen | [supply.md §8.1](supply.md#81-unit-of-work) |
 | 10 | qlsx | Submit the work order; material is issued | `SX-2611-009` `ready` | stock −4 080 m | [flow.md §4.2](flow.md#42-states) |
 | 11 | worker | Laminate, report 4 080 m | job card `laminate` `finished` | output ≤ issued 4 080 | [supply.md §8.3](supply.md#83-execution) |
 | 12 | worker | Slit, report 4 060 m | job card `slit` `finished` | capped by 4 080 | [flow.md §4.3](flow.md#43-steps) |

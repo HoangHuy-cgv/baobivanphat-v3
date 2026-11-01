@@ -135,7 +135,7 @@ Only `laminated_pouch` has a route. QLSX picks it before the material need and b
 
 | Origin | Label | Belongs to | Input | Output | Trigger |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `sales` | Lệnh cho đơn | One `sales_order_line` and one receipt batch | Material reserved for that order | Delivered to the customer | QLSX creates it by hand |
+| `sales` | Lệnh cho đơn | One `sales_order_line` | Material issued for that order | Delivered to the customer | QLSX creates it when material is in stock |
 | `stock` | Lệnh bổ sung tồn | Warehouse report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; warehouse reports; accountant buys; QLSX creates the order |
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.

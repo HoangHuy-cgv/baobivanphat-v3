@@ -270,7 +270,7 @@ sent, returned, and remaining.
 
 ### 8.1 Unit of work
 
-- A `sales` work order covers one order line and one material receipt batch. Two batches mean two work orders.
+- A `sales` work order covers one order line. QLSX sets the run size from the need and the material in stock; a supplier's delivery batches do not decide it. A line may carry several work orders.
 - A `stock` work order covers a replenishment run and is not linked to any sales order.
 - QLSX creates every work order by hand. A receipt never creates one.
 - Spout, handle, and tag are steps on that work order, not three extra work orders.
@@ -336,7 +336,7 @@ The material for a rework is charged by cause, decided case by case:
 
 Columns are the steps that were not skipped. One card is one job card.
 
-v2's card carried order code, customer, product, step, and unit. v3 adds the batch target and the
+v2's card carried order code, customer, product, step, and unit. v3 adds the step target and the
 quantity ready, because a worker reporting from a phone needs both on screen before typing a number.
 
 The card never shows money. A worker claims a card on a phone and reports good quantity and scrap; the

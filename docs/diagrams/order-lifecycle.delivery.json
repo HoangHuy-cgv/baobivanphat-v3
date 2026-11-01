@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "b924ba8a-1274-4f2d-977a-0ffa0db2d4cc",
+  "receiptId": "33f1fe3e-2f0d-4e38-86ed-35b0dd76cdd4",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\candidate.json",
   "output": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\order-lifecycle.html",
   "specification": {
-    "sha256": "02c045d1a08e347e1942f937bc2331c4f7fc5a71298034d8f2f439d7debfd819",
-    "bytes": 6466
+    "sha256": "44b7de3ae61881b8c6382a239840de05b6e1f598907b9f07791a09351bb9611f",
+    "bytes": 6460
   },
   "artifact": {
-    "sha256": "9f1fcead7bbf45d45a24cfe404fa9fc6c95242693dc837729c38ef86bc4385e0",
-    "bytes": 862662
+    "sha256": "c7af6c0dd4afea53662d2d493791a959c8e5dfe0ab7bd0a231253b9f70c0e7fa",
+    "bytes": 862632
   }
 }

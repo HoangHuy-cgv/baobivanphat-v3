@@ -52,7 +52,7 @@
     { "id": "deposit-route", "from": "deposit", "to": "route", "label": "chọn tuyến", "variant": "emphasis" },
     { "id": "route-po", "from": "route", "to": "po", "label": "sản xuất: màng in", "variant": "default" },
     { "id": "po-receipt", "from": "po", "to": "receipt", "label": "NCC giao", "variant": "default" },
-    { "id": "receipt-wo", "from": "receipt", "to": "wo", "label": "mỗi đợt một lệnh", "variant": "default" },
+    { "id": "receipt-wo", "from": "receipt", "to": "wo", "label": "khi đủ vật tư", "variant": "default" },
     { "id": "wo-laminate", "from": "wo", "to": "laminate", "label": "thợ nhận card", "variant": "emphasis" },
     { "id": "laminate-cut", "from": "laminate", "to": "cut", "label": "báo xong", "variant": "default" },
     { "id": "cut-lock", "from": "cut", "to": "lock", "label": "số cắt ra", "variant": "emphasis" },
