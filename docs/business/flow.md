@@ -35,7 +35,8 @@ is created as `draft`, and its product code `SP-#####` is created when the recor
 The first order-driven purchase order locks the record for Sales. It is the only lock on the sales record.
 
 - After the lock, Admin, Director, and the workshop manager may still edit the record, with a reason. The three roles are equal for this.
-- The Director holds one power the other two lack: approving a cash refund. That is the only difference between them.
+- Admin can do everything. Between the Director and the workshop manager, the Director's one extra power is approving a cash refund.
+- The accountant may no longer edit a sales record once that purchase order exists.
 - Sales fills the draft and stops editing once it is sent for a price.
 - Every intentional human edit stores actor, field, before, after, time, and reason. Automatic activity is not stored.
 

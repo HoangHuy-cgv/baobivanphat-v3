@@ -24,7 +24,7 @@ and no second role table.
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Create or edit a draft | yes | yes | yes | yes | yes | no | no | no |
 | Enter or approve a draft price | yes | yes | yes | no | yes | no | no | no |
-| Edit a sales record before the first order-driven purchase order | yes | yes | yes | no | yes | no | no | no |
+| Edit a sales record after the first order-driven purchase order, with a reason | yes | yes | yes | no | no | no | no | no |
 | Set a customer to postpaid | yes | yes | no | no | no | no | no | no |
 | Record the prepaid override inside the open band | yes | no | no | no | yes | no | no | no |
 | Record a receipt | yes | no | no | no | yes | no | no | no |
@@ -80,7 +80,7 @@ The v2 screen codes `orders` and `finance` are retired and map to `sales` and `m
 - The accountant records receipts, wallet allocations, and supplier payments.
 - The accountant records the prepaid override when allocated money is above 10 % and below 50 % of the order total.
 - Sales fills a draft. After it is sent for a price, Sales does not edit it. Sales may cancel or close a rejected draft with a reason note.
-- Before the first order-driven purchase order, Director, workshop manager, and accountant may edit the sales record. That purchase order locks the record.
+- After the first order-driven purchase order, Admin, Director, and workshop manager may still edit the sales record with a reason, and every edit is logged. The accountant may not. Sales stays locked out after sending the draft.
 - An intentional edit before that purchase order stores actor, field, before, after, and time. Automatic activity is not stored.
 - The accountant records the quantity lock. That lock has no override.
 - Supplier terms are `immediate` by default. Only a supplier marked `credit` leaves a payable open. The print shop is `credit` and is paid monthly.
