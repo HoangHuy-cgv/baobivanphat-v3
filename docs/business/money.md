@@ -192,7 +192,7 @@ The flag is independent of cash vouchers and creates no receivable.
 | Customer wallet | balance, allocated, and **Đã thu chưa gán** per customer |
 | Account note | money in and money out by `sacom`, `acb`, `vietcom`, `cash` |
 | Aging | receivables age from the quantity lock or delivery; payables from receipt or return |
-| Print outstanding | sent minus returned, grouped by print shop |
+| Print outstanding | sent minus returned, grouped by job |
 
 Every order with a receivable above zero appears in the receivables tab, whether or not it has been
 delivered. A completed order never appears there. Nothing else decides where an order is shown.

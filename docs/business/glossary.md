@@ -190,7 +190,7 @@ Vạn Phát owns no rotogravure or offset press.
 | Code | Label | Where it happens |
 | :--- | :--- | :--- |
 | `no_print` | Không in | Plain goods. |
-| `silk_screen` | In lụa | External print shop, tracked by a `print_job`. Goods stay on hand. |
+| `silk_screen` | In lụa | Cơ sở in Thanh Tùng, outside the factory; tracked by a `print_job`. Goods stay on hand. |
 | `rotogravure` | In trục | Supplier prints; inside the purchase order. |
 | `offset` | In offset | Supplier prints; inside the purchase order. |
 
@@ -273,7 +273,7 @@ Accounts, a note on the voucher and never an amount: `sacom` (Sacombank), `acb` 
 | `prepaid` | Khách trả trước | New customers default here. |
 | `postpaid` | Khách trả sau | Director moves a customer here manually. |
 | `material` | NCC vật tư | Sells film, accessories, packaging. |
-| `silk` | Xưởng in lụa | Receives goods for silk printing. Term is always `credit`. |
+| `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Term is always `credit`. |
 | `cylinder` | Nhà làm trục | Makes print cylinders. |
 | `both` | Vật tư và trục | Supplies both. |
 | `immediate` | Thanh toán ngay | Payable due on receipt. Default. |

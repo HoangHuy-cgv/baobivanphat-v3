@@ -85,7 +85,7 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 - Sales fills a draft. After it is sent for a price, Sales does not edit it.
 - After the first order-driven purchase order, Director and workshop manager may update item quantity, price, or delivery date, and may add or remove an unreceived line. Anything broader needs cancel and amend. The accountant may not.
 - Cancelling a confirmed order is blocked while it still has live children. The children are cancelled newest first, and the Director authorises the whole action.
-- Supplier terms are `immediate` by default. Only a supplier marked `credit` leaves a payable open. The print shop is `credit`.
+- Supplier terms are `immediate` by default. Only a supplier marked `credit` leaves a payable open. Cơ sở in Thanh Tùng is `credit`.
 - Delivery may be confirmed by Sales, the accountant, or Warehouse.
 - Every delivery needs one proof photo, kept for 60 days. A design file is kept for 2 years.
 - A worker sees only the unclaimed work of its own step. It cannot see another step's queue.

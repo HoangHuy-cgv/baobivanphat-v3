@@ -198,13 +198,15 @@ Movement kinds are listed in [glossary.md §14](glossary.md#14-stock-movement-ki
 
 ## 7. Print jobs
 
-Silk screen is a service on goods the company already owns. It is tracked by a print job, not by a
-purchase order and not by an inventory batch.
+Silk screen is a service on goods the company already owns, done outside the factory by **cơ sở in Thanh
+Tùng**, the only silk shop. `laminated_pouch` and `laminated_roll` never use it: their print is rotogravure
+or offset, inside the purchase. It is tracked by a print job, not by a purchase order and not by an
+inventory batch.
 
 ### 7.1 Shape
 
 - Status: `job_draft`, `sent`, `partial`, `closed`, `cancel`.
-- One job belongs to one print shop and may cover several orders and several lines.
+- One job belongs to the silk shop and may cover several orders and several lines.
 - A job never destroys stock on dispatch. Dispatch moves the goods from the workshop to the print shop with `transfer_out`; a return moves them back with `transfer_in`. Total on hand is unchanged.
 - Only silk work uses a print job. Rotogravure and offset print are inside a purchase order.
 
@@ -213,7 +215,7 @@ purchase order and not by an inventory batch.
 - A `tui_ngcs` or `single_film_pouch` line may join a job when it has no open print job.
 - A job may cover less than the order quantity. The rest waits for the next job.
 - One order has at most one open print job.
-- A print shop may have several open jobs. A job already sent never takes a new order.
+- The shop may have several open jobs. A job already sent never takes a new order.
 - Dispatch sets the job to `sent`. It does not change the sales state and does not create an outflow.
 
 ### 7.3 Return
@@ -225,14 +227,14 @@ purchase order and not by an inventory batch.
 
 ### 7.4 Payable
 
-- The print shop is a supplier with a `credit` term. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop.
+- The silk shop is a supplier with a `credit` term. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop.
 - The payable opens on returned quantity at the job line unit price, ex-VAT, plus VAT at the snapshot rate.
 - Written-off quantity creates no payable.
 - A cancelled job removes its payable.
 
 ### 7.5 Print price
 
-The silk print price is **per print shop and per product**, ex-VAT. The official list has three NGCS sizes:
+The silk print price is **per product**, ex-VAT, because there is one shop. The official list has three NGCS sizes:
 large at 1 000, medium at 900, small at 800 per bag. Those are three products in the `tui_ngcs` group. The
 price is the service only, because the bags are already the company's.
 
@@ -245,7 +247,7 @@ Adding a print line on top of those two would charge the factory twice for one s
 
 ### 7.6 Outstanding view
 
-Lines with `sent_qty - returned_qty > 0`, grouped by print shop and job, showing order, type, product,
+Lines with `sent_qty - returned_qty > 0`, grouped by job, showing order, type, product,
 sent, returned, and remaining.
 
 ## 8. Production

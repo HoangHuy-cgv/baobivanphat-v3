@@ -1,8 +1,9 @@
 # Numbers behind the six flows
 
 `example-order.md` is the acceptance script. This file is not one: it holds the numbers for the other five
-flows, one set per row of the [route and step matrix](supply.md#4-route-and-step-matrix), so a diagram can
-be drawn and an order can be followed without rereading the rules.
+flows, one set per row of the [route and step matrix](supply.md#4-route-and-step-matrix), plus the
+stock-replenishment branch in §5.1, which has no row of its own. A diagram can be drawn and an order
+followed without rereading the rules.
 
 Numbers are invented and internally consistent. A build that produces different numbers has broken a rule.
 
@@ -115,16 +116,54 @@ order_total          = 50 760 000
 | Quantity lock on the booked 5 000 | `DH-2611-023` | `settlement_qty` 5 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
 | Deliver 5 000 | `PX-2611-044` | delivered, half paid → `full`, not `completed` | [flow.md §6](flow.md#6-deliveries) |
 
-### 5.1 The stock-origin branch
+### 5.1 The stock-replenishment branch
 
-Stock falls to zero, the warehouse reports it, and the company builds ahead of demand.
+`tui_ngcs` is sold off the shelf, so nothing in §5 above waits for a purchase. When the shelf empties the
+company restocks on its own account: no customer is involved, and the run size is a decision about the
+company's stock, not about one order.
+
+The warehouse counts 200 bags left and reports a shortage of 10 000.
+
+**Buy the blank bags**
+
+```
+10 000 túi × 4 200  = 42 000 000
+vat 8 %             =  3 360 000
+payable             = 45 360 000
+```
 
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
-| Warehouse reports the shortage | note | — | [flow.md §4.1](flow.md#41-two-origins) |
-| Accountant buys material on a `stock` purchase order | `PO-2611-020` | no sales order | [supply.md §5.1](supply.md#51-two-origins) |
-| QLSX creates a `stock` work order for 10 000 pouches | `SX-2611-040` | origin `stock`, no accessory card | [glossary.md §4](glossary.md#4-work-order-origins) |
-| Work order finishes | — | 10 000 enter stock, no customer attached | [supply.md §8.5](supply.md#85-output-and-settlement) |
+| Warehouse reports the shortage | note | stock 200 | [flow.md §4.1](flow.md#41-two-origins) |
+| Accountant buys on a `stock` purchase order | `PO-2611-020` `stock` | 10 000 at 4 200, no sales order | [supply.md §5.1](supply.md#51-two-origins) |
+| Receive 10 000 | `PN-2611-026` `receipt_done` | stock 10 200 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
+| Payable opens | — | 45 360 000 to a supplier, no customer | [money.md §2](money.md#2-supplier-payables) |
+
+**Or build them**
+
+QLSX may decide the factory makes the 10 000 instead.
+
+| Step | Document | Number | Rule |
+| :--- | :--- | :--- | :--- |
+| QLSX creates a `stock` work order for 10 000 | `SX-2611-040` `stock` | origin `stock`, no accessory card | [flow.md §4.1](flow.md#41-two-origins) |
+| Submit; plain film is issued | `SX-2611-040` `ready` | 2 040 m at 16 000 = 32 640 000 | [supply.md §8.1](supply.md#81-unit-of-work) |
+| Output finishes | — | 10 000 blank bags enter stock; no revenue, no receivable | [supply.md §8.5](supply.md#85-output-and-settlement) |
+
+The 2 040 m is 10 000 bags at 200 mm pitch on one lane, plus the 2 % allowance.
+
+What this branch solves:
+
+- **Sales never waits.** A `tui_ngcs` order is confirmed and delivered from the shelf; the restock happens
+  behind it.
+- **Production runs without a customer.** QLSX sets the size of a `stock` run, and its output belongs to
+  nobody.
+- **The cost lands in the right place.** A `stock` purchase order and a `stock` work order carry no sales
+  order, so no customer is charged for goods bought for the shelf.
+- **A wrong guess stays visible.** If 10 000 are built and 3 000 sell, the other 7 000 sit in stock as a
+  number, not as a loss buried inside an order.
+
+The spout is not fitted here. A `stock` work order never runs an accessory step; spout, handle, and tag run
+on the customer's `sales` work order after the quantity lock, per §5.
 
 ## 6. Where each flow is drawn from
 
