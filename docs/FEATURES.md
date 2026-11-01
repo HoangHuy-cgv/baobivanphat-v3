@@ -54,7 +54,7 @@ reproduce those tables has broken a rule, whatever the tests say.
 | R2 | Dispatch slip | The shop needs one A5 paper | Printable slip lists every order and quantity | Printed slip | [supply.md §7.2](../docs/business/supply.md#72-dispatch) |
 | R3 | Return | Goods come back in several deliveries | Quantity recorded per order line, never split proportionally | Two partial returns, job closes | [supply.md §7.3](../docs/business/supply.md#73-return) |
 | R4 | Write-off | A short return closes the job | Write-off quantity + reason; stock drops; no payable | Job closed with write-off | [supply.md §7.3](../docs/business/supply.md#73-return) |
-| R5 | Outstanding view | See what is still at the shop | Lines with sent − returned > 0, grouped by shop and job | Screen with 2 open jobs | [supply.md §7.5](../docs/business/supply.md#75-outstanding-view) |
+| R5 | Outstanding view | See what is still at the shop | Lines with sent − returned > 0, grouped by shop and job | Screen with 2 open jobs | [supply.md §7.5](../docs/business/supply.md#76-outstanding-view) |
 | R6 | Print payable | The shop bills monthly, ex-VAT | Payable opens on returned quantity, not sent quantity | Payable after a partial return | [supply.md §7.4](../docs/business/supply.md#74-payable), [money.md §2](../docs/business/money.md#2-supplier-payables) |
 
 ## production

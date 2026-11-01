@@ -78,8 +78,14 @@ Vạn Phát runs no rotogravure or offset press.
 | Silk screen | `silk_screen` | External print shop; a print job, not a purchase order |
 | No print | `no_print` | Plain pouches or unprinted film |
 
-`new_print` and `reprint_edit` need a new design file before the purchase or before the silk dispatch.
-`reprint` uses the file already stored on the product. The accountant cannot waive a missing file.
+The order type is chosen when the order is created, and there are exactly three: `new_print`, `reprint`,
+and `reprint_edit`. The type is required for every printed order; an order with `no_print` has no type.
+
+- `new_print` and `reprint_edit` need a **new design file** before the purchase or the silk dispatch.
+- `reprint` reuses the latest design file already stored on that product.
+
+A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Design
+files are kept for 2 years. Proof photos are kept for 60 days.
 
 `single_film_pouch` is bought as plain pouches, received into stock, then sent to silk. `tui_ngcs` is
 already in stock: the warehouse issues it and sends it to silk. Rotogravure and offset arrive already
@@ -231,7 +237,20 @@ purchase order and not by an inventory batch.
 - Written-off quantity creates no payable.
 - A cancelled job removes its payable.
 
-### 7.5 Outstanding view
+### 7.5 Print price
+
+The silk print price is **per print shop and per product**, ex-VAT. For example a large NGCS pouch at
+1 000, medium at 900, small at 800 per bag. That price is the service only, because the bags are already
+the company's.
+
+Rotogravure and offset are **not** priced this way and have no separate print line:
+
+- a purchased printed film price already includes the printing
+- a purchased pouch price already includes the printing
+
+Adding a print line on top of those two would charge the factory twice for one service.
+
+### 7.6 Outstanding view
 
 Lines with `sent_qty - returned_qty > 0`, grouped by print shop and job, showing order, type, product,
 sent, returned, and remaining.

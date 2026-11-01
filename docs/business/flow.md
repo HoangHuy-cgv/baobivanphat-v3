@@ -16,13 +16,11 @@ Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matr
 | `sale` | Đã chốt | The customer agreed, or the product was already in the catalog with a price. The product code exists. The receivable opens. |
 | `cancel` | Đã hủy | Terminal. |
 
-There is no `editing`, `waiting_price`, or `priced` state. A missing price is a goods line with no unit price.
-Sending the draft records `sent_at`; it is not a state. A rejection is a note on the draft, not a state.
-Sales may close a rejected or wrong draft directly (`draft` → `cancel`) with a reason note: high price,
-customer rejected, or error.
+Sending the draft records `sent_at`; it is not a state. There is no rejection note: nobody writes one.
 
-A draft with no deposit and no unit price on any goods line is hidden 15 days after the last goods line
-was priced. History stays. A `DH` code is never reused.
+A draft with no deposit and no unit price on any goods line is **deleted** 15 days after it was sent. It is
+rubbish, not history, and keeping it dirties every list it appears in. The `DH` sequence never goes back,
+so the code is not reused.
 
 `full` is not stored. It is computed when delivered quantity reaches or exceeds the locked quantity,
 or the ordered quantity when no lock exists. The receivable may still be open when `full` is true.
@@ -157,7 +155,10 @@ The worker enters good output only. The system computes waste. Output greater th
 ### 4.4 Execution
 
 The worker reports output on the current job card. A partial report does not finish the step. Marking
-the step done finishes it. The sales order state does not change.
+the step done finishes it.
+
+**QLSX issues the work order once, at the laminate step.** The later cards open by themselves when the
+previous step reports finished; nobody creates them by hand. The sales order state does not change.
 
 Intermediate semi-finished goods between machines are tracked as WIP under `BTP-[MO]-[step]`. Scrap is
 recorded as actual quantity by the worker at the machine; the BOM is 100 % net and carries no scrap
@@ -183,7 +184,10 @@ Deliveries are their own documents. One line may have many deliveries.
 | Stored state | Label | Meaning |
 | :--- | :--- | :--- |
 | `delivery_draft` | Nháp phiếu giao | Not handed over. |
-| `delivery_done` | Đã giao | Handed over. Needs at least one proof photo. Adds delivered quantity. |
+| `delivery_done` | Đã giao | Handed over. Needs at least one proof photo, kept 60 days. Adds delivered quantity. |
+
+The receiver is the customer's full name from the customer master. There is no separate field for who
+signed, because in practice the same name is typed every time.
 | `cancel` | Đã hủy | Void. |
 
 Delivery may exceed the ordered quantity: packaging has physical tolerances and the excess is settled

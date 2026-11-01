@@ -203,12 +203,12 @@ Vạn Phát owns no rotogravure or offset press.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `new_print` | In mới | New design, needs a full new cylinder set. |
-| `reprint` | Tái bản | Reprint with existing cylinders. |
-| `reprint_edit` | Tái bản chỉnh sửa | Redo selected colours or cylinders. |
-| `none` | — | Order without printing. |
+| `new_print` | In mới | New design, needs a full new cylinder set and a new design file. |
+| `reprint` | Tái bản | Reprint with existing cylinders, reusing the latest design file of the product. |
+| `reprint_edit` | Tái bản chỉnh sửa | Redo selected colours or cylinders, with a new design file. |
 
-The type is mandatory when `print_type != no_print`. A new cylinder may be made at any time, with no reason and no approval.
+The type is required on every printed order and only those three exist. An order with `no_print` has no
+type and needs no design file. A new cylinder may be made at any time, with no reason and no approval.
 
 ## 9. Work steps
 

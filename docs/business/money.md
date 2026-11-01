@@ -165,11 +165,11 @@ here, not in a separate module.
 
 ## 6. VAT
 
-The current rate is 8 %. It is configuration, not a code constant. VAT applies to goods and cylinder at
-the same rate, is computed on the document total, and is rounded to the nearest đồng.
+VAT is **8 % and fixed**, applied to goods and cylinder at the same rate, computed on the document total,
+and rounded to the nearest đồng.
 
-Sales orders, purchase orders, and print jobs store the rate they were created with. Cash vouchers, work orders, and deliveries store no rate. A reprint reads the stored rate and never the
-current rate.
+Sales orders, purchase orders, and print jobs store the rate they were created with, so a reprint reads the
+rate it was made with. Cash vouchers, work orders, and deliveries store no rate.
 
 There are no line discounts and no order discounts. The unit price is the final price.
 

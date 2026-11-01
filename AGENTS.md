@@ -88,13 +88,14 @@ When a rule is added to a business doc, one of two things happens in the same ch
 
 This is the only defence against a doc that is internally consistent and wrong about the factory.
 
-## ERPNext is the reference
+## ERPNext is the map
 
-Before naming a document, a state, or a flow, find its equivalent in ERPNext and take that shape.
-`docs/business/glossary.md` §17 is the map, and it is mandatory reading, not a footnote.
+ERPNext is the blueprint, not the product. Its document shapes, states, and flows are the road; the
+factory's business logic is built on top of that shape so the build does not drift.
 
-If no equivalent exists, stop and add a decision row that says why v3 differs. Inventing a structure
-that ERPNext already has is the one thing this repo must not do.
+Apply ERPNext **minimally**: one field more than the factory needs is a defect. `docs/business/glossary.md`
+§17 is the map and is mandatory reading, not a footnote. If a document, a state, or a flow has no ERPNext
+equivalent, stop and add a decision row that says why v3 differs.
 
 ## Open items
 
