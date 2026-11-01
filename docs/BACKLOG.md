@@ -15,6 +15,9 @@ bucket 3.
 | B6 | `bom_json` shape: one JSON column or child rows | Affects the catalog schema and the material-need query |
 | B7 | `price_vnd` and `print_price_vnd` placement | Decides where a selling price and a print price live |
 | B8 | `design_file` state on the line | Decides the design-file gate before a purchase or a silk dispatch |
+| B9 | When `sent_at` is set | Pressing send, exporting the quote, or the first print |
+| B10 | A stock purchase line for accessories | Stock item only, or also the product it is bought for |
+| B11 | Where rounding happens | On the document total, or per line first |
 
 ## 2. Can be closed without Bin (proposed, waiting on the operator)
 

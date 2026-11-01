@@ -23,7 +23,8 @@ v2 is read as business evidence only.
 | `docs/business/example-order.md` | One order from draft to settled, with the rejects a build must produce | Before calling a build done |
 | `docs/business/example-routes.md` | The other five flows: combine, trading, roll, single film, tui_ngcs | Before calling a build done |
 | `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |
-| `docs/decisions.tsv` | Every operator decision, dated | Before changing a rule |
+| `docs/decisions.tsv` | Every **active** decision, dated | Before changing a rule |
+| `docs/decisions-archive.tsv` | Superseded decisions. History, never input | Only to answer "why was this changed" |
 | `docs/migration/v2-to-v3.md` | Table, column, code, and screen renames from v2 | Only when reading v2 data or v2 code |
 | `docs/BACKLOG.md` | Open work, split by who can close it | Before starting anything unfinished |
 | `docs/OPEN-QUESTIONS.md` | Business questions that block a doc section | When a rule is missing |
@@ -34,7 +35,8 @@ v2 is read as business evidence only.
 - Run, import, or vendor Odoo or ERPNext code. They are read for vocabulary and document shape only.
 - Invent a business rule or a label. `docs/business/` owns rules; `glossary.md` owns labels.
 - Add a pouch style, seal, closure, or feature that is not in `pouch-matrix.md`.
-- Delete or rewrite a row in `decisions.tsv`. Supersede it with a new row.
+- Delete or rewrite a row in `decisions.tsv`. Supersede it: move the old row to `decisions-archive.tsv` and add the new one.
+- Read `decisions-archive.tsv` as input. A superseded decision is history, not a rule.
 - Merge, push to main, or deploy without an explicit operator instruction.
 
 ## Verify
