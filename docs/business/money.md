@@ -137,7 +137,8 @@ used either; it is always `cash_voucher` kind `pay`.
 - A voucher re-checks the prepaid block and the quantity lock immediately after allocation.
 - A top-up is a `receive` voucher with no allocation. It is not revenue and not a receivable payment.
 - Money in uses `PT-YYMM-NNN`. Money out uses `PC-YYMM-NNN`. `TD` is legacy and never used.
-- The account note is `sacom`, `acb`, `vietcom`, or `cash`. It never changes an amount.
+- The account note is `sacom`, `acb`, `vietcom`, or `cash`, chosen on each voucher. It never changes an amount.
+- Sales may create a money-in voucher as a draft; the accountant checks and submits it. A draft voucher moves no money.
 
 ### 4.1 Two origins
 

@@ -239,9 +239,9 @@ purchase order and not by an inventory batch.
 
 ### 7.5 Print price
 
-The silk print price is **per print shop and per product**, ex-VAT. For example a large NGCS pouch at
-1 000, medium at 900, small at 800 per bag. That price is the service only, because the bags are already
-the company's.
+The silk print price is **per print shop and per product**, ex-VAT. The official list has three NGCS sizes:
+large at 1 000, medium at 900, small at 800 per bag. Those are three products in the `tui_ngcs` group. The
+price is the service only, because the bags are already the company's.
 
 Rotogravure and offset are **not** priced this way and have no separate print line:
 
