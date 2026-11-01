@@ -21,6 +21,7 @@ v2 is read as business evidence only.
 | `docs/business/money.md` | Three amounts, wallet, FIFO, prepaid block, payables, refunds, VAT, accounting readiness | Before touching any amount |
 | `docs/business/roles.md` | Eight roles, permission matrix, screen access | Before gating an action or a screen |
 | `docs/business/example-order.md` | One order from draft to settled, with the rejects a build must produce | Before calling a build done |
+| `docs/business/example-routes.md` | The other five flows: combine, trading, roll, single film, tui_ngcs | Before calling a build done |
 | `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |
 | `docs/decisions.tsv` | Every operator decision, dated | Before changing a rule |
 | `docs/migration/v2-to-v3.md` | Table, column, code, and screen renames from v2 | Only when reading v2 data or v2 code |
@@ -72,6 +73,18 @@ Defender. Binaries on this machine live in `C:\Workspace\tools\{vale,lychee,qsv}
 
 Code checks are added here by Bin when the stack is fixed. Until then, a pull request may claim the
 document checks are green and nothing more.
+
+## Coverage rule
+
+A rule that appears in neither `docs/business/example-order.md` nor a "must reject" block in
+`docs/business/example-routes.md` is **unverified**. It may be true, but nothing in this repo shows it.
+
+When a rule is added to a business doc, one of two things happens in the same change:
+
+1. the worked example gains a step that exercises it, or
+2. the rule is named in a reject block as something the build must refuse.
+
+This is the only defence against a doc that is internally consistent and wrong about the factory.
 
 ## Open items
 
