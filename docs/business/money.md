@@ -217,4 +217,4 @@ mapping table owned by the future accounting module, keyed by document type and 
 
 Use "Tổng cần thanh toán", "Đã thu", "Còn phải thu", "Đã thu chưa gán".
 
-Banned labels: "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng".
+Banned labels are owned by `glossary.md` §16. This file does not repeat them.

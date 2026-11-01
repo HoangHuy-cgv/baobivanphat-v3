@@ -38,19 +38,19 @@ v2 is read as business evidence only.
 Documents today; code later.
 
 ```
-powershell -NoProfile -ExecutionPolicy Bypass -File tools/check-docs.ps1
+vale --glob='*.md' .
 ```
 
-Checks, all offline, exit code 0 or failure list:
+Vale is a single offline binary, no runtime. Download `vale_3.26.0_Windows_64-bit.zip` from
+`github.com/vale-cli/vale/releases`, extract `vale.exe`, put it on PATH, run from the repo root.
+On this machine Windows Defender quarantines the binary until its folder is excluded.
 
-1. banned wording from `glossary.md` §16
-2. obsolete v2 identifiers
-3. every `file.md §N` reference resolves to a real heading
-4. `decisions.tsv` shape: three columns, unique id, ISO date
-5. every column in the v2 schema appears in `docs/migration/v2-columns.tsv`
+Rules live in `.vale.ini` and `styles/House/`:
 
-`docs/migration/**` and `glossary.md` are exempt from 1 and 2, because they must be able to name what
-is banned.
+1. `House.Banned` — banned wording, owned by `glossary.md` §16
+2. `House.ObsoleteId` — obsolete v2 identifiers
+
+`docs/migration/**` and `glossary.md` are exempt from both, because they must be able to name what is banned.
 
 Code checks are added to this section by Bin when the stack is fixed. Until then, a pull request may
 claim the document check is green and nothing more.
