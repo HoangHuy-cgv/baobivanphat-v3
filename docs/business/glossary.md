@@ -146,18 +146,18 @@ A `sales`-origin work order always carries accessory steps after the quantity lo
 
 The pouch is five fields, not one. Full matrix and compatibility rules: `docs/business/pouch-matrix.md`.
 
-| Code | Label | v2 alias | Status |
-| :--- | :--- | :--- | :--- |
-| `stand_up_pouch` | Túi đáy đứng | `standup_doypack` | settled |
-| `three_side_seal` | Túi 3 biên | `three_side_seal` | settled |
-| `side_gusset` | Túi xếp hông | `side_gusset`, `side_gusset_center_seal` | settled |
-| `flat_bottom_pouch` | Túi 8 cạnh | `flat_bottom_box_pouch` | settled |
-| `quad_seal` | Túi 4 biên | `four_side_seal` | settled |
-| `pillow_bag` | Túi lưng giữa | `center_seal` | settled |
-| `t_shirt_bag` | Túi quai thỏ | `t_shirt` | settled |
-| `die_cut_handle` | Túi hột xoài | `die_cut` | settled |
+| Code | Label | Status |
+| :--- | :--- | :--- |
+| `stand_up_pouch` | Túi đáy đứng | settled |
+| `three_side_seal` | Túi 3 biên | settled |
+| `side_gusset` | Túi xếp hông | settled |
+| `flat_bottom_pouch` | Túi 8 cạnh | settled |
+| `quad_seal` | Túi 4 biên | settled |
+| `pillow_bag` | Túi lưng giữa | settled |
+| `t_shirt_bag` | Túi quai thỏ | settled |
+| `die_cut_handle` | Túi hột xoài | settled |
 
-`side_gusset_center_seal` and `side_gusset_standup` are deleted: the first duplicated `side_gusset`, the second describes a construction that cannot exist. `pillow_bag` is a laminated tube with no gusset and no bottom panel; it is sold. `tui_ngcs` is fixed to `stand_up_pouch`.
+`tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group — see `pouch-matrix.md`.
 
 ## 6. Seal, closure, features
 

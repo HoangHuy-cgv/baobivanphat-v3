@@ -26,24 +26,23 @@ Only `product_group` and `pouch_style` are mandatory. The rest are optional.
 
 ## 2. Pouch styles
 
-Names follow the supplier-facing construction name, not the marketing name. `doypack` is a former
-trademark; it lives in the alias column only.
+Names follow the supplier-facing construction name, not the marketing name.
 
-| Code | Label | Construction | v2 alias | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| `stand_up_pouch` | Túi đáy đứng | W-fold bottom, longitudinal back seal, stands on its base | `standup_doypack` | settled |
-| `three_side_seal` | Túi 3 biên | Two panels, sealed on three edges, no longitudinal seal | `three_side_seal` | settled |
-| `side_gusset` | Túi xếp hông | Vertical side folds, longitudinal back seal | `side_gusset`, `side_gusset_center_seal` | settled |
-| `flat_bottom_pouch` | Túi 8 cạnh | Separate bottom panel plus two side gussets, 4 vertical + 4 bottom seals | `flat_bottom_box_pouch` | settled |
-| `quad_seal` | Túi 4 biên | Two panels plus two side gussets, 4 vertical seals, no separate bottom panel | `four_side_seal` | settled |
-| `pillow_bag` | Túi lưng giữa | Laminated tube, longitudinal back seal, no gusset, no bottom panel | `center_seal` | settled |
-| `t_shirt_bag` | Túi quai thỏ | Tube, bottom seal, two die-cut handles forming a vest mouth | `t_shirt` | settled |
-| `die_cut_handle` | Túi hột xoài | Flat bag, bottom seal, one oval die-cut handle punched in the body | `die_cut` | settled |
+| Code | Label | Construction |
+| :--- | :--- | :--- |
+| `stand_up_pouch` | Túi đáy đứng | W-fold bottom, longitudinal back seal, stands on its base |
+| `three_side_seal` | Túi 3 biên | Two panels, sealed on three edges, no longitudinal seal |
+| `side_gusset` | Túi xếp hông | Vertical side folds, longitudinal back seal |
+| `flat_bottom_pouch` | Túi 8 cạnh | Separate bottom panel plus two side gussets, 4 vertical + 4 bottom seals |
+| `quad_seal` | Túi 4 biên | Two panels plus two side gussets, 4 vertical seals, no separate bottom panel |
+| `pillow_bag` | Túi lưng giữa | Laminated tube, longitudinal back seal, no gusset, no bottom panel |
+| `t_shirt_bag` | Túi quai thỏ | Tube, bottom seal, two die-cut handles forming a vest mouth |
+| `die_cut_handle` | Túi hột xoài | Flat bag, bottom seal, one oval die-cut handle punched in the body |
 
 Two corrections against v2:
 
-- `side_gusset_center_seal` is deleted. A side gusset bag is already back-sealed; the two codes described one bag.
-- `side_gusset_standup` is deleted. A side gusset and a bottom gusset are mutually exclusive on one bag; if a bag has eight seals it is `flat_bottom_pouch`.
+- A side gusset bag is already back-sealed, so v2's two gusset codes described one bag.
+- A side gusset and a bottom gusset are mutually exclusive on one bag; a bag with eight seals is `flat_bottom_pouch`.
 
 ## 3. Seal type
 
@@ -145,19 +144,3 @@ Accessory order is always spout, then handle, then tag.
 | `silk_screen` | external print shop, via `print_job` | per returned quantity |
 | `rotogravure` | supplier, inside the purchase order | inside the PO |
 | `offset` | supplier, inside the purchase order | inside the PO |
-
-## 10. v2 to v3 style map
-
-| v2 | v3 |
-| :--- | :--- |
-| `standup_doypack` | `stand_up_pouch` |
-| `three_side_seal` | `three_side_seal` |
-| `center_seal` | `pillow_bag` |
-| `side_gusset` | `side_gusset` + seal `back_center` |
-| `side_gusset_center_seal` | deleted, duplicate of `side_gusset` |
-| `side_gusset_standup` | deleted, mutually exclusive with a side gusset |
-| `flat_bottom_box_pouch` | `flat_bottom_pouch` |
-| `four_side_seal` | `quad_seal` |
-| `t_shirt` | `t_shirt_bag` |
-| `die_cut` | `die_cut_handle` |
-| `fold_over_top` | feature `fold_over_header`, not a style |

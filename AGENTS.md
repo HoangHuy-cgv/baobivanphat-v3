@@ -35,7 +35,36 @@ v2 is read as business evidence only.
 
 ## Verify
 
-No verification command exists yet, because no stack has been chosen. Bin writes this section when the
-stack is fixed: one command that runs the checks from `POLICY.md` §3.
+Documents today; code later.
 
-Until that section has a command, no pull request may claim CI is green.
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/check-docs.ps1
+```
+
+Checks, all offline, exit code 0 or failure list:
+
+1. banned wording from `glossary.md` §16
+2. obsolete v2 identifiers
+3. every `file.md §N` reference resolves to a real heading
+4. `decisions.tsv` shape: three columns, unique id, ISO date
+5. every column in the v2 schema appears in `docs/migration/v2-columns.tsv`
+
+`docs/migration/**` and `glossary.md` are exempt from 1 and 2, because they must be able to name what
+is banned.
+
+Code checks are added to this section by Bin when the stack is fixed. Until then, a pull request may
+claim the document check is green and nothing more.
+
+## Open items
+
+These are incomplete on purpose. Bin resolves them with the operator while building; they are not
+document defects to be filled in by guesswork.
+
+| Item | Why it is open |
+| :--- | :--- |
+| `supplier_return` shape | States exist in the glossary; the document shape is not written |
+| Job card claim flow | M10 states the behaviour; the claim, timeout, and reassignment rules are not written |
+| `bom_json` | BOM as one JSON column or as rows. Decides how material need is computed |
+| `price_vnd`, `print_price_vnd` | Where a product selling price and a print price are stored |
+| `tax_code` | Buyer and supplier tax code, needed for e-invoice readiness |
+| `design_file` | Design file state on the line: none, new, reprint, reprint and edit |

@@ -1,0 +1,22 @@
+extends: existence
+message: "Obsolete v2 identifier '%s'. Current name is in docs/business/glossary.md."
+level: error
+scope:
+  - text
+  - code
+tokens:
+  - 'mo_draft'
+  - 'standup_doypack'
+  - 'four_side_seal'
+  - 'die_cut'
+  - 't_shirt'
+  - 'center_seal'
+  - 'fold_over_top'
+  - 'side_gusset_center_seal'
+  - 'side_gusset_standup'
+  - 'employee_roles'
+  - 'order_history'
+  - 'stock_movements'
+  - 'production_orders'
+  - 'production_steps'
+  - 'cash_transactions'
