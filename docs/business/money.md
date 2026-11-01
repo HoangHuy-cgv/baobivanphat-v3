@@ -160,7 +160,7 @@ here, not in a separate module.
 - A `draft` opens no receivable. A `sale` opens one at the order total.
 - A prepaid deposit is a customer advance, not revenue.
 - Revenue is recognised on delivery, at the delivered value, with VAT shown separately.
-- A sales record can still have a receivable when `full` is true. `full` never clears a balance.
+- A sales record can still have a receivable when `full` is true. `full` never clears a balance. The order is `completed` only when it is `full` and the receivable is zero, and only then does it leave the tracking list.
 - A cancelled order leaves receivables. A paid order stays in history with a zero balance.
 - The invoice flag never changes the receivable, the prepaid block, or the quantity lock.
 

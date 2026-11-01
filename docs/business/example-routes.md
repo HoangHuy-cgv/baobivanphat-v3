@@ -25,7 +25,7 @@ order_total                        = 113 400 000
 | Receive 20 000 | `PN-2611-012` `receipt_done` | received 20 000 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Work order, accessory step only, 20 000 good | `SX-2611-018` | no laminate, slit, or cut card exists | [supply.md §4.2](supply.md#42-execution-steps-on-the-work-order) |
 | Quantity lock on the booked 20 000 | `DH-2611-014` | `settlement_qty` 20 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
-| Deliver 20 000 in one note | `PX-2611-022` `delivery_done` | order `full` | [flow.md §6](flow.md#6-deliveries) |
+| Deliver 20 000 in one note | `PX-2611-022` `delivery_done` | delivered, but only half paid → `full`, not `completed` | [flow.md §6](flow.md#6-deliveries) |
 
 **Must reject:** a cut card on this work order · delivering 21 000 when only 20 000 were produced ·
 creating a film purchase for this order.
@@ -119,7 +119,7 @@ order_total          = 50 760 000
 | Return 5 000 | `IN-2611-011` `closed` | payable opens on 5 000 | [supply.md §7.4](supply.md#74-payable) |
 | Fit spout on 5 000 | `SX-2611-034` | spout is required, never skipped | [supply.md §8.4](supply.md#84-accessories) |
 | Quantity lock on the booked 5 000 | `DH-2611-023` | `settlement_qty` 5 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
-| Deliver 5 000 | `PX-2611-044` | order `full` | [flow.md §6](flow.md#6-deliveries) |
+| Deliver 5 000 | `PX-2611-044` | delivered, half paid → `full`, not `completed` | [flow.md §6](flow.md#6-deliveries) |
 
 **Must reject:** an order-driven purchase for `tui_ngcs` · a work order without a spout step ·
 delivering before the print job returns.

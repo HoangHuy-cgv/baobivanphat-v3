@@ -41,7 +41,7 @@
     { "id": "lock", "lane": "accountant", "col": 4, "type": "backend", "label": "Khoá số lượng", "sublabel": "số sẽ giao", "tag": "còn phải thu", "width": 136 },
     { "id": "spout", "lane": "floor", "col": 5, "type": "external", "label": "Gắn vòi", "sublabel": "trừ tồn", "width": 122 },
     { "id": "deliver", "lane": "sales", "col": 5, "type": "frontend", "label": "Giao hàng", "sublabel": "PX + 1 ảnh", "width": 122 },
-    { "id": "settle", "lane": "accountant", "col": 5, "type": "backend", "label": "Tất toán", "sublabel": "đủ → full", "width": 122 }
+    { "id": "settle", "lane": "accountant", "col": 5, "type": "backend", "label": "Tất toán", "sublabel": "giao + thu đủ", "width": 122 }
   ],
   "edges": [
     { "id": "draft-price", "from": "draft", "to": "price", "variant": "default" },
@@ -86,7 +86,8 @@
       "items": [
         "Lúc chốt: tính theo số đặt",
         "Lúc khoá: tính theo số sẽ giao, đổi sang còn phải thu",
-        "Khoá ở mốc đầu tiên: sau bước cuối, trước phụ kiện, trước giao"
+        "Khoá ở mốc đầu tiên: sau bước cuối, trước phụ kiện, trước giao",
+        "Giao đủ mới là `full`; giao đủ và thu đủ mới là `completed`"
       ]
     }
   ]

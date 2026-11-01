@@ -22,8 +22,13 @@ A draft with no deposit and no unit price on any goods line is **deleted** 15 da
 rubbish, not history, and keeping it dirties every list it appears in. The `DH` sequence never goes back,
 so the code is not reused.
 
-`full` is not stored. It is computed when delivered quantity reaches or exceeds the locked quantity,
-or the ordered quantity when no lock exists. The receivable may still be open when `full` is true.
+Two computed flags, neither stored:
+
+- `full` — delivered quantity reached the locked quantity, or the ordered quantity when no lock exists.
+- `completed` — the order is `full` **and** nothing is left to collect.
+
+An order that is delivered but unpaid stays in the tracking list, and so does one that is paid but not
+delivered. Only both together finish it.
 
 A catalog product that already has a price is created as `sale`. A product that is not in the catalog
 is created as `draft`, and its product code `SP-#####` is created when the record becomes `sale`.

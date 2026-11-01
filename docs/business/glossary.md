@@ -41,7 +41,8 @@ States are prefixed by document where the same word would otherwise mean two thi
 | :--- | :--- | :--- |
 | `draft` | Báo giá nháp | Quotation. Same record, no product code yet, a line may have no price. |
 | `sale` | Đã chốt | Customer agreed. Product code exists. Receivable opens. |
-| `full` | Hoàn thành | **Computed, never stored.** Delivered quantity reached the locked quantity. |
+| `full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the locked quantity, or the ordered quantity when no lock exists. Money may still be owed. |
+| `completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** nothing is left to collect. Only this closes it |
 | `cancel` | Đã hủy | Terminal. |
 
 Rejection is a note on a `draft`, not a state.
@@ -79,7 +80,8 @@ Rejection is a note on a `draft`, not a state.
 | supplier_return | `done` | Đã trả |
 | supplier_return | `cancel` | Đã hủy |
 
-`full`, `done`, `closed`, `received` are four different words and are never interchangeable.
+`full`, `done`, `closed`, `received`, and `completed` are five different words and are never interchangeable.
+`full` means the goods went out. `completed` means the goods went out and the money came in.
 
 Work-order states follow decision `odoo-mrp-reservation-discipline-2026-10-31` and replace v2's `mo_draft / confirmed / progress`.
 
@@ -399,7 +401,9 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `waiting_materials` | Not Started |
 | `ready` | Ready |
 | `in_progress` | In Process |
-| `done`, `closed`, `received`, `full` | Completed, Closed |
+| `done`, `closed`, `received` | Completed, Closed |
+| `full` | Delivered |
+| `completed` | Completed and paid |
 | `cancel` | Cancelled, docstatus 2 |
 
 v3 does **not** adopt ERPNext's `docstatus` integers. The two columns above are a translation aid for

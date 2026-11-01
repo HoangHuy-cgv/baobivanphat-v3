@@ -49,7 +49,7 @@ order_total                        = 226 800 000
 | 17 | accountant | Receive the difference 108 960 000 | `PT-2611-009`, kind `receive` | `order_paid` 228 960 000, due 0 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
 | 18 | worker | Fit the spout | job card `fit_spout` `finished` | 40 400 | [supply.md §8.4](supply.md#84-accessories) |
 | 19 | sales | Deliver 25 000 with one photo | `PX-2611-006` `delivery_done` | delivered 25 000 | [flow.md §6](flow.md#6-deliveries) |
-| 20 | sales | Deliver 15 400 with one photo; the accountant confirms the 400 over the order | `PX-2611-011` `delivery_done` | delivered 40 400, order `full` | [flow.md §6](flow.md#6-deliveries) |
+| 20 | sales | Deliver 15 400 with one photo; the accountant confirms the 400 over the order | `PX-2611-011` `delivery_done` | delivered 40 400, paid in full → `completed` | [flow.md §6](flow.md#6-deliveries) |
 | 21 | app | Receivable | — | 0 | [money.md §1.1](money.md#11-one-wallet) |
 
 ## 3. What each run must reject
