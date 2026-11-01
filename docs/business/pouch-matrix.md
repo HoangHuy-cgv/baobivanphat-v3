@@ -95,21 +95,15 @@ Not construction, not closure. v2 put two of these in the style list, which is w
 | `t_shirt_bag` | — | — | yes | — |
 | `die_cut_handle` | — | — | yes | — |
 
-## 7. Matrix — style by required dimensions
+## 7. Required dimensions
 
-| Style | Length | Width | Bottom | Side | Thickness |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| `stand_up_pouch` | yes | yes | yes | — | yes |
-| `three_side_seal` | yes | yes | — | — | yes |
-| `side_gusset` | yes | yes | — | yes | yes |
-| `flat_bottom_pouch` | yes | yes | yes | yes | yes |
-| `quad_seal` | yes | yes | — | yes | yes |
-| `pillow_bag` | yes | yes | — | — | yes |
-| `t_shirt_bag` | yes | yes | — | — | yes |
-| `die_cut_handle` | yes | yes | — | — | yes |
+Every style needs **length, width, and thickness**. Two dimensions are added only where a gusset exists:
 
-`quad_seal` requires a side dimension because the bag has gussets. v2 wrote the four-side bag as
-length/width/thickness only, which described the flat sachet, not the quad seal.
+- **bottom**: `stand_up_pouch`, `flat_bottom_pouch`
+- **side**: `side_gusset`, `flat_bottom_pouch`, `quad_seal`
+
+`flat_bottom_pouch` needs both. No style needs anything else. v2 wrote the four-side bag as
+length/width/thickness only, which described a flat sachet, not the quad seal.
 
 ## 8. Matrix — style by closure
 

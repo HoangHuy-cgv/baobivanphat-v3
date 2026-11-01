@@ -50,10 +50,13 @@ name to infer an accessory.
 | `pouch_style` | Construction, from [pouch-matrix.md §2](pouch-matrix.md#2-pouch-styles). Empty for rolls |
 | `seal_type` | `back_center`, `back_offset`, `none` |
 | `closure` | `open`, `zipper`, `zipper_slider`, `adhesive_tape`, `spout` |
-| `features` | `tear_notch`, `hang_hole`, `fold_over_header`, `handle_fit` |
+| `features` | `tear_notch`, `hang_hole`, `fold_over_header`, `tag` |
 | `handle_type` | `none` or `fit_handle` |
 | `cut_pitch_mm` | Millimetres per bag, fixed after the first setup |
 | `lanes` | Bags across the web: 2 or 4, fixed after the first setup |
+
+Accessory steps are **derived, never stored**: closure `spout` runs `fit_spout`, `handle_type` `fit_handle`
+runs `fit_handle`, feature `tag` runs `fit_tag`. That removes three boolean fields from the product.
 
 Work steps are not stored on the product. The work order stores the skip set at creation.
 

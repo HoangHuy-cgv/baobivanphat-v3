@@ -118,11 +118,10 @@ The difference from a custom pouch, in one line: `tui_ngcs` is printed with the 
 | Unit code | Label | Used for |
 | :--- | :--- | :--- |
 | `piece` | túi / cái | bags and counted pieces |
-| `meter` | m | film, always metres |
+| `meter` | m | film and rolls, always metres |
 | `kg` | kg | `single_film_pouch` only |
-| `roll` | cuộn | reserved, not used by any active group |
 
-`cái` is banned as a code. It survives only as a label word.
+`cái` is banned as a code. It survives only as a label word. No product group uses a roll unit.
 
 | Route code | Label | Meaning |
 | :--- | :--- | :--- |
@@ -174,7 +173,7 @@ Three dimensions, deliberately separate from the style.
 | :--- | :--- |
 | `seal_type` | `back_center` (Hàn lưng giữa), `back_offset` (Hàn lưng lệch), `none` (Không hàn dọc) |
 | `closure` | `open` (Miệng hở), `zipper` (Zipper bấm), `zipper_slider` (Zipper kéo), `adhesive_tape` (Dán keo), `spout` (Vòi) |
-| `feature` | `tear_notch` (Rãnh xé), `hang_hole` (Lỗ treo), `fold_over_header` (Ép đầu gập), `handle_fit` (Dập quai) |
+| `feature` | `tear_notch` (Rãnh xé), `hang_hole` (Lỗ treo), `fold_over_header` (Ép đầu gập), `tag` (Tem) |
 
 Spouts are inner diameter: `spout_10_center` (Vòi 10), `spout_16_corner` (Vòi 16 góc, 45 degrees in the top edge, 52 mm flange), `spout_22` (Vòi 22).
 
@@ -342,7 +341,8 @@ The v2 screen codes `orders` and `finance` are retired.
 Stock has two places only: the workshop and the print shop. A transfer moves quantity between them and
 leaves the total unchanged. Scrap creates no movement at all; it is a report figure.
 
-Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện), `scrap` (Phế liệu). v2 named the first one `tui_ngcs`; v3 names it by what it holds.
+Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện). There is no
+scrap group: scrap never enters stock. v2 named the first one `tui_ngcs`; v3 names it by what it holds.
 
 ## 15. Codes
 

@@ -29,15 +29,9 @@ Status 2026-11-01: **documents only**. No stack chosen, no code. Remote `HoangHu
 9. `docs/decisions.tsv` — why each rule exists, dated.
 10. `docs/migration/v2-to-v3.md` — only when reading v2 data or v2 code.
 
-## Non-negotiables
+## What to read
 
-- The sales order is the root document. Receipts, work orders, print jobs, deliveries, and cash
-  allocations are children. Many of each per order is normal.
-- Stock is a ledger. The balance is derived and never written by hand.
-- A work order has two origins: `sales` for a customer order, `stock` to rebuild inventory.
-- One employee holds one role.
-- The shop floor never sees money.
-- No statutory ledger, no chart of accounts, no double entry.
+Nine documents. Start with `docs/POLICY.md`; it decides everything else.
 
 ## What is still open
 

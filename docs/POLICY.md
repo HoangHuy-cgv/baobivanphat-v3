@@ -76,6 +76,7 @@ src/modules/<name>/
 - **S3** Another module is reachable only through its `public.ts`.
 - **S4** Only a module's `service/` writes that module's tables.
 - **S5** `depends` is acyclic. A cycle is a design error, not a merge conflict.
+- **S6** One rule, one home. A rule is stated in one file; every other mention of it is a link.
 
 ### Forbidden
 
