@@ -109,6 +109,7 @@ refund          = max(0, order_paid - delivered_total - cylinder_charge)
 ```
 
 - Any delivery below the locked quantity is refunded. There is no fault condition and no rework branch.
+- One exception: a **print write-off** is charged to the customer, because those pouches were bought from the supplier on the customer's behalf and were lost at the print shop after the purchase. A write-off never lowers the settlement. A production shortfall, such as spout damage, still does.
 - The cylinder is the customer's property and is never part of delivered goods. A cylinder already produced is not refunded.
 - The refund first returns the excess from the order to the wallet. The wallet then covers any cash refund.
 - The refund is recorded after delivery is confirmed, and it reduces the receivable without reopening the order.

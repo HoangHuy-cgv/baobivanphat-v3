@@ -135,9 +135,16 @@ The accountant creates both. The app never creates a purchase order by itself.
 that product. `plain_film` is shared stock when the spec matches. `pouch` is the order purchase for
 `combine`, `trading`, and `single_film_pouch`. `tui_ngcs` has no order purchase.
 
-An `order` purchase order buys exactly the ordered quantity. It never carries a tolerance: goods printed
-with a customer's brand cannot be sold to anyone else, so an overrun would be dead stock. A `stock`
-purchase order may buy ahead, because its goods are shared.
+An `order` purchase order buys exactly what the order needs and nothing more:
+
+| Line kind | Quantity |
+| :--- | :--- |
+| `pouch` (finished pouches for `combine`, `trading`, `single_film_pouch`) | exactly the ordered quantity |
+| `printed_film` (for `in_house` and `laminated_roll`) | the BOM need plus the 2 % waste allowance |
+
+Finished pouches carry the customer's brand and cannot be sold to anyone else, so an overrun would be dead
+stock. Film is bought with the allowance because the run is planned to finish slightly above the order
+rather than below it. A `stock` purchase order may buy ahead, because its goods are shared.
 
 ### 5.2 Shape
 

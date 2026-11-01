@@ -35,21 +35,21 @@ order_total                        = 226 800 000
 | 3 | director | Confirm the order | `sale` | `order_total` 226 800 000 | [flow.md §1](flow.md#1-sales-order) |
 | 4 | accountant | Receive 120 000 000, FIFO onto this order | `PT-2611-005`, kind `receive` | `order_paid` 120 000 000 | [money.md §1.2](money.md#12-allocation) |
 | 5 | app | Prepaid block: 120 000 000 ≥ half of 226 800 000 | — | needs 113 400 000, passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
-| 6 | accountant | Order purchase of printed film, 4 100 m at 16 000 | `PO-2611-002` `order`, `ordered` | 65 600 000 ex-VAT | [supply.md §5.1](supply.md#51-two-origins) |
+| 6 | accountant | Order purchase of printed film, BOM need 4 000 m plus 2 %, at 16 000 | `PO-2611-002` `order`, `ordered` | 4 080 m, 65 280 000 ex-VAT | [supply.md §5.1](supply.md#51-two-origins) |
 | 7 | app | The purchase order locks the record for Sales | — | — | [flow.md §1.1](flow.md#11-correction-after-submission) |
-| 8 | warehouse | Receive 4 100 m | `PN-2611-004` `receipt_done` | stock +4 100 m, PO `received` | [supply.md §5.4](supply.md#54-receiving-and-returns) |
+| 8 | warehouse | Receive 4 080 m | `PN-2611-004` `receipt_done` | stock +4 080 m, PO `received` | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | 9 | qlsx | Work order for the line and this receipt batch | `SX-2611-009` `sales` origin, `draft` | skip set frozen | [supply.md §8.1](supply.md#81-unit-of-work) |
-| 10 | qlsx | Submit the work order; material is issued | `SX-2611-009` `ready` | stock −4 100 m | [flow.md §4.2](flow.md#42-states) |
-| 11 | worker | Laminate, report 4 100 m | job card `laminate` `finished` | output ≤ issued 4 100 | [supply.md §8.3](supply.md#83-execution) |
-| 12 | worker | Slit, report 4 060 m | job card `slit` `finished` | capped by 4 100 | [flow.md §4.3](flow.md#43-steps) |
+| 10 | qlsx | Submit the work order; material is issued | `SX-2611-009` `ready` | stock −4 080 m | [flow.md §4.2](flow.md#42-states) |
+| 11 | worker | Laminate, report 4 080 m | job card `laminate` `finished` | output ≤ issued 4 080 | [supply.md §8.3](supply.md#83-execution) |
+| 12 | worker | Slit, report 4 060 m | job card `slit` `finished` | capped by 4 080 | [flow.md §4.3](flow.md#43-steps) |
 | 13 | app | Cut target from the slit metres | — | `4 060 × 1000 ÷ 200 × 2 = 40 600` bags | [supply.md §8.2](supply.md#82-target-and-cut-pitch) |
-| 14 | worker | Cut, report 40 000 good | job card `cut` `finished` | waste 600 = 1,48 % of 40 600 | [supply.md §8.2](supply.md#82-target-and-cut-pitch) |
-| 15 | accountant | Quantity lock on 40 000 | `DH-2611-003` still `sale` | `settlement_qty` 40 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
-| 16 | app | Settlement | — | `200 000 000 + 10 000 000 + VAT = 226 800 000` | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
-| 17 | accountant | Receive the difference 106 800 000 | `PT-2611-009`, kind `receive` | `order_paid` 226 800 000, due 0 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
-| 18 | worker | Fit the spout | job card `fit_spout` `finished` | 40 000 | [supply.md §8.4](supply.md#84-accessories) |
+| 14 | worker | Cut, report 40 400 good | job card `cut` `finished` | waste 200 = 0,49 % of 40 600 | [supply.md §8.2](supply.md#82-target-and-cut-pitch) |
+| 15 | accountant | Quantity lock on 40 400, the cut output | `DH-2611-003` still `sale` | `settlement_qty` 40 400 | [flow.md §2.1](flow.md#21-quantity-lock) |
+| 16 | app | Settlement | — | `202 000 000 + 10 000 000 + VAT = 228 960 000` | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
+| 17 | accountant | Receive the difference 108 960 000 | `PT-2611-009`, kind `receive` | `order_paid` 228 960 000, due 0 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
+| 18 | worker | Fit the spout | job card `fit_spout` `finished` | 40 400 | [supply.md §8.4](supply.md#84-accessories) |
 | 19 | sales | Deliver 25 000 with one photo | `PX-2611-006` `delivery_done` | delivered 25 000 | [flow.md §6](flow.md#6-deliveries) |
-| 20 | sales | Deliver 15 000 with one photo | `PX-2611-011` `delivery_done` | delivered 40 000, order `full` | [flow.md §6](flow.md#6-deliveries) |
+| 20 | sales | Deliver 15 400 with one photo; the accountant confirms the 400 over the order | `PX-2611-011` `delivery_done` | delivered 40 400, order `full` | [flow.md §6](flow.md#6-deliveries) |
 | 21 | app | Receivable | — | 0 | [money.md §1.1](money.md#11-one-wallet) |
 
 ## 3. What each run must reject
@@ -58,25 +58,26 @@ A build that accepts any of these is wrong.
 
 | Attempt | Expected |
 | :--- | :--- |
-| Sales edits the order after step 6 | rejected; Admin, Director, or workshop manager may, with a reason |
-| A work order starts before full reservation | rejected, stays `waiting_materials` |
+| Sales updates items after step 6 | rejected; Admin, Director, or workshop manager may |
+| Sales cancels the order with live children | rejected, the children are listed first |
+| Submitting a work order with stock that cannot cover the issue | rejected, the order stays `draft` |
 | Cut reports 41 000 from 4 060 m slit | rejected, output cannot exceed input |
-| Delivery of 48 500 bags | rejected, cannot exceed produced 40 000 |
+| Delivery of 48 500 bags | rejected, cannot exceed produced 40 400 |
 | Delivery with zero photos | rejected, `delivery_done` needs one |
-| Second receipt beyond 4 100 m on this line | rejected, over-receipt is blocked |
+| Second receipt beyond 4 080 m on this line | rejected, over-receipt is blocked |
 | A stock movement that would make on-hand negative | rejected |
 | A wallet balance below zero | rejected |
 | Total production waste above 2 % | flagged, above the allowance |
 
 ## 4. Second branch: a short delivery
 
-If the spout step damaged 30 bags, the order settles at 39 970.
+If the spout step damaged 30 bags, the order settles at 40 370.
 
 ```
-delivered_goods = 39 970 × 5 000  = 199 850 000
-delivered_total = × 1,08          = 215 838 000
+delivered_goods = 40 370 × 5 000  = 201 850 000
+delivered_total = × 1,08          = 217 998 000
 cylinder_charge = 10 000 000×1,08 =  10 800 000
-refund          = 226 800 000 − 215 838 000 − 10 800 000 = 162 000
+refund          = 228 960 000 − 217 998 000 − 10 800 000 = 162 000
 ```
 
 The refund returns to the wallet first. The accountant may pay it out with a voucher the Director

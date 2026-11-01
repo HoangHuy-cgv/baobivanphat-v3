@@ -66,17 +66,30 @@ Only `receipt_done` adds received quantity. Only `delivery_done` adds delivered 
 
 ### 2.1 Quantity lock
 
-The accountant records the quantity lock. It fixes the commercial quantity, and the amount to collect
-changes from `order_total` to `settlement_total`. The sales record does not change state.
+The accountant records the quantity lock to fix what will be delivered, and therefore what will be
+collected. It is taken at the **first** of these moments that applies, and the later ones are skipped:
+
+1. after the last production step: cut output for a cut line, slit metres for a roll
+2. before the first accessory step
+3. before delivery
+
+A line with no production step is locked before delivery, on its booked quantity. `trading` and
+`combine` are locked that way too, so every line ends up with a lock.
+
+The lock fixes the commercial quantity, and the amount to collect changes from `order_total` to
+`settlement_total`. The sales record does not change state.
 
 | Group and route | `settlement_qty` |
 | :--- | :--- |
 | `laminated_pouch` `in_house` | sum of cut output |
-| `laminated_roll` | sum of slit meters |
+| `laminated_roll` | sum of slit metres, never above the ordered metres |
 | `laminated_pouch` `combine` | booked quantity |
 | `laminated_pouch` `trading` | booked quantity |
 | `tui_ngcs` | booked quantity |
 | `single_film_pouch` | booked quantity |
+
+A roll is measured in the same unit as its material, so its output never exceeds what was ordered. A cut
+line can exceed the order, and the excess is settled at the lock and confirmed at delivery.
 
 The lock is recorded before spout when the line has a spout, and before delivery of that batch when it
 does not.

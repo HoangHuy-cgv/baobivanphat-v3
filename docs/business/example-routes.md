@@ -69,13 +69,13 @@ order_total                        = 241 380 000
 | Order purchase of printed film, BOM 1,02 m per metre | `PO-2611-014` `order` | 12 240 m | [supply.md §2](supply.md#2-product-spec-and-bom) |
 | Receive 12 240 m | `PN-2611-019` `receipt_done` | stock 12 240 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Laminate, report 12 240 m | `SX-2611-026` | — | [supply.md §8.3](supply.md#83-execution) |
-| Slit, report 12 100 m | `SX-2611-026` | two cards only, no cut | [supply.md §4.2](supply.md#42-execution-steps-on-the-work-order) |
-| Quantity lock on the slit metres | `DH-2611-018` | `settlement_qty` 12 100 m | [flow.md §2.1](flow.md#21-quantity-lock) |
-| Settlement | — | 217 800 000 + 7 500 000 + VAT = 243 324 000 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
-| Deliver 12 100 m | `PX-2611-031` | unit is metres | [flow.md §6](flow.md#6-deliveries) |
+| Slit, report 12 000 m, capped by the ordered metres | `SX-2611-026` | two cards only, no cut | [supply.md §4.2](supply.md#42-execution-steps-on-the-work-order) |
+| Quantity lock on the slit metres | `DH-2611-018` | `settlement_qty` 12 000 m | [flow.md §2.1](flow.md#21-quantity-lock) |
+| Settlement | — | 216 000 000 + 7 500 000 + VAT = 241 380 000 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
+| Deliver 12 000 m | `PX-2611-031` | unit is metres | [flow.md §6](flow.md#6-deliveries) |
 
-**Must reject:** a cut card · any accessory step · a delivery entered in `piece` · locking the ordered
-metres instead of the slit metres.
+**Must reject:** a cut card · any accessory step · a delivery entered in `piece` · a slit output above the
+ordered metres, because a roll and its material share one unit.
 
 ## 4. `single_film_pouch`
 
