@@ -87,9 +87,9 @@ and `reprint_edit`. The type is required for every printed order; an order with 
 A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Design
 files are kept for 2 years. Proof photos are kept for 60 days.
 
-`single_film_pouch` is bought as plain pouches, received into stock, then sent to silk. `tui_ngcs` is
-already in stock: the warehouse issues it and sends it to silk. Rotogravure and offset arrive already
-printed on the purchase.
+`single_film_pouch` is bought as plain pouches against the order, received into stock, then sent to silk.
+`tui_ngcs` is already in stock: the warehouse issues it and sends it to silk. Rotogravure and offset arrive
+already printed on the purchase.
 
 ## 4. Route and step matrix
 
@@ -105,7 +105,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none | none; the tag is inside the purchase | a work order; any accessory step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`, `slit` | none | a cut card; any accessory step; a delivery entered in `piece` |
-| `single_film_pouch` | fixed | none for the order; plain pouches replenished on a `stock` purchase | silk job | none | none | a work order; a delivery above received; a print job that moves stock on dispatch |
+| `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch |
 | `tui_ngcs` | fixed | none for the order; `stock` purchase when out | silk job | none | per spec; spout required | an order purchase; a work order with no spout step; a delivery before the job returns |
 
 - Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
@@ -114,10 +114,10 @@ and it locks immediately, because the route decides what gets bought. Every othe
   only. A `stock` work order never runs one.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
   the purchase and carry no separate print line.
-- A shortage in a plain group never blocks the sales record. The warehouse reports it; QLSX decides
-  whether to buy or to build on a `stock` work order.
-- An order purchase carries the customer's print, so it buys exactly the need. Plain pouches and plain
-  film are shared stock and may be bought ahead.
+- A `tui_ngcs` shortage never blocks the sales record. The warehouse reports it; QLSX decides whether to
+  buy or to build on a `stock` work order.
+- An order purchase buys exactly the need. A pouch is bought only when a customer has ordered it, printed
+  or plain; `plain_film` and the `tui_ngcs` blanks are shared stock and may be bought ahead.
 
 ## 5. Procurement
 
@@ -126,25 +126,27 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | Origin | Code | Linked to an order | What it buys |
 | :--- | :--- | :--- | :--- |
 | Order | `order` | yes | `printed_film` or `pouch` for that sales order |
-| Stock | `stock` | no | `plain_film`, plain pouches, accessories, packaging |
+| Stock | `stock` | no | `plain_film`, `tui_ngcs` blanks, accessories, packaging |
 
 The accountant creates both. The app never creates a purchase order by itself.
 
 `printed_film` is required for `laminated_pouch` `in_house` and for `laminated_roll`, and it is unique to
 that product. `plain_film` is shared stock when the spec matches. `pouch` is the order purchase for
-`combine` and `trading`. `single_film_pouch` and `tui_ngcs` have no order purchase: both draw on shared
-plain-pouch stock, which a `stock` purchase replenishes.
+`combine`, `trading`, and `single_film_pouch`. A `single_film_pouch` order buys its plain pouches only
+because a customer ordered them; nothing is held for a future order. `tui_ngcs` has no order purchase: it
+is already in stock, and a `stock` purchase or a `stock` work order replenishes it.
 
 An `order` purchase order buys exactly what the order needs and nothing more:
 
 | Line kind | Quantity |
 | :--- | :--- |
-| `pouch` (printed pouches for `combine` and `trading`) | exactly the ordered quantity |
+| `pouch` (for `combine`, `trading`, and `single_film_pouch`) | exactly the ordered quantity |
 | `printed_film` (for `in_house` and `laminated_roll`) | the BOM need plus the 2 % waste allowance |
 
-Finished pouches carry the customer's brand and cannot be sold to anyone else, so an overrun would be dead
-stock. Film is bought with the allowance because the run is planned to finish slightly above the order
-rather than below it. A `stock` purchase order may buy ahead, because its goods are shared.
+A pouch bought on an order is never bought ahead. A finished pouch carries the customer's brand and cannot be
+sold to anyone else, and a plain one is bought only once a customer has ordered it, so both are bought to the
+need. Film is bought with the allowance because the run is planned to finish slightly above the order rather
+than below it. A `stock` purchase order may buy ahead, because its goods are shared.
 
 ### 5.2 Shape
 
@@ -156,9 +158,9 @@ rather than below it. A `stock` purchase order may buy ahead, because its goods 
 
 ### 5.3 Material need
 
-After QLSX selects the route, the app shows one advisory row per BOM layer. It never creates a purchase
-order. The accountant confirms a quantity, which may be lower, including zero. That confirmation creates
-the purchase order line.
+Once the order is confirmed, and for `laminated_pouch` once QLSX has selected the route, the app shows one
+advisory row per BOM layer. It never creates a purchase order. The accountant confirms a quantity, which
+may be lower, including zero. That confirmation creates the purchase order line.
 
 ```
 printed suggestion = BOM need of printed_film
@@ -168,9 +170,8 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 - Stock of another product never reduces a `printed_film` suggestion.
 - `plain_film` available stock counts only when the spec matches. That stock is shared.
 - `laminated_pouch` `in_house` and `laminated_roll` use both lines.
-- `combine` and `trading` suggest `pouch` on an `order` purchase order.
-- `single_film_pouch` and `tui_ngcs` have no order suggestion. Both are plain stock, and neither blocks
-  the sales record when it runs short.
+- `combine`, `trading`, and `single_film_pouch` suggest `pouch` on an `order` purchase order.
+- `tui_ngcs` has no order suggestion. It is stock, and a shortage never blocks the sales record.
 - A confirmed quantity of zero creates no line. The app never skips a layer by itself.
 
 ### 5.4 Receiving and returns

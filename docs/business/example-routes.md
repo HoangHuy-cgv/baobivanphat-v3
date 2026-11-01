@@ -73,7 +73,7 @@ order_total                        = 241 380 000
 
 ## 4. `single_film_pouch`
 
-Bought plain by kilogram into shared stock, sent to silk, received back, delivered. No work order at all.
+Bought plain by kilogram against the order, sent to silk, received back, delivered. No work order at all.
 
 ```
 300 kg × 65 000      = 19 500 000
@@ -84,15 +84,16 @@ order_total          = 21 060 000
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
 | Deposit 11 000 000, half is 10 530 000 | `PT-2611-035` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
-| Stock purchase of plain pouches, 310 kg at 42 000 | `PO-2611-017` `stock` | no sales order on it | [supply.md §5.1](supply.md#51-two-origins) |
-| Receive 310 kg | `PN-2611-022` `receipt_done` | stock 310 kg | [supply.md §5.4](supply.md#54-receiving-and-returns) |
+| Order purchase of plain pouches, 300 kg at 42 000 | `PO-2611-017` `order` | exactly the ordered quantity | [supply.md §5.1](supply.md#51-two-origins) |
+| The purchase order locks the record for Sales | — | — | [flow.md §1.1](flow.md#11-correction-after-submission) |
+| Receive 300 kg | `PN-2611-022` `receipt_done` | stock 300 kg | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Dispatch 300 kg to the silk shop | `IN-2611-007` `sent` | `transfer_out` 300 kg, total unchanged | [supply.md §7.2](supply.md#72-dispatch) |
 | Return 295 kg, write off 5 kg with a reason | `IN-2611-007` `closed` | stock −5 kg, no payable on the 5 | [supply.md §7.3](supply.md#73-return) |
 | Quantity lock on the booked 300 | `DH-2611-020` | `settlement_qty` 300 | [flow.md §2.1](flow.md#21-quantity-lock) |
 | Deliver 295 kg | `PX-2611-037` | 5 kg short | [flow.md §6](flow.md#6-deliveries) |
 | Refund | — | 21 060 000 − 20 709 000 = 351 000 | [money.md §3.1](money.md#31-short-delivery) |
 
-The order draws on stock; the purchase above is a replenishment. A shortage never blocks the order.
+Nothing is bought before the customer orders, so no plain pouch sits in stock waiting for a buyer.
 
 ## 5. `tui_ngcs`
 
