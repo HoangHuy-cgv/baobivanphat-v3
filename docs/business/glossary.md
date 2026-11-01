@@ -198,7 +198,7 @@ Vạn Phát owns no rotogravure or offset press.
 | :--- | :--- | :--- |
 | `printed_film` | Màng in | `laminated_pouch` in_house, `laminated_roll`. Unique to one product. |
 | `plain_film` | Màng trơn | Shared stock, `stock` origin only. |
-| `pouch` | Túi | `combine`, `trading`, `single_film_pouch`. `order` origin only. |
+| `pouch` | Túi | `combine`, `trading`. `order` origin only. |
 | `accessory` | Phụ kiện | `stock` origin only. |
 
 ## 8. Order types

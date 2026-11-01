@@ -1,5 +1,5 @@
 extends: existence
-message: "Obsolete v2 identifier '%s'. Current name is in docs/business/glossary.md."
+message: "Retired identifier '%s'. The current name is in docs/business/glossary.md."
 level: error
 scope:
   - text
@@ -20,3 +20,5 @@ tokens:
   - 'production_orders'
   - 'production_steps'
   - 'cash_transactions'
+  - 'waiting_materials'
+  - '\bAdmin\b'

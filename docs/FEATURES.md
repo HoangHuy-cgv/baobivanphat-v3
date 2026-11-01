@@ -5,9 +5,9 @@ One row per feature. `Goal` is why it exists. `Done when` is the end state a str
 
 No row is implemented before its `Doc` section exists. No row is closed without its `See what`.
 
-The end-to-end acceptance script is [example-order.md](business/example-order.md) for the in-house pouch
-flow, and [example-routes.md](business/example-routes.md) for the other five flows. A build that cannot
-reproduce those tables has broken a rule, whatever the tests say.
+The end-to-end acceptance script is [example-order.md](business/example-order.md). The other five flows
+have no script: their numbers sit in [example-routes.md](business/example-routes.md), and what each flow
+must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-route-and-step-matrix).
 
 ## catalog
 

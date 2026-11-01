@@ -91,54 +91,33 @@ files are kept for 2 years. Proof photos are kept for 60 days.
 already in stock: the warehouse issues it and sends it to silk. Rotogravure and offset arrive already
 printed on the purchase.
 
-## 4. Routes and skips
+## 4. Route and step matrix
 
-Only `laminated_pouch` needs a route. **QLSX selects it before the material need and before any purchase**,
-and it locks immediately, because the route decides what gets bought.
+**One table, one home.** Every group and route appears once. Every product-flow diagram is drawn from a
+row here, so a diagram that adds a step this table does not list, or drops one it does, is wrong.
 
-Every other group has a fixed branch:
+Only `laminated_pouch` needs a route. QLSX selects it before the material need and before any purchase,
+and it locks immediately, because the route decides what gets bought. Every other group has a fixed branch.
 
-| Group | Branch | What is bought |
-| :--- | :--- | :--- |
-| `laminated_roll` | fixed | printed film |
-| `single_film_pouch` | fixed | plain pouches |
-| `tui_ngcs` | fixed | nothing; taken from Vạn Phát stock |
+| Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `laminated_pouch` | `in_house` · Sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate`, `slit`, `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
+| `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec | a film purchase for this order; a cut card; a delivery above produced |
+| `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none | none; the tag is inside the purchase | a work order; any accessory step; a delivery above received |
+| `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`, `slit` | none | a cut card; any accessory step; a delivery entered in `piece` |
+| `single_film_pouch` | fixed | none for the order; plain pouches replenished on a `stock` purchase | silk job | none | none | a work order; a delivery above received; a print job that moves stock on dispatch |
+| `tui_ngcs` | fixed | none for the order; `stock` purchase when out | silk job | none | per spec; spout required | an order purchase; a work order with no spout step; a delivery before the job returns |
 
-For `laminated_pouch`, `in_house` buys printed film, while `combine` and `trading` buy finished pouches.
-
-| Route | Label | Supply | Workshop |
-| :--- | :--- | :--- | :--- |
-| `in_house` | Sản xuất | Printed film for this order; plain film from stock | laminate, slit, cut |
-| `combine` | Kết hợp | Semi-finished printed pouches | accessories only |
-| `trading` | Thương mại | Finished pouches | none |
-
-### 4.1 What each group skips
-
-| Group and route | Route | Procurement | Print | Production | Accessories |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `tui_ngcs` | skip | stock PO when out | silk job | none for the order | spec, spout required |
-| `single_film_pouch` | skip | `order` PO, `pouch` | silk job | none | none |
-| `laminated_roll` | skip | `order` PO, `printed_film` | supplier, inside PO | laminate, slit | none |
-| `laminated_pouch` `in_house` | required | `order` PO, `printed_film` | supplier, inside PO | full | spec |
-| `laminated_pouch` `combine` | required | `order` PO, `pouch` | supplier, inside PO | skip | spec |
-| `laminated_pouch` `trading` | required | `order` PO, `pouch` | supplier, inside PO | skip | none, tag is in the purchase |
-
-- `tui_ngcs` has no order-driven purchase. A shortage does not block the sales record. Blank pouches are replenished by a `stock` purchase order, and QLSX issues a `stock` work order only when the company decides to manufacture rather than buy.
-- The print job waits until pouches are available in stock.
-- Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work order and is not reopened.
-
-### 4.2 Execution steps on the work order
-
-| Group and route | Work steps | Accessory steps |
-| :--- | :--- | :--- |
-| `laminated_pouch` `in_house` | `laminate`, `slit`, `cut` | per spec |
-| `laminated_roll` | `laminate`, `slit` | none |
-| `laminated_pouch` `combine` | none | per spec |
-| `tui_ngcs` | none | per spec, spout required |
-| `laminated_pouch` `trading` | none | none |
-| `single_film_pouch` | none | none |
-
-Accessory steps always run in the order spout, handle, tag.
+- Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
+  order and is never reopened; a step found missing later is a new work order.
+- Accessory steps run spout, then handle, then tag, after the quantity lock and on a `sales` work order
+  only. A `stock` work order never runs one.
+- Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
+  the purchase and carry no separate print line.
+- A shortage in a plain group never blocks the sales record. The warehouse reports it; QLSX decides
+  whether to buy or to build on a `stock` work order.
+- An order purchase carries the customer's print, so it buys exactly the need. Plain pouches and plain
+  film are shared stock and may be bought ahead.
 
 ## 5. Procurement
 
@@ -147,19 +126,20 @@ Accessory steps always run in the order spout, handle, tag.
 | Origin | Code | Linked to an order | What it buys |
 | :--- | :--- | :--- | :--- |
 | Order | `order` | yes | `printed_film` or `pouch` for that sales order |
-| Stock | `stock` | no | `plain_film`, accessories, packaging |
+| Stock | `stock` | no | `plain_film`, plain pouches, accessories, packaging |
 
 The accountant creates both. The app never creates a purchase order by itself.
 
 `printed_film` is required for `laminated_pouch` `in_house` and for `laminated_roll`, and it is unique to
 that product. `plain_film` is shared stock when the spec matches. `pouch` is the order purchase for
-`combine`, `trading`, and `single_film_pouch`. `tui_ngcs` has no order purchase.
+`combine` and `trading`. `single_film_pouch` and `tui_ngcs` have no order purchase: both draw on shared
+plain-pouch stock, which a `stock` purchase replenishes.
 
 An `order` purchase order buys exactly what the order needs and nothing more:
 
 | Line kind | Quantity |
 | :--- | :--- |
-| `pouch` (finished pouches for `combine`, `trading`, `single_film_pouch`) | exactly the ordered quantity |
+| `pouch` (printed pouches for `combine` and `trading`) | exactly the ordered quantity |
 | `printed_film` (for `in_house` and `laminated_roll`) | the BOM need plus the 2 % waste allowance |
 
 Finished pouches carry the customer's brand and cannot be sold to anyone else, so an overrun would be dead
@@ -188,8 +168,9 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 - Stock of another product never reduces a `printed_film` suggestion.
 - `plain_film` available stock counts only when the spec matches. That stock is shared.
 - `laminated_pouch` `in_house` and `laminated_roll` use both lines.
-- `combine`, `trading`, and `single_film_pouch` suggest `pouch` on an `order` purchase order.
-- `tui_ngcs` has no order suggestion.
+- `combine` and `trading` suggest `pouch` on an `order` purchase order.
+- `single_film_pouch` and `tui_ngcs` have no order suggestion. Both are plain stock, and neither blocks
+  the sales record when it runs short.
 - A confirmed quantity of zero creates no line. The app never skips a layer by itself.
 
 ### 5.4 Receiving and returns
@@ -304,7 +285,7 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
 
 ### 8.3 Execution
 
-- A work order uses the routing from §4.2 plus the accessory steps in the line spec. The spec never reorders steps.
+- A work order uses its row of §4 plus the accessory steps in the line spec. The spec never reorders steps.
 - The next step can use only the quantity the previous step reported.
 - A partial report does not finish a step. Marking the step done finishes it.
 - Output greater than input is blocked.

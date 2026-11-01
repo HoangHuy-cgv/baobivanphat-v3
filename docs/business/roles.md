@@ -6,7 +6,7 @@ One employee holds exactly one role. A role holds many permissions.
 
 ## 1. Roles and rank
 
-There is no Admin account. The highest authority is the Director.
+There is no separate administrator account. The highest authority is the Director.
 
 | Rank | Role | Code | Scope | Device |
 | :--- | :--- | :--- | :--- | :--- |
