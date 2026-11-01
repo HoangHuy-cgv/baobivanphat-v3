@@ -12,7 +12,7 @@ Read this file before naming anything. Do not invent a second label for a concep
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
-| `sales_order` | Đơn hàng | The root document. One `DH` code from creation. Holds the commercial terms and owns every child document. | settled |
+| `sales_order` | Đơn hàng | The root document. One `DH` code from creation. Holds the commercial terms and owns every child document. Carries `amended_from` when it replaces a cancelled order. | settled |
 | `sales_order_line` | Dòng hàng | One product on one order. Carries the spec snapshot and the quantity ledger. | settled |
 | `purchase_order` | Đơn mua hàng | Material bought from one supplier. Origin is `order` or `stock`. | settled |
 | `receipt` | Phiếu nhận hàng | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`. | settled |
@@ -66,7 +66,6 @@ Rejection is a note on a `draft`, not a state.
 | print_job | `closed` | Đã đóng |
 | print_job | `cancel` | Đã hủy |
 | work_order | `draft` | Nháp lệnh |
-| work_order | `waiting_materials` | Chờ vật tư |
 | work_order | `ready` | Sẵn sàng |
 | work_order | `in_progress` | Đang làm |
 | work_order | `done` | Xong |
@@ -114,6 +113,8 @@ A cash voucher is one document with a `kind`. There is no separate "phiếu thu 
 
 `tui_ngcs` is a stocked bulk product: a laundry-detergent pouch kept in stock. Customer order flow: issue from stock, send to silk print, receive, fit spout, fit handle if the spec has one, deliver. It has no order-driven purchase order; the print job is its lock. When stock runs out, the warehouse reports it, the accountant buys material, and QLSX issues a **stock** work order whose output returns to stock.
 
+The difference from a custom pouch, in one line: `tui_ngcs` is printed with the **company's** design and kept in stock; a custom `laminated_pouch` is printed with the **customer's** design, carries that brand inside its product name, and is never stocked. That is why an order for `tui_ngcs` needs a brand field to tell customers apart, and an order for a custom pouch does not.
+
 | Unit code | Label | Used for |
 | :--- | :--- | :--- |
 | `piece` | túi / cái | bags and counted pieces |
@@ -143,6 +144,10 @@ Only `laminated_pouch` has a route. QLSX picks it before the first work order an
 A `sales`-origin work order always carries accessory steps after the quantity lock. A `stock`-origin order never does; accessories belong to the customer's order.
 
 QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
+
+A `stock` work order builds the `tui_ngcs` product itself and puts it in stock. There is no separate blank-pouch SKU: the bag before silk print is the same product, held in stock before printing.
+
+A work order does **not** reserve material. On creation it issues what it needs and stock drops at once. If stock cannot cover the issue, the work order is not created. There is no `waiting_materials` state.
 
 ## 5. Pouch styles
 
@@ -325,15 +330,17 @@ The v2 screen codes `orders` and `finance` are retired.
 | Code | Label | Triggered by |
 | :--- | :--- | :--- |
 | `receipt` | Nhập hàng | Goods receipt posted |
-| `issue` | Xuất kho | Material taken for a work order |
-| `issue_return` | Nhập lại | Unused material returned |
-| `scrap_in` | Nhập phế | Scrap recorded at a step |
+| `issue` | Xuất kho | Material consumed by a work order |
+| `issue_return` | Nhập lại | Unused material returned from a work order |
+| `transfer_out` | Chuyển đi | Goods moved to the print shop, still on hand |
+| `transfer_in` | Chuyển về | Goods returned from the print shop |
 | `delivery` | Xuất giao | Delivery posted |
 | `supplier_return` | Trả NCC | Supplier return posted |
 | `adjustment` | Điều chỉnh | Manual count correction |
 | `print_writeoff` | Hủy khi in | Print job write-off |
-| `reserve` | Giữ chỗ | Work order reserves material |
-| `unreserve` | Bỏ giữ chỗ | Work order starts or cancels |
+
+Stock has two places only: the workshop and the print shop. A transfer moves quantity between them and
+leaves the total unchanged. Scrap creates no movement at all; it is a report figure.
 
 Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện), `scrap` (Phế liệu). v2 named the first one `tui_ngcs`; v3 names it by what it holds.
 

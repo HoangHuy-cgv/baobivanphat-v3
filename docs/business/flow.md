@@ -30,19 +30,23 @@ or the ordered quantity when no lock exists. The receivable may still be open wh
 A catalog product that already has a price is created as `sale`. A product that is not in the catalog
 is created as `draft`, and its product code `SP-#####` is created when the record becomes `sale`.
 
-### 1.1 Record lock
+### 1.1 Correction after submission
 
-The first order-driven purchase order locks the record for Sales. It is the only lock on the sales record.
+A `sale` order is corrected in two tiers, learned from ERPNext.
 
-- After the lock, Admin, Director, and the workshop manager may still edit the record, with a reason. The three roles are equal for this.
-- Admin can do everything. Between the Director and the workshop manager, the Director's one extra power is approving a cash refund.
-- The accountant may no longer edit a sales record once that purchase order exists.
-- Sales fills the draft and stops editing once it is sent for a price.
-- Every intentional human edit stores actor, field, before, after, time, and reason. Automatic activity is not stored.
+**Tier 1, update items.** Admin, Director, and the workshop manager may change the quantity, unit price,
+or delivery date of a line, add a line, or remove a line that has not been received, produced, or
+delivered. Every such change is written to the change log with a reason. The accountant may not.
 
-A line on an open print job cannot be edited or cancelled. Removing the line from the job lifts that
-block. The purchase-order lock still applies to Sales. `tui_ngcs` has no order-driven purchase order, so
-its print job is its only lock. `single_film_pouch` is usually already locked by its purchase order.
+**Tier 2, cancel and amend.** Anything outside tier 1 — the customer, the payment mode, the brand, the VAT
+rate, the product on a line — is changed by cancelling the order and amending it. Amend creates a new `DH`
+code linked to the cancelled one through `amended_from`. A cancelled order is never edited back to life.
+
+Sales fills the draft and stops editing once it is sent for a price.
+
+A line on an open print job cannot be edited or removed until it is taken off that job. `tui_ngcs` has no
+order-driven purchase order, so its print job is its only lock. `single_film_pouch` is usually already
+locked by its purchase order.
 
 ## 2. Line quantities
 
@@ -112,12 +116,14 @@ demand. It never carries accessory steps. [glossary.md §4](glossary.md#4-work-o
 
 | Stored state | Label | Meaning |
 | :--- | :--- | :--- |
-| `draft` | Nháp lệnh | QLSX created it. The skip set is stored and is not reopened. |
-| `waiting_materials` | Chờ vật tư | Material is partially reserved or unreserved. Raises a purchase suggestion. Stock cannot go negative. |
-| `ready` | Sẵn sàng | All required BOM material is fully reserved. Ready to run. |
-| `in_progress` | Đang làm | Running on the floor. On-hand stock is deducted and reservation cleared. |
+| `draft` | Nháp lệnh | QLSX created it. The skip set is stored and is not reopened. Nothing issued yet. |
+| `ready` | Sẵn sàng | Submitted. Material was issued from stock at this moment and the floor may start. |
+| `in_progress` | Đang làm | Running on the floor. At least one step reported output. |
 | `done` | Xong | The last work step that exists on this order is finished. |
-| `cancel` | Đã hủy | Void. Releases any active reservation. |
+| `cancel` | Đã hủy | Void. Any issued material returns with `issue_return`. |
+
+A work order does not reserve. Submitting it issues the material it needs and stock drops at once. If
+stock cannot cover the issue, the submit is refused and the order stays `draft`.
 
 ### 4.3 Steps
 
@@ -190,8 +196,12 @@ Money is not a state. This file only states when a document touches money; `mone
 
 ## 8. Cancel
 
-A confirmed order may be cancelled at any point with Director or Admin approval, including after
-production has started. Below, a cancellation before any work is that same action with nothing to claim.
+A confirmed order can be cancelled, but not while it still owns live children. The system refuses the
+cancel and lists what is still open. Children are cancelled newest first: deliveries, print job lines,
+work orders, purchase orders, receipts. Admin or Director authorises the whole action.
+
+Cancelling a child is not paperwork: an open print job must be taken off the line, a running work order
+must be stopped and its issued material returned, an unreceived purchase order must be cancelled.
 
 If an order is cancelled while work is in progress, all downstream steps stop immediately. Material and
 conversion cost already incurred for completed WIP, plus cylinder charges, are claimed against the

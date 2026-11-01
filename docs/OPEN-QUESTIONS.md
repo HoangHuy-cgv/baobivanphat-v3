@@ -138,3 +138,40 @@ worker? Who else sees the message?
 customer, lines, quantities, prices, receipts, work orders, deliveries, money. It becomes the acceptance
 script for the first working build.
 *Changes `docs/FEATURES.md` and gives Bin a target.*
+
+## I. Raised by the logic audit
+
+See [AUDIT-2026-11-01.md](AUDIT-2026-11-01.md) for how each was found.
+
+**Q34. The prepaid block stops a work order but not a purchase order.** Material can be bought with no
+deposit. Should the order purchase be blocked too, or is buying ahead of the deposit a normal risk?
+*Changes `money.md` §1.3.*
+
+**Q35. Is a pouch receipt a "batch"** in the same sense as a film receipt, for the one-work-order-per-batch
+rule?
+*Changes `supply.md` §8.1.*
+
+**Q36. Is a quantity lock recorded for `trading` and `combine`,** where the booked quantity already equals
+the ordered quantity and the lock changes no amount?
+*Changes `flow.md` §2.1.*
+
+**Q37. `laminated_roll` settles on slit metres, which may exceed the ordered metres.** Is there any cap on
+that excess, or is the accountant's confirmation enough?
+*Changes `money.md` §1.4.*
+
+**Q38. The 5 kg written off at the print shop** came out of the customer's 300 kg. Is that loss charged to
+the customer through the refund formula, or absorbed by the company?
+*Changes `money.md` §3.1.*
+
+**Q39. The quantity lock is a no-op for four of six flows.** Confirm that is intended and not a missing
+rule.
+*Changes `flow.md` §2.1.*
+
+**Q40. Where does the observed 20 % over-delivery come from?** Cut output is fixed by slit metres, so the
+overrun must come either from buying more material or from a counting variance. The two need different
+rules.
+*Changes `supply.md` §5.3 and `flow.md` §6.*
+
+**Q41. A cylinder carries a `paid` flag and is also charged inside the order total.** When the customer
+pays through the order, does the flag set itself, or does someone set it by hand?
+*Changes `money.md` §1.3.*

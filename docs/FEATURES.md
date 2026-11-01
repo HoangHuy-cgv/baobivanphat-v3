@@ -27,8 +27,8 @@ reproduce those tables has broken a rule, whatever the tests say.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | S1 | Draft order | A quotation is the same record, not a second table | Draft created with lines and no product code | List shows the draft | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S2 | Confirm order | `draft → sale` creates the product code and opens the receivable | State change, product code exists, receivable = order total | Before/after row | [flow.md §1](../docs/business/flow.md#1-sales-order) |
-| S3 | Pre-PO record lock | The first order-driven purchase order freezes the sales record | Edits after that order are rejected | Rejected edit + history row | [flow.md §1.1](../docs/business/flow.md#11-record-lock), [roles.md §4](../docs/business/roles.md#4-notes) |
-| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | Two edits, one logged | [flow.md §1.1](../docs/business/flow.md#11-record-lock) |
+| S3 | Pre-PO record lock | The first order-driven purchase order freezes the sales record | Edits after that order are rejected | Rejected edit + history row | [flow.md §1.1](../docs/business/flow.md#11-correction-after-submission), [roles.md §4](../docs/business/roles.md#4-notes) |
+| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | Two edits, one logged | [flow.md §1.1](../docs/business/flow.md#11-correction-after-submission) |
 | S5 | Cancel draft | Sales closes a rejected quotation with a reason | `draft → cancel` with note; code not reused | Cancelled row + note | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S6 | Cancel confirmed order | Only Director or Admin, only allowed states | Cancelled only with no work order, no delivery, no open print job, no received PO | Rejected cancel in each blocking case | [flow.md §8](../docs/business/flow.md#8-cancel) |
 | S7 | Auto-hide stale draft | A dead quotation leaves the list, not history | Hidden 15 days after last goods line is priced, with no deposit | Row disappears, still queryable | [flow.md §1](../docs/business/flow.md#1-sales-order) |
@@ -119,7 +119,7 @@ reproduce those tables has broken a rule, whatever the tests say.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Z1 | Sequences | Codes are gapless per prefix | `DH / PN / PX / PO / SX / IN / PT / PC` from one table | Two concurrent creates, no duplicate | [glossary.md §15](../docs/business/glossary.md#15-codes) |
 | Z2 | Attachments | Photos and design files live outside the database | Upload, link to any entity, serve by key | Photo opens from the delivery | [glossary.md §1](../docs/business/glossary.md#1-core-entities) |
-| Z3 | Change log | Who changed what, when | entity, field, before, after, actor, time | Log row after an edit | [flow.md §1.1](../docs/business/flow.md#11-record-lock) |
+| Z3 | Change log | Who changed what, when | entity, field, before, after, actor, time | Log row after an edit | [flow.md §1.1](../docs/business/flow.md#11-correction-after-submission) |
 
 ## Build order
 

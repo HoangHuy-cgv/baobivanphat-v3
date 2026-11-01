@@ -135,8 +135,9 @@ The accountant creates both. The app never creates a purchase order by itself.
 that product. `plain_film` is shared stock when the spec matches. `pouch` is the order purchase for
 `combine`, `trading`, and `single_film_pouch`. `tui_ngcs` has no order purchase.
 
-An `order` purchase order does not contain `plain_film` or accessories. A `stock` purchase order does not
-contain `printed_film` or `pouch`.
+An `order` purchase order buys exactly the ordered quantity. It never carries a tolerance: goods printed
+with a customer's brand cannot be sold to anyone else, so an overrun would be dead stock. A `stock`
+purchase order may buy ahead, because its goods are shared.
 
 ### 5.2 Shape
 
@@ -178,7 +179,7 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 | Film | Total metres. No roll-level tracking. |
 | Pouches | `piece` or `kg` by group |
 | Accessories | pieces per SKU |
-| Goods at the print shop | still on hand. No stock movement on dispatch or return |
+| Goods at the print shop | still on hand, held in the print-shop place. A transfer changes the place, never the total |
 | Print write-off | reduces stock by the written-off quantity |
 
 Stock is a ledger. `stock_balance` is derived from `stock_ledger_entry` and is never written by hand.
@@ -195,7 +196,7 @@ purchase order and not by an inventory batch.
 
 - Status: `job_draft`, `sent`, `partial`, `closed`, `cancel`.
 - One job belongs to one print shop and may cover several orders and several lines.
-- A job never moves stock on dispatch: the goods stay on hand.
+- A job never destroys stock on dispatch. Dispatch moves the goods from the workshop to the print shop with `transfer_out`; a return moves them back with `transfer_in`. Total on hand is unchanged.
 - Only silk work uses a print job. Rotogravure and offset print are inside a purchase order.
 
 ### 7.2 Dispatch
@@ -273,7 +274,7 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
 - Accessories run after the quantity lock, on a `sales` work order. The workshop owns them.
 - A product without a spout starts at handle or tag. `tui_ngcs` requires a spout.
 - Accessories consume one piece per finished bag; a fractional bag rounds up.
-- If the accessory SKU is tracked, stock must cover the output. Untracked SKUs pass.
+- Fitting consumes one piece per finished bag from the accessory SKU. If the SKU is tracked, the report is blocked when stock cannot cover it; an untracked SKU passes with no movement.
 - A `stock` work order never runs accessories.
 
 ### 8.5 Output and settlement

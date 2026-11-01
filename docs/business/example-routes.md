@@ -21,10 +21,10 @@ order_total                        = 113 400 000
 | :--- | :--- | :--- | :--- |
 | Order confirmed | `DH-2611-014` `sale` | 113 400 000 | [flow.md §1](flow.md#1-sales-order) |
 | Deposit 60 000 000, half is 56 700 000 | `PT-2611-021` | passes the block | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
-| Order purchase of finished pouches, 21 000 at 2 800 | `PO-2611-009` `order` | buy above need, tolerance | [supply.md §5.1](supply.md#51-two-origins) |
-| Receive 21 000 | `PN-2611-012` `receipt_done` | received 21 000 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
+| Order purchase of finished pouches, 20 000 at 2 800 | `PO-2611-009` `order` | exactly the ordered quantity | [supply.md §5.1](supply.md#51-two-origins) |
+| Receive 20 000 | `PN-2611-012` `receipt_done` | received 20 000 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Work order, accessory step only, 20 000 good | `SX-2611-018` | no laminate, slit, or cut card exists | [supply.md §4.2](supply.md#42-execution-steps-on-the-work-order) |
-| Quantity lock on the booked 20 000, not the received 21 000 | `DH-2611-014` | `settlement_qty` 20 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
+| Quantity lock on the booked 20 000 | `DH-2611-014` | `settlement_qty` 20 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
 | Deliver 20 000 in one note | `PX-2611-022` `delivery_done` | order `full` | [flow.md §6](flow.md#6-deliveries) |
 
 **Must reject:** a cut card on this work order · delivering 21 000 when only 20 000 were produced ·
@@ -92,7 +92,7 @@ order_total          = 21 060 000
 | Deposit 11 000 000, half is 10 530 000 | `PT-2611-035` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
 | Stock purchase of plain pouches, 310 kg at 42 000 | `PO-2611-017` `stock` | no sales order on it | [supply.md §5.1](supply.md#51-two-origins) |
 | Receive 310 kg | `PN-2611-022` `receipt_done` | stock 310 kg | [supply.md §5.4](supply.md#54-receiving-and-returns) |
-| Dispatch 300 kg to the silk shop | `IN-2611-007` `sent` | no stock movement | [supply.md §7.2](supply.md#72-dispatch) |
+| Dispatch 300 kg to the silk shop | `IN-2611-007` `sent` | `transfer_out` 300 kg, total unchanged | [supply.md §7.2](supply.md#72-dispatch) |
 | Return 295 kg, write off 5 kg with a reason | `IN-2611-007` `closed` | stock −5 kg, no payable on the 5 | [supply.md §7.3](supply.md#73-return) |
 | Quantity lock on the booked 300 | `DH-2611-020` | `settlement_qty` 300 | [flow.md §2.1](flow.md#21-quantity-lock) |
 | Deliver 295 kg | `PX-2611-037` | 5 kg short | [flow.md §6](flow.md#6-deliveries) |
@@ -114,8 +114,8 @@ order_total          = 50 760 000
 | Step | Document | Number | Rule proven |
 | :--- | :--- | :--- | :--- |
 | Deposit 26 000 000, half is 25 380 000 | `PT-2611-040` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
-| Issue 5 000 blank pouches from stock | stock ledger `issue` | stock drops | [supply.md §6](supply.md#6-inventory) |
-| Dispatch to the silk shop | `IN-2611-011` `sent` | the print job is the record lock for this order | [flow.md §1.1](flow.md#11-record-lock) |
+| Move 5 000 pouches to the print shop | stock ledger `transfer_out` | total on hand unchanged | [supply.md §6](supply.md#6-inventory) |
+| Dispatch to the silk shop | `IN-2611-011` `sent` | the print job is the record lock for this order | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | Return 5 000 | `IN-2611-011` `closed` | payable opens on 5 000 | [supply.md §7.4](supply.md#74-payable) |
 | Fit spout on 5 000 | `SX-2611-034` | spout is required, never skipped | [supply.md §8.4](supply.md#84-accessories) |
 | Quantity lock on the booked 5 000 | `DH-2611-023` | `settlement_qty` 5 000 | [flow.md §2.1](flow.md#21-quantity-lock) |

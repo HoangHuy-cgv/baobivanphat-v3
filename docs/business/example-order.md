@@ -36,11 +36,11 @@ order_total                        = 226 800 000
 | 4 | accountant | Receive 120 000 000, FIFO onto this order | `PT-2611-005`, kind `receive` | `order_paid` 120 000 000 | [money.md §1.2](money.md#12-allocation) |
 | 5 | app | Prepaid block: 120 000 000 ≥ half of 226 800 000 | — | needs 113 400 000, passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
 | 6 | accountant | Order purchase of printed film, 4 100 m at 16 000 | `PO-2611-002` `order`, `ordered` | 65 600 000 ex-VAT | [supply.md §5.1](supply.md#51-two-origins) |
-| 7 | app | The purchase order locks the record for Sales | — | — | [flow.md §1.1](flow.md#11-record-lock) |
+| 7 | app | The purchase order locks the record for Sales | — | — | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | 8 | warehouse | Receive 4 100 m | `PN-2611-004` `receipt_done` | stock +4 100 m, PO `received` | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | 9 | qlsx | Work order for the line and this receipt batch | `SX-2611-009` `sales` origin, `draft` | skip set frozen | [supply.md §8.1](supply.md#81-unit-of-work) |
-| 10 | app | Reserve BOM need 4 000 m | `SX-2611-009` `ready` | reserved 4 000 m | [flow.md §4.2](flow.md#42-states) |
-| 11 | worker | Laminate, report 4 100 m | job card `laminate` `finished` | on-hand drops, reservation cleared | [supply.md §8.3](supply.md#83-execution) |
+| 10 | qlsx | Submit the work order; material is issued | `SX-2611-009` `ready` | stock −4 100 m | [flow.md §4.2](flow.md#42-states) |
+| 11 | worker | Laminate, report 4 100 m | job card `laminate` `finished` | output ≤ issued 4 100 | [supply.md §8.3](supply.md#83-execution) |
 | 12 | worker | Slit, report 4 060 m | job card `slit` `finished` | capped by 4 100 | [flow.md §4.3](flow.md#43-steps) |
 | 13 | app | Cut target from the slit metres | — | `4 060 × 1000 ÷ 200 × 2 = 40 600` bags | [supply.md §8.2](supply.md#82-target-and-cut-pitch) |
 | 14 | worker | Cut, report 40 000 good | job card `cut` `finished` | waste 600 = 1,48 % of 40 600 | [supply.md §8.2](supply.md#82-target-and-cut-pitch) |
