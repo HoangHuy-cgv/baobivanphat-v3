@@ -194,6 +194,9 @@ The flag is independent of cash vouchers and creates no receivable.
 | Aging | receivables age from the quantity lock or delivery; payables from receipt or return |
 | Print outstanding | sent minus returned, grouped by print shop |
 
+Every order with a receivable above zero appears in the receivables tab, whether or not it has been
+delivered. A completed order never appears there. Nothing else decides where an order is shown.
+
 Cost of goods and gross margin stay out of scope until the material, labour, and print cost source is
 agreed. Output, waste, and on-time delivery belong to `supply.md`.
 
