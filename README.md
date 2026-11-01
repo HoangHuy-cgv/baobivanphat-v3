@@ -41,7 +41,5 @@ Status 2026-11-01: **documents only**. No stack chosen, no code. Remote `HoangHu
 
 ## What is still open
 
-- Stack, database, hosting, and the verify command: Bin's call, not written yet.
-- Whether the company registers Thông tư 99/2025 or Thông tư 133/2016. Target is 99; 133 stays available
-  as a per-entity setting.
-- Cost of goods and gross margin: out of scope until the material, labour, and print cost source is agreed.
+`docs/BACKLOG.md` owns it, split by who can close it. `docs/OPEN-QUESTIONS.md` holds the business
+questions behind the items that need the operator.

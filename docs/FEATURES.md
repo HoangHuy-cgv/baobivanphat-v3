@@ -5,6 +5,9 @@ One row per feature. `Goal` is why it exists. `Done when` is the end state a str
 
 No row is implemented before its `Doc` section exists. No row is closed without its `See what`.
 
+The end-to-end acceptance script is [example-order.md](business/example-order.md). A build that cannot
+reproduce that table has broken a rule, whatever the tests say.
+
 ## catalog
 
 | ID | Feature | Goal | Done when | See what | Doc |
