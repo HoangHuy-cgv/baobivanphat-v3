@@ -18,7 +18,7 @@ reproduce those tables has broken a rule, whatever the tests say.
 | C3 | Product spec | Physical spec drives the factory, not the product name | Five pouch dimensions stored per [pouch-matrix.md §6](../docs/business/pouch-matrix.md#6-matrix-group-by-style)–7; order line snapshots them | Two orders, old and new spec | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom), pouch-matrix.md |
 | C4 | Product BOM | Material consumption per unit, separate from spec | BOM rows editable; changing BOM never touches an existing order | Two orders, different snapshots | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) |
 | C5 | Material master | Every purchasable input has an item, else stock cannot move | A purchase line cannot be saved without a linked item | The rejected save | [supply.md §5.2](../docs/business/supply.md#52-shape) |
-| C6 | Employee master | One person, one role | Role is a single value from the eight-role list | Employee row + rejected second role | [roles.md §1](../docs/business/roles.md#1-roles) |
+| C6 | Employee master | One person, one role | Role is a single value from the eight-role list | Employee row + rejected second role | [roles.md §1](../docs/business/roles.md#1-roles-and-rank) |
 | C7 | Cylinder master | Customer property with a last-known place | Five locations from [glossary.md §12](../docs/business/glossary.md#12-locations); no stock document; charge passes to the order | Cylinder list with location column | [glossary.md §12](../docs/business/glossary.md#12-locations), [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
 
 ## sales
@@ -108,7 +108,7 @@ reproduce those tables has broken a rule, whatever the tests say.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited | 3 failed attempts → locked row | [roles.md §1](../docs/business/roles.md#1-roles) |
+| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited | 3 failed attempts → locked row | [roles.md §1](../docs/business/roles.md#1-roles-and-rank) |
 | A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](../docs/business/roles.md#2-matrix) enforced in the service layer | Denied action returns 403 | [roles.md §2](../docs/business/roles.md#2-matrix) |
 | A3 | Screen access | A role opens only its screens | Six screens gated per [roles.md §3](../docs/business/roles.md#3-screen-access) | Two roles, two sidebars | [roles.md §3](../docs/business/roles.md#3-screen-access) |
 | A4 | Own versus all | Sales sees only its own book | Sales cannot read another salesperson's order or price | Cross-read denied | [roles.md §4](../docs/business/roles.md#4-notes) |
