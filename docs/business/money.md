@@ -1,0 +1,220 @@
+# Money
+
+Owns the three customer amounts, the wallet, money in and money out, refunds, supplier payables, VAT, the invoice flag,
+and the shape of the reports. Money is not a sales state.
+
+`flow.md` owns when the prepaid block stops a work order. This file owns the amounts.
+
+v3 keeps no statutory ledger. It tracks invoice flag, money in, money out, wallet and allocation,
+receivables, and payables. §9 states what is stored so a Vietnamese accounting module can be added later.
+
+## 1. Customer money and settlement
+
+### 1.1 One wallet
+
+Every customer has one wallet. The wallet is money, not a credit currency.
+
+```
+amount_to_collect = order_total until the quantity lock, then settlement_total
+order_paid        = money allocated from the wallet onto one order
+order_receivable  = max(0, amount_to_collect - order_paid)
+wallet_balance    = received - allocated to orders - refunded
+```
+
+- Cash and bank transfers enter the same wallet. The account on the voucher is a note.
+- A `receive` voucher increases the wallet. An allocation decreases the wallet and increases `order_paid`.
+- A wallet cannot go negative. Money is never transferable to another customer.
+- Money received but not allocated is **Đã thu chưa gán**, shown on the customer row.
+
+### 1.2 Allocation
+
+Allocation is **FIFO**: the oldest eligible order first, then the next, remainder to the wallet.
+
+- Eligible means `draft` or `sale`. `cancel` and fully paid orders are skipped.
+- The accountant may redirect an allocation to a specific order, for example when the customer transfers for one named order. The redirect writes a history entry.
+- The accountant may mark a `receive` voucher as a wallet top-up, which allocates nothing.
+- A postpaid order is not eligible before delivery. Its wallet is used at delivery.
+- The system allocates up to the target order's balance; any excess enters the wallet.
+
+### 1.3 Payment mode and the prepaid block
+
+Payment mode is a customer attribute, `prepaid` or `postpaid`. Every order snapshots it at creation.
+There is no per-order override. Changing the customer mode affects new orders only.
+
+```
+goods      = sum(line.quantity * line.unit_price)
+cylinder   = sum(cylinder.quantity * cylinder.unit_price)
+order_total = round((goods + cylinder) * (1 + vat_rate))
+```
+
+| Mode | Block on a new `sales` work order |
+| :--- | :--- |
+| `prepaid` | waits until allocated money is at least half of the order total; the accountant may override when that amount is above 10 % and below 50 % |
+| `postpaid` | none |
+
+- Unit prices are ex-VAT. VAT applies to goods and cylinder at the same rate.
+- The percent base is the order total.
+- At 10 % or below, including zero, the block holds. There is no override there.
+- A money override never bypasses a missing design file.
+
+### 1.4 Settlement after the quantity lock
+
+```
+goods            = sum(settlement_qty * line.unit_price)
+settlement_total = round((goods + cylinder) * (1 + vat_rate))
+due              = max(0, settlement_total - order_paid)
+```
+
+- A prepaid order passes when `due` is zero. There is no override of that due.
+- A postpaid order does not settle at the lock; it bills delivered goods plus any new cylinder after delivery.
+- Output below the booked quantity lowers the settlement and returns excess to the wallet. Output above raises it and the customer pays the difference.
+- `settlement_qty` per group and route is owned by `flow.md` §2.1.
+
+### 1.5 Actual quantity
+
+`laminated_pouch` `in_house` settles on cut output. `laminated_roll` settles on slit meters. `tui_ngcs`,
+`combine`, `trading`, and `single_film_pouch` settle on the booked quantity. A short delivery after the
+lock is a refund under §3 and never reopens the lock.
+
+## 2. Supplier payables
+
+A supplier has one payment term. The default is pay on receipt.
+
+| Term | Label | Meaning |
+| :--- | :--- | :--- |
+| `immediate` | Thanh toán ngay | payable due when goods are received |
+| `credit` | Công nợ NCC | goods received first, paid later |
+
+- Only a supplier marked `credit` leaves the payable open. Every other supplier is `immediate`.
+- A material payable opens when goods are received, on the received quantity.
+- A print payable opens when printed goods are returned, on the returned quantity.
+- The amount is quantity × document unit price, plus VAT at the document snapshot rate. Supplier prices are ex-VAT.
+- The ordered quantity alone creates no payable. A written-off print quantity creates no payable.
+- A return to the supplier reduces received quantity, stock, and the open payable.
+- A cancelled purchase order or print job removes its payable. A received purchase order must be returned before it can be cancelled.
+- One payment voucher belongs to one supplier and may cover many documents of that supplier. Each line allocates an amount to one document. The total never exceeds the open payable; partial payment is allowed.
+
+## 3. Refunds
+
+### 3.1 Short delivery
+
+```
+delivered_goods = sum(delivered_qty * line.unit_price)
+delivered_total = round(delivered_goods * (1 + vat_rate))
+cylinder_charge = round(cylinder * (1 + vat_rate))
+refund          = max(0, order_paid - delivered_total - cylinder_charge)
+```
+
+- Any delivery below the locked quantity is refunded. There is no fault condition and no rework branch.
+- The cylinder is the customer's property and is never part of delivered goods. A cylinder already produced is not refunded.
+- The refund first returns the excess from the order to the wallet. The wallet then covers any cash refund.
+- The refund is recorded after delivery is confirmed, and it reduces the receivable without reopening the order.
+
+### 3.2 Cancellation after a deposit
+
+- A deposit never blocks cancellation. The order may be cancelled while it has no work order, no delivery, no open print job, and no received purchase order.
+- The goods portion allocated to the order returns to the wallet. If the cylinder was not produced, its portion returns too; if it was produced, the full charge stays and the customer keeps the cylinder.
+- Material and conversion cost already spent on WIP is claimed against the deposit (`flow.md` §8).
+
+### 3.3 Refund method
+
+A cash refund is a payment voucher, `PC-YYMM-NNN`. The accountant creates it; the Director approves it.
+No refund is posted without that approval. The account name on the voucher is a note only.
+
+## 4. Money in and money out
+
+A money movement is a `cash_voucher` with kind `receive` (Phiếu thu) or `pay` (Phiếu chi). The word
+`receipt` is reserved for goods arriving and is never used for money. The word `payment` alone is never
+used either; it is always `cash_voucher` kind `pay`.
+
+- A voucher belongs to one customer or one supplier, and may be allocated to several documents.
+- The amount is greater than zero. The voucher is immutable; a correction is a reversal, never an edit.
+- A voucher may be recorded while the order is `draft` or `sale` with an open balance. A `cancel` or fully paid order takes no new allocation.
+- A voucher re-checks the prepaid block and the quantity lock immediately after allocation.
+- A top-up is a `receive` voucher with no allocation. It is not revenue and not a receivable payment.
+- Money in uses `PT-YYMM-NNN`. Money out uses `PC-YYMM-NNN`. `TD` is legacy and never used.
+- The account note is `sacom`, `acb`, `vietcom`, or `cash`. It never changes an amount.
+
+### 4.1 Two origins
+
+| Origin | Created by | Example |
+| :--- | :--- | :--- |
+| `auto` | a document | a refund after short delivery, a supplier payment generated when goods are received |
+| `manual` | a user | a `receive` voucher typed in by the accountant, salary, logistics, operations |
+
+Both write the same table with an `origin` field. Salary, logistics, and operations spending are managed
+here, not in a separate module.
+
+## 5. Receivables and revenue
+
+| Mode | Receivable opens | Amount |
+| :--- | :--- | :--- |
+| `prepaid` | at `sale`, revised at the quantity lock | order total, then settlement total − paid |
+| `postpaid` | at delivery | delivered goods + cylinder − paid |
+
+- A `draft` opens no receivable. A `sale` opens one at the order total.
+- A prepaid deposit is a customer advance, not revenue.
+- Revenue is recognised on delivery, at the delivered value, with VAT shown separately.
+- A sales record can still have a receivable when `full` is true. `full` never clears a balance.
+- A cancelled order leaves receivables. A paid order stays in history with a zero balance.
+- The invoice flag never changes the receivable, the prepaid block, or the quantity lock.
+
+## 6. VAT
+
+The current rate is 8 %. It is configuration, not a code constant. VAT applies to goods and cylinder at
+the same rate, is computed on the document total, and is rounded to the nearest đồng.
+
+Sales orders, purchase orders, and print jobs store the rate they were created with. Cash vouchers, work orders, and deliveries store no rate. A reprint reads the stored rate and never the
+current rate.
+
+There are no line discounts and no order discounts. The unit price is the final price.
+
+## 7. Invoices
+
+v3 tracks only whether an order or a purchase order has been invoiced. It does not issue, number, or
+reconcile an e-invoice. Vietnamese e-invoicing is governed by Nghị định 254/2026/NĐ-CP from 2026-07-01,
+with guidance in Thông tư 91/2026/TT-BTC; that work happens in the accounting module, not here.
+
+The flag is independent of cash vouchers and creates no receivable.
+
+## 8. Reports
+
+| Report | Content |
+| :--- | :--- |
+| Revenue by month | delivered value, cash collected, wallet applied, outstanding |
+| Receivables | by customer, prepaid/postpaid split, unallocated wallet |
+| Payables | by supplier, immediate/credit term |
+| Customer wallet | balance, allocated, and **Đã thu chưa gán** per customer |
+| Account note | money in and money out by `sacom`, `acb`, `vietcom`, `cash` |
+| Aging | receivables age from the quantity lock or delivery; payables from receipt or return |
+| Print outstanding | sent minus returned, grouped by print shop |
+
+Cost of goods and gross margin stay out of scope until the material, labour, and print cost source is
+agreed. Output, waste, and on-time delivery belong to `supply.md`.
+
+## 9. Accounting readiness
+
+Target regime: **Thông tư 99/2025/TT-BTC**, issued 2025-10-27, effective for fiscal years starting on or
+after 2026-01-01, replacing Thông tư 200/2014/TT-BTC. A small enterprise may register **Thông tư
+133/2016/TT-BTC** instead. The regime is a per-legal-entity setting with a start date.
+
+v3 stores the following now, so the books can be produced later without migrating data:
+
+| Stored | Feeds |
+| :--- | :--- |
+| Voucher number, date, and its own sequence per fund or bank account | Sổ quỹ tiền mặt, sổ tiền gửi |
+| Fund or bank account on every voucher | same |
+| Taxable value and VAT amount per line, with the rate snapshot on the document | Sổ theo dõi thuế GTGT |
+| Customer or supplier on every money movement, with the document it settles | Sổ chi tiết thanh toán |
+| Item, quantity, unit cost, direction on every stock movement | Sổ chi tiết vật liệu, hàng hóa |
+| Invoice flag, plus symbol, number, and date when known | đối soát hóa đơn điện tử |
+| No hard delete on a posted document | the books must be reproducible |
+
+Account mapping (131, 331, 111, 112, 1331, 33311, 511, 632, 152, 156) is not a v3 column. It lives in a
+mapping table owned by the future accounting module, keyed by document type and line type.
+
+## 10. Wording
+
+Use "Tổng cần thanh toán", "Đã thu", "Còn phải thu", "Đã thu chưa gán".
+
+Banned labels: "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng".

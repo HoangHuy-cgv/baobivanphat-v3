@@ -1,0 +1,394 @@
+# v3 glossary
+
+One concept, one English code, one Vietnamese label. Backend and agent text use the code. The UI shows the label.
+
+A row is the only place a name is decided. Renaming anything here needs a new row in `docs/decisions.tsv`.
+
+Read this file before naming anything. Do not invent a second label for a concept that already has a row.
+
+`Status` means: `settled` = decided and usable; `pending` = needs an operator decision before code uses it.
+
+## 1. Core entities
+
+| Code | Label | Meaning | Status |
+| :--- | :--- | :--- | :--- |
+| `sales_order` | Đơn hàng | The root document. One `DH` code from creation. Holds the commercial terms and owns every child document. | settled |
+| `sales_order_line` | Dòng hàng | One product on one order. Carries the spec snapshot and the quantity ledger. | settled |
+| `purchase_order` | Đơn mua hàng | Material bought from one supplier. Origin is `order` or `stock`. | settled |
+| `receipt` | Phiếu nhận hàng | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`. | settled |
+| `delivery` | Phiếu giao hàng | Goods leaving to the customer. Needs a proof photo. | settled |
+| `work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
+| `job_card` | Bước làm | One work step on one work order. The unit a worker claims and reports on. | settled |
+| `print_job` | Phiếu gửi in | Silk-screen dispatch to one print shop. Covers many orders. Not a purchase order. | settled |
+| `cash_voucher` | Phiếu thu / Phiếu chi | Money in or out. `kind` is `receive` or `pay`. Origin is `auto` or `manual`. | settled |
+| `wallet_allocation` | Gán tiền vào đơn | Moves collected money from the customer wallet onto one order. | settled |
+| `stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
+| `stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
+| `customer` | Khách hàng | The buyer. | settled |
+| `supplier` | Nhà cung cấp | Material supplier, print shop, or cylinder maker. | settled |
+| `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
+| `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
+| `cylinder` | Trục in | The customer's print cylinder. Company property in custody, not stock. | settled |
+| `employee` | Nhân viên | One person, one role. | settled |
+
+## 2. Document states
+
+States are prefixed by document where the same word would otherwise mean two things.
+
+### 2.1 Sales order
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `draft` | Báo giá nháp | Quotation. Same record, no product code yet, a line may have no price. |
+| `sale` | Đã chốt | Customer agreed. Product code exists. Receivable opens. |
+| `full` | Hoàn thành | **Computed, never stored.** Delivered quantity reached the locked quantity. |
+| `cancel` | Đã hủy | Terminal. |
+
+Rejection is a note on a `draft`, not a state.
+
+### 2.2 Other documents
+
+| Document | Code | Label |
+| :--- | :--- | :--- |
+| purchase_order | `ordered` | Đã đặt |
+| purchase_order | `partial_receipt` | Nhận một phần |
+| purchase_order | `received` | Đã nhận đủ |
+| purchase_order | `cancel` | Đã hủy |
+| receipt | `receipt_draft` | Nháp phiếu nhận |
+| receipt | `receipt_done` | Đã nhập |
+| receipt | `cancel` | Đã hủy |
+| delivery | `delivery_draft` | Nháp phiếu giao |
+| delivery | `delivery_done` | Đã giao |
+| delivery | `cancel` | Đã hủy |
+| print_job | `job_draft` | Nháp phiếu in |
+| print_job | `sent` | Đã gửi |
+| print_job | `partial` | Nhận một phần |
+| print_job | `closed` | Đã đóng |
+| print_job | `cancel` | Đã hủy |
+| work_order | `draft` | Nháp lệnh |
+| work_order | `waiting_materials` | Chờ vật tư |
+| work_order | `ready` | Sẵn sàng |
+| work_order | `in_progress` | Đang làm |
+| work_order | `done` | Xong |
+| work_order | `cancel` | Đã hủy |
+| job_card | `open` | Chờ nhận |
+| job_card | `claimed` | Đã nhận |
+| job_card | `running` | Đang làm |
+| job_card | `finished` | Xong |
+| job_card | `cancel` | Đã hủy |
+| supplier_return | `draft` | Nháp phiếu trả |
+| supplier_return | `done` | Đã trả |
+| supplier_return | `cancel` | Đã hủy |
+
+`full`, `done`, `closed`, `received` are four different words and are never interchangeable.
+
+Work-order states follow decision `odoo-mrp-reservation-discipline-2026-10-31` and replace v2's `mo_draft / confirmed / progress`.
+
+### 2.3 Document label rule
+
+Every document label is `Đơn | Phiếu | Lệnh` plus its object. Never a bare object, never two labels for one document.
+
+| Code | Label | Never call it |
+| :--- | :--- | :--- |
+| `sales_order` | Đơn hàng | Phiếu bán, Hồ sơ bán |
+| `purchase_order` | Đơn mua hàng | Phiếu mua |
+| `receipt` | Phiếu nhận hàng | Phiếu nhập, Phiếu nhận |
+| `delivery` | Phiếu giao hàng | Phiếu xuất, Phiếu giao |
+| `cash_voucher` kind `receive` | Phiếu thu | Phiếu thu tiền mặt |
+| `cash_voucher` kind `pay` | Phiếu chi | Phiếu chi tiền mặt |
+| `print_job` | Phiếu gửi in | Lô gửi in, Phiếu in |
+| `work_order` | Lệnh sản xuất | Phiếu sản xuất, Lệnh SX |
+| `job_card` | Bước làm | Công đoạn |
+| `supplier_return` | Phiếu trả hàng | Phiếu trả NCC |
+
+A cash voucher is one document with a `kind`. There is no separate "phiếu thu tiền mặt" and "phiếu thu chuyển khoản"; the account is a note on the voucher.
+
+## 3. Product groups, units, routes
+
+| Code | Label | Unit | Workshop |
+| :--- | :--- | :--- | :--- |
+| `laminated_pouch` | Túi màng ghép | `piece` | Depends on route |
+| `laminated_roll` | Cuộn màng ghép | `meter` | Laminate, slit |
+| `single_film_pouch` | Túi màng đơn | `kg` | None |
+| `tui_ngcs` | Túi NGCS | `piece` | Accessory only, or manufacture when out of stock (§4) |
+
+`tui_ngcs` is a stocked bulk product: a laundry-detergent pouch kept in stock. Customer order flow: issue from stock, send to silk print, receive, fit spout, fit handle if the spec has one, deliver. It has no order-driven purchase order; the print job is its lock. When stock runs out, the warehouse reports it, the accountant buys material, and QLSX issues a **stock** work order whose output returns to stock.
+
+| Unit code | Label | Used for |
+| :--- | :--- | :--- |
+| `piece` | túi / cái | bags and counted pieces |
+| `meter` | m | film, always metres |
+| `kg` | kg | `single_film_pouch` only |
+| `roll` | cuộn | reserved, not used by any active group |
+
+`cái` is banned as a code. It survives only as a label word.
+
+| Route code | Label | Meaning |
+| :--- | :--- | :--- |
+| `in_house` | Sản xuất | Buy printed film for this order, take plain film from stock, run laminate, slit, cut. |
+| `combine` | Kết hợp | Buy semi-finished printed pouches, accessory steps only. |
+| `trading` | Thương mại | Buy finished pouches. Never enters the workshop. |
+
+Only `laminated_pouch` has a route. QLSX picks it before the first work order and it locks immediately.
+
+## 4. Work order origins — two different jobs
+
+| Origin | Label | Belongs to | Input | Output | Trigger |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `sales` | Lệnh cho đơn | One `sales_order_line` and one receipt batch | Material reserved for that order | Delivered to the customer | QLSX creates it by hand |
+| `stock` | Lệnh bổ sung tồn | Warehouse report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; warehouse reports; accountant buys; QLSX creates the order |
+
+`stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.
+
+A `sales`-origin work order always carries accessory steps after the quantity lock. A `stock`-origin order never does; accessories belong to the customer's order.
+
+## 5. Pouch styles
+
+The pouch is five fields, not one. Full matrix and compatibility rules: `docs/business/pouch-matrix.md`.
+
+| Code | Label | v2 alias | Status |
+| :--- | :--- | :--- | :--- |
+| `stand_up_pouch` | Túi đáy đứng | `standup_doypack` | settled |
+| `three_side_seal` | Túi 3 biên | `three_side_seal` | settled |
+| `side_gusset` | Túi xếp hông | `side_gusset`, `side_gusset_center_seal` | settled |
+| `flat_bottom_pouch` | Túi 8 cạnh | `flat_bottom_box_pouch` | settled |
+| `quad_seal` | Túi 4 biên | `four_side_seal` | settled |
+| `pillow_bag` | Túi lưng giữa | `center_seal` | settled |
+| `t_shirt_bag` | Túi quai thỏ | `t_shirt` | settled |
+| `die_cut_handle` | Túi hột xoài | `die_cut` | settled |
+
+`side_gusset_center_seal` and `side_gusset_standup` are deleted: the first duplicated `side_gusset`, the second describes a construction that cannot exist. `pillow_bag` is a laminated tube with no gusset and no bottom panel; it is sold. `tui_ngcs` is fixed to `stand_up_pouch`.
+
+## 6. Seal, closure, features
+
+Three dimensions, deliberately separate from the style.
+
+| Dimension | Codes |
+| :--- | :--- |
+| `seal_type` | `back_center` (Hàn lưng giữa), `back_offset` (Hàn lưng lệch), `none` (Không hàn dọc) |
+| `closure` | `open` (Miệng hở), `zipper` (Zipper bấm), `zipper_slider` (Zipper kéo), `adhesive_tape` (Dán keo), `spout` (Vòi) |
+| `feature` | `tear_notch` (Rãnh xé), `hang_hole` (Lỗ treo), `fold_over_header` (Ép đầu gập), `handle_fit` (Dập quai) |
+
+Spouts are inner diameter: `spout_10_center` (Vòi 10), `spout_16_corner` (Vòi 16 góc, 45 degrees in the top edge, 52 mm flange), `spout_22` (Vòi 22).
+
+`tui_ngcs` requires a spout. A missing spout is a validation error, never a silent skip.
+
+`fold_over_header` was a style in v2. It is a feature, like `tear_notch`, and applies to `single_film_pouch` only.
+
+## 7. Print types and purchase line kinds
+
+Vạn Phát owns no rotogravure or offset press.
+
+| Code | Label | Where it happens |
+| :--- | :--- | :--- |
+| `no_print` | Không in | Plain goods. |
+| `silk_screen` | In lụa | External print shop, tracked by a `print_job`. Goods stay on hand. |
+| `rotogravure` | In trục | Supplier prints; inside the purchase order. |
+| `offset` | In offset | Supplier prints; inside the purchase order. |
+
+| Purchase line kind | Label | Used by |
+| :--- | :--- | :--- |
+| `printed_film` | Màng in | `laminated_pouch` in_house, `laminated_roll`. Unique to one product. |
+| `plain_film` | Màng trơn | Shared stock, `stock` origin only. |
+| `pouch` | Túi | `combine`, `trading`, `single_film_pouch`. `order` origin only. |
+| `accessory` | Phụ kiện | `stock` origin only. |
+
+## 8. Order types
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `new_print` | In mới | New design, needs a full new cylinder set. |
+| `reprint` | Tái bản | Reprint with existing cylinders. |
+| `reprint_edit` | Tái bản chỉnh sửa | Redo selected colours or cylinders. |
+| `none` | — | Order without printing. |
+
+The type is mandatory when `print_type != no_print`. A new cylinder may be made at any time, with no reason and no approval.
+
+## 9. Work steps
+
+| Code | Label | Unit of report | Consumes |
+| :--- | :--- | :--- | :--- |
+| `laminate` | Ghép màng | meter | Printed film + plain film |
+| `slit` | Chia cuộn | meter | Laminated film |
+| `cut` | Cắt túi | piece | Slit film |
+| `fit_spout` | Đóng vòi | piece | Cut bags |
+| `fit_handle` | Dập quai | piece | Cut bags |
+| `fit_tag` | Dán tem | piece | Cut bags |
+
+A plastic handle is `fit_handle`. There is no separate `quai_nhua` code and no `gan_quai_nhua` step.
+
+The worker enters good output only. Waste is computed:
+
+```
+theoretical_bags = slit_meter * 1000 / cut_pitch_mm * lanes
+waste            = theoretical_bags - good_bags
+```
+
+## 10. Money
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `amount_to_collect` | Tổng cần thanh toán | `order_total` before the quantity lock, `settlement_total` after. |
+| `order_paid` | Đã thu | Money allocated from the wallet onto this order. |
+| `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. |
+| `wallet_balance` | Đã thu chưa gán | Received minus allocated minus refunded. One per customer. |
+| `order_total` | — | Goods plus cylinder, plus VAT. |
+| `settlement_total` | — | Recomputed on the locked quantity. |
+| `quantity_lock` | Khóa số lượng | The accountant fixes the deliverable quantity. No override. |
+| `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
+
+Cash kinds: `receive` (Phiếu thu), `pay` (Phiếu chi). Never `receipt` and never `payment` — those two words belong to goods and to nothing else in v3.
+Cash origin: `auto` (sinh tự động), `manual` (nhập tay).
+
+Voucher prefixes: `PT` for money in, `PC` for money out.
+
+Cash categories: `customer_receipt` (Thu khách), `wallet_topup` (Nạp ví), `supplier_payment` (Trả NCC), `customer_refund` (Hoàn khách), `salary` (Lương), `operations` (Vận hành), `logistics` (Vận chuyển), `other` (Khác).
+
+Accounts, a note on the voucher and never an amount: `sacom` (Sacombank), `acb` (ACB), `vietcom` (Vietcombank), `cash` (Tiền mặt).
+
+## 11. Parties
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `prepaid` | Khách trả trước | New customers default here. |
+| `postpaid` | Khách trả sau | Director or Admin moves a customer here manually. |
+| `material` | NCC vật tư | Sells film, accessories, packaging. |
+| `silk` | Xưởng in lụa | Receives goods for silk printing. Term is always `credit`. |
+| `cylinder` | Nhà làm trục | Makes print cylinders. |
+| `both` | Vật tư và trục | Supplies both. |
+| `immediate` | Thanh toán ngay | Payable due on receipt. Default. |
+| `credit` | Công nợ NCC | Payable stays open. |
+
+Brand is a JSON list on the customer, not a table: `customer.brands_json`.
+
+## 12. Locations
+
+Cylinder locations, last known only, no stock document.
+
+| Code | Label |
+| :--- | :--- |
+| `vanphat` | Kho Vạn Phát |
+| `trang_tin` | Trang Tín |
+| `kien_tam` | Kiến Tâm |
+| `tue_nhi` | Tuệ Nhi |
+| `customer` | Khách đang giữ |
+
+## 13. Roles and screens
+
+| Code | Label | Device |
+| :--- | :--- | :--- |
+| `Admin` | Quản trị | desktop |
+| `director` | Giám đốc | desktop |
+| `workshop_manager` | Quản lý xưởng | desktop |
+| `sales` | Kinh doanh | desktop |
+| `accountant` | Kế toán | desktop |
+| `warehouse` | Kho | desktop |
+| `technician` | Kỹ thuật | phone |
+| `worker` | Công nhân | phone |
+
+One employee, one role. A role holds many permissions.
+
+| Screen code | Label | Opens for |
+| :--- | :--- | :--- |
+| `catalog` | Danh mục | Admin, director, workshop_manager, accountant |
+| `sales` | Đơn hàng | Admin, director, workshop_manager, sales, accountant, warehouse (read-only) |
+| `purchase` | Mua hàng | Admin, director, accountant, warehouse |
+| `production` | Sản xuất | Admin, director, workshop_manager, technician, worker |
+| `inventory` | Kho | Admin, director, warehouse |
+| `money` | Tài chính | Admin, director, accountant |
+
+The v2 screen codes `orders` and `finance` are retired.
+
+## 14. Stock movement kinds
+
+| Code | Label | Triggered by |
+| :--- | :--- | :--- |
+| `receipt` | Nhập hàng | Goods receipt posted |
+| `issue` | Xuất kho | Material taken for a work order |
+| `issue_return` | Nhập lại | Unused material returned |
+| `scrap_in` | Nhập phế | Scrap recorded at a step |
+| `delivery` | Xuất giao | Delivery posted |
+| `supplier_return` | Trả NCC | Supplier return posted |
+| `adjustment` | Điều chỉnh | Manual count correction |
+| `print_writeoff` | Hủy khi in | Print job write-off |
+| `reserve` | Giữ chỗ | Work order reserves material |
+| `unreserve` | Bỏ giữ chỗ | Work order starts or cancels |
+
+Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện), `scrap` (Phế liệu). v2 named the first one `tui_ngcs`; v3 names it by what it holds.
+
+## 15. Codes
+
+| Code | Label | Pattern | Reset |
+| :--- | :--- | :--- | :--- |
+| `master_code` | Mã danh mục | `PREFIX-NNNNN` | never |
+| `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly |
+| `wip_code` | Mã bán thành phẩm | `BTP-[MO]-[step]` | per work order |
+
+Master prefixes: `SP` product, `KH` customer, `NCC` supplier, `NV` employee, `NVL` material, `TRUC` cylinder.
+Document prefixes: `DH` sales order, `PO` purchase order, `PN` receipt, `PX` delivery, `SX` work order, `IN` print job, `PT` money in, `PC` money out.
+
+Never parse a code to infer an attribute. Read the stored field.
+
+## 16. Banned
+
+These words never appear in v3 code, docs, or UI:
+
+| Banned | Use instead |
+| :--- | :--- |
+| `cho_coc`, `giao_hang`, `da_giao` as states | `draft`, `sale`, `delivery_done` |
+| `cái` as a unit code | `piece` |
+| `credit` as a currency | it is only a supplier term |
+| "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng" | "Còn phải thu" |
+| `TD` voucher prefix | `PT` |
+| `waiting_price`, `priced`, `editing` as sales states | none exist |
+| `mang_nvl`, `tui_btp`, `tui_tp`, `tui_tron` | deleted in v2; keep deleted |
+| `doypack` as a code | alias only |
+
+## 17. v2 to v3 rename map
+
+| v2 code | v3 code |
+| :--- | :--- |
+| `cash_transactions` | `cash_voucher` |
+| `customer_wallet` | wallet fields on `customer` + `wallet_allocation` |
+| `production_orders` | `work_order` |
+| `production_steps` | `job_card` |
+| `production_step_reports` | `job_card` report fields |
+| `stock_movements` | `stock_ledger_entry` |
+| `stock_items.on_hand_qty` | derived `stock_balance` |
+| `mo_draft / confirmed / progress` | `draft / ready / in_progress` |
+| `employee_roles` | dropped |
+| `pages/orders` | module `sales` |
+| `pages/finance` | module `money` |
+
+## 18. ERPNext alignment
+
+v3 borrows ERPNext names for documents and none of its framework. This table is the contract between the
+two vocabularies: a term that does not map is either ours or a mistake.
+
+| v3 | ERPNext | Difference |
+| :--- | :--- | :--- |
+| `sales_order` / `sales_order_line` | Sales Order / Sales Order Item | same role |
+| `purchase_order` | Purchase Order | same role |
+| `receipt` | Purchase Receipt | same role, goods only |
+| `delivery` | Delivery Note | same role |
+| `work_order` | Work Order | same role |
+| `job_card` | Job Card | same role |
+| `print_job` | Subcontracting Order | ours is lighter: goods never leave stock |
+| `cash_voucher` | Payment Entry | ours posts no general-ledger entry |
+| `wallet_allocation` | — | no ERPNext equivalent; ours only |
+| `stock_ledger_entry` | Stock Ledger Entry | same role |
+| `stock_balance` | Bin | same role, derived |
+| `cylinder` | Asset | ours keeps the last location only |
+
+| v3 state | ERPNext status |
+| :--- | :--- |
+| `draft` | Draft, docstatus 0 |
+| `sale` | To Deliver, docstatus 1 |
+| `waiting_materials` | Not Started |
+| `ready` | Ready |
+| `in_progress` | In Process |
+| `done`, `closed`, `received`, `full` | Completed, Closed |
+| `cancel` | Cancelled, docstatus 2 |
+
+v3 does **not** adopt ERPNext's `docstatus` integers. The two columns above are a translation aid for
+reading ERPNext source, not a field in the v3 schema.

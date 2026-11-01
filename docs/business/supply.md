@@ -1,0 +1,276 @@
+# Supply
+
+Owns product groups, units, product spec, BOM, routes, procurement, receiving, inventory, print jobs,
+and production. Sales states and work steps live in `flow.md`. Money lives in `money.md`.
+Pouch construction lives in `pouch-matrix.md`.
+
+## 1. Product groups and units
+
+| Group | Label | Unit | Stock | Print | Workshop |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `laminated_pouch` | Túi màng ghép | `piece` | no | rotogravure or offset at a supplier | by route |
+| `laminated_roll` | Cuộn màng ghép | `meter` | no | rotogravure or offset at a supplier | laminate, slit |
+| `single_film_pouch` | Túi màng đơn | `kg` | yes | silk job | none |
+| `tui_ngcs` | Túi NGCS | `piece` | yes | silk job | accessory, or manufacture when out of stock |
+
+Units are invariant. Film is always metres. Accessories are counted per piece. `single_film_pouch` uses
+kilograms in the order, the purchase order, the print job, and stock. `cái` is never a code.
+
+## 2. Product spec and BOM
+
+The product master owns two separate things.
+
+| Layer | Name | Owns |
+| :--- | :--- | :--- |
+| Quy cách sản phẩm | `product_spec` | Pouch style, seal, closure, features, dimensions, material structure, print type, accessories, cut pitch, lanes |
+| Định mức vật tư | `bom` | Material consumption per unit: film, ink, glue, spout, handle, tag, box, tape |
+
+The BOM lists each material layer. It does not reserve stock. Cut pitch is a technical field of the
+spec, not a BOM line.
+
+The order line copies the spec at creation. A later product edit never changes an existing order.
+
+Product code is `SP-#####`, global. The code and the name are labels. `pouch_style`, `seal_type`,
+`closure`, `features`, `has_spout`, `handle_type`, and `has_tag` are the truth. Never parse a code or a
+name to infer an accessory.
+
+| Field | Meaning |
+| :--- | :--- |
+| `product_group` | Structural group |
+| `print_type` | `no_print`, `silk_screen`, `rotogravure`, `offset` |
+| `pouch_style` | Construction, from `pouch-matrix.md` §2. Empty for rolls |
+| `seal_type` | `back_center`, `back_offset`, `none` |
+| `closure` | `open`, `zipper`, `zipper_slider`, `adhesive_tape`, `spout` |
+| `features` | `tear_notch`, `hang_hole`, `fold_over_header`, `handle_fit` |
+| `handle_type` | `none` or `fit_handle` |
+| `cut_pitch_mm` | Millimetres per bag, fixed after the first setup |
+| `lanes` | Bags across the web: 2 or 4, fixed after the first setup |
+
+Work steps are not stored on the product. The work order stores the skip set at creation.
+
+- Print runs when `print_type` is not `no_print`. Silk screen is a print job for `tui_ngcs` and `single_film_pouch`. Rotogravure and offset sit inside the purchase.
+- Accessory steps run when the spec asks for them and the group allows them.
+- `tui_ngcs` requires a spout. A missing spout is a validation error, not a silent skip.
+- `single_film_pouch` and `laminated_roll` have no accessory step on a work order. A tag on `single_film_pouch` is recorded on the print job or the warehouse note.
+- `trading` and `single_film_pouch` have no work order.
+- The group and the route choose the work steps. The spec cannot add a work step. A missing step found later is a new work order.
+
+## 3. Printing and sourcing
+
+Vạn Phát runs no rotogravure or offset press.
+
+| Method | Code | Source |
+| :--- | :--- | :--- |
+| Rotogravure | `rotogravure` | Supplier prints film or pouches; inside the purchase order |
+| Offset | `offset` | Supplier prints film or pouches; inside the purchase order |
+| Silk screen | `silk_screen` | External print shop; a print job, not a purchase order |
+| No print | `no_print` | Plain pouches or unprinted film |
+
+`new_print` and `reprint_edit` need a new design file before the purchase or before the silk dispatch.
+`reprint` uses the file already stored on the product. The accountant cannot waive a missing file.
+
+`single_film_pouch` is bought as plain pouches, received into stock, then sent to silk. `tui_ngcs` is
+already in stock: the warehouse issues it and sends it to silk. Rotogravure and offset arrive already
+printed on the purchase.
+
+## 4. Routes and skips
+
+Only `laminated_pouch` needs a route. QLSX selects it before the first work order and it locks immediately.
+
+| Route | Label | Supply | Workshop |
+| :--- | :--- | :--- | :--- |
+| `in_house` | Sản xuất | Printed film for this order; plain film from stock | laminate, slit, cut |
+| `combine` | Kết hợp | Semi-finished printed pouches | accessories only |
+| `trading` | Thương mại | Finished pouches | none |
+
+### 4.1 What each group skips
+
+| Group and route | Route | Procurement | Print | Production | Accessories |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `tui_ngcs` | skip | stock PO when out | silk job | none for the order | spec, spout required |
+| `single_film_pouch` | skip | `order` PO, `pouch` | silk job | none | none |
+| `laminated_roll` | skip | `order` PO, `printed_film` | supplier, inside PO | laminate, slit | none |
+| `laminated_pouch` `in_house` | required | `order` PO, `printed_film` | supplier, inside PO | full | spec |
+| `laminated_pouch` `combine` | required | `order` PO, `pouch` | supplier, inside PO | skip | spec |
+| `laminated_pouch` `trading` | required | `order` PO, `pouch` | supplier, inside PO | skip | none, tag is in the purchase |
+
+- `tui_ngcs` has no order-driven purchase. A shortage does not block the sales record. Blank pouches are replenished by a `stock` purchase order, and QLSX issues a `stock` work order only when the company decides to manufacture rather than buy.
+- The print job waits until pouches are available in stock.
+- Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work order and is not reopened.
+
+### 4.2 Execution steps on the work order
+
+| Group and route | Work steps | Accessory steps |
+| :--- | :--- | :--- |
+| `laminated_pouch` `in_house` | `laminate`, `slit`, `cut` | per spec |
+| `laminated_roll` | `laminate`, `slit` | none |
+| `laminated_pouch` `combine` | none | per spec |
+| `tui_ngcs` | none | per spec, spout required |
+| `laminated_pouch` `trading` | none | none |
+| `single_film_pouch` | none | none |
+
+Accessory steps always run in the order spout, handle, tag.
+
+## 5. Procurement
+
+### 5.1 Two origins
+
+| Origin | Code | Linked to an order | What it buys |
+| :--- | :--- | :--- | :--- |
+| Order | `order` | yes | `printed_film` or `pouch` for that sales order |
+| Stock | `stock` | no | `plain_film`, accessories, packaging |
+
+The accountant creates both. The app never creates a purchase order by itself.
+
+`printed_film` is required for `laminated_pouch` `in_house` and for `laminated_roll`, and it is unique to
+that product. `plain_film` is shared stock when the spec matches. `pouch` is the order purchase for
+`combine`, `trading`, and `single_film_pouch`. `tui_ngcs` has no order purchase.
+
+An `order` purchase order does not contain `plain_film` or accessories. A `stock` purchase order does not
+contain `printed_film` or `pouch`.
+
+### 5.2 Shape
+
+- One purchase order goes to one supplier. One order has many lines.
+- Each line carries item, kind, quantity, unit, unit price, received quantity, and status.
+- A different supplier means a different purchase order.
+- An inventory item must be linked on every material line. A line without an item cannot update stock and must not be saved.
+- Status is computed from receipts: `ordered`, `partial_receipt`, `received`, `cancel`. It is never a second state machine.
+
+### 5.3 Material need
+
+After QLSX selects the route, the app shows one advisory row per BOM layer. It never creates a purchase
+order. The accountant confirms a quantity, which may be lower, including zero. That confirmation creates
+the purchase order line.
+
+```
+printed suggestion = BOM need of printed_film
+plain suggestion   = max(0, BOM need of that plain_film spec - available stock of the same spec)
+```
+
+- Stock of another product never reduces a `printed_film` suggestion.
+- `plain_film` available stock counts only when the spec matches. That stock is shared.
+- `laminated_pouch` `in_house` and `laminated_roll` use both lines.
+- `combine`, `trading`, and `single_film_pouch` suggest `pouch` on an `order` purchase order.
+- `tui_ngcs` has no order suggestion.
+- A confirmed quantity of zero creates no line. The app never skips a layer by itself.
+
+### 5.4 Receiving and returns
+
+- Receiving is recorded per line. Partial receipt is allowed, over-receipt is blocked.
+- Received quantity enters stock and closes part of the payable.
+- A return to the supplier is recorded per line. It needs a reason and a warehouse confirmation, and it reduces stock and the open payable.
+- A received purchase order cannot be cancelled until the received material is returned.
+
+## 6. Inventory
+
+| Item | Tracking |
+| :--- | :--- |
+| Film | Total metres. No roll-level tracking. |
+| Pouches | `piece` or `kg` by group |
+| Accessories | pieces per SKU |
+| Goods at the print shop | still on hand. No stock movement on dispatch or return |
+| Print write-off | reduces stock by the written-off quantity |
+
+Stock is a ledger. `stock_balance` is derived from `stock_ledger_entry` and is never written by hand.
+Stock cannot go negative. Every manual adjustment leaves a ledger row with an actor.
+
+Movement kinds are listed in `glossary.md` §14.
+
+## 7. Print jobs
+
+Silk screen is a service on goods the company already owns. It is tracked by a print job, not by a
+purchase order and not by an inventory batch.
+
+### 7.1 Shape
+
+- Status: `job_draft`, `sent`, `partial`, `closed`, `cancel`.
+- One job belongs to one print shop and may cover several orders and several lines.
+- A job never moves stock on dispatch: the goods stay on hand.
+- Only silk work uses a print job. Rotogravure and offset print are inside a purchase order.
+
+### 7.2 Dispatch
+
+- A `tui_ngcs` or `single_film_pouch` line may join a job when it has no open print job.
+- A job may cover less than the order quantity. The rest waits for the next job.
+- One order has at most one open print job.
+- A print shop may have several open jobs. A job already sent never takes a new order.
+- Dispatch sets the job to `sent`. It does not change the sales state and does not create an outflow.
+
+### 7.3 Return
+
+- A job may return in several deliveries. Quantity is recorded per order line.
+- A mixed return is never split proportionally: the warehouse allocates it to each line before posting.
+- A partial return leaves the job at `partial`. The job closes when every line is returned or written off.
+- A short return may be closed with a written-off quantity and a reason. Write-off reduces stock, creates no payable, and does not change the sales state.
+
+### 7.4 Payable
+
+- The print shop is a supplier with a `credit` term, settled monthly.
+- The payable opens on returned quantity at the job line unit price, ex-VAT, plus VAT at the snapshot rate.
+- Written-off quantity creates no payable.
+- A cancelled job removes its payable.
+
+### 7.5 Outstanding view
+
+Lines with `sent_qty - returned_qty > 0`, grouped by print shop and job, showing order, type, product,
+sent, returned, and remaining.
+
+## 8. Production
+
+### 8.1 Unit of work
+
+- A `sales` work order covers one order line and one material receipt batch. Two batches mean two work orders.
+- A `stock` work order covers a replenishment run and is not linked to any sales order.
+- QLSX creates every work order by hand. A receipt never creates one.
+- Spout, handle, and tag are steps on that work order, not three extra work orders.
+
+### 8.2 Target and cut pitch
+
+The station target and the quantity the operator enters use the station unit. `laminate` and `slit` use
+metres. `cut`, `fit_spout`, `fit_handle`, and `fit_tag` use pieces.
+
+- `laminate`: target is the input film metres.
+- `slit`: target is the input laminated metres.
+- `cut`: target is the theoretical bag count from the actual slit metres.
+- accessories: target is the bag count from the previous step.
+
+```
+theoretical_bags = slit_meter * 1000 / cut_pitch_mm * lanes
+waste            = theoretical_bags - good_bags
+```
+
+`cut_pitch_mm` and `lanes` come from the product spec and are fixed after the first setup. The operator
+enters good output; the system computes waste. The operator never enters waste or input quantity.
+
+QLSX may adjust a target to the usable quantity; the reason is recorded.
+
+### 8.3 Execution
+
+- A work order uses the routing from §4.2 plus the accessory steps in the line spec. The spec never reorders steps.
+- The next step can use only the quantity the previous step reported.
+- A partial report does not finish a step. Marking the step done finishes it.
+- Output greater than input is blocked.
+
+### 8.4 Accessories
+
+- Accessories run after the quantity lock, on a `sales` work order. The workshop owns them.
+- A product without a spout starts at handle or tag. `tui_ngcs` requires a spout.
+- Accessories consume one piece per finished bag; a fractional bag rounds up.
+- If the accessory SKU is tracked, stock must cover the output. Untracked SKUs pass.
+- A `stock` work order never runs accessories.
+
+### 8.5 Output and settlement
+
+Output is recorded per work order. The line output is the sum of its work orders, never the maximum and
+never the last one. Settlement is owned by `money.md` §1.4.
+
+### 8.6 Rework
+
+A rework is a new work order with a reason. It never reopens a finished step.
+
+### 8.7 Kanban
+
+Columns are the steps that were not skipped. One card is one job card. The card shows the line, the
+batch target, and the quantity ready. It never shows money. A worker claims a card on a phone and
+reports good quantity and scrap; the workshop manager may correct a report.
