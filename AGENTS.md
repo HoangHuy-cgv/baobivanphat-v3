@@ -23,6 +23,8 @@ v2 is read as business evidence only.
 | `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |
 | `docs/decisions.tsv` | Every operator decision, dated | Before changing a rule |
 | `docs/migration/v2-to-v3.md` | Table, column, code, and screen renames from v2 | Only when reading v2 data or v2 code |
+| `docs/BACKLOG.md` | Open work, split by who can close it | Before starting anything unfinished |
+| `docs/OPEN-QUESTIONS.md` | Business questions that block a doc section | When a rule is missing |
 
 ## Never
 
@@ -52,13 +54,14 @@ qsv validate docs/decisions.tsv docs/decisions.schema.json
 A cross-file reference is a real link: `[supply.md §5.3](business/supply.md#53-material-need)`.
 A reference written as plain text is not checkable, so it is not allowed.
 
-Duplicate decision ids are caught by comparing two counts:
+Duplicate decision ids are caught by a second qsv pass:
 
 ```
-qsv dedup -s decision docs/decisions.tsv | qsv count
+qsv dedup -s decision -D %TEMP%\decisions-dupes.tsv docs/decisions.tsv
+qsv count %TEMP%\decisions-dupes.tsv
 ```
 
-must equal the record count that `qsv validate` prints.
+The count must be 0. The file holds only the header when no id repeats.
 
 `docs/migration/**` and `glossary.md` are exempt from the Vale rules, because they must be able to name
 what is banned.

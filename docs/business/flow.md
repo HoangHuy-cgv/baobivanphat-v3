@@ -32,17 +32,16 @@ is created as `draft`, and its product code `SP-#####` is created when the recor
 
 ### 1.1 Record lock
 
-The record stays editable until the first order-driven purchase order is placed. That purchase order is
-the only lock on the sales record. There is no second lock.
+The first order-driven purchase order locks the record for Sales. It is the only lock on the sales record.
 
-- Before the lock: Director, workshop manager, and accountant may edit the whole record.
+- After the lock, Admin, Director, and the workshop manager may still edit the record, with a reason. The three roles are equal for this.
+- The Director holds one power the other two lack: approving a cash refund. That is the only difference between them.
 - Sales fills the draft and stops editing once it is sent for a price.
-- An intentional human edit stores actor, field, before, after, and time. Automatic activity is not stored.
-- History entries exist only for edits before that purchase order.
+- Every intentional human edit stores actor, field, before, after, time, and reason. Automatic activity is not stored.
 
 A line on an open print job cannot be edited or cancelled. Removing the line from the job lifts that
-block. The purchase-order lock stays. `tui_ngcs` has no order-driven purchase order, so its print job is
-its only lock. `single_film_pouch` is usually already locked by its purchase order.
+block. The purchase-order lock still applies to Sales. `tui_ngcs` has no order-driven purchase order, so
+its print job is its only lock. `single_film_pouch` is usually already locked by its purchase order.
 
 ## 2. Line quantities
 
@@ -168,10 +167,13 @@ Deliveries are their own documents. One line may have many deliveries.
 | `cancel` | Đã hủy | Void. |
 
 Delivery may exceed the ordered quantity: packaging has physical tolerances and the excess is settled
-through the quantity lock. Two caps apply:
+through the quantity lock. There is no percentage ceiling. Two caps apply:
 
 - where workers reported a quantity, delivery cannot exceed produced
 - `trading` and `single_film_pouch` have no work order, so delivery cannot exceed received
+
+A delivery that exceeds the locked or ordered quantity needs the accountant's confirmation before it is
+posted. The confirmation is logged.
 
 ## 7. Money hooks
 
@@ -186,8 +188,8 @@ Money is not a state. This file only states when a document touches money; `mone
 
 ## 8. Cancel
 
-A confirmed order may be cancelled while it has no work order, no delivery, no open print job, and no
-received purchase order. Only Director or Admin may do it.
+A confirmed order may be cancelled at any point with Director or Admin approval, including after
+production has started. Below, a cancellation before any work is that same action with nothing to claim.
 
 If an order is cancelled while work is in progress, all downstream steps stop immediately. Material and
 conversion cost already incurred for completed WIP, plus cylinder charges, are claimed against the

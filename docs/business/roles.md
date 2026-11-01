@@ -86,4 +86,6 @@ The v2 screen codes `orders` and `finance` are retired and map to `sales` and `m
 - Supplier terms are `immediate` by default. Only a supplier marked `credit` leaves a payable open. The print shop is `credit` and is paid monthly.
 - Delivery may be confirmed by Sales, the accountant, or Warehouse.
 - Every delivery batch needs at least one proof photo.
+- A worker sees only the unclaimed work of its own step. It cannot see another step's queue.
+- The phone app is read-only while offline. A worker cannot report a quantity without a connection; the app says so instead of queueing the report.
 - A worker sees only work it has claimed. A technician and a worker report on the same job card; the workshop manager corrects a wrong report and the correction is logged.

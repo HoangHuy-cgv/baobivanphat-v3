@@ -142,6 +142,8 @@ Only `laminated_pouch` has a route. QLSX picks it before the first work order an
 
 A `sales`-origin work order always carries accessory steps after the quantity lock. A `stock`-origin order never does; accessories belong to the customer's order.
 
+QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
+
 ## 5. Pouch styles
 
 The pouch is five fields, not one. Full matrix and compatibility rules: `docs/business/pouch-matrix.md`.

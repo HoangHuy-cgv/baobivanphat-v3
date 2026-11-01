@@ -28,6 +28,15 @@ The product master owns two separate things.
 The BOM lists each material layer. It does not reserve stock. Cut pitch is a technical field of the
 spec, not a BOM line.
 
+The BOM unit follows the product group. It is never converted by guesswork.
+
+| Group | BOM unit | Why |
+| :--- | :--- | :--- |
+| `single_film_pouch` | `kg` per `kg` | bought and sold by weight |
+| `laminated_roll` | `meter` per `meter` | produced by slitting metres |
+| `tui_ngcs` | `piece` per `piece` | stocked as blank pouches |
+| `laminated_pouch` `in_house` | `meter` per `piece` | one bag consumes a length of film |
+
 The order line copies the spec at creation. A later product edit never changes an existing order.
 
 Product code is `SP-#####`, global. The code and the name are labels. `pouch_style`, `seal_type`,
@@ -206,7 +215,7 @@ purchase order and not by an inventory batch.
 
 ### 7.4 Payable
 
-- The print shop is a supplier with a `credit` term, settled monthly.
+- The print shop is a supplier with a `credit` term. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop.
 - The payable opens on returned quantity at the job line unit price, ex-VAT, plus VAT at the snapshot rate.
 - Written-off quantity creates no payable.
 - A cancelled job removes its payable.
@@ -243,6 +252,9 @@ waste            = theoretical_bags - good_bags
 `cut_pitch_mm` and `lanes` come from the product spec and are fixed after the first setup. The operator
 enters good output; the system computes waste. The operator never enters waste or input quantity.
 
+Scrap is an internal figure. It changes no amount the customer pays and it is not deducted from a
+receivable. It feeds the waste report only.
+
 QLSX may adjust a target to the usable quantity; the reason is recorded.
 
 ### 8.3 Execution
@@ -268,6 +280,12 @@ never the last one. Settlement is owned by [money.md §1.4](money.md#14-settleme
 ### 8.6 Rework
 
 A rework is a new work order with a reason. It never reopens a finished step.
+
+The material for a rework is charged by cause, decided case by case:
+
+- fault in the customer's requirement: the customer pays, through the order
+- fault in production: the company pays, and the cost is recorded against the rework work order
+- the decision and its reason are stored on the rework, with the actor who made it
 
 ### 8.7 Kanban
 
