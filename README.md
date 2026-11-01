@@ -27,6 +27,7 @@ Status 2026-11-01: **documents only**. No stack chosen, no code. Remote `HoangHu
 7. `docs/business/roles.md` — eight roles, one role per person.
 8. `docs/FEATURES.md` — what gets built, in what order, with what proof.
 9. `docs/decisions.tsv` — why each rule exists, dated.
+10. `docs/migration/v2-to-v3.md` — only when reading v2 data or v2 code.
 
 ## Non-negotiables
 

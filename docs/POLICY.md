@@ -93,16 +93,40 @@ src/modules/<name>/
 
 ## 4. Derived values — the only allowed single source
 
+v2 computed twelve money values in one pure module (`src/app/data/derive.ts`, `OrderMoney`). v3 keeps that
+idea and states the whole set, because a rule that lists only half the derived values cannot be enforced.
+
+Quantity:
+
 | Value | Truth | Derived from |
 | :--- | :--- | :--- |
 | Stock on hand | `stock_ledger_entry` | sum of signed quantity |
-| Wallet balance | `cash_voucher` + `wallet_allocation` | received − allocated − refunded |
 | Order received quantity | `receipt` rows in `receipt_done` | sum |
 | Order delivered quantity | `delivery` rows in `delivery_done` | sum |
-| Order produced quantity | `job_card` reports on the last step | sum |
-| Order receivable | amount to collect, paid, refunded | computed |
+| Order produced quantity | `job_card` reports | sum over the work orders of the line |
+| Order remaining quantity | locked, or ordered when no lock | minus delivered |
+| `quantity_locked` | the line | true when a lock row exists |
 
-v2 stored `in_qty / out_qty / on_hand_qty / reserved_qty` next to its ledger. v3 stores the ledger and one cached balance row that no one writes by hand.
+Money:
+
+| Value | Truth | Derived from |
+| :--- | :--- | :--- |
+| `goods` | lines × unit price | sum |
+| `cylinder` | order cylinder lines | sum |
+| `order_total` | goods + cylinder + VAT | computed at `sale` |
+| `settlement_goods` | locked quantity × unit price | sum |
+| `settlement_total` | settlement goods + cylinder + VAT | computed at the lock |
+| `delivered_goods` | delivered quantity × unit price | sum |
+| `delivered_total` | delivered goods + VAT | computed at delivery |
+| `amount_to_collect` | order total, then settlement total | switches at the lock |
+| `order_paid` | `wallet_allocation` rows | sum |
+| `order_receivable` | amount to collect − paid − refunded | computed, floor 0 |
+| `missing_price` | goods lines | true when any line has no unit price |
+| `wallet_balance` | `cash_voucher` + `wallet_allocation` | received − allocated − refunded |
+
+v2 stored `in_qty / out_qty / on_hand_qty / reserved_qty` next to its ledger, and kept a second history
+table next to the change log. v3 stores the ledger, one cached balance row that nobody writes by hand,
+and one change log.
 
 ## 5. Money boundary
 

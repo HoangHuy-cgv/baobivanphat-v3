@@ -271,6 +271,10 @@ A rework is a new work order with a reason. It never reopens a finished step.
 
 ### 8.7 Kanban
 
-Columns are the steps that were not skipped. One card is one job card. The card shows the line, the
-batch target, and the quantity ready. It never shows money. A worker claims a card on a phone and
-reports good quantity and scrap; the workshop manager may correct a report.
+Columns are the steps that were not skipped. One card is one job card.
+
+v2's card carried order code, customer, product, step, and unit. v3 adds the batch target and the
+quantity ready, because a worker reporting from a phone needs both on screen before typing a number.
+
+The card never shows money. A worker claims a card on a phone and reports good quantity and scrap; the
+workshop manager may correct a report and the correction is logged.

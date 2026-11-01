@@ -22,6 +22,7 @@ v2 is read as business evidence only.
 | `docs/business/roles.md` | Eight roles, permission matrix, screen access | Before gating an action or a screen |
 | `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |
 | `docs/decisions.tsv` | Every operator decision, dated | Before changing a rule |
+| `docs/migration/v2-to-v3.md` | Table, column, code, and screen renames from v2 | Only when reading v2 data or v2 code |
 
 ## Never
 

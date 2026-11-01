@@ -1,0 +1,69 @@
+# v2 to v3 migration map
+
+Transition context, kept out of `docs/business/` so the business docs contain only current truth.
+Read this file only when reading v2 data or v2 code.
+
+## Tables
+
+| v2 | v3 |
+| :--- | :--- |
+| `cash_transactions` | `cash_voucher` |
+| `customer_wallets` | wallet fields on `customer` + `wallet_allocation` |
+| `production_orders` | `work_order` |
+| `production_steps` | `job_card` |
+| `production_step_reports` | `job_card` report fields |
+| `stock_movements` | `stock_ledger_entry` |
+| `stock_items.in_qty / out_qty / on_hand_qty / reserved_qty` | derived `stock_balance`, no column |
+| `order_history` | dropped, one `change_log` |
+| `employee_roles` | dropped, one role per employee |
+| `sign_in_audits` / `sign_in_lockouts` | unchanged |
+| `attachments` | unchanged |
+| `sequences` | unchanged |
+
+## Columns renamed
+
+| v2 column | v3 |
+| :--- | :--- |
+| `sales_orders.brand` | `sales_order.brand`, one brand per order |
+| `sales_orders.order_goods / order_cylinder / order_vat` | derived `goods / cylinder / order_total` |
+| `sales_orders.settle_goods / settle_vat / settle_total` | derived `settlement_goods / settlement_total` |
+| `cylinders.paid` | kept, `cylinder.paid` |
+| `stock_items.group` values `tui_ngcs / nvl / phu_kien / phe_lieu` | `stock_pouch / material / accessory / scrap` |
+| `products.pouchStyle` | `product.pouch_style` + `seal_type` + `closure` + `features` |
+| `products.unit` values `tui / m / kg / cai / cuon` | `piece / meter / kg / piece / roll` |
+
+## Codes renamed
+
+| v2 | v3 |
+| :--- | :--- |
+| `standup_doypack` | `stand_up_pouch` |
+| `four_side_seal` | `quad_seal` |
+| `t_shirt` | `t_shirt_bag` |
+| `die_cut` | `die_cut_handle` |
+| `center_seal` | `pillow_bag` |
+| `flat_bottom_box_pouch` | `flat_bottom_pouch` |
+| `fold_over_top` | feature `fold_over_header` |
+| `side_gusset_center_seal` | deleted, duplicate of `side_gusset` |
+| `side_gusset_standup` | deleted, cannot exist |
+| `mo_draft / confirmed / progress` | `draft / ready / in_progress` |
+| `cash_voucher` kind `receipt` / `payment` | `receive` / `pay` |
+
+## Screens
+
+| v2 folder | v3 module |
+| :--- | :--- |
+| `pages/orders` | `sales` |
+| `pages/purchase` | `purchase` + `print` |
+| `pages/production` | `production` |
+| `pages/inventory` | `inventory` |
+| `pages/finance` | `money` |
+| `pages/catalog` | `catalog` |
+| `pages/quotations`, `pages/print` | never built in v2, no mapping |
+
+## Do not carry
+
+- `docs/decisions-archive.tsv` of v2: history, never input.
+- The two `entire-*` decision rows: superseded by `github-only-source-of-truth-2026-10-29`.
+- `odoo-delivery-backorder-discipline`: superseded by `no-backorder-settlement-lock-2026-10-31`.
+- The v2 sentence that wallet money is allocated to the oldest order only.
+- Any v2 sentence that calls the statutory ledger part of the app.

@@ -66,7 +66,7 @@ No row is implemented before its `Doc` section exists. No row is closed without 
 | M7 | Accessory steps | Spout, handle, tag run after the lock | Order spout → handle → tag; `tui_ngcs` requires spout | Accessory report | supply.md §8.4 |
 | M8 | Kanban | The floor sees work, not money | One card per unskipped step; drag does not change quantity | Board with skipped steps absent | supply.md §8.7 |
 | M9 | Rework | A finished step is never reopened | Rework is a new work order with a reason | New work order linked to the old | supply.md §8.6 |
-| M10 | Claim and notify | Workers pick up work on a phone | Worker gets a notification, claims a card, sees only claimed work | Phone screenshot of claim | roles.md §4, supply.md §8.7 |
+| M10 | Claim and notify | Workers pick up work on a phone | Worker gets a Zalo or Telegram message, opens the card, claims it, sees only claimed work | Phone screenshot of the message and the claimed card | roles.md §4, supply.md §8.7 |
 
 ## delivery
 

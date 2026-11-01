@@ -28,7 +28,7 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `supplier` | Nhà cung cấp | Material supplier, print shop, or cylinder maker. | settled |
 | `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
-| `cylinder` | Trục in | The customer's print cylinder. Company property in custody, not stock. | settled |
+| `cylinder` | Trục in | The customer's print cylinder, bought on the customer's behalf. Keeps the last location and a `paid` flag. | settled |
 | `employee` | Nhân viên | One person, one role. | settled |
 
 ## 2. Document states
@@ -237,6 +237,18 @@ waste            = theoretical_bags - good_bags
 | `quantity_lock` | Khóa số lượng | The accountant fixes the deliverable quantity. No override. |
 | `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 
+Collection labels, read from the three amounts and never stored:
+
+| Label | Shown when |
+| :--- | :--- |
+| Chưa thu | nothing allocated to the order |
+| Đã cọc | partially allocated before delivery |
+| Đã thu một phần | partially allocated after delivery |
+| Đã thu đủ | allocated equals the amount to collect |
+| Hoàn tiền | money was refunded |
+
+`missing_price` (a goods line has no unit price) and `quantity_locked` are derived flags, never columns.
+
 Cash kinds: `receive` (Phiếu thu), `pay` (Phiếu chi). Never `receipt` and never `payment` — those two words belong to goods and to nothing else in v3.
 Cash origin: `auto` (sinh tự động), `manual` (nhập tay).
 
@@ -259,7 +271,14 @@ Accounts, a note on the voucher and never an amount: `sacom` (Sacombank), `acb` 
 | `immediate` | Thanh toán ngay | Payable due on receipt. Default. |
 | `credit` | Công nợ NCC | Payable stays open. |
 
-Brand is a JSON list on the customer, not a table: `customer.brands_json`.
+Brand is a JSON list on the customer, not a table: `customer.brands_json`. That list is only a suggestion
+when typing an order.
+
+One order carries **one** brand. Different brands mean different orders, never two brands on one order.
+
+- Stock goods sold in bulk: the brand is required, so orders for different customers can be told apart.
+- A product made for one customer only: the brand is already part of the product name, and the order
+  field may stay empty.
 
 ## 12. Locations
 
@@ -344,23 +363,7 @@ These words never appear in v3 code, docs, or UI:
 | `mang_nvl`, `tui_btp`, `tui_tp`, `tui_tron` | deleted in v2; keep deleted |
 | `doypack` as a code | alias only |
 
-## 17. v2 to v3 rename map
-
-| v2 code | v3 code |
-| :--- | :--- |
-| `cash_transactions` | `cash_voucher` |
-| `customer_wallet` | wallet fields on `customer` + `wallet_allocation` |
-| `production_orders` | `work_order` |
-| `production_steps` | `job_card` |
-| `production_step_reports` | `job_card` report fields |
-| `stock_movements` | `stock_ledger_entry` |
-| `stock_items.on_hand_qty` | derived `stock_balance` |
-| `mo_draft / confirmed / progress` | `draft / ready / in_progress` |
-| `employee_roles` | dropped |
-| `pages/orders` | module `sales` |
-| `pages/finance` | module `money` |
-
-## 18. ERPNext alignment
+## 17. ERPNext alignment
 
 v3 borrows ERPNext names for documents and none of its framework. This table is the contract between the
 two vocabularies: a term that does not map is either ours or a mistake.
