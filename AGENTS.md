@@ -27,6 +27,7 @@ v2 is read as business evidence only.
 | `docs/migration/v2-to-v3.md` | Table, column, code, and screen renames from v2 | Only when reading v2 data or v2 code |
 | `docs/BACKLOG.md` | Open work, split by who can close it | Before starting anything unfinished |
 | `docs/OPEN-QUESTIONS.md` | Business questions that block a doc section | When a rule is missing |
+| `docs/tech/cloudflare-2026.md` | Platform facts with dates. **Not a decision**; Bin owns the stack | Before choosing a Cloudflare product |
 
 ## Never
 

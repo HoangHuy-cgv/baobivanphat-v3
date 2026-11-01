@@ -174,7 +174,8 @@ through the quantity lock. There is no percentage ceiling. Two caps apply:
 - `trading` and `single_film_pouch` have no work order, so delivery cannot exceed received
 
 A delivery that exceeds the locked or ordered quantity needs the accountant's confirmation before it is
-posted. The confirmation is logged.
+posted. The confirmation is logged. In practice the overrun runs to about 20 % on a cut line; the system
+enforces no percentage and the accountant decides each case.
 
 ## 7. Money hooks
 

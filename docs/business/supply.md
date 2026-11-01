@@ -252,8 +252,12 @@ waste            = theoretical_bags - good_bags
 `cut_pitch_mm` and `lanes` come from the product spec and are fixed after the first setup. The operator
 enters good output; the system computes waste. The operator never enters waste or input quantity.
 
+The waste allowance is **2 % of the run, counted across the whole production order**. Compensation
+between steps is allowed: one step may lose more than 2 % if another loses less, as long as the total
+stays within 2 %. A per-step 2 % figure is a reference for the floor, not a limit that blocks a report.
+
 Scrap is an internal figure. It changes no amount the customer pays and it is not deducted from a
-receivable. It feeds the waste report only.
+receivable. It feeds the waste report only. A run whose total waste exceeds 2 % is flagged, not blocked.
 
 QLSX may adjust a target to the usable quantity; the reason is recorded.
 
