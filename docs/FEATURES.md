@@ -13,13 +13,13 @@ reproduce those tables has broken a rule, whatever the tests say.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | Customer master | One row per buyer, with prepaid/postpaid mode and assigned salesperson | Create, edit, deactivate; mode change is logged | Recording of create + edit, plus the row in the list | [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-block), [roles.md §4](../docs/business/roles.md#4-notes) |
+| C1 | Customer master | One row per buyer, with prepaid/postpaid mode and assigned salesperson | Create, edit, deactivate; mode change is logged | Recording of create + edit, plus the row in the list | [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate), [roles.md §4](../docs/business/roles.md#4-notes) |
 | C2 | Supplier master | One row per supplier with kind and payment term | kind ∈ material/silk/cylinder/both and term ∈ immediate/credit enforced | Diff of the constraint + a rejected save | [supply.md §5.2](../docs/business/supply.md#52-shape), [money.md §2](../docs/business/money.md#2-supplier-payables) |
 | C3 | Product spec | Physical spec drives the factory, not the product name | Five pouch dimensions stored per [pouch-matrix.md §6](../docs/business/pouch-matrix.md#6-matrix-group-by-style)–7; order line snapshots them | Two orders, old and new spec | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom), pouch-matrix.md |
 | C4 | Product BOM | Material consumption per unit, separate from spec | BOM rows editable; changing BOM never touches an existing order | Two orders, different snapshots | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) |
 | C5 | Material master | Every purchasable input has an item, else stock cannot move | A purchase line cannot be saved without a linked item | The rejected save | [supply.md §5.2](../docs/business/supply.md#52-shape) |
 | C6 | Employee master | One person, one role | Role is a single value from the eight-role list | Employee row + rejected second role | [roles.md §1](../docs/business/roles.md#1-roles) |
-| C7 | Cylinder master | Customer property with a last-known place | Five locations from [glossary.md §12](../docs/business/glossary.md#12-locations); no stock document; charge passes to the order | Cylinder list with location column | [glossary.md §12](../docs/business/glossary.md#12-locations), [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-block) |
+| C7 | Cylinder master | Customer property with a last-known place | Five locations from [glossary.md §12](../docs/business/glossary.md#12-locations); no stock document; charge passes to the order | Cylinder list with location column | [glossary.md §12](../docs/business/glossary.md#12-locations), [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
 
 ## sales
 
@@ -96,7 +96,7 @@ reproduce those tables has broken a rule, whatever the tests say.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Y1 | Receive money | Money arrives before it is assigned | Allocate to orders FIFO, or mark as top-up | Receipt with 2 allocations + remainder | [money.md §1.2](../docs/business/money.md#12-allocation), §4 |
 | Y2 | Wallet | One balance per customer, never negative | balance = received − allocated − refunded | Negative attempt rejected | [money.md §1.1](../docs/business/money.md#11-one-wallet) |
-| Y3 | Prepaid block | Do not start the factory on an unpaid order | 50 % passes; 10–50 % needs accountant override; ≤10 % blocks | Three attempts, three outcomes | [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-block) |
+| Y3 | Prepaid block | Do not start the factory on an unpaid order | 50 % passes; 10–50 % needs accountant override; ≤10 % blocks | Three attempts, three outcomes | [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
 | Y4 | Pay supplier | One voucher, many documents | Partial payment allowed; never exceeds open payable | Over-payment rejected | [money.md §2](../docs/business/money.md#2-supplier-payables) |
 | Y5 | Refund | Overpayment goes back, with approval | Accountant creates, Director approves | Refund waiting for approval | [money.md §3.3](../docs/business/money.md#33-refund-method) |
 | Y6 | Two cash origins | Automatic and manual, one ledger | Both write `cash_voucher` with an `origin` field | One of each in the same table | [money.md §4.1](../docs/business/money.md#41-two-origins) |

@@ -20,7 +20,7 @@ order_total                        = 113 400 000
 | Step | Document | Number | Rule proven |
 | :--- | :--- | :--- | :--- |
 | Order confirmed | `DH-2611-014` `sale` | 113 400 000 | [flow.md §1](flow.md#1-sales-order) |
-| Deposit 60 000 000, half is 56 700 000 | `PT-2611-021` | passes the block | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
+| Deposit 60 000 000, half is 56 700 000 | `PT-2611-021` | passes the block | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of finished pouches, 20 000 at 2 800 | `PO-2611-009` `order` | exactly the ordered quantity | [supply.md §5.1](supply.md#51-two-origins) |
 | Receive 20 000 | `PN-2611-012` `receipt_done` | received 20 000 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Work order, accessory step only, 20 000 good | `SX-2611-018` | no laminate, slit, or cut card exists | [supply.md §4.2](supply.md#42-execution-steps-on-the-work-order) |
@@ -65,7 +65,7 @@ order_total                        = 241 380 000
 
 | Step | Document | Number | Rule proven |
 | :--- | :--- | :--- | :--- |
-| Deposit 125 000 000, half is 120 690 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
+| Deposit 125 000 000, half is 120 690 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of printed film, BOM 1,02 m per metre | `PO-2611-014` `order` | 12 240 m | [supply.md §2](supply.md#2-product-spec-and-bom) |
 | Receive 12 240 m | `PN-2611-019` `receipt_done` | stock 12 240 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Laminate, report 12 240 m | `SX-2611-026` | — | [supply.md §8.3](supply.md#83-execution) |
@@ -89,7 +89,7 @@ order_total          = 21 060 000
 
 | Step | Document | Number | Rule proven |
 | :--- | :--- | :--- | :--- |
-| Deposit 11 000 000, half is 10 530 000 | `PT-2611-035` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
+| Deposit 11 000 000, half is 10 530 000 | `PT-2611-035` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Stock purchase of plain pouches, 310 kg at 42 000 | `PO-2611-017` `stock` | no sales order on it | [supply.md §5.1](supply.md#51-two-origins) |
 | Receive 310 kg | `PN-2611-022` `receipt_done` | stock 310 kg | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Dispatch 300 kg to the silk shop | `IN-2611-007` `sent` | `transfer_out` 300 kg, total unchanged | [supply.md §7.2](supply.md#72-dispatch) |
@@ -113,7 +113,7 @@ order_total          = 50 760 000
 
 | Step | Document | Number | Rule proven |
 | :--- | :--- | :--- | :--- |
-| Deposit 26 000 000, half is 25 380 000 | `PT-2611-040` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
+| Deposit 26 000 000, half is 25 380 000 | `PT-2611-040` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Move 5 000 pouches to the print shop | stock ledger `transfer_out` | total on hand unchanged | [supply.md §6](supply.md#6-inventory) |
 | Dispatch to the silk shop | `IN-2611-011` `sent` | the print job is the record lock for this order | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | Return 5 000 | `IN-2611-011` `closed` | payable opens on 5 000 | [supply.md §7.4](supply.md#74-payable) |

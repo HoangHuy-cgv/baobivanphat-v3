@@ -34,7 +34,7 @@ order_total                        = 226 800 000
 | 2 | director | Enter the line price and the cylinder | `draft` | 5 000 per piece, 2 500 000 per cylinder | [roles.md §2](roles.md#2-matrix) |
 | 3 | director | Confirm the order | `sale` | `order_total` 226 800 000 | [flow.md §1](flow.md#1-sales-order) |
 | 4 | accountant | Receive 120 000 000, FIFO onto this order | `PT-2611-005`, kind `receive` | `order_paid` 120 000 000 | [money.md §1.2](money.md#12-allocation) |
-| 5 | app | Prepaid block: 120 000 000 ≥ half of 226 800 000 | — | needs 113 400 000, passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-block) |
+| 5 | app | Prepaid block: 120 000 000 ≥ half of 226 800 000 | — | needs 113 400 000, passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | 6 | accountant | Order purchase of printed film, 4 100 m at 16 000 | `PO-2611-002` `order`, `ordered` | 65 600 000 ex-VAT | [supply.md §5.1](supply.md#51-two-origins) |
 | 7 | app | The purchase order locks the record for Sales | — | — | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | 8 | warehouse | Receive 4 100 m | `PN-2611-004` `receipt_done` | stock +4 100 m, PO `received` | [supply.md §5.4](supply.md#54-receiving-and-returns) |
