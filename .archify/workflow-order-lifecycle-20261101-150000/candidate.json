@@ -1,0 +1,81 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Vòng đời một đơn hàng",
+    "subtitle": "Từ báo giá nháp đến tất toán, kèm chứng từ con và người chịu trách nhiệm",
+    "visual_preset": "blueprint",
+    "quality_profile": "standard",
+    "output": "docs/diagrams/order-lifecycle.html"
+  },
+  "lanes": [
+    { "id": "system", "label": "App", "variant": "exception" },
+    { "id": "sales", "label": "Kinh doanh" },
+    { "id": "director", "label": "Giám đốc" },
+    { "id": "accountant", "label": "Kế toán" },
+    { "id": "warehouse", "label": "Kho" },
+    { "id": "qlsx", "label": "Quản lý xưởng" },
+    { "id": "floor", "label": "Thợ" }
+  ],
+  "phases": [
+    { "id": "quote", "label": "Báo giá", "fromCol": 0, "toCol": 0 },
+    { "id": "commit", "label": "Chốt và thu tiền", "fromCol": 1, "toCol": 2, "variant": "emphasis" },
+    { "id": "supply", "label": "Mua và nhận", "fromCol": 3, "toCol": 3 },
+    { "id": "produce", "label": "Sản xuất", "fromCol": 4, "toCol": 4 },
+    { "id": "close", "label": "Khoá, giao, tất toán", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["draft", "price", "confirm", "gate", "deposit", "po", "receipt", "wo", "laminate", "cut", "lock", "spout", "deliver", "settle"],
+  "nodes": [
+    { "id": "draft", "lane": "sales", "col": 0, "type": "frontend", "label": "Lập nháp", "sublabel": "khách · brand", "width": 122 },
+    { "id": "price", "lane": "director", "col": 0, "type": "frontend", "label": "Nhập giá", "sublabel": "chưa VAT", "width": 122 },
+    { "id": "confirm", "lane": "director", "col": 1, "type": "frontend", "label": "Chốt đơn", "sublabel": "draft → sale", "width": 122 },
+    { "id": "gate", "lane": "system", "col": 1, "type": "security", "label": "Cổng trả trước", "sublabel": "đã thu bao nhiêu", "tag": "từ 50% tự chuyển", "width": 136 },
+    { "id": "blocked", "lane": "system", "col": 2, "type": "security", "label": "Chặn", "sublabel": "0 đồng: dừng", "width": 122 },
+    { "id": "deposit", "lane": "accountant", "col": 2, "type": "backend", "label": "Thu tiền", "sublabel": "PT vào đơn", "width": 122 },
+    { "id": "po", "lane": "accountant", "col": 3, "type": "backend", "label": "Đặt mua", "sublabel": "màng +2%", "width": 130 },
+    { "id": "receipt", "lane": "warehouse", "col": 3, "type": "backend", "label": "Nhận hàng", "sublabel": "PN từng đợt", "width": 122 },
+    { "id": "wo", "lane": "qlsx", "col": 3, "type": "backend", "label": "Phát lệnh", "sublabel": "một lần", "width": 122 },
+    { "id": "laminate", "lane": "floor", "col": 3, "type": "external", "label": "Ghép màng", "sublabel": "xuất kho", "width": 122 },
+    { "id": "cut", "lane": "floor", "col": 4, "type": "external", "label": "Cắt túi", "sublabel": "card tự mở", "width": 122 },
+    { "id": "lock", "lane": "accountant", "col": 4, "type": "backend", "label": "Khoá số lượng", "sublabel": "số sẽ giao", "tag": "còn phải thu", "width": 136 },
+    { "id": "spout", "lane": "floor", "col": 5, "type": "external", "label": "Gắn vòi", "sublabel": "trừ tồn", "width": 122 },
+    { "id": "deliver", "lane": "sales", "col": 5, "type": "frontend", "label": "Giao hàng", "sublabel": "PX + 1 ảnh", "width": 122 },
+    { "id": "settle", "lane": "accountant", "col": 5, "type": "backend", "label": "Tất toán", "sublabel": "đủ → full", "width": 122 }
+  ],
+  "edges": [
+    { "id": "draft-price", "from": "draft", "to": "price", "variant": "default" },
+    { "id": "price-confirm", "from": "price", "to": "confirm", "label": "khách đồng ý", "variant": "emphasis" },
+    { "id": "confirm-gate", "from": "confirm", "to": "gate", "label": "kiểm tiền", "variant": "security" },
+    { "id": "gate-deposit", "from": "gate", "to": "deposit", "label": "đủ điều kiện", "variant": "emphasis" },
+    { "id": "gate-blocked", "from": "gate", "to": "blocked", "label": "0 đồng", "variant": "security", "role": "error" },
+    { "id": "deposit-po", "from": "deposit", "to": "po", "label": "mua vật tư", "variant": "default" },
+    { "id": "po-receipt", "from": "po", "to": "receipt", "label": "NCC giao", "variant": "default" },
+    { "id": "receipt-wo", "from": "receipt", "to": "wo", "label": "mỗi đợt một lệnh", "variant": "default" },
+    { "id": "wo-laminate", "from": "wo", "to": "laminate", "label": "thợ nhận card", "variant": "emphasis" },
+    { "id": "laminate-cut", "from": "laminate", "to": "cut", "label": "báo xong", "variant": "default" },
+    { "id": "cut-lock", "from": "cut", "to": "lock", "label": "số cắt ra", "variant": "emphasis" },
+    { "id": "lock-spout", "from": "lock", "to": "spout", "label": "trước phụ kiện", "variant": "default" },
+    { "id": "spout-deliver", "from": "spout", "to": "deliver", "label": "giao từng đợt", "variant": "default" },
+    { "id": "deliver-settle", "from": "deliver", "to": "settle", "label": "giao đủ", "variant": "emphasis", "role": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Ba cổng chặn",
+      "items": [
+        "Chưa thu đồng nào: không mua, không sản xuất, không gửi in",
+        "Thu trên 0 và dưới một nửa: kế toán quyết định",
+        "Từ một nửa trở lên: app tự đi tiếp"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Hai lần đổi số",
+      "items": [
+        "Lúc chốt: tính theo số đặt",
+        "Lúc khoá: tính theo số sẽ giao, đổi sang còn phải thu",
+        "Khoá ở mốc đầu tiên: sau bước cuối, trước phụ kiện, trước giao"
+      ]
+    }
+  ]
+}
