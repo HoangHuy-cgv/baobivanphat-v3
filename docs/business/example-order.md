@@ -58,7 +58,7 @@ A build that accepts any of these is wrong.
 
 | Attempt | Expected |
 | :--- | :--- |
-| Sales updates items after step 6 | rejected; Admin, Director, or workshop manager may |
+| Sales updates items after step 6 | rejected; Director or workshop manager may |
 | Sales cancels the order with live children | rejected, the children are listed first |
 | Submitting a work order with stock that cannot cover the issue | rejected, the order stays `draft` |
 | Cut reports 41 000 from 4 060 m slit | rejected, output cannot exceed input |

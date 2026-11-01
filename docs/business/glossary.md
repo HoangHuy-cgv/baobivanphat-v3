@@ -45,7 +45,7 @@ States are prefixed by document where the same word would otherwise mean two thi
 | `completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** nothing is left to collect. Only this closes it |
 | `cancel` | Đã hủy | Terminal. |
 
-Rejection is a note on a `draft`, not a state.
+Rejection is not a state and not a note. A rejected draft simply stops being priced, and is deleted after 15 days.
 
 ### 2.2 Other documents
 
@@ -83,7 +83,7 @@ Rejection is a note on a `draft`, not a state.
 `full`, `done`, `closed`, `received`, and `completed` are five different words and are never interchangeable.
 `full` means the goods went out. `completed` means the goods went out and the money came in.
 
-Work-order states follow decision `odoo-mrp-reservation-discipline-2026-10-31` and replace v2's `mo_draft / confirmed / progress`.
+Work-order states follow decision `v3-no-reservation-issue-at-submit-2026-11-01` and replace v2's `mo_draft / confirmed / progress`.
 
 ### 2.3 Document label rule
 
@@ -271,7 +271,7 @@ Accounts, a note on the voucher and never an amount: `sacom` (Sacombank), `acb` 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `prepaid` | Khách trả trước | New customers default here. |
-| `postpaid` | Khách trả sau | Director or Admin moves a customer here manually. |
+| `postpaid` | Khách trả sau | Director moves a customer here manually. |
 | `material` | NCC vật tư | Sells film, accessories, packaging. |
 | `silk` | Xưởng in lụa | Receives goods for silk printing. Term is always `credit`. |
 | `cylinder` | Nhà làm trục | Makes print cylinders. |
@@ -304,7 +304,6 @@ Cylinder locations, last known only, no stock document.
 
 | Code | Label | Device |
 | :--- | :--- | :--- |
-| `Admin` | Quản trị | desktop |
 | `director` | Giám đốc | desktop |
 | `workshop_manager` | Quản lý xưởng | desktop |
 | `sales` | Kinh doanh | desktop |
@@ -313,16 +312,17 @@ Cylinder locations, last known only, no stock document.
 | `technician` | Kỹ thuật | phone |
 | `worker` | Công nhân | phone |
 
-One employee, one role. A role holds many permissions.
+Seven roles, ranked director, workshop_manager, accountant, sales, then warehouse, technician and worker at
+the same level. One employee, one role. There is no Admin account.
 
 | Screen code | Label | Opens for |
 | :--- | :--- | :--- |
-| `catalog` | Danh mục | Admin, director, workshop_manager, accountant |
-| `sales` | Đơn hàng | Admin, director, workshop_manager, sales, accountant, warehouse (read-only) |
-| `purchase` | Mua hàng | Admin, director, accountant, warehouse |
-| `production` | Sản xuất | Admin, director, workshop_manager, technician, worker |
-| `inventory` | Kho | Admin, director, warehouse |
-| `money` | Tài chính | Admin, director, accountant |
+| `catalog` | Danh mục | director, workshop_manager, accountant |
+| `sales` | Đơn hàng | director, workshop_manager, sales, accountant, warehouse (read-only) |
+| `purchase` | Mua hàng | director, accountant, warehouse |
+| `production` | Sản xuất | director, workshop_manager, technician, worker |
+| `inventory` | Kho | director, warehouse |
+| `money` | Tài chính | director, accountant |
 
 The v2 screen codes `orders` and `finance` are retired.
 
@@ -398,7 +398,6 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | :--- | :--- |
 | `draft` | Draft, docstatus 0 |
 | `sale` | To Deliver, docstatus 1 |
-| `waiting_materials` | Not Started |
 | `ready` | Ready |
 | `in_progress` | In Process |
 | `done`, `closed`, `received` | Completed, Closed |

@@ -37,7 +37,7 @@ is created as `draft`, and its product code `SP-#####` is created when the recor
 
 A `sale` order is corrected in two tiers, learned from ERPNext.
 
-**Tier 1, update items.** Admin, Director, and the workshop manager may change the quantity, unit price,
+**Tier 1, update items.** The Director and the workshop manager may change the quantity, unit price,
 or delivery date of a line, add a line, or remove a line that has not been received, produced, or
 delivered. Every such change is written to the change log with a reason. The accountant may not.
 
@@ -224,7 +224,7 @@ Money is not a state. This file only states when a document touches money; `mone
 
 A confirmed order can be cancelled, but not while it still owns live children. The system refuses the
 cancel and lists what is still open. Children are cancelled newest first: deliveries, print job lines,
-work orders, purchase orders, receipts. Admin or Director authorises the whole action.
+work orders, purchase orders, receipts. The Director authorises the whole action.
 
 Cancelling a child is not paperwork: an open print job must be taken off the line, a running work order
 must be stopped and its issued material returned, an unreceived purchase order must be cancelled.
