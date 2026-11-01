@@ -35,25 +35,39 @@ v2 is read as business evidence only.
 
 ## Verify
 
-Documents today; code later.
+Documents today; code later. Three checks, three existing offline tools, no home-made scripts.
 
 ```
 vale --glob='*.md' .
+lychee .
+qsv validate docs/decisions.tsv docs/decisions.schema.json
 ```
 
-Vale is a single offline binary, no runtime. Download `vale_3.26.0_Windows_64-bit.zip` from
-`github.com/vale-cli/vale/releases`, extract `vale.exe`, put it on PATH, run from the repo root.
-On this machine Windows Defender quarantines the binary until its folder is excluded.
+| Tool | Proves | Config | Version |
+| :--- | :--- | :--- | :--- |
+| Vale | banned wording and obsolete v2 identifiers | `.vale.ini`, `styles/House/` | 3.26.0 |
+| lychee | every cross-file link and its anchor resolves | `lychee.toml` | 0.24.2 |
+| qsv | every decision row has the declared shape | `docs/decisions.schema.json` | 27.0.1 |
 
-Rules live in `.vale.ini` and `styles/House/`:
+A cross-file reference is a real link: `[supply.md §5.3](business/supply.md#53-material-need)`.
+A reference written as plain text is not checkable, so it is not allowed.
 
-1. `House.Banned` — banned wording, owned by `glossary.md` §16
-2. `House.ObsoleteId` — obsolete v2 identifiers
+Duplicate decision ids are caught by comparing two counts:
 
-`docs/migration/**` and `glossary.md` are exempt from both, because they must be able to name what is banned.
+```
+qsv dedup -s decision docs/decisions.tsv | qsv count
+```
 
-Code checks are added to this section by Bin when the stack is fixed. Until then, a pull request may
-claim the document check is green and nothing more.
+must equal the record count that `qsv validate` prints.
+
+`docs/migration/**` and `glossary.md` are exempt from the Vale rules, because they must be able to name
+what is banned.
+
+Install, once per machine: download each release, extract, put on PATH, exclude the folder from Windows
+Defender. Binaries on this machine live in `C:\Workspace\tools\{vale,lychee,qsv}`.
+
+Code checks are added here by Bin when the stack is fixed. Until then, a pull request may claim the
+document checks are green and nothing more.
 
 ## Open items
 

@@ -131,7 +131,7 @@ A cash voucher is one document with a `kind`. There is no separate "phiếu thu 
 
 Only `laminated_pouch` has a route. QLSX picks it before the first work order and it locks immediately.
 
-## 4. Work order origins — two different jobs
+## 4. Work order origins
 
 | Origin | Label | Belongs to | Input | Output | Trigger |
 | :--- | :--- | :--- | :--- | :--- | :--- |
