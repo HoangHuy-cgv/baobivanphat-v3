@@ -91,7 +91,7 @@ src/modules/<name>/
 - **E1** Every rule above becomes a check that fails CI: import-boundary script, lint rule, or test.
 - **E2** A rule broken twice becomes a fixed check, not a longer prompt.
 
-## 4. Derived values — the only allowed single source
+## 4. Derived values, the only allowed single source
 
 v2 computed twelve money values in one pure module (`src/app/data/derive.ts`, `OrderMoney`). v3 keeps that
 idea and states the whole set, because a rule that lists only half the derived values cannot be enforced.

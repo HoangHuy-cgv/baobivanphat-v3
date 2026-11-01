@@ -106,7 +106,7 @@ several work orders. Several lines mean several work orders. They share one skip
 | `stock` | a warehouse shortage report, no sales order | `stock_balance` |
 
 A `stock` work order exists for a stocked bulk product (`tui_ngcs`) that the company builds ahead of
-demand. It never carries accessory steps. `glossary.md` §4 owns the full definition.
+demand. It never carries accessory steps. [glossary.md §4](glossary.md#4-work-order-origins) owns the full definition.
 
 ### 4.2 States
 
@@ -155,7 +155,7 @@ change quantity.
 ## 5. Print jobs
 
 Silk screen is a print job, not a work step and not a purchase order. Rotogravure and offset sit inside
-the purchase. `supply.md` §5 owns shape, dispatch, return, write-off, and payable.
+the purchase. [supply.md §5](supply.md#5-procurement) owns shape, dispatch, return, write-off, and payable.
 
 ## 6. Deliveries
 

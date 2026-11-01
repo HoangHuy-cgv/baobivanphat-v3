@@ -68,7 +68,7 @@ due              = max(0, settlement_total - order_paid)
 - A prepaid order passes when `due` is zero. There is no override of that due.
 - A postpaid order does not settle at the lock; it bills delivered goods plus any new cylinder after delivery.
 - Output below the booked quantity lowers the settlement and returns excess to the wallet. Output above raises it and the customer pays the difference.
-- `settlement_qty` per group and route is owned by `flow.md` §2.1.
+- `settlement_qty` per group and route is owned by [flow.md §2.1](flow.md#21-quantity-lock).
 
 ### 1.5 Actual quantity
 
@@ -114,7 +114,7 @@ refund          = max(0, order_paid - delivered_total - cylinder_charge)
 
 - A deposit never blocks cancellation. The order may be cancelled while it has no work order, no delivery, no open print job, and no received purchase order.
 - The goods portion allocated to the order returns to the wallet. If the cylinder was not produced, its portion returns too; if it was produced, the full charge stays and the customer keeps the cylinder.
-- Material and conversion cost already spent on WIP is claimed against the deposit (`flow.md` §8).
+- Material and conversion cost already spent on WIP is claimed against the deposit ([flow.md §8](flow.md#8-cancel)).
 
 ### 3.3 Refund method
 
@@ -217,4 +217,4 @@ mapping table owned by the future accounting module, keyed by document type and 
 
 Use "Tổng cần thanh toán", "Đã thu", "Còn phải thu", "Đã thu chưa gán".
 
-Banned labels are owned by `glossary.md` §16. This file does not repeat them.
+Banned labels are owned by [glossary.md §16](glossary.md#16-banned). This file does not repeat them.

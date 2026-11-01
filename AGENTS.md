@@ -29,7 +29,7 @@ v2 is read as business evidence only.
 - Run, import, or vendor Odoo or ERPNext code. They are read for vocabulary and document shape only.
 - Invent a business rule or a label. `docs/business/` owns rules; `glossary.md` owns labels.
 - Add a pouch style, seal, closure, or feature that is not in `pouch-matrix.md`.
-- Store a derived value twice. `POLICY.md` §4 lists the only allowed single sources.
+- Store a derived value twice. [POLICY.md §4](docs/POLICY.md#4-derived-values-the-only-allowed-single-source) lists the only allowed single sources.
 - Delete or rewrite a row in `decisions.tsv`. Supersede it with a new row.
 - Merge, push to main, or deploy without an explicit operator instruction.
 

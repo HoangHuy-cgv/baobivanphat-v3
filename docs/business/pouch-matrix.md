@@ -82,7 +82,7 @@ Not construction, not closure. v2 put two of these in the style list, which is w
 | `fold_over_header` | Ép đầu gập | `single_film_pouch` |
 | `handle_fit` | Dập quai | laminated groups with accessory step |
 
-## 6. Matrix — group by style
+## 6. Matrix, group by style
 
 | Style | laminated_pouch | laminated_roll | single_film_pouch | tui_ngcs |
 | :--- | :---: | :---: | :---: | :---: |

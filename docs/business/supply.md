@@ -38,7 +38,7 @@ name to infer an accessory.
 | :--- | :--- |
 | `product_group` | Structural group |
 | `print_type` | `no_print`, `silk_screen`, `rotogravure`, `offset` |
-| `pouch_style` | Construction, from `pouch-matrix.md` §2. Empty for rolls |
+| `pouch_style` | Construction, from [pouch-matrix.md §2](pouch-matrix.md#2-pouch-styles). Empty for rolls |
 | `seal_type` | `back_center`, `back_offset`, `none` |
 | `closure` | `open`, `zipper`, `zipper_slider`, `adhesive_tape`, `spout` |
 | `features` | `tear_notch`, `hang_hole`, `fold_over_header`, `handle_fit` |
@@ -175,7 +175,7 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 Stock is a ledger. `stock_balance` is derived from `stock_ledger_entry` and is never written by hand.
 Stock cannot go negative. Every manual adjustment leaves a ledger row with an actor.
 
-Movement kinds are listed in `glossary.md` §14.
+Movement kinds are listed in [glossary.md §14](glossary.md#14-stock-movement-kinds).
 
 ## 7. Print jobs
 
@@ -263,7 +263,7 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
 ### 8.5 Output and settlement
 
 Output is recorded per work order. The line output is the sum of its work orders, never the maximum and
-never the last one. Settlement is owned by `money.md` §1.4.
+never the last one. Settlement is owned by [money.md §1.4](money.md#14-settlement-after-the-quantity-lock).
 
 ### 8.6 Rework
 
