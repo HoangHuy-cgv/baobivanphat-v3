@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "standard",
+  "specification": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\candidate.json",
+    "sha256": "a2442d914d006615fae44a45aa36f357b58bca393803ec03c784efabf4750ccb",
+    "bytes": 6075
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\order-lifecycle.html",
+    "sha256": "498a85ea9277232cee31cb701456b4bfd1d79508eb298421ff9900cd38ec5575",
+    "bytes": 862137
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\review-3\\order-lifecycle.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\review-3\\order-lifecycle.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\review-3\\order-lifecycle.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-01T10:44:42.871Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3598,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

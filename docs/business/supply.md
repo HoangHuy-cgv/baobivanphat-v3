@@ -93,7 +93,18 @@ printed on the purchase.
 
 ## 4. Routes and skips
 
-Only `laminated_pouch` needs a route. QLSX selects it before the first work order and it locks immediately.
+Only `laminated_pouch` needs a route. **QLSX selects it before the material need and before any purchase**,
+and it locks immediately, because the route decides what gets bought.
+
+Every other group has a fixed branch:
+
+| Group | Branch | What is bought |
+| :--- | :--- | :--- |
+| `laminated_roll` | fixed | printed film |
+| `single_film_pouch` | fixed | plain pouches |
+| `tui_ngcs` | fixed | nothing; taken from Vạn Phát stock |
+
+For `laminated_pouch`, `in_house` buys printed film, while `combine` and `trading` buy finished pouches.
 
 | Route | Label | Supply | Workshop |
 | :--- | :--- | :--- | :--- |

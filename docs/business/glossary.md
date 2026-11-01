@@ -129,7 +129,7 @@ The difference from a custom pouch, in one line: `tui_ngcs` is printed with the 
 | `combine` | Kết hợp | Buy semi-finished printed pouches, accessory steps only. |
 | `trading` | Thương mại | Buy finished pouches. Never enters the workshop. |
 
-Only `laminated_pouch` has a route. QLSX picks it before the first work order and it locks immediately.
+Only `laminated_pouch` has a route. QLSX picks it before the material need and before any purchase, and it locks immediately. Every other group has a fixed branch: a roll buys printed film, `single_film_pouch` buys plain pouches, `tui_ngcs` takes stock from Vạn Phát and buys nothing.
 
 ## 4. Work order origins
 

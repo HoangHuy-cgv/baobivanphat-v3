@@ -24,7 +24,7 @@
     { "id": "produce", "label": "Sản xuất", "fromCol": 4, "toCol": 4 },
     { "id": "close", "label": "Khoá, giao, tất toán", "fromCol": 5, "toCol": 5, "variant": "dashed" }
   ],
-  "mainPath": ["draft", "price", "confirm", "gate", "deposit", "po", "receipt", "wo", "laminate", "cut", "lock", "spout", "deliver", "settle"],
+  "mainPath": ["draft", "price", "confirm", "gate", "deposit", "route", "po", "receipt", "wo", "laminate", "cut", "lock", "spout", "deliver", "settle"],
   "nodes": [
     { "id": "draft", "lane": "sales", "col": 0, "type": "frontend", "label": "Lập nháp", "sublabel": "khách · brand", "width": 122 },
     { "id": "price", "lane": "director", "col": 0, "type": "frontend", "label": "Nhập giá", "sublabel": "chưa VAT", "width": 122 },
@@ -32,9 +32,10 @@
     { "id": "gate", "lane": "system", "col": 1, "type": "security", "label": "Cổng trả trước", "sublabel": "đã thu bao nhiêu", "tag": "từ 50% tự chuyển", "width": 136 },
     { "id": "blocked", "lane": "system", "col": 2, "type": "security", "label": "Chặn", "sublabel": "0 đồng: dừng", "width": 122 },
     { "id": "deposit", "lane": "accountant", "col": 2, "type": "backend", "label": "Thu tiền", "sublabel": "PT vào đơn", "width": 122 },
-    { "id": "po", "lane": "accountant", "col": 3, "type": "backend", "label": "Đặt mua", "sublabel": "màng +2%", "width": 130 },
+    { "id": "route", "lane": "qlsx", "col": 2, "type": "backend", "label": "Chọn tuyến", "sublabel": "khoá ngay", "tag": "sản xuất · kết hợp · thương mại", "width": 140 },
+    { "id": "po", "lane": "accountant", "col": 3, "type": "backend", "label": "Đặt mua", "sublabel": "màng hoặc túi", "width": 130 },
     { "id": "receipt", "lane": "warehouse", "col": 3, "type": "backend", "label": "Nhận hàng", "sublabel": "PN từng đợt", "width": 122 },
-    { "id": "wo", "lane": "qlsx", "col": 3, "type": "backend", "label": "Phát lệnh", "sublabel": "một lần", "width": 122 },
+    { "id": "wo", "lane": "qlsx", "col": 3, "type": "backend", "label": "Phát lệnh", "sublabel": "nhánh sản xuất", "width": 122 },
     { "id": "laminate", "lane": "floor", "col": 3, "type": "external", "label": "Ghép màng", "sublabel": "xuất kho", "width": 122 },
     { "id": "cut", "lane": "floor", "col": 4, "type": "external", "label": "Cắt túi", "sublabel": "card tự mở", "width": 122 },
     { "id": "lock", "lane": "accountant", "col": 4, "type": "backend", "label": "Khoá số lượng", "sublabel": "số sẽ giao", "tag": "còn phải thu", "width": 136 },
@@ -48,7 +49,8 @@
     { "id": "confirm-gate", "from": "confirm", "to": "gate", "label": "kiểm tiền", "variant": "security" },
     { "id": "gate-deposit", "from": "gate", "to": "deposit", "label": "đủ điều kiện", "variant": "emphasis" },
     { "id": "gate-blocked", "from": "gate", "to": "blocked", "label": "0 đồng", "variant": "security", "role": "error" },
-    { "id": "deposit-po", "from": "deposit", "to": "po", "label": "mua vật tư", "variant": "default" },
+    { "id": "deposit-route", "from": "deposit", "to": "route", "label": "chọn tuyến", "variant": "emphasis" },
+    { "id": "route-po", "from": "route", "to": "po", "label": "sản xuất: màng in", "variant": "default" },
     { "id": "po-receipt", "from": "po", "to": "receipt", "label": "NCC giao", "variant": "default" },
     { "id": "receipt-wo", "from": "receipt", "to": "wo", "label": "mỗi đợt một lệnh", "variant": "default" },
     { "id": "wo-laminate", "from": "wo", "to": "laminate", "label": "thợ nhận card", "variant": "emphasis" },
@@ -66,6 +68,16 @@
         "Chưa thu đồng nào: không mua, không sản xuất, không gửi in",
         "Thu trên 0 và dưới một nửa: kế toán quyết định",
         "Từ một nửa trở lên: app tự đi tiếp"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Tuyến quyết định mua gì",
+      "items": [
+        "Túi ghép · sản xuất: kế toán mua màng in",
+        "Túi ghép · kết hợp hoặc thương mại: mua túi thành phẩm",
+        "Cuộn màng ghép: mua màng in. Túi màng đơn: mua túi",
+        "Túi NGCS: lấy từ kho Vạn Phát, không mua gì"
       ]
     },
     {
