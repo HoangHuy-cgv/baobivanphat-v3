@@ -88,6 +88,14 @@ When a rule is added to a business doc, one of two things happens in the same ch
 
 This is the only defence against a doc that is internally consistent and wrong about the factory.
 
+## ERPNext is the reference
+
+Before naming a document, a state, or a flow, find its equivalent in ERPNext and take that shape.
+`docs/business/glossary.md` §17 is the map, and it is mandatory reading, not a footnote.
+
+If no equivalent exists, stop and add a decision row that says why v3 differs. Inventing a structure
+that ERPNext already has is the one thing this repo must not do.
+
 ## Open items
 
 These are incomplete on purpose. Bin resolves them with the operator while building; they are not
