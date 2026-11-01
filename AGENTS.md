@@ -5,7 +5,7 @@ v2 is read as business evidence only.
 
 ## Control plane
 
-- Source remote: GitHub `HoangHuy-cgv/baobivanphat-v3`. The remote does not exist yet; until it does, this working copy is the draft and nothing is pushed anywhere.
+- Source remote: GitHub `HoangHuy-cgv/baobivanphat-v3`, branch `main`. The repository is **private**; the Cursor GitHub App must be granted access to it before a cloud agent can clone.
 - The stack is **not chosen**. Bin decides it. No framework, database, or deploy tool is assumed by these documents.
 - `docs/` is written before code. A module does not exist until its business doc exists.
 

@@ -3,7 +3,7 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-01: **documents only**. No stack chosen, no code, no remote yet.
+Status 2026-11-01: **documents only**. No stack chosen, no code. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 
