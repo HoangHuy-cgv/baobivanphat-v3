@@ -130,9 +130,10 @@ An accessory is not a closure and not a style. It is a work step or a purchased 
 | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | Spout | `fit_spout` | work step | by spec | by spec | — | **required** | — |
 | Handle | `fit_handle` | work step | by spec | by spec | — | by spec | — |
-| Tag | `fit_tag` | work step | by spec | by spec | in purchase | by spec | print job note |
+| Tag | `fit_tag` | work step | by spec | by spec | in purchase | — | print job note |
 
-Accessory order is always spout, then handle, then tag.
+Accessory order is always spout, then handle, then tag. `tui_ngcs` always takes a spout, takes a handle only
+when the product has one, and never takes a tag.
 
 | Print type | Where | Who pays |
 | :--- | :--- | :--- |

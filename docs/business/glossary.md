@@ -218,12 +218,16 @@ type and needs no design file. A new cylinder may be made at any time, with no r
 | :--- | :--- | :--- | :--- |
 | `laminate` | Ghép màng | meter | Printed film + plain film |
 | `slit` | Chia cuộn | meter | Laminated film |
-| `cut` | Cắt túi | piece | Slit film |
+| `cut` | Cắt túi | piece | Laminated or slit film |
 | `fit_spout` | Đóng vòi | piece | Cut bags |
 | `fit_handle` | Dập quai | piece | Cut bags |
 | `fit_tag` | Dán tem | piece | Cut bags |
 
 A plastic handle is `fit_handle`. There is no separate `quai_nhua` code and no `gan_quai_nhua` step.
+
+The last three are the accessory steps. The app groups them under one heading, **Phụ kiện**, while each keeps
+its own code and its own SKU. `tui_ngcs` takes a spout always, a handle only when the spec has one, and never
+a tag.
 
 The worker enters good output only. Waste is computed:
 

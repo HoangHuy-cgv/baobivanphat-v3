@@ -111,14 +111,15 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | `laminated_pouch` | `in_house` · Sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate`, `slit`, `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none | none; the tag is inside the purchase | a work order; any accessory step; a delivery above received |
-| `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`, `slit` | none | a cut card; any accessory step; a delivery entered in `piece` |
+| `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; `slit` only when the order needs split rolls | none | a cut card; any accessory step; a delivery entered in `piece` |
 | `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch |
-| `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | per spec; spout required | an order purchase; a delivery before the job returns; a work order with no spout step |
+| `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | spout required; handle if the spec has one; never a tag | an order purchase; a delivery before the job returns; a work order with no spout step |
 
 - Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
   order and is never reopened; a step found missing later is a new work order.
 - Accessory steps run spout, then handle, then tag, after the quantity lock and on a `sales` work order
   only. A `stock` work order never runs one.
+- A roll order that needs no splitting skips `slit`; the skip set is frozen like every other step.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
   the purchase and carry no separate print line.
 - A `tui_ngcs` line normally ships from stock. A shortage never blocks the sales record: the order is
@@ -306,7 +307,9 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
 - Accessories run after the quantity lock, on a `sales` work order. The workshop owns them.
 - There are three accessory steps and no others: `fit_spout` (Đóng vòi), `fit_handle` (Dập quai), `fit_tag`
   (Dán tem). A product runs only the steps its spec asks for, always in that order, and a step it does not
-  ask for is never created. `tui_ngcs` always requires a spout.
+  ask for is never created.
+- `tui_ngcs` always runs `fit_spout`, runs `fit_handle` only when the spec has a handle, and **never** runs
+  `fit_tag`: no NGCS product carries a tag, so a tag on one is a validation error, not a skip.
 - Accessories consume one piece per finished bag; a fractional bag rounds up.
 - Fitting consumes one piece per finished bag from the accessory SKU. If the SKU is tracked, the report is blocked when stock cannot cover it; an untracked SKU passes with no movement.
 - A `stock` work order never runs accessories.
