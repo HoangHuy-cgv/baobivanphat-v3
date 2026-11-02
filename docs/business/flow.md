@@ -191,6 +191,9 @@ Deliveries are their own documents. One line may have many deliveries. **A deliv
 customer's need and what is ready to hand over**; it is not tied to a production run and not tied to an
 accessory batch.
 
+An order may be confirmed, priced, and paid while its goods are not in stock. Only the delivery waits, and
+it waits for stock, not for permission. ERPNext keeps such an order at `To Deliver`; v3 keeps it at `sale`.
+
 | Stored state | Label | Meaning |
 | :--- | :--- | :--- |
 | `delivery_draft` | Nháp phiếu giao | Not handed over. |

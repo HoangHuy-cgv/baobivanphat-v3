@@ -40,7 +40,7 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | P1 | Order purchase | Buy what this order needs | `origin=order` requires one sales order; carries printed_film or pouch only | Purchase order linked to the order | [supply.md §5.1](../docs/business/supply.md#51-two-origins) |
-| P2 | Stock purchase | Replenish shared stock | `origin=stock` carries no sales order and no printed_film | Purchase order with no order link | [supply.md §5.1](../docs/business/supply.md#51-two-origins) |
+| P2 | Stock purchase | Replenish shared stock | `origin=stock` carries no sales order | Purchase order with no order link | [supply.md §5.1](../docs/business/supply.md#51-two-origins) |
 | P3 | Material need | Show the BOM need, the human decides the buy | One advisory row per BOM layer; zero clears the line | Need screen before and after confirmation | [supply.md §5.3](../docs/business/supply.md#53-material-need) |
 | P4 | Goods receipt | Received quantity is the only thing that enters stock | Over-receipt blocked; partial keeps the line open | Rejected over-receipt + partial receipt | [supply.md §5.4](../docs/business/supply.md#54-receiving-and-returns), [flow.md §3](../docs/business/flow.md#3-receipts) |
 | P5 | Supplier return | Wrong material goes back, payable shrinks | Return needs reason + warehouse confirm; stock and payable both drop | Return posted, both numbers move | [supply.md §5.4](../docs/business/supply.md#54-receiving-and-returns), [money.md §2](../docs/business/money.md#2-supplier-payables) |

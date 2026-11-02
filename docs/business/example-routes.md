@@ -98,7 +98,8 @@ Nothing is bought before the customer orders, so no plain pouch sits in stock wa
 
 ## 5. `tui_ngcs`
 
-Stocked bulk product. Issued from stock, silk-printed, spout fitted, delivered. It has no order purchase.
+The factory makes this bag for stock. Issued from stock, silk-printed at Thanh Tùng, spout fitted, delivered.
+It has no order purchase.
 
 ```
 5 000 pouch × 9 400  = 47 000 000
@@ -118,47 +119,37 @@ order_total          = 50 760 000
 
 ### 5.1 The stock-replenishment branch
 
-`tui_ngcs` is sold off the shelf, so nothing in §5 above waits for a purchase. When the shelf empties the
-company restocks on its own account: no customer is involved, and the run size is a decision about the
-company's stock, not about one order.
+`tui_ngcs` is the only group the factory builds for stock. The bag is produced first — buy printed film,
+laminate, cut — and the output enters stock with no customer attached. When a customer orders, bags leave
+stock, go to silk at Thanh Tùng, take their accessories, and are delivered.
 
-The warehouse counts 200 bags left and reports a shortage of 10 000.
-
-**Buy the blank bags**
+The warehouse counts 200 bags and reports a shortage of 10 000.
 
 ```
-10 000 túi × 4 200  = 42 000 000
-vat 8 %             =  3 360 000
-payable             = 45 360 000
+printed film  10 000 × 200 mm = 2 000 m, plus 2 % = 2 040 m
+              2 040 m × 16 000                   = 32 640 000
+vat 8 %                                          =  2 611 200
 ```
 
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
 | Warehouse reports the shortage | note | stock 200 | [flow.md §4.1](flow.md#41-two-origins) |
-| Accountant buys on a `stock` purchase order | `PO-2611-020` `stock` | 10 000 at 4 200, no sales order | [supply.md §5.1](supply.md#51-two-origins) |
-| Receive 10 000 | `PN-2611-026` `receipt_done` | stock 10 200 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
-| Payable opens | — | 45 360 000 to a supplier, no customer | [money.md §2](money.md#2-supplier-payables) |
-
-**Or build them**
-
-QLSX may decide the factory makes the 10 000 instead.
-
-| Step | Document | Number | Rule |
-| :--- | :--- | :--- | :--- |
+| Accountant buys printed film on a `stock` purchase order | `PO-2611-020` `stock` | 2 040 m at 16 000, no sales order | [supply.md §5.1](supply.md#51-two-origins) |
+| Receive 2 040 m | `PN-2611-026` `receipt_done` | stock 2 040 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | QLSX creates a `stock` work order for 10 000 | `SX-2611-040` `stock` | origin `stock`, no accessory card | [flow.md §4.1](flow.md#41-two-origins) |
-| Submit; plain film is issued | `SX-2611-040` `ready` | 2 040 m at 16 000 = 32 640 000 | [supply.md §8.1](supply.md#81-unit-of-work) |
-| Output finishes | — | 10 000 blank bags enter stock; no revenue, no receivable | [supply.md §8.5](supply.md#85-output-and-settlement) |
-
-The 2 040 m is 10 000 bags at 200 mm pitch on one lane, plus the 2 % allowance.
+| Laminate 2 040 m, then cut 10 000 good | job cards | two work steps, no accessory step | [supply.md §8.3](supply.md#83-execution) |
+| Output enters stock | — | stock 10 200 bags; no revenue, no receivable | [supply.md §8.5](supply.md#85-output-and-settlement) |
 
 What this branch solves:
 
-- **Sales never waits.** A `tui_ngcs` order is confirmed and delivered from the shelf; the restock happens
-  behind it.
-- **Production runs without a customer.** QLSX sets the size of a `stock` run, and its output belongs to
-  nobody.
+- **The order never waits for permission.** A `tui_ngcs` order is confirmed, priced, and paid while stock
+  is zero. ERPNext keeps it at `To Deliver`; nothing is delivered until the goods exist.
+- **The delivery is the gate.** A delivery note cannot post against stock that is not there, so the
+  customer waits for the run and for the silk return, not for an approval.
+- **The missing goods are supply, not a new state.** Projected quantity is actual stock plus what is being
+  bought and being made, minus what is already promised, so the hole is a number, not a hidden flag.
 - **The cost lands in the right place.** A `stock` purchase order and a `stock` work order carry no sales
-  order, so no customer is charged for goods bought for the shelf.
+  order, so no customer is charged for a run made for the shelf.
 - **A wrong guess stays visible.** If 10 000 are built and 3 000 sell, the other 7 000 sit in stock as a
   number, not as a loss buried inside an order.
 

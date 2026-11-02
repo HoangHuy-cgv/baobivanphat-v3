@@ -393,6 +393,9 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `stock_ledger_entry` | Stock Ledger Entry | same role |
 | `stock_balance` | Bin | same role, derived |
 | `cylinder` | Asset | ours keeps the last location only |
+| `projected_qty` | Projected Qty | same formula, derived and never stored |
+| — | no sales backorder document | an undelivered remainder is the open order at `To Deliver`, tracked by delivered percentage |
+| zero stock | Allow Negative Stock, off by default | v3 never allows it: the delivery is refused, the order is not |
 
 | v3 state | ERPNext status |
 | :--- | :--- |
@@ -407,3 +410,9 @@ two vocabularies: a term that does not map is either ours or a mistake.
 
 v3 does **not** adopt ERPNext's `docstatus` integers. The two columns above are a translation aid for
 reading ERPNext source, not a field in the v3 schema.
+
+Projected quantity is `actual + planned + requested + ordered − reserved − reserved for production`, where
+planned is work ordered but not yet made and ordered is purchased but not yet received
+([ERPNext: Projected Quantity](https://docs.frappe.io/erpnext/projected-quantity), read 2026-11-02). That
+is where a shortage meets its incoming supply; v3 adds no shortage state and no backorder document of its
+own.

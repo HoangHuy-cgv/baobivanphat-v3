@@ -11,7 +11,7 @@ Pouch construction lives in `pouch-matrix.md`.
 | `laminated_pouch` | Túi màng ghép | `piece` | no | rotogravure or offset at a supplier | by route |
 | `laminated_roll` | Cuộn màng ghép | `meter` | no | rotogravure or offset at a supplier | laminate, slit |
 | `single_film_pouch` | Túi màng đơn | `kg` | yes | silk job | none |
-| `tui_ngcs` | Túi NGCS | `piece` | yes | silk job | accessory, or manufacture when out of stock |
+| `tui_ngcs` | Túi NGCS | `piece` | yes | silk job | made on a stock run before the order; accessories on the order |
 
 Units are invariant. Film is always metres. Accessories are counted per piece. `single_film_pouch` uses
 kilograms in the order, the purchase order, the print job, and stock. `cái` is never a code.
@@ -34,7 +34,7 @@ The BOM unit follows the product group. It is never converted by guesswork.
 | :--- | :--- | :--- |
 | `single_film_pouch` | `kg` per `kg` | bought and sold by weight |
 | `laminated_roll` | `meter` per `meter` | produced by slitting metres |
-| `tui_ngcs` | `piece` per `piece` | stocked as blank pouches |
+| `tui_ngcs` | `piece` per `piece` | stocked before the silk print |
 | `laminated_pouch` `in_house` | `meter` per `piece` | one bag consumes a length of film |
 
 The order line copies the spec at creation. A later product edit never changes an existing order.
@@ -106,7 +106,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none | none; the tag is inside the purchase | a work order; any accessory step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`, `slit` | none | a cut card; any accessory step; a delivery entered in `piece` |
 | `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch |
-| `tui_ngcs` | fixed | none for the order; `stock` purchase when out | silk job | none | per spec; spout required | an order purchase; a work order with no spout step; a delivery before the job returns |
+| `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | per spec; spout required | an order purchase; a delivery before the job returns; a work order with no spout step |
 
 - Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
   order and is never reopened; a step found missing later is a new work order.
@@ -114,10 +114,10 @@ and it locks immediately, because the route decides what gets bought. Every othe
   only. A `stock` work order never runs one.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
   the purchase and carry no separate print line.
-- A `tui_ngcs` shortage never blocks the sales record. The warehouse reports it; QLSX decides whether to
-  buy or to build on a `stock` work order.
+- A `tui_ngcs` shortage never blocks the sales record. The order is confirmed, priced, and paid while stock
+  is zero; only the delivery waits. The warehouse reports the shortage, and a stock run replenishes it.
 - An order purchase buys exactly the need. A pouch is bought only when a customer has ordered it, printed
-  or plain; `plain_film` and the `tui_ngcs` blanks are shared stock and may be bought ahead.
+  or plain. `plain_film` is shared stock, and `tui_ngcs` is built ahead, because both serve many orders.
 
 ## 5. Procurement
 
@@ -126,15 +126,15 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | Origin | Code | Linked to an order | What it buys |
 | :--- | :--- | :--- | :--- |
 | Order | `order` | yes | `printed_film` or `pouch` for that sales order |
-| Stock | `stock` | no | `plain_film`, `tui_ngcs` blanks, accessories, packaging |
+| Stock | `stock` | no | `plain_film`, `printed_film` for a stock run, accessories, packaging |
 
 The accountant creates both. The app never creates a purchase order by itself.
 
-`printed_film` is required for `laminated_pouch` `in_house` and for `laminated_roll`, and it is unique to
-that product. `plain_film` is shared stock when the spec matches. `pouch` is the order purchase for
-`combine`, `trading`, and `single_film_pouch`. A `single_film_pouch` order buys its plain pouches only
-because a customer ordered them; nothing is held for a future order. `tui_ngcs` has no order purchase: it
-is already in stock, and a `stock` purchase or a `stock` work order replenishes it.
+`printed_film` is required for `laminated_pouch` `in_house`, for `laminated_roll`, and for a `tui_ngcs`
+stock run, and it is unique to that product. `plain_film` is shared stock when the spec matches. `pouch`
+is the order purchase for `combine`, `trading`, and `single_film_pouch`. A `single_film_pouch` order buys
+its plain pouches only because a customer ordered them; nothing is held for a future order. `tui_ngcs` has
+no order purchase: the factory makes that bag ahead of demand and keeps it in stock.
 
 An `order` purchase order buys exactly what the order needs and nothing more:
 
