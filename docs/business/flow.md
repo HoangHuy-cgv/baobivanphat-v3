@@ -179,6 +179,8 @@ nobody else can take it, and no timer ever frees it. A card may run for several 
 - Floor helpers do not use the app and are not recorded on the card.
 - A partial report does not finish the step. Marking the step done finishes it.
 - The workshop manager may correct a wrong report; the correction is logged and the step is never reopened.
+- If the holder cannot finish, the workshop manager or the Director completes the card with the quantity they
+  enter and a reason. Completing is a closure, not a transfer: the card is never reassigned.
 
 **QLSX issues the work order once, at the laminate step.** The later cards open by themselves when the
 previous step reports finished; nobody creates them by hand. The sales order state does not change.

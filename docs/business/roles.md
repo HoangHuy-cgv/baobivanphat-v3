@@ -54,6 +54,7 @@ are told apart by the change log, not by a narrower role.
 | Create a work order | yes | yes | no | no | no | no |
 | Claim a card | no | no | no | no | no | yes |
 | Pause or resume a card | no | no | no | no | no | yes |
+| Complete a card held by someone else | yes | yes | no | no | no | no |
 | Report a work step | yes | yes | no | no | no | yes |
 | Correct a step report | no | yes | no | no | no | no |
 | Record the quantity lock | no | no | yes | no | no | no |
