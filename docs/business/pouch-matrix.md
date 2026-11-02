@@ -137,6 +137,6 @@ Accessory order is always spout, then handle, then tag.
 | Print type | Where | Who pays |
 | :--- | :--- | :--- |
 | `no_print` | nowhere | — |
-| `silk_screen` | external print shop, via `print_job` | per returned quantity |
+| `silk_screen` | external silk shop, via `print_job` | per returned quantity |
 | `rotogravure` | supplier, inside the purchase order | inside the PO |
 | `offset` | supplier, inside the purchase order | inside the PO |

@@ -1,0 +1,132 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Sáu luồng sản phẩm",
+    "subtitle": "Cùng một vòng đời, mỗi nhóm chỉ chạy những bước nó có",
+    "output": "docs/diagrams/six-flows.html",
+    "quality_profile": "standard"
+  },
+  "lanes": [
+    { "id": "in_house", "label": "Túi ghép · Sản xuất" },
+    { "id": "combine", "label": "Túi ghép · Kết hợp" },
+    { "id": "trading", "label": "Túi ghép · Thương mại" },
+    { "id": "roll", "label": "Cuộn màng ghép" },
+    { "id": "single_film", "label": "Túi màng đơn" },
+    { "id": "ngcs", "label": "Túi NGCS" },
+    { "id": "restock", "label": "Bù tồn NGCS", "variant": "exception" }
+  ],
+  "phases": [
+    { "id": "order", "label": "Đặt hàng", "fromCol": 0, "toCol": 1 },
+    { "id": "make", "label": "Làm ra", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "close", "label": "Chốt và giao", "fromCol": 4, "toCol": 5 }
+  ],
+  "groups": [
+    { "id": "stock_loop", "label": "Chỉ khi kho hết", "lane": "restock", "fromCol": 1, "toCol": 4, "variant": "dashed" }
+  ],
+  "mainPath": ["ih_order", "ih_buy", "ih_make", "ih_close", "ih_ship"],
+  "nodes": [
+    { "id": "ih_order", "lane": "in_house", "col": 0, "type": "backend", "label": "Đơn xác nhận", "sublabel": "cọc theo cổng" },
+    { "id": "ih_buy", "lane": "in_house", "col": 1, "type": "external", "label": "Mua màng in", "sublabel": "BOM + 2 %" },
+    { "id": "ih_make", "lane": "in_house", "col": 2, "type": "backend", "label": "Ghép · xẻ · cắt", "sublabel": "ba bước" },
+    { "id": "ih_close", "lane": "in_house", "col": 4, "type": "backend", "label": "Khoá số · phụ kiện", "sublabel": "theo quy cách" },
+    { "id": "ih_ship", "lane": "in_house", "col": 5, "type": "backend", "label": "Giao · thu đủ" },
+
+    { "id": "cb_order", "lane": "combine", "col": 0, "type": "backend", "label": "Đơn xác nhận" },
+    { "id": "cb_buy", "lane": "combine", "col": 1, "type": "external", "label": "Mua túi bán thành phẩm", "sublabel": "đúng số đặt" },
+    { "id": "cb_close", "lane": "combine", "col": 4, "type": "backend", "label": "Khoá số · phụ kiện", "sublabel": "theo quy cách" },
+    { "id": "cb_ship", "lane": "combine", "col": 5, "type": "backend", "label": "Giao · thu đủ" },
+
+    { "id": "tr_order", "lane": "trading", "col": 0, "type": "backend", "label": "Đơn xác nhận" },
+    { "id": "tr_buy", "lane": "trading", "col": 1, "type": "external", "label": "Mua túi thành phẩm", "sublabel": "đúng số đặt" },
+    { "id": "tr_close", "lane": "trading", "col": 4, "type": "backend", "label": "Khoá số", "sublabel": "không phụ kiện" },
+    { "id": "tr_ship", "lane": "trading", "col": 5, "type": "backend", "label": "Giao · thu đủ" },
+
+    { "id": "rl_order", "lane": "roll", "col": 0, "type": "backend", "label": "Đơn xác nhận" },
+    { "id": "rl_buy", "lane": "roll", "col": 1, "type": "external", "label": "Mua màng in", "sublabel": "BOM + 2 %" },
+    { "id": "rl_make", "lane": "roll", "col": 2, "type": "backend", "label": "Ghép · xẻ", "sublabel": "hai bước, không cắt" },
+    { "id": "rl_close", "lane": "roll", "col": 4, "type": "backend", "label": "Khoá số", "sublabel": "không phụ kiện" },
+    { "id": "rl_ship", "lane": "roll", "col": 5, "type": "backend", "label": "Giao · thu đủ", "sublabel": "đơn vị mét" },
+
+    { "id": "sf_order", "lane": "single_film", "col": 0, "type": "backend", "label": "Đơn xác nhận" },
+    { "id": "sf_buy", "lane": "single_film", "col": 1, "type": "external", "label": "Mua túi trơn", "sublabel": "đúng số đặt" },
+    { "id": "sf_print", "lane": "single_film", "col": 3, "type": "external", "label": "In lụa", "sublabel": "Thanh Tùng" },
+    { "id": "sf_close", "lane": "single_film", "col": 4, "type": "backend", "label": "Khoá số", "sublabel": "không phụ kiện" },
+    { "id": "sf_ship", "lane": "single_film", "col": 5, "type": "backend", "label": "Giao · thu đủ", "sublabel": "đơn vị kg" },
+
+    { "id": "ng_order", "lane": "ngcs", "col": 0, "type": "backend", "label": "Đơn xác nhận", "sublabel": "tồn 0 vẫn nhận" },
+    { "id": "ng_stock", "lane": "ngcs", "col": 1, "type": "database", "label": "Xuất kho", "sublabel": "túi sẵn có" },
+    { "id": "ng_print", "lane": "ngcs", "col": 3, "type": "external", "label": "In lụa", "sublabel": "Thanh Tùng" },
+    { "id": "ng_close", "lane": "ngcs", "col": 4, "type": "backend", "label": "Khoá số · vòi", "sublabel": "vòi bắt buộc" },
+    { "id": "ng_ship", "lane": "ngcs", "col": 5, "type": "backend", "label": "Giao · thu đủ" },
+
+    { "id": "rs_short", "lane": "restock", "col": 1, "type": "security", "label": "Kho báo thiếu", "sublabel": "không gắn đơn" },
+    { "id": "rs_buy", "lane": "restock", "col": 2, "type": "external", "label": "Mua màng in", "sublabel": "phiếu kho" },
+    { "id": "rs_make", "lane": "restock", "col": 3, "type": "backend", "label": "Mẻ kho: ghép · cắt", "sublabel": "lệnh kho" },
+    { "id": "rs_in", "lane": "restock", "col": 4, "type": "database", "label": "Nhập kho", "sublabel": "không doanh thu" }
+  ],
+  "edges": [
+    { "id": "ih-1", "from": "ih_order", "to": "ih_buy" },
+    { "id": "ih-2", "from": "ih_buy", "to": "ih_make" },
+    { "id": "ih-3", "from": "ih_make", "to": "ih_close", "label": "cắt xong" },
+    { "id": "ih-4", "from": "ih_close", "to": "ih_ship" },
+
+    { "id": "cb-1", "from": "cb_order", "to": "cb_buy" },
+    { "id": "cb-2", "from": "cb_buy", "to": "cb_close", "label": "nhận đủ" },
+    { "id": "cb-3", "from": "cb_close", "to": "cb_ship" },
+
+    { "id": "tr-1", "from": "tr_order", "to": "tr_buy" },
+    { "id": "tr-2", "from": "tr_buy", "to": "tr_close", "label": "nhận đủ" },
+    { "id": "tr-3", "from": "tr_close", "to": "tr_ship" },
+
+    { "id": "rl-1", "from": "rl_order", "to": "rl_buy" },
+    { "id": "rl-2", "from": "rl_buy", "to": "rl_make" },
+    { "id": "rl-3", "from": "rl_make", "to": "rl_close", "label": "xẻ xong" },
+    { "id": "rl-4", "from": "rl_close", "to": "rl_ship" },
+
+    { "id": "sf-1", "from": "sf_order", "to": "sf_buy" },
+    { "id": "sf-2", "from": "sf_buy", "to": "sf_print", "label": "nhận hàng" },
+    { "id": "sf-3", "from": "sf_print", "to": "sf_close", "label": "nhận về" },
+    { "id": "sf-4", "from": "sf_close", "to": "sf_ship" },
+
+    { "id": "ng-1", "from": "ng_order", "to": "ng_stock" },
+    { "id": "ng-2", "from": "ng_stock", "to": "ng_print", "label": "có túi" },
+    { "id": "ng-3", "from": "ng_print", "to": "ng_close", "label": "nhận về" },
+    { "id": "ng-4", "from": "ng_close", "to": "ng_ship" },
+
+    { "id": "rs-1", "from": "rs_short", "to": "rs_buy" },
+    { "id": "rs-2", "from": "rs_buy", "to": "rs_make" },
+    { "id": "rs-3", "from": "rs_make", "to": "rs_in", "label": "hàng ra" },
+    { "id": "ng-short", "from": "ng_stock", "to": "rs_short", "label": "hết kho", "variant": "dashed", "role": "branch" },
+    { "id": "rs-back", "from": "rs_in", "to": "ng_stock", "label": "có hàng", "variant": "dashed", "role": "return" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Ô trống là bước không tồn tại",
+      "items": [
+        "Cùng một vòng đời; nhóm và tuyến quyết định bước nào có mặt",
+        "Bước bị bỏ thì không tạo, và không bao giờ mở lại",
+        "Thiếu bước về sau là một lệnh sản xuất mới, không phải sửa lệnh cũ"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "In nằm ở hai chỗ khác nhau",
+      "items": [
+        "Túi ghép và cuộn ghép: in trục hoặc offset, nằm trong lần mua",
+        "Túi màng đơn và túi NGCS: in lụa tại Thanh Tùng, gia công ngoài",
+        "In lụa không đụng tồn: hàng đi và về vẫn tính là đang có"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Bù tồn chỉ có ở NGCS",
+      "items": [
+        "Phiếu mua và lệnh kho không gắn đơn bán nào",
+        "Kho hết vẫn nhận đơn và nhận tiền; chỉ việc giao là chờ",
+        "Hàng ra nhập kho, không doanh thu, không công nợ"
+      ]
+    }
+  ]
+}

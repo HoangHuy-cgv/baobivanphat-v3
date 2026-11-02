@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0ff2334c-7e7b-4679-90ea-f279ba5fc653",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-six-flows-20261102-120000\\candidate.json",
+  "output": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\six-flows.html",
+  "specification": {
+    "sha256": "4a2887ef3baa1d1469d16d2b0ecae3ed1d6f8c63053a03fdee1199debe14020c",
+    "bytes": 8311
+  },
+  "artifact": {
+    "sha256": "c426be1725c19730a3736151f7a45218ed54df0601c77c39dd96b1ad8f4b5078",
+    "bytes": 879752
+  }
+}

@@ -19,13 +19,13 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `delivery` | Phiếu giao hàng | Goods leaving to the customer. Needs a proof photo. | settled |
 | `work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
 | `job_card` | Bước làm | One work step on one work order. The unit a worker claims and reports on. | settled |
-| `print_job` | Phiếu gửi in | Silk-screen dispatch to one print shop. Covers many orders. Not a purchase order. | settled |
+| `print_job` | Phiếu gửi in | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order. | settled |
 | `cash_voucher` | Phiếu thu / Phiếu chi | Money in or out. `kind` is `receive` or `pay`. Origin is `auto` or `manual`. | settled |
 | `wallet_allocation` | Gán tiền vào đơn | Moves collected money from the customer wallet onto one order. | settled |
 | `stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
 | `stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
 | `customer` | Khách hàng | The buyer. | settled |
-| `supplier` | Nhà cung cấp | Material supplier, print shop, or cylinder maker. | settled |
+| `supplier` | Nhà cung cấp | Material supplier, silk shop, or cylinder maker. | settled |
 | `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
 | `cylinder` | Trục in | The customer's print cylinder, bought on the customer's behalf. Keeps the last location and a `paid` flag. | settled |
@@ -146,9 +146,9 @@ A `sales`-origin work order always carries accessory steps after the quantity lo
 
 QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
 
-A `stock` work order builds the `tui_ngcs` product itself and puts it in stock. There is no separate blank-pouch SKU: the bag before silk print is the same product, held in stock before printing.
+A `stock` work order builds the `tui_ngcs` product itself and puts it in stock. There is no separate half-finished SKU: the bag before the silk print is the same product, held in stock before printing.
 
-A work order does **not** reserve material. On creation it issues what it needs and stock drops at once. If stock cannot cover the issue, the work order is not created. There is no `waiting_materials` state.
+A work order does **not** reserve material. Submitting it issues what it needs and stock drops at once. If stock cannot cover the issue, the submit is refused and the work order stays `draft`. There is no `waiting_materials` state.
 
 ## 5. Pouch styles
 
@@ -333,14 +333,14 @@ The v2 screen codes `orders` and `finance` are retired.
 | `receipt` | Nhập hàng | Goods receipt posted |
 | `issue` | Xuất kho | Material consumed by a work order |
 | `issue_return` | Nhập lại | Unused material returned from a work order |
-| `transfer_out` | Chuyển đi | Goods moved to the print shop, still on hand |
-| `transfer_in` | Chuyển về | Goods returned from the print shop |
+| `transfer_out` | Chuyển đi | Goods moved to the silk shop, still on hand |
+| `transfer_in` | Chuyển về | Goods returned from the silk shop |
 | `delivery` | Xuất giao | Delivery posted |
 | `supplier_return` | Trả NCC | Supplier return posted |
 | `adjustment` | Điều chỉnh | Manual count correction |
 | `print_writeoff` | Hủy khi in | Print job write-off |
 
-Stock has two places only: the workshop and the print shop. A transfer moves quantity between them and
+Stock has two places only: the workshop and the silk shop. A transfer moves quantity between them and
 leaves the total unchanged. Scrap creates no movement at all; it is a report figure.
 
 Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện). There is no

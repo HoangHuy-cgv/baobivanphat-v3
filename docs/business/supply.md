@@ -82,7 +82,7 @@ Vạn Phát runs no rotogravure or offset press.
 | :--- | :--- | :--- |
 | Rotogravure | `rotogravure` | Supplier prints film or pouches; inside the purchase order |
 | Offset | `offset` | Supplier prints film or pouches; inside the purchase order |
-| Silk screen | `silk_screen` | External print shop; a print job, not a purchase order |
+| Silk screen | `silk_screen` | External silk shop; a print job, not a purchase order |
 | No print | `no_print` | Plain pouches or unprinted film |
 
 The order type is chosen when the order is created, and there are exactly three: `new_print`, `reprint`,
@@ -196,7 +196,7 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 | Film | Total metres. No roll-level tracking. |
 | Pouches | `piece` or `kg` by group |
 | Accessories | pieces per SKU |
-| Goods at the print shop | still on hand, held in the print-shop place. A transfer changes the place, never the total |
+| Goods at the silk shop | still on hand, held in the silk-shop place. A transfer changes the place, never the total |
 | Print write-off | reduces stock by the written-off quantity |
 
 Stock is a ledger. `stock_balance` is derived from `stock_ledger_entry` and is never written by hand.
@@ -215,7 +215,7 @@ inventory batch.
 
 - Status: `job_draft`, `sent`, `partial`, `closed`, `cancel`.
 - One job belongs to the silk shop and may cover several orders and several lines.
-- A job never destroys stock on dispatch. Dispatch moves the goods from the workshop to the print shop with `transfer_out`; a return moves them back with `transfer_in`. Total on hand is unchanged.
+- A job never destroys stock on dispatch. Dispatch moves the goods from the workshop to the silk shop with `transfer_out`; a return moves them back with `transfer_in`. Total on hand is unchanged.
 - Only silk work uses a print job. Rotogravure and offset print are inside a purchase order.
 
 ### 7.2 Dispatch

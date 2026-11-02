@@ -3,7 +3,7 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-01: **documents only**. No stack chosen, no code. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 
@@ -24,14 +24,19 @@ Status 2026-11-01: **documents only**. No stack chosen, no code. Remote `HoangHu
 4. `docs/business/flow.md` — the sales order is the root; everything hangs off it.
 5. `docs/business/supply.md` — buying, stock, printing, production.
 6. `docs/business/money.md` — three amounts, one wallet, FIFO, refunds, accounting readiness.
-7. `docs/business/roles.md` — eight roles, one role per person.
+7. `docs/business/roles.md` - seven roles, one role per person.
 8. `docs/FEATURES.md` — what gets built, in what order, with what proof.
 9. `docs/decisions.tsv` — why each rule exists, dated.
 10. `docs/migration/v2-to-v3.md` — only when reading v2 data or v2 code.
 
+## Diagrams
+
+- [Vòng đời một đơn hàng](docs/diagrams/order-lifecycle.html)
+- [Sáu luồng sản phẩm](docs/diagrams/six-flows.html)
+
 ## What to read
 
-Nine documents. Start with `docs/POLICY.md`; it decides everything else.
+Start with `docs/POLICY.md`; it decides everything else.
 
 ## What is still open
 
