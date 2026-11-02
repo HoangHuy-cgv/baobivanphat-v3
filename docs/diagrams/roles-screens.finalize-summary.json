@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "tree",
+  "quality": "standard",
+  "specification": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\tree-roles-20261102-133606\\candidate.json",
+    "sha256": "e3f3a3b52161c068fd2dbc2f100f92aebd1f724fc8f853513a210b9a4bd83847",
+    "bytes": 3184
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\roles-screens.html",
+    "sha256": "c718993e6389a7ab3f024e8e4ea63e8d6470839ad5a893b3c55189cb2ec0fc06",
+    "bytes": 843334
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\roles-screens.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\roles-screens.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\roles-screens.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-01T10:44:42.871Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3441,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

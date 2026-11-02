@@ -134,7 +134,7 @@ vat 8 %                                          =  2 611 200
 
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
-| Warehouse reports the shortage | note | stock 200 | [flow.md §4.1](flow.md#41-two-origins) |
+| Warehouse reports the shortage outside the app | — | stock 200 | [flow.md §4.1](flow.md#41-two-origins) |
 | Accountant buys printed film on a `stock` purchase order | `PO-2611-020` `stock` | 2 040 m at 16 000, no sales order | [supply.md §5.1](supply.md#51-two-origins) |
 | Receive 2 040 m | `PN-2611-026` `receipt_done` | stock 2 040 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | QLSX creates a `stock` work order for 10 000 | `SX-2611-040` `stock` | origin `stock`, no accessory card | [flow.md §4.1](flow.md#41-two-origins) |

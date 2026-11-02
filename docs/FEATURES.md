@@ -62,7 +62,7 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | M1 | Sales work order | One line, run size chosen by QLSX | Skip set frozen at creation; several work orders per line is normal | Two work orders from one line | [flow.md §4](business/flow.md#4-work-orders), [supply.md §8.1](business/supply.md#81-unit-of-work) |
-| M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output returns to stock | Stock work order after a shortage report | [glossary.md §4](../docs/business/glossary.md#4-work-order-origins), [flow.md §4.1](../docs/business/flow.md#41-two-origins) |
+| M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output returns to stock | Stock work order after an informal report | [glossary.md §4](../docs/business/glossary.md#4-work-order-origins), [flow.md §4.1](../docs/business/flow.md#41-two-origins) |
 | M3 | Issue on submit | No negative stock | Submitting issues the material; if stock cannot cover it the submit is refused and the order stays `draft` | Refused submit, then a successful one | [flow.md §4.2](../docs/business/flow.md#42-states) |
 | M4 | Report step | The worker reports output, not waste | Good quantity entered, waste computed, output > input rejected | Rejected over-report | [supply.md §8.2](../docs/business/supply.md#82-target-width-and-cut-pitch) |
 | M5 | Step chaining | A step consumes only what the previous reported | Next step capped by previous reported quantity | Capped report | [flow.md §4.3](../docs/business/flow.md#43-steps) |

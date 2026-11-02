@@ -57,7 +57,7 @@
       "dot": "orange",
       "title": "Mua đúng nhu cầu",
       "items": [
-        "Túi: đúng số đặt, không mua trước",
+        "Túi theo đơn: đúng số đặt; chỉ hàng dùng chung mới mua trước",
         "Màng in: nhu cầu BOM + 2 %",
         "Màng trơn: lấy tồn trước, mua phần thiếu",
         "Số 0 đã xác nhận thì không tạo dòng; app không tự bỏ lớp nào"

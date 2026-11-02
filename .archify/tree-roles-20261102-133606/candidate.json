@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "diagram_type": "tree",
+  "meta": {
+    "title": "Phân quyền và màn hình",
+    "subtitle": "Bảy vai, bốn bậc; màn hình mở theo vai, không có tài khoản Admin",
+    "visual_preset": "blueprint",
+    "quality_profile": "standard",
+    "output": "docs/diagrams/roles-screens.html"
+  },
+  "nodes": [
+    { "id": "root", "label": "Bảy vai", "sublabel": "một người một vai" },
+    { "id": "desktop", "label": "Máy tính", "parent": "root", "sublabel": "năm vai" },
+    { "id": "phone", "label": "Điện thoại", "parent": "root", "sublabel": "hai vai" },
+
+    { "id": "director", "label": "1 · Giám đốc", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Sản xuất · Kho · Tài chính" },
+    { "id": "workshop_manager", "label": "2 · Quản lý xưởng", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Sản xuất" },
+    { "id": "accountant", "label": "3 · Kế toán", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Tài chính" },
+    { "id": "sales", "label": "4 · Kinh doanh", "parent": "desktop", "sublabel": "Đơn hàng" },
+    { "id": "warehouse", "label": "5 · Kho", "parent": "desktop", "sublabel": "Đơn hàng (xem) · Mua hàng · Kho" },
+
+    { "id": "technician", "label": "5 · Kỹ thuật", "parent": "phone", "sublabel": "Sản xuất: thẻ của bước mình" },
+    { "id": "worker", "label": "5 · Công nhân", "parent": "phone", "sublabel": "Sản xuất: thẻ của bước mình" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Hạng quyết định ghi đè, không cấp quyền",
+      "items": [
+        "Bốn bậc: Giám đốc › Quản lý xưởng › Kế toán › Kinh doanh › (Kho = Kỹ thuật = Công nhân)",
+        "Quản lý xưởng trên kế toán nhưng vẫn không thấy giá nhà cung cấp",
+        "Không có tài khoản Admin; quyền cao nhất là Giám đốc",
+        "Một người một vai, không vai kép"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Bốn việc chỉ một người làm",
+      "items": [
+        "Nhập và duyệt giá: Giám đốc, Quản lý xưởng, Kế toán",
+        "Khoá số lượng và ghi công nợ: Kế toán",
+        "Huỷ đơn đã chốt và duyệt hoàn tiền: Giám đốc",
+        "Nhận hàng, gửi in, trả nhà cung cấp: Kho"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Không ai thấy hết",
+      "items": [
+        "Kinh doanh chỉ thấy đơn và giá của chính mình",
+        "Kho thấy thao tác, không thấy giá",
+        "Xưởng không thấy tiền",
+        "Kế toán thấy giá nhà cung cấp và công nợ"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Điện thoại của thợ",
+      "items": [
+        "Chỉ thấy thẻ của bước mình, không thấy bước khác",
+        "Một thẻ một người nhận; quản lý xưởng sửa báo cáo sai",
+        "Mất mạng thì chỉ đọc: không báo số được",
+        "Cân phế liệu khi hết lô"
+      ]
+    }
+  ]
+}

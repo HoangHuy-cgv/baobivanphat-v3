@@ -12,7 +12,7 @@ bucket 3.
 | G3 | Money: wallet, gate, settlement | built, `docs/diagrams/money-flow.html` |
 | G4 | Stock ledger and the two places | built, `docs/diagrams/stock-ledger.html` |
 | G5 | Buying: two origins, receipt, return | built, `docs/diagrams/buying.html` |
-| G6 | Roles and screens | to draw |
+| G6 | Roles and screens | built, `docs/diagrams/roles-screens.html` |
 
 ## 1. Needs Bin (technical)
 

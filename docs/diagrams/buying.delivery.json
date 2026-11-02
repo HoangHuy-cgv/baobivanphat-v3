@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "4c1b3996-16be-4d65-bd70-980d182afba5",
+  "receiptId": "ef038f87-c6ca-4e3c-a990-312cf003ebf7",
   "status": "current",
   "command": "deliver",
   "type": "workflow",
   "input": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-buying-20261102-131609\\candidate.json",
   "output": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\buying.html",
   "specification": {
-    "sha256": "5ec804baa97b6594e83e12486bb4857c0e9e395454b069444dd82976ff45715a",
-    "bytes": 4894
+    "sha256": "73c4f56a52a49f76e16edea3a616c23cba5e091799e1f22ff3c66ba3e9e24d18",
+    "bytes": 4928
   },
   "artifact": {
-    "sha256": "be3c6cbae78d04393e25d78172810d16496d6472bab38b1f0cca6793d74b800b",
-    "bytes": 845288
+    "sha256": "e67a2bc0f66a6712edf2a0dc09765831a517faf1bc341566c8acffe085f87538",
+    "bytes": 845322
   }
 }
