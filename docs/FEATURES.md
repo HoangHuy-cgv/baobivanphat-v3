@@ -43,7 +43,7 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | P2 | Stock purchase | Replenish shared stock | `origin=stock` carries no sales order | Purchase order with no order link | [supply.md §5.1](../docs/business/supply.md#51-two-origins) |
 | P3 | Material need | Show the BOM need, the human decides the buy | One advisory row per BOM layer; zero clears the line | Need screen before and after confirmation | [supply.md §5.3](../docs/business/supply.md#53-material-need) |
 | P4 | Goods receipt | Received quantity is the only thing that enters stock | Over-receipt blocked; partial keeps the line open | Rejected over-receipt + partial receipt | [supply.md §5.4](../docs/business/supply.md#54-receiving-and-returns), [flow.md §3](../docs/business/flow.md#3-receipts) |
-| P5 | Supplier return | Wrong material goes back, payable shrinks | Return needs reason + warehouse confirm; stock and payable both drop | Return posted, both numbers move | [supply.md §5.4](../docs/business/supply.md#54-receiving-and-returns), [money.md §2](../docs/business/money.md#2-supplier-payables) |
+| P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts, QLSX confirms the defect, accountant posts; stock and payable both drop | Return posted, both numbers move | [supply.md §5.5](../docs/business/supply.md#55-supplier-returns), [money.md §2](../docs/business/money.md#2-supplier-payables) |
 | P6 | Computed PO status | Status follows receipts, never an edit | 1 of 2 received shows `partial_receipt` | Purchase order with one partial receipt | [supply.md §5.2](../docs/business/supply.md#52-shape) |
 
 ## print

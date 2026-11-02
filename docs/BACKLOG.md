@@ -34,7 +34,6 @@ bucket 3.
 
 | # | Item | What I would write | Blocked by |
 | :--- | :--- | :--- | :--- |
-| D1 | `supplier_return` document shape | A section in `supply.md`: fields, states, who confirms, what it does to stock and payable | the operator's answer |
 | D2 | Job card claim flow | A section in `supply.md`: claim, release, reassignment, who may correct a report | the operator's answer |
 | D3 | The five `open` rows in `docs/migration/v2-columns.tsv` | Close each row once Bin fixes the schema; two of them are B6-B8 | B1, B6-B8 |
 | D4 | Phone screens: what the worker sees | A short `docs/business/phone.md` mapping the three phone actions to screens | the operator's answer |
@@ -72,3 +71,4 @@ None open. `docs/OPEN-QUESTIONS.md` is empty: every question asked so far is ans
 | 2026-11-02 | Scrap is a stocked kg item, weighed at the end of a run and sold with a variance row |
 | 2026-11-02 | Diagram 3, money flow |
 | 2026-11-02 | Diagram 4, stock ledger |
+| 2026-11-02 | Supplier return shape: a receipt with `is_return`, QLSX confirms the defect, the accountant posts; a paid receipt is refunded |

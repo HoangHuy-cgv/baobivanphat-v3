@@ -29,7 +29,7 @@
     { "id": "receipt", "lane": "warehouse", "col": 3, "type": "backend", "label": "Nhận hàng", "sublabel": "từng dòng, không vượt", "width": 175 },
     { "id": "stock", "lane": "warehouse", "col": 4, "type": "database", "label": "Nhập kho", "sublabel": "+ số lượng", "width": 145 },
     { "id": "ap", "lane": "payable", "col": 4, "type": "database", "label": "Công nợ", "sublabel": "mở khi nhận", "width": 160 },
-    { "id": "return", "lane": "warehouse", "col": 5, "type": "backend", "label": "Trả hàng", "sublabel": "lý do + kho xác nhận", "width": 165 },
+    { "id": "return", "lane": "warehouse", "col": 5, "type": "backend", "label": "Trả hàng", "sublabel": "QLSX xác nhận lỗi", "width": 165 },
     { "id": "pay", "lane": "payable", "col": 5, "type": "backend", "label": "Trả tiền", "sublabel": "một NCC, nhiều chứng từ", "width": 175 }
   ],
   "edges": [
@@ -68,7 +68,7 @@
       "title": "Nhận và trả",
       "items": [
         "Nhận từng dòng; nhận một phần được, nhận vượt thì chặn",
-        "Trả hàng cần lý do và kho xác nhận",
+        "Trả hàng: kho lập nháp, QLSX xác nhận lỗi, kế toán ghi",
         "Trả hàng giảm tồn và giảm công nợ",
         "Đơn đã nhận muốn huỷ thì phải trả hết trước"
       ]

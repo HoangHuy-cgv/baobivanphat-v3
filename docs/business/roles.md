@@ -45,7 +45,9 @@ are told apart by the change log, not by a narrower role.
 | Create a stock-driven purchase order | yes | yes | yes | no | no | no | no |
 | Draft a receipt | no | no | no | no | yes | no | no |
 | Post a receipt | no | no | yes | no | no | no | no |
-| Record a supplier return | no | no | yes | no | no | no | no |
+| Draft a supplier return | no | no | no | no | yes | no | no |
+| Confirm a supplier defect | no | yes | no | no | no | no | no |
+| Post a supplier return | no | no | yes | no | no | no | no |
 | Dispatch to the silk shop | no | no | no | no | yes | no | no |
 | Draft a print return | no | no | no | no | yes | no | no |
 | Post a print return | no | no | yes | no | no | no | no |

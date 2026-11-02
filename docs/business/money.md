@@ -130,6 +130,7 @@ A supplier has one payment term. The default is pay on receipt.
 - The amount is quantity × document unit price, plus VAT at the document snapshot rate. Supplier prices are ex-VAT.
 - The ordered quantity alone creates no payable. A written-off print quantity creates no payable.
 - A return to the supplier reduces received quantity, stock, and the open payable.
+- If that receipt is already paid, the supplier owes the returned value. The accountant records a `receive` voucher with the content **NCC hoàn tiền trả hàng**; v3 keeps no supplier credit balance and no debit note.
 - A cancelled purchase order or print job removes its payable. A received purchase order must be returned before it can be cancelled.
 - One payment voucher belongs to one supplier and may cover many documents of that supplier. Each line allocates an amount to one document. The total never exceeds the open payable; partial payment is allowed.
 

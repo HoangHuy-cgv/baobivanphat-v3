@@ -205,6 +205,37 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 - A return to the supplier is recorded per line. It needs a reason and a warehouse confirmation, and it reduces stock and the open payable.
 - A received purchase order cannot be cancelled until the received material is returned.
 
+### 5.5 Supplier returns
+
+Only stock already received can be returned. Goods rejected at the door are simply not received: the
+purchase order stays open and no return document exists.
+
+A return is a `receipt` with `is_return` and `return_against` on the original receipt, the same shape ERPNext
+uses. There is no second document type and no separate prefix.
+
+| Field | Rule |
+| :--- | :--- |
+| `is_return`, `return_against` | one return belongs to one original receipt |
+| Lines | item and returned quantity; the running total never exceeds what was received |
+| Price | read from the original receipt and never typed again |
+| Reason | `wrong_spec`, `damaged`, `print_error`, plus one photo |
+| Warehouse | the place the goods leave |
+| State | `receipt_draft`, `receipt_done`, `cancel` |
+
+Who does what:
+
+- the warehouse drafts the return with the quantity, reason and photo;
+- QLSX confirms the defect;
+- an accountant posts it: stock falls at the original unit price and the open payable falls with it.
+
+Rules:
+
+- stock never goes negative, so a return above what is on hand is refused;
+- the order still needs its material, so the accountant buys again;
+- if the receipt still has an open payable, the return reduces it and no money moves;
+- if the receipt is already paid, the supplier owes the value; the accountant records a `receive` voucher
+  with the content **NCC hoàn tiền trả hàng**. v3 keeps no supplier credit balance and no debit note.
+
 ## 6. Inventory
 
 | Item | Tracking |
