@@ -12,7 +12,7 @@ There is no separate administrator account. The highest authority is the Directo
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Director | `director` | Giám đốc. Commercial and financial control, approves cash refunds | desktop |
 | 2 | Workshop manager | `workshop_manager` | Quản lý xưởng. Routing, production, material readiness | desktop |
-| 3 | Accountant | `accountant` | Kế toán. Receipts, payments, wallet, debts, invoices | desktop |
+| 3 | Accountant | `accountant` | Kế toán. Money and the stock book: receipts, payments, wallet, debts, invoices, adjustments, scrap | desktop |
 | 4 | Sales | `sales` | Kinh doanh. Customers, drafts, orders, delivery | desktop |
 | 5 | Warehouse | `warehouse` | Kho. Counts and drafts receipts and deliveries, moves goods, dispatches to the silk shop | phone |
 | 5 | Technician | `technician` | Kỹ thuật. Production execution | phone |

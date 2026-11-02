@@ -328,28 +328,28 @@ Print tool locations, last known only, no stock document.
 
 ## 13. Roles and screens
 
-| Code | Label | Device |
-| :--- | :--- | :--- |
-| `director` | Giám đốc | desktop |
-| `workshop_manager` | Quản lý xưởng | desktop |
-| `sales` | Kinh doanh | desktop |
-| `accountant` | Kế toán | desktop |
-| `warehouse` | Kho | phone |
-| `technician` | Kỹ thuật | phone |
-| `worker` | Công nhân | phone |
+| Code | Label |
+| :--- | :--- |
+| `director` | Giám đốc |
+| `workshop_manager` | Quản lý xưởng |
+| `accountant` | Kế toán |
+| `sales` | Kinh doanh |
+| `warehouse` | Kho |
+| `technician` | Kỹ thuật |
+| `worker` | Công nhân |
 
-Seven roles, ranked director, workshop_manager, accountant, sales, then warehouse, technician and worker at
-the same level. One employee, one role; one role may hold several people — the three accountants share the
-`accountant` role and are told apart by the change log. There is no Admin account.
+Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md#1-roles-and-rank).
 
-| Screen code | Label | Opens for |
-| :--- | :--- | :--- |
-| `catalog` | Danh mục | director, workshop_manager, accountant |
-| `sales` | Đơn hàng | director, workshop_manager, sales, accountant, warehouse (read-only) |
-| `purchase` | Mua hàng | director, accountant, warehouse |
-| `production` | Sản xuất | director, workshop_manager, technician, worker |
-| `inventory` | Kho | director, warehouse |
-| `money` | Tài chính | director, accountant |
+| Screen code | Label |
+| :--- | :--- |
+| `catalog` | Danh mục |
+| `sales` | Đơn hàng |
+| `purchase` | Mua hàng |
+| `production` | Sản xuất |
+| `inventory` | Kho |
+| `money` | Tài chính |
+
+Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access).
 
 The v2 screen codes `orders` and `finance` are retired.
 

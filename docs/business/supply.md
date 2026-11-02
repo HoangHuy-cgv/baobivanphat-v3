@@ -202,7 +202,7 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 
 - Receiving is recorded per line. Partial receipt is allowed, over-receipt is blocked.
 - Received quantity enters stock and closes part of the payable.
-- A return to the supplier is recorded per line. It needs a reason and a warehouse confirmation, and it reduces stock and the open payable.
+- A return to the supplier is recorded per line and follows §5.5.
 - A received purchase order cannot be cancelled until the received material is returned.
 
 ### 5.5 Supplier returns
