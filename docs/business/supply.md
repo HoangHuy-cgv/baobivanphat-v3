@@ -304,7 +304,9 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
 ### 8.4 Accessories
 
 - Accessories run after the quantity lock, on a `sales` work order. The workshop owns them.
-- A product without a spout starts at handle or tag. `tui_ngcs` requires a spout.
+- There are three accessory steps and no others: `fit_spout` (Đóng vòi), `fit_handle` (Dập quai), `fit_tag`
+  (Dán tem). A product runs only the steps its spec asks for, always in that order, and a step it does not
+  ask for is never created. `tui_ngcs` always requires a spout.
 - Accessories consume one piece per finished bag; a fractional bag rounds up.
 - Fitting consumes one piece per finished bag from the accessory SKU. If the SKU is tracked, the report is blocked when stock cannot cover it; an untracked SKU passes with no movement.
 - A `stock` work order never runs accessories.

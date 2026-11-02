@@ -39,7 +39,7 @@
     { "id": "laminate", "lane": "floor", "col": 3, "type": "external", "label": "Ghép màng", "sublabel": "xuất kho", "width": 122 },
     { "id": "cut", "lane": "floor", "col": 4, "type": "external", "label": "Cắt túi", "sublabel": "card tự mở", "width": 122 },
     { "id": "lock", "lane": "accountant", "col": 4, "type": "backend", "label": "Khoá số lượng", "sublabel": "số sẽ giao", "tag": "còn phải thu", "width": 136 },
-    { "id": "spout", "lane": "floor", "col": 5, "type": "external", "label": "Gắn vòi", "sublabel": "trừ tồn", "width": 122 },
+    { "id": "spout", "lane": "floor", "col": 5, "type": "external", "label": "Gắn phụ kiện", "sublabel": "vòi · quai · tem · trừ tồn", "width": 170 },
     { "id": "deliver", "lane": "sales", "col": 5, "type": "frontend", "label": "Giao hàng", "sublabel": "PX + 1 ảnh", "width": 122 },
     { "id": "settle", "lane": "accountant", "col": 5, "type": "backend", "label": "Tất toán", "sublabel": "giao + thu đủ", "width": 122 }
   ],
@@ -78,6 +78,15 @@
         "Túi ghép · kết hợp hoặc thương mại: mua túi thành phẩm",
         "Cuộn màng ghép: mua màng in. Túi màng đơn: mua túi",
         "Túi NGCS: lấy từ kho; hết thì làm mẻ kho (ghép, cắt)"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Phụ kiện: có gì chạy nấy",
+      "items": [
+        "Ba bước: đóng vòi, dập quai, dán tem — luôn đúng thứ tự này",
+        "Quy cách có bước nào thì tạo bước đó; không có thì không tạo",
+        "Mỗi túi trừ một phụ kiện; thiếu tồn thì chặn báo cáo"
       ]
     },
     {
