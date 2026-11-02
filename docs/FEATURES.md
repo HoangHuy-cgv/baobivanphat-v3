@@ -97,7 +97,7 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Y1 | Receive money | Money arrives before it is assigned | Allocate to orders FIFO, or mark as top-up | Receipt with 2 allocations + remainder | [money.md §1.2](../docs/business/money.md#12-allocation), §4 |
 | Y2 | Wallet | One balance per customer, never negative | balance = received − allocated − refunded | Negative attempt rejected | [money.md §1.1](../docs/business/money.md#11-one-wallet) |
-| Y3 | Prepaid block | Do not start the factory on an unpaid order | 50 % passes; 10–50 % needs accountant override; ≤10 % blocks | Three attempts, three outcomes | [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
+| Y3 | Prepaid block | Do not start the factory on an unpaid order | 0 blocks; below the required deposit the accountant decides; at or above it the app proceeds | Three attempts, three outcomes | [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
 | Y4 | Pay supplier | One voucher, many documents | Partial payment allowed; never exceeds open payable | Over-payment rejected | [money.md §2](../docs/business/money.md#2-supplier-payables) |
 | Y5 | Refund | Overpayment goes back, with approval | Accountant creates, Director approves | Refund waiting for approval | [money.md §3.3](../docs/business/money.md#33-refund-method) |
 | Y6 | Two cash origins | Automatic and manual, one ledger | Both write `cash_voucher` with an `origin` field | One of each in the same table | [money.md §4.1](../docs/business/money.md#41-two-origins) |

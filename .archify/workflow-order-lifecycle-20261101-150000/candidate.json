@@ -29,7 +29,7 @@
     { "id": "draft", "lane": "sales", "col": 0, "type": "frontend", "label": "Lập nháp", "sublabel": "khách · brand", "width": 122 },
     { "id": "price", "lane": "director", "col": 0, "type": "frontend", "label": "Nhập giá", "sublabel": "chưa VAT", "width": 122 },
     { "id": "confirm", "lane": "director", "col": 1, "type": "frontend", "label": "Chốt đơn", "sublabel": "draft → sale", "width": 122 },
-    { "id": "gate", "lane": "system", "col": 1, "type": "security", "label": "Cổng trả trước", "sublabel": "đã thu bao nhiêu", "tag": "từ 50% tự chuyển", "width": 136 },
+    { "id": "gate", "lane": "system", "col": 1, "type": "security", "label": "Cổng chi", "sublabel": "đã thu bao nhiêu", "tag": "đủ mức phải thu", "width": 140 },
     { "id": "blocked", "lane": "system", "col": 2, "type": "security", "label": "Chặn", "sublabel": "0 đồng: dừng", "width": 122 },
     { "id": "deposit", "lane": "accountant", "col": 2, "type": "backend", "label": "Thu tiền", "sublabel": "PT vào đơn", "width": 122 },
     { "id": "route", "lane": "qlsx", "col": 2, "type": "backend", "label": "Chọn tuyến", "sublabel": "khoá ngay", "tag": "sản xuất · kết hợp · thương mại", "width": 140 },
@@ -63,11 +63,11 @@
   "cards": [
     {
       "dot": "rose",
-      "title": "Ba cổng chặn",
+      "title": "Cổng chi: ba mức",
       "items": [
         "Chưa thu đồng nào: không mua, không sản xuất, không gửi in",
-        "Thu trên 0 và dưới một nửa: kế toán quyết định",
-        "Từ một nửa trở lên: app tự đi tiếp"
+        "Trên 0 nhưng chưa đủ mức phải thu: kế toán quyết định",
+        "Đủ mức phải thu: app tự đi tiếp"
       ]
     },
     {
@@ -95,6 +95,7 @@
       "items": [
         "Lúc chốt: tính theo số đặt",
         "Lúc khoá: tính theo số sẽ giao, đổi sang còn phải thu",
+        "Trả trước: khoá chỉ qua khi còn phải thu bằng 0",
         "Khoá ở mốc đầu tiên: sau bước cuối, trước phụ kiện, trước giao",
         "Giao đủ mới là `full`; giao đủ và thu đủ mới là `completed`"
       ]

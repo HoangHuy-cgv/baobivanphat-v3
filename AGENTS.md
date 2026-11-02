@@ -109,6 +109,6 @@ document defects to be filled in by guesswork.
 | `supplier_return` shape | States exist in the glossary; the document shape is not written |
 | Job card claim flow | M10 states the behaviour; the claim, timeout, and reassignment rules are not written |
 | `bom_json` | BOM as one JSON column or as rows. Decides how material need is computed |
-| `price_vnd`, `print_price_vnd` | Where a product selling price and a print price are stored |
+| `price_vnd` | Where a product selling price is stored. Printing sits inside that price, so there is no separate print price |
 | `tax_code` | Buyer and supplier tax code, needed for e-invoice readiness |
 | `design_file` | Design file state on the line: none, new, reprint, reprint and edit |

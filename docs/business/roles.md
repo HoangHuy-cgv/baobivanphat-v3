@@ -30,7 +30,7 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 | Update items on a confirmed order | yes | yes | no | no | no | no | no |
 | Cancel and amend a confirmed order | yes | yes | no | no | no | no | no |
 | Set a customer to postpaid | yes | no | no | no | no | no | no |
-| Let a prepaid order proceed when money received is above zero and below half | no | no | yes | no | no | no | no |
+| Let a prepaid order proceed below the required deposit | no | no | yes | no | no | no | no |
 | Record a money-in voucher | yes | yes | yes | draft only | no | no | no |
 | Submit a money-in voucher | no | no | yes | no | no | no | no |
 | Allocate wallet money to an order | no | no | yes | no | no | no | no |
@@ -81,7 +81,7 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 - The accountant creates cash refunds; the Director approves them.
 - The accountant records money-in vouchers, wallet allocations, supplier payments, and the quantity lock.
 - Sales may create a money-in voucher as a **draft**. The accountant checks it and submits; only a submitted voucher moves money. The bank account is chosen on each voucher, because a customer may transfer from a different bank each time.
-- The accountant lets a prepaid order proceed when money received is above zero and below half. At half or above the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
+- The accountant lets a prepaid order proceed when money received is above zero but below the required deposit. At or above it the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
 - Money allocated to an order covers the print tool charge first, and the tool's `paid` flag sets itself when it is covered.
 - Sales fills a draft. After it is sent for a price, Sales does not edit it.
 - After the first order-driven purchase order, Director and workshop manager may update item quantity, price, or delivery date, and may add or remove an unreceived line. Anything broader needs cancel and amend. The accountant may not.

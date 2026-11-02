@@ -24,7 +24,7 @@ bucket 3.
 | B4 | Cursor GitHub App access to the private repo | Operator grants it once; Bin cannot clone until then |
 | B5 | Data migration plan from the v2 database | Depends on B1 and on the cleaned column map |
 | B6 | `bom_json` shape: one JSON column or child rows | Affects the catalog schema and the material-need query |
-| B7 | `price_vnd` and `print_price_vnd` placement | Decides where a selling price and a print price live |
+| B7 | `price_vnd` placement | Decides where the product selling price lives. Printing sits inside that price, so there is no separate print price |
 | B8 | `design_file` state on the line | Decides the design-file gate before a purchase or a silk dispatch |
 | B9 | When `sent_at` is set | Pressing send, exporting the quote, or the first print |
 | B10 | A stock purchase line for accessories | Stock item only, or also the product it is bought for |

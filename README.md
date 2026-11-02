@@ -33,6 +33,8 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 
 - [Vòng đời một đơn hàng](docs/diagrams/order-lifecycle.html)
 - [Sáu luồng sản phẩm](docs/diagrams/six-flows.html)
+- [Dòng tiền](docs/diagrams/money-flow.html)
+- [Sổ kho và hai địa điểm](docs/diagrams/stock-ledger.html)
 
 ## What to read
 

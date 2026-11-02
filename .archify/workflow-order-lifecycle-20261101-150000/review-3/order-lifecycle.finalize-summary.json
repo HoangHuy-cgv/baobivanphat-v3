@@ -1,30 +1,49 @@
 {
   "schemaVersion": 1,
-  "ok": true,
+  "ok": false,
   "command": "finalize",
-  "status": "pass",
+  "status": "fail",
   "type": "workflow",
   "quality": "standard",
   "specification": {
     "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\candidate.json",
-    "sha256": "a2442d914d006615fae44a45aa36f357b58bca393803ec03c784efabf4750ccb",
-    "bytes": 6075
+    "sha256": "c6bebd64d8695ba1ae6e4a2fc2da94d22b247cc4c130a3a74509dee8de05d135",
+    "bytes": 7038
   },
   "artifact": {
     "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\order-lifecycle.html",
-    "sha256": "498a85ea9277232cee31cb701456b4bfd1d79508eb298421ff9900cd38ec5575",
-    "bytes": 862137
+    "sha256": "8026a2e8016ca0f857baf6b52c4633727219a5fac84c82fccbb3b3411398e0dd",
+    "bytes": 863636
   },
   "gates": {
     "validate": "pass",
     "deliver": "pass",
     "check": "pass",
-    "browser-check": "pass"
+    "browser-check": "fail"
   },
-  "diagnostics": [],
+  "failedStage": "browser-check",
+  "diagnostics": [
+    {
+      "code": "viewer/evidence-path-conflict",
+      "severity": "error",
+      "message": "browser-check will not replace the existing unowned evidence path \"C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\review-3\\order-lifecycle.browser-check.json\".",
+      "subject": {
+        "artifact": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\order-lifecycle.html",
+        "evidencePath": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-order-lifecycle-20261101-150000\\review-3\\order-lifecycle.browser-check.json"
+      },
+      "evidence": {
+        "reason": {
+          "code": "ownership-artifact-mismatch"
+        }
+      },
+      "supportedFixes": [
+        "move the conflicting file aside, or choose a separate --out-dir, then rerun browser-check"
+      ]
+    }
+  ],
   "diagnosticSummary": {
-    "total": 0,
-    "shown": 0,
+    "total": 1,
+    "shown": 1,
     "truncated": false
   },
   "evidence": {
@@ -43,9 +62,9 @@
     "noticeText": null
   },
   "visualReview": "not-requested",
-  "durationMs": 3598,
+  "durationMs": 1622,
   "browserCheck": {
     "requested": true,
-    "ran": true
+    "ran": false
   }
 }
