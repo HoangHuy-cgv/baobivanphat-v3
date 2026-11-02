@@ -113,7 +113,7 @@ A cash voucher is one document with a `kind`. There is no separate "phiếu thu 
 | `single_film_pouch` | Túi màng đơn | `kg` | None |
 | `tui_ngcs` | Túi NGCS | `piece` | Accessory only, or manufacture when out of stock (§4) |
 
-`tui_ngcs` is a stocked bulk product: a laundry-detergent pouch kept in stock. Customer order flow: issue from stock, send to silk print, receive, fit spout, fit handle if the spec has one, deliver. It has no order-driven purchase order; the print job is its lock. When stock runs out, the warehouse reports it, the accountant buys material, and QLSX issues a **stock** work order whose output returns to stock.
+`tui_ngcs` is a stocked bulk product: a laundry-detergent pouch kept in stock. Customer order flow: issue from stock, send to silk print, receive, fit spout, fit handle if the spec has one, deliver. It has no order-driven purchase order; the print job is its lock. Stock normally covers the order, so the customer waits only for the silk and the accessories. When stock runs out the order is still taken and paid, the warehouse reports the shortage, the accountant buys material, and QLSX issues a **stock** work order whose output returns to stock; the delivery waits for that run.
 
 The difference from a custom pouch, in one line: `tui_ngcs` is printed with the **company's** design and kept in stock; a custom `laminated_pouch` is printed with the **customer's** design, carries that brand inside its product name, and is never stocked. That is why an order for `tui_ngcs` needs a brand field to tell customers apart, and an order for a custom pouch does not.
 

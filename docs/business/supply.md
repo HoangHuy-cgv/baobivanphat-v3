@@ -114,8 +114,9 @@ and it locks immediately, because the route decides what gets bought. Every othe
   only. A `stock` work order never runs one.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
   the purchase and carry no separate print line.
-- A `tui_ngcs` shortage never blocks the sales record. The order is confirmed, priced, and paid while stock
-  is zero; only the delivery waits. The warehouse reports the shortage, and a stock run replenishes it.
+- A `tui_ngcs` line normally ships from stock. A shortage never blocks the sales record: the order is
+  confirmed, priced, and paid while stock is zero, and only the delivery waits. The warehouse reports the
+  shortage, and a stock run replenishes it.
 - An order purchase buys exactly the need. A pouch is bought only when a customer has ordered it, printed
   or plain. `plain_film` is shared stock, and `tui_ngcs` is built ahead, because both serve many orders.
 

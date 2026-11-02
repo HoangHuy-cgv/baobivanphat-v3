@@ -191,8 +191,10 @@ Deliveries are their own documents. One line may have many deliveries. **A deliv
 customer's need and what is ready to hand over**; it is not tied to a production run and not tied to an
 accessory batch.
 
-An order may be confirmed, priced, and paid while its goods are not in stock. Only the delivery waits, and
-it waits for stock, not for permission. ERPNext keeps such an order at `To Deliver`; v3 keeps it at `sale`.
+`tui_ngcs` normally ships from stock, so the customer waits only for the silk print and the accessories.
+When stock is zero the order is still confirmed, priced, and paid: a customer who wants that exact bag
+accepts the wait, and the delivery waits for a stock run rather than for permission. ERPNext keeps such an
+order at `To Deliver`; v3 keeps it at `sale`.
 
 | Stored state | Label | Meaning |
 | :--- | :--- | :--- |

@@ -98,8 +98,9 @@ Nothing is bought before the customer orders, so no plain pouch sits in stock wa
 
 ## 5. `tui_ngcs`
 
-The factory makes this bag for stock. Issued from stock, silk-printed at Thanh Tùng, spout fitted, delivered.
-It has no order purchase.
+The factory makes this bag for stock and sells it from the shelf. Stock covers the order almost always, so
+the customer waits only for the silk print and the accessories, never for production. §5.1 covers the other
+case: stock is zero and the customer still wants that bag. It has no order purchase either way.
 
 ```
 5 000 pouch × 9 400  = 47 000 000
@@ -117,11 +118,11 @@ order_total          = 50 760 000
 | Quantity lock on the booked 5 000 | `DH-2611-023` | `settlement_qty` 5 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
 | Deliver 5 000 | `PX-2611-044` | delivered, half paid → `full`, not `completed` | [flow.md §6](flow.md#6-deliveries) |
 
-### 5.1 The stock-replenishment branch
+### 5.1 When stock is zero: the customer waits for a run
 
-`tui_ngcs` is the only group the factory builds for stock. The bag is produced first — buy printed film,
-laminate, cut — and the output enters stock with no customer attached. When a customer orders, bags leave
-stock, go to silk at Thanh Tùng, take their accessories, and are delivered.
+The bag is produced for stock, before any order: buy printed film, laminate, cut, and the output enters stock
+with no customer attached. When stock is zero and a customer still wants that bag, sales takes the order and
+the money, and the delivery waits for the next run.
 
 The warehouse counts 200 bags and reports a shortage of 10 000.
 
@@ -140,15 +141,15 @@ vat 8 %                                          =  2 611 200
 | Laminate 2 040 m, then cut 10 000 good | job cards | two work steps, no accessory step | [supply.md §8.3](supply.md#83-execution) |
 | Output enters stock | — | stock 10 200 bags; no revenue, no receivable | [supply.md §8.5](supply.md#85-output-and-settlement) |
 
-What this branch solves:
+What each side does:
 
-- **The order never waits for permission.** A `tui_ngcs` order is confirmed, priced, and paid while stock
-  is zero. ERPNext keeps it at `To Deliver`; nothing is delivered until the goods exist.
-- **The delivery is the gate.** A delivery note cannot post against stock that is not there, so the
-  customer waits for the run and for the silk return, not for an approval.
+- **Sales is not stopped by an empty shelf.** The order is confirmed, priced, and paid at zero stock,
+  because the customer accepts the wait for that exact bag.
+- **Delivery is the gate.** A delivery note cannot post against stock that is not there, so the goods wait
+  for the run and the silk return, not for an approval.
 - **The missing goods are supply, not a new state.** Projected quantity is actual stock plus what is being
-  bought and being made, minus what is already promised, so the hole is a number, not a hidden flag.
-- **The cost lands in the right place.** A `stock` purchase order and a `stock` work order carry no sales
+  bought and being made, minus what is already promised, so the shortage is a number, not a hidden flag.
+- **The run is not tied to the order.** A `stock` purchase order and a `stock` work order carry no sales
   order, so no customer is charged for a run made for the shelf.
 - **A wrong guess stays visible.** If 10 000 are built and 3 000 sell, the other 7 000 sit in stock as a
   number, not as a loss buried inside an order.
