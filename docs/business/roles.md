@@ -2,7 +2,8 @@
 
 Owns who may perform each business action and what each role may see.
 
-One employee holds exactly one role. A role holds many permissions.
+One employee holds at most one role, and only people who use the app hold one. Floor helpers do not log in
+and carry no role.
 
 ## 1. Roles and rank
 
@@ -15,8 +16,7 @@ There is no separate administrator account. The highest authority is the Directo
 | 3 | Accountant | `accountant` | Kế toán. Money and the stock book: receipts, payments, wallet, debts, invoices, adjustments, scrap | desktop |
 | 4 | Sales | `sales` | Kinh doanh. Customers, drafts, orders, delivery | desktop |
 | 5 | Warehouse | `warehouse` | Kho. Counts and drafts receipts and deliveries, moves goods, dispatches to the silk shop | phone |
-| 5 | Technician | `technician` | Kỹ thuật. Production execution | phone |
-| 5 | Production worker | `worker` | Công nhân. Production execution | phone |
+| 5 | Technician | `technician` | Kỹ thuật. Production execution on the phone: claim a card, pause it, report | phone |
 
 Rank decides who overrides whom when a rule needs an approval. It does not grant every permission: the
 workshop manager outranks the accountant, but still cannot see supplier prices.
@@ -26,49 +26,50 @@ are told apart by the change log, not by a narrower role.
 
 ## 2. Matrix
 
-| Action | Director | Workshop manager | Accountant | Sales | Warehouse | Technician | Worker |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Create or edit a draft | yes | yes | yes | yes | no | no | no |
-| Enter or approve a draft price | yes | yes | yes | no | no | no | no |
-| Update items on a confirmed order | yes | yes | no | no | no | no | no |
-| Cancel and amend a confirmed order | yes | yes | no | no | no | no | no |
-| Set a customer to postpaid | yes | no | no | no | no | no | no |
-| Let a prepaid order proceed below the required deposit | no | no | yes | no | no | no | no |
-| Record a money-in voucher | yes | yes | yes | draft only | no | no | no |
-| Submit a money-in voucher | no | no | yes | no | no | no | no |
-| Allocate wallet money to an order | no | no | yes | no | no | no | no |
-| Record a supplier payment | no | no | yes | no | no | no | no |
-| Record a scrap sale | no | no | yes | no | no | no | no |
-| Record a stock adjustment | no | no | yes | no | no | no | no |
-| Select a route | yes | yes | no | no | no | no | no |
-| Create an order-driven purchase order | yes | yes | yes | no | no | no | no |
-| Create a stock-driven purchase order | yes | yes | yes | no | no | no | no |
-| Draft a receipt | no | no | no | no | yes | no | no |
-| Post a receipt | no | no | yes | no | no | no | no |
-| Draft a supplier return | no | no | no | no | yes | no | no |
-| Confirm a supplier defect | no | yes | no | no | no | no | no |
-| Post a supplier return | no | no | yes | no | no | no | no |
-| Dispatch to the silk shop | no | no | no | no | yes | no | no |
-| Draft a print return | no | no | no | no | yes | no | no |
-| Post a print return | no | no | yes | no | no | no | no |
-| Create a work order | yes | yes | no | no | no | no | no |
-| Claim a card | no | no | no | no | no | yes | yes |
-| Report a work step | yes | yes | no | no | no | yes | yes |
-| Correct a step report | no | yes | no | no | no | no | no |
-| Record the quantity lock | no | no | yes | no | no | no | no |
-| Draft a delivery note with one photo | no | no | no | yes | yes | no | no |
-| Confirm delivery | yes | no | yes | yes | no | no | no |
-| Cancel or close a draft | yes | yes | yes | yes | no | no | no |
-| Cancel a confirmed order | yes | no | no | no | no | no | no |
-| Approve a cash refund | yes | no | no | no | no | no | no |
-| Create a cash refund | no | no | yes | no | no | no | no |
-| See every draft and order | yes | yes | yes | no | no | no | no |
-| See own drafts and orders | yes | yes | yes | yes | no | no | no |
-| See operational order fields | yes | yes | yes | yes | yes | own cards | own cards |
-| See customer prices | yes | yes | yes | own | no | no | no |
-| See supplier prices and payables | yes | no | yes | no | no | no | no |
-| See every draft price | yes | yes | yes | no | no | no | no |
-| See own draft price after a unit price is on the line | yes | yes | yes | yes | no | no | no |
+| Action | Director | Workshop manager | Accountant | Sales | Warehouse | Technician |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| Create or edit a draft | yes | yes | yes | yes | no | no |
+| Enter or approve a draft price | yes | yes | yes | no | no | no |
+| Update items on a confirmed order | yes | yes | no | no | no | no |
+| Cancel and amend a confirmed order | yes | yes | no | no | no | no |
+| Set a customer to postpaid | yes | no | no | no | no | no |
+| Let a prepaid order proceed below the required deposit | no | no | yes | no | no | no |
+| Record a money-in voucher | yes | yes | yes | draft only | no | no |
+| Submit a money-in voucher | no | no | yes | no | no | no |
+| Allocate wallet money to an order | no | no | yes | no | no | no |
+| Record a supplier payment | no | no | yes | no | no | no |
+| Record a scrap sale | no | no | yes | no | no | no |
+| Record a stock adjustment | no | no | yes | no | no | no |
+| Select a route | yes | yes | no | no | no | no |
+| Create an order-driven purchase order | yes | yes | yes | no | no | no |
+| Create a stock-driven purchase order | yes | yes | yes | no | no | no |
+| Draft a receipt | no | no | no | no | yes | no |
+| Post a receipt | no | no | yes | no | no | no |
+| Draft a supplier return | no | no | no | no | yes | no |
+| Confirm a supplier defect | no | yes | no | no | no | no |
+| Post a supplier return | no | no | yes | no | no | no |
+| Dispatch to the silk shop | no | no | no | no | yes | no |
+| Draft a print return | no | no | no | no | yes | no |
+| Post a print return | no | no | yes | no | no | no |
+| Create a work order | yes | yes | no | no | no | no |
+| Claim a card | no | no | no | no | no | yes |
+| Pause or resume a card | no | no | no | no | no | yes |
+| Report a work step | yes | yes | no | no | no | yes |
+| Correct a step report | no | yes | no | no | no | no |
+| Record the quantity lock | no | no | yes | no | no | no |
+| Draft a delivery note with one photo | no | no | no | yes | yes | no |
+| Confirm delivery | yes | no | yes | yes | no | no |
+| Cancel or close a draft | yes | yes | yes | yes | no | no |
+| Cancel a confirmed order | yes | no | no | no | no | no |
+| Approve a cash refund | yes | no | no | no | no | no |
+| Create a cash refund | no | no | yes | no | no | no |
+| See every draft and order | yes | yes | yes | no | no | no |
+| See own drafts and orders | yes | yes | yes | yes | no | no |
+| See operational order fields | yes | yes | yes | yes | yes | own cards |
+| See customer prices | yes | yes | yes | own | no | no |
+| See supplier prices and payables | yes | no | yes | no | no | no |
+| See every draft price | yes | yes | yes | no | no | no |
+| See own draft price after a unit price is on the line | yes | yes | yes | yes | no | no |
 
 ## 3. Screen access
 
@@ -77,7 +78,7 @@ are told apart by the change log, not by a narrower role.
 | `catalog` Danh mục | `director`, `workshop_manager`, `accountant` |
 | `sales` Đơn hàng | `director`, `workshop_manager`, `sales`, `accountant`, `warehouse` (read-only) |
 | `purchase` Mua hàng | `director`, `accountant`, `warehouse` (read-only) |
-| `production` Sản xuất | `director`, `workshop_manager`, `technician`, `worker` |
+| `production` Sản xuất | `director`, `workshop_manager`, `technician` |
 | `inventory` Kho | `director`, `accountant`, `warehouse` |
 | `money` Tài chính | `director`, `accountant` |
 
@@ -103,8 +104,7 @@ delivery, move goods to the silk shop. Its other screens are read-only.
 - Supplier terms are `immediate` by default. Only a supplier marked `credit` leaves a payable open. Cơ sở in Thanh Tùng is `credit`.
 - Delivery may be confirmed by Sales or the accountant; the warehouse drafts the note.
 - Every delivery needs one proof photo, kept for 60 days. A design file is kept for 2 years.
-- A worker sees only the unclaimed work of its own step. It cannot see another step's queue.
-- The phone app is read-only while offline. A worker cannot report a quantity without a connection.
-- A technician and a worker report on the same card, but only one person may claim it; the workshop manager corrects a wrong report and the correction is logged.
+- A technician sees only the unclaimed work of its own step. It cannot see another step's queue.
+- The phone app is read-only while offline. A technician cannot report a quantity without a connection.
 - Three accountants share one role and one permission set. Work is split by assignment, not by role, and every posting records the actor in the change log.
 - The accountant owns the stock book: adjustments, scrap, stock purchases, and the quantity lock. The warehouse records the physical receipt, issue, and handover.

@@ -41,13 +41,13 @@ order_total                        = 226 800 000
 | 9 | accountant | Post the receipt | `PN-2611-004` `receipt_done` | stock +4 080 m, PO `received`, payable opens | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | 10 | qlsx | Work order for the line, once the film is in stock | `SX-2611-009` `sales` origin, `draft` | skip set frozen | [supply.md §8.1](supply.md#81-unit-of-work) |
 | 11 | qlsx | Submit the work order; material is issued | `SX-2611-009` `ready` | stock −4 080 m | [flow.md §4.2](flow.md#42-states) |
-| 12 | worker | Laminate, report 8 120 m at the finished width | job card `laminate` `finished` | 4 080 m raw in, two lanes, 20 m lost | [supply.md §8.3](supply.md#83-execution) |
+| 12 | technician | Laminate, report 8 120 m at the finished width | job card `laminate` `finished` | 4 080 m raw in, two lanes, 20 m lost | [supply.md §8.3](supply.md#83-execution) |
 | 13 | app | Cut target from the finished metres | — | `8 120 × 1000 ÷ 200 = 40 600` bags | [supply.md §8.2](supply.md#82-target-width-and-cut-pitch) |
-| 14 | worker | Cut, report 40 400 good; at the end of the run weigh 3,4 kg of scrap | job card `cut` `finished`; `scrap_in` 3,4 kg | waste 200 = 0,49 % of 40 600 | [supply.md §8.8](supply.md#88-waste-and-scrap) |
+| 14 | technician | Cut, report 40 400 good; at the end of the run weigh 3,4 kg of scrap | job card `cut` `finished`; `scrap_in` 3,4 kg | waste 200 = 0,49 % of 40 600 | [supply.md §8.8](supply.md#88-waste-and-scrap) |
 | 15 | accountant | Quantity lock on 40 400, the cut output | `DH-2611-003` still `sale` | `settlement_qty` 40 400 | [flow.md §2.1](flow.md#21-quantity-lock) |
 | 16 | app | Settlement | — | `202 000 000 + 10 000 000 + VAT = 228 960 000` | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
 | 17 | accountant | Receive the difference 108 960 000 | `PT-2611-009`, kind `receive` | `order_paid` 228 960 000, due 0 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
-| 18 | worker | Fit the spout | job card `fit_spout` `finished` | 40 400 | [supply.md §8.4](supply.md#84-accessories) |
+| 18 | technician | Fit the spout | job card `fit_spout` `finished` | 40 400 | [supply.md §8.4](supply.md#84-accessories) |
 | 19 | sales | Deliver 25 000 with one photo | `PX-2611-006` `delivery_done` | delivered 25 000 | [flow.md §6](flow.md#6-deliveries) |
 | 20 | sales | Deliver 15 400 with one photo; the accountant confirms the 400 over the order | `PX-2611-011` `delivery_done` | delivered 40 400, paid in full → `completed` | [flow.md §6](flow.md#6-deliveries) |
 | 21 | app | Receivable | — | 0 | [money.md §1.1](money.md#11-one-wallet) |

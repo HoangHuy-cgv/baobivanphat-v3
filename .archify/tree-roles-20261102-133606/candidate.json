@@ -9,9 +9,9 @@
     "output": "docs/diagrams/roles-screens.html"
   },
   "nodes": [
-    { "id": "root", "label": "Bảy vai", "sublabel": "một người một vai" },
+    { "id": "root", "label": "Sáu vai", "sublabel": "một người một vai" },
     { "id": "desktop", "label": "Máy tính", "parent": "root", "sublabel": "bốn vai" },
-    { "id": "phone", "label": "Điện thoại", "parent": "root", "sublabel": "ba vai" },
+    { "id": "phone", "label": "Điện thoại", "parent": "root", "sublabel": "hai vai" },
 
     { "id": "director", "label": "1 · Giám đốc", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Sản xuất · Kho · Tài chính" },
     { "id": "workshop_manager", "label": "2 · Quản lý xưởng", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Sản xuất" },
@@ -19,15 +19,14 @@
     { "id": "sales", "label": "4 · Kinh doanh", "parent": "desktop", "sublabel": "Đơn hàng" },
 
     { "id": "warehouse", "label": "5 · Kho", "parent": "phone", "sublabel": "Nháp nhận · nháp giao · chuyển in" },
-    { "id": "technician", "label": "5 · Kỹ thuật", "parent": "phone", "sublabel": "Sản xuất: thẻ của bước mình" },
-    { "id": "worker", "label": "5 · Công nhân", "parent": "phone", "sublabel": "Sản xuất: thẻ của bước mình" }
+    { "id": "technician", "label": "5 · Kỹ thuật", "parent": "phone", "sublabel": "Nhận thẻ · tạm dừng · báo cáo" }
   ],
   "cards": [
     {
       "dot": "rose",
       "title": "Hạng quyết định ghi đè, không cấp quyền",
       "items": [
-        "Bốn bậc: Giám đốc › Quản lý xưởng › Kế toán › Kinh doanh › (Kho = Kỹ thuật = Công nhân)",
+        "Bốn bậc: Giám đốc › Quản lý xưởng › Kế toán › Kinh doanh › (Kho = Kỹ thuật)",
         "Quản lý xưởng trên kế toán nhưng vẫn không thấy giá nhà cung cấp",
         "Không có tài khoản Admin; quyền cao nhất là Giám đốc",
         "Một người một vai; ba kế toán chung một vai, ngang quyền, chia việc theo phân công"
@@ -57,9 +56,9 @@
       "dot": "emerald",
       "title": "Trên điện thoại",
       "items": [
-        "Thợ chỉ thấy thẻ của bước mình; kho chỉ lập nháp nhận và giao",
-        "Kế toán xác nhận phiếu nhận và phiếu giao mới cộng hoặc trừ tồn",
-        "Một thẻ một người nhận; quản lý xưởng sửa báo cáo sai",
+        "Kỹ thuật chỉ thấy thẻ của bước mình; kho chỉ lập nháp",
+        "Một thẻ một người giữ; không ai lấy lại; được tạm dừng khi có thẻ gấp",
+        "Kế toán xác nhận phiếu nhận và phiếu giao",
         "Mất mạng thì chỉ đọc; cân phế liệu khi hết lô"
       ]
     }

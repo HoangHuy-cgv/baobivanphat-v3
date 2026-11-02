@@ -1,7 +1,7 @@
 # v3 features
 
 One row per feature. `Goal` is why it exists. `Done when` is the end state a stranger can check.
-`See what` is the artifact a worker must return. `Doc` is the file that owns the rule.
+`See what` is the artifact a technician must return. `Doc` is the file that owns the rule.
 
 No row is implemented before its `Doc` section exists. No row is closed without its `See what`.
 
@@ -64,13 +64,13 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | M1 | Sales work order | One line, run size chosen by QLSX | Skip set frozen at creation; several work orders per line is normal | Two work orders from one line | [flow.md §4](business/flow.md#4-work-orders), [supply.md §8.1](business/supply.md#81-unit-of-work) |
 | M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output returns to stock | Stock work order after an informal report | [glossary.md §4](../docs/business/glossary.md#4-work-order-origins), [flow.md §4.1](../docs/business/flow.md#41-two-origins) |
 | M3 | Issue on submit | No negative stock | Submitting issues the material; if stock cannot cover it the submit is refused and the order stays `draft` | Refused submit, then a successful one | [flow.md §4.2](../docs/business/flow.md#42-states) |
-| M4 | Report step | The worker reports output, not waste | Good quantity entered, waste computed, output > input rejected | Rejected over-report | [supply.md §8.2](../docs/business/supply.md#82-target-width-and-cut-pitch) |
+| M4 | Report step | The technician reports output, not waste | Good quantity entered, waste computed, output > input rejected | Rejected over-report | [supply.md §8.2](../docs/business/supply.md#82-target-width-and-cut-pitch) |
 | M5 | Step chaining | A step consumes only what the previous reported | Next step capped by previous reported quantity | Capped report | [flow.md §4.3](../docs/business/flow.md#43-steps) |
 | M6 | Cut conversion | Metres become bags | `theoretical_bags = finished_meter*1000/cut_pitch_mm` | Report showing computed waste | [supply.md §8.2](../docs/business/supply.md#82-target-width-and-cut-pitch) |
 | M7 | Accessory steps | Spout, handle, tag run after the lock | Order spout → handle → tag; `tui_ngcs` requires spout | Accessory report | [supply.md §8.4](../docs/business/supply.md#84-accessories) |
 | M8 | Kanban | The floor sees work, not money | One card per unskipped step; drag does not change quantity | Board with skipped steps absent | [supply.md §8.7](../docs/business/supply.md#87-kanban) |
 | M9 | Rework | A finished step is never reopened | Rework is a new work order with a reason | New work order linked to the old | [supply.md §8.6](../docs/business/supply.md#86-rework) |
-| M10 | Claim and notify | Workers pick up work on a phone | Worker gets a Zalo or Telegram message, opens the card, claims it, sees only claimed work | Phone screenshot of the message and the claimed card | [roles.md §4](../docs/business/roles.md#4-notes), [supply.md §8.7](../docs/business/supply.md#87-kanban) |
+| M10 | Claim and notify | Technicians pick up work on a phone | The technician gets a Zalo or Telegram message, opens the card, claims it, sees only claimed work | Phone screenshot of the message and the claimed card | [roles.md §4](../docs/business/roles.md#4-notes), [supply.md §8.7](../docs/business/supply.md#87-kanban) |
 
 ## delivery
 

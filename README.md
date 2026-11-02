@@ -11,7 +11,7 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 | :--- | :--- |
 | Business | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
 | Volume | 1–10 sales orders a day, 1–20 delivery notes a day, 5–10 office users |
-| Devices | office on desktop web; warehouse, technician and worker on a phone |
+| Devices | office on desktop web; warehouse and technician on a phone |
 | Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only |
 | Policy | Dune: one directory per feature, rules enforced by checks, not by review |
 | Accounting | statutory books stay outside; the data is shaped so they can be produced later |
@@ -24,7 +24,7 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 4. `docs/business/flow.md` — the sales order is the root; everything hangs off it.
 5. `docs/business/supply.md` — buying, stock, printing, production.
 6. `docs/business/money.md` — three amounts, one wallet, FIFO, refunds, accounting readiness.
-7. `docs/business/roles.md` - seven roles, one role per person.
+7. `docs/business/roles.md` - six roles, one role per person who uses the app.
 8. `docs/FEATURES.md` — what gets built, in what order, with what proof.
 9. `docs/decisions.tsv` — why each rule exists, dated.
 10. `docs/migration/v2-to-v3.md` — only when reading v2 data or v2 code.

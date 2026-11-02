@@ -165,18 +165,26 @@ waste            = theoretical_bags - good_bags
 `laminate` reports metres at the finished width, which is the raw metres in times `lanes`. Splitting is
 inside that step, so there is no separate slit card.
 
-The worker enters good output only. The system computes waste. Output greater than input is blocked.
+The technician enters good output only. The system computes waste. Output greater than input is blocked.
 
 ### 4.4 Execution
 
-The worker reports output on the current job card. A partial report does not finish the step. Marking
-the step done finishes it.
+One card belongs to one technician. The technician claims it on the phone, and from then on it is theirs:
+nobody else can take it, and no timer ever frees it. A card may run for several days.
+
+- The holder may pause a card and resume it. A paused card does not occupy the machine, so a rush card can
+  run in its place.
+- A machine runs one card at a time. One laminating machine and three cutting machines mean at most four
+  cards are running at any moment.
+- Floor helpers do not use the app and are not recorded on the card.
+- A partial report does not finish the step. Marking the step done finishes it.
+- The workshop manager may correct a wrong report; the correction is logged and the step is never reopened.
 
 **QLSX issues the work order once, at the laminate step.** The later cards open by themselves when the
 previous step reports finished; nobody creates them by hand. The sales order state does not change.
 
 Intermediate semi-finished goods between machines are tracked as WIP under `BTP-[MO]-[step]`. Scrap is
-recorded as actual quantity by the worker at the machine; the BOM is 100 % net and carries no scrap
+recorded as actual quantity by the technician at the machine; the BOM is 100 % net and carries no scrap
 factor.
 
 A rework is a new work order with a reason. It never reopens a finished step.
@@ -215,7 +223,7 @@ signed, because in practice the same name is typed every time.
 Delivery may exceed the ordered quantity: packaging has physical tolerances and the excess is settled
 through the quantity lock. There is no percentage ceiling. Two caps apply:
 
-- where workers reported a quantity, delivery cannot exceed produced
+- where technicians reported a quantity, delivery cannot exceed produced
 - `single_film_pouch` has no work order, so its delivery cannot exceed received; a `trading` line with a tag
   card is still capped by received, because the tag adds no quantity
 

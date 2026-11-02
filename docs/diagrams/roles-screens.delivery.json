@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "receiptId": "0cfdd8ea-c510-41c7-a009-02885534caa0",
+  "receiptId": "b6d8f2db-d32a-4e1d-a94d-c2d5e3738242",
   "status": "current",
   "command": "deliver",
   "type": "tree",
   "input": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\tree-roles-20261102-133606\\candidate.json",
   "output": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\roles-screens.html",
   "specification": {
-    "sha256": "25203c9969054fd75ac7fda2ffb393afdf518df1f3c70379898f927faefc292f",
-    "bytes": 3337
+    "sha256": "7b3b2f048ee93fea1fc681735004e53da34a6a244cd0881bf3a98686a4ceee54",
+    "bytes": 3181
   },
   "artifact": {
-    "sha256": "aa411b598a0139e9d2caa90d7856a06ef659aba1cd6e2780af6336712acfaaf2",
-    "bytes": 843709
+    "sha256": "ebdd852903d3c21da6e3eb6cbed7a72b4f1b83faf115d01797d560d38c90dadb",
+    "bytes": 841849
   }
 }

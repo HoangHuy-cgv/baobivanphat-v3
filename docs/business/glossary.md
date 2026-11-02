@@ -18,7 +18,7 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `receipt` | Phiếu nhận hàng | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`. | settled |
 | `delivery` | Phiếu giao hàng | Goods leaving to the customer. Needs a proof photo. | settled |
 | `work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
-| `job_card` | Bước làm | One work step on one work order. The unit a worker claims and reports on. | settled |
+| `job_card` | Bước làm | One work step on one work order. The unit a technician claims and reports on. | settled |
 | `print_job` | Phiếu gửi in | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order. | settled |
 | `cash_voucher` | Phiếu thu / Phiếu chi | Money in or out. `kind` is `receive` or `pay`. Origin is `auto` or `manual`. | settled |
 | `wallet_allocation` | Gán tiền vào đơn | Moves collected money from the customer wallet onto one order. | settled |
@@ -250,7 +250,7 @@ The last three are the accessory steps. The app groups them under one heading, *
 its own code and its own SKU. `tui_ngcs` takes a spout always, a handle only when the spec has one, and never
 a tag.
 
-The worker enters good output. Scrap is weighed at the end of a run on that machine, not inside the report.
+The technician enters good output. Scrap is weighed at the end of a run on that machine, not inside the report.
 Waste is computed:
 
 ```
@@ -336,7 +336,6 @@ Print tool locations, last known only, no stock document.
 | `sales` | Kinh doanh |
 | `warehouse` | Kho |
 | `technician` | Kỹ thuật |
-| `worker` | Công nhân |
 
 Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md#1-roles-and-rank).
 
