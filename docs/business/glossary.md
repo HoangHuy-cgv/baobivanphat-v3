@@ -141,9 +141,7 @@ The difference from a custom pouch, in one line: `tui_ngcs` is printed with the 
 
 `Khổ nguyên liệu` and `Khổ thành phẩm` are printed as adjacent rows on Vietnamese slitting-machine
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
-mẹ** and **cuộn con**. Machine datasheets write the lane count as "số lượng cuộn cùng một lúc"; the app uses
-**Số làn** because the same field also counts bag lanes across a web, and because "số con" has no published
-source.
+mẹ** and **cuộn con**. The app uses **Số làn** because the same field also counts bag lanes across a web.
 
 Only `laminated_pouch` has a route. QLSX picks it before the material need and before any purchase, and it locks immediately. Every other group has a fixed branch: a roll buys printed film, `single_film_pouch` buys plain pouches against the order, `tui_ngcs` takes stock from Vạn Phát and buys nothing.
 

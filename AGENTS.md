@@ -19,7 +19,7 @@ v2 is read as business evidence only.
 | `docs/business/flow.md` | Sales order lifecycle, quantity ledger, work orders, deliveries, cancel | Before touching order state or quantity |
 | `docs/business/supply.md` | Groups, spec and BOM, routes, procurement, inventory, print, production | Before touching buying, stock, or the floor |
 | `docs/business/money.md` | Three amounts, wallet, FIFO, prepaid block, payables, refunds, VAT, accounting readiness | Before touching any amount |
-| `docs/business/roles.md` | Eight roles, permission matrix, screen access | Before gating an action or a screen |
+| `docs/business/roles.md` | Seven roles, permission matrix, screen access | Before gating an action or a screen |
 | `docs/business/example-order.md` | One order from draft to settled, with the rejects a build must produce | Before calling a build done |
 | `docs/business/example-routes.md` | The numbers behind the other five flows; the source for the flow diagrams | Before drawing or checking a flow diagram |
 | `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |

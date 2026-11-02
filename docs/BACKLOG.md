@@ -3,15 +3,26 @@
 Open work, split by who can close it. `docs/OPEN-QUESTIONS.md` holds the business questions behind
 bucket 3.
 
+## 0. Diagrams
+
+| # | Diagram | State |
+| :--- | :--- | :--- |
+| G1 | Order lifecycle, draft to settled | built, `docs/diagrams/order-lifecycle.html` |
+| G2 | Six product flows | built, `docs/diagrams/six-flows.html` |
+| G3 | Money: wallet, gate, settlement | to draw |
+| G4 | Stock ledger and the two places | to draw |
+| G5 | Buying: two origins, receipt, return | to draw |
+| G6 | Roles and screens | to draw |
+
 ## 1. Needs Bin (technical)
 
 | # | Item | Why Bin |
 | :--- | :--- | :--- |
 | B1 | Stack, database, hosting | Bin decides technical detail; the docs assume none |
-| B2 | A code check command in `AGENTS.md` § Verify | Nothing to check until the stack exists |
+| B2 | A code check command in `AGENTS.md` Verify | Nothing to check until the stack exists |
 | B3 | CI on GitHub Actions for the three document tools | Needs the repo's Actions settings and a runner that installs Vale, lychee, qsv |
 | B4 | Cursor GitHub App access to the private repo | Operator grants it once; Bin cannot clone until then |
-| B5 | Data migration plan from v2 D1 to the v3 database | Depends on B1 and on the cleaned column map |
+| B5 | Data migration plan from the v2 database | Depends on B1 and on the cleaned column map |
 | B6 | `bom_json` shape: one JSON column or child rows | Affects the catalog schema and the material-need query |
 | B7 | `price_vnd` and `print_price_vnd` placement | Decides where a selling price and a print price live |
 | B8 | `design_file` state on the line | Decides the design-file gate before a purchase or a silk dispatch |
@@ -23,16 +34,16 @@ bucket 3.
 
 | # | Item | What I would write | Blocked by |
 | :--- | :--- | :--- | :--- |
-| D1 | `supplier_return` document shape | A section in `supply.md`: fields, states, who confirms, what it does to stock and payable | Q6 |
-| D2 | Job card claim flow | A section in `supply.md`: claim, release, timeout, reassignment, who may correct a report | Q10–Q14 |
-| D3 | The five `open` rows in `docs/migration/v2-columns.tsv` | Close each row with the operator's answer, then the file has no `open` status left | Q28–Q32 |
-| D4 | Phone screens: what the worker sees | A short `docs/business/phone.md` mapping the three phone actions to screens | Q25–Q26 |
-| D5 | A worked example through the whole flow | One order from draft to settlement with real numbers, used as the acceptance script | Q33 |
-| D6 | Glossary coverage pass | Every term used in the docs gets a row, or a decision that it does not need one | — |
+| D1 | `supplier_return` document shape | A section in `supply.md`: fields, states, who confirms, what it does to stock and payable | the operator's answer |
+| D2 | Job card claim flow | A section in `supply.md`: claim, release, reassignment, who may correct a report | the operator's answer |
+| D3 | The five `open` rows in `docs/migration/v2-columns.tsv` | Close each row once Bin fixes the schema; two of them are B6-B8 | B1, B6-B8 |
+| D4 | Phone screens: what the worker sees | A short `docs/business/phone.md` mapping the three phone actions to screens | the operator's answer |
+| D5 | Glossary coverage pass | Every term used in the docs gets a row, or a decision that it does not need one | nothing |
 
 ## 3. Needs the operator (business)
 
-All of `docs/OPEN-QUESTIONS.md`. The ten answered on 2026-11-01 are now in `decisions.tsv`.
+None open. `docs/OPEN-QUESTIONS.md` is empty: every question asked so far is answered and written into
+`decisions.tsv`.
 
 ## 4. Closed in this session
 
@@ -43,8 +54,16 @@ All of `docs/OPEN-QUESTIONS.md`. The ten answered on 2026-11-01 are now in `deci
 | 2026-11-01 | Pouch model split into five dimensions; 11 styles reduced to 8 |
 | 2026-11-01 | Cash voucher kinds renamed to `receive` / `pay`, removing the collision with goods receipts |
 | 2026-11-01 | One `change_log`, one role per employee; the second history table and the multi-role join table are dropped |
-| 2026-11-01 | Complete derived-value list in `POLICY.md` §4, matching the 12 money values in v2 code |
+| 2026-11-01 | Complete derived-value list in `POLICY.md` 4, matching the 12 money values in v2 code |
 | 2026-11-01 | Transition context moved out of business docs into `docs/migration/` |
 | 2026-11-01 | Every v2 column carries a status in `docs/migration/v2-columns.tsv` |
-| 2026-11-01 | Vale, lychee, qsv installed and wired into `AGENTS.md` § Verify; all three pass |
+| 2026-11-01 | Vale, lychee, qsv installed and wired into `AGENTS.md` Verify; all three pass |
 | 2026-11-01 | 89 cross-file references converted to real links so they can be checked |
+| 2026-11-02 | Worked example: one order from draft to settled, with the rejects a build must produce |
+| 2026-11-02 | Route and step matrix merged into one table in `supply.md` 4 |
+| 2026-11-02 | `tui_ngcs`: bought as a stock run, not per order; an empty shelf delays the delivery only |
+| 2026-11-02 | NGCS size and colour are attributes; each pair is its own product and stock |
+| 2026-11-02 | Silk is one outside shop; laminated groups never use it |
+| 2026-11-02 | Splitting lives inside laminate; run widths use web width and finished width |
+| 2026-11-02 | Diagram 1, order lifecycle |
+| 2026-11-02 | Diagram 2, six product flows |
