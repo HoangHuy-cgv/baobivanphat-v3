@@ -18,7 +18,7 @@ bucket 3.
 
 | # | Item | Why Bin |
 | :--- | :--- | :--- |
-| B1 | Stack, database, hosting | Bin decides technical detail; the docs assume none |
+| B1 | Stack, database, hosting | Bin decides technical detail. A proposal for the free plan sits in `docs/tech/cloudflare-2026.md`; the business docs assume no stack |
 | B2 | A code check command in `AGENTS.md` Verify | Nothing to check until the stack exists |
 | B3 | CI on GitHub Actions for the three document tools | Needs the repo's Actions settings and a runner that installs Vale, lychee, qsv |
 | B4 | Cursor GitHub App access to the private repo | Operator grants it once; Bin cannot clone until then |
