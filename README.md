@@ -11,7 +11,7 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 | :--- | :--- |
 | Business | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
 | Volume | 1–10 sales orders a day, 1–20 delivery notes a day, 5–10 office users |
-| Devices | office on desktop web, technician and worker on a phone |
+| Devices | office on desktop web; warehouse, technician and worker on a phone |
 | Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only |
 | Policy | Dune: one directory per feature, rules enforced by checks, not by review |
 | Accounting | statutory books stay outside; the data is shaped so they can be produced later |

@@ -110,6 +110,9 @@ Receipts are their own documents. One line may have many receipts.
 Partial receipt is allowed and keeps the line open. Over-receipt is blocked. A correction after posting
 is a supplier return, never an edit.
 
+The warehouse drafts a receipt with the counted quantity; an accountant posts it. A draft adds no stock and
+opens no payable.
+
 A partial receipt may be enough for QLSX to start. QLSX creates a work order once material is in stock; the
 open remainder of the purchase order simply stays open.
 
@@ -219,6 +222,8 @@ through the quantity lock. There is no percentage ceiling. Two caps apply:
 A delivery that exceeds the locked or ordered quantity needs the accountant's confirmation before it is
 posted. The confirmation is logged. In practice the overrun runs to about 20 % on a cut line; the system
 enforces no percentage and the accountant decides each case.
+
+The warehouse drafts a delivery with its photo; Sales or an accountant confirms it. A draft moves no stock.
 
 ## 7. Money hooks
 

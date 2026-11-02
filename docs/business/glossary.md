@@ -331,12 +331,13 @@ Print tool locations, last known only, no stock document.
 | `workshop_manager` | Quản lý xưởng | desktop |
 | `sales` | Kinh doanh | desktop |
 | `accountant` | Kế toán | desktop |
-| `warehouse` | Kho | desktop |
+| `warehouse` | Kho | phone |
 | `technician` | Kỹ thuật | phone |
 | `worker` | Công nhân | phone |
 
 Seven roles, ranked director, workshop_manager, accountant, sales, then warehouse, technician and worker at
-the same level. One employee, one role. There is no Admin account.
+the same level. One employee, one role; one role may hold several people — the three accountants share the
+`accountant` role and are told apart by the change log. There is no Admin account.
 
 | Screen code | Label | Opens for |
 | :--- | :--- | :--- |

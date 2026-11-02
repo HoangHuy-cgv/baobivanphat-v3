@@ -206,7 +206,7 @@ gate: it takes scrap out of stock and puts money into the fund
 
 | Who | Device | Needs |
 | :--- | :--- | :--- |
-| Office (director, sales, accountant, warehouse, workshop manager) | desktop web | full screens, tables, reports |
-| Technician, worker | phone | notification, claim a job card, report good quantity, weigh scrap at the end of a run |
+| Office (director, sales, accountant, workshop manager) | desktop web | full screens, tables, reports |
+| Warehouse, technician, worker | phone | draft a receipt or delivery, claim a job card, report good quantity, weigh scrap at the end of a run |
 
 One employee holds exactly one role. A role holds many permissions.

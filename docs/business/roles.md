@@ -14,12 +14,15 @@ There is no separate administrator account. The highest authority is the Directo
 | 2 | Workshop manager | `workshop_manager` | Quản lý xưởng. Routing, production, material readiness | desktop |
 | 3 | Accountant | `accountant` | Kế toán. Receipts, payments, wallet, debts, invoices | desktop |
 | 4 | Sales | `sales` | Kinh doanh. Customers, drafts, orders, delivery | desktop |
-| 5 | Warehouse | `warehouse` | Kho. Receiving, stock, print dispatch and return, delivery confirmation | desktop |
+| 5 | Warehouse | `warehouse` | Kho. Counts and drafts receipts and deliveries, moves goods, dispatches to the silk shop | phone |
 | 5 | Technician | `technician` | Kỹ thuật. Production execution | phone |
 | 5 | Production worker | `worker` | Công nhân. Production execution | phone |
 
 Rank decides who overrides whom when a rule needs an approval. It does not grant every permission: the
 workshop manager outranks the accountant, but still cannot see supplier prices.
+
+Three accountants may hold the same role. They share one permission set, split the work by assignment, and
+are told apart by the change log, not by a narrower role.
 
 ## 2. Matrix
 
@@ -36,17 +39,21 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 | Allocate wallet money to an order | no | no | yes | no | no | no | no |
 | Record a supplier payment | no | no | yes | no | no | no | no |
 | Record a scrap sale | no | no | yes | no | no | no | no |
+| Record a stock adjustment | no | no | yes | no | no | no | no |
 | Select a route | yes | yes | no | no | no | no | no |
 | Create an order-driven purchase order | yes | yes | yes | no | no | no | no |
 | Create a stock-driven purchase order | yes | yes | yes | no | no | no | no |
-| Receive a purchase order or record a supplier return | no | no | no | no | yes | no | no |
+| Draft a receipt | no | no | no | no | yes | no | no |
+| Post a receipt | no | no | yes | no | no | no | no |
+| Record a supplier return | no | no | yes | no | no | no | no |
 | Dispatch or receive a print job | no | no | no | no | yes | no | no |
 | Create a work order | yes | yes | no | no | no | no | no |
 | Claim a card | no | no | no | no | no | yes | yes |
 | Report a work step | yes | yes | no | no | no | yes | yes |
 | Correct a step report | no | yes | no | no | no | no | no |
 | Record the quantity lock | no | no | yes | no | no | no | no |
-| Confirm delivery | yes | no | yes | yes | yes | no | no |
+| Draft a delivery note with one photo | no | no | no | yes | yes | no | no |
+| Confirm delivery | yes | no | yes | yes | no | no | no |
 | Cancel or close a draft | yes | yes | yes | yes | no | no | no |
 | Cancel a confirmed order | yes | no | no | no | no | no | no |
 | Approve a cash refund | yes | no | no | no | no | no | no |
@@ -65,10 +72,13 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 | :--- | :--- |
 | `catalog` Danh mục | `director`, `workshop_manager`, `accountant` |
 | `sales` Đơn hàng | `director`, `workshop_manager`, `sales`, `accountant`, `warehouse` (read-only) |
-| `purchase` Mua hàng | `director`, `accountant`, `warehouse` |
+| `purchase` Mua hàng | `director`, `accountant`, `warehouse` (read-only) |
 | `production` Sản xuất | `director`, `workshop_manager`, `technician`, `worker` |
-| `inventory` Kho | `director`, `warehouse` |
+| `inventory` Kho | `director`, `accountant`, `warehouse` |
 | `money` Tài chính | `director`, `accountant` |
+
+Warehouse works on a phone only. Its `inventory` screen is the phone layout: draft a receipt, draft a
+delivery, move goods to the silk shop. Its other screens are read-only.
 
 ## 4. Notes
 
@@ -87,8 +97,10 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 - After the first order-driven purchase order, Director and workshop manager may update item quantity, price, or delivery date, and may add or remove an unreceived line. Anything broader needs cancel and amend. The accountant may not.
 - Cancelling a confirmed order is blocked while it still has live children. The children are cancelled newest first, and the Director authorises the whole action.
 - Supplier terms are `immediate` by default. Only a supplier marked `credit` leaves a payable open. Cơ sở in Thanh Tùng is `credit`.
-- Delivery may be confirmed by Sales, the accountant, or Warehouse.
+- Delivery may be confirmed by Sales or the accountant; the warehouse drafts the note.
 - Every delivery needs one proof photo, kept for 60 days. A design file is kept for 2 years.
 - A worker sees only the unclaimed work of its own step. It cannot see another step's queue.
 - The phone app is read-only while offline. A worker cannot report a quantity without a connection.
 - A technician and a worker report on the same card, but only one person may claim it; the workshop manager corrects a wrong report and the correction is logged.
+- Three accountants share one role and one permission set. Work is split by assignment, not by role, and every posting records the actor in the change log.
+- The accountant owns the stock book: adjustments, scrap, stock purchases, and the quantity lock. The warehouse records the physical receipt, issue, and handover.
