@@ -72,7 +72,7 @@ Only `receipt_done` adds received quantity. Only `delivery_done` adds delivered 
 The accountant records the quantity lock to fix what will be delivered, and therefore what will be
 collected. It is taken at the **first** of these moments that applies, and the later ones are skipped:
 
-1. after the last production step: cut output for a cut line, slit metres for a roll
+1. after the last production step: cut output for a cut line, laminate output metres for a roll
 2. before the first accessory step
 3. before delivery
 
@@ -85,7 +85,7 @@ The lock fixes the commercial quantity, and the amount to collect changes from `
 | Group and route | `settlement_qty` |
 | :--- | :--- |
 | `laminated_pouch` `in_house` | sum of cut output |
-| `laminated_roll` | sum of slit metres, never above the ordered metres |
+| `laminated_roll` | sum of laminate output metres, never above the ordered metres |
 | `laminated_pouch` `combine` | booked quantity |
 | `laminated_pouch` `trading` | booked quantity |
 | `tui_ngcs` | booked quantity |
@@ -209,7 +209,8 @@ Delivery may exceed the ordered quantity: packaging has physical tolerances and 
 through the quantity lock. There is no percentage ceiling. Two caps apply:
 
 - where workers reported a quantity, delivery cannot exceed produced
-- `trading` and `single_film_pouch` have no work order, so delivery cannot exceed received
+- `single_film_pouch` has no work order, so its delivery cannot exceed received; a `trading` line with a tag
+  card is still capped by received, because the tag adds no quantity
 
 A delivery that exceeds the locked or ordered quantity needs the accountant's confirmation before it is
 posted. The confirmation is logged. In practice the overrun runs to about 20 % on a cut line; the system

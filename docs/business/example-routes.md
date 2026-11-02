@@ -31,7 +31,7 @@ order_total                        = 113 400 000
 
 ## 2. `laminated_pouch` · `trading`
 
-Buys finished pouches. Never enters the workshop. Postpaid customer, to prove the other money branch.
+Buys finished pouches. Only a tag can put it through the workshop. Postpaid customer, to prove the other money branch.
 
 ```
 5 000 pouch × 5 000  = 25 000 000
@@ -47,11 +47,11 @@ order_total          = 27 000 000
 | Deliver 5 000 | `PX-2611-025` `delivery_done` | revenue opens now | [money.md §5](money.md#5-receivables-and-revenue) |
 | Receivable | — | 27 000 000, paid 0 | [money.md §5](money.md#5-receivables-and-revenue) |
 
-No work order exists at any point.
+No work order unless the spec carries a tag; then one card, `fit_tag`, applies it before delivery.
 
 ## 3. `laminated_roll`
 
-Film is always metres. Settlement uses the slit metres, not the ordered metres.
+Film is always metres. Settlement uses the laminate output metres, not the ordered metres.
 
 ```
 12 000 m × 18 000                = 216 000 000
@@ -66,9 +66,8 @@ order_total                        = 241 380 000
 | Deposit 125 000 000, half is 120 690 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of printed film, BOM 1,02 m per metre | `PO-2611-014` `order` | 12 240 m | [supply.md §2](supply.md#2-product-spec-and-bom) |
 | Receive 12 240 m | `PN-2611-019` `receipt_done` | stock 12 240 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
-| Laminate, report 12 240 m | `SX-2611-026` | — | [supply.md §8.3](supply.md#83-execution) |
-| Slit, report 12 000 m, capped by the ordered metres | `SX-2611-026` | two cards only, no cut | [supply.md §4](supply.md#4-route-and-step-matrix) |
-| Quantity lock on the slit metres | `DH-2611-018` | `settlement_qty` 12 000 m | [flow.md §2.1](flow.md#21-quantity-lock) |
+| Laminate and split in one pass, report 12 000 m at the finished width | `SX-2611-026` | 12 240 m in, 12 000 m out; the operator splits without a separate card | [supply.md §8.3](supply.md#83-execution) |
+| Quantity lock on the laminate output | `DH-2611-018` | `settlement_qty` 12 000 m | [flow.md §2.1](flow.md#21-quantity-lock) |
 | Settlement | — | 216 000 000 + 7 500 000 + VAT = 241 380 000 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
 | Deliver 12 000 m | `PX-2611-031` | unit is metres | [flow.md §6](flow.md#6-deliveries) |
 

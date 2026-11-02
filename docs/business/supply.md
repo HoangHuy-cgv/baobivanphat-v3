@@ -9,7 +9,7 @@ Pouch construction lives in `pouch-matrix.md`.
 | Group | Label | Unit | Stock | Print | Workshop |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `laminated_pouch` | Túi màng ghép | `piece` | no | rotogravure or offset at a supplier | by route |
-| `laminated_roll` | Cuộn màng ghép | `meter` | no | rotogravure or offset at a supplier | laminate, slit |
+| `laminated_roll` | Cuộn màng ghép | `meter` | no | rotogravure or offset at a supplier | laminate, splitting inside it |
 | `single_film_pouch` | Túi màng đơn | `kg` | yes | silk job | none |
 | `tui_ngcs` | Túi NGCS | `piece` | yes | silk job | made on a stock run before the order; accessories on the order |
 
@@ -71,7 +71,7 @@ Work steps are not stored on the product. The work order stores the skip set at 
 - Accessory steps run when the spec asks for them and the group allows them.
 - `tui_ngcs` requires a spout. A missing spout is a validation error, not a silent skip.
 - `single_film_pouch` and `laminated_roll` have no accessory step on a work order. A tag on `single_film_pouch` is recorded on the print job or the warehouse note.
-- `trading` and `single_film_pouch` have no work order.
+- `single_film_pouch` has no work order. `trading` has one only when the spec carries a tag.
 - The group and the route choose the work steps. The spec cannot add a work step. A missing step found later is a new work order.
 
 ## 3. Printing and sourcing
@@ -110,8 +110,8 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `laminated_pouch` | `in_house` · Sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate`, `slit`, `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec | a film purchase for this order; a cut card; a delivery above produced |
-| `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none | none; the tag is inside the purchase | a work order; any accessory step; a delivery above received |
-| `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; `slit` only when the order needs split rolls | none | a cut card; any accessory step; a delivery entered in `piece` |
+| `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
+| `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
 | `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch |
 | `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | spout required; handle if the spec has one; never a tag | an order purchase; a delivery before the job returns; a work order with no spout step |
 
@@ -119,7 +119,8 @@ and it locks immediately, because the route decides what gets bought. Every othe
   order and is never reopened; a step found missing later is a new work order.
 - Accessory steps run spout, then handle, then tag, after the quantity lock and on a `sales` work order
   only. A `stock` work order never runs one.
-- A roll order that needs no splitting skips `slit`; the skip set is frozen like every other step.
+- Splitting is not a step on a roll. The order records the finished width and the laminating operator splits
+  as needed; the app never tracks it. The same operator runs the two together.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
   the purchase and carry no separate print line.
 - A `tui_ngcs` line normally ships from stock. A shortage never blocks the sales record: the order is

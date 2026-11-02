@@ -39,12 +39,12 @@
 
     { "id": "tr_order", "lane": "trading", "col": 0, "type": "backend", "label": "Đơn xác nhận" },
     { "id": "tr_buy", "lane": "trading", "col": 1, "type": "external", "label": "Mua túi thành phẩm", "sublabel": "đúng số đặt" },
-    { "id": "tr_close", "lane": "trading", "col": 4, "type": "backend", "label": "Khoá số", "sublabel": "không phụ kiện" },
+    { "id": "tr_close", "lane": "trading", "col": 4, "type": "backend", "label": "Khoá số", "sublabel": "tem nếu có quy cách" },
     { "id": "tr_ship", "lane": "trading", "col": 5, "type": "backend", "label": "Giao · thu đủ" },
 
     { "id": "rl_order", "lane": "roll", "col": 0, "type": "backend", "label": "Đơn xác nhận" },
     { "id": "rl_buy", "lane": "roll", "col": 1, "type": "external", "label": "Mua màng in", "sublabel": "BOM + 2 %" },
-    { "id": "rl_make", "lane": "roll", "col": 2, "type": "backend", "label": "Ghép · chia cuộn", "sublabel": "chia khi cần, không cắt" },
+    { "id": "rl_make", "lane": "roll", "col": 2, "type": "backend", "label": "Ghép màng", "sublabel": "khổ thành phẩm, tự chia" },
     { "id": "rl_close", "lane": "roll", "col": 4, "type": "backend", "label": "Khoá số", "sublabel": "không phụ kiện" },
     { "id": "rl_ship", "lane": "roll", "col": 5, "type": "backend", "label": "Giao · thu đủ", "sublabel": "đơn vị mét" },
 
@@ -81,7 +81,7 @@
 
     { "id": "rl-1", "from": "rl_order", "to": "rl_buy" },
     { "id": "rl-2", "from": "rl_buy", "to": "rl_make" },
-    { "id": "rl-3", "from": "rl_make", "to": "rl_close", "label": "chia xong" },
+    { "id": "rl-3", "from": "rl_make", "to": "rl_close", "label": "ghép xong" },
     { "id": "rl-4", "from": "rl_close", "to": "rl_ship" },
 
     { "id": "sf-1", "from": "sf_order", "to": "sf_buy" },
@@ -108,7 +108,8 @@
         "Cùng một vòng đời; nhóm và tuyến quyết định bước nào có mặt",
         "Bước bị bỏ thì không tạo, và không bao giờ mở lại",
         "Thiếu bước về sau là một lệnh sản xuất mới, không phải sửa lệnh cũ",
-        "Túi NGCS: vòi bắt buộc, quai nếu quy cách có, không bao giờ dán tem"
+        "Túi NGCS: vòi bắt buộc, quai nếu quy cách có, không bao giờ dán tem",
+        "Túi thương mại: chỉ có thể dán tem, không vòi, không quai"
       ]
     },
     {
