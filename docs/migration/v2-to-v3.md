@@ -31,6 +31,12 @@ Read this file only when reading v2 data or v2 code.
 | `stock_items.group` values `tui_ngcs / nvl / phu_kien / phe_lieu` | `stock_pouch / material / accessory / scrap` |
 | `products.pouchStyle` | `product.pouch_style` + `seal_type` + `closure` + `features` |
 | `products.unit` values `tui / m / kg / cai / cuon` | `piece / meter / kg / piece / roll` |
+| `products.name` carrying the colour and size, such as `NGCS Đỏ Lớn` | `colour` + `size_class` fields |
+
+v2 kept the NGCS colour and size inside the product name. v3 stores both as fields, because each pair is a
+product with its own stock. The catalogue is the baobivanphat catalogue: colours Đỏ, Đen, Vàng, Hồng, Tím,
+sizes Lớn, Trung, Nhỏ, and one product per pair that exists. A pair nobody sells has no product and no stock
+row.
 
 ## Codes renamed
 

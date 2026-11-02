@@ -118,7 +118,9 @@ length/width/thickness only, which described a flat sachet, not the quad seal.
 | `t_shirt_bag` | yes | — | — | — | — |
 | `die_cut_handle` | yes | — | — | — | — |
 
-`tui_ngcs` is fixed to `stand_up_pouch` + `spout` + `silk_screen`.
+`tui_ngcs` is fixed to `stand_up_pouch` + `spout` + `silk_screen`, in three sizes and the colours of the
+catalogue. Each size and colour pair is its own product with its own stock, which is why a red large bag can
+run out while the black large one is still on the shelf.
 
 ## 9. Matrix — accessories and print
 

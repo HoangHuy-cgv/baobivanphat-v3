@@ -54,6 +54,13 @@ name to infer an accessory.
 | `handle_type` | `none` or `fit_handle` |
 | `cut_pitch_mm` | Millimetres per bag, fixed after the first setup |
 | `lanes` | Bags across the web: 2 or 4, fixed after the first setup |
+| `size_class` | `large`, `medium`, `small`; `tui_ngcs` only; selects the silk price |
+| `colour` | Colour of a stocked product; `tui_ngcs` only |
+
+Size and colour are both attributes, so `Đỏ Lớn` and `Đen Lớn` are **two products**: two codes, two specs,
+two stock balances, two possible shortages. For a custom pouch the colour is part of the print, so there is
+no separate field and no stocked variant. Each size and colour pair gets its own `SP-#####`; the code and the
+name stay labels.
 
 Accessory steps are **derived, never stored**: closure `spout` runs `fit_spout`, `handle_type` `fit_handle`
 runs `fit_handle`, feature `tag` runs `fit_tag`. That removes three boolean fields from the product.
@@ -235,9 +242,9 @@ inventory batch.
 
 ### 7.5 Print price
 
-The silk print price is **per product**, ex-VAT, because there is one shop. The official list has three NGCS sizes:
-large at 1 000, medium at 900, small at 800 per bag. Those are three products in the `tui_ngcs` group. The
-price is the service only, because the bags are already the company's.
+The silk print price is **per size**, ex-VAT, because there is one shop. The official list has three NGCS
+sizes: large at 1 000, medium at 900, small at 800 per bag. The list prices by size only and carries no
+colour dimension. The price is the service only, because the bags are already the company's.
 
 Rotogravure and offset are **not** priced this way and have no separate print line:
 
