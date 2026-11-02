@@ -9,8 +9,8 @@ bucket 3.
 | :--- | :--- | :--- |
 | G1 | Order lifecycle, draft to settled | built, `docs/diagrams/order-lifecycle.html` |
 | G2 | Six product flows | built, `docs/diagrams/six-flows.html` |
-| G3 | Money: wallet, gate, settlement | to draw |
-| G4 | Stock ledger and the two places | to draw |
+| G3 | Money: wallet, gate, settlement | built, `docs/diagrams/money-flow.html` |
+| G4 | Stock ledger and the two places | built, `docs/diagrams/stock-ledger.html` |
 | G5 | Buying: two origins, receipt, return | to draw |
 | G6 | Roles and screens | to draw |
 
@@ -67,3 +67,8 @@ None open. `docs/OPEN-QUESTIONS.md` is empty: every question asked so far is ans
 | 2026-11-02 | Splitting lives inside laminate; run widths use web width and finished width |
 | 2026-11-02 | Diagram 1, order lifecycle |
 | 2026-11-02 | Diagram 2, six product flows |
+| 2026-11-02 | Print tool replaces the cylinder master: one table, kind from the print type |
+| 2026-11-02 | Required deposit by print type; cylinder bought outside the app |
+| 2026-11-02 | Scrap is a stocked kg item, weighed at the end of a run and sold with a variance row |
+| 2026-11-02 | Diagram 3, money flow |
+| 2026-11-02 | Diagram 4, stock ledger |

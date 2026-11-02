@@ -25,10 +25,10 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
 | `stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
 | `customer` | Khách hàng | The buyer. | settled |
-| `supplier` | Nhà cung cấp | Material supplier, silk shop, or cylinder maker. | settled |
+| `supplier` | Nhà cung cấp | Material supplier, silk shop, or print-tool maker. | settled |
 | `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
-| `cylinder` | Trục in | The customer's print cylinder, bought on the customer's behalf. Keeps the last location and a `paid` flag. | settled |
+| `print_tool` | Công cụ in | The customer's print tool: a cylinder or a plate, bought on the customer's behalf. A cylinder is bought outside the app; a plate is made by the printer. Keeps the last location and a `paid` flag. | settled |
 | `employee` | Nhân viên | One person, one role. | settled |
 
 ## 2. Document states
@@ -206,6 +206,13 @@ Vạn Phát owns no rotogravure or offset press.
 | `rotogravure` | In trục | Supplier prints; inside the purchase order. |
 | `offset` | In offset | Supplier prints; inside the purchase order. |
 
+| Tool kind | Label | Print type that needs it |
+| :--- | :--- | :--- |
+| `cylinder` | Trục in | `rotogravure` |
+| `plate` | Khuôn in | `offset` |
+
+The kind follows the print type and is never chosen by hand. `silk_screen` and `no_print` need no tool.
+
 | Purchase line kind | Label | Used by |
 | :--- | :--- | :--- |
 | `printed_film` | Màng in | `laminated_pouch` in_house, `laminated_roll`, a `tui_ngcs` stock run. Unique to one product. |
@@ -217,12 +224,12 @@ Vạn Phát owns no rotogravure or offset press.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `new_print` | In mới | New design, needs a full new cylinder set and a new design file. |
-| `reprint` | Tái bản | Reprint with existing cylinders, reusing the latest design file of the product. |
-| `reprint_edit` | Tái bản chỉnh sửa | Redo selected colours or cylinders, with a new design file. |
+| `new_print` | In mới | New design, needs a full new tool set and a new design file. |
+| `reprint` | Tái bản | Reprint with existing tools, reusing the latest design file of the product. |
+| `reprint_edit` | Tái bản chỉnh sửa | Redo selected colours or tools, with a new design file. |
 
 The type is required on every printed order and only those three exist. An order with `no_print` has no
-type and needs no design file. A new cylinder may be made at any time, with no reason and no approval.
+type and needs no design file. A new print tool may be made at any time, with no reason and no approval.
 
 ## 9. Work steps
 
@@ -240,7 +247,8 @@ The last three are the accessory steps. The app groups them under one heading, *
 its own code and its own SKU. `tui_ngcs` takes a spout always, a handle only when the spec has one, and never
 a tag.
 
-The worker enters good output only. Waste is computed:
+The worker enters good output. Scrap is weighed at the end of a run on that machine, not inside the report.
+Waste is computed:
 
 ```
 theoretical_bags = finished_meter * 1000 / cut_pitch_mm
@@ -255,7 +263,7 @@ waste            = theoretical_bags - good_bags
 | `order_paid` | Đã thu | Money allocated from the wallet onto this order. |
 | `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. |
 | `wallet_balance` | Đã thu chưa gán | Received minus allocated minus refunded. One per customer. |
-| `order_total` | — | Goods plus cylinder, plus VAT. |
+| `order_total` | — | Goods plus tool, plus VAT. |
 | `settlement_total` | — | Recomputed on the locked quantity. |
 | `quantity_lock` | Khóa số lượng | The accountant fixes the deliverable quantity. No override. |
 | `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
@@ -305,7 +313,7 @@ One order carries **one** brand. Different brands mean different orders, never t
 
 ## 12. Locations
 
-Cylinder locations, last known only, no stock document.
+Print tool locations, last known only, no stock document.
 
 | Code | Label |
 | :--- | :--- |
@@ -348,6 +356,7 @@ The v2 screen codes `orders` and `finance` are retired.
 | `receipt` | Nhập hàng | Goods receipt posted |
 | `issue` | Xuất kho | Material consumed by a work order |
 | `issue_return` | Nhập lại | Unused material returned from a work order |
+| `scrap_in` | Nhập phế liệu | Scrap weighed at the end of a run |
 | `transfer_out` | Chuyển đi | Goods moved to the silk shop, still on hand |
 | `transfer_in` | Chuyển về | Goods returned from the silk shop |
 | `delivery` | Xuất giao | Delivery posted |
@@ -356,10 +365,11 @@ The v2 screen codes `orders` and `finance` are retired.
 | `print_writeoff` | Hủy khi in | Print job write-off |
 
 Stock has two places only: the workshop and the silk shop. A transfer moves quantity between them and
-leaves the total unchanged. Scrap creates no movement at all; it is a report figure.
+leaves the total unchanged. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run.
 
-Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện). There is no
-scrap group: scrap never enters stock. v2 named the first one `tui_ngcs`; v3 names it by what it holds.
+Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện), `scrap` (Phế
+liệu). Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
+what it holds.
 
 ## 15. Codes
 
@@ -369,8 +379,8 @@ scrap group: scrap never enters stock. v2 named the first one `tui_ngcs`; v3 nam
 | `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly |
 | `wip_code` | Mã bán thành phẩm | `BTP-[MO]-[step]` | per work order |
 
-Master prefixes: `SP` product, `KH` customer, `NCC` supplier, `NV` employee, `NVL` material, `TRUC` cylinder.
-Document prefixes: `DH` sales order, `PO` purchase order, `PN` receipt, `PX` delivery, `SX` work order, `IN` print job, `PT` money in, `PC` money out.
+Master prefixes: `SP` product, `KH` customer, `NCC` supplier, `NV` employee, `NVL` material, `CTI` print tool.
+Document prefixes: `DH` sales order, `PO` purchase order, `PN` receipt, `PX` delivery, `SX` work order, `IN` print job, `PT` money in, `PC` money out, `PL` scrap sale.
 
 Never parse a code to infer an attribute. Read the stored field.
 
@@ -407,7 +417,9 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `wallet_allocation` | — | no ERPNext equivalent; ours only |
 | `stock_ledger_entry` | Stock Ledger Entry | same role |
 | `stock_balance` | Bin | same role, derived |
-| `cylinder` | Asset | ours keeps the last location only |
+| `print_tool` | Asset | ours keeps the last location only |
+| `scrap` | Item, with its own Item Group | one item in kilograms; no BOM, no purchase |
+| `scrap_sale` | Delivery Note + Sales Invoice | stands alone: no order, no customer master |
 | `projected_qty` | Projected Qty | same formula, derived and never stored |
 | — | no sales backorder document | an undelivered remainder is the open order at `To Deliver`, tracked by delivered percentage |
 | zero stock | Allow Negative Stock, off by default | v3 never allows it: the delivery is refused, the order is not |

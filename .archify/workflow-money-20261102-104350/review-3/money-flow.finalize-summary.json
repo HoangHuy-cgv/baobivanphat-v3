@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "standard",
+  "specification": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-money-20261102-104350\\candidate.json",
+    "sha256": "4364c7e43483e9d0fb7c3545415b37ab964837000505e1e009ba1a5eea5bd3f0",
+    "bytes": 5502
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\money-flow.html",
+    "sha256": "ce3c3f49b8b343ea728517770f1915db42a6cf6f55441f6b7f2e3c0eb6e54cf7",
+    "bytes": 848471
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-money-20261102-104350\\review-3\\money-flow.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-money-20261102-104350\\review-3\\money-flow.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-money-20261102-104350\\review-3\\money-flow.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-01T10:44:42.871Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 3526,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

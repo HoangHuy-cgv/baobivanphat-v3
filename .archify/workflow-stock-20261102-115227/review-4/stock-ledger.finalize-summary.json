@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "standard",
+  "specification": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-stock-20261102-115227\\candidate.json",
+    "sha256": "36b389f4cbd9cf1d6396d6db4b3c330bb0b36d2af171b743ba693dd79d6ac2ea",
+    "bytes": 4647
+  },
+  "artifact": {
+    "path": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\stock-ledger.html",
+    "sha256": "77f1b0efa89d65c0ad8a2e74ed7a757958034957b9ad631a55f2d966fdc32385",
+    "bytes": 843656
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-stock-20261102-115227\\review-4\\stock-ledger.finalize.json",
+    "summaryReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-stock-20261102-115227\\review-4\\stock-ledger.finalize-summary.json",
+    "browserCheckReceipt": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-stock-20261102-115227\\review-4\\stock-ledger.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-01T10:44:42.871Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 4134,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

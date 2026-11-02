@@ -35,6 +35,7 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 | Submit a money-in voucher | no | no | yes | no | no | no | no |
 | Allocate wallet money to an order | no | no | yes | no | no | no | no |
 | Record a supplier payment | no | no | yes | no | no | no | no |
+| Record a scrap sale | no | no | yes | no | no | no | no |
 | Select a route | yes | yes | no | no | no | no | no |
 | Create an order-driven purchase order | yes | yes | yes | no | no | no | no |
 | Create a stock-driven purchase order | yes | yes | yes | no | no | no | no |
@@ -81,7 +82,7 @@ workshop manager outranks the accountant, but still cannot see supplier prices.
 - The accountant records money-in vouchers, wallet allocations, supplier payments, and the quantity lock.
 - Sales may create a money-in voucher as a **draft**. The accountant checks it and submits; only a submitted voucher moves money. The bank account is chosen on each voucher, because a customer may transfer from a different bank each time.
 - The accountant lets a prepaid order proceed when money received is above zero and below half. At half or above the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
-- Money allocated to an order covers the cylinder charge first, and the cylinder's `paid` flag sets itself when it is covered.
+- Money allocated to an order covers the print tool charge first, and the tool's `paid` flag sets itself when it is covered.
 - Sales fills a draft. After it is sent for a price, Sales does not edit it.
 - After the first order-driven purchase order, Director and workshop manager may update item quantity, price, or delivery date, and may add or remove an unreceived line. Anything broader needs cancel and amend. The accountant may not.
 - Cancelling a confirmed order is blocked while it still has live children. The children are cancelled newest first, and the Director authorises the whole action.

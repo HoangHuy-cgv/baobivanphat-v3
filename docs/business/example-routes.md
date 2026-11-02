@@ -13,7 +13,7 @@ Buys semi-finished printed pouches, runs accessory steps only. No laminate or cu
 
 ```
 20 000 pouch × 5 000              = 100 000 000
-cylinder 2 × 2 500 000           =   5 000 000
+tool     2 × 2 500 000           =   5 000 000
 subtotal                           = 105 000 000
 vat 8 %                            =   8 400 000
 order_total                        = 113 400 000
@@ -22,7 +22,7 @@ order_total                        = 113 400 000
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
 | Order confirmed | `DH-2611-014` `sale` | 113 400 000 | [flow.md §1](flow.md#1-sales-order) |
-| Deposit 60 000 000, half is 56 700 000 | `PT-2611-021` | passes the block | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
+| Deposit 60 000 000, required 59 400 000 | `PT-2611-021` | passes the block | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of finished pouches, 20 000 at 2 800 | `PO-2611-009` `order` | exactly the ordered quantity | [supply.md §5.1](supply.md#51-two-origins) |
 | Receive 20 000 | `PN-2611-012` `receipt_done` | received 20 000 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Work order, accessory step only, 20 000 good | `SX-2611-018` | two cards: no work step, one accessory step | [supply.md §4](supply.md#4-route-and-step-matrix) |
@@ -56,7 +56,7 @@ settlement uses the finished metres, not the raw metres.
 
 ```
 12 000 m × 18 000                = 216 000 000
-cylinder 3 × 2 500 000           =   7 500 000
+tool     3 × 2 500 000           =   7 500 000
 subtotal                           = 223 500 000
 vat 8 %                            =  17 880 000
 order_total                        = 241 380 000
@@ -64,7 +64,7 @@ order_total                        = 241 380 000
 
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
-| Deposit 125 000 000, half is 120 690 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
+| Deposit 125 000 000, required 124 740 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of printed film, BOM 0,51 raw m per finished metre | `PO-2611-014` `order` | 6 120 m | [supply.md §2](supply.md#2-product-spec-and-bom) |
 | Receive 6 120 m | `PN-2611-019` `receipt_done` | stock 6 120 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Laminate and split in one pass, report 12 000 m at 350 mm | `SX-2611-026` | 6 120 m raw in, two lanes: two rolls of 6 000 m | [supply.md §8.3](supply.md#83-execution) |
@@ -84,7 +84,7 @@ order_total          = 21 060 000
 
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
-| Deposit 11 000 000, half is 10 530 000 | `PT-2611-035` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
+| Deposit 11 000 000, required 10 530 000 | `PT-2611-035` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of plain pouches, 300 kg at 42 000 | `PO-2611-017` `order` | exactly the ordered quantity | [supply.md §5.1](supply.md#51-two-origins) |
 | The purchase order locks the record for Sales | — | — | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | Receive 300 kg | `PN-2611-022` `receipt_done` | stock 300 kg | [supply.md §5.4](supply.md#54-receiving-and-returns) |
@@ -110,7 +110,7 @@ order_total          = 50 760 000
 
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
-| Deposit 26 000 000, half is 25 380 000 | `PT-2611-040` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
+| Deposit 26 000 000, required 25 380 000 | `PT-2611-040` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Move 5 000 pouches to the silk shop | stock ledger `transfer_out` | total on hand unchanged | [supply.md §6](supply.md#6-inventory) |
 | Dispatch to the silk shop | `IN-2611-011` `sent` | the print job is the record lock for this order | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | Return 5 000 | `IN-2611-011` `closed` | payable opens on 5 000 | [supply.md §7.4](supply.md#74-payable) |

@@ -1,0 +1,84 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Sổ kho và hai địa điểm",
+    "subtitle": "Một tổng cho cả hai nơi; mỗi phát sinh là một dòng sổ, tồn kho suy ra từ đó",
+    "visual_preset": "blueprint",
+    "quality_profile": "standard",
+    "output": "docs/diagrams/stock-ledger.html"
+  },
+  "lanes": [
+    { "id": "floor", "label": "Xưởng sản xuất" },
+    { "id": "workshop", "label": "Kho xưởng" },
+    { "id": "silk", "label": "Cơ sở in Thanh Tùng" },
+    { "id": "customer", "label": "Khách" }
+  ],
+  "phases": [
+    { "id": "in", "label": "Nhập và tồn", "fromCol": 0, "toCol": 1 },
+    { "id": "out", "label": "Chuyển đi in", "fromCol": 2, "toCol": 4, "variant": "emphasis" },
+    { "id": "deliver", "label": "Xuất giao", "fromCol": 5, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["receipt", "stock", "transfer_out", "silk", "transfer_in", "delivery"],
+  "nodes": [
+    { "id": "receipt", "lane": "workshop", "col": 0, "type": "backend", "label": "Nhập hàng", "sublabel": "PN · cộng tồn", "width": 150 },
+    { "id": "stock", "lane": "workshop", "col": 1, "type": "database", "label": "Tồn kho", "sublabel": "một tổng cho hai nơi", "tag": "suy ra, không gõ tay", "width": 170 },
+    { "id": "transfer_out", "lane": "workshop", "col": 2, "type": "backend", "label": "Chuyển đi in", "sublabel": "vẫn còn tồn", "width": 150 },
+    { "id": "issue", "lane": "floor", "col": 2, "type": "external", "label": "Xuất cho lệnh", "sublabel": "SX · trừ tồn", "width": 150 },
+    { "id": "silk", "lane": "silk", "col": 3, "type": "external", "label": "Ở cơ sở in", "sublabel": "hàng vẫn của mình", "width": 160 },
+    { "id": "transfer_in", "lane": "workshop", "col": 4, "type": "backend", "label": "Chuyển về", "sublabel": "tổng không đổi", "width": 150 },
+    { "id": "writeoff", "lane": "silk", "col": 4, "type": "security", "label": "Huỷ khi in", "sublabel": "trừ tồn thật", "width": 145 },
+    { "id": "delivery", "lane": "customer", "col": 5, "type": "external", "label": "Xuất giao", "sublabel": "PX · trừ tồn", "width": 150 }
+  ],
+  "edges": [
+    { "id": "receipt-stock", "from": "receipt", "to": "stock", "label": "cộng", "variant": "emphasis" },
+    { "id": "stock-transfer", "from": "stock", "to": "transfer_out", "label": "chuyển", "variant": "dashed" },
+    { "id": "stock-issue", "from": "stock", "to": "issue", "label": "xuất", "variant": "emphasis" },
+    { "id": "transfer-silk", "from": "transfer_out", "to": "silk", "label": "giao cơ sở in", "variant": "default" },
+    { "id": "silk-back", "from": "silk", "to": "transfer_in", "label": "in xong", "variant": "emphasis" },
+    { "id": "silk-writeoff", "from": "silk", "to": "writeoff", "label": "hỏng", "variant": "security", "role": "error" },
+    { "id": "back-delivery", "from": "transfer_in", "to": "delivery", "label": "giao khách", "variant": "emphasis" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Một tổng, hai nơi",
+      "items": [
+        "Chỉ hai nơi: kho xưởng và cơ sở in Thanh Tùng",
+        "Chuyển đi và chuyển về đổi nơi, không đổi tổng",
+        "Hàng đang ở cơ sở in vẫn là hàng của mình, vẫn tính tồn",
+        "Màng tính theo mét, không theo cuộn; túi theo cái hoặc kg; phụ kiện theo cái"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Sổ là nguồn duy nhất",
+      "items": [
+        "Mỗi phát sinh là một dòng sổ, có người làm và lý do",
+        "Tồn kho suy ra từ sổ, không ai gõ tay",
+        "Tồn không được âm: thiếu thì chặn, không cho nợ kho",
+        "Sửa số phải để lại một dòng điều chỉnh"
+      ]
+    },
+    {
+      "dot": "orange",
+      "title": "Mười loại phát sinh",
+      "items": [
+        "Vào: nhập hàng, nhập phế liệu, nhập lại vật tư thừa",
+        "Đổi nơi: chuyển đi, chuyển về",
+        "Ra: xuất cho lệnh, xuất giao, trả NCC",
+        "Khác: điều chỉnh kiểm kê, huỷ khi in"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Phế liệu vào kho, hao hụt thì không",
+      "items": [
+        "Hao hụt là số tính từ mét hoặc cái; không tạo dòng sổ",
+        "Phế liệu cân khi hết lô: một dòng scrap_in mỗi lần cân",
+        "Phế liệu là mặt hàng riêng, kg, nằm ở kho xưởng",
+        "Bán phế liệu: phiếu bán, xuất kho, thu tiền vào quỹ"
+      ]
+    }
+  ]
+}

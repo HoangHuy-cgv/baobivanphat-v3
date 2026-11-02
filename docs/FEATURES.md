@@ -19,7 +19,7 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | C4 | Product BOM | Material consumption per unit, separate from spec | BOM rows editable; changing BOM never touches an existing order | Two orders, different snapshots | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) |
 | C5 | Material master | Every purchasable input has an item, else stock cannot move | A purchase line cannot be saved without a linked item | The rejected save | [supply.md §5.2](../docs/business/supply.md#52-shape) |
 | C6 | Employee master | One person, one role | Role is a single value from the eight-role list | Employee row + rejected second role | [roles.md §1](../docs/business/roles.md#1-roles-and-rank) |
-| C7 | Cylinder master | Customer property with a last-known place | Five locations from [glossary.md §12](../docs/business/glossary.md#12-locations); no stock document; charge passes to the order | Cylinder list with location column | [glossary.md §12](../docs/business/glossary.md#12-locations), [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
+| C7 | Print tool master | Customer property with a last-known place | Five locations from [glossary.md §12](../docs/business/glossary.md#12-locations); no stock document; charge passes to the order | Print tool list with location column | [glossary.md §12](../docs/business/glossary.md#12-locations), [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
 
 ## sales
 
@@ -79,7 +79,7 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | D1 | Delivery note | Proof that goods left | At least one photo required to reach done | Rejected save with zero photos | [flow.md §6](../docs/business/flow.md#6-deliveries), [roles.md §4](../docs/business/roles.md#4-notes) |
 | D2 | Delivery caps | Physical tolerance, not sloppy data | May exceed ordered; capped by produced, or by received for trading/single_film | Over-cap rejected | [flow.md §6](../docs/business/flow.md#6-deliveries) |
 | D3 | Many deliveries | One order ships in parts | Several delivery notes per order | 3 notes, ledger sums them | [flow.md §6](../docs/business/flow.md#6-deliveries) |
-| D4 | Short-delivery refund | Customer is not charged for bags that never came | Refund from delivered total, cylinder excluded | Refund voucher created | [money.md §3.1](../docs/business/money.md#31-short-delivery) |
+| D4 | Short-delivery refund | Customer is not charged for bags that never came | Refund from delivered total, tool excluded | Refund voucher created | [money.md §3.1](../docs/business/money.md#31-short-delivery) |
 
 ## inventory
 
@@ -88,7 +88,8 @@ must refuse is the `Must reject` cell of [supply.md §4](business/supply.md#4-ro
 | I1 | Stock ledger | One append-only truth | Every movement is a row; balance is derived | Balance rebuilt from ledger equals displayed balance | POLICY §4, [supply.md §6](../docs/business/supply.md#6-inventory) |
 | I2 | Movement kinds | Every stock change has a reason | Ten kinds enforced by constraint | Rejected unknown kind | [glossary.md §14](../docs/business/glossary.md#14-stock-movement-kinds) |
 | I3 | Manual adjustment | Counts drift, corrections stay visible | Adjustment always leaves a ledger row with an actor | Adjustment row | [supply.md §6](../docs/business/supply.md#6-inventory) |
-| I4 | Cylinder location | Know where the customer's tool is | Location change recorded; only last location kept | Cylinder row after a move | [glossary.md §12](../docs/business/glossary.md#12-locations) |
+| I4 | Print tool location | Know where the customer's tool is | Location change recorded; only last location kept | Print tool row after a move | [glossary.md §12](../docs/business/glossary.md#12-locations) |
+| I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing; a sale closes the bag to zero | Ledger rows, then a zero balance after the sale | [supply.md §8.8](../docs/business/supply.md#88-waste-and-scrap), [supply.md §6.1](../docs/business/supply.md#61-scrap) |
 
 ## money
 

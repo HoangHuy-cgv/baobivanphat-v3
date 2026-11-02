@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "fa8c207b-e8e1-4784-be56-23cfd89c0a99",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-money-20261102-104350\\candidate.json",
+  "output": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\money-flow.html",
+  "specification": {
+    "sha256": "c9d71508869a3a2e388c6fe5ec8ea483787b9412b12808798467e94b08f355de",
+    "bytes": 5524
+  },
+  "artifact": {
+    "sha256": "b8205ebafed7afc4a59a419c4b3b5e18513b2b55b6ea7da6a55a315557912cff",
+    "bytes": 848493
+  }
+}

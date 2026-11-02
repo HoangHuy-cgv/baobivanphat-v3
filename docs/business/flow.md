@@ -203,10 +203,10 @@ order at `To Deliver`; v3 keeps it at `sale`.
 | :--- | :--- | :--- |
 | `delivery_draft` | Nháp phiếu giao | Not handed over. |
 | `delivery_done` | Đã giao | Handed over. Needs at least one proof photo, kept 60 days. Adds delivered quantity. |
+| `cancel` | Đã hủy | Void. |
 
 The receiver is the customer's full name from the customer master. There is no separate field for who
 signed, because in practice the same name is typed every time.
-| `cancel` | Đã hủy | Void. |
 
 Delivery may exceed the ordered quantity: packaging has physical tolerances and the excess is settled
 through the quantity lock. There is no percentage ceiling. Two caps apply:
@@ -240,6 +240,6 @@ Cancelling a child is not paperwork: an open print job must be taken off the lin
 must be stopped and its issued material returned, an unreceived purchase order must be cancelled.
 
 If an order is cancelled while work is in progress, all downstream steps stop immediately. Material and
-conversion cost already incurred for completed WIP, plus cylinder charges, are claimed against the
+conversion cost already incurred for completed WIP, plus print tool charges, are claimed against the
 customer deposit. Any allocated money above that total returns to the wallet. The accountant may pay the
 remainder out with a payment voucher.

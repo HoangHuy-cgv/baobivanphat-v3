@@ -87,6 +87,12 @@ Vạn Phát runs no rotogravure or offset press.
 | Silk screen | `silk_screen` | External silk shop; a print job, not a purchase order |
 | No print | `no_print` | Plain pouches or unprinted film |
 
+The print tool follows the method and is never chosen by hand: `rotogravure` uses a **cylinder**, `offset`
+uses a **plate**. `silk_screen` and `no_print` use none. Both kinds live in one `print_tool` master, and the
+tool is bought once per design, in the customer's name. A plate is made by the printer, inside the print
+purchase. A cylinder is bought outside the app, so v3 holds only the customer's charge and the tool's last
+location.
+
 The order type is chosen when the order is created, and there are exactly three: `new_print`, `reprint`,
 and `reprint_edit`. The type is required for every printed order; an order with `no_print` has no type.
 
@@ -208,6 +214,37 @@ Stock cannot go negative. Every manual adjustment leaves a ledger row with an ac
 
 Movement kinds are listed in [glossary.md §14](glossary.md#14-stock-movement-kinds).
 
+### 6.1 Scrap
+
+Scrap is a stocked item in kilograms, stock group `scrap` (Phế liệu), held in the workshop. Only the end-of-run
+weighing creates it (§8.8). It is never bought.
+
+The accountant sells it when the bag is full. A sale is a `scrap_sale` document, `PL-YYMM-NNN`:
+
+| Field | Rule |
+| :--- | :--- |
+| Buyer | a free name; no customer master, no wallet, no receivable |
+| Workshop kg | the sum of the weighing rows behind that bag |
+| Buyer kg | what the buyer's scale says; this is what is paid |
+| Variance | workshop kg minus buyer kg, posted as an `adjustment` with the reason **cân lại khi bán** |
+| Price | what the buyer pays, per buyer kilogram |
+| VAT | the document rate, as for any sale |
+| Stock | one `delivery` row for the buyer kg and one `adjustment` row for the variance |
+| Money | one `receive` voucher into the fund, content **Bán phế liệu** |
+| Invoice | the flag, as for any sale |
+
+Both weights are net of the bag. The buyer's scale decides the money; the workshop's number is never
+rewritten to match it. The difference is a real loss — moisture, dirt, film dust, the buyer's rounding — and
+it is shown on the document, not hidden in the stock.
+
+The bag leaves stock whole: the delivery takes `buyer_kg` and the adjustment takes `workshop_kg - buyer_kg`,
+so the scrap balance for that bag ends at **zero**. No remainder is left behind, because the next sale would
+count it twice. If the buyer weighs more than the workshop did, the adjustment is positive and is posted
+before the delivery, so a sale never exceeds what is on hand.
+
+There is no sales order, no route, no prepaid gate, and no design file. Scrap is valued at the expected sale
+price per kilogram; v3 uses that value in no amount and stores it for the accounting module only.
+
 ## 7. Print jobs
 
 Silk screen is a service on goods the company already owns, done outside the factory by **cơ sở in Thanh
@@ -301,8 +338,9 @@ The waste allowance is **2 % of the run, counted across the whole production ord
 between steps is allowed: one step may lose more than 2 % if another loses less, as long as the total
 stays within 2 %. A per-step 2 % figure is a reference for the floor, not a limit that blocks a report.
 
-Scrap is an internal figure. It changes no amount the customer pays and it is not deducted from a
-receivable. It feeds the waste report only. A run whose total waste exceeds 2 % is flagged, not blocked.
+What went in and what came out is **waste**, computed. What the worker weighs and sets aside is **scrap**, a
+stock item. The two are not the same number and are never forced to agree; §8.8 separates them. A run whose
+total waste exceeds 2 % is flagged, not blocked.
 
 QLSX may adjust a target to the usable quantity; the reason is recorded.
 
@@ -347,5 +385,32 @@ Columns are the steps that were not skipped. One card is one job card.
 v2's card carried order code, customer, product, step, and unit. v3 adds the step target and the
 quantity ready, because a worker reporting from a phone needs both on screen before typing a number.
 
-The card never shows money. A worker claims a card on a phone and reports good quantity and scrap; the
-workshop manager may correct a report and the correction is logged.
+The card never shows money. A worker claims a card on a phone and reports good quantity; the scrap of that
+machine is weighed when the run ends. The workshop manager may correct a report and the correction is logged.
+
+### 8.8 Waste and scrap
+
+Two numbers come out of the same report and they are not the same thing.
+
+| | Waste — Hao hụt | Scrap — Phế liệu |
+| :--- | :--- | :--- |
+| What it is | the quantity that did not become good output | the material the worker weighed and set aside |
+| Unit | the step's unit: metres or pieces | kilograms |
+| How it is known | computed: theoretical − good | weighed and typed by the worker |
+| What it does | feeds the 2 % report | one `scrap_in` row, a stocked item |
+
+```
+waste = theoretical - good     # computed, never entered
+scrap = weighed_kg             # entered with the report, may be zero
+```
+
+- The worker reports good output.
+- Scrap is weighed when a run ends on that machine. A run that crosses midnight is weighed at the end of the
+  day and continues on the next row. One `scrap_in` row per weighing, into the workshop, on the `scrap` item.
+- The row carries the step, the work order, the time and the actor.
+- A weighing may add scrap while the step reported no waste, and a step may report waste while the bag gets
+  nothing. Neither implies the other.
+- The scrap bag holds the bad bags and the edge trim; the waste figure counts only the bags that could have
+  been made. Different things, in different units.
+- Scrap changes no amount the customer pays and is never deducted from a receivable.
+- Selling scrap is §6.1.

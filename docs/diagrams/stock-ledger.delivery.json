@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "0a951c94-ad1c-4685-993e-bf43c5bacd50",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\.archify\\workflow-stock-20261102-115227\\candidate.json",
+  "output": "C:\\Workspace\\repos\\work\\baobivanphat-v3\\docs\\diagrams\\stock-ledger.html",
+  "specification": {
+    "sha256": "f6deef4c5208c481edf9e83c492116ff1ca6a79248f2657c60d95f0c46cf3251",
+    "bytes": 4642
+  },
+  "artifact": {
+    "sha256": "11ed2b133f14a7a73d51667319b7e6cc1af26f60e5c00c8bdcee07160739e534",
+    "bytes": 843651
+  }
+}

@@ -33,6 +33,8 @@ One word per concept, taken from ERPNext, with the Vietnamese label kept in the 
 | Stock balance | `stock_balance` | Tồn kho | Bin |
 | Print job | `print_job` | Phiếu gửi in | nearest: Subcontracting Order |
 | Cash voucher | `cash_voucher` | Phiếu thu / Phiếu chi | nearest: Payment Entry |
+| Print tool | `print_tool` | Công cụ in | nearest: Asset |
+| Scrap sale | `scrap_sale` | Bán phế liệu | nearest: Delivery Note + Sales Invoice |
 
 A term in this table may not be renamed without a new row in `docs/decisions.tsv`.
 
@@ -57,13 +59,13 @@ src/modules/<name>/
 | Module | Owns |
 | :--- | :--- |
 | `access` | employees, roles, permission matrix, screen access |
-| `catalog` | customers, suppliers, products, materials, cylinders |
+| `catalog` | customers, suppliers, products, materials, print tools |
 | `sales` | sales orders, lines, order history, quantity lock |
 | `purchase` | purchase orders, receipts, supplier returns |
 | `print` | print jobs, dispatch, return, write-off |
 | `production` | work orders, job cards, step reports, kanban |
 | `delivery` | deliveries, delivery lines, proof photos |
-| `inventory` | stock ledger, stock balance, adjustments, cylinder location |
+| `inventory` | stock ledger, stock balance, adjustments, scrap, print tool location |
 | `money` | cash vouchers, wallet, allocations, refunds, payables |
 | `platform` | auth, sequences, attachments, change log |
 
@@ -113,10 +115,10 @@ Money:
 | Value | Truth | Derived from |
 | :--- | :--- | :--- |
 | `goods` | lines × unit price | sum |
-| `cylinder` | order cylinder lines | sum |
-| `order_total` | goods + cylinder + VAT | computed at `sale` |
+| `tool` | order print-tool lines | sum |
+| `order_total` | goods + tool + VAT | computed at `sale` |
 | `settlement_goods` | locked quantity × unit price | sum |
-| `settlement_total` | settlement goods + cylinder + VAT | computed at the lock |
+| `settlement_total` | settlement goods + tool + VAT | computed at the lock |
 | `delivered_goods` | delivered quantity × unit price | sum |
 | `delivered_total` | delivered goods + VAT | computed at delivery |
 | `amount_to_collect` | order total, then settlement total | switches at the lock |
@@ -187,18 +189,24 @@ sales_order
 
 Multiple deliveries, receipts, and work orders per order are the normal case, not an edge case.
 
-One exception, and only one. A `work_order` has an origin:
+Two exceptions, and only two.
+
+A `work_order` has an origin:
 
 - `sales` — built for one order line. Belongs to the tree above.
 - `stock` — built to refill inventory for a stocked bulk product (`tui_ngcs`) when the warehouse reports a shortage. It hangs off a `stock` purchase order, not a sales order, and its output returns to `stock_balance`.
 
 A `stock` work order never carries accessory steps. Accessories belong to a customer order.
 
+A `scrap_sale` stands alone. It has no sales order, no customer master, no wallet, no route, and no prepaid
+gate: it takes scrap out of stock and puts money into the fund
+([supply.md §6.1](business/supply.md#61-scrap)).
+
 ## 7. Users
 
 | Who | Device | Needs |
 | :--- | :--- | :--- |
 | Office (director, sales, accountant, warehouse, workshop manager) | desktop web | full screens, tables, reports |
-| Technician, worker | phone | notification, claim a job card, report good quantity and scrap |
+| Technician, worker | phone | notification, claim a job card, report good quantity, weigh scrap at the end of a run |
 
 One employee holds exactly one role. A role holds many permissions.
