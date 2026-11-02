@@ -125,6 +125,9 @@ The difference from a custom pouch, in one line: `tui_ngcs` is printed with the 
 
 `cái` is banned as a code. It survives only as a label word. No product group uses a roll unit.
 
+A box is not a unit. One box holds **500 pouches**; the app stores pieces and shows boxes only at the silk
+boundary.
+
 | Route code | Label | Meaning |
 | :--- | :--- | :--- |
 | `in_house` | Sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
