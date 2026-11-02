@@ -30,6 +30,7 @@ v2 is read as business evidence only.
 | `docs/OPEN-QUESTIONS.md` | Business questions that block a doc section | When a rule is missing |
 | `docs/tech/cloudflare-2026.md` | Platform facts with dates, free-tier numbers, and the stack proposal. **Not a decision**; Bin owns the stack | Before choosing a Cloudflare product |
 | `docs/tech/dune-2026.md` | What Dune is, and the four rules it suggests for POLICY §2-3. **Not a decision** | Before changing a module rule |
+| `docs/tech/data-hygiene-2026.md` | Retention, index, and compression plan for the free tier. **Not a decision** | Before adding a report, an index, or an upload |
 
 ## Never
 

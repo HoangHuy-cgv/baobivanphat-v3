@@ -79,11 +79,18 @@ src/modules/<name>/
 - **S4** Only a module's `service/` writes that module's tables.
 - **S5** `depends` is acyclic. A cycle is a design error, not a merge conflict.
 - **S6** One rule, one home. A rule is stated in one file; every other mention of it is a link.
+- **S7** One path. Each recurring action has one route through the code; a second path to the same effect is
+  a defect, not an alternative.
+- **S8** No shared grab-bag. A helper lives in the module that owns its concept. It moves to `platform` only
+  when a second module needs it and it carries no business rule.
+- **S9** An exception is a decision. Disabling a check, or adding a module-level exception, needs a row in
+  `docs/decisions.tsv` that names the condition for removing it.
 
 ### Forbidden
 
 - **F1** No `useEffect`.
-- **F2** No code comments. Knowledge goes in `docs/business/` or a decision row.
+- **F2** No narrative comments. Knowledge goes in `docs/business/` or a decision row. A comment that cites
+  the doc section the code implements is allowed.
 - **F3** No deep import: `modules/x/...` from outside `x` is a build failure.
 - **F4** No database access from `views/`.
 - **F5** No `@ts-ignore`, `eslint-disable`, or skipped test to make CI pass.
