@@ -129,7 +129,21 @@ The difference from a custom pouch, in one line: `tui_ngcs` is printed with the 
 | :--- | :--- | :--- |
 | `in_house` | Sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
 | `combine` | Kết hợp | Buy semi-finished printed pouches, accessory steps only. |
-| `trading` | Thương mại | Buy finished pouches. Never enters the workshop. |
+| `trading` | Thương mại | Buy finished pouches. Only a tag puts it through the workshop. |
+
+### Run widths
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `web_width_mm` | Khổ nguyên liệu | Width of the film the machine takes in; the parent roll. |
+| `finished_width_mm` | Khổ thành phẩm | Width the customer receives, fixed by the product spec. |
+| `lanes` | Số làn | Derived, never typed: `web_width_mm / finished_width_mm`. |
+
+`Khổ nguyên liệu` and `Khổ thành phẩm` are printed as adjacent rows on Vietnamese slitting-machine
+specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
+mẹ** and **cuộn con**. Machine datasheets write the lane count as "số lượng cuộn cùng một lúc"; the app uses
+**Số làn** because the same field also counts bag lanes across a web, and because "số con" has no published
+source.
 
 Only `laminated_pouch` has a route. QLSX picks it before the material need and before any purchase, and it locks immediately. Every other group has a fixed branch: a roll buys printed film, `single_film_pouch` buys plain pouches against the order, `tui_ngcs` takes stock from Vạn Phát and buys nothing.
 

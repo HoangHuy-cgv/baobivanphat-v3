@@ -51,7 +51,8 @@ No work order unless the spec carries a tag; then one card, `fit_tag`, applies i
 
 ## 3. `laminated_roll`
 
-Film is always metres. Settlement uses the laminate output metres, not the ordered metres.
+A 700 mm parent roll is bought and split into two 350 mm finished rolls. Film is always metres, and
+settlement uses the finished metres, not the raw metres.
 
 ```
 12 000 m × 18 000                = 216 000 000
@@ -64,12 +65,12 @@ order_total                        = 241 380 000
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
 | Deposit 125 000 000, half is 120 690 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
-| Order purchase of printed film, BOM 1,02 m per metre | `PO-2611-014` `order` | 12 240 m | [supply.md §2](supply.md#2-product-spec-and-bom) |
-| Receive 12 240 m | `PN-2611-019` `receipt_done` | stock 12 240 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
-| Laminate and split in one pass, report 12 000 m at the finished width | `SX-2611-026` | 12 240 m in, 12 000 m out; the operator splits without a separate card | [supply.md §8.3](supply.md#83-execution) |
+| Order purchase of printed film, BOM 0,51 raw m per finished metre | `PO-2611-014` `order` | 6 120 m | [supply.md §2](supply.md#2-product-spec-and-bom) |
+| Receive 6 120 m | `PN-2611-019` `receipt_done` | stock 6 120 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
+| Laminate and split in one pass, report 12 000 m at 350 mm | `SX-2611-026` | 6 120 m raw in, two lanes: two rolls of 6 000 m | [supply.md §8.3](supply.md#83-execution) |
 | Quantity lock on the laminate output | `DH-2611-018` | `settlement_qty` 12 000 m | [flow.md §2.1](flow.md#21-quantity-lock) |
 | Settlement | — | 216 000 000 + 7 500 000 + VAT = 241 380 000 | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
-| Deliver 12 000 m | `PX-2611-031` | unit is metres | [flow.md §6](flow.md#6-deliveries) |
+| Deliver 12 000 m as two 350 mm rolls | `PX-2611-031` | unit is metres | [flow.md §6](flow.md#6-deliveries) |
 
 ## 4. `single_film_pouch`
 

@@ -275,7 +275,7 @@ sent, returned, and remaining.
 
 A run has two widths. `web_width_mm` is the film the machine takes in; `finished_width_mm` is what the
 customer receives. `lanes` is how many finished webs come out of the raw web, `web_width_mm /
-finished_width_mm`.
+finished_width_mm`. Vietnamese labels are in [glossary.md §3](glossary.md#3-product-groups-units-routes).
 
 A 700 mm roll laminated down to 350 mm is two lanes: **4 000 raw metres become 8 000 finished metres**. The
 machine output is therefore always counted at the **finished width**, because that is what is sold and
