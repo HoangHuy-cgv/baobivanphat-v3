@@ -64,7 +64,7 @@ order_total                        = 241 380 000
 
 | Step | Document | Number | Rule |
 | :--- | :--- | :--- | :--- |
-| Deposit 125 000 000, required 124 740 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
+| Deposit 125 000 000, required 116 100 000 | `PT-2611-030` | passes | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of printed film, BOM 0,51 raw m per finished metre | `PO-2611-014` `order` | 6 120 m | [supply.md §2](supply.md#2-product-spec-and-bom) |
 | Receive 6 120 m | `PN-2611-019` `receipt_done` | stock 6 120 m | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | Laminate and split in one pass, report 12 000 m at 350 mm | `SX-2611-026` | 6 120 m raw in, two lanes: two rolls of 6 000 m | [supply.md §8.3](supply.md#83-execution) |

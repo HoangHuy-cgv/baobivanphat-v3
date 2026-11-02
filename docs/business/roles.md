@@ -34,15 +34,15 @@ are told apart by the change log, not by a narrower role.
 | Cancel and amend a confirmed order | yes | yes | no | no | no | no |
 | Set a customer to postpaid | yes | no | no | no | no | no |
 | Let a prepaid order proceed below the required deposit | no | no | yes | no | no | no |
-| Record a money-in voucher | yes | yes | yes | draft only | no | no |
+| Record a money-in voucher | no | no | yes | draft only | no | no |
 | Submit a money-in voucher | no | no | yes | no | no | no |
 | Allocate wallet money to an order | no | no | yes | no | no | no |
 | Record a supplier payment | no | no | yes | no | no | no |
 | Record a scrap sale | no | no | yes | no | no | no |
 | Record a stock adjustment | no | no | yes | no | no | no |
 | Select a route | yes | yes | no | no | no | no |
-| Create an order-driven purchase order | yes | yes | yes | no | no | no |
-| Create a stock-driven purchase order | yes | yes | yes | no | no | no |
+| Create an order-driven purchase order | yes | no | yes | no | no | no |
+| Create a stock-driven purchase order | yes | no | yes | no | no | no |
 | Draft a receipt | no | no | no | no | yes | no |
 | Post a receipt | no | no | yes | no | no | no |
 | Draft a supplier return | no | no | no | no | yes | no |

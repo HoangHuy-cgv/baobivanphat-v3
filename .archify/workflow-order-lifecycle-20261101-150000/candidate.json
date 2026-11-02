@@ -15,7 +15,7 @@
     { "id": "accountant", "label": "Kế toán" },
     { "id": "warehouse", "label": "Kho" },
     { "id": "qlsx", "label": "Quản lý xưởng" },
-    { "id": "floor", "label": "Thợ" }
+    { "id": "floor", "label": "Kỹ thuật" }
   ],
   "phases": [
     { "id": "quote", "label": "Báo giá", "fromCol": 0, "toCol": 0 },
@@ -53,7 +53,7 @@
     { "id": "route-po", "from": "route", "to": "po", "label": "sản xuất: màng in", "variant": "default" },
     { "id": "po-receipt", "from": "po", "to": "receipt", "label": "NCC giao", "variant": "default" },
     { "id": "receipt-wo", "from": "receipt", "to": "wo", "label": "khi đủ vật tư", "variant": "default" },
-    { "id": "wo-laminate", "from": "wo", "to": "laminate", "label": "thợ nhận card", "variant": "emphasis" },
+    { "id": "wo-laminate", "from": "wo", "to": "laminate", "label": "kỹ thuật nhận card", "variant": "emphasis" },
     { "id": "laminate-cut", "from": "laminate", "to": "cut", "label": "báo xong", "variant": "default" },
     { "id": "cut-lock", "from": "cut", "to": "lock", "label": "số cắt ra", "variant": "emphasis" },
     { "id": "lock-spout", "from": "lock", "to": "spout", "label": "trước phụ kiện", "variant": "default" },

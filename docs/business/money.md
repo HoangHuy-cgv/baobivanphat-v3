@@ -31,6 +31,9 @@ wallet_balance    = received - allocated to orders - refunded
 Allocation is **FIFO**: the oldest eligible order first, then the next, remainder to the wallet.
 
 - Eligible means `draft` or `sale`. `cancel` and fully paid orders are skipped.
+- A delivered order that is not fully paid stays eligible, so money received after delivery is allocated to
+  it normally. Money the customer does not owe stays in the wallet and is refunded only when the customer
+  asks ([§3.3](#33-refund-method)).
 - The accountant may redirect an allocation to a specific order, for example when the customer transfers for one named order. The redirect writes a history entry.
 - The accountant may mark a `receive` voucher as a wallet top-up, which allocates nothing.
 - Money allocated to an order covers the **print tool first**. When the tool is fully covered, its `paid` flag sets itself. The remainder counts toward goods.
@@ -59,8 +62,9 @@ order_total = round((goods + tool) * (1 + vat_rate))
 - The unit price includes the printing. Silk, rotogravure, and offset never appear as a separate line.
 - The tool is charged once per design. A reprint reuses the customer's tool and carries no tool charge; a
   customer who already owns it is never charged again.
-- This is the **first gate**: it guards money going out. It covers every step that spends money: order
-  purchase, work order submit, print dispatch, and an accessory purchase.
+- This is the **first gate**: it guards money going out. It covers every step that spends money: an order
+  purchase, a work order submit, and a print dispatch. A stock purchase is outside it, because the gate is
+  measured on an order and a stock purchase has none ([supply.md §5.1](supply.md#51-two-origins)).
 - The bar is the **required deposit** for that order, never a flat half of the total.
 - A money override never bypasses a missing design file.
 
@@ -126,7 +130,8 @@ A supplier has one payment term. The default is pay on receipt.
 
 - Only a supplier marked `credit` leaves the payable open. Every other supplier is `immediate`.
 - A material payable opens when goods are received, on the received quantity.
-- A print payable opens when printed goods are returned, on the returned quantity.
+- A print payable opens on the returned quantity when the goods are weighed in kilograms, and on the ordered
+  quantity when they are counted in pouches, because nobody counts a pouch at the door ([supply.md §7.4](supply.md#74-payable)).
 - The amount is quantity × document unit price, plus VAT at the document snapshot rate. Supplier prices are ex-VAT.
 - The ordered quantity alone creates no payable. A written-off print quantity creates no payable.
 - A return to the supplier reduces received quantity, stock, and the open payable.
@@ -194,7 +199,7 @@ here, not in a separate module.
 | `prepaid` | at `sale`, revised at the quantity lock | order total, then settlement total − paid |
 | `postpaid` | at delivery | delivered goods + tool − paid |
 
-- A `draft` opens no receivable. A `sale` opens one at the order total.
+- A `draft` opens no receivable. A prepaid `sale` opens one at the order total; a postpaid order opens one at delivery.
 - A prepaid deposit is a customer advance, not revenue.
 - Revenue is recognised on delivery, at the delivered value, with VAT shown separately.
 - A sales record can still have a receivable when `full` is true. `full` never clears a balance. The order is `completed` only when it is `full` and the receivable is zero, and only then does it leave the tracking list.

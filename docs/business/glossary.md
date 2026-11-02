@@ -25,11 +25,11 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
 | `stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
 | `customer` | Khách hàng | The buyer. | settled |
-| `supplier` | Nhà cung cấp | Material supplier, silk shop, or print-tool maker. | settled |
+| `supplier` | Nhà cung cấp | Material supplier or silk shop. The cylinder maker is not a v3 supplier. | settled |
 | `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
 | `print_tool` | Công cụ in | The customer's print tool: a cylinder or a plate, bought on the customer's behalf. A cylinder is bought outside the app; a plate is made by the printer. Keeps the last location and a `paid` flag. | settled |
-| `employee` | Nhân viên | One person, one role. | settled |
+| `employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
 
 ## 2. Document states
 
@@ -73,17 +73,18 @@ Rejection is not a state and not a note. A rejected draft simply stops being pri
 | work_order | `cancel` | Đã hủy |
 | job_card | `open` | Chờ nhận |
 | job_card | `claimed` | Đã nhận |
+| job_card | `paused` | Tạm dừng |
 | job_card | `running` | Đang làm |
 | job_card | `finished` | Xong |
 | job_card | `cancel` | Đã hủy |
-| supplier_return | `draft` | Nháp phiếu trả |
-| supplier_return | `done` | Đã trả |
-| supplier_return | `cancel` | Đã hủy |
 
 `full`, `done`, `closed`, `received`, and `completed` are five different words and are never interchangeable.
 `full` means the goods went out. `completed` means the goods went out and the money came in.
 
 Work-order states follow decision `v3-no-reservation-issue-at-submit-2026-11-01` and replace v2's `mo_draft / confirmed / progress`.
+
+A supplier return is not a separate document: it is a `receipt` with `is_return` and `return_against`, so it
+uses the receipt states ([supply.md §5.5](supply.md#55-supplier-returns)).
 
 ### 2.3 Document label rule
 
@@ -100,7 +101,7 @@ Every document label is `Đơn | Phiếu | Lệnh` plus its object. Never a bare
 | `print_job` | Phiếu gửi in | Lô gửi in, Phiếu in |
 | `work_order` | Lệnh sản xuất | Phiếu sản xuất, Lệnh SX |
 | `job_card` | Bước làm | Công đoạn |
-| `supplier_return` | Phiếu trả hàng | Phiếu trả NCC |
+| `receipt` with `is_return` | Phiếu trả hàng | Phiếu trả NCC |
 
 A cash voucher is one document with a `kind`. There is no separate "phiếu thu tiền mặt" and "phiếu thu chuyển khoản"; the account is a note on the voucher.
 
@@ -190,7 +191,7 @@ Three dimensions, deliberately separate from the style.
 | :--- | :--- |
 | `seal_type` | `back_center` (Hàn lưng giữa), `back_offset` (Hàn lưng lệch), `none` (Không hàn dọc) |
 | `closure` | `open` (Miệng hở), `zipper` (Zipper bấm), `zipper_slider` (Zipper kéo), `adhesive_tape` (Dán keo), `spout` (Vòi) |
-| `feature` | `tear_notch` (Rãnh xé), `hang_hole` (Lỗ treo), `fold_over_header` (Ép đầu gập), `tag` (Tem) |
+| `features` | `tear_notch` (Rãnh xé), `hang_hole` (Lỗ treo), `fold_over_header` (Ép đầu gập), `tag` (Tem) |
 
 Spouts are inner diameter: `spout_10_center` (Vòi 10), `spout_16_corner` (Vòi 16 góc, 45 degrees in the top edge, 52 mm flange), `spout_22` (Vòi 22).
 
@@ -250,13 +251,9 @@ The last three are the accessory steps. The app groups them under one heading, *
 its own code and its own SKU. `tui_ngcs` takes a spout always, a handle only when the spec has one, and never
 a tag.
 
-The technician enters good output. Scrap is weighed at the end of a run on that machine, not inside the report.
-Waste is computed:
-
-```
-theoretical_bags = finished_meter * 1000 / cut_pitch_mm
-waste            = theoretical_bags - good_bags
-```
+The technician enters good output; the system computes waste from the finished metres and the cut pitch
+([supply.md §8.2](supply.md#82-target-width-and-cut-pitch)). Scrap is weighed at the end of a run on that
+machine, not inside the report.
 
 ## 10. Money
 
@@ -300,8 +297,6 @@ Accounts, a note on the voucher and never an amount: `sacom` (Sacombank), `acb` 
 | `postpaid` | Khách trả sau | Director moves a customer here manually. |
 | `material` | NCC vật tư | Sells film, accessories, packaging. |
 | `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Term is always `credit`. |
-| `cylinder` | Nhà làm trục | Makes print cylinders. |
-| `both` | Vật tư và trục | Supplies both. |
 | `immediate` | Thanh toán ngay | Payable due on receipt. Default. |
 | `credit` | Công nợ NCC | Payable stays open. |
 
@@ -412,6 +407,7 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `sales_order` / `sales_order_line` | Sales Order / Sales Order Item | same role |
 | `purchase_order` | Purchase Order | same role |
 | `receipt` | Purchase Receipt | same role, goods only |
+| `receipt` with `is_return` | Purchase Receipt with `is_return` | same document, negative movement |
 | `delivery` | Delivery Note | same role |
 | `work_order` | Work Order | same role |
 | `job_card` | Job Card | same role |

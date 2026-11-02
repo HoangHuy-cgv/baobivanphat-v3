@@ -25,7 +25,7 @@
     { "id": "total", "lane": "order", "col": 0, "type": "backend", "label": "Chốt đơn", "sublabel": "hàng + công cụ in, VAT 8 %", "width": 175 },
     { "id": "pay_in", "lane": "customer", "col": 1, "type": "external", "label": "Nộp tiền", "sublabel": "tiền mặt hoặc chuyển khoản", "width": 160 },
     { "id": "wallet", "lane": "wallet", "col": 2, "type": "database", "label": "Ví khách", "sublabel": "một ví, không âm", "tag": "đơn cũ trước, công cụ in trước", "width": 175 },
-    { "id": "gate1", "lane": "gate", "col": 3, "type": "security", "label": "Cổng chi", "sublabel": "trước mỗi bước tiêu tiền", "tag": "0 · dưới 50 % · từ 50 %", "width": 180 },
+    { "id": "gate1", "lane": "gate", "col": 3, "type": "security", "label": "Cổng chi", "sublabel": "trước mỗi bước tiêu tiền", "tag": "0 · dưới mức phải thu · đủ mức", "width": 180 },
     { "id": "spend", "lane": "order", "col": 4, "type": "backend", "label": "Ba bước chi", "sublabel": "đặt mua · phát lệnh · gửi in", "width": 165 },
     { "id": "blocked", "lane": "gate", "col": 4, "type": "security", "label": "Chặn", "sublabel": "0 đồng: dừng tất cả", "width": 150 },
     { "id": "lock", "lane": "order", "col": 5, "type": "backend", "label": "Khoá số lượng", "sublabel": "tính lại theo số sẽ giao", "width": 165 },

@@ -27,14 +27,12 @@ bucket 3.
 | B7 | `price_vnd` placement | Decides where the product selling price lives. Printing sits inside that price, so there is no separate print price |
 | B8 | `design_file` state on the line | Decides the design-file gate before a purchase or a silk dispatch |
 | B9 | When `sent_at` is set | Pressing send, exporting the quote, or the first print |
-| B10 | A stock purchase line for accessories | Stock item only, or also the product it is bought for |
-| B11 | Where rounding happens | On the document total, or per line first |
 
 ## 2. Can be closed without Bin (proposed, waiting on the operator)
 
 | # | Item | What I would write | Blocked by |
 | :--- | :--- | :--- | :--- |
-| D3 | The five `open` rows in `docs/migration/v2-columns.tsv` | Close each row once Bin fixes the schema; two of them are B6-B8 | B1, B6-B8 |
+| D3 | The four `open` rows in `docs/migration/v2-columns.tsv` | Close each row once Bin fixes the schema; three of them are B6-B8 | B1, B6-B8 |
 | D4 | Phone screens: what the technician sees | A short `docs/business/phone.md` mapping the three phone actions to screens | the operator's answer |
 | D5 | Glossary coverage pass | Every term used in the docs gets a row, or a decision that it does not need one | nothing |
 
@@ -72,3 +70,7 @@ None open. `docs/OPEN-QUESTIONS.md` is empty: every question asked so far is ans
 | 2026-11-02 | Diagram 4, stock ledger |
 | 2026-11-02 | Supplier return shape: a receipt with `is_return`, QLSX confirms the defect, the accountant posts; a paid receipt is refunded |
 | 2026-11-02 | Six roles: floor helpers do not use the app; technician claims a card, no timeout, no release, pause and resume only |
+| 2026-11-02 | Purchase orders belong to the accountant; QLSX never creates one and never sees supplier prices |
+| 2026-11-02 | Accessories are bought into shared stock, so they sit outside the prepaid gate; rounding happens on the document total |
+| 2026-11-02 | Money is allocated to any open order, including a delivered unpaid one; a refund happens only on request; supplier kinds are material and silk |
+| 2026-11-02 | Ten stale decision rows archived: cylinder master, per-receipt work orders, kind receipt, administrator account, exact-quantity POs, per-product silk price, duplicate deposit, overpayment move |

@@ -78,7 +78,8 @@ document checks are green and nothing more.
 
 ## Coverage rule
 
-A rule that appears in neither `docs/business/example-order.md` nor a `Must reject` cell is **unverified**.
+A rule that appears in neither `docs/business/example-order.md`, `docs/business/example-routes.md`, nor a
+`Must reject` cell is **unverified**.
 It may be true, but nothing in this repo shows it. The cells live in
 [supply.md §4](docs/business/supply.md#4-route-and-step-matrix), one per group and route, and in
 [flow.md §4.1](docs/business/flow.md#41-two-origins) for the `stock` origin.
@@ -102,11 +103,5 @@ equivalent, stop and add a decision row that says why v3 differs.
 ## Open items
 
 These are incomplete on purpose. Bin resolves them with the operator while building; they are not
-document defects to be filled in by guesswork.
-
-| Item | Why it is open |
-| :--- | :--- |
-| `bom_json` | BOM as one JSON column or as rows. Decides how material need is computed |
-| `price_vnd` | Where a product selling price is stored. Printing sits inside that price, so there is no separate print price |
-| `tax_code` | Buyer and supplier tax code, needed for e-invoice readiness |
-| `design_file` | Design file state on the line: none, new, reprint, reprint and edit |
+document defects to be filled in by guesswork. The list has one home,
+[BACKLOG.md §1](docs/BACKLOG.md#1-needs-bin-technical); this file does not repeat it.

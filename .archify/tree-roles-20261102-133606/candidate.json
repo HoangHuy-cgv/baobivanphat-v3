@@ -3,7 +3,7 @@
   "diagram_type": "tree",
   "meta": {
     "title": "Phân quyền và màn hình",
-    "subtitle": "Bảy vai, bốn bậc; màn hình mở theo vai, không có tài khoản Admin",
+    "subtitle": "Sáu vai, bốn bậc; màn hình mở theo vai, không có tài khoản Admin",
     "visual_preset": "blueprint",
     "quality_profile": "standard",
     "output": "docs/diagrams/roles-screens.html"
@@ -14,7 +14,7 @@
     { "id": "phone", "label": "Điện thoại", "parent": "root", "sublabel": "hai vai" },
 
     { "id": "director", "label": "1 · Giám đốc", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Sản xuất · Kho · Tài chính" },
-    { "id": "workshop_manager", "label": "2 · Quản lý xưởng", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Sản xuất" },
+    { "id": "workshop_manager", "label": "2 · Quản lý xưởng", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Sản xuất" },
     { "id": "accountant", "label": "3 · Kế toán", "parent": "desktop", "sublabel": "Danh mục · Đơn hàng · Mua hàng · Kho · Tài chính" },
     { "id": "sales", "label": "4 · Kinh doanh", "parent": "desktop", "sublabel": "Đơn hàng" },
 
@@ -58,7 +58,7 @@
       "items": [
         "Kỹ thuật chỉ thấy thẻ của bước mình; kho chỉ lập nháp",
         "Một thẻ một người giữ; không ai lấy lại; QLSX hoặc GĐ đóng thay khi người giữ vắng",
-        "Kế toán xác nhận phiếu nhận và phiếu giao",
+        "Kế toán ghi phiếu nhận; kinh doanh hoặc kế toán xác nhận giao",
         "Mất mạng thì chỉ đọc; cân phế liệu khi hết lô"
       ]
     }

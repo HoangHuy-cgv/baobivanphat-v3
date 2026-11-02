@@ -41,7 +41,7 @@ order_total                        = 226 800 000
 | 9 | accountant | Post the receipt | `PN-2611-004` `receipt_done` | stock +4 080 m, PO `received`, payable opens | [supply.md §5.4](supply.md#54-receiving-and-returns) |
 | 10 | qlsx | Work order for the line, once the film is in stock | `SX-2611-009` `sales` origin, `draft` | skip set frozen | [supply.md §8.1](supply.md#81-unit-of-work) |
 | 11 | qlsx | Submit the work order; material is issued | `SX-2611-009` `ready` | stock −4 080 m | [flow.md §4.2](flow.md#42-states) |
-| 12 | technician | Laminate, report 8 120 m at the finished width | job card `laminate` `finished` | 4 080 m raw in, two lanes, 20 m lost | [supply.md §8.3](supply.md#83-execution) |
+| 12 | technician | Laminate, report 8 120 m at the finished width | job card `laminate` `finished` | 4 080 m raw in, two lanes, 40 m lost | [supply.md §8.3](supply.md#83-execution) |
 | 13 | app | Cut target from the finished metres | — | `8 120 × 1000 ÷ 200 = 40 600` bags | [supply.md §8.2](supply.md#82-target-width-and-cut-pitch) |
 | 14 | technician | Cut, report 40 400 good; at the end of the run weigh 3,4 kg of scrap | job card `cut` `finished`; `scrap_in` 3,4 kg | waste 200 = 0,49 % of 40 600 | [supply.md §8.8](supply.md#88-waste-and-scrap) |
 | 15 | accountant | Quantity lock on 40 400, the cut output | `DH-2611-003` still `sale` | `settlement_qty` 40 400 | [flow.md §2.1](flow.md#21-quantity-lock) |

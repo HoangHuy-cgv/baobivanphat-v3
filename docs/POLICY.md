@@ -106,7 +106,7 @@ Quantity:
 | Stock on hand | `stock_ledger_entry` | sum of signed quantity |
 | Order received quantity | `receipt` rows in `receipt_done` | sum |
 | Order delivered quantity | `delivery` rows in `delivery_done` | sum |
-| Order produced quantity | `job_card` reports | sum over the work orders of the line |
+| Order produced quantity | the last work step that reported | good output, summed over the work orders of the line |
 | Order remaining quantity | locked, or ordered when no lock | minus delivered |
 | `quantity_locked` | the line | true when a lock row exists |
 
@@ -123,7 +123,7 @@ Money:
 | `delivered_total` | delivered goods + VAT | computed at delivery |
 | `amount_to_collect` | order total, then settlement total | switches at the lock |
 | `order_paid` | `wallet_allocation` rows | sum |
-| `order_receivable` | amount to collect − paid − refunded | computed, floor 0 |
+| `order_receivable` | amount to collect − paid | computed, floor 0 |
 | `missing_price` | goods lines | true when any line has no unit price |
 | `wallet_balance` | `cash_voucher` + `wallet_allocation` | received − allocated − refunded |
 
@@ -194,7 +194,7 @@ Two exceptions, and only two.
 A `work_order` has an origin:
 
 - `sales` — built for one order line. Belongs to the tree above.
-- `stock` — built to refill inventory for a stocked bulk product (`tui_ngcs`) when the warehouse reports a shortage. It hangs off a `stock` purchase order, not a sales order, and its output returns to `stock_balance`.
+- `stock` — built to refill inventory for a stocked bulk product (`tui_ngcs`) when the warehouse reports a shortage. It belongs to no sales order: it is issued from stock and its output returns to `stock_balance`.
 
 A `stock` work order never carries accessory steps. Accessories belong to a customer order.
 
@@ -209,4 +209,4 @@ gate: it takes scrap out of stock and puts money into the fund
 | Office (director, sales, accountant, workshop manager) | desktop web | full screens, tables, reports |
 | Warehouse, technician | phone | draft a receipt or delivery, claim a job card, report good quantity, weigh scrap at the end of a run |
 
-One employee holds exactly one role. A role holds many permissions.
+One employee holds at most one role, and floor helpers hold none. A role holds many permissions.

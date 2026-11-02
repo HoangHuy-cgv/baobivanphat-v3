@@ -79,7 +79,7 @@
       "items": [
         "Công nợ mở khi nhận, tính trên số đã nhận",
         "Chỉ nhà cung cấp `credit` mới để nợ; còn lại trả ngay",
-        "Một phiếu trả một NCC, nhiều chứng từ, không vượt nợ",
+        "Một phiếu chi một NCC, nhiều chứng từ, không vượt nợ",
         "Trục mua ngoài app; khuôn do nhà in làm, nằm trong đơn in"
       ]
     }

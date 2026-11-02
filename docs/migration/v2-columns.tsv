@@ -1,4 +1,4 @@
-﻿v2_column	v2_tables	status	v3_name	note
+v2_column	v2_tables	status	v3_name	note
 accessory_notes	products	structural	accessory_notes	ids, timestamps, actors, snapshot text
 account	cash_transactions	structural	account	ids, timestamps, actors, snapshot text
 active	customers,employees,products,stock_items,suppliers	structural	active	ids, timestamps, actors, snapshot text
@@ -12,7 +12,7 @@ balance	customer_wallets	derived	POLICY section 4	recomputed, no column
 batch_code	receipts	carried	receipt batch	
 bom_json	products	open		BOM as one JSON column or as rows, affects material need
 brand	sales_orders	structural	brand	ids, timestamps, actors, snapshot text
-brands_json	customers	dropped		brand is one field per order, not a list on the customer
+brands_json	customers	carried	brands_json	suggestion list when typing an order; one brand per order
 category	cash_transactions	structural	category	ids, timestamps, actors, snapshot text
 closure	products	carried	closure	
 code	cash_transactions,customers,cylinders,deliveries,employees,print_jobs,production_orders,products,purchase_orders,receipts,sales_orders,stock_items,supplier_returns,suppliers	structural	code	ids, timestamps, actors, snapshot text
@@ -40,9 +40,9 @@ field	change_log,order_history	structural	field	ids, timestamps, actors, snapsho
 from_value	change_log,order_history	structural	from_value	ids, timestamps, actors, snapshot text
 full_name	customers,suppliers	structural	full_name	ids, timestamps, actors, snapshot text
 group	products,sales_order_lines,stock_items	structural	group	ids, timestamps, actors, snapshot text
-has_handle	products	structural	has_handle	ids, timestamps, actors, snapshot text
-has_spout	products	carried	has_spout	
-has_tag	products	carried	has_tag	
+has_handle	products	carried	handle_type	handle is a field, not a feature
+has_spout	products	derived	closure	closure is spout; derived, no column
+has_tag	products	derived	features	features carries tag; derived, no column
 id	attachments,cash_allocations,cash_supplier_docs,cash_transactions,change_log,customers,cylinders,deliveries,delivery_lines,employees,order_cylinders,order_history,print_job_lines,print_jobs,production_orders,production_step_reports,production_steps,products,purchase_order_lines,purchase_orders,receipts,sales_order_lines,sales_orders,sign_in_audits,stock_items,stock_movements,supplier_return_lines,supplier_returns,suppliers	structural	id	ids, timestamps, actors, snapshot text
 in_qty	stock_items	derived	POLICY section 4	recomputed, no column
 invoiced	sales_orders	carried	invoiced	
@@ -84,7 +84,7 @@ pouch_style	products	carried	pouch_style
 prepaid_override_by	sales_orders	structural	prepaid_override_by	ids, timestamps, actors, snapshot text
 price_vnd	cylinders,products	open		where the product selling price is stored
 priced_at	sales_orders	structural	priced_at	ids, timestamps, actors, snapshot text
-print_price_vnd	products	open		where the print price is stored
+print_price_vnd	products	dropped		printing sits inside the selling price; no separate print price
 print_shop_id	print_jobs	carried	print_job shop	
 print_type	products	carried	print_type	
 produced_qty	sales_order_lines	derived	POLICY section 4	recomputed, no column
@@ -92,28 +92,28 @@ product_id	sales_order_lines	structural	product_id	ids, timestamps, actors, snap
 product_name	cylinders,sales_order_lines	carried	line product snapshot	
 production_order_id	production_steps	structural	production_order_id	ids, timestamps, actors, snapshot text
 purchase_order_id	purchase_order_lines,supplier_returns	structural	purchase_order_id	ids, timestamps, actors, snapshot text
-purchase_order_line_id	supplier_return_lines	structural	purchase_order_line_id	ids, timestamps, actors, snapshot text
+purchase_order_line_id	supplier_return_lines	structural	receipt_line_id	the receipt line it returns against
 qty	delivery_lines,order_cylinders,production_step_reports,purchase_order_lines,receipts,sales_order_lines,supplier_return_lines	structural	qty	ids, timestamps, actors, snapshot text
 qty_signed	stock_movements	derived	POLICY section 4	recomputed, no column
 quantity_locked_at	sales_orders	structural	quantity_locked_at	ids, timestamps, actors, snapshot text
 r2_key	attachments	structural	r2_key	ids, timestamps, actors, snapshot text
-reason	supplier_returns	structural	reason	ids, timestamps, actors, snapshot text
+reason	supplier_returns	carried	reason	return reason on a receipt with is_return
 receipt_batch_code	production_orders	carried	receipt batch	
 received_at	receipts	structural	received_at	ids, timestamps, actors, snapshot text
 received_qty	purchase_order_lines,sales_order_lines	derived	POLICY section 4	recomputed, no column
 ref_id	stock_movements	structural	ref_id	ids, timestamps, actors, snapshot text
 ref_kind	stock_movements	structural	ref_kind	ids, timestamps, actors, snapshot text
-rejection_note	sales_orders	carried	rejection note	
+rejection_note	sales_orders	dropped		no rejection note is written; a stale draft is deleted after 15 days
 reported_at	production_step_reports	structural	reported_at	ids, timestamps, actors, snapshot text
 reported_by	production_step_reports	carried	job_card report actor	
 reported_qty	production_steps	derived	POLICY section 4	recomputed, no column
 reserved_qty	stock_items	derived	POLICY section 4	recomputed, no column
-return_id	supplier_return_lines	structural	return_id	ids, timestamps, actors, snapshot text
+return_id	supplier_return_lines	structural	receipt_id	a return is a receipt with is_return
 returned_at	print_job_lines,supplier_returns	structural	returned_at	ids, timestamps, actors, snapshot text
 returned_qty	print_job_lines	structural	returned_qty	ids, timestamps, actors, snapshot text
 role	employee_roles,employees	structural	role	ids, timestamps, actors, snapshot text
 route	production_orders,sales_order_lines	carried	route	
-scrap_qty	production_step_reports	structural	scrap_qty	ids, timestamps, actors, snapshot text
+scrap_qty	production_step_reports	dropped		scrap is a scrap_in stock row with step, work order, time and actor
 sent_at	print_jobs,sales_orders	carried	sent_at	
 sent_qty	print_job_lines	structural	sent_qty	ids, timestamps, actors, snapshot text
 settle_cylinder	sales_orders	derived	POLICY section 4	recomputed, no column
@@ -124,7 +124,7 @@ settlement_qty	sales_order_lines	carried	settlement_qty
 short_name	customers,suppliers	structural	short_name	ids, timestamps, actors, snapshot text
 spec	stock_items	structural	spec	ids, timestamps, actors, snapshot text
 spec_json	sales_order_lines	structural	spec_json	ids, timestamps, actors, snapshot text
-started_at	production_steps	structural	started_at	ids, timestamps, actors, snapshot text
+started_at	production_steps	dropped		no start or end time; the report carries one timestamp
 state	deliveries,print_jobs,production_orders,receipts,sales_orders,supplier_returns	structural	state	ids, timestamps, actors, snapshot text
 status	purchase_orders	structural	status	ids, timestamps, actors, snapshot text
 step	production_steps	structural	step	ids, timestamps, actors, snapshot text

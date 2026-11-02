@@ -80,7 +80,9 @@ Not construction, not closure. v2 put two of these in the style list, which is w
 | `tear_notch` | Rãnh xé | any pouch |
 | `hang_hole` | Lỗ treo | any pouch |
 | `fold_over_header` | Ép đầu gập | `single_film_pouch` |
-| `handle_fit` | Dập quai | laminated groups with accessory step |
+| `tag` | Tem | every group that runs `fit_tag`; never `tui_ngcs` |
+
+A handle is not a feature. It is the `handle_type` field ([supply.md §2](supply.md#2-product-spec-and-bom)).
 
 ## 6. Matrix, group by style
 
@@ -138,6 +140,6 @@ when the product has one, and never takes a tag.
 | Print type | Where | Who pays |
 | :--- | :--- | :--- |
 | `no_print` | nowhere | — |
-| `silk_screen` | external silk shop, via `print_job` | per returned quantity |
+| `silk_screen` | external silk shop, via `print_job` | ordered quantity for pouches, weighed quantity for kilograms |
 | `rotogravure` | supplier, inside the purchase order | inside the PO |
 | `offset` | supplier, inside the purchase order | inside the PO |

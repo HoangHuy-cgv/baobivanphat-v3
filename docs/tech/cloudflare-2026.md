@@ -31,7 +31,7 @@ platform offers today, with dates, so the choice is not made from memory.
 
 ## Two consequences for v3
 
-**Login.** The glossary fixes sign-in as phone number plus password with lockout. Cloudflare Access
+**Login.** The documents fix sign-in as phone number plus password with lockout. Cloudflare Access
 cannot do that: its one-time PIN goes to email. So authentication lives in the app, and Access is at most
 a second gate in front of it, not the login itself.
 
@@ -45,5 +45,5 @@ deploy scripts to that model without checking the current `cf` reference first.
 - Whether D1 stays or Postgres via Hyperdrive becomes necessary. At 10 orders a day, D1 is not the
   constraint; the 10 GB cap matters only if photos were stored in the database, and they are in R2.
 - Whether Queues are needed at all. Nothing in the business rules is asynchronous today except the
-  worker notification, which may be a single outbound call.
+  technician notification, which may be a single outbound call.
 - Region choice for D1. Single region is fine at this size; read replication is not needed.

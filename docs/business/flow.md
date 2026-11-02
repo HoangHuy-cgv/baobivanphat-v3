@@ -157,15 +157,9 @@ A missing step found later is a new work order.
 A step may run only up to the quantity the previous step reported. Cut may use laminated metres before
 laminate finishes. Spout may use cut pieces before cut finishes.
 
-```
-theoretical_bags = finished_meter * 1000 / cut_pitch_mm
-waste            = theoretical_bags - good_bags
-```
-
-`laminate` reports metres at the finished width, which is the raw metres in times `lanes`. Splitting is
-inside that step, so there is no separate slit card.
-
-The technician enters good output only. The system computes waste. Output greater than input is blocked.
+`laminate` reports metres at the finished width, so splitting needs no separate card. The cut conversion,
+the waste figure, and the accessory rules are owned by
+[supply.md §8.2](supply.md#82-target-width-and-cut-pitch) and [supply.md §8.4](supply.md#84-accessories).
 
 ### 4.4 Execution
 
@@ -239,7 +233,7 @@ The warehouse drafts a delivery with its photo; Sales or an accountant confirms 
 
 Money is not a state. This file only states when a document touches money; `money.md` owns the amounts.
 
-- `sale` opens the receivable at the order total.
+- A prepaid `sale` opens the receivable at the order total. A postpaid order opens it at delivery.
 - The quantity lock switches the amount to collect from order total to settlement total.
 - A prepaid order with **nothing received** proceeds nowhere: no purchase, no work order, no print dispatch. Below the required deposit, the accountant decides. At or above it, the app advances on its own.
 - `delivery_done` recognises revenue at the delivered value.

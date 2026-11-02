@@ -40,8 +40,8 @@ The BOM unit follows the product group. It is never converted by guesswork.
 The order line copies the spec at creation. A later product edit never changes an existing order.
 
 Product code is `SP-#####`, global. The code and the name are labels. `pouch_style`, `seal_type`,
-`closure`, `features`, `has_spout`, `handle_type`, and `has_tag` are the truth. Never parse a code or a
-name to infer an accessory.
+`closure`, `features`, and `handle_type` are the truth. `has_spout` and `has_tag` are derived from them and
+are never stored. Never parse a code or a name to infer an accessory.
 
 | Field | Meaning |
 | :--- | :--- |
@@ -65,7 +65,8 @@ no separate field and no stocked variant. Each size and colour pair gets its own
 name stay labels.
 
 Accessory steps are **derived, never stored**: closure `spout` runs `fit_spout`, `handle_type` `fit_handle`
-runs `fit_handle`, feature `tag` runs `fit_tag`. That removes three boolean fields from the product.
+runs `fit_handle`, feature `tag` runs `fit_tag`. That removes the `has_spout` and `has_tag` booleans from
+the product.
 
 Work steps are not stored on the product. The work order stores the skip set at creation.
 
@@ -121,7 +122,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
 | `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch |
-| `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | spout required; handle if the spec has one; never a tag | an order purchase; a delivery before the job returns; a work order with no spout step |
+| `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | spout required; handle if the spec has one; never a tag | an order purchase; a delivery before the job returns; a sales work order with no spout step |
 
 - Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
   order and is never reopened; a step found missing later is a new work order.
@@ -201,7 +202,7 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 ### 5.4 Receiving and returns
 
 - Receiving is recorded per line. Partial receipt is allowed, over-receipt is blocked.
-- Received quantity enters stock and closes part of the payable.
+- Received quantity enters stock and opens the payable on that quantity.
 - A return to the supplier is recorded per line and follows §5.5.
 - A received purchase order cannot be cancelled until the received material is returned.
 
