@@ -11,7 +11,7 @@ bucket 3.
 | G2 | Six product flows | built, `docs/diagrams/six-flows.html` |
 | G3 | Money: wallet, gate, settlement | built, `docs/diagrams/money-flow.html` |
 | G4 | Stock ledger and the two places | built, `docs/diagrams/stock-ledger.html` |
-| G5 | Buying: two origins, receipt, return | to draw |
+| G5 | Buying: two origins, receipt, return | built, `docs/diagrams/buying.html` |
 | G6 | Roles and screens | to draw |
 
 ## 1. Needs Bin (technical)

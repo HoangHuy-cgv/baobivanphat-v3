@@ -204,7 +204,8 @@ here, not in a separate module.
 ## 6. VAT
 
 VAT is **8 % and fixed**, applied to goods and tool at the same rate, computed on the document total,
-and rounded to the nearest đồng.
+and rounded to the nearest đồng. It changes only when a legal document changes it; documents created after
+that carry the new rate.
 
 Sales orders, purchase orders, and print jobs store the rate they were created with, so a reprint reads the
 rate it was made with. Cash vouchers, work orders, and deliveries store no rate.

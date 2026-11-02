@@ -35,6 +35,7 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 - [Sáu luồng sản phẩm](docs/diagrams/six-flows.html)
 - [Dòng tiền](docs/diagrams/money-flow.html)
 - [Sổ kho và hai địa điểm](docs/diagrams/stock-ledger.html)
+- [Mua hàng: hai nguồn, nhận, trả](docs/diagrams/buying.html)
 
 ## What to read
 
