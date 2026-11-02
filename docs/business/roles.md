@@ -46,7 +46,9 @@ are told apart by the change log, not by a narrower role.
 | Draft a receipt | no | no | no | no | yes | no | no |
 | Post a receipt | no | no | yes | no | no | no | no |
 | Record a supplier return | no | no | yes | no | no | no | no |
-| Dispatch or receive a print job | no | no | no | no | yes | no | no |
+| Dispatch to the silk shop | no | no | no | no | yes | no | no |
+| Draft a print return | no | no | no | no | yes | no | no |
+| Post a print return | no | no | yes | no | no | no | no |
 | Create a work order | yes | yes | no | no | no | no | no |
 | Claim a card | no | no | no | no | no | yes | yes |
 | Report a work step | yes | yes | no | no | no | yes | yes |

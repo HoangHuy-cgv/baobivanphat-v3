@@ -277,14 +277,22 @@ inventory batch.
 
 - A job may return in several deliveries. Quantity is recorded per order line.
 - A mixed return is never split proportionally: the warehouse allocates it to each line before posting.
+- The warehouse drafts the return and an accountant confirms it. A draft keeps the goods at the silk shop.
+- **Pouches are not counted at the door.** The warehouse counts boxes and records the return at the quantity
+  sent, so nobody opens a box. The count appears at the first accessory step, where every pouch passes the
+  machine.
+- Kilograms are weighed at the door. A short return is written off with a reason: it reduces stock, creates no
+  payable, and does not change the sales state.
 - A partial return leaves the job at `partial`. The job closes when every line is returned or written off.
-- A short return may be closed with a written-off quantity and a reason. Write-off reduces stock, creates no payable, and does not change the sales state.
 
 ### 7.4 Payable
 
 - The silk shop is a supplier with a `credit` term. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop.
-- The payable opens on returned quantity at the job line unit price, ex-VAT, plus VAT at the snapshot rate.
-- Written-off quantity creates no payable.
+- For pouches the payable opens on the quantity ordered for that line, because the shop bills what it printed
+  and nobody counts at the door. A shortfall found at the accessory step does not change it; the customer is
+  refunded instead ([money.md §3.1](money.md#31-short-delivery)).
+- For kilograms the payable opens on the weighed quantity.
+- Written-off kilograms create no payable.
 - A cancelled job removes its payable.
 
 ### 7.5 Print price
