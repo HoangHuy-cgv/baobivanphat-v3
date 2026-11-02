@@ -125,10 +125,11 @@ skip set.
 | Origin | Belongs to | Output |
 | :--- | :--- | :--- |
 | `sales` | one `sales_order_line` | the customer |
-| `stock` | a warehouse shortage report, no sales order | `stock_balance` |
+| `stock` | an informal shortage report, outside the app; no sales order | `stock_balance` |
 
 A `stock` work order exists for a stocked bulk product (`tui_ngcs`) that the company builds ahead of
-demand. It needs a warehouse shortage report first, it never carries an accessory step, and its output is
+demand. It starts from an informal warehouse report, never from a document, it never carries an accessory
+step, and its output is
 never assigned to a customer. [glossary.md §4](glossary.md#4-work-order-origins) owns the full definition.
 
 ### 4.2 States

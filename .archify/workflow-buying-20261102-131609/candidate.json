@@ -24,7 +24,7 @@
   "nodes": [
     { "id": "need", "lane": "sales", "col": 0, "type": "backend", "label": "Nhu cầu theo đơn", "sublabel": "BOM gợi ý, người xác nhận", "width": 175 },
     { "id": "po", "lane": "accountant", "col": 1, "type": "backend", "label": "Đơn mua", "sublabel": "một NCC, nhiều dòng", "tag": "order · stock", "width": 175 },
-    { "id": "short", "lane": "warehouse", "col": 0, "type": "backend", "label": "Kho báo thiếu", "sublabel": "không gắn đơn", "width": 155 },
+    { "id": "short", "lane": "warehouse", "col": 0, "type": "external", "label": "Kho báo thiếu", "sublabel": "gọi hoặc nhóm chat", "tag": "ngoài app", "width": 165 },
     { "id": "ship", "lane": "supplier", "col": 2, "type": "external", "label": "NCC giao", "sublabel": "từng đợt", "width": 145 },
     { "id": "receipt", "lane": "warehouse", "col": 3, "type": "backend", "label": "Nhận hàng", "sublabel": "từng dòng, không vượt", "width": 175 },
     { "id": "stock", "lane": "warehouse", "col": 4, "type": "database", "label": "Nhập kho", "sublabel": "+ số lượng", "width": 145 },
@@ -48,9 +48,9 @@
       "title": "Hai nguồn, một chứng từ",
       "items": [
         "Theo đơn: BOM gợi ý, người xác nhận, có thể thấp hơn hoặc bằng 0",
-        "Theo kho: kho báo thiếu, được mua trước cho hàng dùng chung",
-        "Cùng một đơn mua, chỉ khác trường nguồn",
-        "Một đơn mua một nhà cung cấp; nhiều dòng thì nhiều dòng"
+        "Theo kho: báo thiếu ngoài app; kế toán tự mở đơn khi tồn thấp",
+        "Không có phiếu yêu cầu, không điểm đặt lại, không bước duyệt",
+        "Một đơn mua một nhà cung cấp; cùng một chứng từ, khác trường nguồn"
       ]
     },
     {

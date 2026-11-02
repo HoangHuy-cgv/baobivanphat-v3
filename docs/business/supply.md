@@ -166,6 +166,12 @@ sold to anyone else, and a plain one is bought only once a customer has ordered 
 need. Film is bought with the allowance because the run is planned to finish slightly above the order rather
 than below it. A `stock` purchase order may buy ahead, because its goods are shared.
 
+Nothing has to happen in the app before a `stock` purchase order exists. The warehouse reports a shortage by
+phone or in the company Telegram group, and the accountant may also open one on their own when the stock
+report looks low. There is no shortage document, no reorder point and no approval step: the purchase order is
+the first record. A `stock` purchase also sits outside the prepaid gate, because that gate is measured on an
+order and a stock purchase has none.
+
 ### 5.2 Shape
 
 - One purchase order goes to one supplier. One order has many lines.
