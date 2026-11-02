@@ -272,6 +272,7 @@ inventory batch.
 - One order has at most one open print job.
 - The shop may have several open jobs. A job already sent never takes a new order.
 - Dispatch sets the job to `sent`. It does not change the sales state and does not create an outflow.
+- The warehouse records how many boxes it hands over. That number is the factory's half of any later dispute.
 
 ### 7.3 Return
 
@@ -281,6 +282,9 @@ inventory batch.
 - **Pouches are not counted at the door.** The warehouse counts boxes and records the return at the quantity
   sent, so nobody opens a box. The count appears at the first accessory step, where every pouch passes the
   machine.
+- The return records how many boxes came back. The two box counts must match before the return posts: a
+  missing box is delivered by the silk shop, never written off. That settles whether the warehouse sent short
+  or the shop returned short.
 - Kilograms are weighed at the door. A short return is written off with a reason: it reduces stock, creates no
   payable, and does not change the sales state.
 - A partial return leaves the job at `partial`. The job closes when every line is returned or written off.
