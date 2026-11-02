@@ -18,7 +18,7 @@ Only `product_group` and `pouch_style` are mandatory. The rest are optional.
 | Code | Label | Unit | Stock | Workshop |
 | :--- | :--- | :--- | :--- | :--- |
 | `laminated_pouch` | Túi màng ghép | `piece` | no | by route |
-| `laminated_roll` | Cuộn màng ghép | `meter` | no | laminate, slit |
+| `laminated_roll` | Cuộn màng ghép | `meter` | no | laminate, splitting inside it |
 | `single_film_pouch` | Túi màng đơn | `kg` | yes | none |
 | `tui_ngcs` | Túi NGCS | `piece` | yes | accessory only |
 

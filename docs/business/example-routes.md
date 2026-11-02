@@ -9,7 +9,7 @@ Numbers are invented and internally consistent. A build that produces different 
 
 ## 1. `laminated_pouch` · `combine`
 
-Buys semi-finished printed pouches, runs accessory steps only. No laminate, slit, or cut.
+Buys semi-finished printed pouches, runs accessory steps only. No laminate or cut.
 
 ```
 20 000 pouch × 5 000              = 100 000 000

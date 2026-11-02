@@ -28,7 +28,7 @@
   "nodes": [
     { "id": "ih_order", "lane": "in_house", "col": 0, "type": "backend", "label": "Đơn xác nhận", "sublabel": "cọc theo cổng" },
     { "id": "ih_buy", "lane": "in_house", "col": 1, "type": "external", "label": "Mua màng in", "sublabel": "BOM + 2 %" },
-    { "id": "ih_make", "lane": "in_house", "col": 2, "type": "backend", "label": "Ghép · chia cuộn · cắt", "sublabel": "ba bước" },
+    { "id": "ih_make", "lane": "in_house", "col": 2, "type": "backend", "label": "Ghép màng · cắt", "sublabel": "tự chia, rồi cắt" },
     { "id": "ih_close", "lane": "in_house", "col": 4, "type": "backend", "label": "Khoá số · phụ kiện", "sublabel": "theo quy cách" },
     { "id": "ih_ship", "lane": "in_house", "col": 5, "type": "backend", "label": "Giao · thu đủ" },
 

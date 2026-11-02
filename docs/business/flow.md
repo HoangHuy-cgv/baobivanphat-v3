@@ -146,17 +146,20 @@ stock cannot cover the issue, the submit is refused and the order stays `draft`.
 
 ### 4.3 Steps
 
-Work steps are `laminate`, `slit`, `cut`, `fit_spout`, `fit_handle`, `fit_tag`. The group, the route,
+Work steps are `laminate`, `cut`, `fit_spout`, `fit_handle`, `fit_tag`. The group, the route,
 and the line spec decide which steps exist. The skip set is frozen at creation and is not reopened.
 A missing step found later is a new work order.
 
-A step may run only up to the quantity the previous step reported. Cut may use laminated meters before
+A step may run only up to the quantity the previous step reported. Cut may use laminated metres before
 laminate finishes. Spout may use cut pieces before cut finishes.
 
 ```
-theoretical_bags = slit_meter * 1000 / cut_pitch_mm * lanes
+theoretical_bags = finished_meter * 1000 / cut_pitch_mm
 waste            = theoretical_bags - good_bags
 ```
+
+`laminate` reports metres at the finished width, which is the raw metres in times `lanes`. Splitting is
+inside that step, so there is no separate slit card.
 
 The worker enters good output only. The system computes waste. Output greater than input is blocked.
 

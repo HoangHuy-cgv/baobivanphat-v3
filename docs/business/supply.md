@@ -22,7 +22,7 @@ The product master owns two separate things.
 
 | Layer | Name | Owns |
 | :--- | :--- | :--- |
-| Quy cách sản phẩm | `product_spec` | Pouch style, seal, closure, features, dimensions, material structure, print type, accessories, cut pitch, lanes |
+| Quy cách sản phẩm | `product_spec` | Pouch style, seal, closure, features, dimensions, material structure, print type, accessories, cut pitch, both widths |
 | Định mức vật tư | `bom` | Material consumption per unit: film, ink, glue, spout, handle, tag, box, tape |
 
 The BOM lists each material layer. It does not reserve stock. Cut pitch is a technical field of the
@@ -33,9 +33,9 @@ The BOM unit follows the product group. It is never converted by guesswork.
 | Group | BOM unit | Why |
 | :--- | :--- | :--- |
 | `single_film_pouch` | `kg` per `kg` | bought and sold by weight |
-| `laminated_roll` | `meter` per `meter` | produced by slitting metres |
+| `laminated_roll` | raw `meter` per finished `meter` | one raw metre makes `lanes` finished metres, so the BOM is `1 / lanes` |
 | `tui_ngcs` | `piece` per `piece` | stocked before the silk print |
-| `laminated_pouch` `in_house` | `meter` per `piece` | one bag consumes a length of film |
+| `laminated_pouch` `in_house` | raw `meter` per `piece` | one bag consumes `(cut_pitch_mm / 1000) / lanes` raw metres of film |
 
 The order line copies the spec at creation. A later product edit never changes an existing order.
 
@@ -53,7 +53,9 @@ name to infer an accessory.
 | `features` | `tear_notch`, `hang_hole`, `fold_over_header`, `tag` |
 | `handle_type` | `none` or `fit_handle` |
 | `cut_pitch_mm` | Millimetres per bag, fixed after the first setup |
-| `lanes` | Bags across the web: 2 or 4, fixed after the first setup |
+| `web_width_mm` | Width of the film the machine takes in |
+| `finished_width_mm` | Width the customer receives |
+| `lanes` | Derived, never typed: `web_width_mm / finished_width_mm` |
 | `size_class` | `large`, `medium`, `small`; `tui_ngcs` only; selects the silk price |
 | `colour` | Colour of a stocked product; `tui_ngcs` only |
 
@@ -108,7 +110,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 
 | Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `laminated_pouch` | `in_house` · Sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate`, `slit`, `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
+| `laminated_pouch` | `in_house` · Sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
@@ -119,8 +121,8 @@ and it locks immediately, because the route decides what gets bought. Every othe
   order and is never reopened; a step found missing later is a new work order.
 - Accessory steps run spout, then handle, then tag, after the quantity lock and on a `sales` work order
   only. A `stock` work order never runs one.
-- Splitting is not a step on a roll. The order records the finished width and the laminating operator splits
-  as needed; the app never tracks it. The same operator runs the two together.
+- Splitting is not a step in any group. The order records the raw and finished widths, and the laminating
+  operator splits in one pass; the app never tracks it.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
   the purchase and carry no separate print line.
 - A `tui_ngcs` line normally ships from stock. A shortage never blocks the sales record: the order is
@@ -269,18 +271,26 @@ sent, returned, and remaining.
 - QLSX creates every work order by hand. A receipt never creates one.
 - Spout, handle, and tag are steps on that work order, not three extra work orders.
 
-### 8.2 Target and cut pitch
+### 8.2 Target, width, and cut pitch
 
-The station target and the quantity the operator enters use the station unit. `laminate` and `slit` use
-metres. `cut`, `fit_spout`, `fit_handle`, and `fit_tag` use pieces.
+A run has two widths. `web_width_mm` is the film the machine takes in; `finished_width_mm` is what the
+customer receives. `lanes` is how many finished webs come out of the raw web, `web_width_mm /
+finished_width_mm`.
 
-- `laminate`: target is the input film metres.
-- `slit`: target is the input laminated metres.
-- `cut`: target is the theoretical bag count from the actual slit metres.
+A 700 mm roll laminated down to 350 mm is two lanes: **4 000 raw metres become 8 000 finished metres**. The
+machine output is therefore always counted at the **finished width**, because that is what is sold and
+delivered; the raw metres are only what went in.
+
+`laminate` uses metres, `cut` and the accessory steps use pieces.
+
+- `laminate`: target is the input film metres at the raw width. The operator reports the metres out at the
+  finished width, which is the metres in times `lanes`, less the loss. Splitting happens inside this step;
+  there is no separate card for it.
+- `cut`: target is the theoretical bag count from the finished metres actually reported.
 - accessories: target is the bag count from the previous step.
 
 ```
-theoretical_bags = slit_meter * 1000 / cut_pitch_mm * lanes
+theoretical_bags = finished_meter * 1000 / cut_pitch_mm
 waste            = theoretical_bags - good_bags
 ```
 

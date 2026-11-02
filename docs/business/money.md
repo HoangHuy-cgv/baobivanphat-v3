@@ -75,7 +75,7 @@ due              = max(0, settlement_total - order_paid)
 
 ### 1.5 Actual quantity
 
-`laminated_pouch` `in_house` settles on cut output. `laminated_roll` settles on slit meters. `tui_ngcs`,
+`laminated_pouch` `in_house` settles on cut output. `laminated_roll` settles on finished metres. `tui_ngcs`,
 `combine`, `trading`, and `single_film_pouch` settle on the booked quantity. A short delivery after the
 lock is a refund under §3 and never reopens the lock.
 

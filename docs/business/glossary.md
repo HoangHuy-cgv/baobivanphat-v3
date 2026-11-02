@@ -109,7 +109,7 @@ A cash voucher is one document with a `kind`. There is no separate "phiếu thu 
 | Code | Label | Unit | Workshop |
 | :--- | :--- | :--- | :--- |
 | `laminated_pouch` | Túi màng ghép | `piece` | Depends on route |
-| `laminated_roll` | Cuộn màng ghép | `meter` | Laminate, slit |
+| `laminated_roll` | Cuộn màng ghép | `meter` | Laminate, splitting inside it |
 | `single_film_pouch` | Túi màng đơn | `kg` | None |
 | `tui_ngcs` | Túi NGCS | `piece` | Accessory only, or manufacture when out of stock (§4) |
 
@@ -127,7 +127,7 @@ The difference from a custom pouch, in one line: `tui_ngcs` is printed with the 
 
 | Route code | Label | Meaning |
 | :--- | :--- | :--- |
-| `in_house` | Sản xuất | Buy printed film for this order, take plain film from stock, run laminate, slit, cut. |
+| `in_house` | Sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
 | `combine` | Kết hợp | Buy semi-finished printed pouches, accessory steps only. |
 | `trading` | Thương mại | Buy finished pouches. Never enters the workshop. |
 
@@ -216,9 +216,8 @@ type and needs no design file. A new cylinder may be made at any time, with no r
 
 | Code | Label | Unit of report | Consumes |
 | :--- | :--- | :--- | :--- |
-| `laminate` | Ghép màng | meter | Printed film + plain film |
-| `slit` | Chia cuộn | meter | Laminated film |
-| `cut` | Cắt túi | piece | Laminated or slit film |
+| `laminate` | Ghép màng | meter at the finished width | Printed film + plain film |
+| `cut` | Cắt túi | piece | Laminated film at the finished width |
 | `fit_spout` | Đóng vòi | piece | Cut bags |
 | `fit_handle` | Dập quai | piece | Cut bags |
 | `fit_tag` | Dán tem | piece | Cut bags |
@@ -232,7 +231,7 @@ a tag.
 The worker enters good output only. Waste is computed:
 
 ```
-theoretical_bags = slit_meter * 1000 / cut_pitch_mm * lanes
+theoretical_bags = finished_meter * 1000 / cut_pitch_mm
 waste            = theoretical_bags - good_bags
 ```
 
