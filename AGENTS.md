@@ -90,7 +90,8 @@ The last command must print `0`. The tools are pinned; binaries live in `C:\Work
 `pnpm check` runs the code checks first, then the four document commands above, and prints every command it ran
 with its real exit code. `pnpm verify` drives a running `pnpm dev` over HTTP for the acceptance rows.
 
-A fresh clone: `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a second terminal to apply
+A fresh clone: copy `.dev.vars.example` to `.dev.vars` and fill `BETTER_AUTH_SECRET` and `DEV_SEED_KEY`,
+then `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a second terminal to apply
 `drizzle/*.sql` to the local D1 database, then `pnpm verify`. `pnpm test:e2e` needs one more step,
 `pnpm exec playwright install chromium`, and a running `pnpm dev`.
 

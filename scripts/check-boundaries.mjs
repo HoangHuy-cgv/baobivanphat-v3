@@ -183,6 +183,10 @@ for (const file of files) {
       if (hitModel) fail(relative(file), line, "S1", `model/ imports "${specifier}"; model imports no React, HTTP, or database`);
       const hitViews = importerSegment === "views" && forbiddenInViews.some((name) => specifier === name || specifier.startsWith(`${name}/`));
       if (hitViews) fail(relative(file), line, "F4", `views/ imports "${specifier}"; views read no database`);
+      const hitNode = specifier.startsWith("node:") && (importerSegment === "model" || importerSegment === "views");
+      if (hitNode) {
+        fail(relative(file), line, importerSegment === "model" ? "S1" : "F4", `${importerSegment}/ imports "${specifier}"; this code runs in the browser, so it imports no Node builtin`);
+      }
     }
   }
 }

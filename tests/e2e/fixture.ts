@@ -22,8 +22,14 @@ async function devSeedKey(): Promise<string> {
 
 export async function resetFixture(request: APIRequestContext): Promise<void> {
   const key = await devSeedKey();
-  if (!key) throw new Error("tests/e2e: DEV_SEED_KEY is missing from .dev.vars");
-  const response = await request.post("/api/dev/seed", { headers: { "x-seed-key": key } });
+  if (!key) throw new Error("tests/e2e: DEV_SEED_KEY is missing from .dev.vars; copy .dev.vars.example and fill it");
+  let response;
+  try {
+    response = await request.post("/api/dev/seed", { headers: { "x-seed-key": key } });
+  } catch (error) {
+    const base = process.env.VERIFY_BASE_URL ?? "http://localhost:5173";
+    throw new Error(`tests/e2e: the dev server does not answer at ${base}; start pnpm dev`, { cause: error });
+  }
   if (response.status() !== 200) {
     throw new Error(`tests/e2e: seed answered ${response.status()}, is pnpm dev running?`);
   }
