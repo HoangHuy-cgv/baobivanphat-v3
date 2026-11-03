@@ -45,6 +45,10 @@ Allocation is **FIFO**: the oldest eligible order first, then the next, remainde
 Payment mode is a customer attribute, `prepaid` or `postpaid`. Every order snapshots it at creation.
 There is no per-order override. Changing the customer mode affects new orders only.
 
+A new customer starts `prepaid`. Only a Director may move a customer from `prepaid` to `postpaid`. The move
+is one way: a save that sets a `postpaid` customer back to `prepaid` is refused, and the stored mode does not
+change.
+
 ```
 goods      = sum(line.quantity * line.unit_price)
 tool       = sum(print_tool.quantity * print_tool.unit_price)

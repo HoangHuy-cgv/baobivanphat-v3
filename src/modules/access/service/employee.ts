@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
@@ -11,6 +11,8 @@ import {
   type Role,
 } from "../model/roles.ts";
 import { employee } from "../schema.ts";
+
+export type EmployeeRef = { id: string; name: string; shortName: string; role: Role };
 
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -54,6 +56,28 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
     },
     200,
   );
+}
+
+export async function readEmployee(env: Env, userId: string): Promise<EmployeeRef | null> {
+  const row = await dbFor(env)
+    .select({
+      id: employee.id,
+      name: employee.name,
+      shortName: employee.shortName,
+      role: employee.role,
+    })
+    .from(employee)
+    .where(eq(employee.userId, userId))
+    .get();
+  return row ?? null;
+}
+
+export async function listSalespeople(env: Env): Promise<{ id: string; name: string }[]> {
+  return dbFor(env)
+    .select({ id: employee.id, name: employee.name })
+    .from(employee)
+    .where(and(eq(employee.role, "sales"), eq(employee.status, "active")))
+    .orderBy(employee.name);
 }
 
 export async function checkAction(env: Env, request: Request): Promise<Response> {

@@ -55,3 +55,7 @@ export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
   inventory: ["director", "accountant", "warehouse"],
   money: ["director", "accountant"],
 };
+
+export function canOpenScreen(role: Role, screen: ScreenCode): boolean {
+  return (SCREEN_ACCESS[screen] as readonly Role[]).includes(role);
+}

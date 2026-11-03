@@ -572,3 +572,16 @@ label of job card `paused` (§2.2) and the supplier return button shows the labe
 Both buttons use the existing code and the existing row.
 
 The report label is Báo số lượng. Báo số tốt is not used.
+
+## 20. Customer master labels
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `customer_name` | Tên khách hàng | The buyer's name on the customer master. |
+| `payment_mode` | — | The customer's prepaid or postpaid setting. |
+| `salesperson_id` | — | The employee who owns the customer account. |
+| `create_customer` | — | The button that opens the new-customer form. |
+| `deactivate_customer` | — | The button that removes a customer from the active list. |
+| `save` | — | The button that stores a customer edit. |
+| `active` | — | A customer master that appears in the active list. |
+| `inactive` | — | A customer master that left the active list. |

@@ -31,7 +31,8 @@ are told apart by the change log, not by a narrower role.
 | Action | Director | Workshop manager | Accountant | Sales | Warehouse | Technician |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Create or edit a draft | yes | yes | yes | yes | no | no |
-| Create or edit a customer master | no | no | no | yes | no | no |
+| Create or edit a customer master | yes | no | no | yes | no | no |
+| Deactivate a customer master | yes | no | no | no | no | no |
 | Create or edit a supplier or material | no | no | yes | no | no | no |
 | Create or edit a product, spec, or BOM | no | yes | no | no | no | no |
 | Set a product selling price | yes | no | yes | no | no | no |
@@ -97,7 +98,8 @@ delivery, move goods to the silk shop. Its other screens are read-only.
 
 ## 4. Notes
 
-- New customers default to prepaid. Director moves a customer to postpaid when eligible. The change is logged and applies to **new orders only**; running and completed orders keep the mode they were created with.
+- Only the Director may move a customer to postpaid, and the move is one way; [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the refusal. The change is logged and applies to **new orders only**; running and completed orders keep the mode they were created with.
+- Sales keeps the create and edit permission but has no catalog screen, so the Sales path lands on the sales screen when that module lands.
 - Sales sees the price of its own drafts and orders so it can quote the customer. Sales never sees another salesperson's draft, order, or price.
 - Director, accountant, and workshop manager see all drafts and orders. Warehouse sees the operational fields it needs, not prices.
 - The workshop manager sees no supplier prices and no payables.

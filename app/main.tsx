@@ -14,6 +14,7 @@ import {
   signInAction,
   signOutAction,
 } from "../src/modules/access/public.ts";
+import { CatalogPage, catalogAction, catalogLoader } from "../src/modules/catalog/public.ts";
 
 const router = createBrowserRouter([
   { path: "/sign-in", Component: SignInPage, action: signInAction },
@@ -25,6 +26,7 @@ const router = createBrowserRouter([
     action: signOutAction,
     children: [
       { index: true, Component: HomePage },
+      { path: "catalog", Component: CatalogPage, loader: catalogLoader, action: catalogAction },
       { path: "inventory", Component: InventoryPage, action: inventoryAction },
     ],
   },

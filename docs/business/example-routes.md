@@ -200,6 +200,11 @@ can tell pass from fail.
 | 24 | Permission matrix | The warehouse calls `post_receipt`, then the accountant calls the same action | one route, two sessions | warehouse 403, accountant 200 | [roles.md §2](roles.md#2-matrix) |
 | 25 | Unlock | The Director unlocks the account locked by check 23, then signs in | `sign_in_attempt` | one `unlock` row; the correct password returns 200 | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 | 27 | First sign-in | Sign in with the temporary password, open home, then change the password | `employee.must_change_password` | `/api/access/me` refuses with 409 `must_change_password`; `/api/auth/change-password` returns 200; home loads | [roles.md §5](roles.md#5-sign-in-and-lockout) |
+| 28a | Customer master | The Director creates a customer | `customer`, `code_allocation` | code `KH-00001`, mode prepaid, the row appears in the catalog list | [catalog.md §1](catalog.md#1-customer-master), [platform.md §1](platform.md#1-codes) |
+| 29a | Customer edit | The Director edits one field on the customer | `change_log` | one row with the actor, the field, before, and after | [platform.md §2](platform.md#2-change-log) |
+| 30a | Payment mode | The Director moves the prepaid customer to postpaid | `customer` | the stored mode is postpaid and one row is logged | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
+| 31 | Concurrent creates | Send two customer creates at the same time | `code_allocation` | two codes, consecutive numbers, no repeat | [platform.md §1](platform.md#1-codes) |
+| 32 | Deactivation | The Director deactivates the customer created in check 28 | `customer` | the row leaves the active list and one change-log row names the status field | [catalog.md §1](catalog.md#1-customer-master) |
 
 ### 7.2 Must reject
 
@@ -218,3 +223,6 @@ can tell pass from fail.
 | 20 | Priority right | Sales or a technician sets the priority flag | refused; only the workshop manager, the accountant and the Director set it |
 | 22b | Sales draft | Sales confirms its own draft | refused; only the accountant confirms a money-in draft |
 | 26 | Unlock | The accountant unlocks a locked account | refused; only the Director unlocks |
+| 28b | Customer master | The accountant creates a customer | refused with 403; only the Director and Sales hold the action, and Sales has no catalog screen |
+| 29b | Customer edit | The accountant deactivates a customer | refused with 403; only the Director deactivates |
+| 30b | Payment mode | Move a postpaid customer back to prepaid | refused; the mode moves one way only and the stored value stays postpaid |

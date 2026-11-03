@@ -1,6 +1,16 @@
 export type { ActionCode } from "./model/permissions.ts";
+export { can } from "./model/permissions.ts";
 export type { Role, ScreenCode } from "./model/roles.ts";
-export { checkAction, readMe } from "./service/employee.ts";
+export { ROLE_CODES, canOpenScreen } from "./model/roles.ts";
+export type { EmployeeRef } from "./service/employee.ts";
+export {
+  checkAction,
+  listSalespeople,
+  readEmployee,
+  readMe,
+} from "./service/employee.ts";
+export { LABEL, ROLE_LABEL, SCREEN_LABEL } from "./views/labels.ts";
+export type { Me } from "./views/ShellLayout.tsx";
 export {
   clearPasswordChangeRequired,
   refuseUntilPasswordChanged,

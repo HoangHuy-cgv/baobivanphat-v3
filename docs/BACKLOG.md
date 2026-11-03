@@ -15,7 +15,7 @@ and fails on any identifier in `docs/business` that has no glossary row and no a
 | B5 | Run the v2 data migration | The map is written: [v2-to-v3.md](migration/v2-to-v3.md) and `v2-columns.tsv`. Running it needs read access to the v2 database |
 | B12 | `cf d1 migrations apply` replaces `pnpm db:migrate` | `cf` needs a D1 database ID and rejects a name, a binding name, and the hashed filename of the local state (measured 2026-11-03). Creating the database needs account access |
 | P1 | Real phone numbers for placeholder rows | Production holds 33 employee, user and account rows. Seven rows (derived: 8 imported placeholders minus 1 deleted) still carry the employee code as the phone number with `use_app` 0, so those people cannot sign in until the operator supplies real numbers. The seed endpoint stays off in production |
-| P2 | Labels for six glossary terms | [glossary.md](business/glossary.md) lists `priority`, `wrong_spec`, `damaged`, `print_error`, `missing_price` and `quantity_locked` with no label, because the repo has no Vietnamese source for them. Decision `v3-glossary-unlabelled-terms-2026-11-03` records it. The operator supplies the six labels |
+| P2 | Labels for thirteen glossary terms | [glossary.md](business/glossary.md) lists `priority`, `wrong_spec`, `damaged`, `print_error`, `missing_price` and `quantity_locked` with no label, because the repo has no Vietnamese source for them. It now also lists `payment_mode`, `salesperson_id`, `create_customer`, `deactivate_customer`, `save`, `active` and `inactive` with a dash label for the customer screen. Decision `v3-glossary-unlabelled-terms-2026-11-03` records the first six; the operator supplies all thirteen labels |
 
 ## 3. Blocked on its module
 

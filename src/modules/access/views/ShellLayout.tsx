@@ -4,6 +4,7 @@ import type { ActionCode } from "../model/permissions.ts";
 import type { Role, ScreenCode } from "../model/roles.ts";
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
+import { SCREEN_PATH } from "./screens.ts";
 import "./screens.css";
 
 export type Me = {
@@ -42,11 +43,19 @@ export default function ShellLayout() {
             <span className="sidebar__wordmark">Vạn Phát</span>
           </Link>
           <nav className="nav">
-            {me.screens.map((screen) =>
-              screen === "inventory" ? (
+            {me.screens.map((screen) => {
+              const path = SCREEN_PATH[screen];
+              return path === undefined ? (
+                <span key={screen} className="nav__item nav__item--off" data-screen={screen} aria-disabled="true">
+                  <span className="nav__icon">
+                    <ScreenIcon screen={screen} />
+                  </span>
+                  <span className="nav__label">{SCREEN_LABEL[screen]}</span>
+                </span>
+              ) : (
                 <NavLink
                   key={screen}
-                  to="/inventory"
+                  to={path}
                   className={({ isActive }) => (isActive ? "nav__item nav__item--active" : "nav__item")}
                   data-screen={screen}
                 >
@@ -55,15 +64,8 @@ export default function ShellLayout() {
                   </span>
                   <span className="nav__label">{SCREEN_LABEL[screen]}</span>
                 </NavLink>
-              ) : (
-                <span key={screen} className="nav__item nav__item--off" data-screen={screen} aria-disabled="true">
-                  <span className="nav__icon">
-                    <ScreenIcon screen={screen} />
-                  </span>
-                  <span className="nav__label">{SCREEN_LABEL[screen]}</span>
-                </span>
-              ),
-            )}
+              );
+            })}
           </nav>
         </div>
         <div className="sidebar__footer">

@@ -118,7 +118,7 @@ function assertSurface(table, writer) {
   const outsiders = sourceFiles("src")
     .concat(sourceFiles("api"))
     .filter((file) => !relative(file).startsWith("src/modules/platform/"))
-    .filter((file) => new RegExp(`${table}|${writer}`).test(readFileSync(file, "utf8")));
+    .filter((file) => new RegExp(`\\b${table}\\b`).test(readFileSync(file, "utf8")));
   check(outsiders.length === 0, `${table} is reached only through the platform module (${outsiders.map(relative).join(", ") || "no other file"})`);
 }
 

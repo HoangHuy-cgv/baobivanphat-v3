@@ -8,7 +8,12 @@ export const ACTION_MATRIX = {
   },
   create_or_edit_customer_master: {
     label: "Create or edit a customer master",
-    allow: ["sales"],
+    allow: ["director", "sales"],
+    scoped: [],
+  },
+  deactivate_customer_master: {
+    label: "Deactivate a customer master",
+    allow: ["director"],
     scoped: [],
   },
   create_or_edit_supplier_or_material: {

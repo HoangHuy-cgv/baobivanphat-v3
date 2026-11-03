@@ -2,6 +2,7 @@ import { Link, useOutletContext } from "react-router";
 
 import { ScreenIcon } from "./icons.tsx";
 import { SCREEN_LABEL } from "./labels.ts";
+import { SCREEN_PATH } from "./screens.ts";
 import type { Me } from "./ShellLayout.tsx";
 import "./screens.css";
 
@@ -14,23 +15,24 @@ export default function HomePage() {
         <p className="page__role">{me.employee.roleLabel}</p>
       </header>
       <div className="cards">
-        {me.screens.map((screen) =>
-          screen === "inventory" ? (
-            <Link key={screen} className="card card--link" to="/inventory" data-screen={screen}>
-              <span className="card__icon">
-                <ScreenIcon screen={screen} />
-              </span>
-              <span className="card__label">{SCREEN_LABEL[screen]}</span>
-            </Link>
-          ) : (
+        {me.screens.map((screen) => {
+          const path = SCREEN_PATH[screen];
+          return path === undefined ? (
             <span key={screen} className="card card--off" data-screen={screen} aria-disabled="true">
               <span className="card__icon">
                 <ScreenIcon screen={screen} />
               </span>
               <span className="card__label">{SCREEN_LABEL[screen]}</span>
             </span>
-          ),
-        )}
+          ) : (
+            <Link key={screen} className="card card--link" to={path} data-screen={screen}>
+              <span className="card__icon">
+                <ScreenIcon screen={screen} />
+              </span>
+              <span className="card__label">{SCREEN_LABEL[screen]}</span>
+            </Link>
+          );
+        })}
       </div>
     </main>
   );

@@ -6,6 +6,30 @@ const INSERT_CHANGE =
   "insert into change_log (entity, entity_id, field, before, after, reason, actor_id, at) " +
   "values (?, ?, ?, ?, ?, ?, ?, ?)";
 
+const SELECT_CHANGES =
+  "select c.field, c.before, c.after, c.at, c.actor_id as actorId, u.name as actorName " +
+  'from change_log c left join "user" u on u.id = c.actor_id ' +
+  "where c.entity = ? and c.entity_id = ? order by c.id desc limit ?";
+
+export type ChangeRecord = {
+  actorId: string;
+  actorName: string | null;
+  field: string;
+  before: string | null;
+  after: string | null;
+  at: number;
+};
+
+export async function listChanges(
+  env: Env,
+  entity: string,
+  entityId: string,
+  limit = 20,
+): Promise<ChangeRecord[]> {
+  const result = await env.DB.prepare(SELECT_CHANGES).bind(entity, entityId, limit).all<ChangeRecord>();
+  return result.results ?? [];
+}
+
 export async function recordChange(
   env: Env,
   actor: Actor | null,
