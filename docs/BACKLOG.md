@@ -27,12 +27,13 @@ bucket 3.
 | B7 | `price_vnd` placement | Decides where the product selling price lives. Printing sits inside that price, so there is no separate print price |
 | B8 | `design_file` state on the line | Decides the design-file gate before a purchase or a silk dispatch |
 | B9 | When `sent_at` is set | Pressing send, exporting the quote, or the first print |
+| B10 | `tax_code` on customer and supplier | Needed for e-invoice readiness; it is one of the four `open` rows in the v2 column map |
 
 ## 2. Waiting on the operator
 
 | # | Item | What I would write | Blocked by |
 | :--- | :--- | :--- | :--- |
-| D3 | The four `open` rows in `docs/migration/v2-columns.tsv` | Close each row once the schema is fixed; three of them are B6-B8 | B1, B6-B8 |
+| D3 | The four `open` rows in `docs/migration/v2-columns.tsv` | Close each row once the schema is fixed; three of them are B6-B8, the fourth is B10 | B1, B6-B8, B10 |
 | D4 | Phone screens: what the technician sees | A short `docs/business/phone.md` mapping the three phone actions to screens | the operator's answer |
 | D5 | Glossary coverage pass | Every term used in the docs gets a row, or a decision that it does not need one | nothing |
 
