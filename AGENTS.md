@@ -36,7 +36,32 @@ One rule, one home. Every other mention is a link. If two files disagree, stop a
 6. Use the installed vendor skill for the layer you touch. If none is installed, read the official URL in
    [`tech/stack.md`](docs/tech/stack.md).
 7. Prove with a number, a state change, or a refusal. A screen that opens is not proof.
-8. Run the checks below before saying a change is done.
+8. Run the checks below before saying a change is done, at the level the section below assigns to you.
+
+## Working efficiently
+
+This repo is 59 code files and 4,501 lines. Discovery is cheap; repeating work is not. Measured on
+2026-11-03: the full gate takes 10.6 s and the whole browser suite 30 s.
+
+- Search with ripgrep. There is no code index and no semantic search tool, and adding one needs a decision
+  row. A codebase graph was measured at 6 s to build and 24 to 38 ms per query, and it is still not adopted,
+  because the time goes elsewhere.
+- Answer a structural question by reading the file or grepping for the symbol. A graph tool is used only when
+  reading would cost more than a few files, which at this size is rare.
+- Run the spec for the file you touched, not the whole suite:
+  `pnpm exec playwright test tests/e2e/<name>.spec.ts`. The full suite belongs to the reviewer.
+- List the declarations of a file over 200 lines before reading it whole.
+- A brief names the files, the rule, and the guard. Do not send a worker to discover a repo this size, and do
+  not let a worker run a check the reviewer already ran on the same tree.
+- The worker runs the narrowest check that can fail. The reviewer runs `pnpm check` and the full suite. Neither
+  runs everything twice.
+- A report is the diff, the command output, and what was not proven. No plan block, no principle list, no
+  process narrative. Measured 2026-11-03: 22 workers produced 204,000 characters of prose, and the reviewer
+  read the diff instead.
+- Batch decisions. One worker takes three to five rule changes that share a home, not one worker per rule.
+  Measured: doc-only workers spent 31 to 118 turns each for one or two rules.
+- Never two writers on the same files. A collision costs more than any of this: one build had to be reverted
+  in full.
 
 ## Don't
 
