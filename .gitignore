@@ -3,6 +3,7 @@
 docs/diagrams/*.json
 
 node_modules/
+.opencode/research-log.ndjson
 .cloudflare/
 .wrangler/
 .dev.vars

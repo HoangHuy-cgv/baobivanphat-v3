@@ -6,7 +6,17 @@ A row is the only place a name is decided. Renaming anything here needs a new ro
 
 Read this file before naming anything. Do not invent a second label for a concept that already has a row.
 
-`Status` means: `settled` = decided and usable; `pending` = needs an operator decision before code uses it.
+Every identifier that appears in backticks in `docs/business` has a row here, or a one-line reason in
+[glossary-allowlist.tsv](glossary-allowlist.tsv). An identifier is a lowercase snake_case name of three or more
+characters, or an uppercase code prefix of two to four letters. `node scripts/check-glossary.mjs` fails the
+build on an identifier with neither.
+
+`Status` means:
+
+| Status | Meaning |
+| :--- | :--- |
+| `settled` | decided and usable |
+| `pending` | needs an operator decision before code uses it |
 
 ## 1. Core entities
 
@@ -27,6 +37,8 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `customer` | Khách hàng | The buyer. | settled |
 | `supplier` | Nhà cung cấp | Material supplier or silk shop. The cylinder maker is not a v3 supplier. | settled |
 | `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
+| `product_spec` | Quy cách sản phẩm | The product's physical spec: group, style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths. The order line copies it at creation. | settled |
+| `bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
 | `print_tool` | Công cụ in | The customer's print tool: a cylinder or a plate, bought on the customer's behalf. A cylinder is bought outside the app; a plate is made by the printer. Keeps the last location and a `paid` flag. | settled |
 | `employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
@@ -77,6 +89,7 @@ Rejection is not a state and not a note. A rejected draft simply stops being pri
 | job_card | `running` | Đang làm |
 | job_card | `finished` | Xong |
 | job_card | `cancel` | Đã hủy |
+| job_card | `priority` | — |
 
 `full`, `done`, `closed`, `received`, and `completed` are five different words and are never interchangeable.
 `full` means the goods went out. `completed` means the goods went out and the money came in.
@@ -107,6 +120,16 @@ Every document label is `Đơn | Phiếu | Lệnh` plus its object. Never a bare
 | `receipt` with `is_return` | Phiếu trả hàng | Phiếu trả NCC |
 
 A cash voucher is one document with a `kind`. There is no separate "phiếu thu tiền mặt" and "phiếu thu chuyển khoản"; the account is a note on the voucher.
+
+### 2.4 Supplier return reasons
+
+A supplier return carries one reason and one photo ([supply.md §5.5](supply.md#55-supplier-returns)). No Vietnamese label source exists in the repo for these three codes, so the label stays open and the meaning is stated instead.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `wrong_spec` | — | Material does not match the agreed spec. |
+| `damaged` | — | Material arrived damaged. |
+| `print_error` | — | Print defect on the supplied material. |
 
 ## 3. Product groups, units, routes
 
@@ -196,7 +219,14 @@ Three dimensions, deliberately separate from the style.
 | `closure` | `open` (Miệng hở), `zipper` (Zipper bấm), `zipper_slider` (Zipper kéo), `adhesive_tape` (Dán keo), `spout` (Vòi) |
 | `features` | `tear_notch` (Rãnh xé), `hang_hole` (Lỗ treo), `fold_over_header` (Ép đầu gập), `tag` (Tem) |
 
-Spouts are inner diameter: `spout_10_center` (Vòi 10), `spout_16_corner` (Vòi 16 góc, 45 degrees in the top edge, 52 mm flange), `spout_22` (Vòi 22).
+Spouts are inner diameter. `spout_16_corner` is a corner spout set at 45 degrees in the top edge, not a
+45-degree cone, and its flange is 52 mm.
+
+| Code | Label | Note |
+| :--- | :--- | :--- |
+| `spout_10_center` | Vòi 10 | 10 mm ID, centre |
+| `spout_16_corner` | Vòi 16 góc | 16 mm ID, 18 mm OD, 52 mm flange, corner at 45 degrees |
+| `spout_22` | Vòi 22 | 22 mm ID |
 
 `tui_ngcs` requires a spout. A missing spout is a validation error, never a silent skip.
 
@@ -270,6 +300,8 @@ machine, not inside the report.
 | `settlement_total` | — | Recomputed on the locked quantity. |
 | `quantity_lock` | Khóa số lượng | The accountant fixes the deliverable quantity. No override. |
 | `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
+| `missing_price` | — | Derived flag: a goods line has no unit price. Never a column. |
+| `quantity_locked` | — | Derived flag: the line has a quantity lock. Never a column. |
 
 Collection labels, read from the three amounts and never stored:
 
@@ -288,9 +320,25 @@ Cash origin: `auto` (sinh tự động), `manual` (nhập tay).
 
 Voucher prefixes: `PT` for money in, `PC` for money out.
 
-Cash categories: `customer_receipt` (Thu khách), `wallet_topup` (Nạp ví), `supplier_payment` (Trả NCC), `customer_refund` (Hoàn khách), `salary` (Lương), `operations` (Vận hành), `logistics` (Vận chuyển), `other` (Khác).
+| Cash category | Label |
+| :--- | :--- |
+| `customer_receipt` | Thu khách |
+| `wallet_topup` | Nạp ví |
+| `supplier_payment` | Trả NCC |
+| `customer_refund` | Hoàn khách |
+| `salary` | Lương |
+| `operations` | Vận hành |
+| `logistics` | Vận chuyển |
+| `other` | Khác |
 
-Accounts, a note on the voucher and never an amount: `sacom` (Sacombank), `acb` (ACB), `vietcom` (Vietcombank), `cash` (Tiền mặt).
+The account is a note on the voucher and never an amount.
+
+| Account | Label |
+| :--- | :--- |
+| `sacom` | Sacombank |
+| `acb` | ACB |
+| `vietcom` | Vietcombank |
+| `cash` | Tiền mặt |
 
 ## 11. Parties
 
@@ -368,8 +416,16 @@ The v2 screen codes `orders` and `finance` are retired.
 Stock has two places only: the workshop and the silk shop. A transfer moves quantity between them and
 leaves the total unchanged. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run.
 
-Stock groups: `stock_pouch` (Túi tồn), `material` (Nguyên vật liệu), `accessory` (Phụ kiện), `scrap` (Phế
-liệu). Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
+Stock groups:
+
+| Stock group | Label |
+| :--- | :--- |
+| `stock_pouch` | Túi tồn |
+| `material` | Nguyên vật liệu |
+| `accessory` | Phụ kiện |
+| `scrap` | Phế liệu |
+
+Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
 what it holds.
 
 ## 15. Codes
@@ -380,8 +436,30 @@ what it holds.
 | `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly |
 | `wip_code` | Mã bán thành phẩm | `BTP-[MO]-[step]` | per work order |
 
-Master prefixes: `SP` product, `KH` customer, `NCC` supplier, `NV` employee, `NVL` material, `CTI` print tool.
-Document prefixes: `DH` sales order, `PO` purchase order, `PN` receipt, `PX` delivery, `SX` work order, `IN` print job, `PT` money in, `PC` money out, `PL` scrap sale.
+Master prefixes:
+
+| Master prefix | Entity |
+| :--- | :--- |
+| `SP` | `product` |
+| `KH` | `customer` |
+| `NCC` | `supplier` |
+| `NV` | `employee` |
+| `NVL` | `material` |
+| `CTI` | `print_tool` |
+
+Document prefixes:
+
+| Document prefix | Document |
+| :--- | :--- |
+| `DH` | `sales_order` |
+| `PO` | `purchase_order` |
+| `PN` | `receipt` |
+| `PX` | `delivery` |
+| `SX` | `work_order` |
+| `IN` | `print_job` |
+| `PT` | `cash_voucher` kind `receive` |
+| `PC` | `cash_voucher` kind `pay` |
+| `PL` | `scrap_sale` |
 
 Never parse a code to infer an attribute. Read the stored field.
 
@@ -397,6 +475,10 @@ These words never appear in v3 code, docs, or UI:
 | "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng" | "Còn phải thu" |
 | `TD` voucher prefix | `PT` |
 | `waiting_price`, `priced`, `editing` as sales states | none exist |
+| `waiting_materials` as a work order state | no such state; the order stays `draft` |
+| `payment` for money | `cash_voucher` with kind `receive` or `pay` |
+| `orders`, `finance` as screen codes | `sales`, `money` |
+| `quai_nhua`, `gan_quai_nhua` | `fit_handle` |
 | `mang_nvl`, `tui_btp`, `tui_tp`, `tui_tron` | deleted in v2; keep deleted |
 | `doypack` as a code | alias only |
 
@@ -468,3 +550,22 @@ Vietnamese, like every other screen label.
 | `password_mismatch` | Mật khẩu xác nhận không khớp |
 | `current_password_wrong` | Mật khẩu hiện tại không đúng |
 | `change_password_failed` | Không đổi được mật khẩu |
+
+## 19. Phone labels
+
+Phone button labels. Codes are English and labels Vietnamese, as for every screen.
+
+| Code | Label |
+| :--- | :--- |
+| `phone_claim` | Nhận thẻ |
+| `phone_resume` | Tiếp tục |
+| `phone_report` | Báo số lượng |
+| `phone_receipt` | Nhập kho |
+| `phone_delivery` | Giao hàng |
+| `phone_boxes` | Số thùng |
+
+A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the
+label of job card `paused` (§2.2) and the supplier return button shows the label of `supplier_return` (§14).
+Both buttons use the existing code and the existing row.
+
+The report label is Báo số lượng. Báo số tốt is not used.

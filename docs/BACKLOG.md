@@ -5,11 +5,8 @@ in [decisions.tsv](decisions.tsv) on 2026-11-03.
 
 ## 1. Agent work (no operator answer)
 
-| # | Item | Next step |
-| :--- | :--- | :--- |
-| D4 | Phone screens | Draft `docs/business/phone.md` from [roles.md §3](business/roles.md#3-screen-access) and [flow.md](business/flow.md); the operator reviews |
-| D5 | Glossary coverage pass | [glossary.md](business/glossary.md) has 18 sections and 249 rows. Add a row for every term used in the docs, or a decision that it needs none |
-| D7 | Director unlock control | The button needs a screen, and its screen does not exist yet: only the `access` and `platform` modules have views (`HomePage`, `InventoryPage`, `SignInPage`, `ShellLayout`). [roles.md §3](business/roles.md#3-screen-access) gives unlock to `catalog`. Either put the button on the existing home page, or build it together with the catalog module |
+None. The glossary coverage pass is now a build step: `node scripts/check-glossary.mjs` runs inside `pnpm check`
+and fails on any identifier in `docs/business` that has no glossary row and no allowlist reason.
 
 ## 2. Needs the operator
 
@@ -17,4 +14,11 @@ in [decisions.tsv](decisions.tsv) on 2026-11-03.
 | :--- | :--- | :--- |
 | B5 | Run the v2 data migration | The map is written: [v2-to-v3.md](migration/v2-to-v3.md) and `v2-columns.tsv`. Running it needs read access to the v2 database |
 | B12 | `cf d1 migrations apply` replaces `pnpm db:migrate` | `cf` needs a D1 database ID and rejects a name, a binding name, and the hashed filename of the local state (measured 2026-11-03). Creating the database needs account access |
-| P1 | First real employee accounts | Production has no users, so nobody can sign in. The names, phone numbers and roles come from the operator. The seed endpoint stays off in production |
+| P1 | Real phone numbers for placeholder rows | Production holds 33 employee, user and account rows. Seven rows (derived: 8 imported placeholders minus 1 deleted) still carry the employee code as the phone number with `use_app` 0, so those people cannot sign in until the operator supplies real numbers. The seed endpoint stays off in production |
+| P2 | Labels for six glossary terms | [glossary.md](business/glossary.md) lists `priority`, `wrong_spec`, `damaged`, `print_error`, `missing_price` and `quantity_locked` with no label, because the repo has no Vietnamese source for them. Decision `v3-glossary-unlabelled-terms-2026-11-03` records it. The operator supplies the six labels |
+
+## 3. Blocked on its module
+
+| # | Item | Why it is blocked |
+| :--- | :--- | :--- |
+| D7 | Director unlock control | The control belongs on the `catalog` screen, which [roles.md §3](business/roles.md#3-screen-access) already gives to the director. No agent step until that module lands |

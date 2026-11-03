@@ -9,7 +9,7 @@ Dimensions, in order of decision:
 2. `pouch_style` — the physical construction
 3. `seal_type` — where the longitudinal seal sits
 4. `closure` — what closes or fits the mouth
-5. `feature` — extras that are not construction
+5. `features` — extras that are not construction
 
 Only `product_group` and `pouch_style` are mandatory. The rest are optional.
 

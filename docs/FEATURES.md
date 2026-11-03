@@ -71,7 +71,7 @@ rules.
 | M7 | Accessory steps | Spout, handle, tag run after the lock | Order spout → handle → tag; `tui_ngcs` requires spout | Accessory report | [supply.md §8.4](../docs/business/supply.md#84-accessories) |
 | M8 | Kanban | The floor sees work, not money | One card per unskipped step; drag does not change quantity | Board with skipped steps absent | [supply.md §8.7](../docs/business/supply.md#87-kanban) |
 | M9 | Rework | A finished step is never reopened | Rework is a new work order with a reason | New work order linked to the old | [supply.md §8.6](../docs/business/supply.md#86-rework) |
-| M10 | Claim and notify | Technicians pick up work on a phone | The technician gets a Zalo or Telegram message, opens the card, claims it, and sees only the unclaimed cards of its own step; the holder may pause it, and the workshop manager or the Director completes a card whose holder is gone | Phone screenshot of the message, the claimed card, and a paused card | [roles.md §4](../docs/business/roles.md#4-notes), [supply.md §8.7](../docs/business/supply.md#87-kanban) |
+| M10 | Claim and notify | Technicians pick up work on a phone | The technician gets a Telegram message, opens the card from the link, claims it, and sees only the unclaimed cards of its own step; the holder may pause it, and the workshop manager or the Director completes a card whose holder is gone | Phone screenshot of the message, the claimed card, and a paused card | [flow.md §4.4](business/flow.md#44-execution), [roles.md §4](../docs/business/roles.md#4-notes), [supply.md §8.7](../docs/business/supply.md#87-kanban) |
 
 ## delivery
 

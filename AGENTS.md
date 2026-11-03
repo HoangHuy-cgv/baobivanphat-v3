@@ -74,6 +74,7 @@ A fresh clone: `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a seco
 | TypeScript | every module, route, and view type-checks | `pnpm exec tsc --noEmit` |
 | Import boundary | no deep import, every `depends` declared, no cycle | `node scripts/check-boundaries.mjs` |
 | Permission matrix | [roles.md §2](docs/business/roles.md#2-matrix) and the code table agree row for row | `node scripts/check-matrix.mjs` |
+| Glossary coverage | every identifier written in backticks in `docs/business` has a glossary row or an allowlist reason | `node scripts/check-glossary.mjs` |
 | Unit tests | lockout count and matrix verdicts | `pnpm exec vitest run` |
 | Browser acceptance | a numbered row in [example-routes.md §7](docs/business/example-routes.md#7-side-flow-acceptance) renders and refuses in the page | `pnpm test:e2e`, with `pnpm dev` running |
 

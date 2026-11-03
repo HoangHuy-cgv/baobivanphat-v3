@@ -21,6 +21,8 @@ There is no separate administrator account. The highest authority is the Directo
 Rank decides who overrides whom when a rule needs an approval. It does not grant every permission: the
 workshop manager outranks the accountant, but still cannot see supplier prices.
 
+If the warehouse phone is lost or broken, the accountant drafts the document on a desktop.
+
 Three accountants may hold the same role. They share one permission set, split the work by assignment, and
 are told apart by the change log, not by a narrower role.
 
@@ -114,6 +116,7 @@ delivery, move goods to the silk shop. Its other screens are read-only.
 - Every delivery needs one proof photo, kept for 60 days. A design file is kept for 2 years.
 - A technician sees only the unclaimed work of its own step. It cannot see another step's queue.
 - The phone app is read-only while offline. A technician cannot report a quantity without a connection.
+  The offline refusal reads exactly: Mất kết nối. Cần có mạng để lưu.
 - Three accountants share one role and one permission set. Work is split by assignment, not by role, and every posting records the actor in the change log.
 - The accountant owns the stock book: adjustments, scrap, stock purchases, and the quantity lock. The warehouse records the physical receipt, issue, and handover.
 
@@ -126,7 +129,8 @@ Five wrong passwords in a row lock the account. A locked account refuses the cor
 attempt is written to `sign_in_attempt` with its outcome, and a successful sign-in resets the count.
 
 The Director unlocks a locked account. The unlock writes an `unlock` row, which resets the count, and no other
-role unlocks.
+role unlocks. The Director may unlock from a phone browser. There is no separate mobile unlock screen. Access
+follows the role, not the device.
 
 Every employee starts with `must_change_password` set. Until the employee changes the password, every access
 route except the change-password route and sign-out refuses with HTTP 409 and error `must_change_password`.

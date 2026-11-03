@@ -40,6 +40,7 @@ addStep("binding types", "pnpm exec cf workers types");
 addStep("typecheck", "pnpm exec tsc --noEmit");
 addStep("import boundary", "node scripts/check-boundaries.mjs");
 addStep("permission matrix", "node scripts/check-matrix.mjs");
+addStep("glossary coverage", "node scripts/check-glossary.mjs");
 addStep("unit tests", "pnpm exec vitest run");
 addStep("vale", vale ? `"${vale}" --glob="*.md" .` : null);
 addStep("lychee", lychee ? `"${lychee}" .` : null);

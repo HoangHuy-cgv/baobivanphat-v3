@@ -168,7 +168,7 @@ One card belongs to one technician. The technician claims it on the phone, and f
 nobody else can take it, and no timer ever frees it. A card may run for several days.
 
 - The holder may pause a card and resume it. A paused card does not occupy the machine, so a rush card can
-  run in its place.
+  run in its place. A paused card stays with its holder when that holder signs out. Nothing frees it on a timer.
 - A step has a capacity: `laminate` one running card, `cut` three, an accessory step no limit. A claim is
   refused when every slot of that step is taken, and a paused card frees its slot.
 - The waiting queue of a step is FIFO, the newest at the bottom. A `priority` card goes ahead of the waiting
@@ -187,6 +187,13 @@ recorded as actual quantity by the technician at the machine; the BOM is 100 % n
 factor.
 
 A rework is a new work order with a reason. It never reopens a finished step.
+
+- Claim notification is Telegram only. One group carries one forum topic per operation step. The Director
+  creates the group and the topics in advance and staff only use them. The workshop manager sees the same message.
+- The message is one way. The app posts it and nobody replies. The technician taps the link and works in the app.
+  The message carries the customer name, the product name, and the quantity with the unit the step uses, and it
+  never carries a document code. The shape is: Thẻ mới: Công đoạn - Tên khách hàng - Tên sản phẩm - 5.000 túi.
+  Bấm để nhận. A laminate step shows metres and a cut step shows pouches.
 
 ### 4.5 Kanban
 

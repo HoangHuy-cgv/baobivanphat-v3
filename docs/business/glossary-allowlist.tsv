@@ -1,0 +1,24 @@
+term	reason
+buyer_kg	Stock split column at the bag boundary, owned by supply.md section 8.8; no UI label.
+colour	Product spec field owned by supply.md section 2; the value is part of the product name.
+cut_pitch_mm	Product spec field owned by supply.md section 2; millimetres per bag, never shown as a label.
+docstatus	ERPNext field name, quoted in glossary section 17 only to say v3 does not adopt it.
+due	Prepaid check amount owned by money.md section 1.3; no UI label.
+handle_type	Product spec field owned by supply.md section 2; its values are none and fit_handle.
+has_spout	Derived boolean from closure, never stored (supply.md section 2); no label.
+has_tag	Derived boolean from features, never stored (supply.md section 2); no label.
+large	Value of size_class owned by supply.md section 2; it appears inside the product name.
+medium	Value of size_class owned by supply.md section 2; it appears inside the product name.
+origin	Column on purchase order and cash voucher; its values are owned by glossary sections 4 and 10.
+post_receipt	Permission action code owned by roles.md section 2 and permissions.ts, not a document or label.
+pouch_style	Product spec field owned by supply.md section 2; its values are glossary section 5.
+print_type	Product spec field owned by supply.md section 2; its values are glossary section 7.
+product_group	Product spec field owned by supply.md section 2; its values are glossary section 3.
+return_against	Receipt column pointing at the original receipt, owned by supply.md section 5.5; no label.
+sent_at	Draft timestamp owned by flow.md section 1; no label.
+settlement_qty	Quantity column per group and route, owned by flow.md section 2.1; no label.
+sign_in_attempt	Access audit table written by roles.md section 5 and never rendered; no label.
+size_class	Product spec field for stocked bags, owned by supply.md section 2; no standalone label.
+small	Value of size_class owned by supply.md section 2; it appears inside the product name.
+unlock	Access audit row kind written by roles.md section 5 and never rendered; no label.
+wrong_password	Access audit outcome value written by roles.md section 5 and never rendered; no label.
