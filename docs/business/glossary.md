@@ -112,7 +112,7 @@ source for them; the operator supplies the labels before a screen renders them.
 | `unit` | — | The accounting unit dimension. Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
 | `van_phat` | — | Vạn Phát as a unit value: the host. Holds the money and collects and pays on the machine behalf. | settled |
 | `blowing_machine` | — | The blowing machine as a unit value: the dependent unit. Buys its own resin, sells to Vạn Phát and to Tuệ Nhi at the same price with no markup, has no legal identity and no bank account. | settled |
-| `unit_settlement` | — | The monthly settlement document. One per month. Reads the `unit_result` and posts it in two equal halves, to Vạn Phát and to Tuệ Nhi. | settled |
+| `unit_settlement` | — | The monthly settlement document. One per month. Reads the `unit_result` and posts it in two halves, to Vạn Phát and to Tuệ Nhi. | settled |
 | `unit_result` | — | The machine revenue minus its cost for one month. Zero after its `unit_settlement` posts. | settled |
 | `internal_account` | — | The reciprocal internal account between the machine and Vạn Phát. Not zeroed at settlement, because the machine keeps its own stock. | settled |
 

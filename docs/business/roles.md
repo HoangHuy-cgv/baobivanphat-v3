@@ -67,6 +67,7 @@ are told apart by the change log, not by a narrower role.
 | Report a work step | yes | yes | no | no | no | yes |
 | Correct a step report | no | yes | no | no | no | no |
 | Record the quantity lock | no | no | yes | no | no | no |
+| Post a unit settlement | no | no | yes | no | no | no |
 | Draft a delivery note with one photo | no | no | no | yes | yes | no |
 | Confirm delivery | yes | no | yes | yes | no | no |
 | Cancel or close a draft | yes | yes | yes | yes | no | no |

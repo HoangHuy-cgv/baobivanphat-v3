@@ -186,6 +186,11 @@ export const ACTION_MATRIX = {
     allow: ["accountant"],
     scoped: [],
   },
+  post_unit_settlement: {
+    label: "Post a unit settlement",
+    allow: ["accountant"],
+    scoped: [],
+  },
   draft_delivery_note_with_one_photo: {
     label: "Draft a delivery note with one photo",
     allow: ["sales", "warehouse"],

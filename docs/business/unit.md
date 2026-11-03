@@ -2,7 +2,7 @@
 
 Owns the unit rules. Sales, purchase, inventory, and money build against this file and link it. No other file states these rules twice.
 
-History lives in [decisions.tsv](../decisions.tsv): `v3-machine-is-independent-unit-2026-11-03`, `v3-unit-dimension-not-cost-center-2026-11-03`, `v3-machine-result-split-monthly-2026-11-03`, `v3-unit-settlement-one-document-2026-11-03`. The research note [erpnext-cost-center-2026-11-03.md](../tech/erpnext-cost-center-2026-11-03.md) is evidence and owns no rule. Names live in [glossary.md §22](glossary.md#22-accounting-unit).
+History lives in [decisions.tsv](../decisions.tsv): `v3-machine-is-independent-unit-2026-11-03`, `v3-unit-dimension-not-cost-center-2026-11-03`, `v3-machine-result-split-monthly-2026-11-03`, `v3-unit-settlement-one-document-2026-11-03`, `v3-settlement-prefix-qt-2026-11-03`, `v3-settlement-odd-dong-2026-11-03`, `v3-settlement-accountant-only-2026-11-03`. The research note [erpnext-cost-center-2026-11-03.md](../tech/erpnext-cost-center-2026-11-03.md) is evidence and owns no rule. Names live in [glossary.md §22](glossary.md#22-accounting-unit).
 
 ## 1. The unit dimension
 
@@ -23,10 +23,11 @@ The internal account is the machine net worth held inside the Vạn Phát books:
 
 ## 3. Monthly settlement
 
-One `unit_settlement` per month reads that month `unit_result` and posts it in two equal halves, to Vạn Phát and to Tuệ Nhi. The code is `QT-YYMM-NNN`. A profit credits both; a loss is covered by both, so the same document serves both directions and no second shape exists.
+One `unit_settlement` per month reads that month `unit_result` and posts it in two halves, to Vạn Phát and to Tuệ Nhi. The code is `QT-YYMM-NNN`, which the operator confirmed as the settlement prefix. A profit credits both; a loss is covered by both, so the same document serves both directions and no second shape exists. Only the accountant posts it ([roles.md §2](roles.md#2-matrix)).
 
 - Revenue minus cost is the `unit_result` for the month.
 - After the settlement posts, the `unit_result` is zero. A check fails when it is not.
 - The internal account is not zeroed. Only the result returns to zero.
+- Each half is whole đồng. When the result is odd, Vạn Phát takes the odd đồng: Vạn Phát posts the larger half and Tuệ Nhi the smaller. A profit of 130 000 001 posts 65 000 001 to Vạn Phát and 65 000 000 to Tuệ Nhi.
 
-A `unit_settlement` is refused when a second one is posted for the same month, when the month `unit_result` is zero, and when posting would leave the result nonzero. A movement, voucher, or document with no `unit` is refused. Numbered steps and refusals live in [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
+A `unit_settlement` is refused when a second one is posted for the same month, when the month `unit_result` is zero, when posting would leave the result nonzero, and when anyone but the accountant posts it. A movement, voucher, or document with no `unit` is refused. Numbered steps and refusals live in [example-routes.md §7](example-routes.md#7-side-flow-acceptance).

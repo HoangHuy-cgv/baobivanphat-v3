@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-44. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-46. A letter
 splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
 can tell pass from fail.
 
@@ -215,6 +215,7 @@ can tell pass from fail.
 | 41a | Result zero | Read the result account after `QT-2611-001` posts | `unit_result` | 0; the internal account still holds the machine stock | [unit.md §3](unit.md#3-monthly-settlement) |
 | 42a | Same price | Sell machine film to Vạn Phát and to Tuệ Nhi at 2 000 per metre | two sale lines | both at 2 000; no markup either way | [unit.md §1](unit.md#1-the-unit-dimension) |
 | 43a | Machine cost | Pay November electricity on a voucher tagged to the machine | `PC-2611-040` kind `pay` | the voucher is machine cost; Vạn Phát cost unchanged | [unit.md §1](unit.md#1-the-unit-dimension) |
+| 45 | Odd settlement split | Post the February settlement on a profit of 130 000 001 | `QT-2602-001` | 65 000 001 to Vạn Phát and 65 000 000 to Tuệ Nhi; `unit_result` 0 | [unit.md §3](unit.md#3-monthly-settlement) |
 
 ### 7.2 Must reject
 
@@ -248,3 +249,4 @@ can tell pass from fail.
 | 42b | Same price | Sell to Tuệ Nhi above the Vạn Phát price | refused; the machine sells at one price with no markup |
 | 43b | Machine money | Pay a machine supplier from a machine bank account | refused; every payment runs through a Vạn Phát account |
 | 44 | Internal account | Zero the internal account at month end | refused; the machine keeps its own stock, so the account is not zeroed |
+| 46 | Settlement role | Post a `unit_settlement` as the workshop manager | refused with 403 `no_permission`; only the accountant posts a settlement |
