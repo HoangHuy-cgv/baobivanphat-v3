@@ -102,6 +102,20 @@ Work-order states follow decision `v3-no-reservation-issue-at-submit-2026-11-01`
 A supplier return is not a separate document: it is a `receipt` with `is_return` and `return_against`, so it
 uses the receipt states ([supply.md §5.5](supply.md#55-supplier-returns)).
 
+## 22. Accounting unit
+
+Rules live in [unit.md](unit.md). The six rows below carry a dash label because the repo has no Vietnamese
+source for them; the operator supplies the labels before a screen renders them.
+
+| Code | Label | Meaning | Status |
+| :--- | :--- | :--- | :--- |
+| `unit` | — | The accounting unit dimension. Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
+| `van_phat` | — | Vạn Phát as a unit value: the host. Holds the money and collects and pays on the machine behalf. | settled |
+| `blowing_machine` | — | The blowing machine as a unit value: the dependent unit. Buys its own resin, sells to Vạn Phát and to Tuệ Nhi at the same price with no markup, has no legal identity and no bank account. | settled |
+| `unit_settlement` | — | The monthly settlement document. One per month. Reads the `unit_result` and posts it in two equal halves, to Vạn Phát and to Tuệ Nhi. | settled |
+| `unit_result` | — | The machine revenue minus its cost for one month. Zero after its `unit_settlement` posts. | settled |
+| `internal_account` | — | The reciprocal internal account between the machine and Vạn Phát. Not zeroed at settlement, because the machine keeps its own stock. | settled |
+
 ### 2.3 Document label rule
 
 Every document label is `Đơn | Phiếu | Lệnh` plus its object. Never a bare object, never two labels for one document.
@@ -461,6 +475,7 @@ Document prefixes:
 | `PT` | `cash_voucher` kind `receive` |
 | `PC` | `cash_voucher` kind `pay` |
 | `PL` | `scrap_sale` |
+| `QT` | `unit_settlement` |
 
 Never parse a code to infer an attribute. Read the stored field.
 

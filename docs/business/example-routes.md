@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-37. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-44. A letter
 splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
 can tell pass from fail.
 
@@ -209,6 +209,12 @@ can tell pass from fail.
 | 34a | Supplier edit | The accountant edits the supplier's name | `change_log` | one row with the actor, the field name, before, and after | [platform.md §2](platform.md#2-change-log) |
 | 35a | Material master | The accountant creates a material | `material`, `code_allocation` | code `NVL-00001`; the row carries the item id a purchase line links | [catalog.md §3](catalog.md#3-material-master), [supply.md §5.2](supply.md#52-shape) |
 | 36a | Material edit | The accountant edits the material's name | `change_log` | one row with the actor, the field name, before, and after | [platform.md §2](platform.md#2-change-log) |
+| 38a | Unit tag | Post a resin receipt tagged to the machine | `PN-2611-030` `receipt_done` | 2 000 kg enters on `blowing_machine`; Vạn Phát stock unchanged | [unit.md §1](unit.md#1-the-unit-dimension) |
+| 39a | Settlement profit | Post the November settlement on a profit of 130 000 000 | `QT-2611-001` | 65 000 000 to Vạn Phát and 65 000 000 to Tuệ Nhi; `unit_result` 0 | [unit.md §3](unit.md#3-monthly-settlement) |
+| 40a | Settlement loss | Post the December settlement on a loss of 20 000 000 | `QT-2612-001` | 10 000 000 covered by each; `unit_result` 0 | [unit.md §3](unit.md#3-monthly-settlement) |
+| 41a | Result zero | Read the result account after `QT-2611-001` posts | `unit_result` | 0; the internal account still holds the machine stock | [unit.md §3](unit.md#3-monthly-settlement) |
+| 42a | Same price | Sell machine film to Vạn Phát and to Tuệ Nhi at 2 000 per metre | two sale lines | both at 2 000; no markup either way | [unit.md §1](unit.md#1-the-unit-dimension) |
+| 43a | Machine cost | Pay November electricity on a voucher tagged to the machine | `PC-2611-040` kind `pay` | the voucher is machine cost; Vạn Phát cost unchanged | [unit.md §1](unit.md#1-the-unit-dimension) |
 
 ### 7.2 Must reject
 
@@ -235,3 +241,10 @@ can tell pass from fail.
 | 35b | Supplier silk payment | Create a `silk` supplier on prepaid | refused with 400 `supplier_silk_needs_postpaid`; a silk supplier is always `postpaid` |
 | 36 | Supplier boundary | The Director creates a supplier | refused with 403 `no_permission`; only the accountant holds the action |
 | 37 | Material boundary | The Director creates a material | refused with 403 `no_permission`; only the accountant holds the action |
+| 38b | Unit tag | Post a `receipt` with no `unit` | refused; every stock movement carries one unit |
+| 39b | Settlement | Post a second `unit_settlement` for November | refused; one settlement per month |
+| 40b | Settlement | Post a `unit_settlement` for a month whose `unit_result` is zero | refused; a zero result needs no document |
+| 41b | Settlement | Leave the `unit_result` nonzero after settlement | refused; the check fails when the result is not zero |
+| 42b | Same price | Sell to Tuệ Nhi above the Vạn Phát price | refused; the machine sells at one price with no markup |
+| 43b | Machine money | Pay a machine supplier from a machine bank account | refused; every payment runs through a Vạn Phát account |
+| 44 | Internal account | Zero the internal account at month end | refused; the machine keeps its own stock, so the account is not zeroed |

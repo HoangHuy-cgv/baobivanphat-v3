@@ -106,6 +106,12 @@ rules.
 | Y8 | Invoice flag | Track, do not issue | Flag toggles; no number, no date, no PDF | Toggled flag on order and purchase order | [money.md §7](../docs/business/money.md#7-invoices) |
 | Y9 | Accounting-ready data | No migration when the accounting module arrives | Every field in [money.md §9](../docs/business/money.md#9-accounting-readiness) is stored and survives a round trip | Export of one month that maps to the listed books | [money.md §9](../docs/business/money.md#9-accounting-readiness) |
 
+## unit
+
+| ID | Feature | Goal | Done when | See what | Doc |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| U1 | Monthly settlement | The machine keeps its own result and splits it 50/50 | Every movement, voucher, and document carries one `unit`; one `unit_settlement` per month posts two equal halves, to Vạn Phát and to Tuệ Nhi; the `unit_result` is zero after posting | Acceptance run of checks 38a through 44, steps and refusals | [unit.md](business/unit.md) |
+
 ## access
 
 | ID | Feature | Goal | Done when | See what | Doc |
