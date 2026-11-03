@@ -176,11 +176,22 @@ export function rolesOf(partner: { customer: unknown; supplier: unknown }): Part
   return roles;
 }
 
+function holdsRoleAction(role: PartnerRole, actions: RoleActions): boolean {
+  return role === "customer" ? actions.customer : actions.supplier;
+}
+
 export function holdsAnyRoleAction(
   roles: readonly PartnerRole[],
   actions: RoleActions,
 ): boolean {
-  return roles.some((role) => (role === "customer" ? actions.customer : actions.supplier));
+  return roles.some((role) => holdsRoleAction(role, actions));
+}
+
+export function holdsEveryRoleAction(
+  roles: readonly PartnerRole[],
+  actions: RoleActions,
+): boolean {
+  return roles.length > 0 && roles.every((role) => holdsRoleAction(role, actions));
 }
 
 export function fieldOwner(field: string): FieldOwner {

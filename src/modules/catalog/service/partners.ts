@@ -14,6 +14,7 @@ import {
   PartnerError,
   assertCustomerPaymentModeMove,
   holdsAnyRoleAction,
+  holdsEveryRoleAction,
   parsePartnerInput,
   partnerChanges,
   refusedChanges,
@@ -130,7 +131,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
   if (!mayOpen(session.role)) return forbidden();
   try {
     const input = parsePartnerInput(await readJson(request));
-    if (!holdsAnyRoleAction(rolesOf(input), actionsFor(session))) return forbidden();
+    if (!holdsEveryRoleAction(rolesOf(input), actionsFor(session))) return forbidden();
     await assertSalesperson(env, input.customer?.salespersonId ?? null);
     const id = crypto.randomUUID();
     const allocated = await allocateCode(env, {

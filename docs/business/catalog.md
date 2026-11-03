@@ -26,8 +26,9 @@ shared.
 The two payment modes are separate values, so a partner is a `prepaid` customer and a `postpaid` supplier
 at the same time. Receivables and payables stay apart and never net.
 
-1. **Create.** Validate the fields, then check that the actor holds the action for at least one role in the
-   request. Allocate the `DT` code, then store the row. The allocation is the last step before the write, as
+1. **Create.** Validate the fields, then check that the actor holds the action for every role in the
+   request. A request that carries a role the actor may not create is refused whole. Allocate the `DT` code,
+   then store the row. The allocation is the last step before the write, as
    [platform.md §1](platform.md#1-codes) requires.
 2. **The customer role starts prepaid.** A new customer role is stored `prepaid`. A `silk` supplier role is
    stored `postpaid`, and a save that asks for `prepaid` on it is refused.
@@ -61,6 +62,7 @@ Must reject:
 | Create a partner with no role | refused with 400 `no_role`, and no `DT` code is spent |
 | Create a customer-only partner as the accountant | refused with 403 `no_permission`, and no code is spent |
 | Create a supplier-only partner as the Director or Sales | refused with 403 `no_permission`, and no code is spent |
+| Create a partner whose request carries both roles as the Director or the accountant | refused with 403 `no_permission`, and no `DT` code is spent |
 | Save a customer-owned field as the accountant | refused whole with 403; nothing is stored and no change-log row is written |
 | Save a supplier-owned field as the Director or Sales | refused whole with 403; nothing is stored and no change-log row is written |
 | Store a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid` |

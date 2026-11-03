@@ -84,15 +84,22 @@ function patchPartner(
 function createPartnerRequest(
   page: Page,
   payload: unknown,
-): Promise<{ status: number; error?: string }> {
+): Promise<{ status: number; error?: string; code?: string }> {
   return page.evaluate(async (body) => {
     const response = await fetch("/api/catalog/partners", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(body),
     });
-    const answer = (await response.json().catch(() => ({}))) as { error?: string };
-    return { status: response.status, ...(answer.error ? { error: answer.error } : {}) };
+    const answer = (await response.json().catch(() => ({}))) as {
+      error?: string;
+      partner?: { code?: string } | null;
+    };
+    return {
+      status: response.status,
+      ...(answer.error ? { error: answer.error } : {}),
+      ...(answer.partner?.code ? { code: answer.partner.code } : {}),
+    };
   }, payload);
 }
 
@@ -154,10 +161,10 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await signInAndChangePassword(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
 
-  const both = await createThroughForm(
+  const twoStep = await createThroughForm(
     director,
     `Đối tác hai vai ${Date.now()}`,
-    { customer: true, supplier: true },
+    { customer: true, supplier: false },
     { kind: "material", paymentMode: "postpaid" },
   );
   const customerOnly = await createThroughForm(
@@ -166,7 +173,18 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     { customer: true, supplier: false },
     { kind: "material", paymentMode: "prepaid" },
   );
-  console.log(`setup: both ${both.code} customer+supplier, customer-only ${customerOnly.code}`);
+  const refusedDirectorBoth = await createPartnerRequest(director, {
+    name: "Giám đốc tạo hai vai",
+    roles: ["customer", "supplier"],
+    customerPaymentMode: "prepaid",
+    supplierKind: "material",
+    supplierPaymentMode: "postpaid",
+  });
+  expect(refusedDirectorBoth.status).toBe(403);
+  expect(refusedDirectorBoth.error).toBe("no_permission");
+  console.log(
+    `setup: ${twoStep.code} customer-only, ${customerOnly.code} customer-only, director both-role request ${refusedDirectorBoth.status}`,
+  );
 
   const accountantContext = await browser.newContext();
   const accountant = await accountantContext.newPage();
@@ -180,43 +198,67 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   expect(refusedCreate.status).toBe(403);
   expect(refusedCreate.error).toBe("no_permission");
 
+  const refusedAccountantBoth = await createPartnerRequest(accountant, {
+    name: "Kế toán tạo hai vai",
+    roles: ["customer", "supplier"],
+    supplierKind: "material",
+    supplierPaymentMode: "prepaid",
+  });
+  expect(refusedAccountantBoth.status).toBe(403);
+  expect(refusedAccountantBoth.error).toBe("no_permission");
+
   const refusedDeactivate = await deactivatePartner(accountant, customerOnly.id);
   expect(refusedDeactivate.status).toBe(403);
   expect(refusedDeactivate.error).toBe("no_permission");
   await accountant.reload();
   await expect(rowOf(accountant, customerOnly.code)).toBeVisible();
   console.log(
-    `accountant: create ${refusedCreate.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
+    `accountant: create ${refusedCreate.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
   );
 
-  const before = await readPartner(accountant, both.id);
+  const addSupplierRole = await patchPartner(accountant, twoStep.id, {
+    ...inputOf(twoStep),
+    roles: ["customer", "supplier"],
+    supplierKind: "material",
+    supplierPaymentMode: "postpaid",
+  });
+  expect(addSupplierRole.status).toBe(200);
+  const finished = await readPartner(accountant, twoStep.id);
+  expect(finished?.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+  expect(finished?.customer?.paymentMode).toBe("prepaid");
+  expect(await historyFields(accountant, twoStep.id)).toEqual(["supplier"]);
+  console.log(
+    `two steps: ${twoStep.code} customer by the Director, supplier by the accountant ${addSupplierRole.status}, one supplier log row`,
+  );
+
+  const before = await readPartner(accountant, twoStep.id);
   expect(before).not.toBeNull();
-  const historyBefore = await historyFields(accountant, both.id);
-  const customerField = await patchPartner(accountant, both.id, {
+  const historyBefore = await historyFields(accountant, twoStep.id);
+  const customerField = await patchPartner(accountant, twoStep.id, {
     ...inputOf(before as Partner),
     customerPaymentMode: "postpaid",
   });
   expect(customerField.status).toBe(403);
   expect(customerField.error).toBe("no_permission");
-  const afterCustomerField = await readPartner(accountant, both.id);
+  const afterCustomerField = await readPartner(accountant, twoStep.id);
   expect(afterCustomerField?.customer?.paymentMode).toBe(before?.customer?.paymentMode);
-  expect(await historyFields(accountant, both.id)).toEqual(historyBefore);
+  expect(await historyFields(accountant, twoStep.id)).toEqual(historyBefore);
   console.log(
     `accountant customer-owned field: ${customerField.status}, stored mode ${afterCustomerField?.customer?.paymentMode}, ${historyBefore.length} log rows before and after`,
   );
 
-  const supplierField = await patchPartner(accountant, both.id, {
+  const supplierField = await patchPartner(accountant, twoStep.id, {
     ...inputOf(afterCustomerField as Partner),
     supplierKind: "silk",
     supplierPaymentMode: "postpaid",
   });
   expect(supplierField.status).toBe(200);
-  expect((await readPartner(accountant, both.id))?.supplier).toEqual({
+  expect((await readPartner(accountant, twoStep.id))?.supplier).toEqual({
     kind: "silk",
     paymentMode: "postpaid",
   });
-  const restored = await patchPartner(accountant, both.id, {
-    ...inputOf((await readPartner(accountant, both.id)) as Partner),
+  const restored = await patchPartner(accountant, twoStep.id, {
+    ...inputOf((await readPartner(accountant, twoStep.id)) as Partner),
     supplierKind: "material",
   });
   expect(restored.status).toBe(200);
@@ -258,6 +300,9 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     supplierPaymentMode: "postpaid",
   });
   expect(supplierOnly.status).toBe(201);
+  expect(Number(supplierOnly.code?.replace(/^DT-/, ""))).toBe(
+    Number(customerOnly.code.replace(/^DT-/, "")) + 1,
+  );
   await accountant.reload();
   const supplierCode = await accountant
     .locator('[data-testid="partner-row"][data-partner-roles="supplier"]')
@@ -269,38 +314,38 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await expect(rowOf(accountant, supplierCode ?? "")).toBeVisible();
   await accountant.getByTestId("filter-supplier").uncheck();
   await expect(rowOf(accountant, supplierCode ?? "")).toHaveCount(0);
-  console.log(`supplier-only create: ${supplierOnly.status} ${supplierCode}, visible under the supplier filter only`);
+  console.log(`supplier-only create: ${supplierOnly.status} ${supplierOnly.code}, visible under the supplier filter only`);
 
   const salesContext = await browser.newContext();
   const sales = await salesContext.newPage();
   await signInAndChangePassword(sales, SALES_PHONE);
   await sales.goto("/catalog");
   await expect(sales.getByTestId("screen-refusal")).toBeVisible();
-  const salesSupplierField = await patchPartner(sales, both.id, {
-    ...inputOf((await readPartner(director, both.id)) as Partner),
+  const salesSupplierField = await patchPartner(sales, twoStep.id, {
+    ...inputOf((await readPartner(director, twoStep.id)) as Partner),
     supplierKind: "silk",
     supplierPaymentMode: "postpaid",
   });
   expect(salesSupplierField.status).toBe(403);
-  const salesDeactivate = await deactivatePartner(sales, both.id);
+  const salesDeactivate = await deactivatePartner(sales, twoStep.id);
   expect(salesDeactivate.status).toBe(403);
   console.log(
     `sales: supplier-owned field ${salesSupplierField.status}, deactivate ${salesDeactivate.status}, no catalog screen`,
   );
 
   await director.reload();
-  const directorBefore = await readPartner(director, both.id);
-  const directorHistoryBefore = await historyFields(director, both.id);
-  const directorSupplierField = await patchPartner(director, both.id, {
+  const directorBefore = await readPartner(director, twoStep.id);
+  const directorHistoryBefore = await historyFields(director, twoStep.id);
+  const directorSupplierField = await patchPartner(director, twoStep.id, {
     ...inputOf(directorBefore as Partner),
     supplierKind: "silk",
     supplierPaymentMode: "postpaid",
   });
   expect(directorSupplierField.status).toBe(403);
   expect(directorSupplierField.error).toBe("no_permission");
-  const directorAfter = await readPartner(director, both.id);
+  const directorAfter = await readPartner(director, twoStep.id);
   expect(directorAfter?.supplier).toEqual(directorBefore?.supplier);
-  expect(await historyFields(director, both.id)).toEqual(directorHistoryBefore);
+  expect(await historyFields(director, twoStep.id)).toEqual(directorHistoryBefore);
   console.log(
     `director supplier-owned field: ${directorSupplierField.status}, stored kind ${directorAfter?.supplier?.kind}, ${directorHistoryBefore.length} log rows before and after`,
   );
@@ -313,18 +358,18 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   });
   expect(forbiddenSupplier.status).toBe(403);
 
-  const row = rowOf(director, both.code);
+  const row = rowOf(director, twoStep.code);
   const [deactivated] = await Promise.all([
     director.waitForResponse(
       (candidate) =>
-        candidate.url().endsWith(`/api/catalog/partners/${both.id}/deactivate`) &&
+        candidate.url().endsWith(`/api/catalog/partners/${twoStep.id}/deactivate`) &&
         candidate.request().method() === "POST",
     ),
     row.getByTestId("deactivate-partner").click(),
   ]);
   expect(deactivated.status()).toBe(200);
-  await expect(rowOf(director, both.code)).toHaveCount(0);
-  await expect(director.locator(".strip--success")).toContainText(both.code);
+  await expect(rowOf(director, twoStep.code)).toHaveCount(0);
+  await expect(director.locator(".strip--success")).toContainText(twoStep.code);
   await expect(director.locator(".strip--success")).toContainText("Đã ngưng");
   await expect(director.locator('[data-testid="change-log"]')).toContainText("status");
   await expect(director.locator('[data-testid="change-log"]')).toContainText("inactive");

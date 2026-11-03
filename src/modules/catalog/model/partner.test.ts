@@ -5,6 +5,7 @@ import {
   assertCustomerPaymentModeMove,
   fieldOwner,
   holdsAnyRoleAction,
+  holdsEveryRoleAction,
   parsePartnerInput,
   partnerChanges,
   refusedChanges,
@@ -300,6 +301,16 @@ describe("authority", () => {
         customer: false,
         supplier: true,
       }),
+    ).toBe(true);
+  });
+
+  it("needs an action for every role in a create request", () => {
+    const customerAction = { customer: true, supplier: false };
+    expect(holdsEveryRoleAction(["customer"], customerAction)).toBe(true);
+    expect(holdsEveryRoleAction(["customer", "supplier"], customerAction)).toBe(false);
+    expect(holdsEveryRoleAction([], customerAction)).toBe(false);
+    expect(
+      holdsEveryRoleAction(["customer", "supplier"], { customer: true, supplier: true }),
     ).toBe(true);
   });
 });

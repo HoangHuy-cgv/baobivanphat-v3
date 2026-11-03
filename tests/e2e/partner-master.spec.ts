@@ -3,6 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { resetFixture } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
+const ACCOUNTANT_PHONE = "0901000002";
 const DIRECTOR_NAME = "Lê Quốc Bảo";
 const TEMP_PASSWORD = "VanPhat!2026";
 const NEW_PASSWORD = "VanPhat!2026-doi";
@@ -192,13 +193,33 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
 
   await director.reload();
   const bothName = `Đối tác hai vai ${Date.now()}`;
-  const both = await createPartner(director, bothName, { customer: true, supplier: true }, {
-    kind: "material",
-    paymentMode: "postpaid",
+  const customerHalf = await createPartner(director, bothName, {
+    customer: true,
+    supplier: false,
   });
-  expect(both.code).toMatch(/^DT-\d{5}$/);
+  expect(customerHalf.customer?.paymentMode).toBe("prepaid");
+  expect(customerHalf.supplier).toBeNull();
+
+  const accountantContext = await browser.newContext();
+  const accountant = await accountantContext.newPage();
+  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await accountant.goto("/catalog");
+  const accountantRow = rowOf(accountant, customerHalf.code);
+  await accountantRow.getByTestId("edit-partner-role-supplier").check();
+  await accountantRow.getByTestId("edit-partner-supplier-kind").selectOption("material");
+  await accountantRow.getByTestId("edit-partner-supplier-payment-mode").selectOption("postpaid");
+  const secondStep = await saveRow(accountant, customerHalf.code, customerHalf.id);
+  expect(secondStep.status()).toBe(200);
+  const both = ((await secondStep.json()) as { partner: PartnerBody }).partner;
+  expect(both.code).toBe(customerHalf.code);
   expect(both.customer?.paymentMode).toBe("prepaid");
   expect(both.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+  await expect(accountant.locator('[data-testid="change-log-row"]')).toHaveCount(1);
+  await expect(accountant.locator('[data-testid="change-log-row"] code')).toHaveText("supplier");
+  await accountantContext.close();
+  console.log(
+    `both roles in two steps: ${customerHalf.code} customer by the Director, supplier added by the accountant, one supplier log row`,
+  );
   await director.reload();
   const bothRow = rowOf(director, both.code);
   await expect(bothRow).toHaveAttribute("data-partner-roles", "customer,supplier");
