@@ -26,6 +26,7 @@ not spend a Worker request. No server rendering.
 | API router | Hono |
 | Package manager | pnpm 12.16.1, pinned in `package.json` |
 | Deploy | `cf` CLI |
+| Browser acceptance | Playwright Test, one spec per numbered row in [example-routes.md §7](../business/example-routes.md#7-side-flow-acceptance) |
 
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit. Add one only
 with a decision row that names the need.
@@ -47,10 +48,15 @@ with a decision row that names the need.
 | hono | 4.13.16 | npm registry `latest` |
 | typescript | 7.0.2 | npm registry `latest` |
 | cf | 1.0.0-beta.27 | npm registry `latest` |
+| `@playwright/test` | 1.64.1 | npm registry `latest`, read 2026-11-03 |
 
 Install with `pnpm install` and commit `pnpm-lock.yaml`. Pin the manager in `package.json` as
 `"packageManager": "pnpm@12.16.1"`. Do not float a version; a bump is a decision row.
 npm stays only as the bootstrap that installed pnpm, because Node 26 here has no Corepack.
+
+Playwright 1.64.1 drives Chromium 1248, already in `%LOCALAPPDATA%\ms-playwright` on this machine
+(measured 2026-11-03). A fresh machine runs `pnpm exec playwright install chromium` once; the download is
+about 150 MB and is never committed.
 
 Cloudflare Workers Builds supports pnpm and reads the same `packageManager` field; its build image defaults
 to pnpm 9.10.0, so the pin is what keeps CI on 12.16.1

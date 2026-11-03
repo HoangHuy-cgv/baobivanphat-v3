@@ -77,6 +77,7 @@ are told apart by the change log, not by a narrower role.
 | See supplier prices and payables | yes | no | yes | no | no | no |
 | See every draft price | yes | yes | yes | no | no | no |
 | See own draft price after a unit price is on the line | yes | yes | yes | yes | no | no |
+| Unlock a locked account | yes | no | no | no | no | no |
 
 ## 3. Screen access
 
@@ -124,5 +125,5 @@ login and no second credential.
 Five wrong passwords in a row lock the account. A locked account refuses the correct password too. Every
 attempt is written to `sign_in_attempt` with its outcome, and a successful sign-in resets the count.
 
-Who unlocks a locked account, and after what, is not decided. It is open in
-[BACKLOG.md §2](../BACKLOG.md#2-needs-the-operator).
+The Director unlocks a locked account. The unlock writes an `unlock` row, which resets the count, and no other
+role unlocks.

@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-24. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-26. A letter
 splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
 can tell pass from fail.
 
@@ -198,6 +198,7 @@ can tell pass from fail.
 | 22a | Sales draft | Sales enters 50 000 000 for the same customer | `PT-2611-051` `draft` | wallet unchanged, 0 | [money.md §4](money.md#4-money-in-and-money-out) |
 | 23 | Lockout | Enter a wrong password five times for one phone, then the correct password | `sign_in_attempt` | five `wrong_password` rows; the sixth attempt is refused with `account_locked` | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 | 24 | Permission matrix | The warehouse calls `post_receipt`, then the accountant calls the same action | one route, two sessions | warehouse 403, accountant 200 | [roles.md §2](roles.md#2-matrix) |
+| 25 | Unlock | The Director unlocks the account locked by check 23, then signs in | `sign_in_attempt` | one `unlock` row; the correct password returns 200 | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 
 ### 7.2 Must reject
 
@@ -215,3 +216,4 @@ can tell pass from fail.
 | 17 | Capacity | Claim a fourth `cut` card while three run; claim a second `laminate` card | refused; a step runs at its capacity, and a pause frees a slot |
 | 20 | Priority right | Sales or a technician sets the priority flag | refused; only the workshop manager, the accountant and the Director set it |
 | 22b | Sales draft | Sales confirms its own draft | refused; only the accountant confirms a money-in draft |
+| 26 | Unlock | The accountant unlocks a locked account | refused; only the Director unlocks |
