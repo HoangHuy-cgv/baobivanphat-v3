@@ -25,29 +25,45 @@ export async function signInAction({ request }: ActionFunctionArgs) {
 export default function SignInPage() {
   const actionData = useActionData<typeof signInAction>();
   return (
-    <main className="screen screen--sign-in">
-      <h1>{LABEL.sign_in}</h1>
-      <Form method="post" className="form">
-        <label htmlFor="phoneNumber">{LABEL.phone_number}</label>
-        <input
-          id="phoneNumber"
-          name="phoneNumber"
-          type="tel"
-          autoComplete="username"
-          inputMode="numeric"
-          required
-        />
-        <label htmlFor="password">{LABEL.password}</label>
-        <input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-        <button type="submit">{LABEL.sign_in}</button>
+    <main className="sign-in">
+      <Form className="sign-in__card" method="post">
+        <h1 className="sign-in__title">{LABEL.sign_in}</h1>
+        <div className="sign-in__brand">
+          <img className="sign-in__mark" src="/brand/logo-vanphat-mark.svg" alt="" aria-hidden />
+          <span className="sign-in__wordmark">BAO BÌ VẠN PHÁT</span>
+        </div>
+        <label className="field" htmlFor="phoneNumber">
+          <span className="field__label">{LABEL.phone_number}</span>
+          <input
+            className="field__input"
+            id="phoneNumber"
+            name="phoneNumber"
+            type="tel"
+            autoComplete="username"
+            inputMode="numeric"
+            required
+          />
+        </label>
+        <label className="field" htmlFor="password">
+          <span className="field__label">{LABEL.password}</span>
+          <input
+            className="field__input"
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </label>
+        {actionData?.error ? (
+          <span className="sign-in__error" role="alert">
+            {LABEL[actionData.error]}
+          </span>
+        ) : null}
+        <button className="button button--primary" type="submit">
+          {LABEL.sign_in}
+        </button>
       </Form>
-      {actionData?.error ? <p className="alert">{LABEL[actionData.error]}</p> : null}
     </main>
   );
 }

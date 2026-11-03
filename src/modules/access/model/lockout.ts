@@ -1,10 +1,12 @@
 export const LOCKOUT_THRESHOLD = 5;
 
-export type Outcome = "success" | "wrong_password" | "account_locked";
+export type Outcome = "success" | "wrong_password" | "account_locked" | "unlock";
 
 // roles.md §5: a locked account refuses the correct password too, so a refusal
-// row on top keeps the account locked instead of resetting the count.
+// row on top keeps the account locked instead of resetting the count, while an
+// unlock row on top stops the count there and leaves the account open.
 export function isLocked(outcomesNewestFirst: readonly Outcome[]): boolean {
+  if (outcomesNewestFirst[0] === "unlock") return false;
   if (outcomesNewestFirst[0] === "account_locked") return true;
   let consecutive = 0;
   for (const outcome of outcomesNewestFirst) {

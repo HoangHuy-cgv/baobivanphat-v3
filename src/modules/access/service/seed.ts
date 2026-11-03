@@ -3,14 +3,14 @@ import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
 import { createCredentialUser } from "../../platform/public.ts";
-import { ROLE_LABEL, type Role } from "../model/roles.ts";
-import { employee, signInAttempt } from "../schema.ts";
+import { type Role } from "../model/roles.ts";import { employee, signInAttempt } from "../schema.ts";
 
 const SEED_PASSWORD = "VanPhat!2026";
 
-const SEED_EMPLOYEES: readonly { code: string; phone: string; role: Role }[] = [
-  { code: "NV-00001", phone: "0901000001", role: "warehouse" },
-  { code: "NV-00002", phone: "0901000002", role: "accountant" },
+const SEED_EMPLOYEES: readonly { code: string; name: string; phone: string; role: Role }[] = [
+  { code: "NV-00001", name: "Trần Văn Hùng", phone: "0901000001", role: "warehouse" },
+  { code: "NV-00002", name: "Nguyễn Thị Lan", phone: "0901000002", role: "accountant" },
+  { code: "NV-00003", name: "Lê Quốc Bảo", phone: "0901000003", role: "director" },
 ];
 
 export async function seedEmployees(env: Env, _request: Request): Promise<Response> {
@@ -18,14 +18,18 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
   let created = 0;
   for (const seed of SEED_EMPLOYEES) {
     const existing = await db
-      .select({ id: employee.id })
+      .select({ id: employee.id, name: employee.name })
       .from(employee)
       .where(eq(employee.phone, seed.phone))
       .get();
-    if (existing) continue;
-    const name = ROLE_LABEL[seed.role];
+    if (existing) {
+      if (existing.name !== seed.name) {
+        await db.update(employee).set({ name: seed.name }).where(eq(employee.id, existing.id));
+      }
+      continue;
+    }
     const { userId } = await createCredentialUser(env, {
-      name,
+      name: seed.name,
       email: `${seed.phone}@baobivanphat.invalid`,
       password: SEED_PASSWORD,
       phone: seed.phone,
@@ -33,7 +37,7 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
     await db.insert(employee).values({
       id: crypto.randomUUID(),
       code: seed.code,
-      name,
+      name: seed.name,
       phone: seed.phone,
       role: seed.role,
       status: "active",

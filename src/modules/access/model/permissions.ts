@@ -246,6 +246,11 @@ export const ACTION_MATRIX = {
     allow: ["director", "workshop_manager", "accountant", "sales"],
     scoped: [],
   },
+  unlock_locked_account: {
+    label: "Unlock a locked account",
+    allow: ["director"],
+    scoped: [],
+  },
 } as const;
 
 export type ActionCode = keyof typeof ACTION_MATRIX;

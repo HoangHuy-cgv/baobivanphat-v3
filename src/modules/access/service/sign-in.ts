@@ -1,12 +1,9 @@
-import { desc, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
+import { eq } from "drizzle-orm";
 
 import type { Env } from "../../platform/public.ts";
 import { handleAuth } from "../../platform/public.ts";
-import { isLocked, type Outcome } from "../model/lockout.ts";
 import { employee, signInAttempt } from "../schema.ts";
-
-const RECENT_ATTEMPT_LIMIT = 6;
+import { accessDb, isPhoneLocked } from "./attempt.ts";
 
 function jsonError(status: number, error: string): Response {
   return new Response(JSON.stringify({ error }), {
@@ -32,15 +29,8 @@ export async function signIn(env: Env, request: Request): Promise<Response> {
   const credentials = readCredentials(parsed);
   if (!credentials) return jsonError(400, "bad_request");
   const { phoneNumber } = credentials;
-  const db = drizzle(env.DB, { schema: { employee, signInAttempt } });
-  const recent = await db
-    .select({ outcome: signInAttempt.outcome })
-    .from(signInAttempt)
-    .where(eq(signInAttempt.phone, phoneNumber))
-    .orderBy(desc(signInAttempt.id))
-    .limit(RECENT_ATTEMPT_LIMIT);
-  const outcomes: Outcome[] = recent.map((row) => row.outcome);
-  if (isLocked(outcomes)) {
+  const db = accessDb(env);
+  if (await isPhoneLocked(env, phoneNumber)) {
     await db.insert(signInAttempt).values({
       phone: phoneNumber,
       employeeId: null,

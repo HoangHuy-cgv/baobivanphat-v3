@@ -4,18 +4,27 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 
 import {
   HomePage,
-  homeLoader,
   InventoryPage,
   inventoryAction,
+  ShellLayout,
+  shellLoader,
   SignInPage,
   signInAction,
   signOutAction,
 } from "../src/modules/access/public.ts";
 
 const router = createBrowserRouter([
-  { path: "/", Component: HomePage, loader: homeLoader, action: signOutAction },
   { path: "/sign-in", Component: SignInPage, action: signInAction },
-  { path: "/inventory", Component: InventoryPage, action: inventoryAction },
+  {
+    path: "/",
+    Component: ShellLayout,
+    loader: shellLoader,
+    action: signOutAction,
+    children: [
+      { index: true, Component: HomePage },
+      { path: "inventory", Component: InventoryPage, action: inventoryAction },
+    ],
+  },
 ]);
 
 createRoot(document.getElementById("root")!).render(

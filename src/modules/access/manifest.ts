@@ -8,6 +8,7 @@ export const manifest = {
     "POST /api/auth/sign-in/phone-number",
     "GET /api/access/me",
     "POST /api/access/check-action",
+    "POST /api/access/unlock",
     "POST /api/dev/seed",
   ],
   roles: ROLE_CODES,

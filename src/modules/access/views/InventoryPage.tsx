@@ -22,29 +22,32 @@ export async function inventoryAction(): Promise<InventoryActionData | Response>
 export default function InventoryPage() {
   const actionData = useActionData<typeof inventoryAction>();
   return (
-    <main className="screen">
-      <h1>{SCREEN_LABEL.inventory}</h1>
-      <p className="code">
-        <code>{CHECKED_ACTION}</code>
-      </p>
-      <Form method="post">
-        <button type="submit" className="code">
-          {CHECKED_ACTION}
-        </button>
-      </Form>
-      {actionData === undefined ? null : actionData.status === 200 ? (
-        <p className="result" role="status">
-          <code>ok</code>
-        </p>
-      ) : actionData.status === 403 ? (
-        <p className="result" role="status">
-          {LABEL.no_permission} <code>{actionData.status}</code>
-        </p>
-      ) : (
-        <p className="result" role="status">
-          <code>{actionData.status}</code>
-        </p>
-      )}
+    <main className="page">
+      <header className="page__header">
+        <h1 className="page__title">{SCREEN_LABEL.inventory}</h1>
+      </header>
+      <div className="card">
+        <div className="action-row">
+          <Form method="post">
+            <button className="button button--primary button--code" type="submit">
+              <code>{CHECKED_ACTION}</code>
+            </button>
+          </Form>
+        </div>
+        {actionData === undefined ? null : actionData.status === 200 ? (
+          <p className="strip strip--success" role="status">
+            <code className="code">ok</code>
+          </p>
+        ) : actionData.status === 403 ? (
+          <p className="strip strip--danger" role="status">
+            {LABEL.no_permission} <code className="code">{actionData.status}</code>
+          </p>
+        ) : (
+          <p className="strip" role="status">
+            <code className="code">{actionData.status}</code>
+          </p>
+        )}
+      </div>
     </main>
   );
 }

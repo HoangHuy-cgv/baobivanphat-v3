@@ -1,6 +1,6 @@
-﻿import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { homeLoader, signOutAction } from "./HomePage.tsx";
+import { shellLoader, signOutAction } from "./ShellLayout.tsx";
 import { inventoryAction } from "./InventoryPage.tsx";
 import { signInAction } from "./SignInPage.tsx";
 
@@ -23,7 +23,7 @@ function stubFetch(handler: (request: Request) => Response) {
 describe("route data functions", () => {
   it("sends an unauthorized home load to sign-in", async () => {
     stubFetch(() => new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }));
-    const thrown = await homeLoader().catch((error: unknown) => error);
+    const thrown = await shellLoader().catch((error: unknown) => error);
     expect(thrown).toBeInstanceOf(Response);
     expect((thrown as Response).headers.get("location")).toBe("/sign-in");
     vi.unstubAllGlobals();
@@ -31,7 +31,7 @@ describe("route data functions", () => {
 
   it("returns the employee payload for an authorized home load", async () => {
     stubFetch(() => new Response(JSON.stringify(me), { status: 200 }));
-    await expect(homeLoader()).resolves.toEqual(me);
+    await expect(shellLoader()).resolves.toEqual(me);
     vi.unstubAllGlobals();
   });
 
