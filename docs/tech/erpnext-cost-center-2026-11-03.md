@@ -14,10 +14,12 @@ Sources: <https://docs.frappe.io/erpnext/cost-center>, `/balance-sheet`, `/accou
 Taken from the operator's statements on 2026-11-03:
 
 - Its own revenue, its own costs, its own cash flow, its own stock. Independent of Vạn Phát.
-- Raw material bought by Vạn Phát and supplied to it. Electricity, water and operator wages are its own cost.
+- The machine buys its own resin, so the material is the machine's cost, not Vạn Phát's. Electricity, water
+  and operator wages are its own cost too.
 - Sales to Vạn Phát and to Tuệ Nhi at the same price, no markup.
-- Vạn Phát collects and pays on its behalf. The money is still the machine's; Vạn Phát performs the
-  transactions so two cash flows do not have to be kept apart.
+- No separate legal identity. It is an internal arrangement.
+- No bank account of its own. Every transaction runs through a Vạn Phát account, because Vạn Phát holds the
+  money and collects and pays on the machine's behalf.
 - Profit and loss split 50/50, settled at month end.
 
 ## 2. What a cost center can and cannot carry
@@ -64,26 +66,37 @@ therefore has to be computed by v3 and posted as a settlement entry. Borrow the 
 ## 5. Conclusion
 
 A cost center fails on three of the seven requirements at once, and they are the three that the machine
-actually has: its own stock, its own cash, and a balance sheet of its own. Everything a cost center does
-cover is the accounting side of a segment that belongs to one legal entity, which is not this arrangement.
+actually has: its own stock, its own cash position, and a balance sheet of its own. Everything a cost center
+does cover is the accounting side of a segment that belongs to one legal entity, which is not this
+arrangement.
 
-The two shapes that can carry the arrangement:
+Two of those three change shape once the facts are known. The machine has no bank account, so its cash
+position is not a second bank ledger at all: it is the balance Vạn Phát holds for it, which is a due-to
+balance and not a bank balance. Its stock, by contrast, cannot be folded into Vạn Phát's stock, because the
+machine buys its own resin and that resin must not appear as Vạn Phát's inventory or in Vạn Phát's cost of
+goods sold.
 
-1. **Two books, one app.** Every ledger, stock and cash row carries a book. Parties belong to a book.
-   Vạn Phát acts as treasurer through an inter-book due-to and due-from pair, which mirrors the ERPNext
-   inter-company journal entry. A month-end settlement document computes the machine profit and posts the
-   50/50 split.
-2. **Two companies in the ERPNext sense**, if the machine ever needs its own statutory books, tax identity,
-   or bank account of its own.
+So the shape that fits is one accounting unit dimension, carried by stock movements, cash vouchers and
+documents, plus a due-to balance against the machine as a party. That is exactly the piece ERPNext does not
+have, since its cost center cannot hold stock. Borrowing ERPNext's shape stops here, and the note says so
+rather than implying otherwise.
 
-They differ only in how much of the outside world the machine must answer to. Both keep the machine's stock
-and cash separate, which a cost center can never do.
+Two alternatives, and when each becomes right:
 
-## 6. Facts still missing
+1. **A second company in the ERPNext sense** is correct the day the machine has its own legal identity, tax
+   code, or bank account. Not before, because two companies bring two charts of accounts and inter-company
+   invoices for a separation that does not exist yet.
+2. **One `unit` dimension in one book** is correct now. The machine's cash position is derived from the
+   vouchers tagged to its unit, never stored twice, and the 50/50 split is a settlement entry computed from
+   that unit's profit.
 
-- Is the resin Vạn Phát supplies charged to the machine at cost, or is it a free input? The answer decides
-  whose cost the material is and therefore whose profit changes.
-- Does the machine have a legal identity of its own, a household business for example, or is it purely an
-  internal arrangement?
-- Does the machine keep its own bank account, or is every payment executed from a Vạn Phát account? The
-  second case still works, because the treasurer relationship is a due-to balance, not a shared account.
+## 6. Facts, now settled
+
+- The machine buys its own resin. The material is the machine's cost.
+- The machine has no legal identity of its own. It is an internal arrangement.
+- The machine has no bank account. Every transaction runs through Vạn Phát, which holds the money and acts
+  as treasurer, so the machine's cash position is a due-to balance rather than a second bank ledger.
+
+What follows for v3: every stock movement, cash voucher and document carries a unit, and the inventory and
+money modules must be designed with that column from the start. Adding it after real ledgers exist is a data
+migration.
