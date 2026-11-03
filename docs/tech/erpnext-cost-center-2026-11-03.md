@@ -100,3 +100,49 @@ Two alternatives, and when each becomes right:
 What follows for v3: every stock movement, cash voucher and document carries a unit, and the inventory and
 money modules must be designed with that column from the start. Adding it after real ledgers exist is a data
 migration.
+
+## 7. What other systems do with this exact shape
+
+The established pattern is **branch accounting for a dependent unit**. The unit keeps its own books and opens
+one reciprocal account for the head office, the Head Office Current Account; the head office mirrors it as a
+Branch Current Account. Goods, cash and centrally paid expenses flow through that pair. At period end the
+unit's profit and loss account is closed into the Head Office account, and the head office records the same
+amount as branch profit. Vietnamese practice has the same mechanism in Thông tư 200: TK 136 Phải thu nội bộ
+on the head office side, TK 336 Phải trả nội bộ on the unit side, and the two are offset at period end.
+
+Two facts from that pattern matter here:
+
+- The head office account is **the unit's capital**, not a settlement account. After the transfer the unit
+  keeps its stock, its debtors and its cash, and the account equals its net worth.
+- No source describes a unit whose head office account is cleared to nil every month. Zeroing the whole
+  balance would wipe the value of stock that has not been sold yet.
+
+Vendor support for a division with its own profit and loss and its own stock inside one legal entity exists in
+SAP (profit center plus plant, "companies within the company"), NetSuite (location that can be stocked, with
+segment reporting), Dynamics 365 (dimensions, with an explicit warning that a dimension is not a legal entity)
+and Odoo (branches sharing the parent chart of accounts). None of them documents a head office current
+account inside one entity, and none documents a monthly return to zero.
+
+Period-end allocation by percentage is documented in all four: SAP assessment and distribution cycles, which
+state outright that they can allocate revenue as well as cost; Dynamics ledger allocation rules with a fixed
+percentage method; NetSuite allocation schedules, documented as expense allocation; Odoo analytic
+distribution, which splits a line by percentage but does not move a balance.
+
+IFRS 11 is the one standard that speaks to two parties sharing a non-entity operation: an arrangement not
+structured through a separate vehicle is a joint operation, and each operator recognises its own share of the
+revenue, expenses, assets and liabilities rather than a share of profit. It applies only where there is joint
+control, so it is a question for whoever prepares statutory statements, not a blocker for this model.
+
+## 8. The shape that is simplest to run
+
+1. The machine is a dependent unit with one internal account against Vạn Phát. Its stock and its receipts and
+   payments all sit under that unit.
+2. At month end, one settlement document reads the unit's result for the month and posts it in two equal
+   halves, to Vạn Phát and to Tuệ Nhi. A profit credits both; a loss is covered by both, so the same document
+   works with the sign flipped.
+3. After the settlement the unit's **result account** is zero. Its internal account is not zero, because it
+   still holds the resin and the finished goods on hand. That is the only reading of "zero balance" that
+   survives the fact that the machine keeps its own stock.
+
+One document a month, one rule for profit and loss, and a check that fails when the unit's result account is
+not zero after settlement.
