@@ -68,7 +68,7 @@ the pin, source, and update command are in [`.opencode/skills/SOURCES.txt`](../.
 
 | Layer | Official skill | Installed | Use when |
 | :--- | :--- | :--- | :--- |
-| Cloudflare products | `cloudflare/skills` → `cloudflare` | yes | choosing a product, or finding the right Cloudflare doc |
+| Cloudflare products | `cloudflare/skills` → `cloudflare` | no | not needed after the stack choice; 135 reference files for 26 products |
 | Cloudflare CLI | `cloudflare/skills` → `cf-cli` | yes | any `cf` command, sign-in, D1, R2, deploy |
 | Worker code | `cloudflare/skills` → `workers-best-practices` | yes | writing or reviewing Worker code |
 | better-auth | `better-auth/skills` → `best-practices` | yes | auth setup, plugins, sessions |

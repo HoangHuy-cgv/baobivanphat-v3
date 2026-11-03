@@ -6,9 +6,11 @@ cloudflare/skills
   date:   2026-10-31
   source: https://github.com/cloudflare/skills
   license: Apache-2.0, copied to LICENSE-cloudflare
-  copied: cloudflare, cf-cli, workers-best-practices
+  copied: cf-cli, workers-best-practices
+  not copied: cloudflare. The discovery skill is 135 reference files for 26 products; the
+              stack is already chosen, so its product map is not needed. Use the docs.
   update: download https://codeload.github.com/cloudflare/skills/tar.gz/<new-sha>,
-          replace those three directories, keep this file in step
+          replace those two directories, keep this file in step
 
 better-auth/skills
   commit: 20c9e88a5c007461a703f1c213572b073196113e
