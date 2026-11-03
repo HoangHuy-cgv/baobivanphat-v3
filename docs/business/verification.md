@@ -4,8 +4,9 @@ The checklist behind the coverage rule in [AGENTS.md](../../AGENTS.md#coverage-r
 it appears as a numbered step in a worked example with real numbers, or as a `Must reject` row with the exact
 refusal. Anything else is unverified, however true it is.
 
-Status 2026-11-03: this file is the plan. The steps and rows land in [example-order.md](example-order.md) and
-[example-routes.md](example-routes.md); a feature is not done until its row here points at one of them.
+Status 2026-11-03: every row below has a numbered step or a refusal in
+[example-routes.md §7](example-routes.md#7-side-flow-acceptance). The `#` column matches that table. A feature
+is not done until a build reproduces the number or the refusal.
 
 ## 1. The sixteen checks
 

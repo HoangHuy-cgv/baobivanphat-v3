@@ -26,7 +26,7 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 6. `docs/business/money.md` — three amounts, one wallet, FIFO, refunds, accounting readiness.
 7. `docs/business/roles.md` — six roles, one role per person who uses the app.
 8. `docs/business/example-order.md` — one order, step by step, with what a build must reject.
-9. `docs/business/example-routes.md` — the numbers behind the other five flows.
+9. `docs/business/example-routes.md` — the numbers behind the other five flows and the side-flow checks.
 10. `docs/FEATURES.md` — what gets built, in what order, with what proof.
 11. `docs/decisions.tsv` — why each rule exists, dated.
 12. `docs/migration/v2-to-v3.md` — only when reading v2 data or v2 code.

@@ -1,8 +1,8 @@
 # Numbers behind the six flows
 
-`example-order.md` is the acceptance script. This file is not one: it holds the numbers for the other five
-flows, one set per row of the [route and step matrix](supply.md#4-route-and-step-matrix), plus the
-stock-replenishment branch in §5.1, which has no row of its own. A diagram can be drawn and an order
+`example-order.md` is the acceptance script for one order. This file holds the numbers for the other five
+flows, one set per row of the [route and step matrix](supply.md#4-route-and-step-matrix), the
+stock-replenishment branch in §5.1, and the side-flow checks in §7. A diagram can be drawn and an order
 followed without rereading the rules.
 
 Numbers are invented and internally consistent. A build that produces different numbers has broken a rule.
@@ -170,3 +170,46 @@ steps and the refusals; this file owns the numbers.
 | `laminated_roll` | — | §3 | row 4 |
 | `single_film_pouch` | — | §4 | row 5 |
 | `tui_ngcs` | — | §5 and §5.1 | row 6 |
+
+## 7. Side-flow acceptance
+
+The checks in [verification.md](verification.md#1-the-sixteen-checks) that the six flows above do not exercise.
+The `#` column is the row number there. A letter splits one check into a step (`a`) and its refusal (`b`).
+Every row carries a number or a refusal, so a build can tell pass from fail.
+
+### 7.1 Steps
+
+| # | Scenario | Step | Document and state | Number | Rule |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 1a | Supplier return, open payable | Post a return of 200 m as `wrong_spec` against `PN-2611-004` | `PN-2611-013` `receipt_done`, `is_return` | stock −200 m, payable −3 456 000 | [supply.md §5.5](supply.md#55-supplier-returns) |
+| 1b | Supplier return, receipt already paid | Post the same return against a paid receipt | `PN-2611-013` `receipt_done` | `receive` voucher 3 456 000, content **NCC hoàn tiền trả hàng** | [supply.md §5.5](supply.md#55-supplier-returns) |
+| 3 | Scrap sale | Weigh 3,4 kg and 2,1 kg, then sell the bag | `PL-2611-001` | 5,5 kg in; buyer 5,2 kg at 6 000 = 31 200, VAT 2 496, total 33 696; `adjustment` 0,3 kg; balance 0 | [supply.md §6.1](supply.md#61-scrap) |
+| 5 | Material need | Open the need for `DH-2611-003`, then set the plain-film line to 0 | advisory rows | printed film 4 000 m; plain suggestion 400 m, from 1 000 m need less 600 m on hand; confirmed 0 creates no line | [supply.md §5.3](supply.md#53-material-need) |
+| 8 | Print price | Return 4 900 of the 5 000 NGCS large pouches | `IN-2611-011` `closed` | payable 5 400 000 on the 5 000 ordered, not on the 4 900 returned | [supply.md §7.4](supply.md#74-payable) |
+| 9 | Print outstanding | Open the job after the partial return | `IN-2611-011` | sent 5 000 less returned 4 000 = 1 000 | [supply.md §7.6](supply.md#76-outstanding-view) |
+| 10a | Rework | Open a rework for 30 damaged bags | new `SX` work order with a reason | old step stays `finished`; cost figure 0 | [supply.md §8.6](supply.md#86-rework) |
+| 13a | Cancel after deposit | Cancel `DH-2611-003` before the purchase order, then again after the tool is made | `cancel` | before the tool: wallet +120 000 000; after: tool charge 10 800 000 stays, wallet +109 200 000 | [money.md §3.2](money.md#32-cancellation-after-a-deposit) |
+| 14a | Refund | Refund the short delivery from `example-order.md` §4 | `PC-2611-003` | 162 000 out; the wallet covers it; the Director approves | [money.md §3.3](money.md#33-refund-method) |
+| 15 | Invoice flag | Set the flag on the order and on its purchase order | `DH-2611-003`, `PO-2611-002` | receivable unchanged, 0 | [money.md §7](money.md#7-invoices) |
+| 16 | Receivables | Open the list on the day `DH-2611-016` is delivered and unpaid, then after payment | report | 1 order, 27 000 000; 0 once the order is `completed` | [money.md §8](money.md#8-reports) |
+| 18 | Pause | Pause one of three running `cut` cards, claim a fourth, then resume | `job_card` `paused` | running 3, then 2, then 3; the fourth claim is accepted only at 2 | [flow.md §4.4](flow.md#44-execution) |
+| 19 | Priority | Mark the third of three waiting cards priority | `job_card` flag | queue position 3 becomes 1; the other two keep FIFO order | [flow.md §4.4](flow.md#44-execution) |
+| 21 | Accountant voucher | The accountant enters 50 000 000 for `KH-00007` | `PT-2611-050` `receive` | wallet +50 000 000 on creation, one action | [money.md §4](money.md#4-money-in-and-money-out) |
+| 22a | Sales draft | Sales enters 50 000 000 for the same customer | `PT-2611-051` `draft` | wallet unchanged, 0 | [money.md §4](money.md#4-money-in-and-money-out) |
+
+### 7.2 Must reject
+
+| # | Scenario | Attempt | Expected |
+| :--- | :--- | :--- | :--- |
+| 2 | Supplier return | Return 4 100 m against a 4 080 m receipt, or return when on hand is short | refused; a running return never exceeds what was received, and stock cannot go negative |
+| 4 | Scrap sale | Sell 6 kg from a 5,5 kg bag; post a `scrap_in` row with no machine step | refused; the bag cannot sell more than it holds, and scrap comes from the end of a run |
+| 6 | Material need | Let another product's stock reduce the printed-film suggestion; count plain film of a different spec | refused; only the same spec reduces a plain-film suggestion, and only for plain film |
+| 7 | Purchase shape | Save a line with no linked item; put two suppliers on one purchase order | refused; no stock movement without an item, and one purchase order goes to one supplier |
+| 10b | Rework | Reopen the finished step instead of opening a new work order | refused; a finished step is never reopened |
+| 11 | Kanban | Expect a column for a skipped step; drag a card and expect the quantity to move | refused; a skipped step has no column, and a drag changes no number |
+| 12 | Design file | Confirm a printed order with no design file; run `reprint` when the product stores no file | refused; the accountant cannot waive the design file |
+| 13b | Cancel | Cancel while a work order is running | refused; the live children are listed first |
+| 14b | Refund | Post the refund without the Director | refused; no refund posts without approval |
+| 17 | Capacity | Claim a fourth `cut` card while three run; claim a second `laminate` card | refused; a step runs at its capacity, and a pause frees a slot |
+| 20 | Priority right | Sales or a technician sets the priority flag | refused; only the workshop manager, the accountant and the Director set it |
+| 22b | Sales draft | Sales confirms its own draft | refused; only the accountant confirms a money-in draft |
