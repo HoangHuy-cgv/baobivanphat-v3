@@ -99,6 +99,7 @@ describe("catalog route data functions", () => {
     expect(calls[0]?.method).toBe("POST");
     expect(await calls[0]?.clone().json()).toEqual({
       name: "An Phát",
+      taxCode: "",
       roles: ["customer", "supplier"],
       customerPaymentMode: "prepaid",
       salespersonId: "",
@@ -110,6 +111,36 @@ describe("catalog route data functions", () => {
       code: "DT-00001",
       partnerStatus: "active",
       history: [],
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("sends a tax code and no field of an unticked role for a partner create", async () => {
+    const calls = stubFetch((request) =>
+      new URL(request.url).pathname === "/api/catalog/partners"
+        ? json({ partner: { id: "p1", code: "DT-00001", status: "active" } }, 201)
+        : json({ history: [] }),
+    );
+    const form = new FormData();
+    form.set("intent", "create_partner");
+    form.set("name", "An Phát");
+    form.set("taxCode", "0312345678");
+    form.append("roles", "customer");
+    form.set("customerPaymentMode", "prepaid");
+    form.set("salespersonId", "");
+    form.set("supplierKind", "silk");
+    form.set("supplierPaymentMode", "postpaid");
+    await catalogAction({
+      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(await calls[0]?.clone().json()).toEqual({
+      name: "An Phát",
+      taxCode: "0312345678",
+      roles: ["customer"],
+      customerPaymentMode: "prepaid",
+      salespersonId: "",
     });
     vi.unstubAllGlobals();
   });

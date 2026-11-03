@@ -24,6 +24,7 @@ export const STATUS_LABEL: Record<PartnerStatus, string> = {
 
 export const TERM = {
   partner_name: "Tên đối tác",
+  tax_code: "Mã số thuế",
   create_partner: "Thêm đối tác",
   partner_role: "Vai trò",
   partner_kind: "Loại NCC",

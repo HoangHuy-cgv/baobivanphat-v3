@@ -68,7 +68,12 @@ function toRow(row: typeof partner.$inferSelect): PartnerRow {
 
 function snapshotOf(row: typeof partner.$inferSelect): PartnerSnapshot {
   const mapped = toRow(row);
-  return { name: mapped.name, customer: mapped.customer, supplier: mapped.supplier };
+  return {
+    name: mapped.name,
+    taxCode: mapped.taxCode,
+    customer: mapped.customer,
+    supplier: mapped.supplier,
+  };
 }
 
 function actionsFor(
@@ -138,7 +143,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
       id,
       code: allocated.code,
       name: input.name,
-      taxCode: null,
+      taxCode: input.taxCode,
       isCustomer: input.customer !== null,
       customerPaymentMode: input.customer?.paymentMode ?? null,
       salespersonId: input.customer?.salespersonId ?? null,
@@ -186,6 +191,7 @@ export async function updatePartnerMaster(
       .update(partner)
       .set({
         name: input.name,
+        taxCode: input.taxCode,
         isCustomer: input.customer !== null,
         customerPaymentMode: input.customer?.paymentMode ?? null,
         salespersonId: input.customer?.salespersonId ?? null,

@@ -15,7 +15,7 @@ shared.
 | :--- | :--- |
 | code | `DT` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
 | name | Required. Trimmed, not empty, at most 200 characters. |
-| tax code | Optional. Stored once on the partner. No screen shows it until a label is approved. |
+| tax code | Optional `tax_code`, trimmed and stored once on the partner. An empty value is valid and is stored as no value. v3 validates no format. |
 | role | One or both of `customer` and `supplier`. A partner holds at least one. |
 | customer payment mode | `prepaid` or `postpaid`, stored on the customer role. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the one-way move. |
 | assigned salesperson | Optional. Stored on the customer role. The employee who owns the account. |
@@ -36,8 +36,8 @@ at the same time. Receivables and payables stay apart and never net.
    writes no row.
 4. **Authority follows the role.** A change to a customer-owned field, or the addition or removal of the
    customer role, needs the customer action. A change to a supplier-owned field, or the addition or removal
-   of the supplier role, needs the supplier action. The name is shared identity. A save needs the action for
-   at least one role the partner holds.
+   of the supplier role, needs the supplier action. The name and the `tax_code` are shared identity. A save
+   needs the action for at least one role the partner holds.
 5. **Refused whole.** A save that touches any field the actor may not change stores nothing: no field is
    written and the change log stays empty. The route answers 403.
 6. **One-way on the customer role.** A customer role that reached `postpaid` never moves back to `prepaid`;
@@ -45,6 +45,10 @@ at the same time. Receivables and payables stay apart and never net.
 7. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
    field. The row is never deleted and leaves the active list. [roles.md §2](roles.md#2-matrix) owns who may
    deactivate it.
+
+The screen renders a role's fields only while that role is ticked. An unticked role has no control on the
+form, so a value left from a previously ticked role is never submitted; the roles alone decide which fields
+the save writes.
 
 The partner master holds no money. The wallet is [money.md §1.1](money.md#11-one-wallet); the print tool is
 [glossary.md §1](glossary.md#1-core-entities). The material master stays a separate record, because an item

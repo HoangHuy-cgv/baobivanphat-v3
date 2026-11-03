@@ -40,6 +40,7 @@ const both = {
 
 const before: PartnerSnapshot = {
   name: "Công ty An Phát",
+  taxCode: null,
   customer: { paymentMode: "prepaid", salespersonId: null },
   supplier: null,
 };
@@ -48,6 +49,7 @@ describe("parsePartnerInput", () => {
   it("stores a customer role with prepaid by default", () => {
     expect(parsePartnerInput(customerOnly)).toEqual({
       name: "Công ty An Phát",
+      taxCode: null,
       customer: { paymentMode: "prepaid", salespersonId: null },
       supplier: null,
     });
@@ -56,9 +58,27 @@ describe("parsePartnerInput", () => {
   it("stores both roles with their own fields", () => {
     expect(parsePartnerInput(both)).toEqual({
       name: "Công ty An Phát",
+      taxCode: null,
       customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
       supplier: { paymentMode: "postpaid", kind: "material" },
     });
+  });
+
+  it("stores a trimmed tax code once on the partner", () => {
+    expect(parsePartnerInput({ ...customerOnly, taxCode: "  0312345678  " }).taxCode).toBe(
+      "0312345678",
+    );
+  });
+
+  it("accepts an empty tax code", () => {
+    expect(parsePartnerInput({ ...customerOnly, taxCode: "" }).taxCode).toBeNull();
+    expect(parsePartnerInput({ ...customerOnly, taxCode: "   " }).taxCode).toBeNull();
+  });
+
+  it("refuses a tax code that is not text", () => {
+    expect(refusal(() => parsePartnerInput({ ...customerOnly, taxCode: 123 }))).toBe(
+      "invalid_tax_code",
+    );
   });
 
   it("keeps a customer payment mode and a supplier payment mode apart", () => {
@@ -159,6 +179,7 @@ describe("partnerChanges", () => {
     expect(
       partnerChanges(before, {
         name: "An Phát mới",
+        taxCode: null,
         customer: { paymentMode: "postpaid", salespersonId: null },
         supplier: null,
       }),
@@ -168,16 +189,29 @@ describe("partnerChanges", () => {
     ]);
   });
 
+  it("writes one row for a changed tax code", () => {
+    expect(
+      partnerChanges(before, {
+        name: before.name,
+        taxCode: "0312345678",
+        customer: before.customer,
+        supplier: null,
+      }),
+    ).toEqual([{ field: "tax_code", before: null, after: "0312345678" }]);
+  });
+
   it("names each role field once", () => {
     expect(
       partnerChanges(
         {
           name: "Công ty An Phát",
+          taxCode: null,
           customer: { paymentMode: "prepaid", salespersonId: null },
           supplier: { paymentMode: "postpaid", kind: "material" },
         },
         {
           name: "Công ty An Phát",
+          taxCode: null,
           customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
           supplier: { paymentMode: "prepaid", kind: "silk" },
         },
@@ -193,6 +227,7 @@ describe("partnerChanges", () => {
     expect(
       partnerChanges(before, {
         name: before.name,
+        taxCode: null,
         customer: before.customer,
         supplier: { paymentMode: "prepaid", kind: "material" },
       }),
@@ -202,8 +237,13 @@ describe("partnerChanges", () => {
   it("writes the role name when a role is removed", () => {
     expect(
       partnerChanges(
-        { name: before.name, customer: before.customer, supplier: { paymentMode: "postpaid", kind: "silk" } },
-        { name: before.name, customer: before.customer, supplier: null },
+        {
+          name: before.name,
+          taxCode: null,
+          customer: before.customer,
+          supplier: { paymentMode: "postpaid", kind: "silk" },
+        },
+        { name: before.name, taxCode: null, customer: before.customer, supplier: null },
       ),
     ).toEqual([{ field: "supplier", before: "supplier", after: null }]);
   });
@@ -216,6 +256,7 @@ describe("partnerChanges", () => {
 describe("authority", () => {
   it("gives each changed field one owner", () => {
     expect(fieldOwner("name")).toBe("shared");
+    expect(fieldOwner("tax_code")).toBe("shared");
     expect(fieldOwner("customer")).toBe("customer");
     expect(fieldOwner("customer_payment_mode")).toBe("customer");
     expect(fieldOwner("salesperson_id")).toBe("customer");
@@ -237,6 +278,12 @@ describe("authority", () => {
       changes[1],
     ]);
     expect(refusedChanges(changes, { customer: true, supplier: true })).toEqual([]);
+  });
+
+  it("refuses no shared identity field for either role action", () => {
+    const changes = [{ field: "tax_code", before: null, after: "0312345678" }];
+    expect(refusedChanges(changes, { customer: true, supplier: false })).toEqual([]);
+    expect(refusedChanges(changes, { customer: false, supplier: true })).toEqual([]);
   });
 
   it("needs an action for at least one role the partner holds", () => {

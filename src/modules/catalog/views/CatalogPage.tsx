@@ -23,6 +23,7 @@ import {
   SUPPLIER_KINDS,
   rolesOf,
   type CustomerRole,
+  type PartnerRole,
   type PartnerRow,
   type SupplierRole,
 } from "../model/partner.ts";
@@ -83,14 +84,21 @@ async function readHistory(path: string): Promise<ChangeRecord[]> {
 }
 
 function partnerPayload(form: FormData): string {
-  return JSON.stringify({
+  const roles = form.getAll("roles").map(String);
+  const payload: Record<string, unknown> = {
     name: String(form.get("name") ?? ""),
-    roles: form.getAll("roles").map(String),
-    customerPaymentMode: String(form.get("customerPaymentMode") ?? ""),
-    salespersonId: String(form.get("salespersonId") ?? ""),
-    supplierKind: String(form.get("supplierKind") ?? ""),
-    supplierPaymentMode: String(form.get("supplierPaymentMode") ?? ""),
-  });
+    taxCode: String(form.get("taxCode") ?? ""),
+    roles,
+  };
+  if (roles.includes("customer")) {
+    payload.customerPaymentMode = String(form.get("customerPaymentMode") ?? "");
+    payload.salespersonId = String(form.get("salespersonId") ?? "");
+  }
+  if (roles.includes("supplier")) {
+    payload.supplierKind = String(form.get("supplierKind") ?? "");
+    payload.supplierPaymentMode = String(form.get("supplierPaymentMode") ?? "");
+  }
+  return JSON.stringify(payload);
 }
 
 export async function catalogAction({
@@ -206,81 +214,95 @@ function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
 
 function RoleFields({
   scope,
-  customer,
-  supplier,
+  roles,
+  partner,
   salespeople,
 }: {
   scope: string;
-  customer: CustomerRole | null;
-  supplier: SupplierRole | null;
+  roles: PartnerRole[];
+  partner: PartnerRow | null;
   salespeople: { id: string; name: string }[];
 }) {
+  const customer: CustomerRole | null = partner?.customer ?? null;
+  const supplier: SupplierRole | null = partner?.supplier ?? null;
   return (
     <>
-      <div className="partner-form__role" data-role="customer">
-        <span className="field__label">{LABEL.customer}</span>
-        <select
-          className="field__input"
-          name="customerPaymentMode"
-          defaultValue={customer?.paymentMode ?? "prepaid"}
-          aria-label={`${LABEL.customer} ${TERM.payment_mode}`}
-          data-testid={`${scope}-customer-payment-mode`}
-        >
-          {PAYMENT_MODES.map((mode) => (
-            <option key={mode} value={mode}>
-              {PAYMENT_LABEL[mode]}
-            </option>
-          ))}
-        </select>
-        <select
-          className="field__input"
-          name="salespersonId"
-          defaultValue={customer?.salespersonId ?? ""}
-          aria-label={TERM.salesperson_id}
-          data-testid={`${scope}-salesperson`}
-        >
-          <option value="">—</option>
-          {salespeople.map((person) => (
-            <option key={person.id} value={person.id}>
-              {person.name}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="partner-form__role" data-role="supplier">
-        <span className="field__label">{LABEL.supplier}</span>
-        <select
-          className="field__input"
-          name="supplierKind"
-          defaultValue={supplier?.kind ?? "material"}
-          aria-label={TERM.partner_kind}
-          data-testid={`${scope}-supplier-kind`}
-        >
-          {SUPPLIER_KINDS.map((kind) => (
-            <option key={kind} value={kind}>
-              {SUPPLIER_KIND_LABEL[kind]}
-            </option>
-          ))}
-        </select>
-        <select
-          className="field__input"
-          name="supplierPaymentMode"
-          defaultValue={supplier?.paymentMode ?? "prepaid"}
-          aria-label={`${LABEL.supplier} ${TERM.payment_mode}`}
-          data-testid={`${scope}-supplier-payment-mode`}
-        >
-          {PAYMENT_MODES.map((mode) => (
-            <option key={mode} value={mode}>
-              {PAYMENT_LABEL[mode]}
-            </option>
-          ))}
-        </select>
-      </div>
+      {roles.includes("customer") ? (
+        <div className="partner-form__role" data-role="customer">
+          <span className="field__label">{LABEL.customer}</span>
+          <select
+            className="field__input"
+            name="customerPaymentMode"
+            defaultValue={customer?.paymentMode ?? "prepaid"}
+            aria-label={`${LABEL.customer} ${TERM.payment_mode}`}
+            data-testid={`${scope}-customer-payment-mode`}
+          >
+            {PAYMENT_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {PAYMENT_LABEL[mode]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field__input"
+            name="salespersonId"
+            defaultValue={customer?.salespersonId ?? ""}
+            aria-label={TERM.salesperson_id}
+            data-testid={`${scope}-salesperson`}
+          >
+            <option value="">—</option>
+            {salespeople.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+      {roles.includes("supplier") ? (
+        <div className="partner-form__role" data-role="supplier">
+          <span className="field__label">{LABEL.supplier}</span>
+          <select
+            className="field__input"
+            name="supplierKind"
+            defaultValue={supplier?.kind ?? "material"}
+            aria-label={TERM.partner_kind}
+            data-testid={`${scope}-supplier-kind`}
+          >
+            {SUPPLIER_KINDS.map((kind) => (
+              <option key={kind} value={kind}>
+                {SUPPLIER_KIND_LABEL[kind]}
+              </option>
+            ))}
+          </select>
+          <select
+            className="field__input"
+            name="supplierPaymentMode"
+            defaultValue={supplier?.paymentMode ?? "prepaid"}
+            aria-label={`${LABEL.supplier} ${TERM.payment_mode}`}
+            data-testid={`${scope}-supplier-payment-mode`}
+          >
+            {PAYMENT_MODES.map((mode) => (
+              <option key={mode} value={mode}>
+                {PAYMENT_LABEL[mode]}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
     </>
   );
 }
 
-function RoleCheckboxes({ scope, partner }: { scope: string; partner: PartnerRow | null }) {
+function RoleCheckboxes({
+  scope,
+  roles,
+  onToggle,
+}: {
+  scope: string;
+  roles: PartnerRole[];
+  onToggle: (role: PartnerRole) => void;
+}) {
   return (
     <fieldset className="partner-form__roles" data-testid={`${scope}-roles`}>
       <legend className="field__label">{TERM.partner_role}</legend>
@@ -290,13 +312,83 @@ function RoleCheckboxes({ scope, partner }: { scope: string; partner: PartnerRow
             type="checkbox"
             name="roles"
             value={role}
-            defaultChecked={partner === null ? false : rolesOf(partner).includes(role)}
+            checked={roles.includes(role)}
+            onChange={() => onToggle(role)}
             data-testid={`${scope}-role-${role}`}
           />
           <span>{LABEL[role]}</span>
         </label>
       ))}
     </fieldset>
+  );
+}
+
+function PartnerForm({
+  scope,
+  intent,
+  partner,
+  salespeople,
+}: {
+  scope: string;
+  intent: "create_partner" | "update_partner";
+  partner: PartnerRow | null;
+  salespeople: { id: string; name: string }[];
+}) {
+  const [roles, setRoles] = useState<PartnerRole[]>(
+    partner === null ? [] : rolesOf(partner),
+  );
+  const creating = partner === null;
+  return (
+    <Form method="post" className="partner-form" data-testid={scope}>
+      <input type="hidden" name="intent" value={intent} />
+      {partner === null ? null : <input type="hidden" name="id" value={partner.id} />}
+      <div className="partner-form__row">
+        <label className="field" htmlFor={`${scope}-name`}>
+          <span className="field__label">{TERM.partner_name}</span>
+          <input
+            className="field__input"
+            id={`${scope}-name`}
+            name="name"
+            defaultValue={partner?.name ?? ""}
+            required
+            maxLength={200}
+          />
+        </label>
+        <label className="field" htmlFor={`${scope}-tax-code`}>
+          <span className="field__label">{TERM.tax_code}</span>
+          <input
+            className="field__input"
+            id={`${scope}-tax-code`}
+            name="taxCode"
+            defaultValue={partner?.taxCode ?? ""}
+            data-testid={`${scope}-tax-code`}
+          />
+        </label>
+        <RoleCheckboxes
+          scope={scope}
+          roles={roles}
+          onToggle={(role) =>
+            setRoles((current) =>
+              current.includes(role)
+                ? current.filter((entry) => entry !== role)
+                : [...current, role],
+            )
+          }
+        />
+        <button
+          className="button button--primary"
+          type="submit"
+          aria-label={creating ? TERM.create_partner : TERM.save}
+          title={creating ? TERM.create_partner : TERM.save}
+          data-testid={creating ? "create-partner-submit" : "save-partner"}
+        >
+          {creating ? "+" : "✓"}
+        </button>
+      </div>
+      <div className="partner-form__row">
+        <RoleFields scope={scope} roles={roles} partner={partner} salespeople={salespeople} />
+      </div>
+    </Form>
   );
 }
 
@@ -330,39 +422,12 @@ export default function CatalogPage() {
 
       {canEditPartner ? (
         <section className="card">
-          <Form method="post" className="partner-form" data-testid="create-partner">
-            <input type="hidden" name="intent" value="create_partner" />
-            <div className="partner-form__row">
-              <label className="field" htmlFor="create-partner-name">
-                <span className="field__label">{TERM.partner_name}</span>
-                <input
-                  className="field__input"
-                  id="create-partner-name"
-                  name="name"
-                  required
-                  maxLength={200}
-                />
-              </label>
-              <RoleCheckboxes scope="create-partner" partner={null} />
-              <button
-                className="button button--primary"
-                type="submit"
-                aria-label={TERM.create_partner}
-                title={TERM.create_partner}
-                data-testid="create-partner-submit"
-              >
-                +
-              </button>
-            </div>
-            <div className="partner-form__row">
-              <RoleFields
-                scope="create-partner"
-                customer={null}
-                supplier={null}
-                salespeople={data.salespeople}
-              />
-            </div>
-          </Form>
+          <PartnerForm
+            scope="create-partner"
+            intent="create_partner"
+            partner={null}
+            salespeople={data.salespeople}
+          />
         </section>
       ) : null}
 
@@ -405,43 +470,13 @@ export default function CatalogPage() {
             >
               <code className="partner-row__code">{partner.code}</code>
               {canEditPartner ? (
-                <Form
-                  method="post"
-                  className="partner-form"
-                  data-testid="edit-partner"
-                  key={`${partner.id}:${partner.name}:${partner.customer?.paymentMode ?? ""}:${partner.customer?.salespersonId ?? ""}:${partner.supplier?.kind ?? ""}:${partner.supplier?.paymentMode ?? ""}`}
-                >
-                  <input type="hidden" name="intent" value="update_partner" />
-                  <input type="hidden" name="id" value={partner.id} />
-                  <div className="partner-form__row">
-                    <input
-                      className="field__input"
-                      name="name"
-                      defaultValue={partner.name}
-                      aria-label={TERM.partner_name}
-                      required
-                      maxLength={200}
-                    />
-                    <RoleCheckboxes scope="edit-partner" partner={partner} />
-                    <button
-                      className="button button--primary"
-                      type="submit"
-                      aria-label={TERM.save}
-                      title={TERM.save}
-                      data-testid="save-partner"
-                    >
-                      ✓
-                    </button>
-                  </div>
-                  <div className="partner-form__row">
-                    <RoleFields
-                      scope="edit-partner"
-                      customer={partner.customer}
-                      supplier={partner.supplier}
-                      salespeople={data.salespeople}
-                    />
-                  </div>
-                </Form>
+                <PartnerForm
+                  key={`${partner.id}:${partner.name}:${partner.taxCode ?? ""}:${partner.customer?.paymentMode ?? ""}:${partner.customer?.salespersonId ?? ""}:${partner.supplier?.kind ?? ""}:${partner.supplier?.paymentMode ?? ""}`}
+                  scope="edit-partner"
+                  intent="update_partner"
+                  partner={partner}
+                  salespeople={data.salespeople}
+                />
               ) : (
                 <div className="partner-form__row">
                   <span>{partner.name}</span>

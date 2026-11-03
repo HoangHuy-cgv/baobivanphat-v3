@@ -22,12 +22,14 @@ export type SupplierRole = {
 
 export type PartnerInput = {
   name: string;
+  taxCode: string | null;
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
 };
 
 export type PartnerSnapshot = {
   name: string;
+  taxCode: string | null;
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
 };
@@ -47,6 +49,7 @@ export type FieldChange = {
 
 export type PartnerErrorCode =
   | "invalid_name"
+  | "invalid_tax_code"
   | "invalid_roles"
   | "no_role"
   | "invalid_payment_mode"
@@ -95,6 +98,15 @@ function parseSalesperson(value: unknown): string | null {
   return value;
 }
 
+function parseTaxCode(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") {
+    throw new PartnerError("invalid_tax_code", "a tax code is text or empty");
+  }
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
 function parseRoles(value: unknown): PartnerRole[] {
   if (!Array.isArray(value)) {
     throw new PartnerError("invalid_roles", "roles is an array of customer and supplier");
@@ -121,6 +133,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
   if (name === "" || name.length > NAME_LIMIT) {
     throw new PartnerError("invalid_name", `a partner name is 1 to ${NAME_LIMIT} characters`);
   }
+  const taxCode = parseTaxCode(record.taxCode);
   const roles = parseRoles(record.roles);
   let customer: CustomerRole | null = null;
   let supplier: SupplierRole | null = null;
@@ -141,7 +154,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     }
     supplier = { kind, paymentMode };
   }
-  return { name, customer, supplier };
+  return { name, taxCode, customer, supplier };
 }
 
 export function assertCustomerPaymentModeMove(
@@ -204,6 +217,9 @@ export function partnerChanges(
   const changes: FieldChange[] = [];
   if (before.name !== after.name) {
     changes.push({ field: "name", before: before.name, after: after.name });
+  }
+  if (before.taxCode !== after.taxCode) {
+    changes.push({ field: "tax_code", before: before.taxCode, after: after.taxCode });
   }
   const customerChange = roleChange("customer", before.customer !== null, after.customer !== null);
   if (customerChange) changes.push(customerChange);

@@ -25,6 +25,7 @@ type Partner = {
   id: string;
   code: string;
   name: string;
+  taxCode: string | null;
   status: string;
   customer: { paymentMode: string; salespersonId: string | null } | null;
   supplier: { kind: string; paymentMode: string } | null;
@@ -33,6 +34,7 @@ type Partner = {
 function inputOf(partner: Partner) {
   return {
     name: partner.name,
+    taxCode: partner.taxCode ?? "",
     roles: [
       ...(partner.customer === null ? [] : ["customer"]),
       ...(partner.supplier === null ? [] : ["supplier"]),
@@ -124,8 +126,10 @@ async function createThroughForm(
   else await customerBox.uncheck();
   if (roles.supplier) await supplierBox.check();
   else await supplierBox.uncheck();
-  await page.getByTestId("create-partner-supplier-kind").selectOption(supplier.kind);
-  await page.getByTestId("create-partner-supplier-payment-mode").selectOption(supplier.paymentMode);
+  if (roles.supplier) {
+    await page.getByTestId("create-partner-supplier-kind").selectOption(supplier.kind);
+    await page.getByTestId("create-partner-supplier-payment-mode").selectOption(supplier.paymentMode);
+  }
   const [response] = await Promise.all([
     page.waitForResponse(
       (candidate) =>

@@ -591,6 +591,7 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `partner_name` | Tên đối tác | The party's name on the partner master. |
+| `tax_code` | Mã số thuế | The party's tax code. Optional shared identity on the partner; an empty value is valid. |
 | `partner_role` | Vai trò | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows. |
 | `partner_kind` | Loại NCC | The supplier role's `material` or `silk` kind. |
 | `create_partner` | Thêm đối tác | The button that stores a new partner. |

@@ -25,6 +25,7 @@ type PartnerBody = {
   code: string;
   status: string;
   name: string;
+  taxCode: string | null;
   customer: { paymentMode: string; salespersonId: string | null } | null;
   supplier: { kind: string; paymentMode: string } | null;
 };
@@ -218,6 +219,45 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
     bothEdit,
   );
   console.log(`both roles edited by the Director: ${directorEdit.status()}`);
+
+  await director.reload();
+  await expect(director.getByTestId("create-partner-supplier-kind")).toHaveCount(0);
+  const taxName = `Đối tác thuế ${Date.now()}`;
+  const taxCode = "0312345678";
+  await director.locator("#create-partner-name").fill(taxName);
+  await director.getByTestId("create-partner-tax-code").fill(taxCode);
+  await director.getByTestId("create-partner-role-customer").check();
+  await director.getByTestId("create-partner-role-supplier").check();
+  await director.getByTestId("create-partner-supplier-kind").selectOption("silk");
+  await director.getByTestId("create-partner-role-supplier").uncheck();
+  await expect(director.getByTestId("create-partner-supplier-kind")).toHaveCount(0);
+  const [taxResponse] = await Promise.all([
+    director.waitForResponse(
+      (candidate) =>
+        candidate.url().endsWith("/api/catalog/partners") &&
+        candidate.request().method() === "POST",
+    ),
+    director.getByTestId("create-partner-submit").click(),
+  ]);
+  expect(taxResponse.status()).toBe(201);
+  const taxBody = (await taxResponse.json()) as { partner: PartnerBody };
+  expect(taxBody.partner.taxCode).toBe(taxCode);
+  expect(taxBody.partner.supplier).toBeNull();
+  await director.reload();
+  const taxRow = rowOf(director, taxBody.partner.code);
+  await expect(taxRow.getByTestId("edit-partner-tax-code")).toHaveValue(taxCode);
+  await expect(taxRow.getByTestId("edit-partner-supplier-kind")).toHaveCount(0);
+  const nextTaxCode = "0312345679";
+  await taxRow.getByTestId("edit-partner-tax-code").fill(nextTaxCode);
+  const taxSaved = await saveRow(director, taxBody.partner.code, taxBody.partner.id);
+  expect(taxSaved.status()).toBe(200);
+  await expect(taxRow.getByTestId("edit-partner-tax-code")).toHaveValue(nextTaxCode);
+  const taxLog = director.locator('[data-testid="change-log-row"]');
+  await expect(taxLog).toHaveCount(1);
+  await expect(taxLog.locator("code")).toHaveText("tax_code");
+  console.log(
+    `tax code: ${taxCode} on create, ${nextTaxCode} on edit; the unticked supplier role stored nothing`,
+  );
 
   await resetFixture(request);
   await context.close();
