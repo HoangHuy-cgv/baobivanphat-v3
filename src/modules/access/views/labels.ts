@@ -19,5 +19,5 @@ export const LABEL = {
 } as const;
 
 export const TERM = {
-  back_to_home: "back_to_home",
+  back_to_home: "Về trang chủ",
 } as const;

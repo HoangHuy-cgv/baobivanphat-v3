@@ -104,17 +104,16 @@ uses the receipt states ([supply.md §5.5](supply.md#55-supplier-returns)).
 
 ## 22. Accounting unit
 
-Rules live in [unit.md](unit.md). The six rows below carry a dash label because the repo has no Vietnamese
-source for them; the operator supplies the labels before a screen renders them.
+Rules live in [unit.md](unit.md). The six rows below carry the operator approved labels.
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
-| `unit` | — | The accounting unit dimension. Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
-| `van_phat` | — | Vạn Phát as a unit value: the host. Holds the money and collects and pays on the machine behalf. | settled |
-| `blowing_machine` | — | The blowing machine as a unit value: the dependent unit. Buys its own resin, sells to Vạn Phát and to Tuệ Nhi at the same price with no markup, has no legal identity and no bank account. | settled |
-| `unit_settlement` | — | The monthly settlement document. One per month. Reads the `unit_result` and posts it in two halves, to Vạn Phát and to Tuệ Nhi. | settled |
-| `unit_result` | — | The machine revenue minus its cost for one month. Zero after its `unit_settlement` posts. | settled |
-| `internal_account` | — | The reciprocal internal account between the machine and Vạn Phát. Not zeroed at settlement, because the machine keeps its own stock. | settled |
+| `unit` | Đơn vị | The accounting unit dimension. Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
+| `van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the money and collects and pays on the machine behalf. | settled |
+| `blowing_machine` | Máy thổi | The blowing machine as a unit value: the dependent unit. Buys its own resin, sells to Vạn Phát and to Tuệ Nhi at the same price with no markup, has no legal identity and no bank account. | settled |
+| `unit_settlement` | Quyết toán tháng | The monthly settlement document. One per month. Reads the `unit_result` and posts it in two halves, to Vạn Phát and to Tuệ Nhi. | settled |
+| `unit_result` | Kết quả tháng | The machine revenue minus its cost for one month. Zero after its `unit_settlement` posts. | settled |
+| `internal_account` | Công nợ nội bộ | The reciprocal internal account between the machine and Vạn Phát. Not zeroed at settlement, because the machine keeps its own stock. | settled |
 
 ### 2.3 Document label rule
 
@@ -137,13 +136,13 @@ A cash voucher is one document with a `kind`. There is no separate "phiếu thu 
 
 ### 2.4 Supplier return reasons
 
-A supplier return carries one reason and one photo ([supply.md §5.5](supply.md#55-supplier-returns)). No Vietnamese label source exists in the repo for these three codes, so the label stays open and the meaning is stated instead.
+A supplier return carries one reason and one photo ([supply.md §5.5](supply.md#55-supplier-returns)).
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `wrong_spec` | — | Material does not match the agreed spec. |
-| `damaged` | — | Material arrived damaged. |
-| `print_error` | — | Print defect on the supplied material. |
+| `wrong_spec` | Sai quy cách | Material does not match the agreed spec. |
+| `damaged` | Hư hỏng | Material arrived damaged. |
+| `print_error` | Lỗi in | Print defect on the supplied material. |
 
 ## 3. Product groups, units, routes
 
@@ -314,8 +313,8 @@ machine, not inside the report.
 | `settlement_total` | — | Recomputed on the locked quantity. |
 | `quantity_lock` | Khóa số lượng | The accountant fixes the deliverable quantity. No override. |
 | `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
-| `missing_price` | — | Derived flag: a goods line has no unit price. Never a column. |
-| `quantity_locked` | — | Derived flag: the line has a quantity lock. Never a column. |
+| `missing_price` | Thiếu giá | Derived flag: a goods line has no unit price. Never a column. |
+| `quantity_locked` | Đã chốt số lượng | Derived flag: the line has a quantity lock. Never a column. |
 
 Collection labels, read from the three amounts and never stored:
 
@@ -591,13 +590,13 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `customer_name` | Tên khách hàng | The buyer's name on the customer master. |
-| `payment_mode` | — | The master's prepaid or postpaid setting. |
-| `salesperson_id` | — | The employee who owns the customer account. |
+| `payment_mode` | Hình thức trả | The master's prepaid or postpaid setting. |
+| `salesperson_id` | Nhân viên phụ trách | The employee who owns the customer account. |
 | `create_customer` | — | The button that opens the new-customer form. |
 | `deactivate_customer` | — | The button that removes a customer from the active list. |
-| `save` | — | The button that stores a customer edit. |
-| `active` | — | A customer master that appears in the active list. |
-| `inactive` | — | A customer master that left the active list. |
+| `save` | Lưu | The button that stores a customer edit. |
+| `active` | Đang dùng | A customer master that appears in the active list. |
+| `inactive` | Đã ngưng | A customer master that left the active list. |
 
 ## 21. Supplier and material labels
 
@@ -606,17 +605,17 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | `supplier_name` | — | The supplier's name on the supplier master. |
 | `supplier_kind` | — | The supplier's `material` or `silk` kind. |
 | `create_supplier` | — | The button that stores a new supplier. |
-| `material_name` | — | The material's name on the material master. |
-| `create_material` | — | The button that stores a new material. |
+| `material_name` | Tên vật tư | The material's name on the material master. |
+| `create_material` | Thêm vật tư | The button that stores a new material. |
 
 ## 23. Screen refusal and unlock labels
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `back_to_home` | — | The link on a refusal page that returns to the employee's own screens. |
-| `unlock_locked_account` | — | The Director's control on the `catalog` screen. It unlocks one locked phone. |
-| `unlock_done` | — | The result shown after the unlock row is written. |
-| `unlock_not_locked` | — | The result when the phone holds no lock, so nothing is written. |
+| `back_to_home` | Về trang chủ | The link on a refusal page that returns to the employee's own screens. |
+| `unlock_locked_account` | Mở khoá tài khoản | The Director's control on the `catalog` screen. It unlocks one locked phone. |
+| `unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
+| `unlock_not_locked` | Tài khoản không bị khoá | The result when the phone holds no lock, so nothing is written. |
 
 The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the unlock by
 [roles.md §5](roles.md#5-sign-in-and-lockout).
