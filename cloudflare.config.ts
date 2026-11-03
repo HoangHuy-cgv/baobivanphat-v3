@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
         DB: bindings.d1({ name: "baobivanphat-v3" }),
         BETTER_AUTH_URL: bindings.text(origin),
         BETTER_AUTH_SECRET: bindings.secret(),
-        DEV_SEED_KEY: bindings.secret(),
+        DEV_SEED_KEY: production ? undefined : bindings.secret(),
       },
     },
   };

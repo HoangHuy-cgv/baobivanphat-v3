@@ -17,3 +17,4 @@ in [decisions.tsv](decisions.tsv) on 2026-11-03.
 | :--- | :--- | :--- |
 | B5 | Run the v2 data migration | The map is written: [v2-to-v3.md](migration/v2-to-v3.md) and `v2-columns.tsv`. Running it needs read access to the v2 database |
 | B12 | `cf d1 migrations apply` replaces `pnpm db:migrate` | `cf` needs a D1 database ID and rejects a name, a binding name, and the hashed filename of the local state (measured 2026-11-03). Creating the database needs account access |
+| P1 | First real employee accounts | Production has no users, so nobody can sign in. The names, phone numbers and roles come from the operator. The seed endpoint stays off in production |
