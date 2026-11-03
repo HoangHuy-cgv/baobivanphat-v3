@@ -43,7 +43,7 @@ src/modules/<name>/
 | `delivery` | deliveries, delivery lines, proof photos |
 | `inventory` | stock ledger, stock balance, adjustments, scrap, print tool location |
 | `money` | cash vouchers, wallet, allocations, refunds, payables |
-| `platform` | auth, sequences, attachments, change log |
+| `platform` | auth, codes, attachments, change log |
 
 ## 3. Rules
 

@@ -29,10 +29,10 @@ rules.
 | S1 | Draft order | A quotation is the same record, not a second table | Draft created with lines and no product code | List shows the draft | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S2 | Confirm order | `draft → sale` creates the product code and opens the receivable | State change, product code exists, receivable = order total | Before/after row | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S3 | Pre-PO record lock | The first order-driven purchase order freezes the sales record | Edits after that order are rejected; a line that owns no order purchase is frozen by its open print job | Rejected edit + history row | [flow.md §1.1](../docs/business/flow.md#11-correction-after-submission), [roles.md §4](../docs/business/roles.md#4-notes) |
-| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | Two edits, one logged | [flow.md §1.1](../docs/business/flow.md#11-correction-after-submission) |
+| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | Two edits, one logged | [platform.md §2](../docs/business/platform.md#2-change-log) |
 | S5 | Cancel draft | Sales closes a rejected quotation | `draft → cancel`; no rejection note is written; code not reused | Cancelled row | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S6 | Cancel confirmed order | Only Director, and only when no child is live | Cancelled after the children are cancelled newest first | Rejected cancel in each blocking case | [flow.md §8](../docs/business/flow.md#8-cancel) |
-| S7 | Delete stale draft | A dead quotation leaves the list, not history | Deleted 15 days after it was sent when it has no deposit and no priced line; the `DH` code is not reused | Row gone, code never reissued | [flow.md §1](../docs/business/flow.md#1-sales-order) |
+| S7 | Delete stale draft | A dead quotation leaves the list, not history | Deleted 15 days after it was sent when it has no deposit and no priced line; the `DH` code is not reused | Row gone, code never reissued | [flow.md §1](../docs/business/flow.md#1-sales-order), [platform.md §1](../docs/business/platform.md#1-codes) |
 | S8 | Line quantity ledger | One place holds ordered/received/produced/delivered/locked/remaining | All six derived, none typed by hand | Ledger after 2 receipts + 2 deliveries | [flow.md §2](../docs/business/flow.md#2-line-quantities) |
 | S9 | Quantity lock | The commercial basis switches from ordered to actual | Lock recorded; amount to collect = settlement total | Order before/after lock | [flow.md §2.1](../docs/business/flow.md#21-quantity-lock), [money.md §1.4](../docs/business/money.md#14-settlement-after-the-quantity-lock) |
 
@@ -119,9 +119,9 @@ rules.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Z1 | Sequences | Codes are gapless per prefix | `DH / PO / PN / PX / SX / IN / PT / PC / PL` from one table | Two concurrent creates, no duplicate | [glossary.md §15](../docs/business/glossary.md#15-codes) |
+| Z1 | Sequences | Codes are gapless per prefix | `DH / PO / PN / PX / SX / IN / PT / PC / PL` from one table | Two concurrent creates, no duplicate | [platform.md §1](../docs/business/platform.md#1-codes) |
 | Z2 | Attachments | Photos and design files live outside the database | Upload, link to any entity, serve by key | Photo opens from the delivery | [glossary.md §1](../docs/business/glossary.md#1-core-entities) |
-| Z3 | Change log | Who changed what, when | entity, field, before, after, actor, time | Log row after an edit | [flow.md §1.1](../docs/business/flow.md#11-correction-after-submission) |
+| Z3 | Change log | Who changed what, when | entity, field, before, after, actor, time | Log row after an edit | [platform.md §2](../docs/business/platform.md#2-change-log) |
 
 ## Build order
 

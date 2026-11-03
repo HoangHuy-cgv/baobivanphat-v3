@@ -20,8 +20,8 @@ The explicit **Gửi báo giá** action records `sent_at`; an export or a print 
 There is no rejection note: nobody writes one.
 
 A draft with no deposit and no unit price on any goods line is **deleted** 15 days after it was sent. It is
-rubbish, not history, and keeping it dirties every list it appears in. The `DH` sequence never goes back,
-so the code is not reused.
+rubbish, not history, and keeping it dirties every list it appears in. The `DH` code is not reissued
+([platform.md §1](platform.md#1-codes)).
 
 Two computed flags, neither stored:
 
@@ -40,7 +40,8 @@ A `sale` order is corrected in two tiers, learned from ERPNext.
 
 **Tier 1, update items.** The Director and the workshop manager may change the quantity, unit price,
 or delivery date of a line, add a line, or remove a line that has not been received, produced, or
-delivered. Every such change is written to the change log with a reason. The accountant may not.
+delivered. Every such change is written to the change log with a reason. The accountant may not. The
+row shape is owned by [platform.md §2](platform.md#2-change-log).
 
 **Tier 2, cancel and amend.** Anything outside tier 1 — the customer, the payment mode, the brand, the VAT
 rate, the product on a line — is changed by cancelling the order and amending it. Amend creates a new `DH`

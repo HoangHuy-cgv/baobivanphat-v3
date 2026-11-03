@@ -11,6 +11,7 @@
     "build": "cf build",
     "check": "node scripts/check.mjs",
     "verify": "node scripts/verify-acceptance.mjs",
+    "verify:platform": "node scripts/verify-platform.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "test:e2e": "playwright test"
   },

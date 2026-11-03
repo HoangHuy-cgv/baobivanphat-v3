@@ -1,0 +1,33 @@
+import type { Actor } from "../model/actor.ts";
+import { assertChangeEntry, isEdit, type ChangeEntry } from "../model/change-log.ts";
+import type { Env } from "./auth.ts";
+
+const INSERT_CHANGE =
+  "insert into change_log (entity, entity_id, field, before, after, reason, actor_id, at) " +
+  "values (?, ?, ?, ?, ?, ?, ?, ?)";
+
+export async function recordChange(
+  env: Env,
+  actor: Actor | null,
+  entry: ChangeEntry,
+  at = new Date(),
+): Promise<{ id: number } | null> {
+  if (!actor || typeof actor.userId !== "string" || actor.userId.trim() === "") return null;
+  const change = assertChangeEntry(entry);
+  if (!isEdit(change)) return null;
+  const result = await env.DB.prepare(INSERT_CHANGE)
+    .bind(
+      change.entity,
+      change.entityId,
+      change.field,
+      change.before,
+      change.after,
+      change.reason,
+      actor.userId,
+      Math.floor(at.getTime() / 1000),
+    )
+    .run();
+  const id = Number(result.meta.last_row_id ?? 0);
+  if (id === 0) throw new Error("change_log stored no row");
+  return { id };
+}

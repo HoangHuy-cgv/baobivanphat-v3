@@ -22,3 +22,5 @@ size_class	Product spec field for stocked bags, owned by supply.md section 2; no
 small	Value of size_class owned by supply.md section 2; it appears inside the product name.
 unlock	Access audit row kind written by roles.md section 5 and never rendered; no label.
 wrong_password	Access audit outcome value written by roles.md section 5 and never rendered; no label.
+code_allocation	Platform table written by platform.md section 1 and never rendered; no label.
+change_log	Platform table written by platform.md section 2 and never rendered; no label.

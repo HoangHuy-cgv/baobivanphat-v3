@@ -42,6 +42,8 @@ addStep("import boundary", "node scripts/check-boundaries.mjs");
 addStep("permission matrix", "node scripts/check-matrix.mjs");
 addStep("glossary coverage", "node scripts/check-glossary.mjs");
 addStep("unit tests", "pnpm exec vitest run");
+addStep("code sequences", "node scripts/check-platform.mjs codes");
+addStep("change log", "node scripts/check-platform.mjs change-log");
 addStep("vale", vale ? `"${vale}" --glob="*.md" .` : null);
 addStep("lychee", lychee ? `"${lychee}" .` : null);
 addStep("decisions schema", qsv ? `"${qsv}" validate docs/decisions.tsv docs/decisions.schema.json` : null);

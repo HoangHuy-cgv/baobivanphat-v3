@@ -13,6 +13,7 @@ Operator brief and authority are in the workspace `AGENTS.md`; this file adds th
 | touch buying, stock, print, the floor | [`supply.md`](docs/business/supply.md) |
 | touch an amount, wallet, payable, VAT | [`money.md`](docs/business/money.md) |
 | touch a role, permission, screen | [`roles.md`](docs/business/roles.md) |
+| touch a code, a sequence, or the change log | [`platform.md`](docs/business/platform.md) |
 | touch a pouch style, seal, closure, feature | [`pouch-matrix.md`](docs/business/pouch-matrix.md) |
 | name anything | [`glossary.md`](docs/business/glossary.md) |
 | design a module or a state | [`glossary.md §17`](docs/business/glossary.md#17-erpnext-alignment) and the ERPNext page it names |
@@ -75,7 +76,9 @@ A fresh clone: `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a seco
 | Import boundary | no deep import, every `depends` declared, no cycle | `node scripts/check-boundaries.mjs` |
 | Permission matrix | [roles.md §2](docs/business/roles.md#2-matrix) and the code table agree row for row | `node scripts/check-matrix.mjs` |
 | Glossary coverage | every identifier written in backticks in `docs/business` has a glossary row or an allowlist reason | `node scripts/check-glossary.mjs` |
-| Unit tests | lockout count and matrix verdicts | `pnpm exec vitest run` |
+| Unit tests | lockout count, matrix verdicts, code format, and change-log entry | `pnpm exec vitest run` |
+| Code sequences | [platform.md §1](docs/business/platform.md#1-codes): unique, gapless, retry-safe, monthly reset, append-only | `node scripts/check-platform.mjs codes` |
+| Change log | [platform.md §2](docs/business/platform.md#2-change-log): one row per human edit, none without an actor, append-only | `node scripts/check-platform.mjs change-log` |
 | Browser acceptance | a numbered row in [example-routes.md §7](docs/business/example-routes.md#7-side-flow-acceptance) renders and refuses in the page | `pnpm test:e2e`, with `pnpm dev` running |
 
 | Tool | Proves | Version |

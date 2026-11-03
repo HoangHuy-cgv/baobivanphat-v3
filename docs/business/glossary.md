@@ -436,6 +436,9 @@ what it holds.
 | `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly |
 | `wip_code` | Mã bán thành phẩm | `BTP-[MO]-[step]` | per work order |
 
+Who may issue a code, when a number is spent, and what a retry returns is
+[platform.md §1](platform.md#1-codes).
+
 Master prefixes:
 
 | Master prefix | Entity |

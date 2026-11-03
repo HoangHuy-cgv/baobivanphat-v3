@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -51,3 +51,33 @@ export const verification = sqliteTable("verification", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
 });
+
+export const codeAllocation = sqliteTable(
+  "code_allocation",
+  {
+    series: text("series").notNull(),
+    requestId: text("request_id").notNull(),
+    value: integer("value").notNull(),
+    allocatedAt: integer("allocated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.series, table.requestId] }),
+    uniqueIndex("code_allocation_series_value").on(table.series, table.value),
+  ],
+);
+
+export const changeLog = sqliteTable(
+  "change_log",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    entity: text("entity").notNull(),
+    entityId: text("entity_id").notNull(),
+    field: text("field").notNull(),
+    before: text("before"),
+    after: text("after"),
+    reason: text("reason"),
+    actorId: text("actor_id").notNull(),
+    at: integer("at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [index("change_log_entity_at").on(table.entity, table.entityId, table.at)],
+);

@@ -15,6 +15,13 @@
       "when": 1793695250297,
       "tag": "0001_swift_sinister_six",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1793707036581,
+      "tag": "0002_code_allocation_and_change_log",
+      "breakpoints": true
     }
   ]
 }
