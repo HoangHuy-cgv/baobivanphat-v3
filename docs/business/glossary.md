@@ -81,6 +81,9 @@ Rejection is not a state and not a note. A rejected draft simply stops being pri
 `full`, `done`, `closed`, `received`, and `completed` are five different words and are never interchangeable.
 `full` means the goods went out. `completed` means the goods went out and the money came in.
 
+`priority` is a flag on a job card, not a state. It puts the card at the front of its step queue; only the
+workshop manager, the accountant and the Director may set it ([flow.md §4.4](flow.md#44-execution)).
+
 Work-order states follow decision `v3-no-reservation-issue-at-submit-2026-11-01` and replace v2's `mo_draft / confirmed / progress`.
 
 A supplier return is not a separate document: it is a `receipt` with `is_return` and `return_against`, so it

@@ -168,8 +168,10 @@ nobody else can take it, and no timer ever frees it. A card may run for several 
 
 - The holder may pause a card and resume it. A paused card does not occupy the machine, so a rush card can
   run in its place.
-- A machine runs one card at a time. One laminating machine and three cutting machines mean at most four
-  cards are running at any moment.
+- A step has a capacity: `laminate` one running card, `cut` three, an accessory step no limit. A claim is
+  refused when every slot of that step is taken, and a paused card frees its slot.
+- The waiting queue of a step is FIFO, the newest at the bottom. A `priority` card goes ahead of the waiting
+  cards; only the workshop manager, the accountant and the Director may set that flag.
 - Floor helpers do not use the app and are not recorded on the card.
 - A partial report does not finish the step. Marking the step done finishes it.
 - The workshop manager may correct a wrong report; the correction is logged and the step is never reopened.

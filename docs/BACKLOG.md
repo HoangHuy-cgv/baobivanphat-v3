@@ -14,25 +14,25 @@ bucket 3.
 | G5 | Buying: two origins, receipt, return | built, `docs/diagrams/buying.html` |
 | G6 | Roles and screens | built, `docs/diagrams/roles-screens.html` |
 
-## 1. Needs Bin (technical)
+## 1. Needs a technical decision
 
-| # | Item | Why Bin |
+| # | Item | Why it needs a decision |
 | :--- | :--- | :--- |
-| B1 | Stack, database, hosting | Bin decides technical detail. A proposal for the free plan sits in `docs/tech/cloudflare-2026.md`; the business docs assume no stack |
+| B1 | Stack, database, hosting | The operator decides with the agent. A proposal for the free plan sits in `docs/tech/cloudflare-2026.md`; the business docs assume no stack |
 | B2 | A code check command in `AGENTS.md` Verify | Nothing to check until the stack exists |
 | B3 | CI on GitHub Actions for the three document tools | Needs the repo's Actions settings and a runner that installs Vale, lychee, qsv |
-| B4 | Cursor GitHub App access to the private repo | Operator grants it once; Bin cannot clone until then |
+| B4 | Cursor GitHub App access to the private repo | The operator grants it once; the repo cannot be cloned until then |
 | B5 | Data migration plan from the v2 database | Depends on B1 and on the cleaned column map |
 | B6 | `bom_json` shape: one JSON column or child rows | Affects the catalog schema and the material-need query |
 | B7 | `price_vnd` placement | Decides where the product selling price lives. Printing sits inside that price, so there is no separate print price |
 | B8 | `design_file` state on the line | Decides the design-file gate before a purchase or a silk dispatch |
 | B9 | When `sent_at` is set | Pressing send, exporting the quote, or the first print |
 
-## 2. Can be closed without Bin (proposed, waiting on the operator)
+## 2. Waiting on the operator
 
 | # | Item | What I would write | Blocked by |
 | :--- | :--- | :--- | :--- |
-| D3 | The four `open` rows in `docs/migration/v2-columns.tsv` | Close each row once Bin fixes the schema; three of them are B6-B8 | B1, B6-B8 |
+| D3 | The four `open` rows in `docs/migration/v2-columns.tsv` | Close each row once the schema is fixed; three of them are B6-B8 | B1, B6-B8 |
 | D4 | Phone screens: what the technician sees | A short `docs/business/phone.md` mapping the three phone actions to screens | the operator's answer |
 | D5 | Glossary coverage pass | Every term used in the docs gets a row, or a decision that it does not need one | nothing |
 

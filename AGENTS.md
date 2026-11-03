@@ -6,7 +6,7 @@ v2 is read as business evidence only.
 ## Control plane
 
 - Source remote: GitHub `HoangHuy-cgv/baobivanphat-v3`, branch `main`. The repository is **private**; the Cursor GitHub App must be granted access to it before a cloud agent can clone.
-- The stack is **not chosen**. Bin decides it. No framework, database, or deploy tool is assumed by these documents.
+- The stack is **not chosen**. The operator decides it with the agent. No framework, database, or deploy tool is assumed by these documents.
 - `docs/` is written before code. A module does not exist until its business doc exists.
 
 ## Docs own the rules
@@ -22,13 +22,14 @@ v2 is read as business evidence only.
 | `docs/business/roles.md` | Six roles, permission matrix, screen access | Before gating an action or a screen |
 | `docs/business/example-order.md` | One order from draft to settled, with the rejects a build must produce | Before calling a build done |
 | `docs/business/example-routes.md` | The numbers behind the other five flows; the source for the flow diagrams | Before drawing or checking a flow diagram |
+| `docs/business/verification.md` | The checks that prove the side flows; the checklist behind the coverage rule | Before calling a rule verified |
 | `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |
 | `docs/decisions.tsv` | Every **active** decision, dated | Before changing a rule |
 | `docs/decisions-archive.tsv` | Superseded decisions. History, never input | Only to answer "why was this changed" |
 | `docs/migration/v2-to-v3.md` | Table, column, code, and screen renames from v2 | Only when reading v2 data or v2 code |
 | `docs/BACKLOG.md` | Open work, split by who can close it | Before starting anything unfinished |
 | `docs/OPEN-QUESTIONS.md` | Business questions that block a doc section | When a rule is missing |
-| `docs/tech/cloudflare-2026.md` | Platform facts with dates, free-tier numbers, and the stack proposal. **Not a decision**; Bin owns the stack | Before choosing a Cloudflare product |
+| `docs/tech/cloudflare-2026.md` | Platform facts with dates, free-tier numbers, and the stack proposal. **Not a decision**; the operator owns the stack | Before choosing a Cloudflare product |
 | `docs/tech/dune-2026.md` | What Dune is, and the four rules it suggests for POLICY §2-3. **Not a decision** | Before changing a module rule |
 | `docs/tech/data-hygiene-2026.md` | Retention, index, and compression plan for the free tier. **Not a decision** | Before adding a report, an index, or an upload |
 
@@ -75,7 +76,7 @@ what is banned.
 Install, once per machine: download each release, extract, put on PATH, exclude the folder from Windows
 Defender. Binaries on this machine live in `C:\Workspace\tools\{vale,lychee,qsv}`.
 
-Code checks are added here by Bin when the stack is fixed. Until then, a pull request may claim the
+Code checks are added here when the stack is fixed. Until then, a pull request may claim the
 document checks are green and nothing more.
 
 ## Coverage rule
@@ -84,7 +85,9 @@ A rule that appears in neither `docs/business/example-order.md`, `docs/business/
 `Must reject` cell is **unverified**.
 It may be true, but nothing in this repo shows it. The cells live in
 [supply.md §4](docs/business/supply.md#4-route-and-step-matrix), one per group and route, and in
-[flow.md §4.1](docs/business/flow.md#41-two-origins) for the `stock` origin.
+[flow.md §4.1](docs/business/flow.md#41-two-origins) for the `stock` origin. The side flows are tracked in
+[verification.md §1](docs/business/verification.md#1-the-sixteen-checks); a row there counts only once it
+points at a step or a reject row.
 
 When a rule is added to a business doc, one of two things happens in the same change:
 
@@ -104,6 +107,6 @@ equivalent, stop and add a decision row that says why v3 differs.
 
 ## Open items
 
-These are incomplete on purpose. Bin resolves them with the operator while building; they are not
+These are incomplete on purpose. The agent resolves them with the operator while building; they are not
 document defects to be filled in by guesswork. The list has one home,
-[BACKLOG.md §1](docs/BACKLOG.md#1-needs-bin-technical); this file does not repeat it.
+[BACKLOG.md §1](docs/BACKLOG.md#1-needs-a-technical-decision); this file does not repeat it.

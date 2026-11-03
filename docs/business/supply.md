@@ -118,7 +118,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 | Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `laminated_pouch` | `in_house` · Sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
-| `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec | a film purchase for this order; a cut card; a delivery above produced |
+| `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec; at least one | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
 | `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch |
@@ -126,6 +126,8 @@ and it locks immediately, because the route decides what gets bought. Every othe
 
 - Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
   order and is never reopened; a step found missing later is a new work order.
+- `combine` always carries at least one accessory. A combine spec with none is a validation error, not a
+  silent trading line.
 - Accessory steps run spout, then handle, then tag, after the quantity lock and on a `sales` work order
   only. A `stock` work order never runs one.
 - Splitting is not a step in any group. The order records the raw and finished widths, and the laminating
@@ -427,7 +429,8 @@ A rework is a new work order with a reason. It never reopens a finished step.
 The material for a rework is charged by cause, decided case by case:
 
 - fault in the customer's requirement: the customer pays, through the order
-- fault in production: the company pays, and the cost is recorded against the rework work order
+- fault in production: the company pays, because the rework consumes more material and the cost of goods
+  rises by itself. No cost figure is recorded
 - the decision and its reason are stored on the rework, with the actor who made it
 
 ### 8.7 Kanban

@@ -1,6 +1,6 @@
 # Cloudflare platform, state at 2026-11-01
 
-Reference for Bin. **This file is not a decision.** The stack is Bin's call; this records what the
+Reference for the operator and the agent. **This file is not a decision.** The stack belongs to the operator; this records what the
 platform offers today, with dates, so the choice is not made from memory.
 
 ## What a new app should use today
@@ -64,7 +64,7 @@ D1 refuses a query result above 50 MB from 2026-11-04.
 
 ## Stack proposal, 2026-11-02
 
-**Not a decision.** Bin owns the stack. This is the shape the free tier pays for, written down so the choice
+**Not a decision.** The operator owns the stack. This is the shape the free tier pays for, written down so the choice
 is not made from memory.
 
 One repository, two deploys:
@@ -91,7 +91,7 @@ with the Cloudflare Vite plugin and React Router v8 SSR. That is a paid decision
 Three risks, in order: the 10 ms CPU ceiling; D1 reads on an unindexed ledger; R2 passing 10 GB-month if the
 lifecycle rules are missing.
 
-## Open for Bin
+## Open for the operator
 
 - Whether D1 stays or Postgres via Hyperdrive becomes necessary. At 10 orders a day, D1 is not the
   constraint; the 10 GB cap matters only if photos were stored in the database, and they are in R2.

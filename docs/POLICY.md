@@ -1,6 +1,6 @@
 # v3 policy
 
-Status: draft 2026-11-01. Business owner: Huy. Technical detail: Bin.
+Status: draft 2026-11-01. Business owner: Huy. Technical detail: decided with the agent.
 This file is the constitution of `baobivanphat-v3`. Code that contradicts it is wrong, not the file.
 
 ## 0. What v3 is

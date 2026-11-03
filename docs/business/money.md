@@ -66,6 +66,8 @@ order_total = round((goods + tool) * (1 + vat_rate))
   purchase, a work order submit, and a print dispatch. A stock purchase is outside it, because the gate is
   measured on an order and a stock purchase has none ([supply.md §5.1](supply.md#51-two-origins)).
 - The bar is the **required deposit** for that order, never a flat half of the total.
+- The gate is read at the first spending step and again when a `receive` voucher arrives. A tier 1 edit after
+  that does not re-open it: a larger need is a debt question, and the lock answers it.
 - A money override never bypasses a missing design file.
 
 The required deposit is measured on the goods and the print tool, both with VAT:
@@ -159,6 +161,8 @@ refund          = max(0, order_paid - delivered_total - tool_charge)
 
 - A deposit never blocks cancellation. The order may be cancelled while it has no work order, no delivery, no open print job, and no received purchase order.
 - The goods portion allocated to the order returns to the wallet. If the tool was not produced, its portion returns too; if it was produced, the full charge stays and the customer keeps the tool.
+- The wallet keeps the money. When the cancelled order is amended, the accountant allocates it to the new
+  order; nothing moves by itself.
 - Material and conversion cost already spent on WIP is claimed against the deposit ([flow.md §8](flow.md#8-cancel)).
 
 ### 3.3 Refund method
@@ -181,6 +185,7 @@ used either; it is always `cash_voucher` kind `pay`.
 - The account note is `sacom`, `acb`, `vietcom`, or `cash`, chosen on each voucher. It never changes an amount.
 - A scrap sale is the only money-in with no customer: the buyer's name is a note, the content is **Bán phế liệu**, and the voucher follows the money into the fund ([supply.md §6.1](supply.md#61-scrap)).
 - Sales may create a money-in voucher as a draft; the accountant checks and submits it. A draft voucher moves no money.
+- A money-in voucher the accountant creates is posted on creation; creating it is the confirmation.
 
 ### 4.1 Two origins
 
