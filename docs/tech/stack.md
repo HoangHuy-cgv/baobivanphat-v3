@@ -24,6 +24,7 @@ not spend a Worker request. No server rendering.
 | Auth | better-auth, phone number plus password, lockout in the app |
 | UI | React, React Router data mode, plain CSS |
 | API router | Hono |
+| Package manager | pnpm 12.16.1, pinned in `package.json` |
 | Deploy | `cf` CLI |
 
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit. Add one only
@@ -34,7 +35,8 @@ with a decision row that names the need.
 | Package or tool | Version | Source |
 | :--- | :--- | :--- |
 | Node | 26.13.0 | `node --version` |
-| npm | 11.20.0 | `npm --version` |
+| pnpm | 12.16.1 | `pnpm --version` |
+| npm | 11.20.0 | `npm --version`; bootstrap only, not the project manager |
 | better-auth | 1.7.15 | npm registry `latest` |
 | `@better-auth/drizzle-adapter` | 1.7.15 | npm registry `latest` |
 | drizzle-orm | 0.45.4 | npm registry `latest` |
@@ -46,7 +48,13 @@ with a decision row that names the need.
 | typescript | 7.0.2 | npm registry `latest` |
 | cf | 1.0.0-beta.27 | npm registry `latest` |
 
-Install with the lockfile. Do not float a version; a bump is a decision row.
+Install with `pnpm install` and commit `pnpm-lock.yaml`. Pin the manager in `package.json` as
+`"packageManager": "pnpm@12.16.1"`. Do not float a version; a bump is a decision row.
+npm stays only as the bootstrap that installed pnpm, because Node 26 here has no Corepack.
+
+Cloudflare Workers Builds supports pnpm and reads the same `packageManager` field; its build image defaults
+to pnpm 9.10.0, so the pin is what keeps CI on 12.16.1
+(<https://developers.cloudflare.com/workers/ci-cd/builds/build-image/>, updated 2026-10-29).
 
 ## 3. Free tier, the numbers that decide the shape
 
@@ -117,6 +125,8 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
    defect, not a slow page.
 3. **R2 lifecycle.** A missing rule turns 60-day photos into a permanent bill.
 4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
+5. **pnpm build scripts.** pnpm may block a dependency's install script. Approve only the package that needs
+   it; never allow all. A blocked native binary shows up as a build error, not an install warning.
 
 ## 8. Open
 
