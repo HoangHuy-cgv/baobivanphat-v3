@@ -17,3 +17,7 @@ export const LABEL = {
   current_password_wrong: "Mật khẩu hiện tại không đúng",
   change_password_failed: "Không đổi được mật khẩu",
 } as const;
+
+export const TERM = {
+  back_to_home: "back_to_home",
+} as const;

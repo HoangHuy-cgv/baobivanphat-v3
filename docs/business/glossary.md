@@ -382,7 +382,7 @@ Print tool locations, last known only, no stock document.
 | `trang_tin` | Trang Tín |
 | `kien_tam` | Kiến Tâm |
 | `tue_nhi` | Tuệ Nhi |
-| `customer` | Khách đang giữ |
+| `at_customer` | Khách đang giữ |
 
 ## 13. Roles and screens
 
@@ -608,3 +608,15 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | `create_supplier` | — | The button that stores a new supplier. |
 | `material_name` | — | The material's name on the material master. |
 | `create_material` | — | The button that stores a new material. |
+
+## 23. Screen refusal and unlock labels
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `back_to_home` | — | The link on a refusal page that returns to the employee's own screens. |
+| `unlock_locked_account` | — | The Director's control on the `catalog` screen. It unlocks one locked phone. |
+| `unlock_done` | — | The result shown after the unlock row is written. |
+| `unlock_not_locked` | — | The result when the phone holds no lock, so nothing is written. |
+
+The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the unlock by
+[roles.md §5](roles.md#5-sign-in-and-lockout).

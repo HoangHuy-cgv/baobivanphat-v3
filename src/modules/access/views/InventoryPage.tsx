@@ -1,12 +1,21 @@
-import { Form, redirect, useActionData } from "react-router";
+import { Form, redirect, useActionData, useLoaderData } from "react-router";
 
 import type { ActionCode } from "../model/permissions.ts";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
+import ScreenRefusal from "./ScreenRefusal.tsx";
+import { screenIsOpen } from "./screen-access.ts";
 import "./screens.css";
 
 const CHECKED_ACTION: ActionCode = "post_receipt";
 
+export type InventoryData = { screen: "ok" } | { screen: "refused" };
+
 export type InventoryActionData = { status: number };
+
+export async function inventoryLoader(): Promise<InventoryData> {
+  if (!(await screenIsOpen("inventory"))) return { screen: "refused" };
+  return { screen: "ok" };
+}
 
 export async function inventoryAction(): Promise<InventoryActionData | Response> {
   const response = await fetch("/api/access/check-action", {
@@ -20,7 +29,11 @@ export async function inventoryAction(): Promise<InventoryActionData | Response>
 }
 
 export default function InventoryPage() {
+  const data = useLoaderData<typeof inventoryLoader>();
   const actionData = useActionData<typeof inventoryAction>();
+
+  if (data.screen === "refused") return <ScreenRefusal screen="inventory" />;
+
   return (
     <main className="page">
       <header className="page__header">

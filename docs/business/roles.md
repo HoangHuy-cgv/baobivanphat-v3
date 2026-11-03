@@ -97,6 +97,9 @@ are told apart by the change log, not by a narrower role.
 Warehouse works on a phone only. Its `inventory` screen is the phone layout: draft a receipt, draft a
 delivery, move goods to the silk shop. Its other screens are read-only.
 
+A role that opens a screen it does not hold sees a refusal page with a link home, and the API refuses that
+screen's data with 403. The refusal changes no permission: the matrix and this table stay as they are.
+
 ## 4. Notes
 
 - Only the Director may move a customer to postpaid, and the move is one way; [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the refusal. The change is logged and applies to **new orders only**; running and completed orders keep the mode they were created with.
@@ -131,8 +134,9 @@ Five wrong passwords in a row lock the account. A locked account refuses the cor
 attempt is written to `sign_in_attempt` with its outcome, and a successful sign-in resets the count.
 
 The Director unlocks a locked account. The unlock writes an `unlock` row, which resets the count, and no other
-role unlocks. The Director may unlock from a phone browser. There is no separate mobile unlock screen. Access
-follows the role, not the device.
+role unlocks. The control sits on the `catalog` screen, which the Director already holds; the Director reaches
+it from a phone browser too, and there is no separate mobile unlock screen. Access follows the role, not the
+device.
 
 Every employee starts with `must_change_password` set. Until the employee changes the password, every access
 route except the change-password route and sign-out refuses with HTTP 409 and error `must_change_password`.

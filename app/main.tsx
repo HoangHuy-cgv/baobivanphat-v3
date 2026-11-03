@@ -8,6 +8,7 @@ import {
   HomePage,
   InventoryPage,
   inventoryAction,
+  inventoryLoader,
   ShellLayout,
   shellLoader,
   SignInPage,
@@ -27,7 +28,7 @@ const router = createBrowserRouter([
     children: [
       { index: true, Component: HomePage },
       { path: "catalog", Component: CatalogPage, loader: catalogLoader, action: catalogAction },
-      { path: "inventory", Component: InventoryPage, action: inventoryAction },
+      { path: "inventory", Component: InventoryPage, loader: inventoryLoader, action: inventoryAction },
     ],
   },
 ]);

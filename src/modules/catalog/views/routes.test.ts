@@ -1,0 +1,133 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { catalogAction, catalogLoader } from "./CatalogPage.tsx";
+
+const me = {
+  employee: { short_name: "Bảo", role: "director", roleLabel: "Giám đốc" },
+  screens: ["catalog"],
+  actions: ["unlock_locked_account"],
+};
+
+function stubFetch(handler: (request: Request) => Response) {
+  const calls: Request[] = [];
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    const request = new Request(new URL(String(input), "http://localhost:5173").href, init);
+    calls.push(request);
+    return handler(request);
+  });
+  return calls;
+}
+
+function json(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function pathOf(call: Request | undefined): string {
+  return call === undefined ? "" : new URL(call.url).pathname;
+}
+
+function unlockForm(phone: string): FormData {
+  const form = new FormData();
+  form.set("intent", "unlock");
+  form.set("phone", phone);
+  return form;
+}
+
+describe("catalog route data functions", () => {
+  it("refuses the screen for a role without the catalog screen and reads no list", async () => {
+    const calls = stubFetch((request) =>
+      new URL(request.url).pathname === "/api/access/me"
+        ? json({ ...me, screens: ["inventory"] })
+        : json({ error: "no_permission" }, 403),
+    );
+    await expect(catalogLoader()).resolves.toEqual({ screen: "refused" });
+    expect(calls.map((call) => pathOf(call))).toEqual(["/api/access/me"]);
+    vi.unstubAllGlobals();
+  });
+
+  it("loads the three lists for a role that holds the catalog screen", async () => {
+    const customer = {
+      id: "c1",
+      code: "KH-00001",
+      name: "Khách thử",
+      paymentMode: "prepaid",
+      salespersonId: null,
+      status: "active",
+    };
+    stubFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/access/me") return json(me);
+      if (path === "/api/catalog/customers") {
+        return json({ customers: [customer], salespeople: [] });
+      }
+      if (path === "/api/catalog/suppliers") return json({ suppliers: [] });
+      return json({ materials: [] });
+    });
+    await expect(catalogLoader()).resolves.toEqual({
+      screen: "ok",
+      customers: [customer],
+      salespeople: [],
+      suppliers: [],
+      materials: [],
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("sends an anonymous load to sign-in", async () => {
+    stubFetch(() => json({ error: "unauthorized" }, 401));
+    const thrown = await (catalogLoader() as Promise<unknown>).catch((error: unknown) => error);
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).headers.get("location")).toBe("/sign-in");
+    vi.unstubAllGlobals();
+  });
+
+  it("posts the unlock intent to the access route and reports done", async () => {
+    const calls = stubFetch(() => json({ unlocked: true }));
+    const result = await catalogAction({
+      request: new Request("http://localhost:5173/catalog", {
+        method: "POST",
+        body: unlockForm("0901000001"),
+      }),
+      params: {},
+      context: {},
+    } as never);
+    expect(pathOf(calls[0])).toBe("/api/access/unlock");
+    expect(calls[0]?.method).toBe("POST");
+    expect(await calls[0]?.clone().json()).toEqual({ phone: "0901000001" });
+    expect(result).toEqual({ status: 200, unlock: "done" });
+    vi.unstubAllGlobals();
+  });
+
+  it("reports a phone that holds no lock", async () => {
+    stubFetch(() => json({ unlocked: false }));
+    await expect(
+      catalogAction({
+        request: new Request("http://localhost:5173/catalog", {
+          method: "POST",
+          body: unlockForm("0901000001"),
+        }),
+        params: {},
+        context: {},
+      } as never),
+    ).resolves.toEqual({ status: 200, unlock: "not_locked" });
+    vi.unstubAllGlobals();
+  });
+
+  it("carries the endpoint refusal for a role without the unlock action", async () => {
+    stubFetch(() => json({ error: "no_permission", action: "unlock_locked_account" }, 403));
+    await expect(
+      catalogAction({
+        request: new Request("http://localhost:5173/catalog", {
+          method: "POST",
+          body: unlockForm("0901000001"),
+        }),
+        params: {},
+        context: {},
+      } as never),
+    ).resolves.toEqual({ status: 403, error: "no_permission" });
+    vi.unstubAllGlobals();
+  });
+});

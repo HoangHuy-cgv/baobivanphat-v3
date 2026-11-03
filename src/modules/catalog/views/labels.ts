@@ -29,4 +29,7 @@ export const TERM = {
   create_supplier: "create_supplier",
   material_name: "material_name",
   create_material: "create_material",
+  unlock_locked_account: "unlock_locked_account",
+  unlock_done: "unlock_done",
+  unlock_not_locked: "unlock_not_locked",
 } as const;

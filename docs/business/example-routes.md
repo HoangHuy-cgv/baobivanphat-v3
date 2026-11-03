@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-46. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-48. A letter
 splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
 can tell pass from fail.
 
@@ -216,6 +216,8 @@ can tell pass from fail.
 | 42a | Same price | Sell machine film to Vạn Phát and to Tuệ Nhi at 2 000 per metre | two sale lines | both at 2 000; no markup either way | [unit.md §1](unit.md#1-the-unit-dimension) |
 | 43a | Machine cost | Pay November electricity on a voucher tagged to the machine | `PC-2611-040` kind `pay` | the voucher is machine cost; Vạn Phát cost unchanged | [unit.md §1](unit.md#1-the-unit-dimension) |
 | 45 | Odd settlement split | Post the February settlement on a profit of 130 000 001 | `QT-2602-001` | 65 000 001 to Vạn Phát and 65 000 000 to Tuệ Nhi; `unit_result` 0 | [unit.md §3](unit.md#3-monthly-settlement) |
+| 47 | Screen refusal | The warehouse opens the `catalog` route by URL | `catalog` | the refusal page shows `no_permission` and a link home; zero customer, supplier, or material rows; `/api/catalog/customers` still answers 403 | [roles.md §3](roles.md#3-screen-access) |
+| 48a | Unlock control | The Director opens the `catalog` screen, enters the phone locked by check 23, and presses the unlock control | `sign_in_attempt` | one `unlock` row; the owner signs in with its password afterwards | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 
 ### 7.2 Must reject
 
@@ -250,3 +252,4 @@ can tell pass from fail.
 | 43b | Machine money | Pay a machine supplier from a machine bank account | refused; every payment runs through a Vạn Phát account |
 | 44 | Internal account | Zero the internal account at month end | refused; the machine keeps its own stock, so the account is not zeroed |
 | 46 | Settlement role | Post a `unit_settlement` as the workshop manager | refused with 403 `no_permission`; only the accountant posts a settlement |
+| 48b | Unlock control | The accountant opens the `catalog` screen, or calls the unlock route | refused; no unlock control renders on the page, and the route answers 403 `no_permission` (check 26) |

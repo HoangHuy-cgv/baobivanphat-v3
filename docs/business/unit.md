@@ -2,7 +2,7 @@
 
 Owns the unit rules. Sales, purchase, inventory, and money build against this file and link it. No other file states these rules twice.
 
-History lives in [decisions.tsv](../decisions.tsv): `v3-machine-is-independent-unit-2026-11-03`, `v3-unit-dimension-not-cost-center-2026-11-03`, `v3-machine-result-split-monthly-2026-11-03`, `v3-unit-settlement-one-document-2026-11-03`, `v3-settlement-prefix-qt-2026-11-03`, `v3-settlement-odd-dong-2026-11-03`, `v3-settlement-accountant-only-2026-11-03`. The research note [erpnext-cost-center-2026-11-03.md](../tech/erpnext-cost-center-2026-11-03.md) is evidence and owns no rule. Names live in [glossary.md §22](glossary.md#22-accounting-unit).
+History lives in [decisions.tsv](../decisions.tsv): `v3-machine-is-independent-unit-2026-11-03`, `v3-unit-dimension-not-cost-center-2026-11-03`, `v3-machine-result-split-monthly-2026-11-03`, `v3-unit-settlement-one-document-2026-11-03`, `v3-settlement-prefix-qt-2026-11-03`, `v3-settlement-odd-dong-2026-11-03`, `v3-settlement-accountant-only-2026-11-03`, `v3-settlement-vat-split-2026-11-03`. The research note [erpnext-cost-center-2026-11-03.md](../tech/erpnext-cost-center-2026-11-03.md) is evidence and owns no rule. Names live in [glossary.md §22](glossary.md#22-accounting-unit).
 
 ## 1. The unit dimension
 
@@ -29,5 +29,6 @@ One `unit_settlement` per month reads that month `unit_result` and posts it in t
 - After the settlement posts, the `unit_result` is zero. A check fails when it is not.
 - The internal account is not zeroed. Only the result returns to zero.
 - Each half is whole đồng. When the result is odd, Vạn Phát takes the odd đồng: Vạn Phát posts the larger half and Tuệ Nhi the smaller. A profit of 130 000 001 posts 65 000 001 to Vạn Phát and 65 000 000 to Tuệ Nhi.
+- VAT is split in two as well, because the cost is split in two. A month with 10 400 000 VAT posts 5 200 000 to each side.
 
 A `unit_settlement` is refused when a second one is posted for the same month, when the month `unit_result` is zero, when posting would leave the result nonzero, and when anyone but the accountant posts it. A movement, voucher, or document with no `unit` is refused. Numbered steps and refusals live in [example-routes.md §7](example-routes.md#7-side-flow-acceptance).

@@ -7,7 +7,14 @@ import {
   type ActionFunctionArgs,
 } from "react-router";
 
-import { LABEL as ACCESS_LABEL, SCREEN_LABEL, type Me } from "../../access/public.ts";
+import {
+  LABEL as ACCESS_LABEL,
+  ScreenRefusal,
+  SCREEN_LABEL,
+  screenIsOpen,
+  UnlockIcon,
+  type Me,
+} from "../../access/public.ts";
 import type { ChangeRecord } from "../../platform/public.ts";
 import { PAYMENT_MODES, type CustomerRow } from "../model/customer.ts";
 import type { MaterialRow } from "../model/material.ts";
@@ -20,18 +27,22 @@ import {
 } from "./labels.ts";
 import "./catalog.css";
 
-export type CatalogData = {
-  customers: CustomerRow[];
-  salespeople: { id: string; name: string }[];
-  suppliers: SupplierRow[];
-  materials: MaterialRow[];
-};
+export type CatalogData =
+  | {
+      screen: "ok";
+      customers: CustomerRow[];
+      salespeople: { id: string; name: string }[];
+      suppliers: SupplierRow[];
+      materials: MaterialRow[];
+    }
+  | { screen: "refused" };
 
 export type CatalogActionData = {
   status: number;
   error?: string;
   code?: string;
   history?: ChangeRecord[];
+  unlock?: "done" | "not_locked";
 };
 
 async function loadList(path: string): Promise<Response> {
@@ -42,7 +53,8 @@ async function loadList(path: string): Promise<Response> {
   return response;
 }
 
-export async function catalogLoader() {
+export async function catalogLoader(): Promise<CatalogData> {
+  if (!(await screenIsOpen("catalog"))) return { screen: "refused" };
   const [customerResponse, supplierResponse, materialResponse] = await Promise.all([
     loadList("/api/catalog/customers"),
     loadList("/api/catalog/suppliers"),
@@ -55,6 +67,7 @@ export async function catalogLoader() {
   const supplierBody = (await supplierResponse.json()) as { suppliers: SupplierRow[] };
   const materialBody = (await materialResponse.json()) as { materials: MaterialRow[] };
   return {
+    screen: "ok",
     customers: customerBody.customers,
     salespeople: customerBody.salespeople,
     suppliers: supplierBody.suppliers,
@@ -116,6 +129,9 @@ export async function catalogAction({
         : `/api/catalog/materials/${id}`;
     method = intent === "create_material" ? "POST" : "PATCH";
     historyBase = "/api/catalog/materials";
+  } else if (intent === "unlock") {
+    body = JSON.stringify({ phone: String(form.get("phone") ?? "") });
+    path = "/api/access/unlock";
   }
   if (path === null) return { status: 400, error: "unknown_intent" };
 
@@ -127,6 +143,7 @@ export async function catalogAction({
   });
   const result = (await response.json().catch(() => null)) as {
     error?: string;
+    unlocked?: boolean;
     customer?: { id: string; code: string } | null;
     supplier?: { id: string; code: string } | null;
     material?: { id: string; code: string } | null;
@@ -141,12 +158,54 @@ export async function catalogAction({
     response.ok && savedId !== "" && historyBase !== null
       ? await readHistory(`${historyBase}/${savedId}/history`)
       : undefined;
+  const unlock =
+    intent === "unlock" && response.ok
+      ? result?.unlocked === true
+        ? "done"
+        : "not_locked"
+      : undefined;
   return {
     status: response.status,
     ...(result?.error === undefined ? {} : { error: result.error }),
     code: saved?.code,
     history,
+    unlock,
   };
+}
+
+function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
+  if (actionData.unlock !== undefined) {
+    return (
+      <p
+        className={actionData.unlock === "done" ? "strip strip--success" : "strip"}
+        role="status"
+        data-testid="unlock-result"
+      >
+        <code className="code">
+          {actionData.unlock === "done" ? TERM.unlock_done : TERM.unlock_not_locked}
+        </code>
+      </p>
+    );
+  }
+  if (actionData.status >= 200 && actionData.status < 300) {
+    return (
+      <p className="strip strip--success" role="status">
+        <code className="code">{actionData.code ?? actionData.status}</code>
+      </p>
+    );
+  }
+  if (actionData.status === 403) {
+    return (
+      <p className="strip strip--danger" role="status">
+        {ACCESS_LABEL.no_permission} <code className="code">{actionData.status}</code>
+      </p>
+    );
+  }
+  return (
+    <p className="strip strip--danger" role="status">
+      <code className="code">{actionData.error ?? actionData.status}</code>
+    </p>
+  );
 }
 
 export default function CatalogPage() {
@@ -156,6 +215,9 @@ export default function CatalogPage() {
   const canEditCustomer = me.actions.includes("create_or_edit_customer_master");
   const canDeactivateCustomer = me.actions.includes("deactivate_customer_master");
   const canEditMasters = me.actions.includes("create_or_edit_supplier_or_material");
+  const canUnlock = me.actions.includes("unlock_locked_account");
+
+  if (data.screen === "refused") return <ScreenRefusal screen="catalog" />;
 
   return (
     <main className="page">
@@ -163,21 +225,7 @@ export default function CatalogPage() {
         <h1 className="page__title">{SCREEN_LABEL.catalog}</h1>
       </header>
 
-      {actionData ? (
-        actionData.status >= 200 && actionData.status < 300 ? (
-          <p className="strip strip--success" role="status">
-            <code className="code">{actionData.code ?? actionData.status}</code>
-          </p>
-        ) : actionData.status === 403 ? (
-          <p className="strip strip--danger" role="status">
-            {ACCESS_LABEL.no_permission} <code className="code">{actionData.status}</code>
-          </p>
-        ) : (
-          <p className="strip strip--danger" role="status">
-            <code className="code">{actionData.error ?? actionData.status}</code>
-          </p>
-        )
-      ) : null}
+      {actionData ? <ActionStrip actionData={actionData} /> : null}
 
       {canEditCustomer ? (
         <section className="card">
@@ -531,6 +579,37 @@ export default function CatalogPage() {
           ))}
         </div>
       </section>
+
+      {canUnlock ? (
+        <section data-testid="unlock-section">
+          <h2 className="page__title">{TERM.unlock_locked_account}</h2>
+          <div className="card">
+            <Form method="post" className="customer-form" data-testid="unlock-account">
+              <input type="hidden" name="intent" value="unlock" />
+              <div className="customer-form__row">
+                <input
+                  className="field__input"
+                  id="unlock-account-phone"
+                  name="phone"
+                  inputMode="tel"
+                  aria-label={ACCESS_LABEL.phone_number}
+                  placeholder={ACCESS_LABEL.phone_number}
+                  required
+                />
+                <button
+                  className="button button--primary"
+                  type="submit"
+                  aria-label={TERM.unlock_locked_account}
+                  title={TERM.unlock_locked_account}
+                  data-testid="unlock-account-submit"
+                >
+                  <UnlockIcon />
+                </button>
+              </div>
+            </Form>
+          </div>
+        </section>
+      ) : null}
 
       {actionData?.history && actionData.history.length > 0 ? (
         <ul className="change-log" data-testid="change-log">
