@@ -22,7 +22,7 @@ v2 is read as business evidence only.
 | `docs/business/roles.md` | Six roles, permission matrix, screen access | Before gating an action or a screen |
 | `docs/business/example-order.md` | One order from draft to settled, with the rejects a build must produce | Before calling a build done |
 | `docs/business/example-routes.md` | The numbers behind the other five flows and the side-flow checks; the source for the flow diagrams | Before drawing or checking a flow diagram |
-| `docs/business/verification.md` | The checks that prove the side flows; the checklist behind the coverage rule | Before calling a rule verified |
+| `docs/business/acceptance.md` | The checks that prove the side flows; the checklist behind the coverage rule | Before calling a rule verified |
 | `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |
 | `docs/decisions.tsv` | Every **active** decision, dated | Before changing a rule |
 | `docs/decisions-archive.tsv` | Superseded decisions. History, never input | Only to answer "why was this changed" |
@@ -86,7 +86,7 @@ A rule that appears in neither `docs/business/example-order.md`, `docs/business/
 It may be true, but nothing in this repo shows it. The cells live in
 [supply.md §4](docs/business/supply.md#4-route-and-step-matrix), one per group and route, and in
 [flow.md §4.1](docs/business/flow.md#41-two-origins) for the `stock` origin. The side flows are tracked in
-[verification.md §1](docs/business/verification.md#1-the-sixteen-checks); a row there counts only once it
+[acceptance.md §1](docs/business/acceptance.md#1-the-sixteen-checks); a row there counts only once it
 points at a step or a reject row.
 
 When a rule is added to a business doc, one of two things happens in the same change:
