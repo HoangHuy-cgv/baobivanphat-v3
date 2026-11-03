@@ -2,6 +2,7 @@
 
 A new build. v2 is business evidence only. Docs precede code: a module does not exist until its doc exists.
 Remote: GitHub `HoangHuy-cgv/baobivanphat-v3`, branch `main`, private.
+Operator brief and authority are in the workspace `AGENTS.md`; this file adds the v3 rules.
 
 ## Read first
 
@@ -14,6 +15,7 @@ Remote: GitHub `HoangHuy-cgv/baobivanphat-v3`, branch `main`, private.
 | touch a role, permission, screen | [`roles.md`](docs/business/roles.md) |
 | touch a pouch style, seal, closure, feature | [`pouch-matrix.md`](docs/business/pouch-matrix.md) |
 | name anything | [`glossary.md`](docs/business/glossary.md) |
+| design a module or a state | [`glossary.md §17`](docs/business/glossary.md#17-erpnext-alignment) and the ERPNext page it names |
 | add a module, table, import, writer | [`POLICY.md`](docs/POLICY.md) |
 | change or explain a past rule | [`decisions.tsv`](docs/decisions.tsv); the archive only answers why |
 | start a feature | [`FEATURES.md`](docs/FEATURES.md) |
@@ -79,11 +81,13 @@ added, the same change adds a numbered step that exercises it or a refusal the b
 are tracked in [`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance); a row counts only once it
 points at a step or a refusal. Each row becomes one test when its module lands; until then the row is the test.
 
-## ERPNext gap
+## ERPNext baseline
 
-Borrow ERPNext shapes; [`POLICY.md §0`](docs/POLICY.md#0-what-v3-is) owns that boundary. Apply them
-minimally: one field more than the factory needs is a defect. If a document, state, or flow has no ERPNext
-equivalent, add a decision row that says why v3 differs.
+Before designing a module, read the ERPNext doctype and flow it maps to in
+[`glossary.md §17`](docs/business/glossary.md#17-erpnext-alignment), then the official page at
+<https://docs.frappe.io/erpnext/>. Borrow the shape, not the code;
+[`POLICY.md §0`](docs/POLICY.md#0-what-v3-is) owns that boundary. One field more than the factory needs is a
+defect. If no equivalent exists, add a decision row that says why v3 differs.
 
 ## Open items
 
