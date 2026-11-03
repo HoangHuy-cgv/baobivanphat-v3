@@ -61,6 +61,19 @@ qsv count %TEMP%\decisions-dupes.tsv
 
 The last command must print `0`. The tools are pinned; binaries live in `C:\Workspace\tools\{vale,lychee,qsv}`.
 
+`pnpm check` runs the code checks first, then the four document commands above, and prints every command it ran
+with its real exit code. `pnpm verify` drives a running `pnpm dev` over HTTP for the acceptance rows.
+
+A fresh clone: `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a second terminal to apply
+`drizzle/*.sql` to the local D1 database, then `pnpm verify`.
+
+| Check | Proves | Command |
+| :--- | :--- | :--- |
+| TypeScript | every module, route, and view type-checks | `pnpm exec tsc --noEmit` |
+| Import boundary | no deep import, every `depends` declared, no cycle | `node scripts/check-boundaries.mjs` |
+| Permission matrix | [roles.md §2](docs/business/roles.md#2-matrix) and the code table agree row for row | `node scripts/check-matrix.mjs` |
+| Unit tests | lockout count and matrix verdicts | `pnpm exec vitest run` |
+
 | Tool | Proves | Version |
 | :--- | :--- | :--- |
 | Vale | banned wording and obsolete v2 identifiers | 3.26.0 |
@@ -71,8 +84,8 @@ A cross-file reference is a real link: `[supply.md §5.3](business/supply.md#53-
 not checkable, so it is not allowed. `docs/migration/**` and `glossary.md` are exempt from Vale, because they
 must name what is banned.
 
-Code checks are added here when the first module lands. Until then a change may claim the document checks
-are green and nothing more.
+Code checks run through `pnpm check`; they are listed in the table above. A new rule adds its check in the same
+change, or the row stays in [`BACKLOG.md`](docs/BACKLOG.md#1-agent-work-no-operator-answer).
 
 ## Coverage
 

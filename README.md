@@ -3,8 +3,8 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-03: **documents and diagrams only**. Stack chosen: Cloudflare free, see `docs/tech/stack.md`.
-No code yet. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+Status 2026-11-03: **`platform` and `access` landed**. Stack chosen: Cloudflare free, see `docs/tech/stack.md`.
+`pnpm dev` serves the app and `pnpm check` runs the code and document checks. No deploy. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 

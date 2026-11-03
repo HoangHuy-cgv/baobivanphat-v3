@@ -131,5 +131,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 ## 8. Open
 
 - Schema choices for B6-B10: [schema-decisions.md](schema-decisions.md).
-- The first code check command (B2) is written when the first module lands.
+- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#verify).
+- Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server, because `cf` 1.0.0-beta.27
+  refuses a database name for `d1 migrations apply`. The row is in [decisions.tsv](../decisions.tsv).
 - `cf` is not installed on this machine yet; install it before the first deploy.
