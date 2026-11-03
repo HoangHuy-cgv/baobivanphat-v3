@@ -101,8 +101,9 @@ and `reprint_edit`. The type is required for every printed order; an order with 
 - `new_print` and `reprint_edit` need a **new design file** before the purchase or the silk dispatch.
 - `reprint` reuses the latest design file already stored on that product.
 
-A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Design
-files are kept for 2 years. Proof photos are kept for 60 days.
+A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Any role may
+attach or replace it ([roles.md §2](roles.md#2-matrix)); the change log records who did. Design files are kept
+for 2 years. Proof photos are kept for 60 days.
 
 `single_film_pouch` is bought as plain pouches against the order, received into stock, then sent to silk.
 `tui_ngcs` is already in stock: the warehouse issues it and sends it to silk. Rotogravure and offset arrive

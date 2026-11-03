@@ -16,7 +16,8 @@ Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matr
 | `sale` | Đã chốt | The customer agreed, or the product was already in the catalog with a price. The product code exists. The receivable opens. |
 | `cancel` | Đã hủy | Terminal. |
 
-Sending the draft records `sent_at`; it is not a state. There is no rejection note: nobody writes one.
+The explicit **Gửi báo giá** action records `sent_at`; an export or a print does not. It is not a state.
+There is no rejection note: nobody writes one.
 
 A draft with no deposit and no unit price on any goods line is **deleted** 15 days after it was sent. It is
 rubbish, not history, and keeping it dirties every list it appears in. The `DH` sequence never goes back,

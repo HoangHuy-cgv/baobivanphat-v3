@@ -121,6 +121,5 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 ## 8. Open
 
 - Schema choices for B6-B10: [schema-decisions.md](schema-decisions.md).
-- `sent_at` trigger (B9) and who may attach a design file (B8): [OPEN-QUESTIONS.md](../OPEN-QUESTIONS.md).
 - The first code check command (B2) is written when the first module lands.
 - `cf` is not installed on this machine yet; install it before the first deploy.

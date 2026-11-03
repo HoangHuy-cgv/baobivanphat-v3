@@ -48,5 +48,5 @@ Start with `AGENTS.md`; it routes to the file that owns the answer.
 
 ## What is still open
 
-`docs/BACKLOG.md` owns it, split by who can close it. `docs/OPEN-QUESTIONS.md` holds the business
-questions behind the items that need the operator.
+`docs/BACKLOG.md` owns open work. No business question is open; answered rules are in
+`docs/decisions.tsv`.

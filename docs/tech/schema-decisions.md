@@ -8,9 +8,11 @@ borrows, the v3 choice, and the business question that is still open, if any. Th
 | :--- | :--- | :--- | :--- | :--- |
 | B6 | BOM | `BOM` doctype with `BOM Item` child rows, versioned; one active default | child table `product_component` on the product, versioned; the order line stores the BOM version it was created with | none |
 | B7 | selling price | `Item Price` with a price list, UOM, and valid-from date | one current `price_vnd` on the product; the order line snapshots `unit_price_vnd`; print sits inside it | none |
-| B8 | design file | `File` attached to an Item or a BOM; no state machine | R2 key `design_file_key` on the order line; `new_print` and `reprint_edit` need a new key, `reprint` resolves the product's latest key | who may attach or replace it (B8) |
-| B9 | sent timestamp | `Quotation.transaction_date`; the send itself is a Communication event | `sent_at` timestamp on `sales_order`, set by one explicit action | which action (B9) |
+| B8 | design file | `File` attached to an Item or a BOM; no state machine | R2 key `design_file_key` on the order line; `new_print` and `reprint_edit` need a new key, `reprint` resolves the product's latest key | none; any role may attach or replace it, and the change log records the actor |
+| B9 | sent timestamp | `Quotation.transaction_date`; the send itself is a Communication event | `sent_at` timestamp on `sales_order`, set by one explicit action | none; the explicit **Gửi báo giá** action |
 | B10 | tax code | Tax Category or GST HSN on the party | nullable `tax_code` text on customer and supplier | none |
+
+B11, who edits master data and the selling price, is a role rule in [roles.md §2](../business/roles.md#2-matrix).
 
 ## Why child rows, not one JSON column
 

@@ -173,9 +173,9 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks in [acceptance.md](acceptance.md#1-the-sixteen-checks) that the six flows above do not exercise.
-The `#` column is the row number there. A letter splits one check into a step (`a`) and its refusal (`b`).
-Every row carries a number or a refusal, so a build can tell pass from fail.
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-22. A letter
+splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
+can tell pass from fail.
 
 ### 7.1 Steps
 

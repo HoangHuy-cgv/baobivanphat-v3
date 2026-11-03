@@ -1,7 +1,6 @@
 # Backlog
 
-Open work only. Done work lives in git. The three business questions are in
-[OPEN-QUESTIONS.md](OPEN-QUESTIONS.md); this file does not repeat them.
+Open work only. Done work lives in git. No business question is open.
 
 ## 1. Agent work (no operator answer)
 
@@ -15,4 +14,4 @@ Open work only. Done work lives in git. The three business questions are in
 
 ## 2. Needs the operator
 
-[B8, B9, B11](OPEN-QUESTIONS.md). Three answers, no more.
+None.

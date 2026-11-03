@@ -17,7 +17,7 @@ Remote: GitHub `HoangHuy-cgv/baobivanphat-v3`, branch `main`, private.
 | add a module, table, import, writer | [`POLICY.md`](docs/POLICY.md) |
 | change or explain a past rule | [`decisions.tsv`](docs/decisions.tsv); the archive only answers why |
 | start a feature | [`FEATURES.md`](docs/FEATURES.md) |
-| prove a change is done | [`acceptance.md`](docs/business/acceptance.md) and the worked examples |
+| prove a change is done | [`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance) and the worked examples |
 | run a platform command | [`tech/stack.md`](docs/tech/stack.md) |
 
 One rule, one home. Every other mention is a link. If two files disagree, stop and ask; do not pick one.
@@ -76,8 +76,8 @@ are green and nothing more.
 
 A rule that appears in neither a worked example nor a `Must reject` cell is **unverified**. When a rule is
 added, the same change adds a numbered step that exercises it or a refusal the build must produce. The rows
-are tracked in [`acceptance.md`](docs/business/acceptance.md#1-the-sixteen-checks); a row counts only once it
-points at a step or a refusal.
+are tracked in [`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance); a row counts only once it
+points at a step or a refusal. Each row becomes one test when its module lands; until then the row is the test.
 
 ## ERPNext gap
 

@@ -29,6 +29,11 @@ are told apart by the change log, not by a narrower role.
 | Action | Director | Workshop manager | Accountant | Sales | Warehouse | Technician |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | Create or edit a draft | yes | yes | yes | yes | no | no |
+| Create or edit a customer master | no | no | no | yes | no | no |
+| Create or edit a supplier or material | no | no | yes | no | no | no |
+| Create or edit a product, spec, or BOM | no | yes | no | no | no | no |
+| Set a product selling price | yes | no | yes | no | no | no |
+| Attach or replace a design file | yes | yes | yes | yes | yes | yes |
 | Enter or approve a draft price | yes | yes | yes | no | no | no |
 | Update items on a confirmed order | yes | yes | no | no | no | no |
 | Cancel and amend a confirmed order | yes | yes | no | no | no | no |
