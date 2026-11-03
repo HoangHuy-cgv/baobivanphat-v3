@@ -62,6 +62,9 @@ This repo is 59 code files and 4,501 lines. Discovery is cheap; repeating work i
   Measured: doc-only workers spent 31 to 118 turns each for one or two rules.
 - Never two writers on the same files. A collision costs more than any of this: one build had to be reverted
   in full.
+- Route before delegating. One file and no behaviour change is a plain agent. Two or more files, new
+  behaviour, or three or more independent proofs is a pstack agent with its full contract. The routing table
+  lives in `C:\Workspace\docs\usage\LAUREN-MODE.md` section 3 and is not restated here.
 
 ## Don't
 
