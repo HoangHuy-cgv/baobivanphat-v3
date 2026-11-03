@@ -13,7 +13,16 @@ const TEMP_PASSWORD = process.env.IMPORT_TEMP_PASSWORD ?? "VanPhat!2026";
 const APPLY = process.argv.includes("--apply");
 
 // decisions.tsv: v3-employee-exclusions-2026-11-03
-const EXCLUDED_CODES = new Set(["NV-00012", "NV-00031"]);
+const EXCLUDED_CODES = new Set([
+  "NV-00012",
+  "NV-00031",
+  "NV-00028",
+  "NV-00029",
+  "NV-00030",
+  "NV-00032",
+  "NV-00033",
+  "NV-00034",
+]);
 
 const ROLE_MAP = {
   worker: "technician",
