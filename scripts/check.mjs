@@ -36,6 +36,7 @@ const vale = resolveTool("vale");
 const lychee = resolveTool("lychee");
 const qsv = resolveTool("qsv");
 
+addStep("binding types", "pnpm exec cf workers types");
 addStep("typecheck", "pnpm exec tsc --noEmit");
 addStep("import boundary", "node scripts/check-boundaries.mjs");
 addStep("permission matrix", "node scripts/check-matrix.mjs");

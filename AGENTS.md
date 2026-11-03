@@ -70,6 +70,7 @@ A fresh clone: `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a seco
 
 | Check | Proves | Command |
 | :--- | :--- | :--- |
+| Binding types | the Worker declarations `tsc` needs exist, and they are not committed | `pnpm exec cf workers types` |
 | TypeScript | every module, route, and view type-checks | `pnpm exec tsc --noEmit` |
 | Import boundary | no deep import, every `depends` declared, no cycle | `node scripts/check-boundaries.mjs` |
 | Permission matrix | [roles.md §2](docs/business/roles.md#2-matrix) and the code table agree row for row | `node scripts/check-matrix.mjs` |
