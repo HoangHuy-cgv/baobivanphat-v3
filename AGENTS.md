@@ -65,7 +65,8 @@ The last command must print `0`. The tools are pinned; binaries live in `C:\Work
 with its real exit code. `pnpm verify` drives a running `pnpm dev` over HTTP for the acceptance rows.
 
 A fresh clone: `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a second terminal to apply
-`drizzle/*.sql` to the local D1 database, then `pnpm verify`.
+`drizzle/*.sql` to the local D1 database, then `pnpm verify`. `pnpm test:e2e` needs one more step,
+`pnpm exec playwright install chromium`, and a running `pnpm dev`.
 
 | Check | Proves | Command |
 | :--- | :--- | :--- |
@@ -73,6 +74,7 @@ A fresh clone: `pnpm install`, then `pnpm dev`, then `pnpm db:migrate` in a seco
 | Import boundary | no deep import, every `depends` declared, no cycle | `node scripts/check-boundaries.mjs` |
 | Permission matrix | [roles.md §2](docs/business/roles.md#2-matrix) and the code table agree row for row | `node scripts/check-matrix.mjs` |
 | Unit tests | lockout count and matrix verdicts | `pnpm exec vitest run` |
+| Browser acceptance | a numbered row in [example-routes.md §7](docs/business/example-routes.md#7-side-flow-acceptance) renders and refuses in the page | `pnpm test:e2e`, with `pnpm dev` running |
 
 | Tool | Proves | Version |
 | :--- | :--- | :--- |

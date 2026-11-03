@@ -11,7 +11,8 @@
     "build": "cf build",
     "check": "node scripts/check.mjs",
     "verify": "node scripts/verify-acceptance.mjs",
-    "db:migrate": "node scripts/db-migrate.mjs"
+    "db:migrate": "node scripts/db-migrate.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.15",
@@ -24,6 +25,8 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.0-beta.v.10",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",

@@ -7,6 +7,7 @@ const base = process.env.VERIFY_BASE_URL ?? "http://localhost:5173";
 const workers = [
   { label: "warehouse", phone: "0901000001", password: "VanPhat!2026" },
   { label: "accountant", phone: "0901000002", password: "VanPhat!2026" },
+  { label: "director", phone: "0901000003", password: "VanPhat!2026" },
 ];
 
 const checks = [];
@@ -118,13 +119,28 @@ const afterLock = await call("/api/auth/sign-in/phone-number", {
 });
 record("correct password while locked", 423, afterLock.status, afterLock.json?.error ?? "");
 
-const reset = await call("/api/dev/seed", { method: "POST", headers: { "x-seed-key": seedKey } });
-record("seed resets the fixture", 200, reset.status);
-const afterReset = await call("/api/auth/sign-in/phone-number", {
+const accountantUnlock = await call("/api/access/unlock", {
+  method: "POST",
+  body: { phone: lockPhone },
+  jar: jars.accountant,
+});
+record("accountant unlock", 403, accountantUnlock.status, accountantUnlock.json?.error ?? "");
+
+const directorUnlock = await call("/api/access/unlock", {
+  method: "POST",
+  body: { phone: lockPhone },
+  jar: jars.director,
+});
+record("director unlock", 200, directorUnlock.status, `unlocked ${directorUnlock.json?.unlocked}`);
+
+const afterUnlock = await call("/api/auth/sign-in/phone-number", {
   method: "POST",
   body: { phoneNumber: lockPhone, password: workers[0].password },
 });
-record("correct password after reset", 200, afterReset.status);
+record("correct password after unlock", 200, afterUnlock.status);
+
+const reset = await call("/api/dev/seed", { method: "POST", headers: { "x-seed-key": seedKey } });
+record("seed resets the fixture", 200, reset.status);
 
 const failed = checks.filter((check) => !check.passed);
 console.log(`\n${checks.length - failed.length}/${checks.length} acceptance checks passed`);

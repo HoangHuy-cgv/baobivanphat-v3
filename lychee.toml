@@ -1,3 +1,4 @@
 offline = true
 include_fragments = "full"
 exclude_path = ["docs/diagrams"]
+root_dir = "public"
