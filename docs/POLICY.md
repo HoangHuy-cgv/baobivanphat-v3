@@ -35,7 +35,7 @@ src/modules/<name>/
 | Module | Owns |
 | :--- | :--- |
 | `access` | employees, roles, permission matrix, screen access |
-| `catalog` | customers, suppliers, products, materials, print tools |
+| `catalog` | partners, products, materials, print tools |
 | `sales` | sales orders, lines, order history, quantity lock |
 | `purchase` | purchase orders, receipts, supplier returns |
 | `print` | print jobs, dispatch, return, write-off |

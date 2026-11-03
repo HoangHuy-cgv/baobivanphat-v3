@@ -10,19 +10,15 @@ import {
   unlockAccount,
 } from "../src/modules/access/public.ts";
 import {
-  createCustomerMaster,
   createMaterialMaster,
-  createSupplierMaster,
-  customerHistory,
-  deactivateCustomerMaster,
-  listCustomerMaster,
+  createPartnerMaster,
+  deactivatePartnerMaster,
   listMaterialMaster,
-  listSupplierMaster,
+  listPartnerMaster,
   materialHistory,
-  supplierHistory,
-  updateCustomerMaster,
+  partnerHistory,
   updateMaterialMaster,
-  updateSupplierMaster,
+  updatePartnerMaster,
 } from "../src/modules/catalog/public.ts";
 import type { Env } from "../src/modules/platform/public.ts";
 import { handleAuth, readSession } from "../src/modules/platform/public.ts";
@@ -50,24 +46,16 @@ app.use("/api/catalog/*", async (c, next) => {
   if (refused) return refused;
   await next();
 });
-app.get("/api/catalog/customers", (c) => listCustomerMaster(c.env, c.req.raw));
-app.post("/api/catalog/customers", (c) => createCustomerMaster(c.env, c.req.raw));
-app.patch("/api/catalog/customers/:id", (c) =>
-  updateCustomerMaster(c.env, c.req.raw, c.req.param("id")),
+app.get("/api/catalog/partners", (c) => listPartnerMaster(c.env, c.req.raw));
+app.post("/api/catalog/partners", (c) => createPartnerMaster(c.env, c.req.raw));
+app.patch("/api/catalog/partners/:id", (c) =>
+  updatePartnerMaster(c.env, c.req.raw, c.req.param("id")),
 );
-app.post("/api/catalog/customers/:id/deactivate", (c) =>
-  deactivateCustomerMaster(c.env, c.req.raw, c.req.param("id")),
+app.post("/api/catalog/partners/:id/deactivate", (c) =>
+  deactivatePartnerMaster(c.env, c.req.raw, c.req.param("id")),
 );
-app.get("/api/catalog/customers/:id/history", (c) =>
-  customerHistory(c.env, c.req.raw, c.req.param("id")),
-);
-app.get("/api/catalog/suppliers", (c) => listSupplierMaster(c.env, c.req.raw));
-app.post("/api/catalog/suppliers", (c) => createSupplierMaster(c.env, c.req.raw));
-app.patch("/api/catalog/suppliers/:id", (c) =>
-  updateSupplierMaster(c.env, c.req.raw, c.req.param("id")),
-);
-app.get("/api/catalog/suppliers/:id/history", (c) =>
-  supplierHistory(c.env, c.req.raw, c.req.param("id")),
+app.get("/api/catalog/partners/:id/history", (c) =>
+  partnerHistory(c.env, c.req.raw, c.req.param("id")),
 );
 app.get("/api/catalog/materials", (c) => listMaterialMaster(c.env, c.req.raw));
 app.post("/api/catalog/materials", (c) => createMaterialMaster(c.env, c.req.raw));

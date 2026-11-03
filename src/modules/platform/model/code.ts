@@ -1,4 +1,4 @@
-export const MASTER_PREFIXES = ["SP", "KH", "NCC", "NV", "NVL", "CTI"] as const;
+export const MASTER_PREFIXES = ["SP", "DT", "NV", "NVL", "CTI"] as const;
 export const DOCUMENT_PREFIXES = ["DH", "PO", "PN", "PX", "SX", "IN", "PT", "PC", "PL"] as const;
 
 export type MasterPrefix = (typeof MASTER_PREFIXES)[number];

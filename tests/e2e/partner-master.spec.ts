@@ -1,0 +1,224 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { resetFixture } from "./fixture.ts";
+
+const DIRECTOR_PHONE = "0901000003";
+const DIRECTOR_NAME = "Lê Quốc Bảo";
+const TEMP_PASSWORD = "VanPhat!2026";
+const NEW_PASSWORD = "VanPhat!2026-doi";
+
+async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
+  await page.goto("/sign-in");
+  await page.locator("#phoneNumber").fill(phone);
+  await page.locator("#password").fill(TEMP_PASSWORD);
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/change-password$/);
+  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
+  await page.locator("#newPassword").fill(NEW_PASSWORD);
+  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
+  await page.locator('button[type="submit"]').click();
+  await expect(page).toHaveURL("/");
+}
+
+type PartnerBody = {
+  id: string;
+  code: string;
+  status: string;
+  name: string;
+  customer: { paymentMode: string; salespersonId: string | null } | null;
+  supplier: { kind: string; paymentMode: string } | null;
+};
+
+async function createPartner(
+  page: Page,
+  name: string,
+  roles: { customer: boolean; supplier: boolean },
+  supplier?: { kind: string; paymentMode: string },
+): Promise<PartnerBody> {
+  await page.locator("#create-partner-name").fill(name);
+  const customer = page.getByTestId("create-partner-role-customer");
+  const supplierBox = page.getByTestId("create-partner-role-supplier");
+  if (roles.customer) await customer.check();
+  else await customer.uncheck();
+  if (roles.supplier) await supplierBox.check();
+  else await supplierBox.uncheck();
+  if (supplier) {
+    await page.getByTestId("create-partner-supplier-kind").selectOption(supplier.kind);
+    await page
+      .getByTestId("create-partner-supplier-payment-mode")
+      .selectOption(supplier.paymentMode);
+  }
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (candidate) =>
+        candidate.url().endsWith("/api/catalog/partners") &&
+        candidate.request().method() === "POST",
+    ),
+    page.getByTestId("create-partner-submit").click(),
+  ]);
+  expect(response.status()).toBe(201);
+  const body = (await response.json()) as { partner: PartnerBody };
+  return body.partner;
+}
+
+async function saveRow(page: Page, code: string, partnerId: string) {
+  const [response] = await Promise.all([
+    page.waitForResponse(
+      (candidate) =>
+        candidate.url().endsWith(`/api/catalog/partners/${partnerId}`) &&
+        candidate.request().method() === "PATCH",
+    ),
+    rowOf(page, code).getByTestId("save-partner").click(),
+  ]);
+  return response;
+}
+
+function rowOf(page: Page, code: string) {
+  return page.locator(`[data-testid="partner-row"][data-partner-code="${code}"]`);
+}
+
+test("28-32 partner master: one code, both roles, filters, per-field log, payment mode, concurrency", async ({
+  browser,
+  request,
+}) => {
+  await resetFixture(request);
+
+  const context = await browser.newContext();
+  const director = await context.newPage();
+  await signInAndChangePassword(director, DIRECTOR_PHONE);
+  await director.goto("/catalog");
+  await expect(director.getByTestId("create-partner")).toBeVisible();
+
+  const customerName = `Công ty thử ${Date.now()}`;
+  const partner = await createPartner(director, customerName, {
+    customer: true,
+    supplier: false,
+  });
+  expect(partner.code).toMatch(/^DT-\d{5}$/);
+  expect(partner.customer?.paymentMode).toBe("prepaid");
+  expect(partner.supplier).toBeNull();
+  console.log(`create: ${partner.code} customer ${partner.customer?.paymentMode}, supplier none`);
+
+  const code = partner.code;
+  const row = rowOf(director, code);
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute("data-partner-roles", "customer");
+
+  await director.getByTestId("filter-customer").uncheck();
+  await expect(rowOf(director, code)).toHaveCount(0);
+  await director.getByTestId("filter-customer").check();
+  await director.getByTestId("filter-supplier").uncheck();
+  await expect(rowOf(director, code)).toHaveCount(1);
+  await director.getByTestId("filter-supplier").check();
+  console.log("filters: a customer-only partner leaves the customer filter and returns");
+
+  const editName = `${customerName} sửa`;
+  await row.locator('[data-testid="edit-partner"] input[name="name"]').fill(editName);
+  const first = await saveRow(director, partner.code, partner.id);
+  expect(first.status()).toBe(200);
+  await expect(row.locator('[data-testid="edit-partner"] input[name="name"]')).toHaveValue(
+    editName,
+  );
+  await expect(director.locator('[data-testid="change-log-row"]')).toHaveCount(1);
+  const firstLog = director.locator('[data-testid="change-log-row"]').first();
+  await expect(firstLog).toContainText(DIRECTOR_NAME);
+  await expect(firstLog.locator("code")).toHaveText("name");
+  await expect(firstLog).toContainText(customerName);
+  await expect(firstLog).toContainText(editName);
+  console.log(`edit one field: 1 change-log row, ${await firstLog.innerText()}`);
+
+  await director.reload();
+  const secondName = `Công ty thử hai ${Date.now()}`;
+  const secondPartner = await createPartner(director, secondName, {
+    customer: true,
+    supplier: false,
+  });
+  await director.reload();
+  const secondRow = rowOf(director, secondPartner.code);
+  const salesperson = secondRow.getByTestId("edit-partner-salesperson");
+  const salespersonId = await salesperson.locator("option").nth(1).getAttribute("value");
+  expect(salespersonId).toBeTruthy();
+  await salesperson.selectOption(salespersonId ?? "");
+  const secondEdit = `${secondName} sửa`;
+  await secondRow.locator('[data-testid="edit-partner"] input[name="name"]').fill(secondEdit);
+  const second = await saveRow(director, secondPartner.code, secondPartner.id);
+  expect(second.status()).toBe(200);
+  await expect(director.locator('[data-testid="change-log-row"]')).toHaveCount(2);
+  const fields = await director.locator('[data-testid="change-log-row"] code').allInnerTexts();
+  expect(fields.sort()).toEqual(["name", "salesperson_id"]);
+  await expect(secondRow.getByTestId("edit-partner-salesperson")).toHaveValue(salespersonId ?? "");
+  console.log(`edit two fields: ${fields.length} change-log rows, ${fields.join(" + ")}`);
+
+  await director.reload();
+  const modeRow = rowOf(director, code);
+  await modeRow.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
+  const promoted = await saveRow(director, partner.code, partner.id);
+  expect(promoted.status()).toBe(200);
+  await expect(modeRow.getByTestId("edit-partner-customer-payment-mode")).toHaveValue("postpaid");
+
+  await director.reload();
+  const revertRow = rowOf(director, code);
+  await revertRow.getByTestId("edit-partner-customer-payment-mode").selectOption("prepaid");
+  const reverted = await saveRow(director, partner.code, partner.id);
+  expect(reverted.status()).toBe(409);
+  expect((await reverted.json()) as { error?: string }).toEqual({
+    error: "payment_mode_one_way",
+  });
+  await director.reload();
+  await expect(
+    rowOf(director, code).getByTestId("edit-partner-customer-payment-mode"),
+  ).toHaveValue("postpaid");
+  console.log("payment mode: prepaid to postpaid 200, back to prepaid 409, stored postpaid");
+
+  const concurrent = await director.evaluate(async () => {
+    const send = (index: number) =>
+      fetch("/api/catalog/partners", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: `Concurrent ${index}`, roles: ["customer"] }),
+      }).then(async (response) => ({
+        status: response.status,
+        body: (await response.json()) as { partner?: { code?: string } },
+      }));
+    return Promise.all([send(1), send(2)]);
+  });
+  expect(concurrent.map((entry) => entry.status)).toEqual([201, 201]);
+  const codes = concurrent.map((entry) => entry.body.partner?.code ?? "");
+  expect(new Set(codes).size).toBe(2);
+  const values = codes.map((entry) => Number(entry.replace(/^DT-/, "")));
+  expect(Math.abs((values[0] ?? 0) - (values[1] ?? 0))).toBe(1);
+  console.log(`concurrent creates: ${codes.join(", ")}`);
+
+  await director.reload();
+  const bothName = `Đối tác hai vai ${Date.now()}`;
+  const both = await createPartner(director, bothName, { customer: true, supplier: true }, {
+    kind: "material",
+    paymentMode: "postpaid",
+  });
+  expect(both.code).toMatch(/^DT-\d{5}$/);
+  expect(both.customer?.paymentMode).toBe("prepaid");
+  expect(both.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+  await director.reload();
+  const bothRow = rowOf(director, both.code);
+  await expect(bothRow).toHaveAttribute("data-partner-roles", "customer,supplier");
+
+  await director.getByTestId("filter-customer").uncheck();
+  await expect(rowOf(director, both.code)).toHaveCount(1);
+  await director.getByTestId("filter-supplier").uncheck();
+  await expect(rowOf(director, both.code)).toHaveCount(0);
+  await director.getByTestId("filter-customer").check();
+  await director.getByTestId("filter-supplier").check();
+  console.log(`both roles: ${both.code} under the customer filter and under the supplier filter`);
+
+  const bothEdit = `${bothName} sửa`;
+  await bothRow.locator('[data-testid="edit-partner"] input[name="name"]').fill(bothEdit);
+  const directorEdit = await saveRow(director, both.code, both.id);
+  expect(directorEdit.status()).toBe(200);
+  await expect(bothRow.locator('[data-testid="edit-partner"] input[name="name"]')).toHaveValue(
+    bothEdit,
+  );
+  console.log(`both roles edited by the Director: ${directorEdit.status()}`);
+
+  await resetFixture(request);
+  await context.close();
+});

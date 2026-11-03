@@ -1,9 +1,8 @@
-import type { PaymentMode } from "../model/customer.ts";
-import type { SupplierKind } from "../model/supplier.ts";
+import type { PartnerStatus, PaymentMode, SupplierKind } from "../model/partner.ts";
 
 export const LABEL = {
+  partner: "Đối tác",
   customer: "Khách hàng",
-  customer_name: "Tên khách hàng",
   supplier: "Nhà cung cấp",
   material: "Vật tư",
 } as const;
@@ -18,15 +17,20 @@ export const SUPPLIER_KIND_LABEL: Record<SupplierKind, string> = {
   silk: "Cơ sở in lụa",
 };
 
+export const STATUS_LABEL: Record<PartnerStatus, string> = {
+  active: "Đang dùng",
+  inactive: "Đã ngưng",
+};
+
 export const TERM = {
+  partner_name: "Tên đối tác",
+  create_partner: "Thêm đối tác",
+  partner_role: "Vai trò",
+  partner_kind: "Loại NCC",
+  deactivate_partner: "Ngưng dùng",
   payment_mode: "Hình thức trả",
   salesperson_id: "Nhân viên phụ trách",
-  create_customer: "create_customer",
-  deactivate_customer: "deactivate_customer",
   save: "Lưu",
-  supplier_name: "supplier_name",
-  supplier_kind: "supplier_kind",
-  create_supplier: "create_supplier",
   material_name: "Tên vật tư",
   create_material: "Thêm vật tư",
   unlock_locked_account: "Mở khoá tài khoản",

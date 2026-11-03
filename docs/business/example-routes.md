@@ -174,8 +174,8 @@ steps and the refusals; this file owns the numbers.
 ## 7. Side-flow acceptance
 
 The checks that the six flows above do not exercise. The `#` column is the check number, 1-48. A letter
-splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
-can tell pass from fail.
+splits one check into its steps and refusals: `a` is the step that succeeds, and the later letters are the
+attempts the build must refuse. Every row carries a number or a refusal, so a build can tell pass from fail.
 
 ### 7.1 Steps
 
@@ -194,20 +194,20 @@ can tell pass from fail.
 | 16 | Receivables | Open the list on the day `DH-2611-016` is delivered and unpaid, then after payment | report | 1 order, 27 000 000; 0 once the order is `completed` | [money.md §8](money.md#8-reports) |
 | 18 | Pause | Pause one of three running `cut` cards, claim a fourth, then resume | `job_card` `paused` | running 3, then 2, then 3; the fourth claim is accepted only at 2 | [flow.md §4.4](flow.md#44-execution) |
 | 19 | Priority | Mark the third of three waiting cards priority | `job_card` flag | queue position 3 becomes 1; the other two keep FIFO order | [flow.md §4.4](flow.md#44-execution) |
-| 21 | Accountant voucher | The accountant enters 50 000 000 for `KH-00007` | `PT-2611-050` `receive` | wallet +50 000 000 on creation, one action | [money.md §4](money.md#4-money-in-and-money-out) |
+| 21 | Accountant voucher | The accountant enters 50 000 000 for `DT-00007` | `PT-2611-050` `receive` | wallet +50 000 000 on creation, one action | [money.md §4](money.md#4-money-in-and-money-out) |
 | 22a | Sales draft | Sales enters 50 000 000 for the same customer | `PT-2611-051` `draft` | wallet unchanged, 0 | [money.md §4](money.md#4-money-in-and-money-out) |
 | 23 | Lockout | Enter a wrong password five times for one phone, then the correct password | `sign_in_attempt` | five `wrong_password` rows; the sixth attempt is refused with `account_locked` | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 | 24 | Permission matrix | The warehouse calls `post_receipt`, then the accountant calls the same action | one route, two sessions | warehouse 403, accountant 200 | [roles.md §2](roles.md#2-matrix) |
 | 25 | Unlock | The Director unlocks the account locked by check 23, then signs in | `sign_in_attempt` | one `unlock` row; the correct password returns 200 | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 | 27 | First sign-in | Sign in with the temporary password, open home, then change the password | `employee.must_change_password` | `/api/access/me` refuses with 409 `must_change_password`; `/api/auth/change-password` returns 200; home loads | [roles.md §5](roles.md#5-sign-in-and-lockout) |
-| 28a | Customer master | The Director creates a customer | `customer`, `code_allocation` | code `KH-00001`, mode prepaid, the row appears in the catalog list | [catalog.md §1](catalog.md#1-customer-master), [platform.md §1](platform.md#1-codes) |
-| 29a | Customer edit | The Director edits one field on the customer | `change_log` | one row with the actor, the field, before, and after | [platform.md §2](platform.md#2-change-log) |
-| 30a | Payment mode | The Director moves the prepaid customer to postpaid | `customer` | the stored mode is postpaid and one row is logged | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
-| 31 | Concurrent creates | Send two customer creates at the same time | `code_allocation` | two codes, consecutive numbers, no repeat | [platform.md §1](platform.md#1-codes) |
-| 32 | Deactivation | The Director deactivates the customer created in check 28 | `customer` | the row leaves the active list and one change-log row names the status field | [catalog.md §1](catalog.md#1-customer-master) |
-| 33a | Supplier master | The accountant creates a supplier, kind `material`, payment mode `prepaid` | `supplier`, `code_allocation` | code `NCC-00001`; the row appears in the catalog list | [catalog.md §2](catalog.md#2-supplier-master), [platform.md §1](platform.md#1-codes) |
-| 34a | Supplier edit | The accountant edits the supplier's name | `change_log` | one row with the actor, the field name, before, and after | [platform.md §2](platform.md#2-change-log) |
-| 35a | Material master | The accountant creates a material | `material`, `code_allocation` | code `NVL-00001`; the row carries the item id a purchase line links | [catalog.md §3](catalog.md#3-material-master), [supply.md §5.2](supply.md#52-shape) |
+| 28a | Partner create | The Director creates a partner with the customer role only | `partner`, `code_allocation` | code `DT-00001`, customer mode `prepaid`, the row appears in the catalog list | [catalog.md §1](catalog.md#1-partner-master), [platform.md §1](platform.md#1-codes) |
+| 29a | Partner edit | The Director saves the name, then saves a second change that moves two fields at once | `change_log` | one row for the first save; two rows for the second, each with the actor, the field, before, and after | [platform.md §2](platform.md#2-change-log) |
+| 30a | Customer payment mode | The Director moves the customer role of the partner from check 28 to `postpaid` | `partner` | the stored customer mode is `postpaid` and one row is logged; the supplier mode of another partner does not change | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
+| 31 | Concurrent creates | Send two partner creates at the same time | `code_allocation` | two `DT` codes, consecutive numbers, no repeat | [platform.md §1](platform.md#1-codes) |
+| 32 | Deactivation | The Director deactivates the partner created in check 28 | `partner` | the row leaves the active list and one change-log row names the status field | [catalog.md §1](catalog.md#1-partner-master) |
+| 33a | Supplier-role partner | The accountant creates a partner with the supplier role only, kind `material`, mode `postpaid` | `partner`, `code_allocation` | one `DT` code; the row appears under the supplier filter and not under the customer filter | [catalog.md §1](catalog.md#1-partner-master), [platform.md §1](platform.md#1-codes) |
+| 34a | Both roles | The Director creates a partner with the customer role and the supplier role | `partner` | one `DT` code for both roles; the row appears under the customer filter and under the supplier filter | [catalog.md §1](catalog.md#1-partner-master) |
+| 35a | Material master | The accountant creates a material | `material`, `code_allocation` | code `NVL-00001`; the row carries the item id a purchase line links | [catalog.md §2](catalog.md#2-material-master), [supply.md §5.2](supply.md#52-shape) |
 | 36a | Material edit | The accountant edits the material's name | `change_log` | one row with the actor, the field name, before, and after | [platform.md §2](platform.md#2-change-log) |
 | 38a | Unit tag | Post a resin receipt tagged to the machine | `PN-2611-030` `receipt_done` | 2 000 kg enters on `blowing_machine`; Vạn Phát stock unchanged | [unit.md §1](unit.md#1-the-unit-dimension) |
 | 39a | Settlement profit | Post the November settlement on a profit of 130 000 000 | `QT-2611-001` | 65 000 000 to Vạn Phát and 65 000 000 to Tuệ Nhi; `unit_result` 0 | [unit.md §3](unit.md#3-monthly-settlement) |
@@ -216,7 +216,7 @@ can tell pass from fail.
 | 42a | Same price | Sell machine film to Vạn Phát and to Tuệ Nhi at 2 000 per metre | two sale lines | both at 2 000; no markup either way | [unit.md §1](unit.md#1-the-unit-dimension) |
 | 43a | Machine cost | Pay November electricity on a voucher tagged to the machine | `PC-2611-040` kind `pay` | the voucher is machine cost; Vạn Phát cost unchanged | [unit.md §1](unit.md#1-the-unit-dimension) |
 | 45 | Odd settlement split | Post the February settlement on a profit of 130 000 001 | `QT-2602-001` | 65 000 001 to Vạn Phát and 65 000 000 to Tuệ Nhi; `unit_result` 0 | [unit.md §3](unit.md#3-monthly-settlement) |
-| 47 | Screen refusal | The warehouse opens the `catalog` route by URL | `catalog` | the refusal page shows `no_permission` and a link home; zero customer, supplier, or material rows; `/api/catalog/customers` still answers 403 | [roles.md §3](roles.md#3-screen-access) |
+| 47 | Screen refusal | The warehouse opens the `catalog` route by URL | `catalog` | the refusal page shows `no_permission` and a link home; zero partner or material rows; `/api/catalog/partners` still answers 403 | [roles.md §3](roles.md#3-screen-access) |
 | 48a | Unlock control | The Director opens the `catalog` screen, enters the phone locked by check 23, and presses the unlock control | `sign_in_attempt` | one `unlock` row; the owner signs in with its password afterwards | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 
 ### 7.2 Must reject
@@ -236,13 +236,16 @@ can tell pass from fail.
 | 20 | Priority right | Sales or a technician sets the priority flag | refused; only the workshop manager, the accountant and the Director set it |
 | 22b | Sales draft | Sales confirms its own draft | refused; only the accountant confirms a money-in draft |
 | 26 | Unlock | The accountant unlocks a locked account | refused; only the Director unlocks |
-| 28b | Customer master | The accountant creates a customer | refused with 403; only the Director and Sales hold the action, and Sales has no catalog screen |
-| 29b | Customer edit | The accountant deactivates a customer | refused with 403; only the Director deactivates |
-| 30b | Payment mode | Move a postpaid customer back to prepaid | refused; the mode moves one way only and the stored value stays postpaid |
-| 33b | Supplier kind | Create a supplier with kind `cylinder` | refused with 400 `invalid_supplier_kind`; no row and no `NCC` code is spent |
-| 34b | Supplier payment | Create a supplier with payment mode net30 | refused with 400 `invalid_payment_mode`; no row and no `NCC` code is spent |
-| 35b | Supplier silk payment | Create a `silk` supplier on prepaid | refused with 400 `supplier_silk_needs_postpaid`; a silk supplier is always `postpaid` |
-| 36 | Supplier boundary | The Director creates a supplier | refused with 403 `no_permission`; only the accountant holds the action |
+| 28b | Partner create | The accountant creates a partner with the customer role only | refused with 403 `no_permission`; no `DT` code is spent |
+| 29b | Partner edit, whole save | The accountant saves a customer-owned field on the both-role partner from check 34 | refused with 403; no field is written and no change-log row appears |
+| 29c | Partner edit, whole save | The Director saves a supplier-owned field on the both-role partner from check 34 | refused with 403; no field is written and no change-log row appears |
+| 29d | Partner edit, whole save | Sales saves a supplier-owned field on the both-role partner from check 34 | refused with 403; Sales holds the customer action but no catalog screen, so the screen gate answers first |
+| 30b | Customer payment mode | Move a postpaid customer role back to prepaid | refused with 409 `payment_mode_one_way`; the stored value stays `postpaid` |
+| 32b | Deactivation | The accountant deactivates the partner from check 28 | refused with 403 `no_permission`; the row stays in the active list |
+| 33b | Supplier kind | Create a supplier-role partner with kind `cylinder` | refused with 400 `invalid_supplier_kind`; no row and no `DT` code is spent |
+| 34b | Supplier payment mode | Create a supplier-role partner with mode `net30` | refused with 400 `invalid_payment_mode`; no row and no `DT` code is spent |
+| 35b | Silk payment | Create a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid`; a silk supplier is always `postpaid` |
+| 36 | Partner role boundary | The Director creates a partner with the supplier role only | refused with 403 `no_permission`; only the accountant holds the supplier action |
 | 37 | Material boundary | The Director creates a material | refused with 403 `no_permission`; only the accountant holds the action |
 | 38b | Unit tag | Post a `receipt` with no `unit` | refused; every stock movement carries one unit |
 | 39b | Settlement | Post a second `unit_settlement` for November | refused; one settlement per month |

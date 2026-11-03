@@ -28,7 +28,7 @@ import {
 } from "./session.ts";
 
 const ENTITY = "material";
-const CREATE_ACTION: ActionCode = "create_or_edit_supplier_or_material";
+const CREATE_ACTION: ActionCode = "create_or_edit_partner_supplier_role_or_material";
 
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { material } });

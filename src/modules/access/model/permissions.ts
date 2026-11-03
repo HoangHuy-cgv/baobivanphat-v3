@@ -6,19 +6,19 @@ export const ACTION_MATRIX = {
     allow: ["director", "workshop_manager", "accountant", "sales"],
     scoped: [],
   },
-  create_or_edit_customer_master: {
-    label: "Create or edit a customer master",
+  create_or_edit_partner_customer_role: {
+    label: "Create or edit a partner customer role",
     allow: ["director", "sales"],
     scoped: [],
   },
-  deactivate_customer_master: {
-    label: "Deactivate a customer master",
-    allow: ["director"],
+  create_or_edit_partner_supplier_role_or_material: {
+    label: "Create or edit a partner supplier role or a material",
+    allow: ["accountant"],
     scoped: [],
   },
-  create_or_edit_supplier_or_material: {
-    label: "Create or edit a supplier or material",
-    allow: ["accountant"],
+  deactivate_partner: {
+    label: "Deactivate a partner",
+    allow: ["director"],
     scoped: [],
   },
   create_or_edit_product_spec_or_bom: {

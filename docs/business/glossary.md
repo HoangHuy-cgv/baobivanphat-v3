@@ -34,8 +34,9 @@ build on an identifier with neither.
 | `wallet_allocation` | Gán tiền vào đơn | Moves collected money from the customer wallet onto one order. | settled |
 | `stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
 | `stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
-| `customer` | Khách hàng | The buyer. | settled |
-| `supplier` | Nhà cung cấp | Material supplier or silk shop. The cylinder maker is not a v3 supplier. | settled |
+| `partner` | Đối tác | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code. | settled |
+| `customer` | Khách hàng | The customer role of a partner. The buyer of an order. Holds its own payment mode and salesperson. | settled |
+| `supplier` | Nhà cung cấp | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and payment mode. The cylinder maker is not a v3 supplier. | settled |
 | `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
 | `product_spec` | Quy cách sản phẩm | The product's physical spec: group, style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths. The order line copies it at creation. | settled |
 | `bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
@@ -357,12 +358,12 @@ The account is a note on the voucher and never an amount.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier that pays at receipt is `prepaid`. New customers default here. |
-| `postpaid` | Trả sau | Goods received first, payment later. A `silk` supplier is always `postpaid`. The Director moves a customer here manually. |
+| `prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier role that pays at receipt is `prepaid`. A new customer role starts here. |
+| `postpaid` | Trả sau | Goods received first, payment later. A `silk` supplier role is always `postpaid`. The Director moves a customer role here manually. |
 | `material` | NCC vật tư | Sells film, accessories, packaging. |
 | `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `postpaid`. |
 
-Brand is a JSON list on the customer, not a table: `customer.brands_json`. That list is only a suggestion
+Brand is a JSON list on the partner, not a table: `partner.brands_json`. That list is only a suggestion
 when typing an order.
 
 One order carries **one** brand. Different brands mean different orders, never two brands on one order.
@@ -455,8 +456,7 @@ Master prefixes:
 | Master prefix | Entity |
 | :--- | :--- |
 | `SP` | `product` |
-| `KH` | `customer` |
-| `NCC` | `supplier` |
+| `DT` | `partner` |
 | `NV` | `employee` |
 | `NVL` | `material` |
 | `CTI` | `print_tool` |
@@ -487,6 +487,7 @@ These words never appear in v3 code, docs, or UI:
 | `cho_coc`, `giao_hang`, `da_giao` as states | `draft`, `sale`, `delivery_done` |
 | `cái` as a unit code | `piece` |
 | `credit`, `immediate` as supplier payment terms | `prepaid`, `postpaid` |
+| `KH`, `NCC` as master prefixes | `DT` |
 | "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng" | "Còn phải thu" |
 | `TD` voucher prefix | `PT` |
 | `waiting_price`, `priced`, `editing` as sales states | none exist |
@@ -518,7 +519,7 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `stock_balance` | Bin | same role, derived |
 | `print_tool` | Asset | ours keeps the last location only |
 | `scrap` | Item, with its own Item Group | one item in kilograms; no BOM, no purchase |
-| `scrap_sale` | Delivery Note + Sales Invoice | stands alone: no order, no customer master |
+| `scrap_sale` | Delivery Note + Sales Invoice | stands alone: no order, no partner |
 | `projected_qty` | Projected Qty | same formula, derived and never stored |
 | — | no sales backorder document | an undelivered remainder is the open order at `To Deliver`, tracked by delivered percentage |
 | zero stock | Allow Negative Stock, off by default | v3 never allows it: the delivery is refused, the order is not |
@@ -585,26 +586,25 @@ Both buttons use the existing code and the existing row.
 
 The report label is Báo số lượng. Báo số tốt is not used.
 
-## 20. Customer master labels
+## 20. Partner master labels
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `customer_name` | Tên khách hàng | The buyer's name on the customer master. |
-| `payment_mode` | Hình thức trả | The master's prepaid or postpaid setting. |
-| `salesperson_id` | Nhân viên phụ trách | The employee who owns the customer account. |
-| `create_customer` | — | The button that opens the new-customer form. |
-| `deactivate_customer` | — | The button that removes a customer from the active list. |
-| `save` | Lưu | The button that stores a customer edit. |
-| `active` | Đang dùng | A customer master that appears in the active list. |
-| `inactive` | Đã ngưng | A customer master that left the active list. |
+| `partner_name` | Tên đối tác | The party's name on the partner master. |
+| `partner_role` | Vai trò | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows. |
+| `partner_kind` | Loại NCC | The supplier role's `material` or `silk` kind. |
+| `create_partner` | Thêm đối tác | The button that stores a new partner. |
+| `deactivate_partner` | Ngưng dùng | The button that removes a partner from the active list. |
+| `payment_mode` | Hình thức trả | One payment mode, stored per role; the customer role and the supplier role each carry one. |
+| `salesperson_id` | Nhân viên phụ trách | The employee who owns the customer role. |
+| `save` | Lưu | The button that stores an edit. |
+| `active` | Đang dùng | A partner that appears in the active list. |
+| `inactive` | Đã ngưng | A partner that left the active list. |
 
-## 21. Supplier and material labels
+## 21. Material labels
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `supplier_name` | — | The supplier's name on the supplier master. |
-| `supplier_kind` | — | The supplier's `material` or `silk` kind. |
-| `create_supplier` | — | The button that stores a new supplier. |
 | `material_name` | Tên vật tư | The material's name on the material master. |
 | `create_material` | Thêm vật tư | The button that stores a new material. |
 

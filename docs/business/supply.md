@@ -265,7 +265,7 @@ The accountant sells it when the bag is full. A sale is a `scrap_sale` document,
 
 | Field | Rule |
 | :--- | :--- |
-| Buyer | a free name; no customer master, no wallet, no receivable |
+| Buyer | a free name; no partner record, no wallet, no receivable |
 | Workshop kg | the sum of the weighing rows behind that bag |
 | Buyer kg | what the buyer's scale says; this is what is paid |
 | Variance | workshop kg minus buyer kg, posted as an `adjustment` with the reason **cân lại khi bán** |

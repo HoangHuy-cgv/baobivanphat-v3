@@ -1,23 +1,16 @@
-export type { CustomerRow } from "./model/customer.ts";
+export type { PartnerRow } from "./model/partner.ts";
 export type { MaterialRow } from "./model/material.ts";
-export type { SupplierRow } from "./model/supplier.ts";
 export {
-  createCustomerMaster,
-  customerHistory,
-  deactivateCustomerMaster,
-  listCustomerMaster,
-  updateCustomerMaster,
-} from "./service/customer.ts";
+  createPartnerMaster,
+  deactivatePartnerMaster,
+  listPartnerMaster,
+  partnerHistory,
+  updatePartnerMaster,
+} from "./service/partners.ts";
 export {
   createMaterialMaster,
   listMaterialMaster,
   materialHistory,
   updateMaterialMaster,
 } from "./service/material.ts";
-export {
-  createSupplierMaster,
-  listSupplierMaster,
-  supplierHistory,
-  updateSupplierMaster,
-} from "./service/supplier.ts";
 export { default as CatalogPage, catalogAction, catalogLoader } from "./views/CatalogPage.tsx";

@@ -37,14 +37,13 @@ test("47 screen refusal: the warehouse opens the catalog route and reads no cata
   await expect(page.getByTestId("screen-refusal")).toBeVisible();
   await expect(page.getByTestId("screen-refusal-message")).toHaveText(LABEL.no_permission);
   await expect(page.locator("body")).not.toContainText("Unexpected Application Error");
-  await expect(page.getByTestId("customer-list")).toHaveCount(0);
-  await expect(page.getByTestId("supplier-list")).toHaveCount(0);
+  await expect(page.getByTestId("partner-list")).toHaveCount(0);
   await expect(page.getByTestId("material-list")).toHaveCount(0);
   await expect(page.getByTestId("screen-refusal-back")).toHaveAttribute("href", "/");
   await page.screenshot({ path: "test-results/evidence/47-catalog-refusal.png", fullPage: true });
 
   const data = await page.evaluate(async () => {
-    const response = await fetch("/api/catalog/customers");
+    const response = await fetch("/api/catalog/partners");
     return { status: response.status, body: (await response.json()) as { error?: string } };
   });
   expect(data.status).toBe(403);

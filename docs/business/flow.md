@@ -224,7 +224,7 @@ order at `To Deliver`; v3 keeps it at `sale`.
 | `delivery_done` | Đã giao | Handed over. Needs at least one proof photo, kept 60 days. Adds delivered quantity. |
 | `cancel` | Đã hủy | Void. |
 
-The receiver is the customer's full name from the customer master. There is no separate field for who
+The receiver is the customer role's name from the partner record. There is no separate field for who
 signed, because in practice the same name is typed every time.
 
 Delivery may exceed the ordered quantity: packaging has physical tolerances and the excess is settled

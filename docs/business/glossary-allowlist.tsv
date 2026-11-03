@@ -24,6 +24,9 @@ unlock	Access audit row kind written by roles.md section 5 and never rendered; n
 wrong_password	Access audit outcome value written by roles.md section 5 and never rendered; no label.
 code_allocation	Platform table written by platform.md section 1 and never rendered; no label.
 change_log	Platform table written by platform.md section 2 and never rendered; no label.
-invalid_supplier_kind	API error code for a supplier kind outside material and silk, owned by catalog.md section 2; no UI label.
-invalid_payment_mode	API error code for a payment mode outside prepaid and postpaid, owned by catalog.md section 2 and money.md section 2; no UI label.
-supplier_silk_needs_postpaid	API error code for a silk supplier on prepaid, owned by catalog.md section 2; no UI label.
+invalid_supplier_kind	API error code for a supplier kind outside material and silk, owned by catalog.md section 1; no UI label.
+invalid_payment_mode	API error code for a payment mode outside prepaid and postpaid, owned by catalog.md section 1 and money.md section 2; no UI label.
+supplier_silk_needs_postpaid	API error code for a silk supplier on prepaid, owned by catalog.md section 1; no UI label.
+no_role	API error code for a partner that holds no role, owned by catalog.md section 1; no UI label.
+payment_mode_one_way	API error code for moving a postpaid customer role back to prepaid, owned by catalog.md section 1 and money.md section 1.3; no UI label.
+net30	A refused payment mode used to prove the payment-mode check in example-routes.md check 34b; never stored.

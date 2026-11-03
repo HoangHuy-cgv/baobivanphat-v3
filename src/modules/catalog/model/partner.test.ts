@@ -1,0 +1,272 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  PartnerError,
+  assertCustomerPaymentModeMove,
+  fieldOwner,
+  holdsAnyRoleAction,
+  parsePartnerInput,
+  partnerChanges,
+  refusedChanges,
+  rolesOf,
+  statusChange,
+  type PartnerSnapshot,
+} from "./partner.ts";
+
+function refusal(run: () => void): string | null {
+  try {
+    run();
+    return null;
+  } catch (error) {
+    return error instanceof PartnerError ? error.code : "not_a_partner_error";
+  }
+}
+
+const customerOnly = {
+  name: "Công ty An Phát",
+  roles: ["customer"],
+  customerPaymentMode: "prepaid",
+  salespersonId: null,
+} as const;
+
+const both = {
+  name: "Công ty An Phát",
+  roles: ["customer", "supplier"],
+  customerPaymentMode: "prepaid",
+  salespersonId: "employee-1",
+  supplierKind: "material",
+  supplierPaymentMode: "postpaid",
+} as const;
+
+const before: PartnerSnapshot = {
+  name: "Công ty An Phát",
+  customer: { paymentMode: "prepaid", salespersonId: null },
+  supplier: null,
+};
+
+describe("parsePartnerInput", () => {
+  it("stores a customer role with prepaid by default", () => {
+    expect(parsePartnerInput(customerOnly)).toEqual({
+      name: "Công ty An Phát",
+      customer: { paymentMode: "prepaid", salespersonId: null },
+      supplier: null,
+    });
+  });
+
+  it("stores both roles with their own fields", () => {
+    expect(parsePartnerInput(both)).toEqual({
+      name: "Công ty An Phát",
+      customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
+      supplier: { paymentMode: "postpaid", kind: "material" },
+    });
+  });
+
+  it("keeps a customer payment mode and a supplier payment mode apart", () => {
+    const parsed = parsePartnerInput({
+      ...both,
+      customerPaymentMode: "prepaid",
+      supplierPaymentMode: "postpaid",
+    });
+    expect(parsed.customer?.paymentMode).toBe("prepaid");
+    expect(parsed.supplier?.paymentMode).toBe("postpaid");
+  });
+
+  it("trims the name", () => {
+    expect(parsePartnerInput({ ...customerOnly, name: "  An Phát  " }).name).toBe("An Phát");
+  });
+
+  it("refuses an empty name", () => {
+    expect(refusal(() => parsePartnerInput({ ...customerOnly, name: "   " }))).toBe("invalid_name");
+  });
+
+  it("refuses a partner with no role", () => {
+    expect(refusal(() => parsePartnerInput({ ...customerOnly, roles: [] }))).toBe("no_role");
+  });
+
+  it("refuses a role outside customer and supplier", () => {
+    expect(refusal(() => parsePartnerInput({ ...customerOnly, roles: ["buyer"] }))).toBe(
+      "invalid_roles",
+    );
+  });
+
+  it("refuses a payment mode outside prepaid and postpaid", () => {
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, customerPaymentMode: "credit" })),
+    ).toBe("invalid_payment_mode");
+  });
+
+  it("refuses an empty salesperson id", () => {
+    expect(refusal(() => parsePartnerInput({ ...both, salespersonId: " " }))).toBe(
+      "invalid_salesperson",
+    );
+  });
+
+  it("refuses a supplier-only partner with no kind", () => {
+    expect(
+      refusal(() => parsePartnerInput({ name: "Minh Long", roles: ["supplier"], supplierKind: "" })),
+    ).toBe("invalid_supplier_kind");
+  });
+
+  it("refuses a kind outside material and silk", () => {
+    expect(refusal(() => parsePartnerInput({ ...both, supplierKind: "cylinder" }))).toBe(
+      "invalid_supplier_kind",
+    );
+  });
+
+  it("refuses a silk supplier on prepaid", () => {
+    expect(
+      refusal(() =>
+        parsePartnerInput({
+          ...both,
+          roles: ["supplier"],
+          supplierKind: "silk",
+          supplierPaymentMode: "prepaid",
+        }),
+      ),
+    ).toBe("supplier_silk_needs_postpaid");
+  });
+
+  it("accepts a silk supplier on postpaid", () => {
+    const parsed = parsePartnerInput({
+      ...both,
+      roles: ["supplier"],
+      supplierKind: "silk",
+      supplierPaymentMode: "postpaid",
+    });
+    expect(parsed.supplier).toEqual({ paymentMode: "postpaid", kind: "silk" });
+  });
+});
+
+describe("assertCustomerPaymentModeMove", () => {
+  it("moves a prepaid customer role to postpaid", () => {
+    expect(refusal(() => assertCustomerPaymentModeMove("prepaid", "postpaid"))).toBeNull();
+  });
+
+  it("refuses a postpaid customer role moving back to prepaid", () => {
+    expect(refusal(() => assertCustomerPaymentModeMove("postpaid", "prepaid"))).toBe(
+      "payment_mode_one_way",
+    );
+  });
+
+  it("refuses nothing when the customer role is added or removed", () => {
+    expect(refusal(() => assertCustomerPaymentModeMove(null, "prepaid"))).toBeNull();
+    expect(refusal(() => assertCustomerPaymentModeMove("postpaid", null))).toBeNull();
+  });
+});
+
+describe("partnerChanges", () => {
+  it("returns one row per changed field", () => {
+    expect(
+      partnerChanges(before, {
+        name: "An Phát mới",
+        customer: { paymentMode: "postpaid", salespersonId: null },
+        supplier: null,
+      }),
+    ).toEqual([
+      { field: "name", before: "Công ty An Phát", after: "An Phát mới" },
+      { field: "customer_payment_mode", before: "prepaid", after: "postpaid" },
+    ]);
+  });
+
+  it("names each role field once", () => {
+    expect(
+      partnerChanges(
+        {
+          name: "Công ty An Phát",
+          customer: { paymentMode: "prepaid", salespersonId: null },
+          supplier: { paymentMode: "postpaid", kind: "material" },
+        },
+        {
+          name: "Công ty An Phát",
+          customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
+          supplier: { paymentMode: "prepaid", kind: "silk" },
+        },
+      ),
+    ).toEqual([
+      { field: "salesperson_id", before: null, after: "employee-1" },
+      { field: "supplier_kind", before: "material", after: "silk" },
+      { field: "supplier_payment_mode", before: "postpaid", after: "prepaid" },
+    ]);
+  });
+
+  it("writes the role name when a role is added", () => {
+    expect(
+      partnerChanges(before, {
+        name: before.name,
+        customer: before.customer,
+        supplier: { paymentMode: "prepaid", kind: "material" },
+      }),
+    ).toEqual([{ field: "supplier", before: null, after: "supplier" }]);
+  });
+
+  it("writes the role name when a role is removed", () => {
+    expect(
+      partnerChanges(
+        { name: before.name, customer: before.customer, supplier: { paymentMode: "postpaid", kind: "silk" } },
+        { name: before.name, customer: before.customer, supplier: null },
+      ),
+    ).toEqual([{ field: "supplier", before: "supplier", after: null }]);
+  });
+
+  it("writes nothing when no field changes", () => {
+    expect(partnerChanges(before, { ...before })).toEqual([]);
+  });
+});
+
+describe("authority", () => {
+  it("gives each changed field one owner", () => {
+    expect(fieldOwner("name")).toBe("shared");
+    expect(fieldOwner("customer")).toBe("customer");
+    expect(fieldOwner("customer_payment_mode")).toBe("customer");
+    expect(fieldOwner("salesperson_id")).toBe("customer");
+    expect(fieldOwner("supplier")).toBe("supplier");
+    expect(fieldOwner("supplier_kind")).toBe("supplier");
+    expect(fieldOwner("supplier_payment_mode")).toBe("supplier");
+  });
+
+  it("refuses only the changed fields the actor may not touch", () => {
+    const changes = [
+      { field: "name", before: "a", after: "b" },
+      { field: "customer_payment_mode", before: "prepaid", after: "postpaid" },
+      { field: "supplier_kind", before: "material", after: "silk" },
+    ];
+    expect(refusedChanges(changes, { customer: true, supplier: false })).toEqual([
+      changes[2],
+    ]);
+    expect(refusedChanges(changes, { customer: false, supplier: true })).toEqual([
+      changes[1],
+    ]);
+    expect(refusedChanges(changes, { customer: true, supplier: true })).toEqual([]);
+  });
+
+  it("needs an action for at least one role the partner holds", () => {
+    expect(holdsAnyRoleAction(rolesOf({ customer: before.customer, supplier: null }), {
+      customer: false,
+      supplier: true,
+    })).toBe(false);
+    expect(holdsAnyRoleAction(rolesOf({ customer: before.customer, supplier: null }), {
+      customer: true,
+      supplier: false,
+    })).toBe(true);
+    expect(
+      holdsAnyRoleAction(rolesOf({ customer: null, supplier: { kind: "silk" } }), {
+        customer: false,
+        supplier: true,
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("statusChange", () => {
+  it("writes one row when a partner is deactivated", () => {
+    expect(statusChange("active", "inactive")).toEqual({
+      field: "status",
+      before: "active",
+      after: "inactive",
+    });
+  });
+
+  it("writes nothing when the status already matches", () => {
+    expect(statusChange("inactive", "inactive")).toBeNull();
+  });
+});

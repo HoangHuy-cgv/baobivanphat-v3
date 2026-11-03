@@ -5,53 +5,65 @@ module its scope. This file owns the shape and lifecycle of each master record a
 an action is owned by [roles.md §2](roles.md#2-matrix); a code is owned by
 [platform.md §1](platform.md#1-codes).
 
-## 1. Customer master
+## 1. Partner master
 
-One row per buyer. The row carries the `KH` code, the buyer's name, one payment mode, an assigned
-salesperson, and a status.
-
-| Field | Rule |
-| :--- | :--- |
-| code | `KH` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
-| name | Required. Trimmed, not empty, at most 200 characters. |
-| payment mode | `prepaid` or `postpaid`. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the one-way move. |
-| assigned salesperson | Optional. The employee who owns the account. |
-| status | `active` or `inactive`. A new customer is `active`. |
-
-- **Create.** Validate the fields, allocate the `KH` code, then store the row. The allocation is the last
-  step before the write, as [platform.md §1](platform.md#1-codes) requires.
-- **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
-  the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes
-  no row.
-- **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
-  field. The row is never deleted and leaves the active list. [roles.md §2](roles.md#2-matrix) owns who may
-  deactivate it.
-
-The customer master holds no money. The wallet is [money.md §1.1](money.md#11-one-wallet); the print tool is
-[glossary.md §1](glossary.md#1-core-entities).
-
-## 2. Supplier master
-
-One row per supplier. The row carries the `NCC` code, the supplier's name, one kind, and one payment
-mode. A purchase order goes to one supplier, so the row exists before the purchase order
-([supply.md §5.2](supply.md#52-shape)).
+One row per party. A party holds the `customer` role, the `supplier` role, or both, so one row carries one
+code and serves both directions. Identity is stored once; the role fields are stored per role and never
+shared.
 
 | Field | Rule |
 | :--- | :--- |
-| code | `NCC` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
+| code | `DT` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
 | name | Required. Trimmed, not empty, at most 200 characters. |
-| kind | `material` or `silk`, from [glossary.md §11](glossary.md#11-parties). |
-| payment mode | `prepaid` or `postpaid`, default `prepaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. A `silk` supplier is always `postpaid`. |
+| tax code | Optional. Stored once on the partner. No screen shows it until a label is approved. |
+| role | One or both of `customer` and `supplier`. A partner holds at least one. |
+| customer payment mode | `prepaid` or `postpaid`, stored on the customer role. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the one-way move. |
+| assigned salesperson | Optional. Stored on the customer role. The employee who owns the account. |
+| supplier kind | `material` or `silk`, stored on the supplier role and required for it. [glossary.md §11](glossary.md#11-parties) owns the values. |
+| supplier payment mode | `prepaid` or `postpaid`, stored on the supplier role. A `silk` supplier is always `postpaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. |
+| status | `active` or `inactive`. Stored once on the partner. A new partner is `active`. |
 
-- **Create.** Validate the fields, allocate the `NCC` code, then store the row. The allocation is the last
-  step before the write, as [platform.md §1](platform.md#1-codes) requires.
-- **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
-  the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes
-  no row.
+The two payment modes are separate values, so a partner is a `prepaid` customer and a `postpaid` supplier
+at the same time. Receivables and payables stay apart and never net.
 
-The supplier master holds no money and no balance. The payable is [money.md §2](money.md#2-supplier-payables).
+1. **Create.** Validate the fields, then check that the actor holds the action for at least one role in the
+   request. Allocate the `DT` code, then store the row. The allocation is the last step before the write, as
+   [platform.md §1](platform.md#1-codes) requires.
+2. **The customer role starts prepaid.** A new customer role is stored `prepaid`. A `silk` supplier role is
+   stored `postpaid`, and a save that asks for `prepaid` on it is refused.
+3. **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
+   the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing
+   writes no row.
+4. **Authority follows the role.** A change to a customer-owned field, or the addition or removal of the
+   customer role, needs the customer action. A change to a supplier-owned field, or the addition or removal
+   of the supplier role, needs the supplier action. The name is shared identity. A save needs the action for
+   at least one role the partner holds.
+5. **Refused whole.** A save that touches any field the actor may not change stores nothing: no field is
+   written and the change log stays empty. The route answers 403.
+6. **One-way on the customer role.** A customer role that reached `postpaid` never moves back to `prepaid`;
+   the save is refused and the stored mode does not change. The supplier role carries no one-way rule.
+7. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
+   field. The row is never deleted and leaves the active list. [roles.md §2](roles.md#2-matrix) owns who may
+   deactivate it.
 
-## 3. Material master
+The partner master holds no money. The wallet is [money.md §1.1](money.md#11-one-wallet); the print tool is
+[glossary.md §1](glossary.md#1-core-entities). The material master stays a separate record, because an item
+a purchase line buys is not a party.
+
+Must reject:
+
+| Attempt | Result |
+| :--- | :--- |
+| Create a partner with no role | refused with 400 `no_role`, and no `DT` code is spent |
+| Create a customer-only partner as the accountant | refused with 403 `no_permission`, and no code is spent |
+| Create a supplier-only partner as the Director or Sales | refused with 403 `no_permission`, and no code is spent |
+| Save a customer-owned field as the accountant | refused whole with 403; nothing is stored and no change-log row is written |
+| Save a supplier-owned field as the Director or Sales | refused whole with 403; nothing is stored and no change-log row is written |
+| Store a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid` |
+| Move a `postpaid` customer role back to `prepaid` | refused with 409 `payment_mode_one_way`, and the stored mode stays `postpaid` |
+| Deactivate a partner as any role but the Director | refused with 403 `no_permission` |
+
+## 2. Material master
 
 One row per purchasable input. The row carries the `NVL` code and the material's name. Its id is the
 inventory item that [supply.md §5.2](supply.md#52-shape) requires on every material line, so a purchase line

@@ -17,6 +17,7 @@ const SEED_EMPLOYEES: readonly {
   { code: "NV-00001", name: "Trần Văn Hùng", shortName: "Hùng", phone: "0901000001", role: "warehouse" },
   { code: "NV-00002", name: "Nguyễn Thị Lan", shortName: "Lan", phone: "0901000002", role: "accountant" },
   { code: "NV-00003", name: "Lê Quốc Bảo", shortName: "Bảo", phone: "0901000003", role: "director" },
+  { code: "NV-00004", name: "Đỗ Thị Hồng", shortName: "Hồng", phone: "0901000004", role: "sales" },
 ];
 
 export async function seedEmployees(env: Env, _request: Request): Promise<Response> {

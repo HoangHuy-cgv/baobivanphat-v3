@@ -48,30 +48,68 @@ describe("catalog route data functions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("loads the three lists for a role that holds the catalog screen", async () => {
-    const customer = {
-      id: "c1",
-      code: "KH-00001",
-      name: "Khách thử",
-      paymentMode: "prepaid",
-      salespersonId: null,
+  it("loads the partner and material lists for a role that holds the catalog screen", async () => {
+    const partner = {
+      id: "p1",
+      code: "DT-00001",
+      name: "Đối tác thử",
+      taxCode: null,
       status: "active",
+      customer: { paymentMode: "prepaid", salespersonId: null },
+      supplier: null,
     };
     stubFetch((request) => {
       const path = new URL(request.url).pathname;
       if (path === "/api/access/me") return json(me);
-      if (path === "/api/catalog/customers") {
-        return json({ customers: [customer], salespeople: [] });
+      if (path === "/api/catalog/partners") {
+        return json({ partners: [partner], salespeople: [] });
       }
-      if (path === "/api/catalog/suppliers") return json({ suppliers: [] });
       return json({ materials: [] });
     });
     await expect(catalogLoader()).resolves.toEqual({
       screen: "ok",
-      customers: [customer],
+      partners: [partner],
       salespeople: [],
-      suppliers: [],
       materials: [],
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("sends both roles and both payment modes for a partner create", async () => {
+    const calls = stubFetch((request) =>
+      new URL(request.url).pathname === "/api/catalog/partners"
+        ? json({ partner: { id: "p1", code: "DT-00001", status: "active" } }, 201)
+        : json({ history: [] }),
+    );
+    const form = new FormData();
+    form.set("intent", "create_partner");
+    form.set("name", "An Phát");
+    form.append("roles", "customer");
+    form.append("roles", "supplier");
+    form.set("customerPaymentMode", "prepaid");
+    form.set("salespersonId", "");
+    form.set("supplierKind", "silk");
+    form.set("supplierPaymentMode", "postpaid");
+    const result = await catalogAction({
+      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(pathOf(calls[0])).toBe("/api/catalog/partners");
+    expect(calls[0]?.method).toBe("POST");
+    expect(await calls[0]?.clone().json()).toEqual({
+      name: "An Phát",
+      roles: ["customer", "supplier"],
+      customerPaymentMode: "prepaid",
+      salespersonId: "",
+      supplierKind: "silk",
+      supplierPaymentMode: "postpaid",
+    });
+    expect(result).toEqual({
+      status: 201,
+      code: "DT-00001",
+      partnerStatus: "active",
+      history: [],
     });
     vi.unstubAllGlobals();
   });

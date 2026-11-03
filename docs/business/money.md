@@ -42,12 +42,13 @@ Allocation is **FIFO**: the oldest eligible order first, then the next, remainde
 
 ### 1.3 Payment mode and the prepaid gate
 
-Payment mode is a customer attribute, `prepaid` or `postpaid`. Every order snapshots it at creation.
-There is no per-order override. Changing the customer mode affects new orders only.
+Payment mode is a field on the partner's customer role, `prepaid` or `postpaid`. Every order snapshots it at
+creation. There is no per-order override. Changing the customer mode affects new orders only.
 
-A new customer starts `prepaid`. Only a Director may move a customer from `prepaid` to `postpaid`. The move
-is one way: a save that sets a `postpaid` customer back to `prepaid` is refused, and the stored mode does not
-change.
+A new customer role starts `prepaid`. Only a Director may move a customer role from `prepaid` to `postpaid`.
+The move is one way: a save that sets a `postpaid` customer role back to `prepaid` is refused, and the stored
+mode does not change. The same partner keeps a separate supplier payment mode, which [§2](#2-supplier-payables)
+owns.
 
 ```
 goods      = sum(line.quantity * line.unit_price)
@@ -127,7 +128,8 @@ lock is a refund under §3 and never reopens the lock.
 
 ## 2. Supplier payables
 
-A supplier has one payment mode, the same two words as the customer side. The default is `prepaid`.
+A partner holds one payment mode on its supplier role, in the same two words as the customer role. The
+default is `prepaid`.
 
 | Mode | Label |
 | :--- | :--- |
@@ -135,10 +137,12 @@ A supplier has one payment mode, the same two words as the customer side. The de
 | `postpaid` | Trả sau |
 
 Prepaid means the money is paid before the goods are received, either as a deposit or at the moment of
-receipt. Postpaid means the goods are received first and the payment happens later.
+receipt. Postpaid means the goods are received first and the payment happens later. The customer role stores
+its own value, so one partner is a `prepaid` customer and a `postpaid` supplier at the same time; the two
+values never overwrite each other.
 
-- Only a supplier on `postpaid` leaves the payable open. A supplier that pays at receipt is `prepaid`.
-- A `silk` supplier is always `postpaid`.
+- Only a supplier role on `postpaid` leaves the payable open. A supplier role that pays at receipt is `prepaid`.
+- A `silk` supplier role is always `postpaid`.
 - The one-way rule is a customer rule and does not apply to the supplier side; [§1.3](#13-payment-mode-and-the-prepaid-gate)
   owns it.
 - A material payable opens when goods are received, on the received quantity.
