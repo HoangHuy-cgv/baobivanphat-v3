@@ -1,0 +1,61 @@
+import { expect, test } from "@playwright/test";
+
+import { resetFixture } from "./fixture.ts";
+
+const PHONE = "0901000002";
+const TEMP_PASSWORD = "VanPhat!2026";
+const NEW_PASSWORD = "VanPhat!2026-doi";
+const HOME_NAME = "Lan";
+
+test("27 first sign-in: refuse access until the temporary password is changed", async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  let changed = false;
+  try {
+    await page.goto("/sign-in");
+    await page.locator("#phoneNumber").fill(PHONE);
+    await page.locator("#password").fill(TEMP_PASSWORD);
+    const [refused] = await Promise.all([
+      page.waitForResponse((response) => new URL(response.url()).pathname === "/api/access/me"),
+      page.locator('button[type="submit"]').click(),
+    ]);
+    expect(refused.status()).toBe(409);
+    expect(await refused.json()).toEqual({ error: "must_change_password" });
+    await expect(page).toHaveURL(/\/change-password$/);
+
+    await page.locator("#currentPassword").fill(TEMP_PASSWORD);
+    await page.locator("#newPassword").fill(NEW_PASSWORD);
+    await page.locator("#confirmPassword").fill(NEW_PASSWORD);
+    const [changedResponse] = await Promise.all([
+      page.waitForResponse(
+        (response) => new URL(response.url()).pathname === "/api/auth/change-password",
+      ),
+      page.locator('button[type="submit"]').click(),
+    ]);
+    expect(changedResponse.status()).toBe(200);
+    changed = true;
+
+    await expect(page).toHaveURL("/");
+    await expect(page.locator(".page__title")).toHaveText(HOME_NAME);
+    await page.screenshot({ path: "test-results/first-sign-in-home.png", fullPage: true });
+  } finally {
+    if (changed) {
+      const restored = await page.evaluate(
+        async ({ currentPassword, newPassword }) => {
+          const response = await fetch("/api/auth/change-password", {
+            method: "POST",
+            credentials: "include",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ currentPassword, newPassword, revokeOtherSessions: false }),
+          });
+          return response.status;
+        },
+        { currentPassword: NEW_PASSWORD, newPassword: TEMP_PASSWORD },
+      );
+      expect(restored).toBe(200);
+      await resetFixture(request);
+    }
+  }
+});

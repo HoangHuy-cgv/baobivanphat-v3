@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-26. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-27. A letter
 splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
 can tell pass from fail.
 
@@ -199,6 +199,7 @@ can tell pass from fail.
 | 23 | Lockout | Enter a wrong password five times for one phone, then the correct password | `sign_in_attempt` | five `wrong_password` rows; the sixth attempt is refused with `account_locked` | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 | 24 | Permission matrix | The warehouse calls `post_receipt`, then the accountant calls the same action | one route, two sessions | warehouse 403, accountant 200 | [roles.md §2](roles.md#2-matrix) |
 | 25 | Unlock | The Director unlocks the account locked by check 23, then signs in | `sign_in_attempt` | one `unlock` row; the correct password returns 200 | [roles.md §5](roles.md#5-sign-in-and-lockout) |
+| 27 | First sign-in | Sign in with the temporary password, open home, then change the password | `employee.must_change_password` | `/api/access/me` refuses with 409 `must_change_password`; `/api/auth/change-password` returns 200; home loads | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 
 ### 7.2 Must reject
 

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { shellLoader, signOutAction } from "./ShellLayout.tsx";
 import { inventoryAction } from "./InventoryPage.tsx";
+import { changePasswordAction } from "./ChangePasswordPage.tsx";
 import { signInAction } from "./SignInPage.tsx";
 
 const me = {
@@ -32,6 +33,55 @@ describe("route data functions", () => {
   it("returns the employee payload for an authorized home load", async () => {
     stubFetch(() => new Response(JSON.stringify(me), { status: 200 }));
     await expect(shellLoader()).resolves.toEqual(me);
+    vi.unstubAllGlobals();
+  });
+
+  it("sends a first sign-in to change-password", async () => {
+    stubFetch(
+      () => new Response(JSON.stringify({ error: "must_change_password" }), { status: 409 }),
+    );
+    const thrown = await shellLoader().catch((error: unknown) => error);
+    expect(thrown).toBeInstanceOf(Response);
+    expect((thrown as Response).headers.get("location")).toBe("/change-password");
+    vi.unstubAllGlobals();
+  });
+
+  it("posts the password change and redirects home on 200", async () => {
+    const calls = stubFetch(() => new Response(JSON.stringify({ status: true }), { status: 200 }));
+    const form = new FormData();
+    form.set("currentPassword", "VanPhat!2026");
+    form.set("newPassword", "VanPhat!2026-doi");
+    form.set("confirmPassword", "VanPhat!2026-doi");
+    const result = await changePasswordAction({
+      request: new Request("http://localhost:5173/change-password", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(result).toBeInstanceOf(Response);
+    expect((result as Response).headers.get("location")).toBe("/");
+    expect(calls[0]?.url).toBe("http://localhost:5173/api/auth/change-password");
+    expect(await calls[0]?.clone().json()).toEqual({
+      currentPassword: "VanPhat!2026",
+      newPassword: "VanPhat!2026-doi",
+      revokeOtherSessions: false,
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("refuses a mismatched confirmation without calling the password route", async () => {
+    const calls = stubFetch(() => new Response("{}", { status: 200 }));
+    const form = new FormData();
+    form.set("currentPassword", "VanPhat!2026");
+    form.set("newPassword", "VanPhat!2026-doi");
+    form.set("confirmPassword", "khac");
+    await expect(
+      changePasswordAction({
+        request: new Request("http://localhost:5173/change-password", { method: "POST", body: form }),
+        params: {},
+        context: {},
+      } as never),
+    ).resolves.toEqual({ error: "password_mismatch" });
+    expect(calls).toHaveLength(0);
     vi.unstubAllGlobals();
   });
 

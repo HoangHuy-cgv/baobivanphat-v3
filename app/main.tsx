@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
 
 import {
+  ChangePasswordPage,
+  changePasswordAction,
   HomePage,
   InventoryPage,
   inventoryAction,
@@ -15,6 +17,7 @@ import {
 
 const router = createBrowserRouter([
   { path: "/sign-in", Component: SignInPage, action: signInAction },
+  { path: "/change-password", Component: ChangePasswordPage, action: changePasswordAction },
   {
     path: "/",
     Component: ShellLayout,

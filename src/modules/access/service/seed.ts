@@ -24,15 +24,28 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
   let created = 0;
   for (const seed of SEED_EMPLOYEES) {
     const existing = await db
-      .select({ id: employee.id, name: employee.name, shortName: employee.shortName })
+      .select({
+        id: employee.id,
+        name: employee.name,
+        shortName: employee.shortName,
+        mustChangePassword: employee.mustChangePassword,
+      })
       .from(employee)
       .where(eq(employee.phone, seed.phone))
       .get();
     if (existing) {
-      if (existing.name !== seed.name || existing.shortName !== seed.shortName) {
+      if (
+        existing.name !== seed.name ||
+        existing.shortName !== seed.shortName ||
+        !existing.mustChangePassword
+      ) {
         await db
           .update(employee)
-          .set({ name: seed.name, shortName: seed.shortName })
+          .set({
+            name: seed.name,
+            shortName: seed.shortName,
+            mustChangePassword: true,
+          })
           .where(eq(employee.id, existing.id));
       }
       continue;
@@ -51,6 +64,7 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
       phone: seed.phone,
       role: seed.role,
       status: "active",
+      mustChangePassword: true,
       createdAt: new Date(),
       userId,
     });

@@ -15,6 +15,7 @@ export type Me = {
 export async function shellLoader() {
   const response = await fetch("/api/access/me", { credentials: "include" });
   if (response.status === 401) throw redirect("/sign-in");
+  if (response.status === 409) throw redirect("/change-password");
   if (!response.ok) throw new Response(null, { status: response.status });
   const me: Me = await response.json();
   return me;

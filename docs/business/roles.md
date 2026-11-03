@@ -127,3 +127,8 @@ attempt is written to `sign_in_attempt` with its outcome, and a successful sign-
 
 The Director unlocks a locked account. The unlock writes an `unlock` row, which resets the count, and no other
 role unlocks.
+
+Every employee starts with `must_change_password` set. Until the employee changes the password, every access
+route except the change-password route and sign-out refuses with HTTP 409 and error `must_change_password`.
+The change-password route uses the existing better-auth `/change-password` endpoint, and a successful change
+clears the flag.

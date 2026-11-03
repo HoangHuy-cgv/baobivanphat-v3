@@ -1,9 +1,14 @@
 export type { ActionCode } from "./model/permissions.ts";
 export type { Role, ScreenCode } from "./model/roles.ts";
 export { checkAction, readMe } from "./service/employee.ts";
+export {
+  clearPasswordChangeRequired,
+  refuseUntilPasswordChanged,
+} from "./service/password.ts";
 export { seedEmployees } from "./service/seed.ts";
 export { signIn } from "./service/sign-in.ts";
 export { unlockAccount } from "./service/unlock.ts";
+export { default as ChangePasswordPage, changePasswordAction } from "./views/ChangePasswordPage.tsx";
 export { default as HomePage } from "./views/HomePage.tsx";
 export { default as InventoryPage, inventoryAction } from "./views/InventoryPage.tsx";
 export { default as ShellLayout, shellLoader, signOutAction } from "./views/ShellLayout.tsx";
