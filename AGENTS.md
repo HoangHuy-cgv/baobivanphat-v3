@@ -87,5 +87,5 @@ equivalent, add a decision row that says why v3 differs.
 
 ## Open items
 
-[`BACKLOG.md §1`](docs/BACKLOG.md#1-needs-a-technical-decision) owns them. A module starts only when its
+[`BACKLOG.md §1`](docs/BACKLOG.md#1-agent-work-no-operator-answer) owns them. A module starts only when its
 blocking item is closed.
