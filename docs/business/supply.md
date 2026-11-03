@@ -73,7 +73,8 @@ Work steps are not stored on the product. The work order stores the skip set at 
 - Print runs when `print_type` is not `no_print`. Silk screen is a print job for `tui_ngcs` and `single_film_pouch`. Rotogravure and offset sit inside the purchase.
 - Accessory steps run when the spec asks for them and the group allows them.
 - `tui_ngcs` requires a spout. A missing spout is a validation error, not a silent skip.
-- `single_film_pouch` and `laminated_roll` have no accessory step on a work order. A tag on `single_film_pouch` is recorded on the print job or the warehouse note.
+- `single_film_pouch` and `laminated_roll` have no accessory step on a work order. `single_film_pouch` never
+  carries a tag.
 - `single_film_pouch` has no work order. `trading` has one only when the spec carries a tag.
 - The group and the route choose the work steps. The spec cannot add a work step. A missing step found later is a new work order.
 
