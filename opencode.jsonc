@@ -1,7 +1,0 @@
-{
-  "$schema": "https://opencode.ai/config.json",
-
-  // AGENTS.md is the only instruction file OpenCode reads on its own. This line loads the
-  // repo constitution for every session whose working directory is this repository.
-  "instructions": ["docs/POLICY.md"]
-}

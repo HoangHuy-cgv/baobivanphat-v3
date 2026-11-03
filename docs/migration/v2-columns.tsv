@@ -10,7 +10,7 @@ assignee_id	customers,production_orders,sales_orders	structural	assignee_id	ids,
 at	change_log,order_history,stock_movements	structural	at	ids, timestamps, actors, snapshot text
 balance	customer_wallets	derived	POLICY section 4	recomputed, no column
 batch_code	receipts	carried	receipt batch	
-bom_json	products	open		BOM as one JSON column or as rows, affects material need
+bom_json	products	structural	product_component	BOM becomes child rows on the product, versioned; the order line stores the version
 brand	sales_orders	structural	brand	ids, timestamps, actors, snapshot text
 brands_json	customers	carried	brands_json	suggestion list when typing an order; one brand per order
 category	cash_transactions	structural	category	ids, timestamps, actors, snapshot text
@@ -28,7 +28,7 @@ delivered_at	deliveries	structural	delivered_at	ids, timestamps, actors, snapsho
 delivered_qty	sales_order_lines	derived	POLICY section 4	recomputed, no column
 delivery_date	sales_orders	structural	delivery_date	ids, timestamps, actors, snapshot text
 delivery_id	delivery_lines	structural	delivery_id	ids, timestamps, actors, snapshot text
-design_file	sales_order_lines	open		design file state on the line
+design_file	sales_order_lines	carried	design_file_key	R2 key on the line; new_print and reprint_edit need a new key before purchase or dispatch
 dimensions_json	products	structural	dimensions_json	ids, timestamps, actors, snapshot text
 doc_code	cash_supplier_docs	structural	doc_code	ids, timestamps, actors, snapshot text
 done	production_steps	carried	done	
@@ -82,7 +82,7 @@ position	order_cylinders,print_job_lines,production_steps,purchase_order_lines,s
 posted_at	deliveries,receipts	structural	posted_at	ids, timestamps, actors, snapshot text
 pouch_style	products	carried	pouch_style	
 prepaid_override_by	sales_orders	structural	prepaid_override_by	ids, timestamps, actors, snapshot text
-price_vnd	cylinders,products	open		where the product selling price is stored
+price_vnd	cylinders,products	carried	price_vnd	one current selling price on the product; the line snapshots it; print sits inside it
 priced_at	sales_orders	structural	priced_at	ids, timestamps, actors, snapshot text
 print_price_vnd	products	dropped		printing sits inside the selling price; no separate print price
 print_shop_id	print_jobs	carried	print_job shop	
@@ -132,7 +132,7 @@ step_id	production_step_reports	structural	step_id	ids, timestamps, actors, snap
 stock_item_id	purchase_order_lines,stock_movements	structural	stock_item_id	ids, timestamps, actors, snapshot text
 supplier_id	cash_transactions,purchase_orders	structural	supplier_id	ids, timestamps, actors, snapshot text
 target_qty	production_steps	derived	POLICY section 4	recomputed, no column
-tax_code	customers,suppliers	open		buyer tax code for e-invoice readiness
+tax_code	customers,suppliers	carried	tax_code	nullable text for e-invoice readiness
 to_value	change_log,order_history	structural	to_value	ids, timestamps, actors, snapshot text
 transaction_id	cash_allocations,cash_supplier_docs	structural	transaction_id	ids, timestamps, actors, snapshot text
 unit	print_job_lines,production_steps,products,purchase_order_lines,receipts,sales_order_lines,stock_items	structural	unit	ids, timestamps, actors, snapshot text

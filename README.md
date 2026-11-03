@@ -3,7 +3,8 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+Status 2026-11-03: **documents and diagrams only**. Stack chosen: Cloudflare free, see `docs/tech/stack.md`.
+No code yet. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 
@@ -18,7 +19,7 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 
 ## Read in this order
 
-1. `docs/POLICY.md` — the constitution. Module shape, rules, derived values, money boundary.
+1. `docs/POLICY.md` - code shape: modules, imports, writers, checks. It owns no business rule.
 2. `docs/business/glossary.md` — one code, one label, for every concept.
 3. `docs/business/pouch-matrix.md` — a pouch is five fields, not one.
 4. `docs/business/flow.md` — the sales order is the root; everything hangs off it.
@@ -27,9 +28,10 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 7. `docs/business/roles.md` — six roles, one role per person who uses the app.
 8. `docs/business/example-order.md` — one order, step by step, with what a build must reject.
 9. `docs/business/example-routes.md` — the numbers behind the other five flows and the side-flow checks.
-10. `docs/FEATURES.md` — what gets built, in what order, with what proof.
-11. `docs/decisions.tsv` — why each rule exists, dated.
-12. `docs/migration/v2-to-v3.md` — only when reading v2 data or v2 code.
+10. `docs/FEATURES.md` - what gets built, in what order, with what proof.
+11. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
+12. `docs/decisions.tsv` - why each rule exists, dated.
+13. `docs/migration/v2-to-v3.md` - only when reading v2 data or v2 code.
 
 ## Diagrams
 
@@ -42,7 +44,7 @@ Status 2026-11-02: **documents and diagrams only**. No stack chosen, no code. Re
 
 ## What to read
 
-Start with `docs/POLICY.md`; it decides everything else.
+Start with `AGENTS.md`; it routes to the file that owns the answer.
 
 ## What is still open
 

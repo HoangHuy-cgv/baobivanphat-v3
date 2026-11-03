@@ -1,0 +1,126 @@
+# Stack, chosen 2026-11-03
+
+This file is the decision. It replaces the proposal in [cloudflare-2026.md](cloudflare-2026.md).
+One repository, one Worker, one deploy. The SPA and `/api/*` share an origin, so there is no CORS and one
+auth cookie.
+
+## 1. Shape
+
+```
+app/            Vite + React + TypeScript, built to static files
+api/            one Worker entry, routes under /api/*
+src/modules/    the ten modules in POLICY §2
+```
+
+The Worker serves the built SPA through Static Assets and handles `/api/*`. Static Assets are free and do
+not spend a Worker request. No server rendering.
+
+| Layer | Choice |
+| :--- | :--- |
+| Compute | Cloudflare Workers + Static Assets |
+| Database | D1, one database, one region |
+| ORM and migrations | Drizzle, including the better-auth tables |
+| Files | R2: delivery photos 60 days, design files 2 years |
+| Auth | better-auth, phone number plus password, lockout in the app |
+| UI | React, React Router data mode, plain CSS |
+| API router | Hono |
+| Deploy | `cf` CLI |
+
+Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit. Add one only
+with a decision row that names the need.
+
+## 2. Versions measured 2026-11-03
+
+| Package or tool | Version | Source |
+| :--- | :--- | :--- |
+| Node | 26.13.0 | `node --version` |
+| npm | 11.20.0 | `npm --version` |
+| better-auth | 1.7.15 | npm registry `latest` |
+| `@better-auth/drizzle-adapter` | 1.7.15 | npm registry `latest` |
+| drizzle-orm | 0.45.4 | npm registry `latest` |
+| drizzle-kit | 0.31.11 | npm registry `latest` |
+| vite | 8.3.5 | npm registry `latest` |
+| react | 19.3.1 | npm registry `latest` |
+| react-router | 8.5.1 | npm registry `latest` |
+| hono | 4.13.16 | npm registry `latest` |
+| typescript | 7.0.2 | npm registry `latest` |
+| cf | 1.0.0-beta.27 | npm registry `latest` |
+
+Install with the lockfile. Do not float a version; a bump is a decision row.
+
+## 3. Free tier, the numbers that decide the shape
+
+| Layer | Free plan | Consequence |
+| :--- | :--- | :--- |
+| Workers | 100 000 requests/day, 10 ms CPU each, 64 MiB script | no SSR; every request stays thin |
+| Static Assets | free, 20 000 files | the SPA costs no Worker request |
+| D1 | 500 MB per database, 5 GB total, 5 M rows read/day, 100 000 written/day | every filtered column needs an index |
+| R2 | 10 GB-month, egress free | lifecycle rules on day one |
+| Cron | 5 triggers | one nightly purge |
+
+Source: [cloudflare-2026.md §Free tier](cloudflare-2026.md#free-tier-the-numbers-that-decide-the-stack),
+read 2026-11-02. Re-read the limits page before promising a capacity.
+
+## 4. Vendor skills
+
+Installed from the publisher, pinned, and read-only. They live in `.opencode/skills/`;
+the pin, source, and update command are in [`.opencode/skills/SOURCES.txt`](../../.opencode/skills/SOURCES.txt).
+
+| Layer | Official skill | Installed | Use when |
+| :--- | :--- | :--- | :--- |
+| Cloudflare products | `cloudflare/skills` → `cloudflare` | yes | choosing a product, or finding the right Cloudflare doc |
+| Cloudflare CLI | `cloudflare/skills` → `cf-cli` | yes | any `cf` command, sign-in, D1, R2, deploy |
+| Worker code | `cloudflare/skills` → `workers-best-practices` | yes | writing or reviewing Worker code |
+| better-auth | `better-auth/skills` → `best-practices` | yes | auth setup, plugins, sessions |
+| better-auth security | `better-auth/skills` → `security` | yes | rate limit, CSRF, cookies, audit |
+| Drizzle | **no stable skill** | no | read the official docs; the skill ships only in the v1 beta line |
+| React, Vite, React Router, Hono | **no vendor skill** | no | read the official doc; each has `llms.txt` where listed below |
+
+Drizzle: `npx drizzle-kit skills` exists only in `drizzle-kit@rc` (v1 beta). The project stays on stable
+0.45.4, so the skill is not installed; installing it would teach v1 commands to a v0 project. Revisit when
+Drizzle v1 is stable.
+better-auth phone login: no dedicated skill; use the official page
+<https://better-auth.com/docs/plugins/phone-number> read 2026-11-03.
+
+## 5. Official documentation
+
+Read the source, not memory. Start at the index for the layer.
+
+| Layer | Index |
+| :--- | :--- |
+| Cloudflare | <https://developers.cloudflare.com/llms.txt> |
+| Workers | <https://developers.cloudflare.com/workers/> |
+| D1 | <https://developers.cloudflare.com/d1/> |
+| R2 | <https://developers.cloudflare.com/r2/> |
+| better-auth | <https://better-auth.com/llms.txt> (large; use the version index) |
+| Drizzle | <https://orm.drizzle.team/llms.txt> |
+| React | <https://react.dev/llms.txt> |
+| Vite | <https://vite.dev/llms.txt> |
+| Hono | <https://hono.dev/llms.txt> |
+| React Router | <https://reactrouter.com/> (no `llms.txt` found on 2026-11-03) |
+
+## 6. CLI
+
+Cloudflare's official skill says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
+config. `cf` is beta (1.0.0-beta.27). Two commands are still missing, and only these use `npx wrangler`:
+
+- live logs: `npx wrangler tail <worker>`
+- one secret: `npx wrangler secret put <NAME> --name <worker>`
+
+Use `cf cli search "<task>"` and `cf <command> --help` before writing a command. Do not translate a Wrangler
+command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
+
+## 7. Risks, in order
+
+1. **10 ms CPU.** No SSR and no heavy per-request work. Measure a cold request before adding middleware.
+2. **D1 reads.** The stock ledger is the largest table. Every filter gets an index; a report without one is a
+   defect, not a slow page.
+3. **R2 lifecycle.** A missing rule turns 60-day photos into a permanent bill.
+4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
+
+## 8. Open
+
+- Schema choices for B6-B10: [schema-decisions.md](schema-decisions.md).
+- `sent_at` trigger (B9) and who may attach a design file (B8): [BACKLOG.md §3](../BACKLOG.md#3-needs-the-operator-business).
+- The first code check command (B2) is written when the first module lands.
+- `cf` is not installed on this machine yet; install it before the first deploy.

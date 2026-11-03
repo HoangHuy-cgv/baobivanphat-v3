@@ -1,0 +1,24 @@
+Vendor skills installed in this directory
+Pinned 2026-11-03. Do not edit these files. Update by re-copying from the same source at a new pin.
+
+cloudflare/skills
+  commit: 1a33048817d06df12882cb881dfc754e7039954a
+  date:   2026-10-31
+  source: https://github.com/cloudflare/skills
+  license: Apache-2.0, copied to LICENSE-cloudflare
+  copied: cloudflare, cf-cli, workers-best-practices
+  update: download https://codeload.github.com/cloudflare/skills/tar.gz/<new-sha>,
+          replace those three directories, keep this file in step
+
+better-auth/skills
+  commit: 20c9e88a5c007461a703f1c213572b073196113e
+  date:   2026-09-01
+  source: https://github.com/better-auth/skills
+  license: no LICENSE file at the repository root on 2026-11-03; copied as published
+  copied: better-auth-best-practices, better-auth-security-best-practices
+  update: download https://codeload.github.com/better-auth/skills/tar.gz/<new-sha>,
+          replace those two directories, keep this file in step
+
+Not installed:
+  drizzle-kit skills  - only in the v1 beta line; the project is on stable 0.45.4
+  React, Vite, React Router, Hono - no vendor skill published as of 2026-11-03

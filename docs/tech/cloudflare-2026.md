@@ -26,7 +26,7 @@ platform offers today, with dates, so the choice is not made from memory.
 | Queues `delaySeconds` 24 h, 100 retries, DLQ retention 14 days | developers.cloudflare.com/queues/platform/limits/ | 2026-10-30 |
 | Workers Paid is 5 USD per month, 10 million requests | developers.cloudflare.com/workers/platform/pricing/ | 2026-10-02 |
 | Access one-time PIN is **email only**; there is no phone-number login | developers.cloudflare.com/cloudflare-one/integrations/identity-providers/one-time-pin/ | 2026-08-31 |
-| `cf` CLI is beta and cannot stream logs or set a single secret; `wrangler` remains | developers.cloudflare.com/cf/wrangler/reference/ | 2026-09-29 |
+| `cf` CLI is beta; live logs and a single-secret write still need `npx wrangler` | developers.cloudflare.com/cf/wrangler/reference/ | 2026-10-31 |
 | Vite plugin supports TanStack Start SSR | developers.cloudflare.com/workers/vite-plugin/ | 2026-10-18 |
 
 ## Two consequences for v3
@@ -35,10 +35,10 @@ platform offers today, with dates, so the choice is not made from memory.
 cannot do that: its one-time PIN goes to email. So authentication lives in the app, and Access is at most
 a second gate in front of it, not the login itself.
 
-**The `cf` claim in v2 is wrong.** v2 `AGENTS.md` says `cf` 1.0.0-beta.14 replaces deploy, migrations, and
-secrets while `wrangler` stays for `tail` and `d1 export`. The official `cf` page (2026-09-29) says the
-opposite about the gaps: `cf` cannot stream live logs and cannot set a single secret yet. Do not rewrite
-deploy scripts to that model without checking the current `cf` reference first.
+**`cf` is the new-project CLI, with two gaps.** Cloudflare's official `cf-cli` skill (2026-10-31) says a new
+project uses `cf` and does not create a Wrangler config. `cf` is still beta: live logs and a single-secret
+write use `npx wrangler`. This reverses the earlier "Wrangler remains" reading, which came from the
+2026-09-29 page before that skill was published.
 
 ## Free tier, the numbers that decide the stack
 
@@ -62,16 +62,16 @@ one-time PIN 2026-08-31.
 Two 2026 changes that matter: D1 free daily limits **fail hard** instead of throttling since 2026-09-01, and
 D1 refuses a query result above 50 MB from 2026-11-04.
 
-## Stack proposal, 2026-11-02
+## Stack decision, 2026-11-03
 
-**Not a decision.** The operator owns the stack. This is the shape the free tier pays for, written down so the choice
-is not made from memory.
+**Accepted.** The chosen shape, versions, and vendor skills are in [stack.md](stack.md). This section keeps
+the reasoning that led to it.
 
-One repository, two deploys:
+One repository, one deploy:
 
 ```
 app/   Vite + React + TypeScript, built to static files  -> Static Assets
-api/   one Worker at /api/*                              -> D1, R2, one Cron
+api/   one Worker serving /api/* and the static assets   -> D1, R2, one Cron
 auth   better-auth phone-number plugin on D1
 ```
 
@@ -81,7 +81,7 @@ auth   better-auth phone-number plugin on D1
 - **D1 through Drizzle**, one database, one region. Every filtered column gets an index; a stock ledger of
   two years must never be read without one.
 - **R2 for photos and design files**, with lifecycle rules: photos 60 days, design files 2 years.
-- **better-auth 1.5** made D1 a first-class database and ships a phone-number plugin; Lucia is deprecated
+- **better-auth 1.7.15** makes D1 a first-class database and ships a phone-number plugin; Lucia is deprecated
   (March 2025) and Auth.js is now part of Better Auth. Lockout and the audit row stay v3 rules.
 - No Queues, no Durable Objects, no Hyperdrive: nothing in the business rules is asynchronous at this size.
 

@@ -86,7 +86,7 @@ rules.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| I1 | Stock ledger | One append-only truth | Every movement is a row; balance is derived | Balance rebuilt from ledger equals displayed balance | POLICY §4, [supply.md §6](../docs/business/supply.md#6-inventory) |
+| I1 | Stock ledger | One append-only truth | Every movement is a row; balance is derived | Balance rebuilt from ledger equals displayed balance | [supply.md](business/supply.md#6-inventory) |
 | I2 | Movement kinds | Every stock change has a reason | Ten kinds enforced by constraint | Rejected unknown kind | [glossary.md §14](../docs/business/glossary.md#14-stock-movement-kinds) |
 | I3 | Manual adjustment | Counts drift, corrections stay visible | Adjustment always leaves a ledger row with an actor | Adjustment row | [supply.md §6](../docs/business/supply.md#6-inventory) |
 | I4 | Print tool location | Know where the customer's tool is | Location change recorded; only last location kept | Print tool row after a move | [glossary.md §12](../docs/business/glossary.md#12-locations) |

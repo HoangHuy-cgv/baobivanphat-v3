@@ -1,112 +1,91 @@
 # Bao Bi Van Phat v3
 
-A new build of the Vạn Phát flexible-packaging system. Not a refactor of v2 and not a copy of v2 files.
-v2 is read as business evidence only.
+A new build. v2 is business evidence only. Docs precede code: a module does not exist until its doc exists.
+Remote: GitHub `HoangHuy-cgv/baobivanphat-v3`, branch `main`, private.
 
-## Control plane
+## Read first
 
-- Source remote: GitHub `HoangHuy-cgv/baobivanphat-v3`, branch `main`. The repository is **private**; the Cursor GitHub App must be granted access to it before a cloud agent can clone.
-- The stack is **not chosen**. The operator decides it with the agent. No framework, database, or deploy tool is assumed by these documents.
-- `docs/` is written before code. A module does not exist until its business doc exists.
+| Before you | Read |
+| :--- | :--- |
+| change a business rule | the owning file in `docs/business/` |
+| touch order state, quantity, delivery | [`flow.md`](docs/business/flow.md) |
+| touch buying, stock, print, the floor | [`supply.md`](docs/business/supply.md) |
+| touch an amount, wallet, payable, VAT | [`money.md`](docs/business/money.md) |
+| touch a role, permission, screen | [`roles.md`](docs/business/roles.md) |
+| touch a pouch style, seal, closure, feature | [`pouch-matrix.md`](docs/business/pouch-matrix.md) |
+| name anything | [`glossary.md`](docs/business/glossary.md) |
+| add a module, table, import, writer | [`POLICY.md`](docs/POLICY.md) |
+| change or explain a past rule | [`decisions.tsv`](docs/decisions.tsv); the archive only answers why |
+| start a feature | [`FEATURES.md`](docs/FEATURES.md) |
+| prove a change is done | [`acceptance.md`](docs/business/acceptance.md) and the worked examples |
+| run a platform command | [`tech/stack.md`](docs/tech/stack.md) |
 
-## Docs own the rules
+One rule, one home. Every other mention is a link. If two files disagree, stop and ask; do not pick one.
 
-| File | Owns | Read it when |
-| :--- | :--- | :--- |
-| `docs/POLICY.md` | Module boundaries, Dune rules, derived values, money boundary, document tree | Before adding a module, a table, or a cross-module import |
-| `docs/business/glossary.md` | Every code and label | Before naming anything |
-| `docs/business/pouch-matrix.md` | Pouch construction, seal, closure, features, dimensions | Before touching the product form or a spec check |
-| `docs/business/flow.md` | Sales order lifecycle, quantity ledger, work orders, deliveries, cancel | Before touching order state or quantity |
-| `docs/business/supply.md` | Groups, spec and BOM, routes, procurement, inventory, print, production | Before touching buying, stock, or the floor |
-| `docs/business/money.md` | Three amounts, wallet, FIFO, prepaid block, payables, refunds, VAT, accounting readiness | Before touching any amount |
-| `docs/business/roles.md` | Six roles, permission matrix, screen access | Before gating an action or a screen |
-| `docs/business/example-order.md` | One order from draft to settled, with the rejects a build must produce | Before calling a build done |
-| `docs/business/example-routes.md` | The numbers behind the other five flows and the side-flow checks; the source for the flow diagrams | Before drawing or checking a flow diagram |
-| `docs/business/acceptance.md` | The checks that prove the side flows; the checklist behind the coverage rule | Before calling a rule verified |
-| `docs/FEATURES.md` | Every feature with goal, done when, see what, owning doc | Before starting work on a feature |
-| `docs/decisions.tsv` | Every **active** decision, dated | Before changing a rule |
-| `docs/decisions-archive.tsv` | Superseded decisions. History, never input | Only to answer "why was this changed" |
-| `docs/migration/v2-to-v3.md` | Table, column, code, and screen renames from v2 | Only when reading v2 data or v2 code |
-| `docs/BACKLOG.md` | Open work, split by who can close it | Before starting anything unfinished |
-| `docs/OPEN-QUESTIONS.md` | Business questions that block a doc section | When a rule is missing |
-| `docs/tech/cloudflare-2026.md` | Platform facts with dates, free-tier numbers, and the stack proposal. **Not a decision**; the operator owns the stack | Before choosing a Cloudflare product |
-| `docs/tech/dune-2026.md` | What Dune is, and the four rules it suggests for POLICY §2-3. **Not a decision** | Before changing a module rule |
-| `docs/tech/data-hygiene-2026.md` | Retention, index, and compression plan for the free tier. **Not a decision** | Before adding a report, an index, or an upload |
+## Do
 
-## Never
+1. Read the owning file before changing a rule. Change the rule there first.
+2. Add a row to `docs/decisions.tsv` for every rule change. Supersede, never edit history.
+3. Add a numbered step or a `Must reject` row in the same change. A rule with neither is unverified.
+4. Keep code identifiers English and UI labels Vietnamese. One code, one label.
+5. Follow [`POLICY.md §3`](docs/POLICY.md#3-rules) for every module. It is not repeated here; add its
+   check when the first module lands.
+6. Use the installed vendor skill for the layer you touch. If none is installed, read the official URL in
+   [`tech/stack.md`](docs/tech/stack.md).
+7. Prove with a number, a state change, or a refusal. A screen that opens is not proof.
+8. Run the checks below before saying a change is done.
 
-- Run, import, or vendor Odoo or ERPNext code. They are read for vocabulary and document shape only.
-- Invent a business rule or a label. `docs/business/` owns rules; `glossary.md` owns labels.
-- Add a pouch style, seal, closure, or feature that is not in `pouch-matrix.md`.
-- Delete or rewrite a row in `decisions.tsv`. Supersede it: move the old row to `decisions-archive.tsv` and add the new one.
-- Read `decisions-archive.tsv` as input. A superseded decision is history, not a rule.
-- Merge, push to main, or deploy without an explicit operator instruction.
+## Don't
+
+- Invent a business rule, label, field, status, pouch style, or route.
+- Restate a rule in a second file.
+- Run, import, or vendor ERPNext or Odoo code; see [`POLICY.md §0`](docs/POLICY.md#0-what-v3-is).
+- Edit or delete a `decisions.tsv` row; move the old row to the archive and add the new one.
+- Read `decisions-archive.tsv` as input.
+- Merge, push, or deploy without an explicit instruction.
+- Edit a skill under `.opencode/skills/`; update it from the upstream pin.
+- Ask the operator what a doc, a vendor skill, or a test can answer.
+- Claim a code check is green before the check exists.
 
 ## Verify
-
-Documents today; code later. Three checks, three existing offline tools, no home-made scripts.
 
 ```
 vale --glob='*.md' .
 lychee .
 qsv validate docs/decisions.tsv docs/decisions.schema.json
-```
-
-| Tool | Proves | Config | Version |
-| :--- | :--- | :--- | :--- |
-| Vale | banned wording and obsolete v2 identifiers | `.vale.ini`, `styles/House/` | 3.26.0 |
-| lychee | every cross-file link and its anchor resolves | `lychee.toml` | 0.24.2 |
-| qsv | every decision row has the declared shape | `docs/decisions.schema.json` | 27.0.1 |
-
-A cross-file reference is a real link: `[supply.md §5.3](business/supply.md#53-material-need)`.
-A reference written as plain text is not checkable, so it is not allowed.
-
-Duplicate decision ids are caught by a second qsv pass:
-
-```
 qsv dedup -s decision -D %TEMP%\decisions-dupes.tsv docs/decisions.tsv
 qsv count %TEMP%\decisions-dupes.tsv
 ```
 
-The count must be 0. The file holds only the header when no id repeats.
+The last command must print `0`. The tools are pinned; binaries live in `C:\Workspace\tools\{vale,lychee,qsv}`.
 
-`docs/migration/**` and `glossary.md` are exempt from the Vale rules, because they must be able to name
-what is banned.
+| Tool | Proves | Version |
+| :--- | :--- | :--- |
+| Vale | banned wording and obsolete v2 identifiers | 3.26.0 |
+| lychee | every cross-file link and anchor resolves | 0.24.2 |
+| qsv | decision schema and duplicate ids | 27.0.1 |
 
-Install, once per machine: download each release, extract, put on PATH, exclude the folder from Windows
-Defender. Binaries on this machine live in `C:\Workspace\tools\{vale,lychee,qsv}`.
+A cross-file reference is a real link: `[supply.md §5.3](business/supply.md#53-material-need)`. Plain text is
+not checkable, so it is not allowed. `docs/migration/**` and `glossary.md` are exempt from Vale, because they
+must name what is banned.
 
-Code checks are added here when the stack is fixed. Until then, a pull request may claim the
-document checks are green and nothing more.
+Code checks are added here when the first module lands. Until then a change may claim the document checks
+are green and nothing more.
 
-## Coverage rule
+## Coverage
 
-A rule that appears in neither `docs/business/example-order.md`, `docs/business/example-routes.md`, nor a
-`Must reject` cell is **unverified**.
-It may be true, but nothing in this repo shows it. The cells live in
-[supply.md §4](docs/business/supply.md#4-route-and-step-matrix), one per group and route, and in
-[flow.md §4.1](docs/business/flow.md#41-two-origins) for the `stock` origin. The side flows are tracked in
-[acceptance.md §1](docs/business/acceptance.md#1-the-sixteen-checks); a row there counts only once it
-points at a step or a reject row.
+A rule that appears in neither a worked example nor a `Must reject` cell is **unverified**. When a rule is
+added, the same change adds a numbered step that exercises it or a refusal the build must produce. The rows
+are tracked in [`acceptance.md`](docs/business/acceptance.md#1-the-sixteen-checks); a row counts only once it
+points at a step or a refusal.
 
-When a rule is added to a business doc, one of two things happens in the same change:
+## ERPNext gap
 
-1. the worked example gains a step that exercises it, or
-2. the matrix cell gains a refusal the build must produce.
-
-This is the only defence against a doc that is internally consistent and wrong about the factory.
-
-## ERPNext is the map
-
-ERPNext is the blueprint, not the product. Its document shapes, states, and flows are the road; the
-factory's business logic is built on top of that shape so the build does not drift.
-
-Apply ERPNext **minimally**: one field more than the factory needs is a defect. `docs/business/glossary.md`
-§17 is the map and is mandatory reading, not a footnote. If a document, a state, or a flow has no ERPNext
-equivalent, stop and add a decision row that says why v3 differs.
+Borrow ERPNext shapes; [`POLICY.md §0`](docs/POLICY.md#0-what-v3-is) owns that boundary. Apply them
+minimally: one field more than the factory needs is a defect. If a document, state, or flow has no ERPNext
+equivalent, add a decision row that says why v3 differs.
 
 ## Open items
 
-These are incomplete on purpose. The agent resolves them with the operator while building; they are not
-document defects to be filled in by guesswork. The list has one home,
-[BACKLOG.md §1](docs/BACKLOG.md#1-needs-a-technical-decision); this file does not repeat it.
+[`BACKLOG.md §1`](docs/BACKLOG.md#1-needs-a-technical-decision) owns them. A module starts only when its
+blocking item is closed.

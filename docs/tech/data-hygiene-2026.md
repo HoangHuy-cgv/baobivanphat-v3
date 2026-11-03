@@ -92,7 +92,7 @@ The monthly job creates no index and deletes no document.
 
 ## 6. What not to do
 
-- **No hard delete of a posted document.** POLICY §5 keeps the books reproducible; an archive is an export,
+- **No hard delete of a posted document.** [money.md §9](../business/money.md#9-accounting-readiness) keeps the books reproducible; an archive is an export,
   not a delete.
 - **No lossy design files.** The customer's artwork is a legal artifact.
 - **No image resizing in a Worker** on the free plan.
