@@ -116,10 +116,15 @@ Read the source, not memory. Start at the index for the layer.
 ## 6. CLI
 
 Cloudflare's official skill says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
-config. `cf` is beta (1.0.0-beta.27). Two commands are still missing, and only these use `npx wrangler`:
+config. `cf` is beta (1.0.0-beta.27), installed as a devDependency, so `pnpm exec cf <command>` and `pnpm dev`
+use it without a global install.
+
+One command is still missing, and only it uses `npx wrangler`:
 
 - live logs: `npx wrangler tail <worker>`
-- one secret: `npx wrangler secret put <NAME> --name <worker>`
+
+A Worker secret is not missing: `cf workers secrets update` sets one. Measured 2026-11-03 in the CLI's own
+command index.
 
 Use `cf cli search "<task>"` and `cf <command> --help` before writing a command. Do not translate a Wrangler
 command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
@@ -138,6 +143,8 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 
 - Schema choices for B6-B10: [schema-decisions.md](schema-decisions.md).
 - Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#verify).
-- Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server, because `cf` 1.0.0-beta.27
-  refuses a database name for `d1 migrations apply`. The row is in [decisions.tsv](../decisions.tsv).
-- `cf` is not installed on this machine yet; install it before the first deploy.
+- Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server. `cf d1 migrations apply`
+  needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
+  (measured 2026-11-03). The row is in [decisions.tsv](../decisions.tsv).
+- `cf` 1.0.0-beta.27 is installed as a devDependency and runs through pnpm; it is not on PATH, so run
+  `pnpm exec cf <command>` or a package script instead of `cf`.
