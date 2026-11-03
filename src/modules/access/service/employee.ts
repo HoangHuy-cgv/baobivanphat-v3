@@ -45,8 +45,7 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
   return json(
     {
       employee: {
-        code: row.code,
-        name: row.name,
+        short_name: row.shortName,
         role: row.role,
         roleLabel: ROLE_LABEL[row.role],
       },

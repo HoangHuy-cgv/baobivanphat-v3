@@ -7,7 +7,7 @@ import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import "./screens.css";
 
 export type Me = {
-  employee: { code: string; name: string; role: Role; roleLabel: string };
+  employee: { short_name: string; role: Role; roleLabel: string };
   screens: ScreenCode[];
   actions: ActionCode[];
 };
@@ -66,8 +66,8 @@ export default function ShellLayout() {
           </nav>
         </div>
         <div className="sidebar__footer">
-          <span className="sidebar__name" title={me.employee.name}>
-            {me.employee.name}
+          <span className="sidebar__name" title={me.employee.short_name}>
+            {me.employee.short_name}
           </span>
           <Form method="post" action="/">
             <button

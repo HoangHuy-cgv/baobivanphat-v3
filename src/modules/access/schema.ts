@@ -8,8 +8,15 @@ export const employee = sqliteTable("employee", {
   id: text("id").primaryKey(),
   code: text("code").notNull().unique(),
   name: text("name").notNull(),
+  shortName: text("short_name").notNull().default(""),
+  email: text("email"),
   phone: text("phone").notNull().unique(),
   role: text("role").$type<Role>().notNull(),
+  station: text("station"),
+  useApp: integer("use_app", { mode: "boolean" }).notNull().default(true),
+  mustChangePassword: integer("must_change_password", { mode: "boolean" })
+    .notNull()
+    .default(true),
   userId: text("user_id")
     .notNull()
     .unique()

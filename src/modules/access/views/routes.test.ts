@@ -5,7 +5,7 @@ import { inventoryAction } from "./InventoryPage.tsx";
 import { signInAction } from "./SignInPage.tsx";
 
 const me = {
-  employee: { code: "NV-00001", name: "Kho", role: "warehouse", roleLabel: "Kho" },
+  employee: { short_name: "Kho", role: "warehouse", roleLabel: "Kho" },
   screens: ["inventory"],
   actions: ["draft_receipt"],
 };

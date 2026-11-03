@@ -7,10 +7,16 @@ import { type Role } from "../model/roles.ts";import { employee, signInAttempt }
 
 const SEED_PASSWORD = "VanPhat!2026";
 
-const SEED_EMPLOYEES: readonly { code: string; name: string; phone: string; role: Role }[] = [
-  { code: "NV-00001", name: "Trần Văn Hùng", phone: "0901000001", role: "warehouse" },
-  { code: "NV-00002", name: "Nguyễn Thị Lan", phone: "0901000002", role: "accountant" },
-  { code: "NV-00003", name: "Lê Quốc Bảo", phone: "0901000003", role: "director" },
+const SEED_EMPLOYEES: readonly {
+  code: string;
+  name: string;
+  shortName: string;
+  phone: string;
+  role: Role;
+}[] = [
+  { code: "NV-00001", name: "Trần Văn Hùng", shortName: "Hùng", phone: "0901000001", role: "warehouse" },
+  { code: "NV-00002", name: "Nguyễn Thị Lan", shortName: "Lan", phone: "0901000002", role: "accountant" },
+  { code: "NV-00003", name: "Lê Quốc Bảo", shortName: "Bảo", phone: "0901000003", role: "director" },
 ];
 
 export async function seedEmployees(env: Env, _request: Request): Promise<Response> {
@@ -18,13 +24,16 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
   let created = 0;
   for (const seed of SEED_EMPLOYEES) {
     const existing = await db
-      .select({ id: employee.id, name: employee.name })
+      .select({ id: employee.id, name: employee.name, shortName: employee.shortName })
       .from(employee)
       .where(eq(employee.phone, seed.phone))
       .get();
     if (existing) {
-      if (existing.name !== seed.name) {
-        await db.update(employee).set({ name: seed.name }).where(eq(employee.id, existing.id));
+      if (existing.name !== seed.name || existing.shortName !== seed.shortName) {
+        await db
+          .update(employee)
+          .set({ name: seed.name, shortName: seed.shortName })
+          .where(eq(employee.id, existing.id));
       }
       continue;
     }
@@ -38,6 +47,7 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
       id: crypto.randomUUID(),
       code: seed.code,
       name: seed.name,
+      shortName: seed.shortName,
       phone: seed.phone,
       role: seed.role,
       status: "active",
