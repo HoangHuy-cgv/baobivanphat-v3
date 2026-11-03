@@ -382,3 +382,59 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await accountantContext.close();
   await salesContext.close();
 });
+
+test("29-36 partner role authority: reverse two-step, the accountant creates a supplier and the Director adds the customer role", async ({
+  browser,
+  request,
+}) => {
+  await resetFixture(request);
+
+  const accountantContext = await browser.newContext();
+  const accountant = await accountantContext.newPage();
+  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await accountant.goto("/catalog");
+
+  const supplierOnly = await createThroughForm(
+    accountant,
+    `Nhà cung cấp hai bước ngược ${Date.now()}`,
+    { customer: false, supplier: true },
+    { kind: "material", paymentMode: "postpaid" },
+  );
+  expect(supplierOnly.customer).toBeNull();
+
+  const directorContext = await browser.newContext();
+  const director = await directorContext.newPage();
+  await signInAndChangePassword(director, DIRECTOR_PHONE);
+  await director.goto("/catalog");
+
+  const addCustomerRole = await patchPartner(director, supplierOnly.id, {
+    ...inputOf(supplierOnly),
+    roles: ["customer", "supplier"],
+    customerPaymentMode: "prepaid",
+  });
+  expect(addCustomerRole.status).toBe(200);
+  const finished = await readPartner(director, supplierOnly.id);
+  expect(finished?.code).toBe(supplierOnly.code);
+  expect(finished?.customer?.paymentMode).toBe("prepaid");
+  expect(finished?.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+
+  const customerOwned = (await historyFields(director, supplierOnly.id)).filter(
+    (field) => field === "customer" || field === "customer_payment_mode" || field === "salesperson_id",
+  );
+  expect(customerOwned).toEqual(["customer"]);
+
+  await director.reload();
+  await expect(rowOf(director, supplierOnly.code)).toHaveCount(1);
+  await director.getByTestId("filter-customer").uncheck();
+  await expect(rowOf(director, supplierOnly.code)).toBeVisible();
+  await director.getByTestId("filter-customer").check();
+  await director.getByTestId("filter-supplier").uncheck();
+  await expect(rowOf(director, supplierOnly.code)).toBeVisible();
+  console.log(
+    `reverse two steps: ${supplierOnly.code} supplier by the accountant, customer by the Director ${addCustomerRole.status}, visible under both filters, one customer log row`,
+  );
+
+  await resetFixture(request);
+  await accountantContext.close();
+  await directorContext.close();
+});
