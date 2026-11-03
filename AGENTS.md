@@ -92,7 +92,10 @@ change, or the row stays in [`BACKLOG.md`](docs/BACKLOG.md#1-agent-work-no-opera
 
 `.github/workflows/check.yml` runs the same gates on GitHub: job `check` runs `pnpm check` with the tools pinned in
 `.mise.toml`, and job `browser` runs `pnpm test:e2e` against a dev server. The browser job reads two repository
-secrets, `BETTER_AUTH_SECRET` and `DEV_SEED_KEY`; without them it fails on purpose.
+secrets, `BETTER_AUTH_SECRET` and `DEV_SEED_KEY`; without them it fails on purpose. A pull request adds a `preview`
+job that builds and runs `cf deploy --dry-run`. A push to `main` adds `deploy`, which needs both gates and ships
+`cf deploy --prebuilt --mode production` with the `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and
+`BETTER_AUTH_SECRET` secrets. Nobody deploys by hand.
 
 ## Coverage
 
