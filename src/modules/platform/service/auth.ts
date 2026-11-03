@@ -1,5 +1,6 @@
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import { betterAuth } from "better-auth";
+import { hashPassword } from "better-auth/crypto";
 import { phoneNumber } from "better-auth/plugins/phone-number";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
@@ -86,4 +87,25 @@ export async function createCredentialUser(
     throw new Error("createCredentialUser did not leave a phone number and a credential account");
   }
   return { userId };
+}
+
+export async function resetCredentialPassword(
+  env: Env,
+  input: { userId: string; password: string },
+): Promise<void> {
+  const db = dbFor(env);
+  const credential = await db
+    .select({ id: schema.account.id })
+    .from(schema.account)
+    .where(
+      and(eq(schema.account.userId, input.userId), eq(schema.account.providerId, "credential")),
+    )
+    .get();
+  if (!credential) {
+    throw new Error("resetCredentialPassword found no credential account");
+  }
+  await db
+    .update(schema.account)
+    .set({ password: await hashPassword(input.password), updatedAt: new Date() })
+    .where(eq(schema.account.id, credential.id));
 }

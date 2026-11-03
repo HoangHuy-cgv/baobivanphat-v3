@@ -2,7 +2,7 @@ import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
-import { createCredentialUser } from "../../platform/public.ts";
+import { createCredentialUser, resetCredentialPassword } from "../../platform/public.ts";
 import { type Role } from "../model/roles.ts";import { employee, signInAttempt } from "../schema.ts";
 
 const SEED_PASSWORD = "VanPhat!2026";
@@ -26,6 +26,7 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
     const existing = await db
       .select({
         id: employee.id,
+        userId: employee.userId,
         name: employee.name,
         shortName: employee.shortName,
         mustChangePassword: employee.mustChangePassword,
@@ -34,6 +35,10 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
       .where(eq(employee.phone, seed.phone))
       .get();
     if (existing) {
+      await resetCredentialPassword(env, {
+        userId: existing.userId,
+        password: SEED_PASSWORD,
+      });
       if (
         existing.name !== seed.name ||
         existing.shortName !== seed.shortName ||
