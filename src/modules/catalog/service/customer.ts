@@ -1,18 +1,10 @@
 import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import {
-  can,
-  canOpenScreen,
-  listSalespeople,
-  readEmployee,
-  type ActionCode,
-  type Role,
-} from "../../access/public.ts";
+import { listSalespeople, type ActionCode } from "../../access/public.ts";
 import {
   allocateCode,
   listChanges,
-  readSession,
   recordChange,
   type Actor,
   type ChangeRecord,
@@ -28,55 +20,27 @@ import {
   type CustomerRow,
 } from "../model/customer.ts";
 import { customer } from "../schema.ts";
+import {
+  allowed,
+  forbidden,
+  json,
+  mayOpen,
+  readJson,
+  sessionFor,
+  unauthorized,
+} from "./session.ts";
 
 const ENTITY = "customer";
 const CREATE_ACTION: ActionCode = "create_or_edit_customer_master";
 const DEACTIVATE_ACTION: ActionCode = "deactivate_customer_master";
 
-type Session = { actor: Actor; role: Role };
-
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { customer } });
-}
-
-function json(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
-function unauthorized(): Response {
-  return json({ error: "unauthorized" }, 401);
-}
-
-function forbidden(): Response {
-  return json({ error: "no_permission" }, 403);
 }
 
 function failed(error: CustomerError): Response {
   const status = error.code === "payment_mode_one_way" ? 409 : 400;
   return json({ error: error.code }, status);
-}
-
-async function readJson(request: Request): Promise<unknown> {
-  try {
-    return await request.json();
-  } catch {
-    return null;
-  }
-}
-
-async function sessionFor(env: Env, request: Request): Promise<Session | null> {
-  const actor = await readSession(env, request);
-  if (!actor) return null;
-  const employee = await readEmployee(env, actor.userId);
-  if (!employee) return null;
-  return { actor, role: employee.role };
-}
-
-function allowed(session: Session, action: ActionCode): boolean {
-  return canOpenScreen(session.role, "catalog") && can(session.role, action) === "allow";
 }
 
 function toRow(row: typeof customer.$inferSelect): CustomerRow {
@@ -126,7 +90,7 @@ function recordFields(
 export async function listCustomerMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!canOpenScreen(session.role, "catalog")) return forbidden();
+  if (!mayOpen(session.role)) return forbidden();
   const rows = await dbFor(env)
     .select()
     .from(customer)
@@ -237,7 +201,7 @@ export async function customerHistory(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!canOpenScreen(session.role, "catalog")) return forbidden();
+  if (!mayOpen(session.role)) return forbidden();
   const history: ChangeRecord[] = await listChanges(env, ENTITY, customerId);
   return json({ history }, 200);
 }

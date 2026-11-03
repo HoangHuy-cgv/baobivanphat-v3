@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-27. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-37. A letter
 splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
 can tell pass from fail.
 
@@ -205,6 +205,10 @@ can tell pass from fail.
 | 30a | Payment mode | The Director moves the prepaid customer to postpaid | `customer` | the stored mode is postpaid and one row is logged | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | 31 | Concurrent creates | Send two customer creates at the same time | `code_allocation` | two codes, consecutive numbers, no repeat | [platform.md §1](platform.md#1-codes) |
 | 32 | Deactivation | The Director deactivates the customer created in check 28 | `customer` | the row leaves the active list and one change-log row names the status field | [catalog.md §1](catalog.md#1-customer-master) |
+| 33a | Supplier master | The accountant creates a supplier, kind `material`, term `immediate` | `supplier`, `code_allocation` | code `NCC-00001`; the row appears in the catalog list | [catalog.md §2](catalog.md#2-supplier-master), [platform.md §1](platform.md#1-codes) |
+| 34a | Supplier edit | The accountant edits the supplier's name | `change_log` | one row with the actor, the field name, before, and after | [platform.md §2](platform.md#2-change-log) |
+| 35a | Material master | The accountant creates a material | `material`, `code_allocation` | code `NVL-00001`; the row carries the item id a purchase line links | [catalog.md §3](catalog.md#3-material-master), [supply.md §5.2](supply.md#52-shape) |
+| 36a | Material edit | The accountant edits the material's name | `change_log` | one row with the actor, the field name, before, and after | [platform.md §2](platform.md#2-change-log) |
 
 ### 7.2 Must reject
 
@@ -226,3 +230,8 @@ can tell pass from fail.
 | 28b | Customer master | The accountant creates a customer | refused with 403; only the Director and Sales hold the action, and Sales has no catalog screen |
 | 29b | Customer edit | The accountant deactivates a customer | refused with 403; only the Director deactivates |
 | 30b | Payment mode | Move a postpaid customer back to prepaid | refused; the mode moves one way only and the stored value stays postpaid |
+| 33b | Supplier kind | Create a supplier with kind `cylinder` | refused with 400 `invalid_supplier_kind`; no row and no `NCC` code is spent |
+| 34b | Supplier term | Create a supplier with term net30 | refused with 400 `invalid_supplier_term`; no row and no `NCC` code is spent |
+| 35b | Supplier silk term | Create a `silk` supplier with term `immediate` | refused with 400 `supplier_silk_needs_credit`; a silk supplier is always `credit` |
+| 36 | Supplier boundary | The Director creates a supplier | refused with 403 `no_permission`; only the accountant holds the action |
+| 37 | Material boundary | The Director creates a material | refused with 403 `no_permission`; only the accountant holds the action |

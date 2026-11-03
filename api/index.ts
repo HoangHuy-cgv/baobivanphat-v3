@@ -11,10 +11,18 @@ import {
 } from "../src/modules/access/public.ts";
 import {
   createCustomerMaster,
+  createMaterialMaster,
+  createSupplierMaster,
   customerHistory,
   deactivateCustomerMaster,
   listCustomerMaster,
+  listMaterialMaster,
+  listSupplierMaster,
+  materialHistory,
+  supplierHistory,
   updateCustomerMaster,
+  updateMaterialMaster,
+  updateSupplierMaster,
 } from "../src/modules/catalog/public.ts";
 import type { Env } from "../src/modules/platform/public.ts";
 import { handleAuth, readSession } from "../src/modules/platform/public.ts";
@@ -52,6 +60,22 @@ app.post("/api/catalog/customers/:id/deactivate", (c) =>
 );
 app.get("/api/catalog/customers/:id/history", (c) =>
   customerHistory(c.env, c.req.raw, c.req.param("id")),
+);
+app.get("/api/catalog/suppliers", (c) => listSupplierMaster(c.env, c.req.raw));
+app.post("/api/catalog/suppliers", (c) => createSupplierMaster(c.env, c.req.raw));
+app.patch("/api/catalog/suppliers/:id", (c) =>
+  updateSupplierMaster(c.env, c.req.raw, c.req.param("id")),
+);
+app.get("/api/catalog/suppliers/:id/history", (c) =>
+  supplierHistory(c.env, c.req.raw, c.req.param("id")),
+);
+app.get("/api/catalog/materials", (c) => listMaterialMaster(c.env, c.req.raw));
+app.post("/api/catalog/materials", (c) => createMaterialMaster(c.env, c.req.raw));
+app.patch("/api/catalog/materials/:id", (c) =>
+  updateMaterialMaster(c.env, c.req.raw, c.req.param("id")),
+);
+app.get("/api/catalog/materials/:id/history", (c) =>
+  materialHistory(c.env, c.req.raw, c.req.param("id")),
 );
 app.post("/api/dev/seed", (c) => {
   const seedKey = c.env.DEV_SEED_KEY;

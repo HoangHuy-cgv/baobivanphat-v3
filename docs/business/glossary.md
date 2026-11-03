@@ -585,3 +585,14 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | `save` | — | The button that stores a customer edit. |
 | `active` | — | A customer master that appears in the active list. |
 | `inactive` | — | A customer master that left the active list. |
+
+## 21. Supplier and material labels
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `supplier_name` | — | The supplier's name on the supplier master. |
+| `supplier_kind` | — | The supplier's `material` or `silk` kind. |
+| `supplier_term` | — | The supplier's `immediate` or `credit` payment term. |
+| `create_supplier` | — | The button that stores a new supplier. |
+| `material_name` | — | The material's name on the material master. |
+| `create_material` | — | The button that stores a new material. |

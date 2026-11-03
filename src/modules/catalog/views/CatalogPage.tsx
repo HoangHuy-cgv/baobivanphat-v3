@@ -10,33 +10,61 @@ import {
 import { LABEL as ACCESS_LABEL, SCREEN_LABEL, type Me } from "../../access/public.ts";
 import type { ChangeRecord } from "../../platform/public.ts";
 import { PAYMENT_MODES, type CustomerRow } from "../model/customer.ts";
-import { LABEL, PAYMENT_LABEL, TERM } from "./labels.ts";
+import type { MaterialRow } from "../model/material.ts";
+import { SUPPLIER_KINDS, SUPPLIER_TERMS, type SupplierRow } from "../model/supplier.ts";
+import {
+  LABEL,
+  PAYMENT_LABEL,
+  SUPPLIER_KIND_LABEL,
+  SUPPLIER_TERM_LABEL,
+  TERM,
+} from "./labels.ts";
 import "./catalog.css";
 
 export type CatalogData = {
   customers: CustomerRow[];
   salespeople: { id: string; name: string }[];
+  suppliers: SupplierRow[];
+  materials: MaterialRow[];
 };
 
 export type CatalogActionData = {
   status: number;
   error?: string;
-  customer?: CustomerRow | null;
+  code?: string;
   history?: ChangeRecord[];
 };
 
-export async function catalogLoader() {
-  const response = await fetch("/api/catalog/customers", { credentials: "include" });
+async function loadList(path: string): Promise<Response> {
+  const response = await fetch(path, { credentials: "include" });
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
   if (!response.ok) throw new Response(null, { status: response.status });
-  return (await response.json()) as CatalogData;
+  return response;
 }
 
-async function readHistory(customerId: string): Promise<ChangeRecord[]> {
-  const response = await fetch(`/api/catalog/customers/${customerId}/history`, {
-    credentials: "include",
-  });
+export async function catalogLoader() {
+  const [customerResponse, supplierResponse, materialResponse] = await Promise.all([
+    loadList("/api/catalog/customers"),
+    loadList("/api/catalog/suppliers"),
+    loadList("/api/catalog/materials"),
+  ]);
+  const customerBody = (await customerResponse.json()) as {
+    customers: CustomerRow[];
+    salespeople: { id: string; name: string }[];
+  };
+  const supplierBody = (await supplierResponse.json()) as { suppliers: SupplierRow[] };
+  const materialBody = (await materialResponse.json()) as { materials: MaterialRow[] };
+  return {
+    customers: customerBody.customers,
+    salespeople: customerBody.salespeople,
+    suppliers: supplierBody.suppliers,
+    materials: materialBody.materials,
+  };
+}
+
+async function readHistory(path: string): Promise<ChangeRecord[]> {
+  const response = await fetch(path, { credentials: "include" });
   if (!response.ok) return [];
   const body = (await response.json()) as { history?: ChangeRecord[] };
   return body.history ?? [];
@@ -47,46 +75,77 @@ export async function catalogAction({
 }: ActionFunctionArgs): Promise<CatalogActionData | Response> {
   const form = await request.formData();
   const intent = String(form.get("intent") ?? "");
-  const customerId = String(form.get("id") ?? "");
-  const salesperson = form.get("salespersonId");
-  const payload = {
-    name: String(form.get("name") ?? ""),
-    paymentMode: String(form.get("paymentMode") ?? ""),
-    salespersonId: typeof salesperson === "string" && salesperson !== "" ? salesperson : null,
-  };
-  const body =
-    intent === "deactivate"
-      ? undefined
-      : JSON.stringify(payload);
-  const path =
-    intent === "create"
-      ? "/api/catalog/customers"
-      : intent === "update"
-        ? `/api/catalog/customers/${customerId}`
-        : intent === "deactivate"
-          ? `/api/catalog/customers/${customerId}/deactivate`
-          : null;
+  const id = String(form.get("id") ?? "");
+  let method: "POST" | "PATCH" = "POST";
+  let body: string | undefined;
+  let path: string | null = null;
+  let historyBase: string | null = null;
+
+  if (intent === "create" || intent === "update" || intent === "deactivate") {
+    const salesperson = form.get("salespersonId");
+    const payload = {
+      name: String(form.get("name") ?? ""),
+      paymentMode: String(form.get("paymentMode") ?? ""),
+      salespersonId: typeof salesperson === "string" && salesperson !== "" ? salesperson : null,
+    };
+    body = intent === "deactivate" ? undefined : JSON.stringify(payload);
+    path =
+      intent === "create"
+        ? "/api/catalog/customers"
+        : intent === "update"
+          ? `/api/catalog/customers/${id}`
+          : `/api/catalog/customers/${id}/deactivate`;
+    method = intent === "create" || intent === "deactivate" ? "POST" : "PATCH";
+    historyBase = "/api/catalog/customers";
+  } else if (intent === "create_supplier" || intent === "update_supplier") {
+    body = JSON.stringify({
+      name: String(form.get("name") ?? ""),
+      kind: String(form.get("kind") ?? ""),
+      term: String(form.get("term") ?? ""),
+    });
+    path =
+      intent === "create_supplier"
+        ? "/api/catalog/suppliers"
+        : `/api/catalog/suppliers/${id}`;
+    method = intent === "create_supplier" ? "POST" : "PATCH";
+    historyBase = "/api/catalog/suppliers";
+  } else if (intent === "create_material" || intent === "update_material") {
+    body = JSON.stringify({ name: String(form.get("name") ?? "") });
+    path =
+      intent === "create_material"
+        ? "/api/catalog/materials"
+        : `/api/catalog/materials/${id}`;
+    method = intent === "create_material" ? "POST" : "PATCH";
+    historyBase = "/api/catalog/materials";
+  }
   if (path === null) return { status: 400, error: "unknown_intent" };
+
   const response = await fetch(path, {
-    method: intent === "create" || intent === "deactivate" ? "POST" : "PATCH",
+    method,
     credentials: "include",
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body,
   });
   const result = (await response.json().catch(() => null)) as {
     error?: string;
-    customer?: CustomerRow | null;
+    customer?: { id: string; code: string } | null;
+    supplier?: { id: string; code: string } | null;
+    material?: { id: string; code: string } | null;
   } | null;
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");
   }
-  const savedId = result?.customer?.id ?? customerId;
-  const history = response.ok && savedId !== "" ? await readHistory(savedId) : undefined;
+  const saved = result?.customer ?? result?.supplier ?? result?.material;
+  const savedId = saved?.id ?? id;
+  const history =
+    response.ok && savedId !== "" && historyBase !== null
+      ? await readHistory(`${historyBase}/${savedId}/history`)
+      : undefined;
   return {
     status: response.status,
     ...(result?.error === undefined ? {} : { error: result.error }),
-    customer: result?.customer ?? null,
+    code: saved?.code,
     history,
   };
 }
@@ -95,8 +154,9 @@ export default function CatalogPage() {
   const data = useLoaderData<typeof catalogLoader>();
   const actionData = useActionData<typeof catalogAction>();
   const me = useOutletContext<Me>();
-  const canEdit = me.actions.includes("create_or_edit_customer_master");
-  const canDeactivate = me.actions.includes("deactivate_customer_master");
+  const canEditCustomer = me.actions.includes("create_or_edit_customer_master");
+  const canDeactivateCustomer = me.actions.includes("deactivate_customer_master");
+  const canEditMasters = me.actions.includes("create_or_edit_supplier_or_material");
 
   return (
     <main className="page">
@@ -107,7 +167,7 @@ export default function CatalogPage() {
       {actionData ? (
         actionData.status >= 200 && actionData.status < 300 ? (
           <p className="strip strip--success" role="status">
-            <code className="code">{actionData.customer?.code ?? actionData.status}</code>
+            <code className="code">{actionData.code ?? actionData.status}</code>
           </p>
         ) : actionData.status === 403 ? (
           <p className="strip strip--danger" role="status">
@@ -120,7 +180,7 @@ export default function CatalogPage() {
         )
       ) : null}
 
-      {canEdit ? (
+      {canEditCustomer ? (
         <section className="card">
           <Form method="post" className="customer-form" data-testid="create-customer">
             <input type="hidden" name="intent" value="create" />
@@ -186,7 +246,7 @@ export default function CatalogPage() {
               data-customer-id={customer.id}
             >
               <code className="customer-row__code">{customer.code}</code>
-              {canEdit ? (
+              {canEditCustomer ? (
                 <Form
                   method="post"
                   className="customer-form"
@@ -246,7 +306,7 @@ export default function CatalogPage() {
                   <span>{PAYMENT_LABEL[customer.paymentMode]}</span>
                 </div>
               )}
-              {canDeactivate ? (
+              {canDeactivateCustomer ? (
                 <Form method="post" data-testid="deactivate-customer-form">
                   <input type="hidden" name="intent" value="deactivate" />
                   <input type="hidden" name="id" value={customer.id} />
@@ -261,6 +321,213 @@ export default function CatalogPage() {
                   </button>
                 </Form>
               ) : null}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="page__title">{LABEL.supplier}</h2>
+        {canEditMasters ? (
+          <div className="card">
+            <Form method="post" className="customer-form" data-testid="create-supplier">
+              <input type="hidden" name="intent" value="create_supplier" />
+              <div className="customer-form__row">
+                <input
+                  className="field__input"
+                  id="create-supplier-name"
+                  name="name"
+                  placeholder={TERM.supplier_name}
+                  aria-label={TERM.supplier_name}
+                  required
+                  maxLength={200}
+                />
+                <select
+                  className="field__input"
+                  name="kind"
+                  defaultValue="material"
+                  aria-label={TERM.supplier_kind}
+                >
+                  {SUPPLIER_KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {SUPPLIER_KIND_LABEL[kind]}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="field__input"
+                  name="term"
+                  defaultValue="immediate"
+                  aria-label={TERM.supplier_term}
+                >
+                  {SUPPLIER_TERMS.map((term) => (
+                    <option key={term} value={term}>
+                      {SUPPLIER_TERM_LABEL[term]}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  className="button button--primary"
+                  type="submit"
+                  aria-label={TERM.create_supplier}
+                  title={TERM.create_supplier}
+                  data-testid="create-supplier-submit"
+                >
+                  +
+                </button>
+              </div>
+            </Form>
+          </div>
+        ) : null}
+        <div className="customer-list" data-testid="supplier-list">
+          {data.suppliers.map((supplier) => (
+            <div
+              key={supplier.id}
+              className="card"
+              data-testid="supplier-row"
+              data-supplier-code={supplier.code}
+              data-supplier-id={supplier.id}
+            >
+              <code className="customer-row__code">{supplier.code}</code>
+              {canEditMasters ? (
+                <Form
+                  method="post"
+                  className="customer-form"
+                  data-testid="edit-supplier"
+                  key={`${supplier.id}:${supplier.name}:${supplier.kind}:${supplier.term}`}
+                >
+                  <input type="hidden" name="intent" value="update_supplier" />
+                  <input type="hidden" name="id" value={supplier.id} />
+                  <div className="customer-form__row">
+                    <input
+                      className="field__input"
+                      name="name"
+                      defaultValue={supplier.name}
+                      aria-label={TERM.supplier_name}
+                      required
+                      maxLength={200}
+                    />
+                    <select
+                      className="field__input"
+                      name="kind"
+                      defaultValue={supplier.kind}
+                      aria-label={TERM.supplier_kind}
+                    >
+                      {SUPPLIER_KINDS.map((kind) => (
+                        <option key={kind} value={kind}>
+                          {SUPPLIER_KIND_LABEL[kind]}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="field__input"
+                      name="term"
+                      defaultValue={supplier.term}
+                      aria-label={TERM.supplier_term}
+                    >
+                      {SUPPLIER_TERMS.map((term) => (
+                        <option key={term} value={term}>
+                          {SUPPLIER_TERM_LABEL[term]}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      className="button button--primary"
+                      type="submit"
+                      aria-label={TERM.save}
+                      title={TERM.save}
+                      data-testid="save-supplier"
+                    >
+                      ✓
+                    </button>
+                  </div>
+                </Form>
+              ) : (
+                <div className="customer-form__row">
+                  <span>{supplier.name}</span>
+                  <span>{SUPPLIER_KIND_LABEL[supplier.kind]}</span>
+                  <span>{SUPPLIER_TERM_LABEL[supplier.term]}</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="page__title">{LABEL.material}</h2>
+        {canEditMasters ? (
+          <div className="card">
+            <Form method="post" className="customer-form" data-testid="create-material">
+              <input type="hidden" name="intent" value="create_material" />
+              <div className="customer-form__row">
+                <input
+                  className="field__input"
+                  id="create-material-name"
+                  name="name"
+                  placeholder={TERM.material_name}
+                  aria-label={TERM.material_name}
+                  required
+                  maxLength={200}
+                />
+                <button
+                  className="button button--primary"
+                  type="submit"
+                  aria-label={TERM.create_material}
+                  title={TERM.create_material}
+                  data-testid="create-material-submit"
+                >
+                  +
+                </button>
+              </div>
+            </Form>
+          </div>
+        ) : null}
+        <div className="customer-list" data-testid="material-list">
+          {data.materials.map((material) => (
+            <div
+              key={material.id}
+              className="card"
+              data-testid="material-row"
+              data-material-code={material.code}
+              data-material-id={material.id}
+              data-item-id={material.id}
+            >
+              <code className="customer-row__code">{material.code}</code>
+              {canEditMasters ? (
+                <Form
+                  method="post"
+                  className="customer-form"
+                  data-testid="edit-material"
+                  key={`${material.id}:${material.name}`}
+                >
+                  <input type="hidden" name="intent" value="update_material" />
+                  <input type="hidden" name="id" value={material.id} />
+                  <div className="customer-form__row">
+                    <input
+                      className="field__input"
+                      name="name"
+                      defaultValue={material.name}
+                      aria-label={TERM.material_name}
+                      required
+                      maxLength={200}
+                    />
+                    <button
+                      className="button button--primary"
+                      type="submit"
+                      aria-label={TERM.save}
+                      title={TERM.save}
+                      data-testid="save-material"
+                    >
+                      ✓
+                    </button>
+                  </div>
+                </Form>
+              ) : (
+                <div className="customer-form__row">
+                  <span>{material.name}</span>
+                </div>
+              )}
             </div>
           ))}
         </div>
