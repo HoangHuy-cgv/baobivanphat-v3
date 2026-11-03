@@ -115,3 +115,14 @@ delivery, move goods to the silk shop. Its other screens are read-only.
 - The phone app is read-only while offline. A technician cannot report a quantity without a connection.
 - Three accountants share one role and one permission set. Work is split by assignment, not by role, and every posting records the actor in the change log.
 - The accountant owns the stock book: adjustments, scrap, stock purchases, and the quantity lock. The warehouse records the physical receipt, issue, and handover.
+
+## 5. Sign-in and lockout
+
+An employee signs in with the phone number stored on its employee row and a password. There is no email
+login and no second credential.
+
+Five wrong passwords in a row lock the account. A locked account refuses the correct password too. Every
+attempt is written to `sign_in_attempt` with its outcome, and a successful sign-in resets the count.
+
+Who unlocks a locked account, and after what, is not decided. It is open in
+[BACKLOG.md §2](../BACKLOG.md#2-needs-the-operator).

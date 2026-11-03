@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-22. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-24. A letter
 splits one check into a step (`a`) and its refusal (`b`). Every row carries a number or a refusal, so a build
 can tell pass from fail.
 
@@ -196,6 +196,8 @@ can tell pass from fail.
 | 19 | Priority | Mark the third of three waiting cards priority | `job_card` flag | queue position 3 becomes 1; the other two keep FIFO order | [flow.md §4.4](flow.md#44-execution) |
 | 21 | Accountant voucher | The accountant enters 50 000 000 for `KH-00007` | `PT-2611-050` `receive` | wallet +50 000 000 on creation, one action | [money.md §4](money.md#4-money-in-and-money-out) |
 | 22a | Sales draft | Sales enters 50 000 000 for the same customer | `PT-2611-051` `draft` | wallet unchanged, 0 | [money.md §4](money.md#4-money-in-and-money-out) |
+| 23 | Lockout | Enter a wrong password five times for one phone, then the correct password | `sign_in_attempt` | five `wrong_password` rows; the sixth attempt is refused with `account_locked` | [roles.md §5](roles.md#5-sign-in-and-lockout) |
+| 24 | Permission matrix | The warehouse calls `post_receipt`, then the accountant calls the same action | one route, two sessions | warehouse 403, accountant 200 | [roles.md §2](roles.md#2-matrix) |
 
 ### 7.2 Must reject
 

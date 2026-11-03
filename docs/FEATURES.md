@@ -110,7 +110,7 @@ rules.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited | 3 failed attempts → locked row | [roles.md §1](../docs/business/roles.md#1-roles-and-rank) |
+| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited | 5 failed attempts → locked row | [roles.md §1](../docs/business/roles.md#1-roles-and-rank), [roles.md §5](../docs/business/roles.md#5-sign-in-and-lockout) |
 | A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](../docs/business/roles.md#2-matrix) enforced in the service layer | Denied action returns 403 | [roles.md §2](../docs/business/roles.md#2-matrix) |
 | A3 | Screen access | A role opens only its screens | Six screens gated per [roles.md §3](../docs/business/roles.md#3-screen-access) | Two roles, two sidebars | [roles.md §3](../docs/business/roles.md#3-screen-access) |
 | A4 | Own versus all | Sales sees only its own book | Sales cannot read another salesperson's order or price | Cross-read denied | [roles.md §4](../docs/business/roles.md#4-notes) |

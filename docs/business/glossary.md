@@ -445,3 +445,18 @@ planned is work ordered but not yet made and ordered is purchased but not yet re
 ([ERPNext: Projected Quantity](https://docs.frappe.io/erpnext/projected-quantity), read 2026-11-02). That
 is where a shortage meets its incoming supply; v3 adds no shortage state and no backorder document of its
 own.
+
+## 18. Sign-in labels
+
+The sign-in screen is the first screen, so its wording is named here. The code is English and the label is
+Vietnamese, like every other screen label.
+
+| Code | Label |
+| :--- | :--- |
+| `sign_in` | Đăng nhập |
+| `sign_out` | Đăng xuất |
+| `phone_number` | Số điện thoại |
+| `password` | Mật khẩu |
+| `wrong_credentials` | Sai số điện thoại hoặc mật khẩu |
+| `account_locked` | Tài khoản đã bị khoá |
+| `no_permission` | Không có quyền |
