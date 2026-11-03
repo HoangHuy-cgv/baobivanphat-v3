@@ -1,5 +1,5 @@
 import type { PaymentMode } from "../model/customer.ts";
-import type { SupplierKind, SupplierTerm } from "../model/supplier.ts";
+import type { SupplierKind } from "../model/supplier.ts";
 
 export const LABEL = {
   customer: "Khách hàng",
@@ -9,18 +9,13 @@ export const LABEL = {
 } as const;
 
 export const PAYMENT_LABEL: Record<PaymentMode, string> = {
-  prepaid: "Khách trả trước",
-  postpaid: "Khách trả sau",
+  prepaid: "Trả trước",
+  postpaid: "Trả sau",
 };
 
 export const SUPPLIER_KIND_LABEL: Record<SupplierKind, string> = {
   material: "NCC vật tư",
   silk: "Cơ sở in lụa",
-};
-
-export const SUPPLIER_TERM_LABEL: Record<SupplierTerm, string> = {
-  immediate: "Thanh toán ngay",
-  credit: "Công nợ NCC",
 };
 
 export const TERM = {
@@ -31,7 +26,6 @@ export const TERM = {
   save: "save",
   supplier_name: "supplier_name",
   supplier_kind: "supplier_kind",
-  supplier_term: "supplier_term",
   create_supplier: "create_supplier",
   material_name: "material_name",
   create_material: "create_material",

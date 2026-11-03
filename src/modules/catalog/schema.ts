@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import type { CustomerStatus, PaymentMode } from "./model/customer.ts";
-import type { SupplierKind, SupplierTerm } from "./model/supplier.ts";
+import type { SupplierKind } from "./model/supplier.ts";
 
 export const customer = sqliteTable(
   "customer",
@@ -26,14 +26,20 @@ export const supplier = sqliteTable(
     code: text("code").notNull().unique(),
     name: text("name").notNull(),
     kind: text("kind").$type<SupplierKind>().notNull(),
-    term: text("term").$type<SupplierTerm>().notNull(),
+    paymentMode: text("payment_mode").$type<PaymentMode>().notNull(),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [
     check("supplier_kind_allowed", sql`${table.kind} in ('material', 'silk')`),
-    check("supplier_term_allowed", sql`${table.term} in ('immediate', 'credit')`),
-    check("supplier_silk_credit", sql`${table.kind} <> 'silk' or ${table.term} = 'credit'`),
+    check(
+      "supplier_payment_mode_allowed",
+      sql`${table.paymentMode} in ('prepaid', 'postpaid')`,
+    ),
+    check(
+      "supplier_silk_postpaid",
+      sql`${table.kind} <> 'silk' or ${table.paymentMode} = 'postpaid'`,
+    ),
   ],
 );
 

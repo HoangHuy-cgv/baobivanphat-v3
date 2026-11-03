@@ -9,7 +9,7 @@ import {
 const base = {
   name: "Công ty Nhựa Minh Long",
   kind: "material",
-  term: "immediate",
+  paymentMode: "prepaid",
 } as const;
 
 function refusal(run: () => void): string | null {
@@ -24,24 +24,22 @@ function refusal(run: () => void): string | null {
 describe("parseSupplierInput", () => {
   it("trims the name and keeps the two attributes", () => {
     expect(
-      parseSupplierInput({ name: "  Minh Long  ", kind: "material", term: "credit" }),
-    ).toEqual({ name: "Minh Long", kind: "material", term: "credit" });
+      parseSupplierInput({ name: "  Minh Long  ", kind: "material", paymentMode: "postpaid" }),
+    ).toEqual({ name: "Minh Long", kind: "material", paymentMode: "postpaid" });
   });
 
-  it("defaults the term to immediate", () => {
+  it("defaults the payment mode to prepaid", () => {
     expect(parseSupplierInput({ name: "Minh Long", kind: "material" })).toEqual({
       name: "Minh Long",
       kind: "material",
-      term: "immediate",
+      paymentMode: "prepaid",
     });
   });
 
-  it("accepts the silk shop on credit", () => {
-    expect(parseSupplierInput({ name: "Thanh Tùng", kind: "silk", term: "credit" })).toEqual({
-      name: "Thanh Tùng",
-      kind: "silk",
-      term: "credit",
-    });
+  it("accepts the silk shop on postpaid", () => {
+    expect(
+      parseSupplierInput({ name: "Thanh Tùng", kind: "silk", paymentMode: "postpaid" }),
+    ).toEqual({ name: "Thanh Tùng", kind: "silk", paymentMode: "postpaid" });
   });
 
   it("refuses an empty name", () => {
@@ -56,20 +54,28 @@ describe("parseSupplierInput", () => {
     ).toBe("invalid_supplier_kind");
   });
 
-  it("refuses a term outside immediate and credit", () => {
+  it("refuses a payment mode outside prepaid and postpaid", () => {
     expect(
       refusal(() =>
-        parseSupplierInput({ name: "Minh Long", kind: "material", term: "net30" }),
+        parseSupplierInput({ name: "Minh Long", kind: "material", paymentMode: "net30" }),
       ),
-    ).toBe("invalid_supplier_term");
+    ).toBe("invalid_payment_mode");
   });
 
-  it("refuses a silk supplier on immediate", () => {
+  it("refuses a legacy supplier term", () => {
     expect(
       refusal(() =>
-        parseSupplierInput({ name: "Thanh Tùng", kind: "silk", term: "immediate" }),
+        parseSupplierInput({ name: "Minh Long", kind: "material", paymentMode: "credit" }),
       ),
-    ).toBe("supplier_silk_needs_credit");
+    ).toBe("invalid_payment_mode");
+  });
+
+  it("refuses a silk supplier on prepaid", () => {
+    expect(
+      refusal(() =>
+        parseSupplierInput({ name: "Thanh Tùng", kind: "silk", paymentMode: "prepaid" }),
+      ),
+    ).toBe("supplier_silk_needs_postpaid");
   });
 });
 
@@ -78,8 +84,8 @@ describe("supplierChanges", () => {
     expect(supplierChanges(base, { ...base, name: "Minh Long mới" })).toEqual([
       { field: "name", before: "Công ty Nhựa Minh Long", after: "Minh Long mới" },
     ]);
-    expect(supplierChanges(base, { ...base, term: "credit" })).toEqual([
-      { field: "term", before: "immediate", after: "credit" },
+    expect(supplierChanges(base, { ...base, paymentMode: "postpaid" })).toEqual([
+      { field: "payment_mode", before: "prepaid", after: "postpaid" },
     ]);
   });
 

@@ -11,12 +11,11 @@ import { LABEL as ACCESS_LABEL, SCREEN_LABEL, type Me } from "../../access/publi
 import type { ChangeRecord } from "../../platform/public.ts";
 import { PAYMENT_MODES, type CustomerRow } from "../model/customer.ts";
 import type { MaterialRow } from "../model/material.ts";
-import { SUPPLIER_KINDS, SUPPLIER_TERMS, type SupplierRow } from "../model/supplier.ts";
+import { SUPPLIER_KINDS, type SupplierRow } from "../model/supplier.ts";
 import {
   LABEL,
   PAYMENT_LABEL,
   SUPPLIER_KIND_LABEL,
-  SUPPLIER_TERM_LABEL,
   TERM,
 } from "./labels.ts";
 import "./catalog.css";
@@ -101,7 +100,7 @@ export async function catalogAction({
     body = JSON.stringify({
       name: String(form.get("name") ?? ""),
       kind: String(form.get("kind") ?? ""),
-      term: String(form.get("term") ?? ""),
+      paymentMode: String(form.get("paymentMode") ?? ""),
     });
     path =
       intent === "create_supplier"
@@ -356,13 +355,13 @@ export default function CatalogPage() {
                 </select>
                 <select
                   className="field__input"
-                  name="term"
-                  defaultValue="immediate"
-                  aria-label={TERM.supplier_term}
+                  name="paymentMode"
+                  defaultValue="prepaid"
+                  aria-label={TERM.payment_mode}
                 >
-                  {SUPPLIER_TERMS.map((term) => (
-                    <option key={term} value={term}>
-                      {SUPPLIER_TERM_LABEL[term]}
+                  {PAYMENT_MODES.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {PAYMENT_LABEL[mode]}
                     </option>
                   ))}
                 </select>
@@ -394,7 +393,7 @@ export default function CatalogPage() {
                   method="post"
                   className="customer-form"
                   data-testid="edit-supplier"
-                  key={`${supplier.id}:${supplier.name}:${supplier.kind}:${supplier.term}`}
+                  key={`${supplier.id}:${supplier.name}:${supplier.kind}:${supplier.paymentMode}`}
                 >
                   <input type="hidden" name="intent" value="update_supplier" />
                   <input type="hidden" name="id" value={supplier.id} />
@@ -421,13 +420,13 @@ export default function CatalogPage() {
                     </select>
                     <select
                       className="field__input"
-                      name="term"
-                      defaultValue={supplier.term}
-                      aria-label={TERM.supplier_term}
+                      name="paymentMode"
+                      defaultValue={supplier.paymentMode}
+                      aria-label={TERM.payment_mode}
                     >
-                      {SUPPLIER_TERMS.map((term) => (
-                        <option key={term} value={term}>
-                          {SUPPLIER_TERM_LABEL[term]}
+                      {PAYMENT_MODES.map((mode) => (
+                        <option key={mode} value={mode}>
+                          {PAYMENT_LABEL[mode]}
                         </option>
                       ))}
                     </select>
@@ -446,7 +445,7 @@ export default function CatalogPage() {
                 <div className="customer-form__row">
                   <span>{supplier.name}</span>
                   <span>{SUPPLIER_KIND_LABEL[supplier.kind]}</span>
-                  <span>{SUPPLIER_TERM_LABEL[supplier.term]}</span>
+                  <span>{PAYMENT_LABEL[supplier.paymentMode]}</span>
                 </div>
               )}
             </div>

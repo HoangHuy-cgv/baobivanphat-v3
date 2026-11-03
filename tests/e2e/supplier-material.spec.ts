@@ -41,8 +41,8 @@ test("33-37 supplier and material master: create, code, item link, edit log, ref
     .locator('[data-testid="create-supplier"] select[name="kind"]')
     .selectOption("material");
   await accountant
-    .locator('[data-testid="create-supplier"] select[name="term"]')
-    .selectOption("immediate");
+    .locator('[data-testid="create-supplier"] select[name="paymentMode"]')
+    .selectOption("prepaid");
   const [createdSupplier] = await Promise.all([
     accountant.waitForResponse(
       (response) =>
@@ -53,15 +53,15 @@ test("33-37 supplier and material master: create, code, item link, edit log, ref
   ]);
   expect(createdSupplier.status()).toBe(201);
   const supplierBody = (await createdSupplier.json()) as {
-    supplier: { id: string; code: string; name: string; kind: string; term: string };
+    supplier: { id: string; code: string; name: string; kind: string; paymentMode: string };
   };
   expect(supplierBody.supplier.code).toMatch(/^NCC-\d{5}$/);
   expect(supplierBody.supplier.kind).toBe("material");
-  expect(supplierBody.supplier.term).toBe("immediate");
+  expect(supplierBody.supplier.paymentMode).toBe("prepaid");
   const supplierCode = supplierBody.supplier.code;
   const supplierId = supplierBody.supplier.id;
   console.log(
-    `supplier create: ${createdSupplier.status()} ${supplierCode} ${supplierBody.supplier.kind}/${supplierBody.supplier.term}`,
+    `supplier create: ${createdSupplier.status()} ${supplierCode} ${supplierBody.supplier.kind}/${supplierBody.supplier.paymentMode}`,
   );
   const supplierRow = accountant.locator(
     `[data-testid="supplier-row"][data-supplier-code="${supplierCode}"]`,
@@ -140,36 +140,36 @@ test("33-37 supplier and material master: create, code, item link, edit log, ref
     const response = await fetch("/api/catalog/suppliers", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: "Sai loại", kind: "cylinder", term: "immediate" }),
+      body: JSON.stringify({ name: "Sai loại", kind: "cylinder", paymentMode: "prepaid" }),
     });
     return { status: response.status, body: (await response.json()) as { error?: string } };
   });
   expect(badKind.status).toBe(400);
   expect(badKind.body.error).toBe("invalid_supplier_kind");
 
-  const badTerm = await accountant.evaluate(async () => {
+  const badPayment = await accountant.evaluate(async () => {
     const response = await fetch("/api/catalog/suppliers", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: "Sai kỳ hạn", kind: "material", term: "net30" }),
+      body: JSON.stringify({ name: "Sai kỳ hạn", kind: "material", paymentMode: "net30" }),
     });
     return { status: response.status, body: (await response.json()) as { error?: string } };
   });
-  expect(badTerm.status).toBe(400);
-  expect(badTerm.body.error).toBe("invalid_supplier_term");
+  expect(badPayment.status).toBe(400);
+  expect(badPayment.body.error).toBe("invalid_payment_mode");
 
-  const silkImmediate = await accountant.evaluate(async () => {
+  const silkPrepaid = await accountant.evaluate(async () => {
     const response = await fetch("/api/catalog/suppliers", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: "Lụa sai kỳ hạn", kind: "silk", term: "immediate" }),
+      body: JSON.stringify({ name: "Lụa sai kỳ hạn", kind: "silk", paymentMode: "prepaid" }),
     });
     return { status: response.status, body: (await response.json()) as { error?: string } };
   });
-  expect(silkImmediate.status).toBe(400);
-  expect(silkImmediate.body.error).toBe("supplier_silk_needs_credit");
+  expect(silkPrepaid.status).toBe(400);
+  expect(silkPrepaid.body.error).toBe("supplier_silk_needs_postpaid");
   console.log(
-    `supplier refusals: kind ${badKind.status} ${badKind.body.error}, term ${badTerm.status} ${badTerm.body.error}, silk ${silkImmediate.status} ${silkImmediate.body.error}`,
+    `supplier refusals: kind ${badKind.status} ${badKind.body.error}, payment ${badPayment.status} ${badPayment.body.error}, silk ${silkPrepaid.status} ${silkPrepaid.body.error}`,
   );
 
   await accountant.evaluate(() => {
@@ -202,7 +202,7 @@ test("33-37 supplier and material master: create, code, item link, edit log, ref
     const response = await fetch("/api/catalog/suppliers", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: "Giám đốc tạo", kind: "material", term: "immediate" }),
+      body: JSON.stringify({ name: "Giám đốc tạo", kind: "material", paymentMode: "prepaid" }),
     });
     return { status: response.status, body: (await response.json()) as { error?: string } };
   });

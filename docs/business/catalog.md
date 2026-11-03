@@ -33,7 +33,7 @@ The customer master holds no money. The wallet is [money.md §1.1](money.md#11-o
 ## 2. Supplier master
 
 One row per supplier. The row carries the `NCC` code, the supplier's name, one kind, and one payment
-term. A purchase order goes to one supplier, so the row exists before the purchase order
+mode. A purchase order goes to one supplier, so the row exists before the purchase order
 ([supply.md §5.2](supply.md#52-shape)).
 
 | Field | Rule |
@@ -41,7 +41,7 @@ term. A purchase order goes to one supplier, so the row exists before the purcha
 | code | `NCC` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
 | name | Required. Trimmed, not empty, at most 200 characters. |
 | kind | `material` or `silk`, from [glossary.md §11](glossary.md#11-parties). |
-| term | `immediate` or `credit`, default `immediate`. [money.md §2](money.md#2-supplier-payables) owns the payable. A `silk` supplier is always `credit`. |
+| payment mode | `prepaid` or `postpaid`, default `prepaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. A `silk` supplier is always `postpaid`. |
 
 - **Create.** Validate the fields, allocate the `NCC` code, then store the row. The allocation is the last
   step before the write, as [platform.md §1](platform.md#1-codes) requires.

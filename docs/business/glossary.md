@@ -344,12 +344,10 @@ The account is a note on the voucher and never an amount.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `prepaid` | Khách trả trước | New customers default here. |
-| `postpaid` | Khách trả sau | Director moves a customer here manually. |
+| `prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier that pays at receipt is `prepaid`. New customers default here. |
+| `postpaid` | Trả sau | Goods received first, payment later. A `silk` supplier is always `postpaid`. The Director moves a customer here manually. |
 | `material` | NCC vật tư | Sells film, accessories, packaging. |
-| `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Term is always `credit`. |
-| `immediate` | Thanh toán ngay | Payable due on receipt. Default. |
-| `credit` | Công nợ NCC | Payable stays open. |
+| `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `postpaid`. |
 
 Brand is a JSON list on the customer, not a table: `customer.brands_json`. That list is only a suggestion
 when typing an order.
@@ -474,7 +472,7 @@ These words never appear in v3 code, docs, or UI:
 | :--- | :--- |
 | `cho_coc`, `giao_hang`, `da_giao` as states | `draft`, `sale`, `delivery_done` |
 | `cái` as a unit code | `piece` |
-| `credit` as a currency | it is only a supplier term |
+| `credit`, `immediate` as supplier payment terms | `prepaid`, `postpaid` |
 | "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng" | "Còn phải thu" |
 | `TD` voucher prefix | `PT` |
 | `waiting_price`, `priced`, `editing` as sales states | none exist |
@@ -578,7 +576,7 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `customer_name` | Tên khách hàng | The buyer's name on the customer master. |
-| `payment_mode` | — | The customer's prepaid or postpaid setting. |
+| `payment_mode` | — | The master's prepaid or postpaid setting. |
 | `salesperson_id` | — | The employee who owns the customer account. |
 | `create_customer` | — | The button that opens the new-customer form. |
 | `deactivate_customer` | — | The button that removes a customer from the active list. |
@@ -592,7 +590,6 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | :--- | :--- | :--- |
 | `supplier_name` | — | The supplier's name on the supplier master. |
 | `supplier_kind` | — | The supplier's `material` or `silk` kind. |
-| `supplier_term` | — | The supplier's `immediate` or `credit` payment term. |
 | `create_supplier` | — | The button that stores a new supplier. |
 | `material_name` | — | The material's name on the material master. |
 | `create_material` | — | The button that stores a new material. |

@@ -1,13 +1,15 @@
+import { PAYMENT_MODES, type PaymentMode } from "./customer.ts";
+
+export type { PaymentMode };
+export { PAYMENT_MODES };
+
 export const SUPPLIER_KINDS = ["material", "silk"] as const;
 export type SupplierKind = (typeof SUPPLIER_KINDS)[number];
-
-export const SUPPLIER_TERMS = ["immediate", "credit"] as const;
-export type SupplierTerm = (typeof SUPPLIER_TERMS)[number];
 
 export type SupplierInput = {
   name: string;
   kind: SupplierKind;
-  term: SupplierTerm;
+  paymentMode: PaymentMode;
 };
 
 export type SupplierRow = {
@@ -15,7 +17,7 @@ export type SupplierRow = {
   code: string;
   name: string;
   kind: SupplierKind;
-  term: SupplierTerm;
+  paymentMode: PaymentMode;
 };
 
 export type FieldChange = {
@@ -26,9 +28,9 @@ export type FieldChange = {
 
 export type SupplierErrorCode =
   | "invalid_name"
+  | "invalid_payment_mode"
   | "invalid_supplier_kind"
-  | "invalid_supplier_term"
-  | "supplier_silk_needs_credit";
+  | "supplier_silk_needs_postpaid";
 
 export class SupplierError extends Error {
   readonly code: SupplierErrorCode;
@@ -46,8 +48,8 @@ export function isSupplierKind(value: unknown): value is SupplierKind {
   return value === "material" || value === "silk";
 }
 
-export function isSupplierTerm(value: unknown): value is SupplierTerm {
-  return value === "immediate" || value === "credit";
+export function isPaymentMode(value: unknown): value is PaymentMode {
+  return value === "prepaid" || value === "postpaid";
 }
 
 export function parseSupplierInput(raw: unknown): SupplierInput {
@@ -63,14 +65,17 @@ export function parseSupplierInput(raw: unknown): SupplierInput {
   if (!isSupplierKind(kind)) {
     throw new SupplierError("invalid_supplier_kind", "a supplier kind is material or silk");
   }
-  const term = record.term === undefined || record.term === null ? "immediate" : record.term;
-  if (!isSupplierTerm(term)) {
-    throw new SupplierError("invalid_supplier_term", "a supplier term is immediate or credit");
+  const paymentMode =
+    record.paymentMode === undefined || record.paymentMode === null || record.paymentMode === ""
+      ? "prepaid"
+      : record.paymentMode;
+  if (!isPaymentMode(paymentMode)) {
+    throw new SupplierError("invalid_payment_mode", "payment mode is prepaid or postpaid");
   }
-  if (kind === "silk" && term !== "credit") {
-    throw new SupplierError("supplier_silk_needs_credit", "a silk supplier is always credit");
+  if (kind === "silk" && paymentMode !== "postpaid") {
+    throw new SupplierError("supplier_silk_needs_postpaid", "a silk supplier is always postpaid");
   }
-  return { name, kind, term };
+  return { name, kind, paymentMode };
 }
 
 export function supplierChanges(
@@ -84,8 +89,12 @@ export function supplierChanges(
   if (before.kind !== after.kind) {
     changes.push({ field: "kind", before: before.kind, after: after.kind });
   }
-  if (before.term !== after.term) {
-    changes.push({ field: "term", before: before.term, after: after.term });
+  if (before.paymentMode !== after.paymentMode) {
+    changes.push({
+      field: "payment_mode",
+      before: before.paymentMode,
+      after: after.paymentMode,
+    });
   }
   return changes;
 }

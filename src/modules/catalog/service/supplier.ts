@@ -40,7 +40,7 @@ function toRow(row: typeof supplier.$inferSelect): SupplierRow {
     code: row.code,
     name: row.name,
     kind: row.kind,
-    term: row.term,
+    paymentMode: row.paymentMode,
   };
 }
 
@@ -88,7 +88,7 @@ export async function createSupplierMaster(env: Env, request: Request): Promise<
       code: allocated.code,
       name: input.name,
       kind: input.kind,
-      term: input.term,
+      paymentMode: input.paymentMode,
       createdAt: now,
       updatedAt: now,
     });
@@ -114,7 +114,7 @@ export async function updateSupplierMaster(
   try {
     const input = parseSupplierInput(await readJson(request));
     const changes = supplierChanges(
-      { name: current.name, kind: current.kind, term: current.term },
+      { name: current.name, kind: current.kind, paymentMode: current.paymentMode },
       input,
     );
     if (changes.length === 0) return json({ supplier: toRow(current), changed: 0 }, 200);
@@ -123,7 +123,7 @@ export async function updateSupplierMaster(
       .set({
         name: input.name,
         kind: input.kind,
-        term: input.term,
+        paymentMode: input.paymentMode,
         updatedAt: new Date(),
       })
       .where(eq(supplier.id, supplierId));

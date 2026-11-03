@@ -127,14 +127,20 @@ lock is a refund under §3 and never reopens the lock.
 
 ## 2. Supplier payables
 
-A supplier has one payment term. The default is pay on receipt.
+A supplier has one payment mode, the same two words as the customer side. The default is `prepaid`.
 
-| Term | Label | Meaning |
-| :--- | :--- | :--- |
-| `immediate` | Thanh toán ngay | payable due when goods are received |
-| `credit` | Công nợ NCC | goods received first, paid later |
+| Mode | Label |
+| :--- | :--- |
+| `prepaid` | Trả trước |
+| `postpaid` | Trả sau |
 
-- Only a supplier marked `credit` leaves the payable open. Every other supplier is `immediate`.
+Prepaid means the money is paid before the goods are received, either as a deposit or at the moment of
+receipt. Postpaid means the goods are received first and the payment happens later.
+
+- Only a supplier on `postpaid` leaves the payable open. A supplier that pays at receipt is `prepaid`.
+- A `silk` supplier is always `postpaid`.
+- The one-way rule is a customer rule and does not apply to the supplier side; [§1.3](#13-payment-mode-and-the-prepaid-gate)
+  owns it.
 - A material payable opens when goods are received, on the received quantity.
 - A print payable opens on the returned quantity when the goods are weighed in kilograms, and on the ordered
   quantity when they are counted in pouches, because nobody counts a pouch at the door ([supply.md §7.4](supply.md#74-payable)).
@@ -243,7 +249,7 @@ only a flag the accountant sets.
 | :--- | :--- |
 | Revenue by month | delivered value, cash collected, wallet applied, outstanding |
 | Receivables | by customer, prepaid/postpaid split, unallocated wallet |
-| Payables | by supplier, immediate/credit term |
+| Payables | by supplier, prepaid/postpaid mode |
 | Customer wallet | balance, allocated, and **Đã thu chưa gán** per customer |
 | Account note | money in and money out by `sacom`, `acb`, `vietcom`, `cash` |
 | Aging | receivables age from the quantity lock or delivery; payables from receipt or return |

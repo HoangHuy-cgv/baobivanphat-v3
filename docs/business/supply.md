@@ -329,7 +329,7 @@ inventory batch.
 
 ### 7.4 Payable
 
-- The silk shop is a supplier with a `credit` term. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop.
+- The silk shop is a supplier on `postpaid`. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop.
 - For pouches the payable opens on the quantity ordered for that line, because the shop bills what it printed
   and nobody counts at the door. A shortfall found at the accessory step does not change it; the customer is
   refunded instead ([money.md §3.1](money.md#31-short-delivery)).

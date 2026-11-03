@@ -25,5 +25,5 @@ wrong_password	Access audit outcome value written by roles.md section 5 and neve
 code_allocation	Platform table written by platform.md section 1 and never rendered; no label.
 change_log	Platform table written by platform.md section 2 and never rendered; no label.
 invalid_supplier_kind	API error code for a supplier kind outside material and silk, owned by catalog.md section 2; no UI label.
-invalid_supplier_term	API error code for a supplier term outside immediate and credit, owned by catalog.md section 2; no UI label.
-supplier_silk_needs_credit	API error code for a silk supplier on immediate, owned by catalog.md section 2; no UI label.
+invalid_payment_mode	API error code for a payment mode outside prepaid and postpaid, owned by catalog.md section 2 and money.md section 2; no UI label.
+supplier_silk_needs_postpaid	API error code for a silk supplier on prepaid, owned by catalog.md section 2; no UI label.
