@@ -119,7 +119,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 
 | Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `laminated_pouch` | `in_house` · Sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
+| `laminated_pouch` | `in_house` · Tự sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec; at least one | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |

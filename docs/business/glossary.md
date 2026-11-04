@@ -171,7 +171,7 @@ boundary.
 
 | Route code | Label | Meaning |
 | :--- | :--- | :--- |
-| `in_house` | Sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
+| `in_house` | Tự sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
 | `combine` | Kết hợp | Buy semi-finished printed pouches, accessory steps only. |
 | `trading` | Thương mại | Buy finished pouches. Only a tag puts it through the workshop. |
 
@@ -338,7 +338,7 @@ Voucher prefixes: `PT` for money in, `PC` for money out.
 | :--- | :--- |
 | `customer_receipt` | Thu khách |
 | `wallet_topup` | Nạp ví |
-| `supplier_payment` | Trả NCC |
+| `supplier_payment` | Trả tiền NCC |
 | `customer_refund` | Hoàn khách |
 | `salary` | Lương |
 | `operations` | Vận hành |
@@ -392,7 +392,7 @@ Print tool locations, last known only, no stock document.
 | `workshop_manager` | Quản lý xưởng |
 | `accountant` | Kế toán |
 | `sales` | Kinh doanh |
-| `warehouse` | Kho |
+| `warehouse` | Thủ kho |
 | `technician` | Kỹ thuật |
 
 Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md#1-roles-and-rank).
@@ -400,7 +400,7 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md#1
 | Screen code | Label |
 | :--- | :--- |
 | `catalog` | Danh mục |
-| `sales` | Đơn hàng |
+| `sales` | Bán hàng |
 | `purchase` | Mua hàng |
 | `production` | Sản xuất |
 | `inventory` | Kho |
@@ -421,7 +421,7 @@ The v2 screen codes `orders` and `finance` are retired.
 | `transfer_out` | Chuyển đi | Goods moved to the silk shop, still on hand |
 | `transfer_in` | Chuyển về | Goods returned from the silk shop |
 | `delivery` | Xuất giao | Delivery posted |
-| `supplier_return` | Trả NCC | Supplier return posted |
+| `supplier_return` | Trả hàng NCC | Supplier return posted |
 | `adjustment` | Điều chỉnh | Manual count correction |
 | `print_writeoff` | Hủy khi in | Print job write-off |
 

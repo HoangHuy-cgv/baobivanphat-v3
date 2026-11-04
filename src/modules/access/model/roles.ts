@@ -23,7 +23,7 @@ export const ROLE_LABEL: Record<Role, string> = {
   workshop_manager: "Quản lý xưởng",
   accountant: "Kế toán",
   sales: "Kinh doanh",
-  warehouse: "Kho",
+  warehouse: "Thủ kho",
   technician: "Kỹ thuật",
 };
 
@@ -40,7 +40,7 @@ export type ScreenCode = (typeof SCREEN_CODES)[number];
 
 export const SCREEN_LABEL: Record<ScreenCode, string> = {
   catalog: "Danh mục",
-  sales: "Đơn hàng",
+  sales: "Bán hàng",
   purchase: "Mua hàng",
   production: "Sản xuất",
   inventory: "Kho",

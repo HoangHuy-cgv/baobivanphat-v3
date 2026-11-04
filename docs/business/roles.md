@@ -15,7 +15,7 @@ There is no separate administrator account. The highest authority is the Directo
 | 2 | Workshop manager | `workshop_manager` | Quản lý xưởng. Routing, production, material readiness | desktop |
 | 3 | Accountant | `accountant` | Kế toán. Money and the stock book: receipts, payments, wallet, debts, invoices, adjustments, scrap | desktop |
 | 4 | Sales | `sales` | Kinh doanh. Customers, drafts, orders, delivery | desktop |
-| 5 | Warehouse | `warehouse` | Kho. Counts and drafts receipts and deliveries, moves goods, dispatches to the silk shop | phone |
+| 5 | Warehouse | `warehouse` | Thủ kho. Counts and drafts receipts and deliveries, moves goods, dispatches to the silk shop | phone |
 | 5 | Technician | `technician` | Kỹ thuật. Production execution on the phone: claim a card, pause it, report | phone |
 
 Rank decides who overrides whom when a rule needs an approval. It does not grant every permission: the
@@ -88,7 +88,7 @@ are told apart by the change log, not by a narrower role.
 | Screen | Roles |
 | :--- | :--- |
 | `catalog` Danh mục | `director`, `workshop_manager`, `accountant` |
-| `sales` Đơn hàng | `director`, `workshop_manager`, `sales`, `accountant`, `warehouse` (read-only) |
+| `sales` Bán hàng | `director`, `workshop_manager`, `sales`, `accountant`, `warehouse` (read-only) |
 | `purchase` Mua hàng | `director`, `accountant`, `warehouse` (read-only) |
 | `production` Sản xuất | `director`, `workshop_manager`, `technician` |
 | `inventory` Kho | `director`, `accountant`, `warehouse` |

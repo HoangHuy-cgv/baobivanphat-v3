@@ -6,7 +6,7 @@ import { changePasswordAction } from "./ChangePasswordPage.tsx";
 import { signInAction } from "./SignInPage.tsx";
 
 const me = {
-  employee: { short_name: "Kho", role: "warehouse", roleLabel: "Kho" },
+  employee: { short_name: "Kho", role: "warehouse", roleLabel: "Thủ kho" },
   screens: ["inventory"],
   actions: ["draft_receipt"],
 };
