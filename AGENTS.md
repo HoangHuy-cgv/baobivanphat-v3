@@ -3,24 +3,19 @@
 Docs precede code: a module does not exist until its doc exists. v2 is evidence only.
 Agent behaviour is owned by the workspace `AGENTS.md`; this file holds the v3 rules.
 
-## Read first
+## Where a rule lives
 
-| Before you | Read |
-| :--- | :--- |
-| change a business rule | the owning file in `docs/business/` |
-| touch order state, quantity, delivery | [`flow.md`](docs/business/flow.md) |
-| touch buying, stock, print, or the floor | [`supply.md`](docs/business/supply.md) |
-| touch an amount, wallet, payable, VAT | [`money.md`](docs/business/money.md) |
-| touch a role, permission, screen | [`roles.md`](docs/business/roles.md) |
-| touch a code, a sequence, or the change log | [`platform.md`](docs/business/platform.md) |
-| touch a pouch style, seal, closure, feature | [`pouch-matrix.md`](docs/business/pouch-matrix.md) |
-| name anything | [`glossary.md`](docs/business/glossary.md) |
-| design a module or a state | [`glossary.md §17`](docs/business/glossary.md#17-erpnext-alignment) and the ERPNext page it names |
-| add a module, table, import, or writer | [`POLICY.md`](docs/POLICY.md) |
-| change or explain a past rule | [`decisions.tsv`](docs/decisions.tsv); the archive only answers why |
-| start a feature | [`FEATURES.md`](docs/FEATURES.md) |
-| prove a change is done | [`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance) |
-| run a platform command | [`tech/stack.md`](docs/tech/stack.md) |
+The README lists the files for a first read. For a task, do not read them all.
+
+- A business rule is one numbered section of one file in `docs/business`, with a row in
+  [`decisions.tsv`](docs/decisions.tsv). Grep the term, open that heading, read that section.
+- A feature starts at its row in [`FEATURES.md`](docs/FEATURES.md); the `Doc` column names the section
+  that owns it.
+- A name or a label: [`glossary.md`](docs/business/glossary.md). A module, import, or writer:
+  [`POLICY.md`](docs/POLICY.md).
+- A micro task that changes no rule and no name reads none of them.
+
+If two sections disagree, stop and ask; do not pick one.
 
 ## Do
 

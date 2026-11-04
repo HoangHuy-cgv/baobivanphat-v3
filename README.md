@@ -44,7 +44,7 @@ Status 2026-11-03: **`platform` and `access` landed**. Stack chosen: Cloudflare 
 
 ## What to read
 
-Start with `AGENTS.md`; it routes to the file that owns the answer.
+Start with `AGENTS.md` for how to work. The list above is the order for a first read, not for every task; `AGENTS.md` says how to find the one section a task needs.
 
 ## What is still open
 
