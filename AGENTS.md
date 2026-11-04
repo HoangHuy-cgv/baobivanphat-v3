@@ -62,7 +62,8 @@ CI runs the same gate on GitHub. A push to `main` deploys; never deploy by hand.
 A rule that appears in neither a worked example nor a `Must reject` cell is unverified. The rows live in
 [`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance). **A row is proven only by a
 spec whose title names its number**, as `23`, `28-32`, `47` and `48` already do. That makes coverage a grep, not
-an eyeball.
+an eyeball. A browser row is proven signed in as a **seeded employee who holds the action**; `SEED_EMPLOYEES`
+is the cast, and an action whose only role is not seeded cannot be proven at all.
 
 ## ERPNext baseline
 
