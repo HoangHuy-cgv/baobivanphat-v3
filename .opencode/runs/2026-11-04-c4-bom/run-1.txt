@@ -1,0 +1,10 @@
+
+Running 1 test using 1 worker
+
+63a version 1 stored: NVL-00035 1.5, NVL-00036 0.25
+63a version 1 after version 2: NVL-00035 1.5, NVL-00036 0.25
+63a version 2 stored: NVL-00035 1.6, NVL-00036 0.25, NVL-00037 0.125
+63b: a signed-in PATCH on stored version 1 answered 409 bom_version_locked; after reload version 1 still reads 1.5 and 0.25 and version 2 is still the latest
+  ok 1 [chromium] › tests\e2e\product-bom.spec.ts:172:1 › 63a-63b BOM versions (9.5s)
+
+  1 passed (10.1s)
