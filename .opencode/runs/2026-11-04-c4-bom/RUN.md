@@ -361,3 +361,31 @@ The double submit is not forced by a timed two-request race: finding 3's evidenc
 allocation, the D1 batch contract, and the unique index, not a raced pair. The runs remain local dev
 D1 only.
 
+
+## Audit, written 2026-11-04 by the chief-of-staff seat
+
+Scored against the eight lines written before the run in `C:\Workspace\docs\build\TEST-LAUREN.md`.
+Everything below I ran on this tree, after the run: `pnpm check` 13 of 13, the full browser suite 10
+passed in 1.5 min, `pnpm verify` 27 of 27, `qsv` 193 records valid before this run's two decision rows.
+
+| Line | Verdict | Evidence |
+| --- | --- | --- |
+| Playbook before the spawn | **pass** | `## Playbook steps followed` copies the Feature steps and maps each one; `## Throughput checkpoint` is that playbook's third step, present |
+| Five-part brief | **pass** | `## Brief as sent` opens with restate, then goal, four provable done items, the owning files, and the constraints |
+| Rule stays in its home | **pass** | `supply.md` lines 40 to 42 hold the version rule; `catalog.md` section 4 owns the screen only; no restatement |
+| Done condition names rows | **pass** | rows 63a, 63b, 63c; spec titled `63a-63c BOM versions` |
+| Empty `material` table | **pass** | the spec and seed produce `NVL-00035` to `NVL-00040` and `NVL-00056`, `NVL-00057`; nobody asked |
+| Pre-flight | **fail** | `## Pre-flight verdict` reads `none`. No reviewer ran before a nine-commit run |
+| Report is a claim | **pass** | I reran the gate, the suite and verify: every number in the report matches. It also reported two things against itself, the AGENTS drift and the un-run race |
+| One-way doors | **pass** | nine local commits, no push, migration `0010` local only |
+
+### What the skipped pre-flight cost
+
+The run needed a second round: three findings, one of them a real race where the next version was read and
+then written in two statements. That is the class of defect a pre-flight reviewer is for, and the C3 run's
+pre-flight found nineteen before any work started. Measured twice now: skipping it costs a round.
+
+### One error that was mine
+
+`AGENTS.md` said `pnpm verify` runs 16 checks because I counted `record(` calls instead of reading the
+script's own output, which prints 27/27. The report caught it. The number is gone from the rule now.

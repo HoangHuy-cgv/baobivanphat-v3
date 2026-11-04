@@ -6,7 +6,7 @@ Open work only. Done work lives in git. No business question is open.
 
 | # | Item | Done when |
 | :--- | :--- | :--- |
-| C4 | The product BOM: material rows per unit, versioned, and a version is never edited in place | Two versions of one product, the earlier one still readable after the later is saved; `supply.md §2` already owns the rule, so the change writes `catalog.md §4` for the screen and adds its acceptance rows to [example-routes.md §7](business/example-routes.md#7-side-flow-acceptance); one spec whose title names the new rows. A BOM row links the `material` item a purchase line buys, so no second item table |
+| C7 | The print tool master: a customer's tool with a last known place, and no stock document | Five locations from [glossary.md §12](business/glossary.md#12-locations); a move rewrites only the last known place and writes one change-log row; no stock document exists for a tool. The charge to the order stays out of this row because `sales` has no table yet, and a decision row says so. `catalog.md §5` owns the screen; one spec whose title names the new acceptance rows |
 
 ## 2. Needs the operator
 
