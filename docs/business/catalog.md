@@ -89,3 +89,30 @@ stores the row's id and can move stock.
 
 The material master holds no price and no opening balance. It is the item a purchase order buys, not a
 stock balance; [supply.md §6](supply.md#6-inventory) owns the ledger.
+
+## 3. Product screen
+
+The `catalog` screen is the only place a product is created or edited. The fields it edits are owned by
+[supply.md §2](supply.md#2-product-spec-and-bom); the style, dimension, and closure matrices are owned by
+[pouch-matrix.md §6](pouch-matrix.md#6-matrix-group-by-style),
+[§7](pouch-matrix.md#7-required-dimensions), and
+[§8](pouch-matrix.md#8-matrix--style-by-closure). This section owns the screen only.
+
+1. **List.** The screen shows every product row with its `SP` code, name, and group. It shows the derived
+   `lanes` and accessory steps on the row. Neither is a control.
+2. **Create.** The form sends the spec fields. The service validates them, allocates the `SP` code, and stores
+   the row. A create the model refuses writes no row, leaves the list unchanged, and spends no code.
+3. **Edit.** A changed field writes one change-log row per [platform.md §2](platform.md#2-change-log). A save
+   that changes nothing writes no row.
+4. **Derived.** The row reads `lanes` from the two widths and the accessory steps from closure, handle type, and
+   the tag feature. The form has no `lanes`, `has_spout`, or `has_tag` control. A save that carries those fields
+   ignores them.
+5. **Refusal.** A save the model refuses stores nothing and the screen shows the refusal code, as the partner
+   screen does ([§1](#1-partner-master)). The list does not gain a row.
+6. **Price.** A save that carries a selling price while the actor holds no price action stores the spec and
+   refuses only the price. The screen says the price was refused and prints no error code for it. The price
+   action stays with [roles.md §2](roles.md#2-matrix).
+7. **Access.** [roles.md §3](roles.md#3-screen-access) owns who opens the screen. A role without it sees the
+   refusal page.
+
+The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).

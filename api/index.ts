@@ -20,6 +20,7 @@ import {
   materialHistory,
   partnerHistory,
   productHistory,
+  resetProductMaster,
   updateMaterialMaster,
   updatePartnerMaster,
   updateProductMaster,
@@ -77,11 +78,14 @@ app.patch("/api/catalog/products/:id", (c) =>
 app.get("/api/catalog/products/:id/history", (c) =>
   productHistory(c.env, c.req.raw, c.req.param("id")),
 );
-app.post("/api/dev/seed", (c) => {
+app.post("/api/dev/seed", async (c) => {
   const seedKey = c.env.DEV_SEED_KEY;
   if (!seedKey) return c.notFound();
   if (c.req.header("x-seed-key") !== seedKey) return c.json({ error: "forbidden" }, 403);
-  return seedEmployees(c.env, c.req.raw);
+  const cleared = await resetProductMaster(c.env);
+  const seeded = await seedEmployees(c.env, c.req.raw);
+  const body = (await seeded.json()) as { created: number };
+  return c.json({ created: body.created, productsCleared: cleared }, 200);
 });
 
 export default app satisfies ExportedHandler<Env>;

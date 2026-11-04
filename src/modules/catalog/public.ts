@@ -20,4 +20,5 @@ export {
   productHistory,
   updateProductMaster,
 } from "./service/products.ts";
+export { resetProductMaster } from "./service/reset.ts";
 export { default as CatalogPage, catalogAction, catalogLoader } from "./views/CatalogPage.tsx";

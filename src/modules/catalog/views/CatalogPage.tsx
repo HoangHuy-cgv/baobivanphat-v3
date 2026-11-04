@@ -28,7 +28,35 @@ import {
   type SupplierRole,
 } from "../model/partner.ts";
 import type { MaterialRow } from "../model/material.ts";
-import { LABEL, PAYMENT_LABEL, STATUS_LABEL, SUPPLIER_KIND_LABEL, TERM } from "./labels.ts";
+import {
+  CLOSURES,
+  COLOURS,
+  FEATURES,
+  HANDLE_TYPES,
+  PRINT_TYPES,
+  PRODUCT_GROUPS,
+  POUCH_STYLES,
+  SEAL_TYPES,
+  SIZE_CLASSES,
+  type ProductRow,
+} from "../model/product.ts";
+import {
+  ACCESSORY_STEP_LABEL,
+  CLOSURE_LABEL,
+  COLOUR_LABEL,
+  FEATURE_LABEL,
+  HANDLE_TYPE_LABEL,
+  LABEL,
+  PAYMENT_LABEL,
+  PRINT_TYPE_LABEL,
+  PRODUCT_GROUP_LABEL,
+  POUCH_STYLE_LABEL,
+  SEAL_TYPE_LABEL,
+  SIZE_CLASS_LABEL,
+  STATUS_LABEL,
+  SUPPLIER_KIND_LABEL,
+  TERM,
+} from "./labels.ts";
 import "./catalog.css";
 
 export type CatalogData =
@@ -37,6 +65,7 @@ export type CatalogData =
       partners: PartnerRow[];
       salespeople: { id: string; name: string }[];
       materials: MaterialRow[];
+      products: ProductRow[];
     }
   | { screen: "refused" };
 
@@ -45,6 +74,7 @@ export type CatalogActionData = {
   error?: string;
   code?: string;
   partnerStatus?: PartnerRow["status"];
+  priceRefused?: boolean;
   history?: ChangeRecord[];
   unlock?: "done" | "not_locked";
 };
@@ -59,20 +89,23 @@ async function loadList(path: string): Promise<Response> {
 
 export async function catalogLoader(): Promise<CatalogData> {
   if (!(await screenIsOpen("catalog"))) return { screen: "refused" };
-  const [partnerResponse, materialResponse] = await Promise.all([
+  const [partnerResponse, materialResponse, productResponse] = await Promise.all([
     loadList("/api/catalog/partners"),
     loadList("/api/catalog/materials"),
+    loadList("/api/catalog/products"),
   ]);
   const partnerBody = (await partnerResponse.json()) as {
     partners: PartnerRow[];
     salespeople: { id: string; name: string }[];
   };
   const materialBody = (await materialResponse.json()) as { materials: MaterialRow[] };
+  const productBody = (await productResponse.json()) as { products: ProductRow[] };
   return {
     screen: "ok",
     partners: partnerBody.partners,
     salespeople: partnerBody.salespeople,
     materials: materialBody.materials,
+    products: productBody.products,
   };
 }
 
@@ -81,6 +114,34 @@ async function readHistory(path: string): Promise<ChangeRecord[]> {
   if (!response.ok) return [];
   const body = (await response.json()) as { history?: ChangeRecord[] };
   return body.history ?? [];
+}
+
+function numberField(form: FormData, name: string): string {
+  return String(form.get(name) ?? "");
+}
+
+function productPayload(form: FormData): string {
+  return JSON.stringify({
+    name: String(form.get("name") ?? ""),
+    productGroup: String(form.get("productGroup") ?? ""),
+    printType: String(form.get("printType") ?? ""),
+    pouchStyle: String(form.get("pouchStyle") ?? ""),
+    sealType: String(form.get("sealType") ?? ""),
+    closure: String(form.get("closure") ?? ""),
+    features: form.getAll("features").map(String),
+    handleType: String(form.get("handleType") ?? "none"),
+    cutPitchMm: numberField(form, "cutPitchMm"),
+    webWidthMm: numberField(form, "webWidthMm"),
+    finishedWidthMm: numberField(form, "finishedWidthMm"),
+    lengthMm: numberField(form, "lengthMm"),
+    widthMm: numberField(form, "widthMm"),
+    thicknessMm: numberField(form, "thicknessMm"),
+    bottomGussetMm: numberField(form, "bottomGussetMm"),
+    sideGussetMm: numberField(form, "sideGussetMm"),
+    sizeClass: String(form.get("sizeClass") ?? ""),
+    colour: String(form.get("colour") ?? ""),
+    sellingPrice: numberField(form, "sellingPrice"),
+  });
 }
 
 function partnerPayload(form: FormData): string {
@@ -130,6 +191,12 @@ export async function catalogAction({
         : `/api/catalog/materials/${id}`;
     method = intent === "create_material" ? "POST" : "PATCH";
     historyBase = "/api/catalog/materials";
+  } else if (intent === "create_product" || intent === "update_product") {
+    body = productPayload(form);
+    path =
+      intent === "create_product" ? "/api/catalog/products" : `/api/catalog/products/${id}`;
+    method = intent === "create_product" ? "POST" : "PATCH";
+    historyBase = "/api/catalog/products";
   } else if (intent === "unlock") {
     body = JSON.stringify({ phone: String(form.get("phone") ?? "") });
     path = "/api/access/unlock";
@@ -145,14 +212,16 @@ export async function catalogAction({
   const result = (await response.json().catch(() => null)) as {
     error?: string;
     unlocked?: boolean;
+    priceRefused?: boolean;
     partner?: { id: string; code: string; status: PartnerRow["status"] } | null;
     material?: { id: string; code: string } | null;
+    product?: { id: string; code: string } | null;
   } | null;
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");
   }
-  const saved = result?.partner ?? result?.material;
+  const saved = result?.partner ?? result?.material ?? result?.product;
   const savedId = saved?.id ?? id;
   const history =
     response.ok && savedId !== "" && historyBase !== null
@@ -171,6 +240,7 @@ export async function catalogAction({
     ...(result?.partner === undefined || result.partner === null
       ? {}
       : { partnerStatus: result.partner.status }),
+    ...(result?.priceRefused === true ? { priceRefused: true } : {}),
     history,
     unlock,
   };
@@ -192,21 +262,28 @@ function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
   }
   if (actionData.status >= 200 && actionData.status < 300) {
     return (
-      <p className="strip strip--success" role="status">
-        <code className="code">{actionData.code ?? actionData.status}</code>
-        {actionData.partnerStatus === "inactive" ? <span>{STATUS_LABEL.inactive}</span> : null}
-      </p>
+      <>
+        <p className="strip strip--success" role="status" data-testid="action-strip">
+          <code className="code">{actionData.code ?? actionData.status}</code>
+          {actionData.partnerStatus === "inactive" ? <span>{STATUS_LABEL.inactive}</span> : null}
+        </p>
+        {actionData.priceRefused ? (
+          <p className="strip" role="status" data-testid="price-refused">
+            {TERM.price_refused}
+          </p>
+        ) : null}
+      </>
     );
   }
   if (actionData.status === 403) {
     return (
-      <p className="strip strip--danger" role="status">
+      <p className="strip strip--danger" role="status" data-testid="action-strip">
         {ACCESS_LABEL.no_permission} <code className="code">{actionData.status}</code>
       </p>
     );
   }
   return (
-    <p className="strip strip--danger" role="status">
+    <p className="strip strip--danger" role="status" data-testid="action-strip">
       <code className="code">{actionData.error ?? actionData.status}</code>
     </p>
   );
@@ -392,6 +469,296 @@ function PartnerForm({
   );
 }
 
+function ProductFields({
+  scope,
+  product,
+}: {
+  scope: string;
+  product: ProductRow | null;
+}) {
+  return (
+    <>
+      <div className="partner-form__row">
+        <label className="field" htmlFor={`${scope}-name`}>
+          <span className="field__label">{TERM.product_name}</span>
+          <input
+            className="field__input"
+            id={`${scope}-name`}
+            name="name"
+            defaultValue={product?.name ?? ""}
+            required
+            maxLength={200}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.product_group}</span>
+          <select
+            className="field__input"
+            name="productGroup"
+            defaultValue={product?.productGroup ?? ""}
+            data-testid={`${scope}-product-group`}
+          >
+            <option value="">—</option>
+            {PRODUCT_GROUPS.map((group) => (
+              <option key={group} value={group}>
+                {PRODUCT_GROUP_LABEL[group]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.print_type}</span>
+          <select
+            className="field__input"
+            name="printType"
+            defaultValue={product?.printType ?? ""}
+            data-testid={`${scope}-print-type`}
+          >
+            <option value="">—</option>
+            {PRINT_TYPES.map((printType) => (
+              <option key={printType} value={printType}>
+                {PRINT_TYPE_LABEL[printType]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.pouch_style}</span>
+          <select
+            className="field__input"
+            name="pouchStyle"
+            defaultValue={product?.pouchStyle ?? ""}
+            data-testid={`${scope}-pouch-style`}
+          >
+            <option value="">—</option>
+            {POUCH_STYLES.map((style) => (
+              <option key={style} value={style}>
+                {POUCH_STYLE_LABEL[style]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.seal_type}</span>
+          <select
+            className="field__input"
+            name="sealType"
+            defaultValue={product?.sealType ?? ""}
+            data-testid={`${scope}-seal-type`}
+          >
+            <option value="">—</option>
+            {SEAL_TYPES.map((sealType) => (
+              <option key={sealType} value={sealType}>
+                {SEAL_TYPE_LABEL[sealType]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.closure}</span>
+          <select
+            className="field__input"
+            name="closure"
+            defaultValue={product?.closure ?? ""}
+            data-testid={`${scope}-closure`}
+          >
+            <option value="">—</option>
+            {CLOSURES.map((closure) => (
+              <option key={closure} value={closure}>
+                {CLOSURE_LABEL[closure]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.handle_type}</span>
+          <select
+            className="field__input"
+            name="handleType"
+            defaultValue={product?.handleType ?? "none"}
+            data-testid={`${scope}-handle-type`}
+          >
+            {HANDLE_TYPES.map((handleType) => (
+              <option key={handleType} value={handleType}>
+                {HANDLE_TYPE_LABEL[handleType]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <fieldset className="partner-form__roles" data-testid={`${scope}-features`}>
+        <legend className="field__label">{TERM.features}</legend>
+        {FEATURES.map((feature) => (
+          <label className="partner-form__check" key={feature}>
+            <input
+              type="checkbox"
+              name="features"
+              value={feature}
+              defaultChecked={product?.features.includes(feature) ?? false}
+              data-testid={`${scope}-feature-${feature}`}
+            />
+            <span>{FEATURE_LABEL[feature]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className="partner-form__row">
+        <label className="field">
+          <span className="field__label">{TERM.length}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="lengthMm"
+            defaultValue={product?.lengthMm ?? ""}
+            data-testid={`${scope}-length`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.width}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="widthMm"
+            defaultValue={product?.widthMm ?? ""}
+            data-testid={`${scope}-width`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.thickness}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="thicknessMm"
+            defaultValue={product?.thicknessMm ?? ""}
+            data-testid={`${scope}-thickness`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.bottom_gusset}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="bottomGussetMm"
+            defaultValue={product?.bottomGussetMm ?? ""}
+            data-testid={`${scope}-bottom-gusset`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.side_gusset}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="sideGussetMm"
+            defaultValue={product?.sideGussetMm ?? ""}
+            data-testid={`${scope}-side-gusset`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.cut_pitch}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="cutPitchMm"
+            defaultValue={product?.cutPitchMm ?? ""}
+            data-testid={`${scope}-cut-pitch`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.web_width}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="webWidthMm"
+            defaultValue={product?.webWidthMm ?? ""}
+            data-testid={`${scope}-web-width`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.finished_width}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="finishedWidthMm"
+            defaultValue={product?.finishedWidthMm ?? ""}
+            data-testid={`${scope}-finished-width`}
+          />
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.size_class}</span>
+          <select
+            className="field__input"
+            name="sizeClass"
+            defaultValue={product?.sizeClass ?? ""}
+            data-testid={`${scope}-size-class`}
+          >
+            <option value="">—</option>
+            {SIZE_CLASSES.map((sizeClass) => (
+              <option key={sizeClass} value={sizeClass}>
+                {SIZE_CLASS_LABEL[sizeClass]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.colour}</span>
+          <select
+            className="field__input"
+            name="colour"
+            defaultValue={product?.colour ?? ""}
+            data-testid={`${scope}-colour`}
+          >
+            <option value="">—</option>
+            {COLOURS.map((colour) => (
+              <option key={colour} value={colour}>
+                {COLOUR_LABEL[colour]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field">
+          <span className="field__label">{TERM.selling_price}</span>
+          <input
+            className="field__input"
+            type="number"
+            name="sellingPrice"
+            defaultValue={product?.sellingPrice ?? ""}
+            data-testid={`${scope}-selling-price`}
+          />
+        </label>
+      </div>
+    </>
+  );
+}
+
+function ProductForm({
+  scope,
+  intent,
+  product,
+}: {
+  scope: string;
+  intent: "create_product" | "update_product";
+  product: ProductRow | null;
+}) {
+  const creating = product === null;
+  return (
+    <Form method="post" className="partner-form" data-testid={scope}>
+      <input type="hidden" name="intent" value={intent} />
+      {product === null ? null : <input type="hidden" name="id" value={product.id} />}
+      <ProductFields scope={scope} product={product} />
+      <div className="partner-form__row">
+        <button
+          className="button button--primary"
+          type="submit"
+          aria-label={creating ? TERM.create_product : TERM.save}
+          title={creating ? TERM.create_product : TERM.save}
+          data-testid={creating ? "create-product-submit" : "save-product"}
+        >
+          {creating ? "+" : "✓"}
+        </button>
+      </div>
+    </Form>
+  );
+}
+
 export default function CatalogPage() {
   const data = useLoaderData<typeof catalogLoader>();
   const actionData = useActionData<typeof catalogAction>();
@@ -402,6 +769,7 @@ export default function CatalogPage() {
   const canEditPartner = canEditCustomer || canEditSupplier;
   const canDeactivatePartner = me.actions.includes("deactivate_partner");
   const canEditMasters = me.actions.includes("create_or_edit_partner_supplier_role_or_material");
+  const canEditProduct = me.actions.includes("create_or_edit_product_spec_or_bom");
   const canUnlock = me.actions.includes("unlock_locked_account");
 
   if (data.screen === "refused") return <ScreenRefusal screen="catalog" />;
@@ -588,6 +956,54 @@ export default function CatalogPage() {
                   <span>{material.name}</span>
                 </div>
               )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section data-testid="product-section">
+        <h2 className="page__title">{LABEL.product}</h2>
+        {canEditProduct ? (
+          <div className="card">
+            <ProductForm scope="create-product" intent="create_product" product={null} />
+          </div>
+        ) : null}
+        <div className="partner-list" data-testid="product-list">
+          {data.products.map((product) => (
+            <div
+              key={product.id}
+              className="card"
+              data-testid="product-row"
+              data-product-code={product.code}
+              data-product-id={product.id}
+              data-product-group={product.productGroup}
+              data-lanes={product.lanes ?? ""}
+              data-accessory-steps={product.accessorySteps.join(",")}
+            >
+              <div className="partner-form__row">
+                <code className="partner-row__code">{product.code}</code>
+                <span>{product.name}</span>
+                <span>{PRODUCT_GROUP_LABEL[product.productGroup]}</span>
+                <span data-testid="product-lanes">
+                  {TERM.lanes}: {product.lanes ?? "—"}
+                </span>
+                <span data-testid="product-accessory-steps">
+                  {TERM.accessory_steps}:{" "}
+                  {product.accessorySteps.length === 0
+                    ? "—"
+                    : product.accessorySteps
+                        .map((step) => ACCESSORY_STEP_LABEL[step])
+                        .join(", ")}
+                </span>
+              </div>
+              {canEditProduct ? (
+                <ProductForm
+                  key={`${product.id}:${JSON.stringify(product)}`}
+                  scope="edit-product"
+                  intent="update_product"
+                  product={product}
+                />
+              ) : null}
             </div>
           ))}
         </div>

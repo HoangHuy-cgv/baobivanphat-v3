@@ -64,6 +64,7 @@ describe("catalog route data functions", () => {
       if (path === "/api/catalog/partners") {
         return json({ partners: [partner], salespeople: [] });
       }
+      if (path === "/api/catalog/products") return json({ products: [] });
       return json({ materials: [] });
     });
     await expect(catalogLoader()).resolves.toEqual({
@@ -71,6 +72,7 @@ describe("catalog route data functions", () => {
       partners: [partner],
       salespeople: [],
       materials: [],
+      products: [],
     });
     vi.unstubAllGlobals();
   });
@@ -141,6 +143,75 @@ describe("catalog route data functions", () => {
       roles: ["customer"],
       customerPaymentMode: "prepaid",
       salespersonId: "",
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("sends a product spec and its price to the product route", async () => {
+    const calls = stubFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/catalog/products") {
+        return json(
+          { product: { id: "p1", code: "SP-00001" }, changed: 0, priceRefused: true },
+          201,
+        );
+      }
+      return json({ history: [] });
+    });
+    const form = new FormData();
+    form.set("intent", "create_product");
+    form.set("name", "Túi NGCS đỏ lớn");
+    form.set("productGroup", "tui_ngcs");
+    form.set("printType", "silk_screen");
+    form.set("pouchStyle", "stand_up_pouch");
+    form.set("sealType", "back_center");
+    form.set("closure", "spout");
+    form.append("features", "tear_notch");
+    form.set("handleType", "none");
+    form.set("cutPitchMm", "200");
+    form.set("webWidthMm", "700");
+    form.set("finishedWidthMm", "350");
+    form.set("lengthMm", "240");
+    form.set("widthMm", "160");
+    form.set("thicknessMm", "60");
+    form.set("bottomGussetMm", "40");
+    form.set("sideGussetMm", "");
+    form.set("sizeClass", "large");
+    form.set("colour", "red");
+    form.set("sellingPrice", "9400");
+    const result = await catalogAction({
+      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(pathOf(calls[0])).toBe("/api/catalog/products");
+    expect(calls[0]?.method).toBe("POST");
+    expect(await calls[0]?.clone().json()).toEqual({
+      name: "Túi NGCS đỏ lớn",
+      productGroup: "tui_ngcs",
+      printType: "silk_screen",
+      pouchStyle: "stand_up_pouch",
+      sealType: "back_center",
+      closure: "spout",
+      features: ["tear_notch"],
+      handleType: "none",
+      cutPitchMm: "200",
+      webWidthMm: "700",
+      finishedWidthMm: "350",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMm: "60",
+      bottomGussetMm: "40",
+      sideGussetMm: "",
+      sizeClass: "large",
+      colour: "red",
+      sellingPrice: "9400",
+    });
+    expect(result).toEqual({
+      status: 201,
+      code: "SP-00001",
+      priceRefused: true,
+      history: [],
     });
     vi.unstubAllGlobals();
   });

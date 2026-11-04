@@ -1,10 +1,23 @@
 import type { PartnerStatus, PaymentMode, SupplierKind } from "../model/partner.ts";
+import type {
+  AccessoryStep,
+  Closure,
+  Colour,
+  Feature,
+  HandleType,
+  PrintType,
+  ProductGroup,
+  PouchStyle,
+  SealType,
+  SizeClass,
+} from "../model/product.ts";
 
 export const LABEL = {
   partner: "Đối tác",
   customer: "Khách hàng",
   supplier: "Nhà cung cấp",
   material: "Vật tư",
+  product: "Sản phẩm",
 } as const;
 
 export const PAYMENT_LABEL: Record<PaymentMode, string> = {
@@ -22,6 +35,77 @@ export const STATUS_LABEL: Record<PartnerStatus, string> = {
   inactive: "Đã ngưng",
 };
 
+export const PRODUCT_GROUP_LABEL: Record<ProductGroup, string> = {
+  laminated_pouch: "Túi màng ghép",
+  laminated_roll: "Cuộn màng ghép",
+  single_film_pouch: "Túi màng đơn",
+  tui_ngcs: "Túi NGCS",
+};
+
+export const PRINT_TYPE_LABEL: Record<PrintType, string> = {
+  no_print: "Không in",
+  silk_screen: "In lụa",
+  rotogravure: "In trục",
+  offset: "In offset",
+};
+
+export const POUCH_STYLE_LABEL: Record<PouchStyle, string> = {
+  stand_up_pouch: "Túi đáy đứng",
+  three_side_seal: "Túi 3 biên",
+  side_gusset: "Túi xếp hông",
+  flat_bottom_pouch: "Túi 8 cạnh",
+  quad_seal: "Túi 4 biên",
+  pillow_bag: "Túi lưng giữa",
+  t_shirt_bag: "Túi quai thỏ",
+  die_cut_handle: "Túi hột xoài",
+};
+
+export const SEAL_TYPE_LABEL: Record<SealType, string> = {
+  back_center: "Hàn lưng giữa",
+  back_offset: "Hàn lưng lệch",
+  none: "Không hàn dọc",
+};
+
+export const CLOSURE_LABEL: Record<Closure, string> = {
+  open: "Miệng hở",
+  zipper: "Zipper bấm",
+  zipper_slider: "Zipper kéo",
+  adhesive_tape: "Dán keo",
+  spout: "Vòi",
+};
+
+export const FEATURE_LABEL: Record<Feature, string> = {
+  tear_notch: "Rãnh xé",
+  hang_hole: "Lỗ treo",
+  fold_over_header: "Ép đầu gập",
+  tag: "Tem",
+};
+
+export const HANDLE_TYPE_LABEL: Record<HandleType, string> = {
+  none: "Không",
+  fit_handle: "Dập quai",
+};
+
+export const SIZE_CLASS_LABEL: Record<SizeClass, string> = {
+  large: "Lớn",
+  medium: "Vừa",
+  small: "Nhỏ",
+};
+
+export const COLOUR_LABEL: Record<Colour, string> = {
+  red: "Đỏ",
+  black: "Đen",
+  yellow: "Vàng",
+  pink: "Hồng",
+  purple: "Tím",
+};
+
+export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = {
+  fit_spout: "Đóng vòi",
+  fit_handle: "Dập quai",
+  fit_tag: "Dán tem",
+};
+
 export const TERM = {
   partner_name: "Tên đối tác",
   tax_code: "Mã số thuế",
@@ -34,6 +118,29 @@ export const TERM = {
   save: "Lưu",
   material_name: "Tên vật tư",
   create_material: "Thêm vật tư",
+  product_name: "Tên sản phẩm",
+  create_product: "Thêm sản phẩm",
+  product_group: "Nhóm sản phẩm",
+  print_type: "Kiểu in",
+  pouch_style: "Kiểu túi",
+  seal_type: "Hàn dọc",
+  closure: "Miệng",
+  features: "Tính năng",
+  handle_type: "Quai",
+  cut_pitch: "Bước cắt (mm)",
+  web_width: "Khổ nguyên liệu (mm)",
+  finished_width: "Khổ thành phẩm (mm)",
+  length: "Chiều dài (mm)",
+  width: "Chiều rộng (mm)",
+  thickness: "Độ dày (mm)",
+  bottom_gusset: "Đáy (mm)",
+  side_gusset: "Hông (mm)",
+  size_class: "Cỡ",
+  colour: "Màu",
+  selling_price: "Giá bán",
+  lanes: "Số làn",
+  accessory_steps: "Phụ kiện",
+  price_refused: "Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá.",
   unlock_locked_account: "Mở khoá tài khoản",
   unlock_done: "Đã mở khoá",
   unlock_not_locked: "Tài khoản không bị khoá",
