@@ -1,3 +1,5 @@
+import type { BomVersionRow } from "./bom.ts";
+
 export const PRODUCT_GROUPS = [
   "laminated_pouch",
   "laminated_roll",
@@ -76,6 +78,7 @@ export type ProductRow = ProductInput & {
   code: string;
   lanes: number | null;
   accessorySteps: AccessoryStep[];
+  bom: BomVersionRow[];
 };
 
 export type FieldChange = {

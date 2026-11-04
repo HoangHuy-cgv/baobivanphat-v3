@@ -16,11 +16,14 @@ import {
   deactivatePartnerMaster,
   listMaterialMaster,
   listPartnerMaster,
+  listProductBom,
   listProductMaster,
   materialHistory,
   partnerHistory,
   productHistory,
+  refuseProductBomVersion,
   resetProductMaster,
+  saveProductBom,
   updateMaterialMaster,
   updatePartnerMaster,
   updateProductMaster,
@@ -77,6 +80,15 @@ app.patch("/api/catalog/products/:id", (c) =>
 );
 app.get("/api/catalog/products/:id/history", (c) =>
   productHistory(c.env, c.req.raw, c.req.param("id")),
+);
+app.get("/api/catalog/products/:id/bom", (c) =>
+  listProductBom(c.env, c.req.raw, c.req.param("id")),
+);
+app.post("/api/catalog/products/:id/bom", (c) =>
+  saveProductBom(c.env, c.req.raw, c.req.param("id")),
+);
+app.patch("/api/catalog/products/:id/bom/:version", (c) =>
+  refuseProductBomVersion(c.env, c.req.raw, c.req.param("id"), c.req.param("version")),
 );
 app.post("/api/dev/seed", async (c) => {
   const seedKey = c.env.DEV_SEED_KEY;

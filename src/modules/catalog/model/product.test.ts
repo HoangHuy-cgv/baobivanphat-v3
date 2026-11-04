@@ -257,6 +257,7 @@ describe("derivation", () => {
       code: "SP-00001",
       lanes: 2,
       accessorySteps: ["fit_spout"],
+      bom: [],
     };
     expect("hasSpout" in row).toBe(false);
     expect("hasTag" in row).toBe(false);

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
@@ -11,6 +11,13 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import {
+  BomError,
+  formatBomQuantity,
+  parseBomLines,
+  type BomLineRow,
+  type BomVersionRow,
+} from "../model/bom.ts";
+import {
   accessorySteps,
   deriveLanes,
   isDuplicateStockProduct,
@@ -21,7 +28,7 @@ import {
   type ProductRow,
   ProductError,
 } from "../model/product.ts";
-import { product } from "../schema.ts";
+import { material, product, productComponent } from "../schema.ts";
 import {
   allowed,
   forbidden,
@@ -37,7 +44,82 @@ const SPEC_ACTION: ActionCode = "create_or_edit_product_spec_or_bom";
 const PRICE_ACTION: ActionCode = "set_product_selling_price";
 
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { product } });
+  return drizzle(env.DB, { schema: { material, product, productComponent } });
+}
+
+type ComponentRow = typeof productComponent.$inferSelect;
+type MaterialLookup = Map<string, { code: string; name: string }>;
+
+function bomFailed(error: BomError): Response {
+  const status =
+    error.code === "bom_version_locked"
+      ? 409
+      : error.code === "bom_version_not_found"
+        ? 404
+        : 400;
+  return json({ error: error.code }, status);
+}
+
+async function materialLookup(env: Env, ids: string[]): Promise<MaterialLookup> {
+  if (ids.length === 0) return new Map();
+  const rows = await dbFor(env)
+    .select({ id: material.id, code: material.code, name: material.name })
+    .from(material)
+    .where(inArray(material.id, ids))
+    .all();
+  return new Map(rows.map((row) => [row.id, { code: row.code, name: row.name }]));
+}
+
+function toBom(rows: ComponentRow[], materials: MaterialLookup): BomVersionRow[] {
+  const versions = new Map<number, { createdAt: Date; lines: BomLineRow[] }>();
+  for (const row of rows) {
+    const known = materials.get(row.materialId);
+    const version = versions.get(row.version) ?? {
+      createdAt: row.createdAt,
+      lines: [],
+    };
+    version.lines.push({
+      materialId: row.materialId,
+      code: known?.code ?? "",
+      name: known?.name ?? "",
+      quantityMicros: row.quantityMicros,
+      quantity: formatBomQuantity(row.quantityMicros),
+    });
+    versions.set(row.version, version);
+  }
+  return [...versions.entries()]
+    .sort((left, right) => right[0] - left[0])
+    .map(([version, value]) => ({
+      version,
+      createdAt: value.createdAt.toISOString(),
+      lines: value.lines.sort((left, right) => left.code.localeCompare(right.code)),
+    }));
+}
+
+async function bomForProducts(
+  env: Env,
+  productIds: string[],
+): Promise<Map<string, BomVersionRow[]>> {
+  if (productIds.length === 0) return new Map();
+  const rows = await dbFor(env)
+    .select()
+    .from(productComponent)
+    .where(inArray(productComponent.productId, productIds))
+    .all();
+  const materials = await materialLookup(env, [
+    ...new Set(rows.map((row) => row.materialId)),
+  ]);
+  const byProduct = new Map<string, ComponentRow[]>();
+  for (const row of rows) {
+    const list = byProduct.get(row.productId) ?? [];
+    list.push(row);
+    byProduct.set(row.productId, list);
+  }
+  return new Map(productIds.map((id) => [id, toBom(byProduct.get(id) ?? [], materials)]));
+}
+
+async function bomForProduct(env: Env, productId: string): Promise<BomVersionRow[]> {
+  return (await bomForProducts(env, [productId])).get(productId) ?? [];
 }
 
 function failed(error: ProductError): Response {
@@ -69,7 +151,7 @@ function inputOf(row: typeof product.$inferSelect): ProductInput {
   };
 }
 
-function toRow(row: typeof product.$inferSelect): ProductRow {
+function toRow(row: typeof product.$inferSelect, bom: BomVersionRow[]): ProductRow {
   const input = inputOf(row);
   return {
     id: row.id,
@@ -77,6 +159,7 @@ function toRow(row: typeof product.$inferSelect): ProductRow {
     ...input,
     lanes: deriveLanes(input),
     accessorySteps: accessorySteps(input),
+    bom,
   };
 }
 
@@ -160,7 +243,11 @@ export async function listProductMaster(env: Env, request: Request): Promise<Res
   if (!session) return unauthorized();
   if (!mayOpen(session.role)) return forbidden();
   const rows = await dbFor(env).select().from(product).orderBy(asc(product.code));
-  return json({ products: rows.map(toRow) }, 200);
+  const boms = await bomForProducts(env, rows.map((row) => row.id));
+  return json(
+    { products: rows.map((row) => toRow(row, boms.get(row.id) ?? [])) },
+    200,
+  );
 }
 
 export async function createProductMaster(env: Env, request: Request): Promise<Response> {
@@ -195,7 +282,7 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
     const row = await dbFor(env).select().from(product).where(eq(product.id, id)).get();
     return json(
       {
-        product: row ? toRow(row) : null,
+        product: row ? toRow(row, []) : null,
         changed: 0,
         ...(priceRefused ? { priceRefused: true } : {}),
       },
@@ -235,7 +322,7 @@ export async function updateProductMaster(
     if (plan.changes.length === 0) {
       return json(
         {
-          product: toRow(current),
+          product: toRow(current, await bomForProduct(env, productId)),
           changed: 0,
           ...(plan.priceIgnored ? { priceRefused: true } : {}),
         },
@@ -260,7 +347,7 @@ export async function updateProductMaster(
     const updated = await db.select().from(product).where(eq(product.id, productId)).get();
     return json(
       {
-        product: updated ? toRow(updated) : null,
+        product: updated ? toRow(updated, await bomForProduct(env, productId)) : null,
         changed: plan.changes.length,
         ...(plan.priceIgnored ? { priceRefused: true } : {}),
       },
@@ -270,6 +357,111 @@ export async function updateProductMaster(
     if (error instanceof ProductError) return failed(error);
     throw error;
   }
+}
+
+async function productOrNull(env: Env, productId: string) {
+  return dbFor(env).select().from(product).where(eq(product.id, productId)).get();
+}
+
+export async function listProductBom(
+  env: Env,
+  request: Request,
+  productId: string,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!mayOpen(session.role)) return forbidden();
+  const current = await productOrNull(env, productId);
+  if (!current) return json({ error: "product_not_found" }, 404);
+  return json({ bom: await bomForProduct(env, productId) }, 200);
+}
+
+export async function saveProductBom(
+  env: Env,
+  request: Request,
+  productId: string,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!allowed(session, SPEC_ACTION)) return forbidden();
+  const db = dbFor(env);
+  const current = await productOrNull(env, productId);
+  if (!current) return json({ error: "product_not_found" }, 404);
+  try {
+    const lines = parseBomLines(await readJson(request));
+    const known = await db
+      .select({ id: material.id })
+      .from(material)
+      .where(inArray(material.id, lines.map((line) => line.materialId)))
+      .all();
+    if (known.length !== lines.length) {
+      throw new BomError("unknown_material", "a BOM line links a stored material");
+    }
+    const latest = await db
+      .select({ version: productComponent.version })
+      .from(productComponent)
+      .where(eq(productComponent.productId, productId))
+      .orderBy(desc(productComponent.version))
+      .limit(1)
+      .get();
+    const version = (latest?.version ?? 0) + 1;
+    const now = new Date();
+    const inserts = lines.map((line) =>
+      db.insert(productComponent).values({
+        id: crypto.randomUUID(),
+        productId,
+        version,
+        materialId: line.materialId,
+        quantityMicros: line.quantityMicros,
+        createdAt: now,
+      }),
+    );
+    await db.batch(
+      inserts as [(typeof inserts)[number], ...(typeof inserts)[number][]],
+    );
+    const updated = await productOrNull(env, productId);
+    return json(
+      {
+        product: updated
+          ? toRow(updated, await bomForProduct(env, productId))
+          : null,
+        version,
+      },
+      201,
+    );
+  } catch (error) {
+    if (error instanceof BomError) return bomFailed(error);
+    throw error;
+  }
+}
+
+export async function refuseProductBomVersion(
+  env: Env,
+  request: Request,
+  productId: string,
+  rawVersion: string,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!allowed(session, SPEC_ACTION)) return forbidden();
+  const current = await productOrNull(env, productId);
+  if (!current) return json({ error: "product_not_found" }, 404);
+  const version = Number(rawVersion);
+  const stored = Number.isInteger(version)
+    ? await dbFor(env)
+        .select({ id: productComponent.id })
+        .from(productComponent)
+        .where(
+          and(
+            eq(productComponent.productId, productId),
+            eq(productComponent.version, version),
+          ),
+        )
+        .limit(1)
+        .get()
+    : undefined;
+  if (!stored) return json({ error: "bom_version_not_found" }, 404);
+  return json({ error: "bom_version_locked" }, 409);
 }
 
 export async function productHistory(
