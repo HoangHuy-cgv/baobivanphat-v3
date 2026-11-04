@@ -11,6 +11,7 @@ Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exa
 - The machine buys its own resin, so resin is the machine cost, never Vạn Phát inventory and never Vạn Phát cost of goods.
 - The machine sells to Vạn Phát and to Tuệ Nhi at the same price with no markup. That revenue is the machine revenue.
 - Electricity, water, and operator wages are the machine cost.
+- The machine cost is complete like a company cost. Direct cost plus premises, management, and depreciation that serve the machine. The accountant enters that overhead as a cost on the machine, one row or voucher tagged to the `unit`, with no automatic allocation formula.
 - The machine has no legal identity and no bank account. Every receipt and payment runs through a Vạn Phát account, because Vạn Phát holds the money and collects and pays on the machine behalf. The machine cash position is derived from the vouchers tagged to its `unit` and is never stored twice.
 
 What this shape is not: not a cost center, because a cost center carries revenue and cost but never stock, cash, or a balance sheet; not a second company, which becomes right only if the machine gains a legal identity, a tax code, or a bank account; not a fifty percent split of every transaction at entry, which would leave the machine with no result of its own.
