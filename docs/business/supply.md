@@ -22,7 +22,7 @@ The product master owns two separate things.
 
 | Layer | Name | Owns |
 | :--- | :--- | :--- |
-| Quy cách sản phẩm | `product_spec` | Pouch style, seal, closure, features, dimensions, material structure, print type, accessories, cut pitch, both widths |
+| Quy cách sản phẩm | `product_spec` | Pouch style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths |
 | Định mức vật tư | `bom` | Material consumption per unit: film, ink, glue, spout, handle, tag, box, tape |
 
 The BOM lists each material layer. It does not reserve stock. Cut pitch is a technical field of the

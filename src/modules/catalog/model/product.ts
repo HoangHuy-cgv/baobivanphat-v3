@@ -1,0 +1,405 @@
+export const PRODUCT_GROUPS = [
+  "laminated_pouch",
+  "laminated_roll",
+  "single_film_pouch",
+  "tui_ngcs",
+] as const;
+export type ProductGroup = (typeof PRODUCT_GROUPS)[number];
+
+export const PRINT_TYPES = ["no_print", "silk_screen", "rotogravure", "offset"] as const;
+export type PrintType = (typeof PRINT_TYPES)[number];
+
+export const POUCH_STYLES = [
+  "stand_up_pouch",
+  "three_side_seal",
+  "side_gusset",
+  "flat_bottom_pouch",
+  "quad_seal",
+  "pillow_bag",
+  "t_shirt_bag",
+  "die_cut_handle",
+] as const;
+export type PouchStyle = (typeof POUCH_STYLES)[number];
+
+export const SEAL_TYPES = ["back_center", "back_offset", "none"] as const;
+export type SealType = (typeof SEAL_TYPES)[number];
+
+export const CLOSURES = ["open", "zipper", "zipper_slider", "adhesive_tape", "spout"] as const;
+export type Closure = (typeof CLOSURES)[number];
+
+export const FEATURES = ["tear_notch", "hang_hole", "fold_over_header", "tag"] as const;
+export type Feature = (typeof FEATURES)[number];
+
+export const HANDLE_TYPES = ["none", "fit_handle"] as const;
+export type HandleType = (typeof HANDLE_TYPES)[number];
+
+export const SIZE_CLASSES = ["large", "medium", "small"] as const;
+export type SizeClass = (typeof SIZE_CLASSES)[number];
+
+export const COLOURS = ["red", "black", "yellow", "pink", "purple"] as const;
+export type Colour = (typeof COLOURS)[number];
+
+export const ACCESSORY_STEPS = ["fit_spout", "fit_handle", "fit_tag"] as const;
+export type AccessoryStep = (typeof ACCESSORY_STEPS)[number];
+
+const BOTTOM_GUSSET_STYLES: readonly PouchStyle[] = ["stand_up_pouch", "flat_bottom_pouch"];
+const SIDE_GUSSET_STYLES: readonly PouchStyle[] = [
+  "side_gusset",
+  "flat_bottom_pouch",
+  "quad_seal",
+];
+
+export type ProductInput = {
+  name: string;
+  productGroup: ProductGroup;
+  printType: PrintType;
+  pouchStyle: PouchStyle | null;
+  sealType: SealType | null;
+  closure: Closure | null;
+  features: Feature[];
+  handleType: HandleType;
+  cutPitchMm: number | null;
+  webWidthMm: number | null;
+  finishedWidthMm: number | null;
+  lengthMm: number | null;
+  widthMm: number | null;
+  thicknessMm: number | null;
+  bottomGussetMm: number | null;
+  sideGussetMm: number | null;
+  sizeClass: SizeClass | null;
+  colour: Colour | null;
+  sellingPrice: number | null;
+};
+
+export type ProductRow = ProductInput & {
+  id: string;
+  code: string;
+  lanes: number | null;
+  accessorySteps: AccessoryStep[];
+};
+
+export type FieldChange = {
+  field: string;
+  before: string | null;
+  after: string | null;
+};
+
+export type ProductErrorCode =
+  | "invalid_name"
+  | "invalid_product_group"
+  | "invalid_print_type"
+  | "invalid_pouch_style"
+  | "pouch_style_required"
+  | "laminated_roll_has_no_pouch_style"
+  | "invalid_seal_type"
+  | "invalid_closure"
+  | "invalid_feature"
+  | "invalid_handle_type"
+  | "invalid_size_class"
+  | "invalid_colour"
+  | "invalid_dimension"
+  | "invalid_width"
+  | "invalid_cut_pitch"
+  | "invalid_selling_price"
+  | "missing_dimension"
+  | "bottom_gusset_required"
+  | "side_gusset_required"
+  | "tui_ngcs_needs_spout"
+  | "tui_ngcs_needs_size_and_colour"
+  | "stock_fields_need_tui_ngcs"
+  | "lanes_mismatch"
+  | "duplicate_stock_product";
+
+export class ProductError extends Error {
+  readonly code: ProductErrorCode;
+
+  constructor(code: ProductErrorCode, message: string) {
+    super(message);
+    this.name = "ProductError";
+    this.code = code;
+  }
+}
+
+export const NAME_LIMIT = 200;
+
+function member<T extends readonly string[]>(list: T, value: unknown): value is T[number] {
+  return typeof value === "string" && (list as readonly string[]).includes(value);
+}
+
+function requiredText(value: unknown, code: ProductErrorCode, label: string): string {
+  if (typeof value !== "string") {
+    throw new ProductError(code, `${label} is text`);
+  }
+  return value.trim();
+}
+
+function optionalText(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+function optionalInt(value: unknown, code: ProductErrorCode, label: string, min: number): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed < min) {
+    throw new ProductError(code, `${label} is a whole number of at least ${min}`);
+  }
+  return parsed;
+}
+
+function parseFeatures(value: unknown): Feature[] {
+  if (value === null || value === undefined || value === "") return [];
+  if (!Array.isArray(value)) {
+    throw new ProductError("invalid_feature", "features is a list of feature codes");
+  }
+  const features: Feature[] = [];
+  for (const entry of value) {
+    if (!member(FEATURES, entry)) {
+      throw new ProductError("invalid_feature", `${String(entry)} is not a feature`);
+    }
+    if (!features.includes(entry)) features.push(entry);
+  }
+  return features;
+}
+
+function parseStyle(record: Record<string, unknown>, group: ProductGroup): PouchStyle | null {
+  const value = optionalText(record.pouchStyle);
+  if (group === "laminated_roll") {
+    if (value !== null) {
+      throw new ProductError(
+        "laminated_roll_has_no_pouch_style",
+        "a laminated roll carries no pouch style",
+      );
+    }
+    return null;
+  }
+  if (value === null) {
+    throw new ProductError("pouch_style_required", "a pouch needs a pouch style");
+  }
+  if (!member(POUCH_STYLES, value)) {
+    throw new ProductError("invalid_pouch_style", `${value} is not a pouch style`);
+  }
+  return value;
+}
+
+function requireDimensions(input: ProductInput): void {
+  if (input.pouchStyle === null) return;
+  if (input.lengthMm === null || input.widthMm === null || input.thicknessMm === null) {
+    throw new ProductError(
+      "missing_dimension",
+      "every pouch style needs length, width, and thickness",
+    );
+  }
+  if (BOTTOM_GUSSET_STYLES.includes(input.pouchStyle) && input.bottomGussetMm === null) {
+    throw new ProductError(
+      "bottom_gusset_required",
+      `${input.pouchStyle} needs a bottom gusset`,
+    );
+  }
+  if (SIDE_GUSSET_STYLES.includes(input.pouchStyle) && input.sideGussetMm === null) {
+    throw new ProductError("side_gusset_required", `${input.pouchStyle} needs a side gusset`);
+  }
+}
+
+function assertGroupRules(input: ProductInput): void {
+  if (input.productGroup === "tui_ngcs") {
+    if (input.closure !== "spout") {
+      throw new ProductError("tui_ngcs_needs_spout", "a tui_ngcs product closes with a spout");
+    }
+    if (input.sizeClass === null || input.colour === null) {
+      throw new ProductError(
+        "tui_ngcs_needs_size_and_colour",
+        "a tui_ngcs product carries one size class and one colour",
+      );
+    }
+    return;
+  }
+  if (input.sizeClass !== null || input.colour !== null) {
+    throw new ProductError(
+      "stock_fields_need_tui_ngcs",
+      "only a tui_ngcs product carries a size class and a colour",
+    );
+  }
+}
+
+function assertLanes(raw: unknown, input: ProductInput): void {
+  if (raw === null || typeof raw !== "object") return;
+  const typed = optionalInt(
+    (raw as Record<string, unknown>).lanes,
+    "invalid_width",
+    "lanes",
+    1,
+  );
+  if (typed === null || input.webWidthMm === null || input.finishedWidthMm === null) return;
+  const derived = input.webWidthMm / input.finishedWidthMm;
+  if (typed !== derived) {
+    throw new ProductError(
+      "lanes_mismatch",
+      `lanes is ${derived}, not the typed ${typed}`,
+    );
+  }
+}
+
+export function parseProductInput(raw: unknown): ProductInput {
+  if (raw === null || typeof raw !== "object") {
+    throw new ProductError("invalid_name", "a product is an object");
+  }
+  const record = raw as Record<string, unknown>;
+  const name = requiredText(record.name, "invalid_name", "a product name");
+  if (name === "" || name.length > NAME_LIMIT) {
+    throw new ProductError("invalid_name", `a product name is 1 to ${NAME_LIMIT} characters`);
+  }
+  if (!member(PRODUCT_GROUPS, record.productGroup)) {
+    throw new ProductError("invalid_product_group", `${String(record.productGroup)} is not a product group`);
+  }
+  const productGroup = record.productGroup;
+  if (!member(PRINT_TYPES, record.printType)) {
+    throw new ProductError("invalid_print_type", `${String(record.printType)} is not a print type`);
+  }
+  const sealType = optionalText(record.sealType);
+  if (sealType !== null && !member(SEAL_TYPES, sealType)) {
+    throw new ProductError("invalid_seal_type", `${sealType} is not a seal type`);
+  }
+  const closure = optionalText(record.closure);
+  if (closure !== null && !member(CLOSURES, closure)) {
+    throw new ProductError("invalid_closure", `${closure} is not a closure`);
+  }
+  const sizeClass = optionalText(record.sizeClass);
+  if (sizeClass !== null && !member(SIZE_CLASSES, sizeClass)) {
+    throw new ProductError("invalid_size_class", `${sizeClass} is not a size class`);
+  }
+  const colour = optionalText(record.colour);
+  if (colour !== null && !member(COLOURS, colour)) {
+    throw new ProductError("invalid_colour", `${colour} is not a catalogue colour`);
+  }
+  const handleType = optionalText(record.handleType) ?? "none";
+  if (!member(HANDLE_TYPES, handleType)) {
+    throw new ProductError("invalid_handle_type", `${handleType} is not a handle type`);
+  }
+
+  const input: ProductInput = {
+    name,
+    productGroup,
+    printType: record.printType,
+    pouchStyle: parseStyle(record, productGroup),
+    sealType,
+    closure,
+    features: parseFeatures(record.features),
+    handleType,
+    cutPitchMm: optionalInt(record.cutPitchMm, "invalid_cut_pitch", "cut pitch", 1),
+    webWidthMm: optionalInt(record.webWidthMm, "invalid_width", "web width", 1),
+    finishedWidthMm: optionalInt(record.finishedWidthMm, "invalid_width", "finished width", 1),
+    lengthMm: optionalInt(record.lengthMm, "invalid_dimension", "length", 1),
+    widthMm: optionalInt(record.widthMm, "invalid_dimension", "width", 1),
+    thicknessMm: optionalInt(record.thicknessMm, "invalid_dimension", "thickness", 1),
+    bottomGussetMm: optionalInt(record.bottomGussetMm, "invalid_dimension", "bottom gusset", 1),
+    sideGussetMm: optionalInt(record.sideGussetMm, "invalid_dimension", "side gusset", 1),
+    sizeClass,
+    colour,
+    sellingPrice: optionalInt(
+      record.sellingPrice,
+      "invalid_selling_price",
+      "selling price",
+      0,
+    ),
+  };
+
+  requireDimensions(input);
+  assertGroupRules(input);
+  assertLanes(record, input);
+  return input;
+}
+
+export function deriveLanes(
+  input: Pick<ProductInput, "webWidthMm" | "finishedWidthMm">,
+): number | null {
+  if (input.webWidthMm === null || input.finishedWidthMm === null) return null;
+  if (input.finishedWidthMm <= 0) return null;
+  const lanes = input.webWidthMm / input.finishedWidthMm;
+  return Number.isInteger(lanes) ? lanes : null;
+}
+
+export function accessorySteps(
+  input: Pick<ProductInput, "closure" | "handleType" | "features">,
+): AccessoryStep[] {
+  const steps: AccessoryStep[] = [];
+  if (input.closure === "spout") steps.push("fit_spout");
+  if (input.handleType === "fit_handle") steps.push("fit_handle");
+  if (input.features.includes("tag")) steps.push("fit_tag");
+  return steps;
+}
+
+function textOf(value: string | number | null): string | null {
+  return value === null ? null : String(value);
+}
+
+export function productChanges(before: ProductInput, after: ProductInput): FieldChange[] {
+  const changes: FieldChange[] = [];
+  const push = (field: string, from: string | number | null, to: string | number | null) => {
+    const left = textOf(from);
+    const right = textOf(to);
+    if (left !== right) changes.push({ field, before: left, after: right });
+  };
+  push("name", before.name, after.name);
+  push("product_group", before.productGroup, after.productGroup);
+  push("print_type", before.printType, after.printType);
+  push("pouch_style", before.pouchStyle, after.pouchStyle);
+  push("seal_type", before.sealType, after.sealType);
+  push("closure", before.closure, after.closure);
+  push("features", before.features.join(","), after.features.join(","));
+  push("handle_type", before.handleType, after.handleType);
+  push("cut_pitch_mm", before.cutPitchMm, after.cutPitchMm);
+  push("web_width_mm", before.webWidthMm, after.webWidthMm);
+  push("finished_width_mm", before.finishedWidthMm, after.finishedWidthMm);
+  push("length_mm", before.lengthMm, after.lengthMm);
+  push("width_mm", before.widthMm, after.widthMm);
+  push("thickness_mm", before.thicknessMm, after.thicknessMm);
+  push("bottom_gusset_mm", before.bottomGussetMm, after.bottomGussetMm);
+  push("side_gusset_mm", before.sideGussetMm, after.sideGussetMm);
+  push("size_class", before.sizeClass, after.sizeClass);
+  push("colour", before.colour, after.colour);
+  push("selling_price", before.sellingPrice, after.sellingPrice);
+  return changes;
+}
+
+export type ProductActions = { spec: boolean; price: boolean };
+
+export type ProductSavePlan = {
+  changes: FieldChange[];
+  specRefused: boolean;
+  priceIgnored: boolean;
+};
+
+export function productSavePlan(
+  before: ProductInput,
+  after: ProductInput,
+  actions: ProductActions,
+): ProductSavePlan {
+  const changes = productChanges(before, after);
+  const specChanges = changes.filter((change) => change.field !== "selling_price");
+  const priceChanged = changes.some((change) => change.field === "selling_price");
+  if (specChanges.length > 0 && !actions.spec) {
+    return { changes: [], specRefused: true, priceIgnored: false };
+  }
+  if (priceChanged && !actions.price) {
+    return { changes: specChanges, specRefused: false, priceIgnored: true };
+  }
+  return { changes, specRefused: false, priceIgnored: false };
+}
+
+export function isDuplicateStockProduct(
+  rows: readonly { id: string; productGroup: ProductGroup; sizeClass: SizeClass | null; colour: Colour | null }[],
+  input: Pick<ProductInput, "productGroup" | "sizeClass" | "colour">,
+  exceptId: string | null = null,
+): boolean {
+  if (input.productGroup !== "tui_ngcs") return false;
+  return rows.some(
+    (row) =>
+      row.id !== exceptId &&
+      row.productGroup === input.productGroup &&
+      row.sizeClass === input.sizeClass &&
+      row.colour === input.colour,
+  );
+}

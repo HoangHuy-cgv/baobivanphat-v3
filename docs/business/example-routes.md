@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-48. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-56. A letter
 splits one check into its steps and refusals: `a` is the step that succeeds, and the later letters are the
 attempts the build must refuse. Every row carries a number or a refusal, so a build can tell pass from fail.
 
@@ -218,6 +218,7 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 45 | Odd settlement split | Post the February settlement on a profit of 130 000 001 | `QT-2602-001` | 65 000 001 to Vạn Phát and 65 000 000 to Tuệ Nhi; `unit_result` 0 | [unit.md §3](unit.md#3-monthly-settlement) |
 | 47 | Screen refusal | The warehouse opens the `catalog` route by URL | `catalog` | the refusal page shows `no_permission` and a link home; zero partner or material rows; `/api/catalog/partners` still answers 403 | [roles.md §3](roles.md#3-screen-access) |
 | 48a | Unlock control | The Director opens the `catalog` screen, enters the phone locked by check 23, and presses the unlock control | `sign_in_attempt` | one `unlock` row; the owner signs in with its password afterwards | [roles.md §5](roles.md#5-sign-in-and-lockout) |
+| 49a | Product create | The workshop manager creates a `tui_ngcs` product with `stand_up_pouch`, closure `spout`, size `large`, colour `red`, `web_width_mm` 700, and `finished_width_mm` 350 | `product`, `code_allocation` | code `SP-00001`; the row carries the spec and no `lanes`, `has_spout`, or `has_tag`; derived `lanes` is 2 and the derived accessory step is `fit_spout` | [supply.md §2](supply.md#2-product-spec-and-bom), [platform.md §1](platform.md#1-codes) |
 
 ### 7.2 Must reject
 
@@ -257,3 +258,10 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 44 | Internal account | Zero the internal account at month end | refused; the machine keeps its own stock, so the account is not zeroed |
 | 46 | Settlement role | Post a `unit_settlement` as the workshop manager | refused with 403 `no_permission`; only the accountant posts a settlement |
 | 48b | Unlock control | The accountant opens the `catalog` screen, or calls the unlock route | refused; no unlock control renders on the page, and the route answers 403 `no_permission` (check 26) |
+| 50 | `tui_ngcs` without a spout ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `tui_ngcs` product with closure `open` | refused with 400 `tui_ngcs_needs_spout`; no row and no `SP` code is spent |
+| 51 | `quad_seal` without a side gusset ([pouch-matrix.md §7](pouch-matrix.md#7-required-dimensions)) | Save a `quad_seal` product with length, width, and thickness only | refused with 400 `side_gusset_required`; no row and no `SP` code is spent |
+| 52 | `laminated_roll` carrying a `pouch_style` ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `laminated_roll` product with `pouch_style` `pillow_bag` | refused with 400 `laminated_roll_has_no_pouch_style`; no row and no `SP` code is spent |
+| 53 | Derived `lanes` typed ([supply.md §8.2](supply.md#82-target-width-and-cut-pitch)) | Save a product with `web_width_mm` 700, `finished_width_mm` 350, and a typed `lanes` 3 | refused with 400 `lanes_mismatch`; `lanes` is never stored, and the same save with `lanes` 2 stores the spec without it |
+| 54 | Duplicate stocked product ([supply.md §2](supply.md#2-product-spec-and-bom)) | Create a second `tui_ngcs` product with the same `product_group`, `size_class` `large`, and `colour` `red` | refused with 409 `duplicate_stock_product`; the first row stays and no second `SP` code is spent |
+| 55 | Derived accessory fields sent ([supply.md §2](supply.md#2-product-spec-and-bom)) | Send `has_spout` true, `has_tag` true, and `lanes` 2 with a product save | the three fields are ignored, the row stores none of them, and the accessory step comes from closure and features alone |
+| 56 | Price authority ([roles.md §2](roles.md#2-matrix)) | The workshop manager saves a spec change together with a selling price | the spec change is stored and `priceRefused` is true, so no price is written; the Director or the accountant sets the price |

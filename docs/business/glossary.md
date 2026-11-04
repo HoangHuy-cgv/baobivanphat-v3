@@ -187,6 +187,17 @@ boundary.
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
 mẹ** and **cuộn con**. The app uses **Số làn** because the same field also counts bag lanes across a web.
 
+Stocked colours, for `tui_ngcs` only, from the v2 to v3 migration map
+([supply.md §2](supply.md#2-product-spec-and-bom)):
+
+| Code | Label |
+| :--- | :--- |
+| `red` | Đỏ |
+| `black` | Đen |
+| `yellow` | Vàng |
+| `pink` | Hồng |
+| `purple` | Tím |
+
 Only `laminated_pouch` has a route. QLSX picks it before the material need and before any purchase, and it locks immediately. Every other group has a fixed branch: a roll buys printed film, `single_film_pouch` buys plain pouches against the order, `tui_ngcs` takes stock from Vạn Phát and buys nothing.
 
 ## 4. Work order origins

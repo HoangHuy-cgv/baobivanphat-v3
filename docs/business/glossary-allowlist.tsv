@@ -30,3 +30,8 @@ supplier_silk_needs_postpaid	API error code for a silk supplier on prepaid, owne
 no_role	API error code for a partner that holds no role, owned by catalog.md section 1; no UI label.
 payment_mode_one_way	API error code for moving a postpaid customer role back to prepaid, owned by catalog.md section 1 and money.md section 1.3; no UI label.
 net30	A refused payment mode used to prove the payment-mode check in example-routes.md check 34b; never stored.
+duplicate_stock_product	API error code for a second tui_ngcs product with the same size class and colour, owned by supply.md section 2; no UI label.
+laminated_roll_has_no_pouch_style	API error code for a roll carrying a pouch style, owned by supply.md section 2; no UI label.
+lanes_mismatch	API error code for a typed lanes that disagrees with the two widths, owned by supply.md section 8.2; lanes is derived and never stored.
+side_gusset_required	API error code for a style that needs a side gusset and has none, owned by pouch-matrix.md section 7; no UI label.
+tui_ngcs_needs_spout	API error code for a tui_ngcs product without a spout, owned by supply.md section 2; no UI label.

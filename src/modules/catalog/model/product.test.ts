@@ -1,0 +1,279 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  ProductError,
+  accessorySteps,
+  deriveLanes,
+  isDuplicateStockProduct,
+  parseProductInput,
+  productChanges,
+  productSavePlan,
+  type ProductInput,
+  type ProductRow,
+} from "./product.ts";
+
+function refusal(run: () => unknown): string | null {
+  try {
+    run();
+    return null;
+  } catch (error) {
+    return error instanceof ProductError ? error.code : "not_a_product_error";
+  }
+}
+
+const stockProduct = {
+  name: "NGCS Đỏ Lớn",
+  productGroup: "tui_ngcs",
+  printType: "silk_screen",
+  pouchStyle: "stand_up_pouch",
+  sealType: "back_center",
+  closure: "spout",
+  features: [],
+  handleType: "none",
+  cutPitchMm: 200,
+  webWidthMm: 700,
+  finishedWidthMm: 350,
+  lengthMm: 240,
+  widthMm: 160,
+  thicknessMm: 60,
+  bottomGussetMm: 40,
+  sizeClass: "large",
+  colour: "red",
+} as const;
+
+const roll = {
+  name: "Cuộn ghép 350",
+  productGroup: "laminated_roll",
+  printType: "rotogravure",
+  pouchStyle: null,
+  sealType: null,
+  closure: null,
+  features: [],
+  handleType: "none",
+  webWidthMm: 700,
+  finishedWidthMm: 350,
+} as const;
+
+function productInput(overrides: Record<string, unknown> = {}): ProductInput {
+  return parseProductInput({ ...stockProduct, ...overrides });
+}
+
+describe("parseProductInput", () => {
+  it("stores a tui_ngcs product without a lanes or has_spout field", () => {
+    const parsed = parseProductInput(stockProduct);
+    expect(parsed.productGroup).toBe("tui_ngcs");
+    expect(parsed.closure).toBe("spout");
+    expect(parsed.sizeClass).toBe("large");
+    expect(parsed.colour).toBe("red");
+    expect("lanes" in parsed).toBe(false);
+    expect("hasSpout" in parsed).toBe(false);
+    expect("hasTag" in parsed).toBe(false);
+  });
+
+  it("refuses a tui_ngcs product without a spout", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, closure: "open" }))).toBe(
+      "tui_ngcs_needs_spout",
+    );
+  });
+
+  it("refuses a quad_seal product without a side gusset", () => {
+    const quadSeal = {
+      ...stockProduct,
+      productGroup: "laminated_pouch",
+      pouchStyle: "quad_seal",
+      closure: "zipper",
+      sizeClass: null,
+      colour: null,
+      bottomGussetMm: null,
+      sideGussetMm: null,
+    };
+    expect(refusal(() => parseProductInput(quadSeal))).toBe("side_gusset_required");
+  });
+
+  it("accepts a quad_seal product with a side gusset", () => {
+    const parsed = parseProductInput({
+      ...stockProduct,
+      productGroup: "laminated_pouch",
+      pouchStyle: "quad_seal",
+      closure: "zipper",
+      sizeClass: null,
+      colour: null,
+      bottomGussetMm: null,
+      sideGussetMm: 60,
+    });
+    expect(parsed.sideGussetMm).toBe(60);
+  });
+
+  it("refuses a laminated_roll carrying a pouch style", () => {
+    expect(refusal(() => parseProductInput({ ...roll, pouchStyle: "pillow_bag" }))).toBe(
+      "laminated_roll_has_no_pouch_style",
+    );
+  });
+
+  it("accepts a laminated_roll without a pouch style", () => {
+    expect(parseProductInput(roll).pouchStyle).toBeNull();
+  });
+
+  it("refuses a typed lanes that disagrees with the two widths", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, lanes: 3 }))).toBe("lanes_mismatch");
+  });
+
+  it("ignores a typed lanes that agrees with the two widths", () => {
+    const parsed = parseProductInput({ ...stockProduct, lanes: 2 });
+    expect("lanes" in parsed).toBe(false);
+  });
+
+  it("ignores has_spout and has_tag sent by a client", () => {
+    const parsed = parseProductInput({
+      ...stockProduct,
+      has_spout: true,
+      has_tag: true,
+      lanes: 2,
+    });
+    expect(Object.keys(parsed)).not.toContain("has_spout");
+    expect(Object.keys(parsed)).not.toContain("has_tag");
+    expect(Object.keys(parsed)).not.toContain("lanes");
+  });
+
+  it("refuses a pouch without length, width, and thickness", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, thicknessMm: null }))).toBe(
+      "missing_dimension",
+    );
+  });
+
+  it("refuses a size class and colour on a non-stock group", () => {
+    const pouch = {
+      ...stockProduct,
+      productGroup: "laminated_pouch",
+      sizeClass: "large",
+      colour: "red",
+    };
+    expect(refusal(() => parseProductInput(pouch))).toBe("stock_fields_need_tui_ngcs");
+  });
+
+  it("refuses a colour outside the five catalogue colours", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, colour: "green" }))).toBe(
+      "invalid_colour",
+    );
+  });
+});
+
+describe("derivation", () => {
+  it("derives lanes from the two widths and stores no number", () => {
+    const parsed = productInput();
+    expect(deriveLanes(parsed)).toBe(2);
+    expect(Object.keys(parsed)).not.toContain("lanes");
+  });
+
+  it("derives accessory steps in spout, handle, tag order", () => {
+    expect(
+      accessorySteps({
+        closure: "spout",
+        handleType: "fit_handle",
+        features: ["tag"],
+      }),
+    ).toEqual(["fit_spout", "fit_handle", "fit_tag"]);
+  });
+
+  it("derives no accessory step from a plain closure", () => {
+    expect(accessorySteps({ closure: "open", handleType: "none", features: [] })).toEqual([]);
+  });
+
+  it("keeps has_spout and has_tag out of the product row", () => {
+    const row: ProductRow = {
+      ...productInput(),
+      id: "p1",
+      code: "SP-00001",
+      lanes: 2,
+      accessorySteps: ["fit_spout"],
+    };
+    expect("hasSpout" in row).toBe(false);
+    expect("hasTag" in row).toBe(false);
+  });
+});
+
+describe("duplicate stocked products", () => {
+  const rows = [
+    {
+      id: "p1",
+      productGroup: "tui_ngcs" as const,
+      sizeClass: "large" as const,
+      colour: "red" as const,
+    },
+  ];
+
+  it("refuses a second tui_ngcs product with the same group, size, and colour", () => {
+    expect(isDuplicateStockProduct(rows, productInput())).toBe(true);
+  });
+
+  it("accepts the same product while editing its own row", () => {
+    expect(isDuplicateStockProduct(rows, productInput(), "p1")).toBe(false);
+  });
+
+  it("accepts the same group and size with another colour", () => {
+    expect(isDuplicateStockProduct(rows, productInput({ colour: "black" }))).toBe(false);
+  });
+
+  it("does not apply the stock rule to another group", () => {
+    expect(
+      isDuplicateStockProduct(rows, {
+        productGroup: "laminated_pouch",
+        sizeClass: null,
+        colour: null,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("productChanges", () => {
+  it("returns one row per changed field", () => {
+    const before = productInput();
+    const after: ProductInput = { ...before, name: "NGCS Đen Lớn", sellingPrice: 9400 };
+    expect(productChanges(before, after)).toEqual([
+      { field: "name", before: "NGCS Đỏ Lớn", after: "NGCS Đen Lớn" },
+      { field: "selling_price", before: null, after: "9400" },
+    ]);
+  });
+
+  it("writes nothing when no field changes", () => {
+    expect(productChanges(productInput(), productInput())).toEqual([]);
+  });
+});
+
+describe("productSavePlan", () => {
+  it("refuses the whole save when the actor cannot change the spec", () => {
+    const before = productInput();
+    const after: ProductInput = { ...before, name: "Tên mới" };
+    expect(productSavePlan(before, after, { spec: false, price: true })).toEqual({
+      changes: [],
+      specRefused: true,
+      priceIgnored: false,
+    });
+  });
+
+  it("keeps the spec change and refuses only the price for a workshop manager", () => {
+    const before = productInput();
+    const after: ProductInput = { ...before, name: "Tên mới", sellingPrice: 9400 };
+    expect(productSavePlan(before, after, { spec: true, price: false })).toEqual({
+      changes: [{ field: "name", before: "NGCS Đỏ Lớn", after: "Tên mới" }],
+      specRefused: false,
+      priceIgnored: true,
+    });
+  });
+
+  it("lets the accountant save a price alone", () => {
+    const before = productInput();
+    const after: ProductInput = { ...before, sellingPrice: 9400 };
+    expect(productSavePlan(before, after, { spec: false, price: true })).toEqual({
+      changes: [{ field: "selling_price", before: null, after: "9400" }],
+      specRefused: false,
+      priceIgnored: false,
+    });
+  });
+
+  it("saves spec and price when the actor holds both actions", () => {
+    const before = productInput();
+    const after: ProductInput = { ...before, name: "Tên mới", sellingPrice: 9400 };
+    expect(productSavePlan(before, after, { spec: true, price: true }).changes).toHaveLength(2);
+  });
+});

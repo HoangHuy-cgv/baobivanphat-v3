@@ -1,7 +1,18 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import type { PartnerStatus, PaymentMode, SupplierKind } from "./model/partner.ts";
+import type {
+  Closure,
+  Colour,
+  Feature,
+  HandleType,
+  PrintType,
+  ProductGroup,
+  PouchStyle,
+  SealType,
+  SizeClass,
+} from "./model/product.ts";
 
 export const partner = sqliteTable(
   "partner",
@@ -63,3 +74,118 @@ export const material = sqliteTable("material", {
   createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
 });
+
+export const product = sqliteTable(
+  "product",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    productGroup: text("product_group").$type<ProductGroup>().notNull(),
+    printType: text("print_type").$type<PrintType>().notNull(),
+    pouchStyle: text("pouch_style").$type<PouchStyle>(),
+    sealType: text("seal_type").$type<SealType>(),
+    closure: text("closure").$type<Closure>(),
+    features: text("features", { mode: "json" }).$type<Feature[]>().notNull(),
+    handleType: text("handle_type").$type<HandleType>().notNull().default("none"),
+    cutPitchMm: integer("cut_pitch_mm"),
+    webWidthMm: integer("web_width_mm"),
+    finishedWidthMm: integer("finished_width_mm"),
+    lengthMm: integer("length_mm"),
+    widthMm: integer("width_mm"),
+    thicknessMm: integer("thickness_mm"),
+    bottomGussetMm: integer("bottom_gusset_mm"),
+    sideGussetMm: integer("side_gusset_mm"),
+    sizeClass: text("size_class").$type<SizeClass>(),
+    colour: text("colour").$type<Colour>(),
+    sellingPrice: integer("selling_price"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("product_group_colour").on(table.productGroup, table.colour),
+    uniqueIndex("product_stock_unique")
+      .on(table.productGroup, table.sizeClass, table.colour)
+      .where(sql`${table.productGroup} = 'tui_ngcs'`),
+    check(
+      "product_group_allowed",
+      sql`${table.productGroup} in ('laminated_pouch', 'laminated_roll', 'single_film_pouch', 'tui_ngcs')`,
+    ),
+    check(
+      "product_print_type_allowed",
+      sql`${table.printType} in ('no_print', 'silk_screen', 'rotogravure', 'offset')`,
+    ),
+    check(
+      "product_pouch_style_allowed",
+      sql`${table.pouchStyle} is null or ${table.pouchStyle} in ('stand_up_pouch', 'three_side_seal', 'side_gusset', 'flat_bottom_pouch', 'quad_seal', 'pillow_bag', 't_shirt_bag', 'die_cut_handle')`,
+    ),
+    check(
+      "product_pouch_style_shape",
+      sql`(${table.productGroup} = 'laminated_roll') = (${table.pouchStyle} is null)`,
+    ),
+    check(
+      "product_seal_type_allowed",
+      sql`${table.sealType} is null or ${table.sealType} in ('back_center', 'back_offset', 'none')`,
+    ),
+    check(
+      "product_closure_allowed",
+      sql`${table.closure} is null or ${table.closure} in ('open', 'zipper', 'zipper_slider', 'adhesive_tape', 'spout')`,
+    ),
+    check(
+      "product_handle_type_allowed",
+      sql`${table.handleType} in ('none', 'fit_handle')`,
+    ),
+    check(
+      "product_size_class_allowed",
+      sql`${table.sizeClass} is null or ${table.sizeClass} in ('large', 'medium', 'small')`,
+    ),
+    check(
+      "product_colour_allowed",
+      sql`${table.colour} is null or ${table.colour} in ('red', 'black', 'yellow', 'pink', 'purple')`,
+    ),
+    check(
+      "product_missing_dimension",
+      sql`${table.pouchStyle} is null or (${table.lengthMm} is not null and ${table.widthMm} is not null and ${table.thicknessMm} is not null)`,
+    ),
+    check(
+      "product_bottom_gusset",
+      sql`${table.pouchStyle} not in ('stand_up_pouch', 'flat_bottom_pouch') or ${table.bottomGussetMm} is not null`,
+    ),
+    check(
+      "product_side_gusset",
+      sql`${table.pouchStyle} not in ('side_gusset', 'flat_bottom_pouch', 'quad_seal') or ${table.sideGussetMm} is not null`,
+    ),
+    check(
+      "product_tui_ngcs_spout",
+      sql`${table.productGroup} <> 'tui_ngcs' or ${table.closure} = 'spout'`,
+    ),
+    check(
+      "product_tui_ngcs_stock",
+      sql`${table.productGroup} <> 'tui_ngcs' or (${table.sizeClass} is not null and ${table.colour} is not null)`,
+    ),
+    check(
+      "product_stock_fields",
+      sql`${table.productGroup} = 'tui_ngcs' or (${table.sizeClass} is null and ${table.colour} is null)`,
+    ),
+    check(
+      "product_cut_pitch",
+      sql`${table.cutPitchMm} is null or ${table.cutPitchMm} > 0`,
+    ),
+    check(
+      "product_web_width",
+      sql`${table.webWidthMm} is null or ${table.webWidthMm} > 0`,
+    ),
+    check(
+      "product_finished_width",
+      sql`${table.finishedWidthMm} is null or ${table.finishedWidthMm} > 0`,
+    ),
+    check(
+      "product_dimensions",
+      sql`(${table.lengthMm} is null or ${table.lengthMm} > 0) and (${table.widthMm} is null or ${table.widthMm} > 0) and (${table.thicknessMm} is null or ${table.thicknessMm} > 0) and (${table.bottomGussetMm} is null or ${table.bottomGussetMm} > 0) and (${table.sideGussetMm} is null or ${table.sideGussetMm} > 0)`,
+    ),
+    check(
+      "product_selling_price",
+      sql`${table.sellingPrice} is null or ${table.sellingPrice} >= 0`,
+    ),
+  ],
+);

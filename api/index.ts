@@ -12,13 +12,17 @@ import {
 import {
   createMaterialMaster,
   createPartnerMaster,
+  createProductMaster,
   deactivatePartnerMaster,
   listMaterialMaster,
   listPartnerMaster,
+  listProductMaster,
   materialHistory,
   partnerHistory,
+  productHistory,
   updateMaterialMaster,
   updatePartnerMaster,
+  updateProductMaster,
 } from "../src/modules/catalog/public.ts";
 import type { Env } from "../src/modules/platform/public.ts";
 import { handleAuth, readSession } from "../src/modules/platform/public.ts";
@@ -64,6 +68,14 @@ app.patch("/api/catalog/materials/:id", (c) =>
 );
 app.get("/api/catalog/materials/:id/history", (c) =>
   materialHistory(c.env, c.req.raw, c.req.param("id")),
+);
+app.get("/api/catalog/products", (c) => listProductMaster(c.env, c.req.raw));
+app.post("/api/catalog/products", (c) => createProductMaster(c.env, c.req.raw));
+app.patch("/api/catalog/products/:id", (c) =>
+  updateProductMaster(c.env, c.req.raw, c.req.param("id")),
+);
+app.get("/api/catalog/products/:id/history", (c) =>
+  productHistory(c.env, c.req.raw, c.req.param("id")),
 );
 app.post("/api/dev/seed", (c) => {
   const seedKey = c.env.DEV_SEED_KEY;
