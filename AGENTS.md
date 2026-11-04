@@ -77,7 +77,8 @@ This repo is 59 code files and 4,501 lines. Discovery is cheap; repeating work i
 - Edit or delete a `decisions.tsv` row; move the old row to the archive and add the new one.
 - Read `decisions-archive.tsv` as input.
 - Merge, push, or deploy without an explicit instruction.
-- Edit a skill under `.opencode/skills/`; update it from the upstream pin.
+- Edit a **vendor** skill under `.opencode/skills/`; update it from the upstream pin. A project-owned skill
+  lives in the same tree, is named without a vendor prefix, and is authored and reviewed here.
 - Ask the operator what a doc, a vendor skill, or a test can answer.
 - Claim a code check is green before the check exists.
 
