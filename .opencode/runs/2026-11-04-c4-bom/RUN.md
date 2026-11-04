@@ -253,3 +253,111 @@ product rows first, so the seed can still clear both tables. No migration was ap
 
 I did not verify the BOM on a deployed Worker or a second database; the proof runs only against the
 local dev D1 file.
+
+## Fix round, same day
+
+The parent graded `5cfdcf5`..`14161d9` at `13/13` and returned three findings. This round fixes exactly
+those three. The feature, its rules, rows 49a to 62, and rows 63a and 63b keep their meaning.
+
+### Findings and what changed
+
+| Finding | What was wrong | What changed |
+| :--- | :--- | :--- |
+| 1 | `catalog.md` section 3 ended "49a and 50 to 63" while section 4 ended "63a and 63b ...; the product rows stay 49a and 50 to 62". Two sections disagreed. | Section 3 now ends "49a and 50 to 62". Section 4 lists the BOM rows as 63a, 63b and 63c. |
+| 2 | The model refused a line naming no stored material with `unknown_material`, but no acceptance row and no spec step exercised it. | Row 63c joined `example-routes.md` 7.2, `unknown_material` joined `glossary-allowlist.tsv`, and the spec injects a signed-in POST naming an unstored material. |
+| 3 | `saveProductBom` read the latest version in one statement and wrote the lines in a second, so two overlapping saves could collide on `product_component_line_unique` or land lines under a version another save already created. | The first INSERT of the write batch now allocates the version with `(select coalesce(max(version), 0) + 1 ...)`; the other lines read that same version inside the batch, and a final SELECT returns it. The append-only decision row `v3-bom-version-allocated-in-the-write-2026-11-04` records the reasoning. |
+
+### New row and spec title
+
+Row 63c reads: a signed-in request for the product from check 63a names a `material` row that is not
+stored, refused with 400 `unknown_material`; no BOM version is written and no version number is spent.
+The spec title moved from `63a-63b BOM versions` to `63a-63c BOM versions`.
+
+### Finding 3 evidence
+
+The evidence is the reasoning plus the schema constraint, because vitest runs in plain node with no D1
+harness, and the property under test is D1's write contract rather than a pure function.
+
+- The first statement of the batch is
+  `insert into product_component ... values (?, ?, (select coalesce(max(version), 0) + 1 from
+  product_component where product_id = ?), ?, ?, ?)`. No statement outside the batch reads a latest
+  version, so no stale read can be written back.
+- Cloudflare's D1 Database reference, fetched 2026-11-04 at
+  `developers.cloudflare.com/d1/worker-api/d1-database`, says each statement in a `batch()` executes
+  and commits "sequentially, non-concurrently", and that batched statements are SQL transactions that
+  roll back the entire sequence on failure. Two saves cannot interleave inside one batch, and a failed
+  batch lands no line.
+- `product_component_line_unique` on `(product_id, version, material_id)` is the schema backstop: one
+  version number cannot hold the same material twice, and the batch rolls back whole.
+- The same insert-select shape already allocates codes in `src/modules/platform/service/code.ts`. This
+  round's `pnpm check` printed `ok 25 calls issue 25 distinct codes`, `ok the values run 1 to 25 with
+  no hole`, and `ok three concurrent retries of one action issue one code` from `check-platform.mjs
+  codes` (measured).
+- Row 63c's spec step additionally shows the next valid save is version 3 after the refused request,
+  so a refused write spends no version number.
+
+### Run 3, same database
+
+```text
+Running 1 test using 1 worker
+
+63a version 1 stored: NVL-00047 1.5, NVL-00048 0.25
+63a version 1 after version 2: NVL-00047 1.5, NVL-00048 0.25
+63a version 2 stored: NVL-00047 1.6, NVL-00048 0.25, NVL-00049 0.125
+63b: a signed-in PATCH on stored version 1 answered 409 bom_version_locked; after reload version 1 still reads 1.5 and 0.25 and version 2 is still the latest
+63c: a signed-in POST naming an unstored material answered 400 unknown_material; versions 2 and 1 kept their lines and no third version appeared
+63c: the next valid save stored version 3, so the refused request spent no version number
+  ok 1 [chromium] › tests\e2e\product-bom.spec.ts:198:1 › 63a-63c BOM versions (11.7s)
+
+  1 passed (12.5s)
+```
+
+### Run 4, same database
+
+```text
+Running 1 test using 1 worker
+
+63a version 1 stored: NVL-00050 1.5, NVL-00051 0.25
+63a version 1 after version 2: NVL-00050 1.5, NVL-00051 0.25
+63a version 2 stored: NVL-00050 1.6, NVL-00051 0.25, NVL-00052 0.125
+63b: a signed-in PATCH on stored version 1 answered 409 bom_version_locked; after reload version 1 still reads 1.5 and 0.25 and version 2 is still the latest
+63c: a signed-in POST naming an unstored material answered 400 unknown_material; versions 2 and 1 kept their lines and no third version appeared
+63c: the next valid save stored version 3, so the refused request spent no version number
+  ok 1 [chromium] › tests\e2e\product-bom.spec.ts:198:1 › 63a-63c BOM versions (11.2s)
+
+  1 passed (11.9s)
+```
+
+The `NVL` series continues across the runs because `material` rows are append-only. `resetFixture`
+clears `product` rows and then `product_component` rows, so version numbering restarts at 1 each run.
+
+### Screenshots for row 63c
+
+| Row | File | What the image shows |
+| :--- | :--- | :--- |
+| 63c | `63c-refused.png` | Version 2 with its three lines above version 1 with its two lines, after the refused injected POST; both are unchanged and no third version exists. |
+| 63c | `63c-version-not-spent.png` | Version 3 above versions 2 and 1, saved after the refused request, so the refusal spent no version number. |
+
+Row 63c is an injected attempt, like rows 53 and 55: no form control sends a material id, so the refused
+`POST /api/catalog/products/{id}/bom` runs from the signed-in page and the named code
+`unknown_material` appears in the test output.
+
+### Gate and regression this round
+
+`pnpm check`: exit 0, `13/13 checks passed`. Full output in `round2-pnpm-check.txt`.
+`49a-62 product master`: exit 0, `1 passed (21.5s)`. Full output in `round2-product-master.txt`.
+
+### Commit hashes this round
+
+| Order | Hash | Unit |
+| :--- | :--- | :--- |
+| 1 | `3bc8e68` | docs: row 63c, the glossary allowlist entry, and section 3's product row range |
+| 2 | `5d53e04` | fix: the in-write version allocation and its decision row |
+| 3 | this log | spec title `63a-63c`, the injected refusal and the version-3 step, both screenshots, both run outputs, the gate and regression outputs |
+
+### What this round did not verify
+
+The double submit is not forced by a timed two-request race: finding 3's evidence is the in-write
+allocation, the D1 batch contract, and the unique index, not a raced pair. The runs remain local dev
+D1 only.
+

@@ -159,6 +159,32 @@ function patchBomVersion(
   );
 }
 
+function postBomLines(
+  page: Page,
+  productId: string,
+  lines: { materialId: string; quantity: string }[],
+): Promise<{ status: number; error?: string; version?: number }> {
+  return page.evaluate(
+    async ({ id, payload }) => {
+      const response = await fetch(`/api/catalog/products/${id}/bom`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ lines: payload }),
+      });
+      const body = (await response.json().catch(() => ({}))) as {
+        version?: number;
+        error?: string;
+      };
+      return {
+        status: response.status,
+        ...(body.version === undefined ? {} : { version: body.version }),
+        ...(body.error === undefined ? {} : { error: body.error }),
+      };
+    },
+    { id: productId, payload: lines },
+  );
+}
+
 function linesOf(version: BomVersionRow): string[] {
   return version.lines
     .map((line) => `${line.code} ${line.quantityMicros}`)
@@ -169,7 +195,7 @@ test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("63a-63b BOM versions", async ({ browser, request }) => {
+test("63a-63c BOM versions", async ({ browser, request }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
 
@@ -289,6 +315,40 @@ test("63a-63b BOM versions", async ({ browser, request }) => {
   await shot(page, "63b-refused", versionBlock(page, product.code, 1));
   console.log(
     "63b: a signed-in PATCH on stored version 1 answered 409 bom_version_locked; after reload version 1 still reads 1.5 and 0.25 and version 2 is still the latest",
+  );
+
+  const versionsBeforeRefusal = await listBom(page, product.id);
+  const unknownMaterial = await postBomLines(page, product.id, [
+    { materialId: `missing-${stamp}`, quantity: "1" },
+  ]);
+  expect(unknownMaterial.status).toBe(400);
+  expect(unknownMaterial.error).toBe("unknown_material");
+  await page.reload();
+  const versionsAfterRefusal = await listBom(page, product.id);
+  expect(versionsAfterRefusal).toEqual(versionsBeforeRefusal);
+  expect(versionsAfterRefusal.map((version) => version.version)).toEqual([2, 1]);
+  await expect(versionBlock(page, product.code, 1)).toBeVisible();
+  await expect(versionBlock(page, product.code, 2)).toBeVisible();
+  await shot(page, "63c-refused", rowOf(page, product.code).getByTestId("bom-versions"));
+  console.log(
+    "63c: a signed-in POST naming an unstored material answered 400 unknown_material; versions 2 and 1 kept their lines and no third version appeared",
+  );
+
+  const thirdSave = await saveBom(page, product, [
+    { materialId: film.id, quantity: "1.6" },
+    { materialId: ink.id, quantity: "0.25" },
+    { materialId: glue.id, quantity: "0.125" },
+  ]);
+  expect(thirdSave.status).toBe(201);
+  expect(thirdSave.version).toBe(3);
+  await expect(versionBlock(page, product.code, 3)).toBeVisible();
+  await shot(
+    page,
+    "63c-version-not-spent",
+    versionBlock(page, product.code, 3),
+  );
+  console.log(
+    "63c: the next valid save stored version 3, so the refused request spent no version number",
   );
 
   await resetFixture(request);
