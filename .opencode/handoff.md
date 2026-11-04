@@ -23,44 +23,49 @@ Read it first, then the workspace `AGENTS.md` (it loads through `instructions` i
 - A green gate proves syntax, not that the task can be done. Before a run longer than one turn, one
   fresh-context reviewer reads the brief against the repo and names what would block it. Two reviewers did
   that today and found 19 issues that `pnpm check` could never catch.
-- A row in example-routes section 7 is proven only by a spec whose title names its number, as 23, 28-32, 47 and 48 do.
-- `pnpm verify` drives the 16 access checks only. It does not cover products, partners, or materials.
+- A row in example-routes section 7 is proven only by a spec whose title names its number: 23, 28-32, 35-37, 47, 48, 49a-62, 63a-63c.
+- `pnpm verify` drives the access checks only. It prints its own count; do not copy that number into a rule.
 - Two writers on one file costs a full revert. One writer per file, always.
 
 ## 3. State, measured 2026-11-04
 
-Modules: `access`, `platform`, `catalog`. Catalog holds `partner`, `material`, and `product`.
-`sales`, `purchase`, `production`, `inventory`, `delivery`, `money`, `print` have no tables yet.
+Modules: `access`, `platform`, `catalog`. Catalog holds `partner`, `material`, `product`, and
+`product_component` (the BOM). `sales`, `purchase`, `production`, `inventory`, `delivery`, `money`, `print`
+have no tables yet.
 
-- Migrations `0000` to `0009` on disk; `0007` to `0009` add the product master and are **not** applied to
-  production. Production holds `0000` to `0006`.
-- `pnpm check`: 13 of 13, including vale, lychee, and `decisions.tsv` at 191 rows.
-- Browser suite: 8 specs. Last green run 2026-11-04 over 54 s.
-- Workspace docs gate: `powershell -NoProfile -File C:\Workspace\scripts\check-docs.ps1`, 3 of 3 steps
-  (vale, lychee, playbook names).
-- C3 phase 1: product master with 28 refusal codes, `SP-######` codes, change log, 36 unit tests. Committed.
+- Migrations `0000` to `0010` on disk. `0007` to `0010` add the product master, its refusal rules, and the
+  BOM; none of them is applied to production, which holds `0000` to `0006`.
+- `pnpm check`: 13 of 13. `pnpm verify`: 27 of 27. Full browser suite: 10 specs, 1.5 min, all green.
+- `decisions.tsv`: 195 rows. Workspace docs gate: 3 of 3.
+- Screens that exist: sign in, change password, home, catalog with partner and material master, product
+  master (rows 49a to 62), BOM versions inside the product row (rows 63a to 63c), the refusal page, and the
+  Director unlock control.
+- C3 and C4 are closed. Their run logs and audits sit in `.opencode/runs/2026-11-04-c3-phase-2/` and
+  `2026-11-04-c4-bom/`.
 
-## 4. Next task: C3 phase 2, the product screen
+## 4. Next task: review the app and show it
 
-The row is in `docs/BACKLOG.md` section 1. Read it; it names rows 49a and 50 to 62 and the spec title.
+Read-only review, then a walkthrough. No code and no rule changes in this turn.
 
-Both prerequisites are part of the work, not optional:
-
-1. Add a **workshop manager** to `SEED_EMPLOYEES`. The seed holds four roles today: warehouse, accountant,
-   director, sales. Only the workshop manager may create a product, so without this every create returns 403.
-2. Write `catalog.md §3` for the product screen, because docs precede code.
-
-Then: the screen lists, creates, and edits a product, shows the derived `lanes` and accessory steps, and
-renders every refusal code as the partner screen renders its own. `product` spec columns never appear twice.
+1. Measure the state yourself: `pnpm check`, `pnpm verify`, `pnpm test:e2e`, `qsv count docs/decisions.tsv`,
+   and the migration list. Do not repeat the numbers above from memory.
+2. List every open item in `docs/BACKLOG.md`, `docs/FEATURES.md`, and `04-ap-dung.md` section 3, each with
+   one owner: the operator, or the agent.
+3. For the screens that exist, sign in with the seeded employee who holds the action, open each screen in
+   the in-app browser, and show the operator the picture, not a description. The seed holds five: warehouse,
+   accountant, director, sales, workshop manager.
+4. A business-rule question goes to the operator as a numbered list, each with a recommended default. A
+   technical choice is the agent's to decide.
 
 ## 5. Open, with who decides
 
 | Item | Who |
 | :--- | :--- |
-| C3 phase 2, the product screen | agent |
+| C7, the print tool master and its last known place | agent |
 | Seven laws in `04-ap-dung.md` section 3: unslop, technical-writing, no-comments, throughput checkpoint, maintain cadence, refusing scope, no skill lists in prompts | agent |
 | B5, move v2 data | operator grants v2 read access |
-| M1, the `unit` column | agent, blocked until money and inventory have their first migration |
+| M1, the `unit` column and the monthly settlement | agent, blocked until money and inventory have their first migration |
+| Apply migrations `0007` to `0010` to production | operator, one-way door |
 | CI for `C:\Workspace` | operator |
 
 ## 6. Where to look
