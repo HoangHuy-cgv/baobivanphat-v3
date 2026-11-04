@@ -6,7 +6,7 @@ Open work only. Done work lives in git. No business question is open.
 
 | # | Item | Done when |
 | :--- | :--- | :--- |
-| C3 phase 2 | The product master on the `catalog` screen: list, create, edit, the derived `lanes` and accessory steps, and every refusal the model can raise | A browser run **signed in as a seeded workshop manager** creates one product per group, sees the derived values, and hits rows **49a and 50 to 62** of [example-routes.md §7](business/example-routes.md#7-side-flow-acceptance) through the screen. The screen shows the refusal code, as the partner screen does. Prerequisites: add a workshop manager to `SEED_EMPLOYEES` (the seed has none), and write `catalog.md §3` for the screen. The new screen identifiers carry glossary rows. One spec titled `49a-62 product master` proves the rows. Phase 1 and its API are committed, so C3 stays open until this closes |
+| C4 | The product BOM: material rows per unit, versioned, and a version is never edited in place | Two versions of one product, the earlier one still readable after the later is saved; `supply.md §2` already owns the rule, so the change writes `catalog.md §4` for the screen and adds its acceptance rows to [example-routes.md §7](business/example-routes.md#7-side-flow-acceptance); one spec whose title names the new rows. A BOM row links the `material` item a purchase line buys, so no second item table |
 
 ## 2. Needs the operator
 
