@@ -71,6 +71,13 @@
       "when": 1793752516373,
       "tag": "0009_product_lanes_and_price",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1793763938549,
+      "tag": "0010_product_bom",
+      "breakpoints": true
     }
   ]
 }

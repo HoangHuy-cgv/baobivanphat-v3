@@ -75,6 +75,28 @@ export const material = sqliteTable("material", {
   updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
 });
 
+export const productComponent = sqliteTable(
+  "product_component",
+  {
+    id: text("id").primaryKey(),
+    productId: text("product_id").notNull(),
+    version: integer("version").notNull(),
+    materialId: text("material_id").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("product_component_product_version").on(table.productId, table.version),
+    uniqueIndex("product_component_line_unique").on(
+      table.productId,
+      table.version,
+      table.materialId,
+    ),
+    check("product_component_version_positive", sql`${table.version} >= 1`),
+    check("product_component_quantity_positive", sql`${table.quantityMicros} > 0`),
+  ],
+);
+
 export const product = sqliteTable(
   "product",
   {
