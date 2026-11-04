@@ -17,7 +17,7 @@ Status 2026-11-03: **`platform` and `access` landed**. Stack chosen: Cloudflare 
 | Policy | Dune: one directory per feature, rules enforced by checks, not by review |
 | Accounting | statutory books stay outside; the data is shaped so they can be produced later |
 
-## Read in this order
+## First read, in this order
 
 1. `docs/POLICY.md` - code shape: modules, imports, writers, checks. It owns no business rule.
 2. `docs/business/glossary.md` — one code, one label, for every concept.

@@ -5,15 +5,10 @@ Agent behaviour is owned by the workspace `AGENTS.md`; this file holds the v3 ru
 
 ## Where a rule lives
 
-The README lists the files for a first read. For a task, do not read them all.
-
-- A business rule is one numbered section of one file in `docs/business`, with a row in
-  [`decisions.tsv`](docs/decisions.tsv). Grep the term, open that heading, read that section.
-- A feature starts at its row in [`FEATURES.md`](docs/FEATURES.md); the `Doc` column names the section
-  that owns it.
-- A name or a label: [`glossary.md`](docs/business/glossary.md). A module, import, or writer:
-  [`POLICY.md`](docs/POLICY.md).
-- A micro task that changes no rule and no name reads none of them.
+The table of homes is [`POLICY.md §4`](docs/POLICY.md#4-where-a-rule-lives). A business rule is one
+numbered section of one file in `docs/business`, with a row in [`decisions.tsv`](docs/decisions.tsv):
+grep the term, open that heading, read that section. A feature starts at its row in
+[`FEATURES.md`](docs/FEATURES.md). A micro task that changes no rule and no name reads none of them.
 
 If two sections disagree, stop and ask; do not pick one.
 
@@ -74,5 +69,4 @@ than the factory needs is a defect.
 
 ## Open items
 
-[`BACKLOG.md §1`](docs/BACKLOG.md#1-agent-work-no-operator-answer) owns them. A module starts only when its
-blocking item is closed.
+[`BACKLOG.md`](docs/BACKLOG.md) §1 and §3 own them. A module starts only when its blocking item is closed.

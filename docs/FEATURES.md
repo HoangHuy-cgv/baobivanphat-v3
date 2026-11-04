@@ -79,7 +79,7 @@ rules.
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | D1 | Delivery note | Proof that goods left | At least one photo required to reach done | Rejected save with zero photos | [flow.md §6](../docs/business/flow.md#6-deliveries), [roles.md §4](../docs/business/roles.md#4-notes) |
-| D2 | Delivery caps | Physical tolerance, not sloppy data | May exceed ordered; capped by produced, or by received for trading/single_film | Over-cap rejected | [flow.md §6](../docs/business/flow.md#6-deliveries) |
+| D2 | Delivery caps | Physical tolerance, not sloppy data | May exceed ordered; capped by produced, or by received for trading/single_film; anything above the locked or ordered quantity needs the accountant's confirmation before it posts | Over-cap rejected; an unconfirmed over-delivery refused | [flow.md §6](../docs/business/flow.md#6-deliveries) |
 | D3 | Many deliveries | One order ships in parts | Several delivery notes per order | 3 notes, ledger sums them | [flow.md §6](../docs/business/flow.md#6-deliveries) |
 | D4 | Short-delivery refund | Customer is not charged for bags that never came | Refund from delivered total, tool excluded | Refund voucher created | [money.md §3.1](../docs/business/money.md#31-short-delivery) |
 
