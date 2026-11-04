@@ -38,8 +38,9 @@ kind of edit routed to pstack took 31 to 118 turns and about 9,300 characters.
 
 - The reviewer runs `pnpm check` and the full browser suite. The worker runs only the spec it touched and
   never the gate. Measured before this rule: 143 gate runs across 22 workers, 6.5 per task.
-- Name the files in the brief. Measured: 735 read, grep and glob calls across 22 workers, many of them
-  looking for files a brief could have named.
+- Name the rule, its owner, and the guard in a brief, not the edit route: name where the rule lives, never
+  which file to change or in what order. Measured: 735 read, grep and glob calls across 22 workers, many of
+  them looking for a rule a brief could have named.
 - Never two writers on the same files. One collision cost a full revert.
 - Settle an architecture question with the operator before building. Building first and reverting cost 179
   turns.

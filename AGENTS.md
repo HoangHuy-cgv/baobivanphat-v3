@@ -51,8 +51,10 @@ This repo is 59 code files and 4,501 lines. Discovery is cheap; repeating work i
 - Run the spec for the file you touched, not the whole suite:
   `pnpm exec playwright test tests/e2e/<name>.spec.ts`. The full suite belongs to the reviewer.
 - List the declarations of a file over 200 lines before reading it whole.
-- A brief names the files, the rule, and the guard. Do not send a worker to discover a repo this size, and do
-  not let a worker run a check the reviewer already ran on the same tree.
+- A brief names the rule, its owner, and the guard. The owner is where the rule lives, not where to
+  edit; the brief shape is owned by the workspace `LAUREN-MODE.md` section 4. Measured: 735 read, grep
+  and glob calls across 22 workers, many of them looking for a rule a brief could have named. Do not let
+  a worker run a check the reviewer already ran on the same tree.
 - The worker runs the narrowest check that can fail. The reviewer runs `pnpm check` and the full suite. Neither
   runs everything twice.
 - A report is the diff, the command output, and what was not proven. No plan block, no principle list, no
