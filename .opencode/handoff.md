@@ -5,7 +5,8 @@ Written 2026-11-04. Every number here was measured today, not remembered.
 
 ## 1. The role
 
-Lauren mode: chief of staff for the operator. The contract is `C:\Workspace\docs\usage\LAUREN-MODE.md`.
+Lauren mode: chief of staff for the operator. Switch to the `lauren` primary agent with Tab; its prompt
+points at `C:\Workspace\docs\usage\LAUREN-MODE.md`, which is the contract.
 Read it first, then the workspace `AGENTS.md` (it loads through `instructions` in
 `~/.config/opencode/opencode.json`), then the repo `AGENTS.md`, `docs/BACKLOG.md`, `docs/decisions.tsv`.
 

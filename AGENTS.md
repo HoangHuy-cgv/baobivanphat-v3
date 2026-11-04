@@ -36,7 +36,8 @@ If two sections disagree, stop and ask; do not pick one.
 `pnpm check` runs every code check, then vale, lychee and the two qsv commands, and prints each command with
 its real exit code. `pnpm verify` drives the access rows over HTTP against `pnpm dev`: sign-in, lockout, unlock and the matrix,
 16 checks. It does not cover products, partners or materials.
-`pnpm test:e2e` needs `pnpm dev` plus a one-time `pnpm exec playwright install chromium`.
+`pnpm test:e2e` needs `pnpm dev` plus a one-time `pnpm exec playwright install chromium`. Run the spec for
+the file you touched, not the whole suite.
 
 | What it proves | Command |
 | :--- | :--- |
