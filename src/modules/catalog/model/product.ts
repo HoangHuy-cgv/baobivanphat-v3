@@ -106,6 +106,9 @@ export type ProductErrorCode =
   | "side_gusset_required"
   | "tui_ngcs_needs_spout"
   | "tui_ngcs_needs_size_and_colour"
+  | "tui_ngcs_style_fixed"
+  | "tui_ngcs_print_fixed"
+  | "tag_not_allowed"
   | "stock_fields_need_tui_ngcs"
   | "lanes_mismatch"
   | "duplicate_stock_product";
@@ -205,6 +208,12 @@ function requireDimensions(input: ProductInput): void {
 
 function assertGroupRules(input: ProductInput): void {
   if (input.productGroup === "tui_ngcs") {
+    if (input.pouchStyle !== "stand_up_pouch") {
+      throw new ProductError("tui_ngcs_style_fixed", "a tui_ngcs product is a stand_up_pouch");
+    }
+    if (input.printType !== "silk_screen") {
+      throw new ProductError("tui_ngcs_print_fixed", "a tui_ngcs product is printed by silk screen");
+    }
     if (input.closure !== "spout") {
       throw new ProductError("tui_ngcs_needs_spout", "a tui_ngcs product closes with a spout");
     }
@@ -214,7 +223,13 @@ function assertGroupRules(input: ProductInput): void {
         "a tui_ngcs product carries one size class and one colour",
       );
     }
+    if (input.features.includes("tag")) {
+      throw new ProductError("tag_not_allowed", "a tui_ngcs product never carries a tag");
+    }
     return;
+  }
+  if (input.productGroup === "single_film_pouch" && input.features.includes("tag")) {
+    throw new ProductError("tag_not_allowed", "a single_film_pouch product never carries a tag");
   }
   if (input.sizeClass !== null || input.colour !== null) {
     throw new ProductError(

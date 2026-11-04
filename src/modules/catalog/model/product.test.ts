@@ -76,6 +76,51 @@ describe("parseProductInput", () => {
     );
   });
 
+  it("refuses a tag on a single_film_pouch", () => {
+    const singleFilm = {
+      ...stockProduct,
+      productGroup: "single_film_pouch",
+      pouchStyle: "t_shirt_bag",
+      sealType: "none",
+      closure: "open",
+      features: ["tag"],
+      sizeClass: null,
+      colour: null,
+      bottomGussetMm: null,
+    };
+    expect(refusal(() => parseProductInput(singleFilm))).toBe("tag_not_allowed");
+  });
+
+  it("refuses a tag on a tui_ngcs product", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, features: ["tag"] }))).toBe(
+      "tag_not_allowed",
+    );
+  });
+
+  it("accepts a tag on a laminated_pouch", () => {
+    const parsed = parseProductInput({
+      ...stockProduct,
+      productGroup: "laminated_pouch",
+      sizeClass: null,
+      colour: null,
+      features: ["tag"],
+    });
+    expect(parsed.features).toEqual(["tag"]);
+    expect(accessorySteps(parsed)).toContain("fit_tag");
+  });
+
+  it("refuses a tui_ngcs product with another pouch style", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, pouchStyle: "three_side_seal" }))).toBe(
+      "tui_ngcs_style_fixed",
+    );
+  });
+
+  it("refuses a tui_ngcs product with another print type", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, printType: "rotogravure" }))).toBe(
+      "tui_ngcs_print_fixed",
+    );
+  });
+
   it("refuses a quad_seal product without a side gusset", () => {
     const quadSeal = {
       ...stockProduct,

@@ -57,6 +57,13 @@
       "when": 1793751755281,
       "tag": "0007_product_master",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1793752217564,
+      "tag": "0008_product_fixed_group_rules",
+      "breakpoints": true
     }
   ]
 }

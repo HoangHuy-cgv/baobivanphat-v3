@@ -35,3 +35,6 @@ laminated_roll_has_no_pouch_style	API error code for a roll carrying a pouch sty
 lanes_mismatch	API error code for a typed lanes that disagrees with the two widths, owned by supply.md section 8.2; lanes is derived and never stored.
 side_gusset_required	API error code for a style that needs a side gusset and has none, owned by pouch-matrix.md section 7; no UI label.
 tui_ngcs_needs_spout	API error code for a tui_ngcs product without a spout, owned by supply.md section 2; no UI label.
+tui_ngcs_style_fixed	API error code for a tui_ngcs product with a pouch style other than stand_up_pouch, owned by pouch-matrix.md section 6; no UI label.
+tui_ngcs_print_fixed	API error code for a tui_ngcs product not printed by silk screen, owned by pouch-matrix.md section 8; no UI label.
+tag_not_allowed	API error code for a tag on single_film_pouch or tui_ngcs, owned by supply.md section 2; no UI label.

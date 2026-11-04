@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-56. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-60. A letter
 splits one check into its steps and refusals: `a` is the step that succeeds, and the later letters are the
 attempts the build must refuse. Every row carries a number or a refusal, so a build can tell pass from fail.
 
@@ -265,3 +265,7 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 54 | Duplicate stocked product ([supply.md §2](supply.md#2-product-spec-and-bom)) | Create a second `tui_ngcs` product with the same `product_group`, `size_class` `large`, and `colour` `red` | refused with 409 `duplicate_stock_product`; the first row stays and no second `SP` code is spent |
 | 55 | Derived accessory fields sent ([supply.md §2](supply.md#2-product-spec-and-bom)) | Send `has_spout` true, `has_tag` true, and `lanes` 2 with a product save | the three fields are ignored, the row stores none of them, and the accessory step comes from closure and features alone |
 | 56 | Price authority ([roles.md §2](roles.md#2-matrix)) | The workshop manager saves a spec change together with a selling price | the spec change is stored and `priceRefused` is true, so no price is written; the Director or the accountant sets the price |
+| 57 | `single_film_pouch` carrying a tag ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `single_film_pouch` product with feature `tag` | refused with 400 `tag_not_allowed`; no row and no `SP` code is spent |
+| 58 | `tui_ngcs` carrying a tag ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `tui_ngcs` product with feature `tag` | refused with 400 `tag_not_allowed`; no row and no `SP` code is spent |
+| 59 | `tui_ngcs` with another pouch style ([pouch-matrix.md §6](pouch-matrix.md#6-matrix-group-by-style)) | Save a `tui_ngcs` product with `pouch_style` `three_side_seal` | refused with 400 `tui_ngcs_style_fixed`; no row and no `SP` code is spent |
+| 60 | `tui_ngcs` with another print type ([pouch-matrix.md §8](pouch-matrix.md)) | Save a `tui_ngcs` product with `print_type` `rotogravure` | refused with 400 `tui_ngcs_print_fixed`; no row and no `SP` code is spent |

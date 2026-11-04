@@ -164,6 +164,18 @@ export const product = sqliteTable(
       sql`${table.productGroup} <> 'tui_ngcs' or (${table.sizeClass} is not null and ${table.colour} is not null)`,
     ),
     check(
+      "product_tui_ngcs_style",
+      sql`${table.productGroup} <> 'tui_ngcs' or ${table.pouchStyle} = 'stand_up_pouch'`,
+    ),
+    check(
+      "product_tui_ngcs_print",
+      sql`${table.productGroup} <> 'tui_ngcs' or ${table.printType} = 'silk_screen'`,
+    ),
+    check(
+      "product_tag_scope",
+      sql`${table.productGroup} not in ('single_film_pouch', 'tui_ngcs') or instr(${table.features}, '"tag"') = 0`,
+    ),
+    check(
       "product_stock_fields",
       sql`${table.productGroup} = 'tui_ngcs' or (${table.sizeClass} is null and ${table.colour} is null)`,
     ),

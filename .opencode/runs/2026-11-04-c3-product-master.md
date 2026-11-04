@@ -79,3 +79,34 @@ roll with style refused: CHECK constraint failed: product_pouch_style_shape
 - Production D1 was not read or written, and no migration was applied to it.
 - BOM, the order-line spec snapshot, and the catalog screen are out of scope and absent.
 - The full suite and `pnpm check` belong to the reviewer.
+
+## Follow-up, 2026-11-04
+
+Two documented rules were still unenforced. `0008_product_fixed_group_rules.sql` rebuilds `product` with
+three new CHECK constraints, and the model refuses the same cases before the write.
+
+- A tag on `single_film_pouch` or `tui_ngcs` is refused with `tag_not_allowed`. A tag on `laminated_pouch`
+  stays legal.
+- A `tui_ngcs` product with a pouch style other than `stand_up_pouch` is refused with
+  `tui_ngcs_style_fixed`.
+- A `tui_ngcs` product whose print type is not `silk_screen` is refused with `tui_ngcs_print_fixed`.
+
+Acceptance rows added: 57, 58, 59, 60.
+
+`pnpm exec vitest run src/modules/catalog/model/product.test.ts`: 31 passed.
+
+`node scripts/check-glossary.mjs`: `glossary coverage ok: 297 identifiers, 266 glossary terms, 39 allowlisted`.
+
+In-memory probe applying `0007` then `0008`:
+
+```
+valid tui_ngcs: accepted
+tui_ngcs with tag: refused: CHECK constraint failed: product_tag_scope
+single_film with tag: refused: CHECK constraint failed: product_tag_scope
+tui_ngcs three_side_seal: refused: CHECK constraint failed: product_tui_ngcs_style
+tui_ngcs rotogravure: refused: CHECK constraint failed: product_tui_ngcs_print
+laminated_pouch with tag: accepted
+```
+
+Not verified in the follow-up: the rebuilt table was not applied to a running local D1, and no API route was
+driven over HTTP.
