@@ -1,20 +1,16 @@
 # Backlog
 
-Open work only. Done work lives in git. No business question is open: the two that were open are answered
-in [decisions.tsv](decisions.tsv) on 2026-11-03.
+Open work only. Done work lives in git. No business question is open.
 
 ## 1. Agent work (no operator answer)
 
-None. The glossary coverage pass is now a build step: `node scripts/check-glossary.mjs` runs inside `pnpm check`
-and fails on any identifier in `docs/business` that has no glossary row and no allowlist reason.
+None.
 
 ## 2. Needs the operator
 
 | # | Item | Why it is here |
 | :--- | :--- | :--- |
-| B5 | Run the v2 data migration | The map is written: [v2-to-v3.md](migration/v2-to-v3.md) and `v2-columns.tsv`. Running it needs read access to the v2 database |
-| B12 | `cf d1 migrations apply` replaces `pnpm db:migrate` | `cf` needs a D1 database ID and rejects a name, a binding name, and the hashed filename of the local state (measured 2026-11-03). Creating the database needs account access |
-| P2 | Remaining labels after the partner approval | The 2026-11-03 approval settles 22 rows in [glossary.md](business/glossary.md): `payment_mode`, `salesperson_id`, `save`, `active`, `inactive`, `material_name`, `create_material`, `unit`, `van_phat`, `blowing_machine`, `unit_settlement`, `unit_result`, `internal_account`, `wrong_spec`, `damaged`, `print_error`, `missing_price`, `quantity_locked`, `back_to_home`, `unlock_locked_account`, `unlock_done` and `unlock_not_locked`. The partner build carries its own approved labels, recorded in `v3-partner-labels-approved-2026-11-03`: `partner_name`, `create_partner`, `partner_role`, `partner_kind`, `deactivate_partner`, `payment_mode`, `salesperson_id`, `save`, `active`, `inactive`, `material_name` and `create_material`, and the role checkboxes reuse the existing `customer` and `supplier` rows. The catalog and access `TERM` constants carry the same Vietnamese words, so the screens render them. Three rows keep a dash by decision `v3-internal-terms-no-ui-label-2026-11-03` because no screen renders them: `stock_ledger_entry`, `order_total` and `settlement_total`; `wallet_allocation` keeps `Gán tiền vào đơn`. One label still waits for operator wording: job card `priority`. The `tax_code` label is approved as Mã số thuế in `v3-tax-code-label-approved-2026-11-03`, and the partner screen shows it. |
+| B5 | Run the v2 data migration | The map is written: [v2-to-v3.md](migration/v2-to-v3.md) and `v2-columns.tsv`. Running it needs read access to the v2 database. The mapping script must be rewritten against the partner shape first, because the customer and supplier masters became one `partner` record |
 
 ## 3. Phase 2, decide before money and inventory land
 
