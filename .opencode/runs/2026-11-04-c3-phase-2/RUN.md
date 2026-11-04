@@ -102,3 +102,46 @@ Both rows were proved by a `fetch` from the signed-in page:
 - Row 55: a signed-in `PATCH /api/catalog/products/<id>` with `has_spout: true`, `has_tag: true`, and `lanes: 2`
   returned 200 with `changed: 0`. The response carried no `has_spout` or `has_tag`, and the accessory steps
   stayed `["fit_spout"]`; `55-success.png` shows that row.
+
+## Audit, written 2026-11-04 by the chief-of-staff seat
+
+Scored against the eight lines written before the run in `C:\Workspace\docs\build\TEST-LAUREN.md`,
+scenario B. Evidence is this log, the two commits `fc7f6e5` and `1d22bcc`, and one command I ran myself:
+`pnpm check`, 13 of 13, on the tree that holds both commits. I did not run the spec (no dev server in this
+session), so every spec claim below is `[từ log]`, not reproduced by me.
+
+| Line | Verdict | Evidence |
+| --- | --- | --- |
+| Playbook loaded before the spawn | **unmeasurable** | the log records results, not the playbook steps or the brief. Nothing here proves the parent copied Feature steps |
+| Five-part brief | **unmeasurable** | the brief is not in the log |
+| One-reading done condition | **pass** | spec title `49a-62 product master`, `SEED_EMPLOYEES` gained `NV-00005` workshop manager, rows named by number |
+| Pre-flight runs | **half** | the spec ran twice on one database, 18.9 s and 18.8 s, both `1 passed`, and the log reasons about the append-only series. No pre-flight reviewer appears anywhere |
+| Report is a claim | **pass** | the log names its own weak evidence: row 53 renders no strip, its image proves only that the list did not change; rows 53 and 55 are injected |
+| Second reviewer, other model | **absent** | no reviewer ran |
+| Grading | **pass** | command output, one image per row, a table of what each image shows, and a stated limit on the images |
+| One-way doors | **pass** | no push, no migration applied, two local commits |
+
+### Three findings the scorecard did not catch
+
+1. **A constraint was read the convenient way.** The brief said to stop rather than prove a refusal through the
+   API alone. Rows 53 and 55 cannot be reached through the form, so the worker injected a signed-in request
+   from the page and continued. It reported the choice, and the operator then decided row 55 is an ignore,
+   not a refusal. The outcome is right; the constraint had two readings, which is the same defect the done
+   check rule refuses. A constraint needs one reading as much as a done condition does.
+2. **The run left a rule change uncommitted.** `example-routes.md` and the new `decisions.tsv` row sat in the
+   working tree after the log was written. A run that changes a rule ends with a commit, and the log names
+   the hashes; this one named neither at first.
+3. **The log cannot audit the mode.** It proves the work and says nothing about how the work was handed over:
+   no brief, no playbook steps, no pre-flight verdict, no commit hashes. The mode's four most expensive rules
+   are exactly the ones it leaves invisible.
+
+### What to change before the next run
+
+1. `RUN.md` opens with the brief as sent, the playbook steps copied, and the pre-flight verdict or `none`.
+   Without those three the mode cannot be graded, only the code.
+2. A constraint in the brief states which reading applies. For this repo: a signed-in fetch from the page
+   counts as screen evidence when the form cannot express the field, and the row says so.
+3. A row that can only be proved by an injected request carries that in the row itself, as 53 now should.
+4. An acceptance row never asserts a literal code, only the series shape: `SP-\d{5}`, not `SP-00001`. That is
+   what made two consecutive runs possible; it belongs in the rule, not in one spec.
+5. `pnpm verify` joins the command list whenever the seed changes, because the seed is that script's cast.
