@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
@@ -397,28 +397,33 @@ export async function saveProductBom(
     if (known.length !== lines.length) {
       throw new BomError("unknown_material", "a BOM line links a stored material");
     }
-    const latest = await db
-      .select({ version: productComponent.version })
-      .from(productComponent)
-      .where(eq(productComponent.productId, productId))
-      .orderBy(desc(productComponent.version))
-      .limit(1)
-      .get();
-    const version = (latest?.version ?? 0) + 1;
-    const now = new Date();
-    const inserts = lines.map((line) =>
-      db.insert(productComponent).values({
-        id: crypto.randomUUID(),
+    const createdAt = Math.floor(Date.now() / 1000);
+    const statements = lines.map((line, index) =>
+      env.DB.prepare(
+        index === 0
+          ? "insert into product_component (id, product_id, version, material_id, quantity_micros, created_at) " +
+              "values (?, ?, (select coalesce(max(version), 0) + 1 from product_component where product_id = ?), ?, ?, ?)"
+          : "insert into product_component (id, product_id, version, material_id, quantity_micros, created_at) " +
+              "values (?, ?, (select max(version) from product_component where product_id = ?), ?, ?, ?)",
+      ).bind(
+        crypto.randomUUID(),
         productId,
-        version,
-        materialId: line.materialId,
-        quantityMicros: line.quantityMicros,
-        createdAt: now,
-      }),
+        productId,
+        line.materialId,
+        line.quantityMicros,
+        createdAt,
+      ),
     );
-    await db.batch(
-      inserts as [(typeof inserts)[number], ...(typeof inserts)[number][]],
+    statements.push(
+      env.DB.prepare(
+        "select max(version) as version from product_component where product_id = ?",
+      ).bind(productId),
     );
+    const results = await env.DB.batch<{ version?: unknown }>(statements);
+    const version = Number(results[results.length - 1]?.results[0]?.version);
+    if (!Number.isInteger(version) || version < 1) {
+      throw new Error("the BOM version was not allocated");
+    }
     const updated = await productOrNull(env, productId);
     return json(
       {
