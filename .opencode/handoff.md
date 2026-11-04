@@ -25,13 +25,8 @@ skill, or a test can answer.
 
 From `LAUREN-MODE.md` section 3, tightened 2026-11-03:
 
-| Dimension | Threshold | Route |
-| :--- | :--- | :--- |
-| Independent proofs | 1 | plain agent, no pstack |
-| | 3 to 5 | one pstack run with its full contract |
-| | over 5 | split into phases |
-| Files or behaviour | 1 file, no behaviour change | plain agent |
-| | 2+ behaviour-bearing files, or new behaviour | pstack |
+The table lives in `LAUREN-MODE.md` section 3 and is not restated here. The two readings that matter on a
+fresh start: one independent proof is a plain agent, and one file with no behaviour change is a plain agent.
 
 Measured: a test-only change routed to a plain agent took 11 turns and 467 characters of prose. The same
 kind of edit routed to pstack took 31 to 118 turns and about 9,300 characters.
