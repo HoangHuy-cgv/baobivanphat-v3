@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-62. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-63. A letter
 splits one check into its steps and refusals: `a` is the step that succeeds, and the later letters are the
 attempts the build must refuse. Every row carries a number or a refusal, so a build can tell pass from fail.
 
@@ -220,6 +220,7 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 48a | Unlock control | The Director opens the `catalog` screen, enters the phone locked by check 23, and presses the unlock control | `sign_in_attempt` | one `unlock` row; the owner signs in with its password afterwards | [roles.md §5](roles.md#5-sign-in-and-lockout) |
 | 49a | Product create | The workshop manager creates a `tui_ngcs` product with `stand_up_pouch`, closure `spout`, size `large`, colour `red`, `web_width_mm` 700, and `finished_width_mm` 350 | `product`, `code_allocation` | code `SP-00001`; the row carries the spec and no `lanes`, `has_spout`, or `has_tag`; derived `lanes` is 2 and the derived accessory step is `fit_spout` | [supply.md §2](supply.md#2-product-spec-and-bom), [platform.md §1](platform.md#1-codes) |
 | 55 | Derived accessory fields sent | Send `has_spout` true, `has_tag` true, and `lanes` 2 with a product save | `product` | the three fields are ignored, the row stores none of them, and the accessory step comes from closure and features alone | [supply.md §2](supply.md#2-product-spec-and-bom) |
+| 63a | BOM versions | The workshop manager saves a BOM version of a product with two material lines, then saves a second version that changes one line and adds a third | `product_component` | version 1 reads back its two lines exactly, version 2 holds three lines, and version 1 is never edited | [supply.md §2](supply.md#2-product-spec-and-bom), [catalog.md §4](catalog.md#4-product-bom-screen) |
 
 ### 7.2 Must reject
 
@@ -271,3 +272,4 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 60 | `tui_ngcs` with another print type ([pouch-matrix.md §8](pouch-matrix.md)) | Save a `tui_ngcs` product with `print_type` `rotogravure` | refused with 400 `tui_ngcs_print_fixed`; no row and no `SP` code is spent |
 | 61 | Partial lane width pair ([supply.md §8.2](supply.md#82-target-width-and-cut-pitch)) | Save a product with `web_width_mm` 700 and `finished_width_mm` 300 | refused with 400 `lanes_not_whole`; no row and no `SP` code is spent |
 | 62 | Zero selling price ([roles.md §2](roles.md#2-matrix)) | Save a product with a selling price of 0 | refused with 400 `invalid_selling_price`; no row and no `SP` code is spent |
+| 63b | BOM version ([supply.md §2](supply.md#2-product-spec-and-bom)) | A signed-in request targets version 1 from check 63a with changed lines; the screen offers no control that changes a stored version | refused with 409 `bom_version_locked`; version 1 keeps its two lines and version 2 stays the latest |

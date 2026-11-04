@@ -115,4 +115,23 @@ The `catalog` screen is the only place a product is created or edited. The field
 7. **Access.** [roles.md §3](roles.md#3-screen-access) owns who opens the screen. A role without it sees the
    refusal page.
 
-The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
+The acceptance rows are 49a and 50 to 63 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
+
+## 4. Product BOM screen
+
+The `catalog` screen is the only place a BOM is saved. [supply.md §2](supply.md#2-product-spec-and-bom) owns
+the version rule and the derived unit; this section owns the screen only.
+
+1. **List.** Each product row shows every saved version newest first, with its lines. A line shows the
+   `material` code and name, the quantity, and the unit derived from the product group. No line carries a typed
+   unit.
+2. **Save a version.** The editor starts from the latest version's lines. Saving posts the whole line set as a
+   new version; the earlier version stays in the list with exactly the lines it had.
+3. **Link.** A line chooses a `material` row from the list. There is no material-name field and no second item
+   table, because the row a purchase line buys is the same row.
+4. **Stored version.** No control changes a version already saved. A request that targets one is refused with
+   409 `bom_version_locked`, and the list does not change.
+5. **Refusal.** A save the model refuses stores nothing and shows the code as [§3](#3-product-screen) step 5.
+
+The BOM rows are 63a and 63b in [example-routes.md §7](example-routes.md#7-side-flow-acceptance); the product
+rows stay 49a and 50 to 62.

@@ -40,3 +40,4 @@ tui_ngcs_print_fixed	API error code for a tui_ngcs product not printed by silk s
 tag_not_allowed	API error code for a tag on single_film_pouch or tui_ngcs, owned by supply.md section 2; no UI label.
 lanes_not_whole	API error code for a width pair whose ratio is not a whole number of lanes, owned by supply.md section 8.2; no UI label.
 invalid_selling_price	API error code for a zero or negative product selling price, owned by the product master decision row; no UI label.
+bom_version_locked	API error code for a request that changes a stored BOM version, owned by supply.md section 2; no UI label.

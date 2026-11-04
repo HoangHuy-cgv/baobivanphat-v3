@@ -37,6 +37,12 @@ The BOM unit follows the product group. It is never converted by guesswork.
 | `tui_ngcs` | `piece` per `piece` | stocked before the silk print |
 | `laminated_pouch` `in_house` | raw `meter` per `piece` | one bag consumes `(cut_pitch_mm / 1000) / lanes` raw metres of film |
 
+A BOM is versioned. The first save stores version 1, and every later save stores the next version. A saved
+version is never edited in place: the screen offers a new version, and a request that tries to change a stored
+version is refused with `bom_version_locked`. Each row links the `material` row a purchase line buys, so the
+material name is read from that row and never copied. The unit is derived from the group in the table above, so
+a save stores no unit and no material name.
+
 The order line copies the spec at creation. A later product edit never changes an existing order.
 
 Product code is `SP-#####`, global. The code and the name are labels. `pouch_style`, `seal_type`,
