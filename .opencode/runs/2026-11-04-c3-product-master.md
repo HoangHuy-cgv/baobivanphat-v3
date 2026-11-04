@@ -110,3 +110,37 @@ laminated_pouch with tag: accepted
 
 Not verified in the follow-up: the rebuilt table was not applied to a running local D1, and no API route was
 driven over HTTP.
+
+## Follow-up 2, 2026-11-04
+
+Two operator rules were added. `0009_product_lanes_and_price.sql` rebuilds `product` with the new checks and
+recreates the three indexes.
+
+- A width pair whose ratio is not a whole number is refused with `lanes_not_whole`. The CHECK is
+  `web_width_mm is null or finished_width_mm is null or web_width_mm % finished_width_mm = 0`, so a
+  finished width larger than the web is refused too. `deriveLanes` now returns the fractional ratio for an
+  invalid pair instead of null.
+- A selling price of zero is refused with `invalid_selling_price`. The CHECK changed from `>= 0` to `> 0`,
+  and the model minimum changed from 0 to 1.
+
+Decision rows added: `v3-product-lanes-whole-only-2026-11-04`, `v3-product-price-never-zero-2026-11-04`.
+Acceptance rows added: 61, 62.
+
+`pnpm exec vitest run src/modules/catalog/model/product.test.ts`: 36 passed.
+
+`node scripts/check-glossary.mjs`: `glossary coverage ok: 299 identifiers, 266 glossary terms, 41 allowlisted`.
+
+`qsv validate` exit 0, `qsv dedup` count `0`.
+
+In-memory probe applying `0007` to `0009`:
+
+```
+valid 700/350 no price: accepted
+partial 700/300: refused: CHECK constraint failed: product_lanes_whole
+finished larger 350/700: refused: CHECK constraint failed: product_lanes_whole
+zero price: refused: CHECK constraint failed: product_selling_price
+valid rows accepted: no price and price 1
+```
+
+Not verified in follow-up 2: `0009` was not applied to a running local D1, and no API route was driven over
+HTTP.

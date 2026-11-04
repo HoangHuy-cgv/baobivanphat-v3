@@ -111,6 +111,7 @@ export type ProductErrorCode =
   | "tag_not_allowed"
   | "stock_fields_need_tui_ngcs"
   | "lanes_mismatch"
+  | "lanes_not_whole"
   | "duplicate_stock_product";
 
 export class ProductError extends Error {
@@ -240,6 +241,14 @@ function assertGroupRules(input: ProductInput): void {
 }
 
 function assertLanes(raw: unknown, input: ProductInput): void {
+  if (input.webWidthMm !== null && input.finishedWidthMm !== null) {
+    if (input.webWidthMm % input.finishedWidthMm !== 0) {
+      throw new ProductError(
+        "lanes_not_whole",
+        `${input.webWidthMm} / ${input.finishedWidthMm} is not a whole number of lanes`,
+      );
+    }
+  }
   if (raw === null || typeof raw !== "object") return;
   const typed = optionalInt(
     (raw as Record<string, unknown>).lanes,
@@ -317,7 +326,7 @@ export function parseProductInput(raw: unknown): ProductInput {
       record.sellingPrice,
       "invalid_selling_price",
       "selling price",
-      0,
+      1,
     ),
   };
 
@@ -331,9 +340,7 @@ export function deriveLanes(
   input: Pick<ProductInput, "webWidthMm" | "finishedWidthMm">,
 ): number | null {
   if (input.webWidthMm === null || input.finishedWidthMm === null) return null;
-  if (input.finishedWidthMm <= 0) return null;
-  const lanes = input.webWidthMm / input.finishedWidthMm;
-  return Number.isInteger(lanes) ? lanes : null;
+  return input.webWidthMm / input.finishedWidthMm;
 }
 
 export function accessorySteps(

@@ -192,12 +192,16 @@ export const product = sqliteTable(
       sql`${table.finishedWidthMm} is null or ${table.finishedWidthMm} > 0`,
     ),
     check(
+      "product_lanes_whole",
+      sql`${table.webWidthMm} is null or ${table.finishedWidthMm} is null or ${table.webWidthMm} % ${table.finishedWidthMm} = 0`,
+    ),
+    check(
       "product_dimensions",
       sql`(${table.lengthMm} is null or ${table.lengthMm} > 0) and (${table.widthMm} is null or ${table.widthMm} > 0) and (${table.thicknessMm} is null or ${table.thicknessMm} > 0) and (${table.bottomGussetMm} is null or ${table.bottomGussetMm} > 0) and (${table.sideGussetMm} is null or ${table.sideGussetMm} > 0)`,
     ),
     check(
       "product_selling_price",
-      sql`${table.sellingPrice} is null or ${table.sellingPrice} >= 0`,
+      sql`${table.sellingPrice} is null or ${table.sellingPrice} > 0`,
     ),
   ],
 );

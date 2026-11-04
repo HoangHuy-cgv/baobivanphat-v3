@@ -163,6 +163,28 @@ describe("parseProductInput", () => {
     expect(refusal(() => parseProductInput({ ...stockProduct, lanes: 3 }))).toBe("lanes_mismatch");
   });
 
+  it("refuses a width pair that is not a whole number of lanes", () => {
+    expect(
+      refusal(() => parseProductInput({ ...stockProduct, webWidthMm: 700, finishedWidthMm: 300 })),
+    ).toBe("lanes_not_whole");
+  });
+
+  it("refuses a finished width larger than the web width", () => {
+    expect(
+      refusal(() => parseProductInput({ ...stockProduct, webWidthMm: 350, finishedWidthMm: 700 })),
+    ).toBe("lanes_not_whole");
+  });
+
+  it("refuses a selling price of zero", () => {
+    expect(refusal(() => parseProductInput({ ...stockProduct, sellingPrice: 0 }))).toBe(
+      "invalid_selling_price",
+    );
+  });
+
+  it("accepts a selling price above zero", () => {
+    expect(parseProductInput({ ...stockProduct, sellingPrice: 1 }).sellingPrice).toBe(1);
+  });
+
   it("ignores a typed lanes that agrees with the two widths", () => {
     const parsed = parseProductInput({ ...stockProduct, lanes: 2 });
     expect("lanes" in parsed).toBe(false);
@@ -208,6 +230,10 @@ describe("derivation", () => {
     const parsed = productInput();
     expect(deriveLanes(parsed)).toBe(2);
     expect(Object.keys(parsed)).not.toContain("lanes");
+  });
+
+  it("returns the fractional ratio instead of hiding a refused pair", () => {
+    expect(deriveLanes({ webWidthMm: 700, finishedWidthMm: 300 })).toBeCloseTo(700 / 300);
   });
 
   it("derives accessory steps in spout, handle, tag order", () => {

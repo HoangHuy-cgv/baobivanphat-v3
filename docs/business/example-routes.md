@@ -173,7 +173,7 @@ steps and the refusals; this file owns the numbers.
 
 ## 7. Side-flow acceptance
 
-The checks that the six flows above do not exercise. The `#` column is the check number, 1-60. A letter
+The checks that the six flows above do not exercise. The `#` column is the check number, 1-62. A letter
 splits one check into its steps and refusals: `a` is the step that succeeds, and the later letters are the
 attempts the build must refuse. Every row carries a number or a refusal, so a build can tell pass from fail.
 
@@ -269,3 +269,5 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 58 | `tui_ngcs` carrying a tag ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `tui_ngcs` product with feature `tag` | refused with 400 `tag_not_allowed`; no row and no `SP` code is spent |
 | 59 | `tui_ngcs` with another pouch style ([pouch-matrix.md §6](pouch-matrix.md#6-matrix-group-by-style)) | Save a `tui_ngcs` product with `pouch_style` `three_side_seal` | refused with 400 `tui_ngcs_style_fixed`; no row and no `SP` code is spent |
 | 60 | `tui_ngcs` with another print type ([pouch-matrix.md §8](pouch-matrix.md)) | Save a `tui_ngcs` product with `print_type` `rotogravure` | refused with 400 `tui_ngcs_print_fixed`; no row and no `SP` code is spent |
+| 61 | Partial lane width pair ([supply.md §8.2](supply.md#82-target-width-and-cut-pitch)) | Save a product with `web_width_mm` 700 and `finished_width_mm` 300 | refused with 400 `lanes_not_whole`; no row and no `SP` code is spent |
+| 62 | Zero selling price ([roles.md §2](roles.md#2-matrix)) | Save a product with a selling price of 0 | refused with 400 `invalid_selling_price`; no row and no `SP` code is spent |
