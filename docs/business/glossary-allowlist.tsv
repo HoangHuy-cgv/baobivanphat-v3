@@ -41,3 +41,4 @@ tag_not_allowed	API error code for a tag on single_film_pouch or tui_ngcs, owned
 lanes_not_whole	API error code for a width pair whose ratio is not a whole number of lanes, owned by supply.md section 8.2; no UI label.
 invalid_selling_price	API error code for a zero or negative product selling price, owned by the product master decision row; no UI label.
 bom_version_locked	API error code for a request that changes a stored BOM version, owned by supply.md section 2; no UI label.
+unknown_material	API error code for a BOM line that names no stored material row, owned by supply.md section 2; no UI label.

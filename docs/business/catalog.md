@@ -115,7 +115,7 @@ The `catalog` screen is the only place a product is created or edited. The field
 7. **Access.** [roles.md §3](roles.md#3-screen-access) owns who opens the screen. A role without it sees the
    refusal page.
 
-The acceptance rows are 49a and 50 to 63 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
+The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
 
 ## 4. Product BOM screen
 
@@ -133,5 +133,5 @@ the version rule and the derived unit; this section owns the screen only.
    409 `bom_version_locked`, and the list does not change.
 5. **Refusal.** A save the model refuses stores nothing and shows the code as [§3](#3-product-screen) step 5.
 
-The BOM rows are 63a and 63b in [example-routes.md §7](example-routes.md#7-side-flow-acceptance); the product
-rows stay 49a and 50 to 62.
+The BOM rows are 63a, 63b and 63c in [example-routes.md §7](example-routes.md#7-side-flow-acceptance); the
+product rows stay 49a and 50 to 62.
