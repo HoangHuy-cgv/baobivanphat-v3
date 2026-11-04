@@ -34,7 +34,8 @@ If two sections disagree, stop and ask; do not pick one.
 ## Verify
 
 `pnpm check` runs every code check, then vale, lychee and the two qsv commands, and prints each command with
-its real exit code. `pnpm verify` drives a running `pnpm dev` over HTTP for the acceptance rows.
+its real exit code. `pnpm verify` drives the access rows over HTTP against `pnpm dev`: sign-in, lockout, unlock and the matrix,
+16 checks. It does not cover products, partners or materials.
 `pnpm test:e2e` needs `pnpm dev` plus a one-time `pnpm exec playwright install chromium`.
 
 | What it proves | Command |
@@ -47,8 +48,9 @@ its real exit code. `pnpm verify` drives a running `pnpm dev` over HTTP for the 
 | [platform.md §1](docs/business/platform.md#1-codes) and §2: codes and change log | `node scripts/check-platform.mjs codes`, then `change-log` |
 | A numbered row in [example-routes.md §7](docs/business/example-routes.md#7-side-flow-acceptance) | `pnpm test:e2e` |
 
-Fresh clone: copy `.dev.vars.example` to `.dev.vars` and fill `BETTER_AUTH_SECRET` and `DEV_SEED_KEY`, then
-`pnpm install`, `pnpm dev`, and `pnpm db:migrate` in a second terminal, then `pnpm verify`.
+Fresh clone: run `mise install` for vale, lychee and qsv (the gate hardcodes `C:\Workspace\tools`), copy
+`.dev.vars.example` to `.dev.vars` and fill `BETTER_AUTH_SECRET` and `DEV_SEED_KEY`, then `pnpm install`,
+`pnpm dev`, and `pnpm db:migrate` in a second terminal, then `pnpm verify`.
 
 A cross-file reference is a real link, never plain text. `docs/migration/**` and `glossary.md` are exempt from
 vale because they must name what is banned.
@@ -58,14 +60,15 @@ CI runs the same gate on GitHub. A push to `main` deploys; never deploy by hand.
 ## Coverage
 
 A rule that appears in neither a worked example nor a `Must reject` cell is unverified. The rows live in
-[`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance), and a row counts only once it
-points at a step or a refusal.
+[`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance). **A row is proven only by a
+spec whose title names its number**, as `23`, `28-32`, `47` and `48` already do. That makes coverage a grep, not
+an eyeball.
 
 ## ERPNext baseline
 
-Read the doctype in [`glossary.md §17`](docs/business/glossary.md#17-erpnext-alignment) and the official page
-at <https://docs.frappe.io/erpnext/> before designing a module. Borrow the shape, not the code. One field more
-than the factory needs is a defect.
+Before a module's first migration, read the doctype that [`glossary.md §17`](docs/business/glossary.md#17-erpnext-alignment)
+names. Borrow the shape, not the code. One field more than the factory needs is a defect. A screen on a landed
+module needs no ERPNext read.
 
 ## Open items
 

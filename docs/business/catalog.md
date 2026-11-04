@@ -1,7 +1,8 @@
 # Catalog
 
 Owns the master records the rest of the app points at. [POLICY.md §2](../POLICY.md#2-module-shape) gives the
-module its scope. This file owns the shape and lifecycle of each master record as it lands. Who may perform
+module its scope. This file owns the shape and lifecycle of each master record as it lands. The product spec is the exception:
+[`supply.md §2`](supply.md#2-product-spec-and-bom) owns it, and this file owns only the screen that edits it. Who may perform
 an action is owned by [roles.md §2](roles.md#2-matrix); a code is owned by
 [platform.md §1](platform.md#1-codes).
 
