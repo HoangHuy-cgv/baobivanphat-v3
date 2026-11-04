@@ -4,7 +4,9 @@ Open work only. Done work lives in git. No business question is open.
 
 ## 1. Agent work (no operator answer)
 
-None.
+| # | Item | Done when |
+| :--- | :--- | :--- |
+| C3 phase 2 | The product master on the `catalog` screen: list, create, edit, the derived `lanes` and accessory steps, and the wording for every refusal code the model raises | A browser run creates one product per group, sees the derived values, and hits each refusal with its message; the new screen identifiers carry glossary rows; one Playwright spec proves the rows in [example-routes.md §7](business/example-routes.md#7-side-flow-acceptance) that need a screen. Phase 1 and its API are committed, so C3 stays open until this closes |
 
 ## 2. Needs the operator
 
