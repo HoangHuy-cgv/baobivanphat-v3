@@ -57,9 +57,9 @@ This repo is 59 code files and 4,501 lines. Discovery is cheap; repeating work i
   a worker run a check the reviewer already ran on the same tree.
 - The worker runs the narrowest check that can fail. The reviewer runs `pnpm check` and the full suite. Neither
   runs everything twice.
-- A report is the diff, the command output, and what was not proven. No plan block, no principle list, no
-  process narrative. Measured 2026-11-03: 22 workers produced 204,000 characters of prose, and the reviewer
-  read the diff instead.
+- A report is the diff, the command output, and what was not proven; the shape is owned by the workspace
+  `LAUREN-MODE.md` section 5. No plan block, no principle list, no process narrative. Measured 2026-11-03:
+  22 workers produced 204,000 characters of prose, and the reviewer read the diff instead.
 - Batch decisions. One worker takes three to five rule changes that share a home, not one worker per rule.
   Measured: doc-only workers spent 31 to 118 turns each for one or two rules.
 - Never two writers on the same files. A collision costs more than any of this: one build had to be reverted
