@@ -52,8 +52,9 @@ async function signInAndChangePassword(page: Page, phone: string): Promise<void>
   await expect(page).toHaveURL("/");
 }
 
-async function shot(page: Page, name: string): Promise<void> {
-  await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`), fullPage: true });
+async function shot(page: Page, name: string, target?: Locator): Promise<void> {
+  if (target) await target.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`) });
 }
 
 function rowOf(page: Page, code: string): Locator {
@@ -145,7 +146,7 @@ async function expectRefused(
   const body = (await response.json()) as { error?: string };
   expect(body.error).toBe(code);
   await expect(page.getByTestId("action-strip")).toContainText(code);
-  await shot(page, `${label}-refused`);
+  await shot(page, `${label}-refused`, page.getByTestId("action-strip"));
   console.log(`${label}: refused ${response.status()} ${code}`);
 }
 
@@ -279,7 +280,7 @@ test("49a-62 product master", async ({ browser, request }) => {
   await expect(rowOf(page, firstCode).getByTestId("product-lanes")).toContainText("2");
   await expect(rowOf(page, firstCode).getByTestId("product-accessory-steps")).toContainText("Đóng vòi");
   await expect(page.locator('[name="lanes"], [name="has_spout"], [name="has_tag"]')).toHaveCount(0);
-  await shot(page, "49a-success");
+  await shot(page, "49a-success", rowOf(page, firstCode));
   console.log(
     `49a actual code ${firstCode}; the SP series starts at SP-00001 on a fresh database, this run continued the append-only series`,
   );
@@ -348,10 +349,11 @@ test("49a-62 product master", async ({ browser, request }) => {
   const lanesRefused = await postInjectedProduct(page, lanesPayload);
   expect(lanesRefused.status).toBe(400);
   expect(lanesRefused.error).toBe("lanes_mismatch");
+  await page.reload();
   await expect(page.getByTestId("product-row")).toHaveCount(beforeInjection);
-  await shot(page, "53-refused");
+  await shot(page, "53-refused", page.getByTestId("product-list"));
   console.log(
-    "53: no honest form sends lanes; injected lanes 3 into a signed-in POST and got 400 lanes_mismatch, list unchanged",
+    "53: no honest form sends lanes; injected lanes 3 into a signed-in POST and got 400 lanes_mismatch; after reload the list still holds the same row count and the image shows that unchanged list",
   );
   const lanesStored = await postInjectedProduct(page, { ...lanesPayload, lanes: 2 });
   expect(lanesStored.status).toBe(201);
@@ -567,7 +569,7 @@ test("49a-62 product master", async ({ browser, request }) => {
   expect(bogus.product?.accessorySteps).toEqual(["fit_spout"]);
   await page.reload();
   await expect(rowOf(page, firstCode)).toHaveAttribute("data-accessory-steps", "fit_spout");
-  await shot(page, "55-success");
+  await shot(page, "55-success", rowOf(page, firstCode));
   console.log(
     "55: no honest form sends has_spout, has_tag, or lanes; injected all three into a signed-in PATCH, got 200 changed 0, none stored, accessory steps stay fit_spout",
   );
@@ -600,7 +602,7 @@ test("49a-62 product master", async ({ browser, request }) => {
   await expect(priceStrip).not.toContainText("invalid_selling_price");
   await expect(priceStrip).not.toContainText("price_refused");
   await expect(rowOf(page, firstCode)).toContainText(editedName);
-  await shot(page, "56-price-refused");
+  await shot(page, "56-price-refused", priceStrip);
   console.log(
     `56: spec change stored as ${editedName}, priceRefused true, stored price null, the screen states the price was refused without an error code`,
   );

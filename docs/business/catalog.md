@@ -104,9 +104,9 @@ The `catalog` screen is the only place a product is created or edited. The field
    the row. A create the model refuses writes no row, leaves the list unchanged, and spends no code.
 3. **Edit.** A changed field writes one change-log row per [platform.md §2](platform.md#2-change-log). A save
    that changes nothing writes no row.
-4. **Derived.** The row reads `lanes` from the two widths and the accessory steps from closure, handle type, and
-   the tag feature. The form has no `lanes`, `has_spout`, or `has_tag` control. A save that carries those fields
-   ignores them.
+4. **Derived.** The row shows the `lanes` and accessory steps that
+   [supply.md §2](supply.md#2-product-spec-and-bom) derives. The form has no `lanes`, `has_spout`, or `has_tag`
+   control. A save that carries those fields ignores them.
 5. **Refusal.** A save the model refuses stores nothing and the screen shows the refusal code, as the partner
    screen does ([§1](#1-partner-master)). The list does not gain a row.
 6. **Price.** A save that carries a selling price while the actor holds no price action stores the spec and
