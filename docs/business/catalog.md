@@ -80,6 +80,7 @@ stores the row's id and can move stock.
 | :--- | :--- |
 | code | `NVL` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
 | name | Required. Trimmed, not empty, at most 200 characters. |
+| status | `active` or `inactive`. Stored once on the material. A new material is `active`. |
 
 - **Create.** Validate the fields, allocate the `NVL` code, then store the row. The allocation is the last
   step before the write, as [platform.md §1](platform.md#1-codes) requires.
@@ -87,8 +88,18 @@ stores the row's id and can move stock.
   the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes
   no row.
 
+1. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
+   field. The row is never deleted and leaves the active list. Documents that already reference the material
+   keep it. Only the Director sets a row `inactive`.
+
 The material master holds no price and no opening balance. It is the item a purchase order buys, not a
 stock balance; [supply.md §6](supply.md#6-inventory) owns the ledger.
+
+Must reject:
+
+| Attempt | Result |
+| :--- | :--- |
+| Deactivate a material as any role but the Director | refused with 403 `no_permission` |
 
 ## 3. Product screen
 
@@ -114,8 +125,17 @@ The `catalog` screen is the only place a product is created or edited. The field
    action stays with [roles.md §2](roles.md#2-matrix).
 7. **Access.** [roles.md §3](roles.md#3-screen-access) owns who opens the screen. A role without it sees the
    refusal page.
+8. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
+   field. The row is never deleted and leaves the active list. Documents that already reference the product
+   keep it. Only the Director sets a row `inactive`.
 
 The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
+
+Must reject:
+
+| Attempt | Result |
+| :--- | :--- |
+| Deactivate a product as any role but the Director | refused with 403 `no_permission` |
 
 ## 4. Product BOM screen
 

@@ -90,8 +90,8 @@ the rule. Phone steps above and these refusals together cover every phone rule.
 | R19 | Expect a kanban board on the phone | refused by shape. The phone shows no board. A card opens from the Telegram link. See §1. |
 | R20 | Carry a document code in a claim message | refused by shape. The message carries the customer, the product, and the step-unit quantity, never a document code. See [flow.md §4.4](flow.md#44-execution). |
 
-## 5. Open questions
+## 5. Answered questions
 
-One question stays open. No source answers it, so no rule is recorded for it.
+The weak-connection upload question is answered. [flow.md §6](flow.md#6-deliveries) owns the rule.
 
-1. How does a photo upload behave on a weak connection. Retries, resume, and size limits are not stated in [flow.md §6](flow.md#6-deliveries) or [supply.md §5.5](supply.md#55-supplier-returns), and no other source states them.
+1. Photo upload on a weak connection follows [flow.md §6](flow.md#6-deliveries). That section owns the size cap, the retry count, and the resume rule.

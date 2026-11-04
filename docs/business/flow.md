@@ -240,6 +240,8 @@ enforces no percentage and the accountant decides each case.
 
 The warehouse drafts a delivery with its photo; Sales or an accountant confirms it. A draft moves no stock.
 
+1. Photo upload. A delivery note whose photo has not finished uploading is not saved. The draft stays open. The photo is capped at 5 MiB. The client retries three times. An interrupted upload does not resume.
+
 ## 7. Money hooks
 
 Money is not a state. This file only states when a document touches money; `money.md` owns the amounts.
