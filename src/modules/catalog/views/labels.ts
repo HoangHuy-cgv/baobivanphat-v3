@@ -1,3 +1,4 @@
+import type { BomUnit } from "../model/bom.ts";
 import type { PartnerStatus, PaymentMode, SupplierKind } from "../model/partner.ts";
 import type {
   AccessoryStep,
@@ -100,6 +101,12 @@ export const COLOUR_LABEL: Record<Colour, string> = {
   purple: "Tím",
 };
 
+export const BOM_UNIT_LABEL: Record<BomUnit, string> = {
+  kg: "kg",
+  meter: "m",
+  piece: "cái",
+};
+
 export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = {
   fit_spout: "Đóng vòi",
   fit_handle: "Dập quai",
@@ -140,6 +147,15 @@ export const TERM = {
   selling_price: "Giá bán",
   lanes: "Số làn",
   accessory_steps: "Phụ kiện",
+  bom: "Định mức vật tư",
+  bom_version: "Phiên bản",
+  bom_saved_at: "Lưu lúc",
+  bom_quantity: "Số lượng",
+  bom_unit: "Đơn vị",
+  bom_empty: "Chưa có định mức",
+  bom_add_line: "Thêm dòng",
+  bom_remove_line: "Xoá dòng",
+  bom_save_version: "Lưu phiên bản mới",
   price_refused: "Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá.",
   unlock_locked_account: "Mở khoá tài khoản",
   unlock_done: "Đã mở khoá",
