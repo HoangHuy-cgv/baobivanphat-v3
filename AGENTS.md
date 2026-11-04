@@ -35,7 +35,8 @@ If two sections disagree, stop and ask; do not pick one.
 
 `pnpm check` runs every code check, then vale, lychee and the two qsv commands, and prints each command with
 its real exit code. `pnpm verify` drives the access rows over HTTP against `pnpm dev`: sign-in, lockout, unlock and the matrix,
-16 checks. It does not cover products, partners or materials.
+16 checks. It does not cover products, partners or materials. When the seed changes, run it too: the seed is
+that script's cast.
 `pnpm test:e2e` needs `pnpm dev` plus a one-time `pnpm exec playwright install chromium`. Run the spec for
 the file you touched, not the whole suite.
 
@@ -63,8 +64,9 @@ CI runs the same gate on GitHub. A push to `main` deploys; never deploy by hand.
 A rule that appears in neither a worked example nor a `Must reject` cell is unverified. The rows live in
 [`example-routes.md §7`](docs/business/example-routes.md#7-side-flow-acceptance). **A row is proven only by a
 spec whose title names its number**, as `23`, `28-32`, `47` and `48` already do. That makes coverage a grep, not
-an eyeball. A browser row is proven signed in as a **seeded employee who holds the action**; `SEED_EMPLOYEES`
-is the cast, and an action whose only role is not seeded cannot be proven at all.
+an eyeball. An acceptance row never asserts a literal code, only the series shape (`SP-\d{5}`, not `SP-00001`),
+so the row can run twice on one database. A browser row is proven signed in as a **seeded employee who holds
+the action**; `SEED_EMPLOYEES` is the cast, and an action whose only role is not seeded cannot be proven at all.
 
 ## ERPNext baseline
 
