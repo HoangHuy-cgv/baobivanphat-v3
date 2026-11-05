@@ -167,10 +167,7 @@ export const TERM = {
   bom_remove_line: "Xoá dòng",
   bom_save_version: "Lưu phiên bản mới",
   price_refused: "Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá.",
-  print_tool_quantity: "Số trục",
-  print_tool_unit_price: "Đơn giá chưa VAT",
+  print_tool_code: "Mã trục",
   print_tool_location: "Vị trí",
   create_print_tool: "Thêm công cụ in",
-  print_tool_unpaid: "Chưa thu tiền trục",
-  print_tool_paid: "Đã thu tiền trục",
 } as const;

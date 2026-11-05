@@ -1,0 +1,182 @@
+# Code map
+
+Generated from `src/modules`, each `manifest.ts`, and each `routes.ts` by `node scripts/gen-map.mjs`.
+Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
+
+## Modules
+
+| Module | Files | Source lines | Test lines | Depends | Tables | Doc |
+| :--- | ---: | ---: | ---: | :--- | :--- | :--- |
+| `access` | 32 | 2119 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `catalog` | 63 | 6873 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `platform` | 14 | 547 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
+
+## Surfaces
+
+### access
+
+Public API: `ActionCode`, `EMPLOYEE_LABEL`, `EmployeePanel`, `EmployeeViewDrawer`, `EmployeeWithLockout`, `LABEL`, `Me`, `Role`, `ScreenRefusal`, `can`, `canOpenScreen`, `listSalespeople`, `loadEmployees`, `passwordGuard`, `readEmployee`, `screenIsOpen`, `seedEmployees`
+
+Routes:
+- `POST /api/auth/sign-in/phone-number`
+- `POST /api/auth/change-password`
+- `GET /api/access/me`
+- `GET /api/access/employees`
+- `POST /api/access/check-action`
+- `POST /api/access/unlock`
+
+### catalog
+
+Public API: `BomLineRow`, `BomVersionRow`, `CatalogPage`, `MaterialRow`, `PartnerRow`, `PrintToolRow`, `ProductRow`, `catalogAction`, `catalogLoader`, `createMaterialMaster`, `createPartnerMaster`, `createPrintToolMaster`, `createProductMaster`, `deactivatePartnerMaster`, `listMaterialMaster`, `listPartnerMaster`, `listPrintToolMaster`, `listProductBom`, `listProductMaster`, `materialHistory`, `partnerHistory`, `postPrintToolStock`, `printToolHistory`, `productHistory`, `refuseProductBomVersion`, `resetPrintToolMaster`, `resetProductMaster`, `saveProductBom`, `updateMaterialMaster`, `updatePartnerMaster`, `updatePrintToolMaster`, `updateProductMaster`
+
+Routes:
+- `GET /api/catalog/partners`
+- `POST /api/catalog/partners`
+- `PATCH /api/catalog/partners/:id`
+- `POST /api/catalog/partners/:id/deactivate`
+- `GET /api/catalog/partners/:id/history`
+- `GET /api/catalog/materials`
+- `POST /api/catalog/materials`
+- `PATCH /api/catalog/materials/:id`
+- `GET /api/catalog/materials/:id/history`
+- `GET /api/catalog/products`
+- `POST /api/catalog/products`
+- `PATCH /api/catalog/products/:id`
+- `GET /api/catalog/products/:id/history`
+- `GET /api/catalog/products/:id/bom`
+- `POST /api/catalog/products/:id/bom`
+- `PATCH /api/catalog/products/:id/bom/:version`
+- `GET /api/catalog/print-tools`
+- `POST /api/catalog/print-tools`
+- `GET /api/catalog/print-tools/:id/history`
+- `POST /api/catalog/print-tools/stock`
+- `PATCH /api/catalog/print-tools/:id`
+- `POST /api/dev/seed`
+
+### platform
+
+Public API: `Actor`, `AllocatedCode`, `ApiContext`, `ApiGate`, `ApiGateEntry`, `ApiHandler`, `ApiMethod`, `ApiRoute`, `ChangeEntry`, `ChangeRecord`, `CodeRequest`, `DocumentPrefix`, `Env`, `MasterPrefix`, `allocateCode`, `createCredentialUser`, `handleAuth`, `hasImportMarker`, `listChanges`, `readSession`, `recordChange`, `resetCredentialPassword`, `routeParam`, `user`
+
+Routes:
+- `GET /api/auth/*`
+- `POST /api/auth/*`
+
+## Files
+
+### access
+
+- `src/modules/access/entry.tsx` 23
+- `src/modules/access/manifest.ts` 6
+- `src/modules/access/model/employee.ts` 12
+- `src/modules/access/model/lockout.test.ts` 29 (test)
+- `src/modules/access/model/lockout.ts` 18
+- `src/modules/access/model/permissions.ts` 282
+- `src/modules/access/model/roles.ts` 61
+- `src/modules/access/public.ts` 16
+- `src/modules/access/routes.ts` 30
+- `src/modules/access/schema.ts` 38
+- `src/modules/access/service/attempt.ts` 22
+- `src/modules/access/service/employee.ts` 151
+- `src/modules/access/service/password.ts` 43
+- `src/modules/access/service/seed.ts` 87
+- `src/modules/access/service/sign-in.ts` 65
+- `src/modules/access/service/unlock.ts` 58
+- `src/modules/access/views/ChangePasswordPage.tsx` 89
+- `src/modules/access/views/EmployeePanel.tsx` 109
+- `src/modules/access/views/employees.ts` 10
+- `src/modules/access/views/EmployeeViewDrawer.tsx` 41
+- `src/modules/access/views/HomePage.tsx` 39
+- `src/modules/access/views/icons.tsx` 84
+- `src/modules/access/views/InventoryPage.tsx` 66
+- `src/modules/access/views/labels.ts` 38
+- `src/modules/access/views/routes.test.ts` 160 (test)
+- `src/modules/access/views/screen-access.ts` 13
+- `src/modules/access/views/ScreenRefusal.tsx` 29
+- `src/modules/access/views/screens.css` 406
+- `src/modules/access/views/screens.ts` 6
+- `src/modules/access/views/ShellLayout.tsx` 92
+- `src/modules/access/views/SignInPage.tsx` 71
+- `src/modules/access/views/theme.css` 114
+
+### catalog
+
+- `src/modules/catalog/entry.tsx` 7
+- `src/modules/catalog/manifest.ts` 6
+- `src/modules/catalog/model/bom.test.ts` 87 (test)
+- `src/modules/catalog/model/bom.ts` 120
+- `src/modules/catalog/model/material.test.ts` 38 (test)
+- `src/modules/catalog/model/material.ts` 49
+- `src/modules/catalog/model/partner.test.ts` 384 (test)
+- `src/modules/catalog/model/partner.ts` 311
+- `src/modules/catalog/model/print-tool.ts` 179
+- `src/modules/catalog/model/product.test.ts` 351 (test)
+- `src/modules/catalog/model/product.ts` 430
+- `src/modules/catalog/public.ts` 36
+- `src/modules/catalog/routes.ts` 117
+- `src/modules/catalog/schema.ts` 252
+- `src/modules/catalog/service/material.ts` 137
+- `src/modules/catalog/service/partners.test.ts` 207 (test)
+- `src/modules/catalog/service/partners.ts` 255
+- `src/modules/catalog/service/print-tool.test.ts` 602 (test)
+- `src/modules/catalog/service/print-tool.ts` 199
+- `src/modules/catalog/service/products.ts` 482
+- `src/modules/catalog/service/reset.ts` 19
+- `src/modules/catalog/service/session.ts` 56
+- `src/modules/catalog/views/ActionStrip.tsx` 64
+- `src/modules/catalog/views/catalog-action.ts` 98
+- `src/modules/catalog/views/catalog-intent.ts` 8
+- `src/modules/catalog/views/catalog.css` 876
+- `src/modules/catalog/views/CatalogPage.tsx` 218
+- `src/modules/catalog/views/CatalogToolbar.tsx` 32
+- `src/modules/catalog/views/Drawer.tsx` 55
+- `src/modules/catalog/views/employee/intents.ts` 9
+- `src/modules/catalog/views/employee/Page.tsx` 61
+- `src/modules/catalog/views/employee/Toolbar.tsx` 18
+- `src/modules/catalog/views/fit-page.test.ts` 18 (test)
+- `src/modules/catalog/views/fit-page.ts` 81
+- `src/modules/catalog/views/labels.ts` 173
+- `src/modules/catalog/views/material/Drawers.tsx` 108
+- `src/modules/catalog/views/material/intents.ts` 20
+- `src/modules/catalog/views/material/Page.tsx` 77
+- `src/modules/catalog/views/material/Table.tsx` 62
+- `src/modules/catalog/views/material/Toolbar.tsx` 54
+- `src/modules/catalog/views/Pagination.tsx` 59
+- `src/modules/catalog/views/partner/Drawers.tsx` 127
+- `src/modules/catalog/views/partner/Form.tsx` 341
+- `src/modules/catalog/views/partner/intents.ts` 41
+- `src/modules/catalog/views/partner/list.ts` 38
+- `src/modules/catalog/views/partner/Page.tsx` 79
+- `src/modules/catalog/views/partner/Table.tsx` 83
+- `src/modules/catalog/views/partner/Toolbar.tsx` 57
+- `src/modules/catalog/views/print-tool/Drawers.tsx` 195
+- `src/modules/catalog/views/print-tool/intents.ts` 26
+- `src/modules/catalog/views/print-tool/Page.tsx` 80
+- `src/modules/catalog/views/print-tool/Table.tsx` 77
+- `src/modules/catalog/views/print-tool/Toolbar.tsx` 58
+- `src/modules/catalog/views/product/BomPanel.tsx` 195
+- `src/modules/catalog/views/product/Drawers.tsx` 94
+- `src/modules/catalog/views/product/Fields.tsx` 306
+- `src/modules/catalog/views/product/Form.tsx` 44
+- `src/modules/catalog/views/product/intents.ts` 59
+- `src/modules/catalog/views/product/Page.tsx` 85
+- `src/modules/catalog/views/product/Table.tsx` 83
+- `src/modules/catalog/views/product/Toolbar.tsx` 55
+- `src/modules/catalog/views/routes.test.ts` 354 (test)
+- `src/modules/catalog/views/table-page.ts` 22
+
+### platform
+
+- `src/modules/platform/manifest.ts` 6
+- `src/modules/platform/model/actor.ts` 1
+- `src/modules/platform/model/change-log.test.ts` 46 (test)
+- `src/modules/platform/model/change-log.ts` 53
+- `src/modules/platform/model/code.test.ts` 75 (test)
+- `src/modules/platform/model/code.ts` 102
+- `src/modules/platform/public.ts` 14
+- `src/modules/platform/route.ts` 21
+- `src/modules/platform/routes.ts` 7
+- `src/modules/platform/schema.ts` 94
+- `src/modules/platform/service/auth.ts` 111
+- `src/modules/platform/service/change-log.ts` 57
+- `src/modules/platform/service/code.ts` 71
+- `src/modules/platform/service/import-marker.ts` 10

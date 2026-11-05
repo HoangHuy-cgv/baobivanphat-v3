@@ -219,17 +219,17 @@ describe("catalog route data functions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("sends a cylinder without a plate, a paid flag, or a code", async () => {
+  it("sends a cylinder with its engraving code, product, customer and location", async () => {
     const calls = stubFetch((request) =>
       new URL(request.url).pathname === "/api/catalog/print-tools"
-        ? json({ printTool: { id: "cti-1", code: "CTI-00001" } }, 201)
+        ? json({ printTool: { id: "cti-1", code: "G4010806" } }, 201)
         : json({ history: [] }),
     );
     const form = new FormData();
     form.set("intent", "create_print_tool");
+    form.set("code", "G4010806");
+    form.set("product", "Túi cà phê 250g");
     form.set("partnerId", "p1");
-    form.set("quantity", "4");
-    form.set("unitPrice", "2500000");
     form.set("location", "vanphat");
     const result = await catalogAction({
       request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
@@ -239,14 +239,14 @@ describe("catalog route data functions", () => {
     expect(pathOf(calls[0])).toBe("/api/catalog/print-tools");
     expect(calls[0]?.method).toBe("POST");
     expect(await calls[0]?.clone().json()).toEqual({
+      code: "G4010806",
+      product: "Túi cà phê 250g",
       partnerId: "p1",
-      quantity: 4,
-      unitPrice: 2500000,
       location: "vanphat",
     });
     expect(result).toEqual({
       status: 201,
-      code: "CTI-00001",
+      code: "G4010806",
       history: [],
     });
     vi.unstubAllGlobals();
@@ -269,31 +269,29 @@ describe("catalog route data functions", () => {
           ],
         });
       }
-      return json({ printTool: { id: "cti-1", code: "CTI-00001" } });
+      return json({ printTool: { id: "tool-1", code: "G4010806" } });
     });
     const form = new FormData();
     form.set("intent", "update_print_tool");
-    form.set("id", "cti-1");
+    form.set("id", "tool-1");
+    form.set("product", "Túi cà phê 250g");
     form.set("partnerId", "p1");
-    form.set("quantity", "4");
-    form.set("unitPrice", "2500000");
     form.set("location", "at_customer");
     const result = await catalogAction({
       request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
       params: {},
       context: {},
     } as never);
-    expect(pathOf(calls[0])).toBe("/api/catalog/print-tools/cti-1");
+    expect(pathOf(calls[0])).toBe("/api/catalog/print-tools/tool-1");
     expect(calls[0]?.method).toBe("PATCH");
     expect(await calls[0]?.clone().json()).toEqual({
+      product: "Túi cà phê 250g",
       partnerId: "p1",
-      quantity: 4,
-      unitPrice: 2500000,
       location: "at_customer",
     });
     expect(result).toMatchObject({
       status: 200,
-      code: "CTI-00001",
+      code: "G4010806",
       history: [expect.objectContaining({ field: "location", before: "vanphat", after: "at_customer" })],
     });
     vi.unstubAllGlobals();
