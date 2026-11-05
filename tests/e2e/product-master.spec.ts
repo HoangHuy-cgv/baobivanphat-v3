@@ -359,8 +359,9 @@ test("49a-62 product master", async ({ browser, request }) => {
   expect(lanesRefused.status).toBe(400);
   expect(lanesRefused.error).toBe("lanes_mismatch");
   await page.reload();
-  await expect(page.getByTestId("product-row")).toHaveCount(beforeInjection);
-  await shot(page, "53-refused", page.getByTestId("product-list"));
+  await page.getByTestId("catalog-search").fill(lanesPayload.name);
+  await expect(page.getByTestId("product-row")).toHaveCount(0);
+  await shot(page, "53-refused", page.locator(".catalog-table-wrap"));
   console.log(
     "53: no honest form sends lanes; injected lanes 3 into a signed-in POST and got 400 lanes_mismatch; after reload the list still holds the same row count and the image shows that unchanged list",
   );
@@ -370,6 +371,7 @@ test("49a-62 product master", async ({ browser, request }) => {
   const blackCode = lanesStored.product?.code ?? "";
   expect(blackCode).toMatch(/^SP-\d{5}$/);
   await page.reload();
+  await page.getByTestId("catalog-tab-product").click();
   await page.getByTestId("catalog-search").fill(blackCode);
   await expect(rowOf(page, blackCode)).toBeVisible();
   console.log(`53: the same injected save with lanes 2 stored ${blackCode} with derived lanes 2`);

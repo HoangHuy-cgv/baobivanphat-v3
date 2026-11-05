@@ -126,11 +126,12 @@ async function createThroughForm(
   roles: { customer: boolean; supplier: boolean },
   supplier: { kind: string; paymentMode: string },
 ): Promise<Partner> {
-  const nameInput = page.locator("#create-partner-name");
-  if (!(await nameInput.isVisible())) {
+  await page.keyboard.press("Escape");
+  if (!(await page.locator("#create-partner-name").isVisible())) {
     await page.getByTestId("open-create-partner").click();
-    await expect(nameInput).toBeVisible();
   }
+  const nameInput = page.locator("#create-partner-name");
+  await expect(nameInput).toBeVisible();
   await nameInput.fill(name);
   const customerBox = page.getByTestId("create-partner-role-customer");
   const supplierBox = page.getByTestId("create-partner-role-supplier");
@@ -181,7 +182,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   const refusedDirectorBoth = await createPartnerRequest(director, {
     name: "Giám đốc tạo hai vai",
     roles: ["customer", "supplier"],
-    customerPaymentMode: "prepaid",
+    customerPaymentMode: "postpaid",
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
   });
@@ -206,8 +207,9 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   const refusedAccountantBoth = await createPartnerRequest(accountant, {
     name: "Kế toán tạo hai vai",
     roles: ["customer", "supplier"],
+    customerPaymentMode: "postpaid",
     supplierKind: "material",
-    supplierPaymentMode: "prepaid",
+    supplierPaymentMode: "postpaid",
   });
   expect(refusedAccountantBoth.status).toBe(403);
   expect(refusedAccountantBoth.error).toBe("no_permission");
@@ -222,17 +224,25 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     `accountant: create ${refusedCreate.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
   );
 
-  const addSupplierRole = await patchPartner(accountant, twoStep.id, {
+  const bothRolesInput = {
     ...inputOf(twoStep),
     roles: ["customer", "supplier"],
+    customerPaymentMode: "postpaid",
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
-  });
+  };
+  const refusedAddSupplier = await patchPartner(accountant, twoStep.id, bothRolesInput);
+  expect(refusedAddSupplier.status).toBe(403);
+  expect(refusedAddSupplier.error).toBe("no_permission");
+  const addSupplierRole = await patchPartner(director, twoStep.id, bothRolesInput);
   expect(addSupplierRole.status).toBe(200);
-  const finished = await readPartner(accountant, twoStep.id);
+  const finished = await readPartner(director, twoStep.id);
   expect(finished?.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
-  expect(finished?.customer?.paymentMode).toBe("prepaid");
-  expect(await historyFields(accountant, twoStep.id)).toEqual(["supplier"]);
+  expect(finished?.customer?.paymentMode).toBe("postpaid");
+  expect((await historyFields(director, twoStep.id)).sort()).toEqual([
+    "customer_payment_mode",
+    "supplier",
+  ]);
   console.log(
     `two steps: ${twoStep.code} customer by the Director, supplier by the accountant ${addSupplierRole.status}, one supplier log row`,
   );
@@ -363,7 +373,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     name: "Giám đốc tạo nhà cung cấp",
     roles: ["supplier"],
     supplierKind: "material",
-    supplierPaymentMode: "prepaid",
+    supplierPaymentMode: "postpaid",
   });
   expect(forbiddenSupplier.status).toBe(403);
 

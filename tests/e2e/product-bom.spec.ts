@@ -51,10 +51,11 @@ function versionBlock(page: Page, code: string, version: number): Locator {
 }
 
 async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
+  await page.keyboard.press("Escape");
   if (!(await page.getByTestId("create-material").isVisible())) {
     await page.getByTestId("open-create-material").click();
-    await expect(page.getByTestId("create-material")).toBeVisible();
   }
+  await expect(page.getByTestId("create-material")).toBeVisible();
   const form = page.getByTestId("create-material");
   await form.locator('input[name="name"]').fill(name);
   const [response] = await Promise.all([
@@ -72,10 +73,11 @@ async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
 }
 
 async function createProduct(page: Page, values: ProductValues): Promise<ProductRow> {
+  await page.keyboard.press("Escape");
   if (!(await page.getByTestId("create-product").isVisible())) {
     await page.getByTestId("open-create-product").click();
-    await expect(page.getByTestId("create-product")).toBeVisible();
   }
+  await expect(page.getByTestId("create-product")).toBeVisible();
   const form = page.getByTestId("create-product");
   await form.locator('input[name="name"]').fill(values.name);
   await form.locator('select[name="productGroup"]').selectOption(values.productGroup);
@@ -235,8 +237,13 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
     webWidthMm: "700",
     finishedWidthMm: "350",
   });
+  await page.reload();
+  await page.getByTestId("catalog-tab-product").click();
+  await expect(page.getByPlaceholder("Tìm sản phẩm...")).toBeVisible();
   await page.getByTestId("catalog-search").fill(product.code);
-  await expect(rowOf(page, product.code)).toBeVisible();
+  const productRow = rowOf(page, product.code);
+  await expect(productRow).toBeVisible();
+  await productRow.click();
   await expect(page.getByTestId("bom-empty")).toBeVisible();
   await expect(page.getByTestId("bom-editor")).toBeVisible();
   await expect(rowOf(page, product.code)).toContainText("m/m");
