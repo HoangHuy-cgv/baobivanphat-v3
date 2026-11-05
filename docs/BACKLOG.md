@@ -1,6 +1,6 @@
 # Backlog
 
-Open work only. Done work lives in git. No business question is open.
+Open work only. Done work lives in git. Section 2 holds every question still waiting on the operator.
 
 ## 1. Agent work (no operator answer)
 
