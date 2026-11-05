@@ -103,7 +103,7 @@ async function saveBom(
   product: ProductRow,
   lines: { materialId: string; quantity: string }[],
 ): Promise<{ status: number; version?: number; error?: string }> {
-  const editor = rowOf(page, product.code).getByTestId("bom-editor");
+  const editor = page.getByTestId("bom-editor");
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] as { materialId: string; quantity: string };
     if (index > 0) await editor.getByTestId("bom-add-line").click();
@@ -237,8 +237,8 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   });
   await page.getByTestId("catalog-search").fill(product.code);
   await expect(rowOf(page, product.code)).toBeVisible();
-  await expect(rowOf(page, product.code).getByTestId("bom-empty")).toBeVisible();
-  await expect(rowOf(page, product.code).getByTestId("bom-editor")).toBeVisible();
+  await expect(page.getByTestId("bom-empty")).toBeVisible();
+  await expect(page.getByTestId("bom-editor")).toBeVisible();
   await expect(rowOf(page, product.code)).toContainText("m/m");
 
   const firstSave = await saveBom(page, product, [
@@ -301,7 +301,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
       .join(", ")}`,
   );
 
-  await shot(page, "63a-success", rowOf(page, product.code).getByTestId("bom-versions"));
+  await shot(page, "63a-success", page.getByTestId("bom-versions"));
 
   const beforeRefusal = (await listBom(page, product.id)).find(
     (version) => version.version === 1,
@@ -342,7 +342,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   expect(versionsAfterRefusal.map((version) => version.version)).toEqual([2, 1]);
   await expect(versionBlock(page, product.code, 1)).toBeVisible();
   await expect(versionBlock(page, product.code, 2)).toBeVisible();
-  await shot(page, "63c-refused", rowOf(page, product.code).getByTestId("bom-versions"));
+  await shot(page, "63c-refused", page.getByTestId("bom-versions"));
   console.log(
     "63c: a signed-in POST naming an unstored material answered 400 unknown_material; versions 2 and 1 kept their lines and no third version appeared",
   );

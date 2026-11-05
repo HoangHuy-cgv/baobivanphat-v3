@@ -80,6 +80,13 @@ async function saveRow(page: Page, code: string, partnerId: string) {
   return response;
 }
 
+async function openEdit(page: Page, code: string) {
+  await page.getByTestId("catalog-search").fill(code);
+  await rowOf(page, code).click();
+  await page.getByRole("button", { name: "Sửa" }).click();
+  return page.getByTestId("edit-partner");
+}
+
 function rowOf(page: Page, code: string) {
   return page.locator(`[data-testid="partner-row"][data-partner-code="${code}"]`);
 }
@@ -116,10 +123,13 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   console.log("list: a customer-only partner shows Khách hàng");
 
   const editName = `${customerName} sửa`;
-  await row.locator('[data-testid="edit-partner"] input[name="name"]').fill(editName);
+  await row.click();
+  await director.getByRole("button", { name: "Sửa" }).click();
+  const editForm = director.getByTestId("edit-partner");
+  await editForm.locator('input[name="name"]').fill(editName);
   const first = await saveRow(director, partner.code, partner.id);
   expect(first.status()).toBe(200);
-  await expect(row.locator('[data-testid="edit-partner"] input[name="name"]')).toHaveValue(
+  await expect(editForm.locator('input[name="name"]')).toHaveValue(
     editName,
   );
   await expect(director.locator('[data-testid="change-log-row"]')).toHaveCount(1);
@@ -137,39 +147,40 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
     supplier: false,
   });
   await director.reload();
-  const secondRow = rowOf(director, secondPartner.code);
-  const salesperson = secondRow.getByTestId("edit-partner-salesperson");
+  const secondForm = await openEdit(director, secondPartner.code);
+  const salesperson = secondForm.getByTestId("edit-partner-salesperson");
   const salespersonId = await salesperson.locator("option").nth(1).getAttribute("value");
   expect(salespersonId).toBeTruthy();
   await salesperson.selectOption(salespersonId ?? "");
   const secondEdit = `${secondName} sửa`;
-  await secondRow.locator('[data-testid="edit-partner"] input[name="name"]').fill(secondEdit);
+  await secondForm.locator('input[name="name"]').fill(secondEdit);
   const second = await saveRow(director, secondPartner.code, secondPartner.id);
   expect(second.status()).toBe(200);
   await expect(director.locator('[data-testid="change-log-row"]')).toHaveCount(2);
   const fields = await director.locator('[data-testid="change-log-row"] code').allInnerTexts();
   expect(fields.sort()).toEqual(["name", "salesperson_id"]);
-  await expect(secondRow.getByTestId("edit-partner-salesperson")).toHaveValue(salespersonId ?? "");
+  await expect(secondForm.getByTestId("edit-partner-salesperson")).toHaveValue(salespersonId ?? "");
   console.log(`edit two fields: ${fields.length} change-log rows, ${fields.join(" + ")}`);
 
   await director.reload();
-  const modeRow = rowOf(director, code);
-  await modeRow.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
+  const modeForm = await openEdit(director, code);
+  await modeForm.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
   const promoted = await saveRow(director, partner.code, partner.id);
   expect(promoted.status()).toBe(200);
-  await expect(modeRow.getByTestId("edit-partner-customer-payment-mode")).toHaveValue("postpaid");
+  await expect(modeForm.getByTestId("edit-partner-customer-payment-mode")).toHaveValue("postpaid");
 
   await director.reload();
-  const revertRow = rowOf(director, code);
-  await revertRow.getByTestId("edit-partner-customer-payment-mode").selectOption("prepaid");
+  const revertForm = await openEdit(director, code);
+  await revertForm.getByTestId("edit-partner-customer-payment-mode").selectOption("prepaid");
   const reverted = await saveRow(director, partner.code, partner.id);
   expect(reverted.status()).toBe(409);
   expect((await reverted.json()) as { error?: string }).toEqual({
     error: "payment_mode_one_way",
   });
   await director.reload();
+  const afterForm = await openEdit(director, code);
   await expect(
-    rowOf(director, code).getByTestId("edit-partner-customer-payment-mode"),
+    afterForm.getByTestId("edit-partner-customer-payment-mode"),
   ).toHaveValue("postpaid");
   console.log("payment mode: prepaid to postpaid 200, back to prepaid 409, stored postpaid");
 
@@ -205,10 +216,9 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const accountant = await accountantContext.newPage();
   await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
-  const accountantRow = rowOf(accountant, customerHalf.code);
-  await accountantRow.getByTestId("edit-partner-role-supplier").check();
-  await accountantRow.getByTestId("edit-partner-supplier-kind").selectOption("material");
-  await accountantRow.getByTestId("edit-partner-supplier-payment-mode").selectOption("postpaid");
+  const accountantForm = await openEdit(accountant, customerHalf.code);
+  await accountantForm.getByTestId("edit-partner-role-supplier").check();
+  await accountantForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
   const secondStep = await saveRow(accountant, customerHalf.code, customerHalf.id);
   expect(secondStep.status()).toBe(200);
   const both = ((await secondStep.json()) as { partner: PartnerBody }).partner;
@@ -229,19 +239,23 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   console.log(`both roles: ${both.code} shows Đối tác and Trả sau`);
 
   const bothEdit = `${bothName} sửa`;
-  await bothRow.locator('[data-testid="edit-partner"] input[name="name"]').fill(bothEdit);
+  const bothForm = await openEdit(director, both.code);
+  await bothForm.locator('input[name="name"]').fill(bothEdit);
   const directorEdit = await saveRow(director, both.code, both.id);
   expect(directorEdit.status()).toBe(200);
-  await expect(bothRow.locator('[data-testid="edit-partner"] input[name="name"]')).toHaveValue(
-    bothEdit,
-  );
+  await expect(bothForm.locator('input[name="name"]')).toHaveValue(bothEdit);
   console.log(`both roles edited by the Director: ${directorEdit.status()}`);
 
   await director.reload();
   await expect(director.getByTestId("create-partner-supplier-kind")).toHaveCount(0);
   const taxName = `Đối tác thuế ${Date.now()}`;
   const taxCode = "0312345678";
-  await director.locator("#create-partner-name").fill(taxName);
+  const partnerName = director.locator("#create-partner-name");
+  if (!(await partnerName.isVisible())) {
+    await director.getByTestId("open-create-partner").click();
+    await expect(partnerName).toBeVisible();
+  }
+  await partnerName.fill(taxName);
   await director.getByTestId("create-partner-tax-code").fill(taxCode);
   await director.getByTestId("create-partner-role-customer").check();
   await director.getByTestId("create-partner-role-supplier").check();
@@ -261,14 +275,14 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   expect(taxBody.partner.taxCode).toBe(taxCode);
   expect(taxBody.partner.supplier).toBeNull();
   await director.reload();
-  const taxRow = rowOf(director, taxBody.partner.code);
-  await expect(taxRow.getByTestId("edit-partner-tax-code")).toHaveValue(taxCode);
-  await expect(taxRow.getByTestId("edit-partner-supplier-kind")).toHaveCount(0);
+  const taxForm = await openEdit(director, taxBody.partner.code);
+  await expect(taxForm.getByTestId("edit-partner-tax-code")).toHaveValue(taxCode);
+  await expect(taxForm.getByTestId("edit-partner-supplier-kind")).toHaveCount(0);
   const nextTaxCode = "0312345679";
-  await taxRow.getByTestId("edit-partner-tax-code").fill(nextTaxCode);
+  await taxForm.getByTestId("edit-partner-tax-code").fill(nextTaxCode);
   const taxSaved = await saveRow(director, taxBody.partner.code, taxBody.partner.id);
   expect(taxSaved.status()).toBe(200);
-  await expect(taxRow.getByTestId("edit-partner-tax-code")).toHaveValue(nextTaxCode);
+  await expect(taxForm.getByTestId("edit-partner-tax-code")).toHaveValue(nextTaxCode);
   const taxLog = director.locator('[data-testid="change-log-row"]');
   await expect(taxLog).toHaveCount(1);
   await expect(taxLog.locator("code")).toHaveText("tax_code");

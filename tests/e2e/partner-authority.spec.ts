@@ -286,7 +286,12 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   expect(wrongKind.status).toBe(400);
   expect(wrongKind.error).toBe("invalid_supplier_kind");
 
-  await accountant.locator("#create-partner-name").fill("Lụa sai kỳ hạn");
+  const luaName = accountant.locator("#create-partner-name");
+  if (!(await luaName.isVisible())) {
+    await accountant.getByTestId("open-create-partner").click();
+    await expect(luaName).toBeVisible();
+  }
+  await luaName.fill("Lụa sai kỳ hạn");
   await accountant.getByTestId("create-partner-role-customer").uncheck();
   await accountant.getByTestId("create-partner-role-supplier").check();
   await accountant.getByTestId("create-partner-supplier-kind").selectOption("silk");
