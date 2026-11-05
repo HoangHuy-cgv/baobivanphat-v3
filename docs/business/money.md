@@ -174,14 +174,14 @@ tool_charge     = round(tool * (1 + vat_rate))
 refund          = max(0, order_paid - delivered_total - tool_charge)
 ```
 
-- Any delivery below the locked quantity is refunded. There is no fault condition and no rework branch.
+- Any delivery below the locked quantity is refunded. There is no fault condition and no rework branch. A return row is not a short delivery: it is refunded by the cancel in §3.4 and never here.
 - A cylinder is the customer's property and is never part of delivered goods. A cylinder already charged is not refunded. The offset plate fee is part of the tool amount on the order and is not a stored asset.
 - The refund first returns the excess from the order to the wallet. The wallet then covers any cash refund.
 - The refund is recorded after delivery is confirmed, and it reduces the receivable without reopening the order.
 
 ### 3.2 Cancellation after a deposit
 
-- A deposit never blocks cancellation. The order may be cancelled while it has no work order, no delivery, no open print job, and no received purchase order.
+- A deposit never blocks cancellation. The order may be cancelled while it has no live work order, no open print job line, and no received purchase order. A delivered batch whose goods came back does not block it, because the return rows post before the cancel.
 - The goods portion allocated to the order returns to the wallet. If the cylinder was not produced, its portion returns too; if it was produced, the full cylinder charge stays and the customer keeps the cylinder. The plate fee is part of the same tool amount: it returns or stays with that charge, and there is no plate to hand over.
 - The wallet keeps the money. When the cancelled order is amended, the accountant allocates it to the new
   order; nothing moves by itself.
@@ -191,6 +191,18 @@ refund          = max(0, order_paid - delivered_total - tool_charge)
 
 A cash refund is a payment voucher, `PC-YYMM-NNN`. The accountant creates it; the Director approves it.
 No refund is posted without that approval. The account name on the voucher is a note only.
+
+### 3.4 Goods returned by the customer
+
+A return is the whole batch coming back ([flow.md §6](flow.md#6-deliveries)). The return rows post
+first, then the Director cancels the order.
+
+- The goods portion returns to the wallet through §3.2, on the whole delivered value. A lower count at
+  the door is the company's write-off and never reduces what the customer gets back.
+- When the delivery was unpaid, no wallet money returns, and the record follows §5 like any cancelled
+  order.
+- A cylinder already charged stays charged, on the same rule as §3.2.
+- The returned goods are waste. No stock value returns and nothing re-enters stock.
 
 ## 4. Money in and money out
 
@@ -228,7 +240,7 @@ here, not in a separate module.
 
 - A `draft` opens no receivable. A prepaid `sale` opens one at the order total; a postpaid order opens one at delivery.
 - A prepaid deposit is a customer advance, not revenue.
-- Revenue is recognised on delivery, at the delivered value, with VAT shown separately.
+- Revenue is recognised on delivery, at the delivered value, with VAT shown separately. A return row reverses the whole delivered value of the batch, because the counted shortfall is the company's write-off and never the customer's.
 - A sales record can still have a receivable when `full` is true. `full` never clears a balance. The order is `completed` only when it is `full` and the receivable is zero, and only then does it leave the tracking list.
 - A cancelled order leaves receivables. A paid order stays in history with a zero balance.
 - The invoice flag never changes the receivable, the prepaid block, or the quantity lock.

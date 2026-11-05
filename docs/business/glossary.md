@@ -133,18 +133,20 @@ Every document label is `Đơn | Phiếu | Lệnh` plus its object. Never a bare
 | `work_order` | Lệnh sản xuất | Phiếu sản xuất, Lệnh SX |
 | `job_card` | Bước làm | Công đoạn |
 | `receipt` with `is_return` | Phiếu trả hàng | Phiếu trả NCC |
+| `delivery` with `is_return` | Phiếu thu hồi hàng | Phiếu trả hàng, Phiếu nhập lại |
 
 A cash voucher is one document with a `kind`. There is no separate "phiếu thu tiền mặt" and "phiếu thu chuyển khoản"; the account is a note on the voucher.
 
-### 2.4 Supplier return reasons
+### 2.4 Return reasons
 
-A supplier return carries one reason and one photo ([supply.md §5.5](supply.md#55-supplier-returns)).
+A return carries one reason and one photo, whichever side it comes from
+([supply.md §5.5](supply.md#55-supplier-returns), [flow.md §6](flow.md#6-deliveries)).
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `wrong_spec` | Sai quy cách | Material does not match the agreed spec. |
-| `damaged` | Hư hỏng | Material arrived damaged. |
-| `print_error` | Lỗi in | Print defect on the supplied material. |
+| `wrong_spec` | Sai quy cách | The goods do not match the agreed spec. |
+| `damaged` | Hư hỏng | The goods arrived damaged. |
+| `print_error` | Lỗi in | A print defect on the goods. |
 
 ## 3. Product groups, units, routes
 
@@ -432,7 +434,7 @@ The v2 screen codes `orders` and `finance` are retired.
 | `scrap_in` | Nhập phế liệu | Scrap weighed at the end of a run |
 | `transfer_out` | Chuyển đi | Goods moved to the silk shop, still on hand |
 | `transfer_in` | Chuyển về | Goods returned from the silk shop |
-| `delivery` | Xuất giao | Delivery posted |
+| `delivery` | Xuất giao | A delivery posted with goods leaving; a return posts no movement |
 | `supplier_return` | Trả hàng NCC | Supplier return posted |
 | `adjustment` | Điều chỉnh | Manual count correction |
 | `print_writeoff` | Hủy khi in | Print job write-off |

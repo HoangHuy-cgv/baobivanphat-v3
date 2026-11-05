@@ -60,12 +60,12 @@ Each goods line stores ordered, received, produced, delivered, locked, and remai
 | ordered | the line | greater than zero |
 | received | `receipt` rows in `receipt_done` | sum |
 | produced | last existing work step that reported | sum of good output |
-| delivered | `delivery` rows in `delivery_done` | sum |
+| delivered | `delivery` rows in `delivery_done` | sum, a return row counts negative |
 | locked | the accountant's quantity lock | one per line, no override |
 | remaining | locked, or ordered when no lock | minus delivered |
 
-Only `receipt_done` adds received quantity. Only `delivery_done` adds delivered quantity. A document in
-`cancel` adds nothing.
+Only `receipt_done` adds received quantity. A `delivery_done` row adds delivered quantity, and one
+carrying `is_return` subtracts it. A document in `cancel` adds nothing.
 
 ### 2.1 Quantity lock
 
@@ -219,7 +219,7 @@ order at `To Deliver`; v3 keeps it at `sale`.
 | Stored state | Label | Meaning |
 | :--- | :--- | :--- |
 | `delivery_draft` | Nháp phiếu giao | Not handed over. |
-| `delivery_done` | Đã giao | Handed over. Needs at least one proof photo, kept 60 days. Adds delivered quantity. |
+| `delivery_done` | Đã giao | Handed over. Needs at least one proof photo, kept 60 days. Adds delivered quantity, and a return row subtracts it. |
 | `cancel` | Đã hủy | Void. |
 
 The receiver is the customer role's name from the partner record. There is no separate field for who
@@ -239,6 +239,16 @@ enforces no percentage and the accountant decides each case.
 The warehouse or Sales drafts a delivery with its photo; Sales or an accountant confirms it. A draft moves no stock.
 
 1. Photo upload. A delivery note whose photo has not finished uploading is not saved. The draft stays open. The photo is capped at 5 MiB. The client retries three times. An interrupted upload does not resume.
+
+A customer return is the whole batch coming back. It is one `delivery` row per original row it reverses,
+carrying `is_return`, `return_against`, one of the three return reasons, one photo, and the quantity the
+warehouse counted. The counted quantity may be lower than the delivered quantity of the row it reverses,
+and that difference is the company's write-off: it writes no stock row and changes no amount. The
+warehouse drafts the row and an accountant confirms it. Posting subtracts the counted quantity. The
+returned goods are waste: they enter no stock group, write no stock movement, and are never resold. A
+`tui_ngcs` comes back with the customer's brand printed on it by the silk step, so it cannot be sold to
+anyone else. Once the return rows post, the Director cancels the order ([§8](#8-cancel)), and the refund
+is on the whole delivered value.
 
 ## 7. Money hooks
 

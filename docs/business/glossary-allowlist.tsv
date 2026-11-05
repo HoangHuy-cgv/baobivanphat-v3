@@ -14,7 +14,7 @@ post_receipt	Permission action code owned by roles.md section 2 and permissions.
 pouch_style	Product spec field owned by supply.md section 2; its values are glossary section 5.
 print_type	Product spec field owned by supply.md section 2; its values are glossary section 7.
 product_group	Product spec field owned by supply.md section 2; its values are glossary section 3.
-return_against	Receipt column pointing at the original receipt, owned by supply.md section 5.5; no label.
+return_against	Column pointing at the original receipt or delivery, owned by supply.md section 5.5 and flow.md section 6; no label.
 sent_at	Draft timestamp owned by flow.md section 1; no label.
 settlement_qty	Quantity column per group and route, owned by flow.md section 2.1; no label.
 sign_in_attempt	Access audit table written by roles.md section 5 and never rendered; no label.
