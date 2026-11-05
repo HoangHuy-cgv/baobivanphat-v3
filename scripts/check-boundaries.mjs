@@ -1,4 +1,4 @@
-// Checks POLICY.md §3 (S1-S3, S5, F4): a manifest per module, another module only through its public.ts with `depends` declared, no dependency cycle, and no database access from views/.
+// Checks src/modules/AGENTS.md §3 (S1-S3, S5, F4): a manifest per module, another module only through its public.ts with `depends` declared, no dependency cycle, and no database access from views/.
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";

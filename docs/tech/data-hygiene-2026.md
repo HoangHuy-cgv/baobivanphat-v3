@@ -1,7 +1,7 @@
 # Data hygiene, state at 2026-11-02
 
 Proposal for the operator, written against the free-tier numbers in
-[cloudflare-2026.md](cloudflare-2026.md#free-tier-the-numbers-that-decide-the-stack). **Not a decision.** It
+[stack.md §3](stack.md#3-free-tier-the-numbers-that-decide-the-shape). **Not a decision.** It
 answers one question: what keeps this app inside the free plan for three years without deleting a posted
 document.
 

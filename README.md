@@ -19,7 +19,7 @@ Status 2026-11-03: **`platform` and `access` landed**. Stack chosen: Cloudflare 
 
 ## First read, in this order
 
-1. `docs/POLICY.md` - code shape: modules, imports, writers, checks. It owns no business rule.
+1. `src/modules/AGENTS.md` - code shape: modules, imports, writers, checks. It owns no business rule.
 2. `docs/business/glossary.md` — one code, one label, for every concept.
 3. `docs/business/pouch-matrix.md` — a pouch is five fields, not one.
 4. `docs/business/flow.md` — the sales order is the root; everything hangs off it.
@@ -32,15 +32,6 @@ Status 2026-11-03: **`platform` and `access` landed**. Stack chosen: Cloudflare 
 11. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
 12. `docs/decisions.tsv` - why each rule exists, dated.
 13. `docs/migration/v2-to-v3.md` - only when reading v2 data or v2 code.
-
-## Diagrams
-
-- [Vòng đời một đơn hàng](docs/diagrams/order-lifecycle.html)
-- [Sáu luồng sản phẩm](docs/diagrams/six-flows.html)
-- [Dòng tiền](docs/diagrams/money-flow.html)
-- [Sổ kho và hai địa điểm](docs/diagrams/stock-ledger.html)
-- [Mua hàng: hai nguồn, nhận, trả](docs/diagrams/buying.html)
-- [Phân quyền và màn hình](docs/diagrams/roles-screens.html)
 
 ## What to read
 

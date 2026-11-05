@@ -1,6 +1,6 @@
 # Stack, chosen 2026-11-03
 
-This file is the decision. It replaces the proposal in [cloudflare-2026.md](cloudflare-2026.md).
+This file is the decision.
 One repository, one Worker, one deploy. The SPA and `/api/*` share an origin, so there is no CORS and one
 auth cookie.
 
@@ -9,7 +9,7 @@ auth cookie.
 ```
 app/            Vite + React + TypeScript, built to static files
 api/            one Worker entry, routes under /api/*
-src/modules/    the ten modules in POLICY §2
+src/modules/    the ten modules in [src/modules/AGENTS.md §2](../../src/modules/AGENTS.md#2-module-shape)
 ```
 
 The Worker serves the built SPA through Static Assets and handles `/api/*`. Static Assets are free and do
@@ -72,13 +72,12 @@ to pnpm 9.10.0, so the pin is what keeps CI on 12.16.1
 | R2 | 10 GB-month, egress free | lifecycle rules on day one |
 | Cron | 5 triggers | one nightly purge |
 
-Source: [cloudflare-2026.md §Free tier](cloudflare-2026.md#free-tier-the-numbers-that-decide-the-stack),
+Source: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
 read 2026-11-02. Re-read the limits page before promising a capacity.
 
 ## 4. Vendor skills
 
-Installed from the publisher, pinned, and read-only. They live in `.opencode/skills/`;
-the pin, source, and update command are in [`.opencode/skills/SOURCES.txt`](../../.opencode/skills/SOURCES.txt).
+Installed from the publisher, pinned, and read-only.
 
 | Layer | Official skill | Installed | Use when |
 | :--- | :--- | :--- | :--- |
@@ -142,7 +141,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 ## 8. Open
 
 - Schema choices for B6-B10: [schema-decisions.md](schema-decisions.md).
-- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#verify).
+- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#6-verification-harness-build-the-lever).
 - Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server. `cf d1 migrations apply`
   needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
   (measured 2026-11-03). The row is in [decisions.tsv](../decisions.tsv).

@@ -69,7 +69,7 @@ row.
 
 ## Do not carry
 
-- `docs/decisions-archive.tsv` of v2: history, never input.
+- v2 decisions archive: history, never input.
 - The two `entire-*` decision rows: superseded by `github-only-source-of-truth-2026-10-29`.
 - `odoo-delivery-backorder-discipline`: superseded by `no-backorder-settlement-lock-2026-10-31`.
 - The v2 sentence that wallet money is allocated to the oldest order only.
