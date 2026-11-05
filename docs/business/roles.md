@@ -122,7 +122,7 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - The accountant records money-in vouchers, wallet allocations, supplier payments, and the quantity lock.
 - Sales may create a money-in voucher as a **draft**. The accountant checks it and submits; only a submitted voucher moves money. The bank account is chosen on each voucher, because a customer may transfer from a different bank each time.
 - The accountant lets a prepaid order proceed when money received is above zero but below the required deposit. At or above it the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
-- Money allocated to an order covers the tool charge first, and the cylinder's `paid` flag sets itself when the cylinder charge is covered. [money.md §1.2](money.md#12-allocation) owns the rule.
+- Money allocated to an order covers the tool charge first. [money.md §1.2](money.md#12-allocation) owns the rule.
 - Sales fills a draft. After it is sent for a price, Sales does not edit it.
 - After the first order-driven purchase order, Director and workshop manager may update item quantity, price, or delivery date, and may add or remove an unreceived line. Anything broader needs cancel and amend. The accountant may not.
 - Cancelling a confirmed order is blocked while it still has live children. The children are cancelled newest first, and the Director authorises the whole action.
@@ -143,9 +143,9 @@ Five wrong passwords in a row lock the account. A locked account refuses the cor
 attempt is written to `sign_in_attempt` with its outcome, and a successful sign-in resets the count.
 
 The Director unlocks a locked account. The unlock writes an `unlock` row, which resets the count, and no other
-role unlocks. The control sits on the `employee` tab of the `catalog` screen, which the Director already holds; the Director reaches
-it from a phone browser too, and there is no separate mobile unlock screen. Access follows the role, not the
-device.
+role unlocks. The control is a one-click action on the locked row of the `employee` tab of the `catalog`
+screen, so the Director never types the phone again. The Director reaches it from a phone browser too, and
+there is no separate mobile unlock screen. Access follows the role, not the device.
 
 Every employee starts with `must_change_password` set. Until the employee changes the password, every access
 route except the change-password route and sign-out refuses with HTTP 409 and error `must_change_password`.

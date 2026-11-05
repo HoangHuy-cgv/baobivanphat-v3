@@ -6,10 +6,11 @@ A row is the only place a name is decided. Renaming anything here needs a new ro
 
 Read this file before naming anything. Do not invent a second label for a concept that already has a row.
 
-Every identifier that appears in backticks in `docs/business` has a row here, or a one-line reason in
-[glossary-allowlist.tsv](glossary-allowlist.tsv). An identifier is a lowercase snake_case name of three or more
+Every identifier that appears in backticks in `docs/business` has a row here, or a row in
+[glossary-allowlist.tsv](glossary-allowlist.tsv) with a reason, an owner and an expiry. An identifier is a lowercase snake_case name of three or more
 characters, or an uppercase code prefix of two to four letters. `node scripts/check-glossary.mjs` fails the
-build on an identifier with neither.
+build on an identifier with neither, and `node scripts/check-allowlists.mjs` fails a row with no owner, a
+reason under 10 characters, or an expired date.
 
 `Status` means:
 
@@ -42,7 +43,7 @@ build on an identifier with neither.
 | `bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
 | `product_component` | Dòng định mức | One material row inside one saved BOM version. Links a `material` row and stores the quantity per unit; the unit is derived from the product group and never stored on the row. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
-| `print_tool` | Công cụ in | The customer's rotogravure cylinder, bought outside the app. Keeps the last location and a `paid` flag. An offset plate is not a row here. | settled |
+| `print_tool` | Công cụ in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. An offset plate is not a row here. | settled |
 | `employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
 
 ## 2. Document states
@@ -473,7 +474,6 @@ Master prefixes:
 | `DT` | `partner` |
 | `NV` | `employee` |
 | `NVL` | `material` |
-| `CTI` | `print_tool` |
 
 Document prefixes:
 
@@ -629,9 +629,9 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `back_to_home` | Về trang chủ | The link on a refusal page that returns to the employee's own screens. |
-| `unlock_locked_account` | Mở khoá tài khoản | The Director's control on the `employee` tab of the `catalog` screen. It unlocks one locked phone. |
+| `unlock_locked_account` | Mở khoá tài khoản | The Director's one-click action on the locked row of the `employee` tab of the `catalog` screen. It unlocks that employee's phone. |
 | `unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
-| `unlock_not_locked` | Tài khoản không bị khoá | The result when the phone holds no lock, so nothing is written. |
+| `unlock_not_locked` | Tài khoản không bị khoá | The result when the row holds no lock by the time the unlock lands, so nothing is written. |
 
 The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the unlock by
 [roles.md §5](roles.md#5-sign-in-and-lockout).

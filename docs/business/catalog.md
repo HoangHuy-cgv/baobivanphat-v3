@@ -166,7 +166,8 @@ product rows stay 49a and 50 to 62.
 
 ## 5. Print tool master
 
-One row per customer cylinder. The row is a `print_tool`, and it is always a `cylinder` for `rotogravure`.
+One row per cylinder set. A set belongs to one customer and prints one product. The row is a `print_tool`, and it is always a `cylinder` for `rotogravure`.
+The charge for a set is not stored here; [money.md §1.2](money.md#12-allocation) owns it on the sales order.
 An offset `plate` is a fee on the first order of a design. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate)
 owns that fee on the sales order when `sales` exists. The fee is not a row here and it has no location.
 
@@ -176,29 +177,32 @@ from any other role is refused whole.
 
 | Field | Rule |
 | :--- | :--- |
-| code | `CTI` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
-| customer | Required. The partner that holds the customer role. |
-| quantity | Required. A whole number of cylinders, at least 1. |
-| unit price | Required. Ex-VAT. The order sums quantity times this price and stores no second copy. |
+| code | The physical engraving code on the set (such as `G4010806`), entered by hand. Only letters and digits, at most 32 characters, stored in uppercase. Required, unique across cylinders regardless of case. Carried sets keep the code from the v1 export. Never edited. |
+| product | The product name the set prints, carried from the v1 export. Required. Trimmed, not empty, at most 200 characters. |
+| customer | The partner that holds the customer role. Required when a set is created. A carried set may stay blank until the operator fills it. |
 | location | Required. One of the five codes in [glossary.md §12](glossary.md#12-locations): `vanphat`, `trang_tin`, `kien_tam`, `tue_nhi`, `at_customer`. |
-| paid | Stored. Not a control on this screen. [money.md §1.2](money.md#12-allocation) sets it when the cylinder charge is covered. A save does not write it. |
 
-1. **Create.** Validate the fields, allocate the `CTI` code, then store the row. The allocation is the last
-   step before the write, as [platform.md §1](platform.md#1-codes) requires. The row is stored with `paid`
-   uncovered.
-2. **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
-   the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing
-   writes no row. A move is an edit of the location: the new value replaces the last one, and the row keeps
-   no other place.
+**Carried cylinders.** The legacy import reads the v1 export: the engraving code, the product name and the location. The customer stays blank because the v1 rows carry no customer link, and the operator fills it later.
+A row whose engraving code is missing, blank, duplicated, longer than 32 characters, or carries a character outside letters and digits stops that row from importing.
+
+1. **Create.** Validate the code, the product name, the customer and the location. Store the code in uppercase after checking it against every stored code regardless of case, then store the row. No code is allocated.
+2. **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes no row. A move is an edit of the location: the new value replaces the last one, and the row keeps no other place. The product name, the customer and the location may change; a carried row gains its customer here. The cylinder code cannot be changed: a request that carries a code is refused with `invalid_print_tool_code`.
 3. **No stock document.** A cylinder never writes a `receipt`, a `delivery`, or a `stock_ledger_entry`.
 4. **No plate.** The screen has no plate control, and the row has no kind field.
-5. **Refusal.** A save the model refuses stores nothing. A create that is refused spends no `CTI` code.
+5. **No price.** The set carries no price and no paid flag; the charge lives on the sales order.
+6. **Refusal.** A save the model refuses stores nothing.
 
 Must reject:
 
 | Attempt | Result |
 | :--- | :--- |
-| Save a location outside the five codes in [glossary.md §12](glossary.md#12-locations) | refused with 400 `invalid_print_tool_location`. A create writes no row and spends no `CTI` code. An edit stores nothing and writes no change-log row |
+| Save a cylinder with an empty code | refused with 400 `invalid_print_tool_code`. Nothing is stored and no change-log row is written |
+| Save a cylinder with a code outside letters and digits or longer than 32 characters | refused with 400 `invalid_print_tool_code`. Nothing is stored and no change-log row is written |
+| Save a cylinder with a code already in use, regardless of case | refused with 400 `duplicate_print_tool_code`. Nothing is stored and no change-log row is written |
+| Save a cylinder with no product name | refused with 400 `invalid_print_tool_product`. Nothing is stored and no change-log row is written |
+| Create a cylinder with no customer | refused with 400 `invalid_print_tool_customer`. Nothing is stored and no change-log row is written |
+| Change the code of a stored cylinder | refused with 400 `invalid_print_tool_code`. Nothing is stored and no change-log row is written |
+| Save a location outside the five codes in [glossary.md §12](glossary.md#12-locations) | refused with 400 `invalid_print_tool_location`. Nothing is stored and no change-log row is written |
 | Post a `receipt`, a `delivery`, or a `stock_ledger_entry` for a `print_tool` | refused with 400 `print_tool_not_stock`. No stock row is written and the last location stays |
 | Save a print tool as Sales, the warehouse, or a technician | refused whole with 403 `no_permission`. Nothing is stored and no change-log row is written |
-| Save a row that carries a `plate` | refused with 400 `print_tool_is_cylinder`. No row is written and no `CTI` code is spent |
+| Save a row that carries a `plate` | refused with 400 `print_tool_is_cylinder`. No row is written |
