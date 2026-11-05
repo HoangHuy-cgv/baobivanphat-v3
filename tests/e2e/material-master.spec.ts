@@ -56,6 +56,7 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
   const materialId = materialBody.material.id;
   console.log(`material create: ${createdMaterial.status()} ${materialCode} item ${materialId}`);
 
+  await accountant.getByTestId("catalog-search").fill(materialCode);
   const materialRow = accountant.locator(
     `[data-testid="material-row"][data-material-code="${materialCode}"]`,
   );
@@ -72,11 +73,11 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
         response.url().endsWith(`/api/catalog/materials/${materialId}`) &&
         response.request().method() === "PATCH",
     ),
-    materialRow.getByTestId("save-material").click(),
+    accountant.getByTestId("save-material").click(),
   ]);
   expect(updatedMaterial.status()).toBe(200);
   await expect(
-    materialRow.locator('[data-testid="edit-material"] input[name="name"]'),
+    accountant.locator('[data-testid="edit-material"] input[name="name"]'),
   ).toHaveValue(editedName);
   await expect(accountant.locator('[data-testid="change-log-row"]')).toHaveCount(1);
   const materialLog = accountant.locator('[data-testid="change-log-row"]').first();

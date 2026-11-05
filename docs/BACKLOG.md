@@ -4,7 +4,10 @@ Open work only. Done work lives in git. No business question is open.
 
 ## 1. Agent work (no operator answer)
 
-None open.
+| # | Item | Why it is here |
+| :--- | :--- | :--- |
+| B7 | Repair the four red catalog browser specs | `pnpm test:e2e` runs 11 specs; 7 pass and 4 fail. `partner-authority` (first test) and `partner-master` time out at 30 s, `product-bom` at 240 s, and `product-master` fails a `product-row` count. Two specs went green when the save button and the edit form were resolved through the page instead of the row, and when every create helper opened its own drawer. What is left: audit each remaining step for a locator still scoped to the row, and replace row-count assertions that assume one page with a search by code. The drawer UI removed the inline row form these specs were written against. |
+| B8 | Remove the `useEffect` in `CatalogPage.tsx` | `src/modules/AGENTS.md` F1 forbids it, and `check-boundaries` does not catch it, so the gate stays green while the rule is broken. The effect closes a create drawer when `actionData` reports success. The replacement is a per-drawer token sent with the form and echoed by the action, so the drawer's open state is derived instead of synchronised. Held until B7 is green, because the create flows have no other proof. |
 
 ## 2. Needs the operator
 

@@ -216,6 +216,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   expect(refusedDeactivate.status).toBe(403);
   expect(refusedDeactivate.error).toBe("no_permission");
   await accountant.reload();
+  await accountant.getByTestId("catalog-search").fill(customerOnly.code);
   await expect(rowOf(accountant, customerOnly.code)).toBeVisible();
   console.log(
     `accountant: create ${refusedCreate.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
@@ -314,6 +315,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     .first()
     .getAttribute("data-partner-code");
   expect(supplierCode).toBeTruthy();
+  await accountant.getByTestId("catalog-search").fill(supplierCode ?? "");
   await expect(rowOf(accountant, supplierCode ?? "")).toBeVisible();
   await expect(rowOf(accountant, supplierCode ?? "")).toContainText("NCC");
   console.log(`supplier-only create: ${supplierOnly.status} ${supplierOnly.code}, classified NCC`);
@@ -426,6 +428,7 @@ test("29-36 partner role authority: reverse two-step, the accountant creates a s
   expect(customerOwned).toEqual(["customer"]);
 
   await director.reload();
+  await director.getByTestId("catalog-search").fill(supplierOnly.code);
   await expect(rowOf(director, supplierOnly.code)).toHaveCount(1);
   await expect(rowOf(director, supplierOnly.code)).toContainText("Đối tác");
   await expect(rowOf(director, supplierOnly.code)).toContainText("Trả sau");

@@ -81,7 +81,11 @@ async function setFeatures(form: Locator, scope: string, features: string[] | un
 }
 
 async function fillCreateProduct(page: Page, values: ProductValues): Promise<void> {
-  const form = page.getByTestId("create-product");
+    if (!(await page.getByTestId("create-product").isVisible())) {
+    await page.getByTestId("open-create-product").click();
+    await expect(page.getByTestId("create-product")).toBeVisible();
+  }
+const form = page.getByTestId("create-product");
   const scope = "create-product";
   await setInput(form, "name", values.name);
   await setSelect(form, "productGroup", values.productGroup ?? "");
@@ -128,7 +132,10 @@ async function createSuccess(
   expect(body.product).toBeTruthy();
   const product = body.product as ProductRow;
   expect(product.code).toMatch(/^SP-\d{5}$/);
+  const search = page.getByTestId("catalog-search");
+  await search.fill(product.code);
   await expect(rowOf(page, product.code)).toBeVisible();
+  await search.fill("");
   console.log(
     `${label}: ${response.status()} ${product.code} lanes ${product.lanes ?? "—"} accessories ${product.accessorySteps.join(",") || "—"}`,
   );
@@ -245,6 +252,7 @@ test("49a-62 product master", async ({ browser, request }) => {
   await signInAndChangePassword(page, WORKSHOP_PHONE);
   await page.goto("/catalog");
   await page.getByTestId("catalog-tab-product").click();
+  await page.getByTestId("open-create-product").click();
   await expect(page.getByTestId("create-product")).toBeVisible();
   await expect(page.locator('[name="lanes"], [name="has_spout"], [name="has_tag"]')).toHaveCount(0);
 
@@ -362,6 +370,7 @@ test("49a-62 product master", async ({ browser, request }) => {
   const blackCode = lanesStored.product?.code ?? "";
   expect(blackCode).toMatch(/^SP-\d{5}$/);
   await page.reload();
+  await page.getByTestId("catalog-search").fill(blackCode);
   await expect(rowOf(page, blackCode)).toBeVisible();
   console.log(`53: the same injected save with lanes 2 stored ${blackCode} with derived lanes 2`);
 
@@ -577,7 +586,7 @@ test("49a-62 product master", async ({ browser, request }) => {
 
   const editedName = `${stockValues.name} sửa`;
   const editRow = rowOf(page, firstCode);
-  const editForm = editRow.getByTestId("edit-product");
+  const editForm = page.getByTestId("edit-product");
   await editForm.locator('input[name="name"]').fill(editedName);
   await editForm.locator('input[name="sellingPrice"]').fill("9400");
   const [priceResponse] = await Promise.all([
@@ -586,7 +595,7 @@ test("49a-62 product master", async ({ browser, request }) => {
         new URL(candidate.url()).pathname === `/api/catalog/products/${firstId}` &&
         candidate.request().method() === "PATCH",
     ),
-    editRow.getByTestId("save-product").click(),
+    page.getByTestId("save-product").click(),
   ]);
   expect(priceResponse.status()).toBe(200);
   const priceBody = (await priceResponse.json()) as {

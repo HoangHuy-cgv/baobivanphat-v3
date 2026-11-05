@@ -37,6 +37,11 @@ async function createPartner(
   roles: { customer: boolean; supplier: boolean },
   supplier?: { kind: string; paymentMode: string },
 ): Promise<PartnerBody> {
+  const nameInput = page.locator("#create-partner-name");
+  if (!(await nameInput.isVisible())) {
+    await page.getByTestId("open-create-partner").click();
+    await expect(nameInput).toBeVisible();
+  }
   await page.locator("#create-partner-name").fill(name);
   const customer = page.getByTestId("create-partner-role-customer");
   const supplierBox = page.getByTestId("create-partner-role-supplier");
@@ -70,7 +75,7 @@ async function saveRow(page: Page, code: string, partnerId: string) {
         candidate.url().endsWith(`/api/catalog/partners/${partnerId}`) &&
         candidate.request().method() === "PATCH",
     ),
-    rowOf(page, code).getByTestId("save-partner").click(),
+    page.getByTestId("save-partner").click(),
   ]);
   return response;
 }
@@ -89,6 +94,7 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const director = await context.newPage();
   await signInAndChangePassword(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
+  await director.getByTestId("open-create-partner").click();
   await expect(director.getByTestId("create-partner")).toBeVisible();
 
   const customerName = `Công ty thử ${Date.now()}`;
@@ -102,6 +108,7 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   console.log(`create: ${partner.code} customer ${partner.customer?.paymentMode}, supplier none`);
 
   const code = partner.code;
+  await director.getByTestId("catalog-search").fill(code);
   const row = rowOf(director, code);
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute("data-partner-roles", "customer");

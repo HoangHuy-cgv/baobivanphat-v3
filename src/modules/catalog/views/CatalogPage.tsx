@@ -546,6 +546,7 @@ export default function CatalogPage() {
               <input
                 type="search"
                 className="field__input catalog-search__input"
+                data-testid="catalog-search"
                 placeholder="Tìm đối tác, mã, MST..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -569,6 +570,7 @@ export default function CatalogPage() {
               <input
                 type="search"
                 className="field__input catalog-search__input"
+                data-testid="catalog-search"
                 placeholder="Tìm vật tư..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -592,6 +594,7 @@ export default function CatalogPage() {
               <input
                 type="search"
                 className="field__input catalog-search__input"
+                data-testid="catalog-search"
                 placeholder="Tìm sản phẩm..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -615,6 +618,7 @@ export default function CatalogPage() {
               <input
                 type="search"
                 className="field__input catalog-search__input"
+                data-testid="catalog-search"
                 placeholder="Tìm mã trục..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
@@ -638,6 +642,7 @@ export default function CatalogPage() {
               <input
                 type="search"
                 className="field__input catalog-search__input"
+                data-testid="catalog-search"
                 placeholder="Tìm nhân viên, SĐT..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
