@@ -25,7 +25,11 @@ import {
   saveProductBom,
   updateProductMaster,
 } from "./service/products.ts";
-import { resetPrintToolMaster, resetProductMaster } from "./service/reset.ts";
+import {
+  resetPrintToolMaster,
+  resetProductMaster,
+  seedPrintToolBaseline,
+} from "./service/reset.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/catalog/*", handler: passwordGuard }];
 
@@ -109,9 +113,13 @@ export const routes: ApiRoute[] = [
       if (c.req.header("x-seed-key") !== seedKey) return c.json({ error: "forbidden" }, 403);
       const productsCleared = await resetProductMaster(c.env);
       const printToolsCleared = await resetPrintToolMaster(c.env);
+      const printToolsSeeded = await seedPrintToolBaseline(c.env);
       const seeded = await seedEmployees(c.env, c.req.raw);
       const body = (await seeded.json()) as { created: number };
-      return c.json({ created: body.created, productsCleared, printToolsCleared }, 200);
+      return c.json(
+        { created: body.created, productsCleared, printToolsCleared, printToolsSeeded },
+        200,
+      );
     },
   },
 ];

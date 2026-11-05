@@ -41,6 +41,10 @@ real session in, it does not widen an anonymous one.
 A production build carries no `DEV_AUTH_BYPASS`, so the route answers 404 and the wall returns with no code
 change. Bringing the wall back in dev means setting that env entry to `undefined`.
 
+`POST /api/dev/seed` clears the print tool table and writes three baseline rows, so a test run leaves the
+screen with data in it instead of emptying it. The baseline lives in
+`src/modules/catalog/service/reset.ts` and is the only fixture the seed invents.
+
 ## 2. Versions measured 2026-11-03
 
 | Package or tool | Version | Source |
