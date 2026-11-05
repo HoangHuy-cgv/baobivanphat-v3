@@ -90,10 +90,16 @@ function loadV1Dump(tempDir) {
 function readSources(tempDir) {
   const converted = loadConvertedExport(tempDir);
   const v1 = loadV1Dump(tempDir);
+  const appUse = new Map(
+    v1.prepare("select code, use_app from employees").all().map((row) => [row.code, row.use_app]),
+  );
   const sources = {
     partners: converted.prepare("select * from partners order by code").all(),
     materials: converted.prepare("select * from materials order by code").all(),
-    employees: converted.prepare("select * from employees order by code").all(),
+    employees: converted
+      .prepare("select * from employees order by code")
+      .all()
+      .map((row) => ({ ...row, use_app: appUse.get(row.code) ?? row.use_app })),
     products: v1.prepare("select * from products order by code").all(),
     cylinders: v1.prepare("select * from cylinders order by code").all(),
   };

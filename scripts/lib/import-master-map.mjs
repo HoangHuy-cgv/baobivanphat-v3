@@ -227,7 +227,7 @@ export function mapEmployees(rows) {
       phone,
       email: `${code.toLowerCase()}@import.baobivanphat.invalid`,
       role,
-      useApp: code === WAREHOUSE_EMPLOYEE_CODE ? 0 : 1,
+      useApp: code === WAREHOUSE_EMPLOYEE_CODE ? 0 : Number(row.use_app) === 1 ? 1 : 0,
       status: Number(row.active) === 1 ? "active" : "inactive",
     });
   }
@@ -288,7 +288,10 @@ export function mapProducts(rows) {
       printType: PRINT_TYPE_BY_GROUP.get(productGroup),
       pouchStyle,
       sealType: null,
-      closure: Number(row.has_spout) === 1 ? "spout" : null,
+      closure:
+        (trimmed(row.closure_type) ?? "").startsWith("spout") || Number(row.has_spout) === 1
+          ? "spout"
+          : null,
       features: Number(row.has_tag) === 1 ? ["tag"] : [],
       handleType: Number(row.has_handle) === 1 ? "fit_handle" : "none",
       cutPitchMm: null,

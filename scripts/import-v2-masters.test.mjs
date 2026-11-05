@@ -7,11 +7,12 @@ import { describe, expect, it } from "vitest";
 import {
   codeReservations,
   mapEmployees,
+  mapMaterials,
   mapPartners,
   mapPrintTools,
   mapProducts,
 } from "./lib/import-master-map.mjs";
-import { importStatements } from "./lib/import-target.mjs";
+import { importStatements, verifyCarried } from "./lib/import-target.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -263,6 +264,85 @@ describe("apply twice", () => {
       requestId: "create-after-import",
     });
     expect(allocated.code).toBe("DT-00339");
+    db.close();
+  });
+
+  it("writes one row of every master, leaves optional columns null, and reports a missing carried code", () => {
+    const db = migratedDatabase();
+    const plan = {
+      employees: mapEmployees([
+        {
+          id: 1,
+          code: "NV-00001",
+          full_name: "Trần Thị Bé Giang",
+          short_name: "GiangTran",
+          phone: "0705834809",
+          role: "accountant",
+          use_app: 1,
+          active: 1,
+        },
+      ]),
+      partners: mapPartners([
+        {
+          id: 1,
+          code: "DT-00001",
+          full_name: "CÔNG TY A",
+          short_name: "Công Ty A",
+          is_customer: 1,
+          is_supplier: 0,
+          tax_code: null,
+        },
+      ]),
+      materials: mapMaterials([{ id: 1, code: "NVL-00001", short_name: "PET K560", full_name: "PET K560" }]),
+      products: mapProducts([
+        {
+          id: 1,
+          code: "SP-00001",
+          short_name: "NGCS Đỏ Lớn",
+          main_group: "tui_ngcs",
+          pouch_style: "standup_doypack",
+          has_spout: 1,
+          has_handle: 0,
+          has_tag: 0,
+          thickness_mic: null,
+          standard_price_vnd: null,
+        },
+      ]),
+      printTools: mapPrintTools([{ code: "TRUC-00001", ma_truc: "G4010806", mau_in: "TÚI A", vi_tri: "VẠN PHÁT" }]),
+      reservations: [{ series: "DT", value: 1 }],
+    };
+
+    db.exec(importStatements(plan, "hash", 1).join(";\n"));
+    const count = () => ({
+      user: db.prepare("select count(*) n from user").get().n,
+      employee: db.prepare("select count(*) n from employee").get().n,
+      partner: db.prepare("select count(*) n from partner").get().n,
+      material: db.prepare("select count(*) n from material").get().n,
+      product: db.prepare("select count(*) n from product").get().n,
+      print_tool: db.prepare("select count(*) n from print_tool").get().n,
+    });
+    const first = count();
+    expect(first).toEqual({ user: 1, employee: 1, partner: 1, material: 1, product: 1, print_tool: 1 });
+
+    const employee = db.prepare("select email, station from employee").get();
+    expect(employee).toEqual({ email: null, station: null });
+    const user = db.prepare("select image, phone_number_verified from user").get();
+    expect(user).toEqual({ image: null, phone_number_verified: null });
+
+    db.exec(importStatements(plan, "hash", 2).join(";\n"));
+    expect(count()).toEqual(first);
+
+    const target = { all: (sql) => db.prepare(sql).all() };
+    expect(verifyCarried(target, plan)).toEqual([
+      { table: "partner", carried: 1, present: 1 },
+      { table: "material", carried: 1, present: 1 },
+      { table: "employee", carried: 1, present: 1 },
+      { table: "product", carried: 1, present: 1 },
+      { table: "print_tool", carried: 1, present: 1 },
+    ]);
+
+    db.exec("delete from partner");
+    expect(verifyCarried(target, plan)[0]).toEqual({ table: "partner", carried: 1, present: 0 });
     db.close();
   });
 });

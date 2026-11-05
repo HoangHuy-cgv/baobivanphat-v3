@@ -40,7 +40,7 @@ Read this file only when reading v2 data or v2 code.
 | `products.name` carrying the colour and size, such as `NGCS Đỏ Lớn` | `colour` + `size_class` fields |
 | `products.print_type`, empty in every v1 row | `product.print_type` by group: `laminated_pouch` and `laminated_roll` are `rotogravure`; `single_film_pouch` and `tui_ngcs` are `silk_screen` |
 | `products.pouch_style` value `roll_stock` | no style, because a roll carries none; the other values follow the codes table above |
-| `products.closure_type` values `spout_16mm_45deg` and `spout_10mm_center` | `product.closure` `spout` |
+| `products.closure_type` values `spout_16mm_45deg` and `spout_10mm_center` | `product.closure` `spout`, dropping the size suffix; `products.has_spout` is the same fact as a flag and either signal sets it |
 | `products.has_handle` / `has_tag` | `handle_type` `fit_handle` / feature `tag`; every v1 row holds zero for both |
 | `products.thickness_mic` | `product.thickness_mic`, micrometres; the other dimensions stay millimetres |
 | `products.length_mm`, `width_mm`, `bottom_gusset_mm`, `side_gusset_mm` holding `0` | no value, because v1 wrote `0` where there is no gusset |
@@ -80,10 +80,11 @@ nine rows in this table take the pair below; the other five stop with their reas
 and `die_cut_handle`, so the row stops. A style the group does not take is a row that fails the map, not a
 missing field.
 
-`NCC-00013` MỘC ẤN is a second silk shop and is not carried, because
-[supply.md §7](../business/supply.md#7-print-jobs) keeps one silk shop. `NCC-00015` ĐÔNG VÂN MIỀN NAM is the
-same cylinder supplier as `NCC-00002` DONG YUN and is not carried either, and the complete row `DT-00324` is
-the one kept. Both stopped supplier rows are reported, and neither code is reused.
+`NCC-00013` MỘC ẤN, carried in the converted export as `DT-00334`, is a second silk shop and is not carried,
+because [supply.md §7](../business/supply.md#7-print-jobs) keeps one silk shop. `NCC-00015` ĐÔNG VÂN MIỀN NAM,
+`DT-00336`, is the same cylinder supplier as `NCC-00002` DONG YUN, `DT-00324`, and is not carried either, and
+the complete row `DT-00324` is the one kept. Both stopped supplier rows are reported, and neither code is
+reused.
 
 ## Carried cylinders
 
