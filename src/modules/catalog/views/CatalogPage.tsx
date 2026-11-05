@@ -9,9 +9,11 @@ import {
 } from "react-router";
 
 import {
+  EMPLOYEE_LABEL,
+  EmployeePanel,
   LABEL as ACCESS_LABEL,
-  ROLE_LABEL,
   ScreenRefusal,
+  loadEmployees,
   screenIsOpen,
   type EmployeeWithLockout,
   type Me,
@@ -87,13 +89,13 @@ async function loadList(path: string): Promise<Response> {
 
 export async function catalogLoader(): Promise<CatalogData> {
   if (!(await screenIsOpen("catalog"))) return { screen: "refused" };
-  const [partnerResponse, materialResponse, productResponse, printToolResponse, employeeResponse] =
+  const [partnerResponse, materialResponse, productResponse, printToolResponse, employees] =
     await Promise.all([
       loadList("/api/catalog/partners"),
       loadList("/api/catalog/materials"),
       loadList("/api/catalog/products"),
       loadList("/api/catalog/print-tools"),
-      fetch("/api/access/employees", { credentials: "include" }),
+      loadEmployees(),
     ]);
   const partnerBody = (await partnerResponse.json()) as {
     partners: PartnerRow[];
@@ -102,12 +104,6 @@ export async function catalogLoader(): Promise<CatalogData> {
   const materialBody = (await materialResponse.json()) as { materials: MaterialRow[] };
   const productBody = (await productResponse.json()) as { products: ProductRow[] };
   const printToolBody = (await printToolResponse.json()) as { printTools: PrintToolRow[] };
-
-  let employees: EmployeeWithLockout[] = [];
-  if (employeeResponse.ok) {
-    const employeeBody = (await employeeResponse.json()) as { employees?: EmployeeWithLockout[] };
-    employees = employeeBody.employees ?? [];
-  }
 
   return {
     screen: "ok",
@@ -302,7 +298,7 @@ function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
         data-testid="unlock-result"
       >
         <code className="code">
-          {actionData.unlock === "done" ? TERM.unlock_done : TERM.unlock_not_locked}
+          {actionData.unlock === "done" ? EMPLOYEE_LABEL.unlock_done : EMPLOYEE_LABEL.unlock_not_locked}
         </code>
       </p>
     );
@@ -923,107 +919,21 @@ export default function CatalogPage() {
         ) : null}
 
         {tab === "employee" && canUnlock ? (
-          <section className="catalog-section" data-testid="unlock-section">
-            <div style={{ marginBottom: "16px", padding: "12px 16px", background: "var(--section)", borderRadius: "var(--radius-md)" }}>
-              <Form method="post" className="partner-form unlock-form" data-testid="unlock-account" style={{ display: "flex", gap: "12px", alignItems: "center" }}>
-                <input type="hidden" name="intent" value="unlock" />
-                <input
-                  className="field__input"
-                  id="unlock-account-phone"
-                  name="phone"
-                  inputMode="tel"
-                  aria-label={ACCESS_LABEL.phone_number}
-                  placeholder="Nhập số điện thoại cần mở khóa..."
-                  style={{ maxWidth: "260px" }}
-                  required
-                />
-                <button
-                  className="button button--primary"
-                  type="submit"
-                  aria-label={TERM.unlock_locked_account}
-                  title={TERM.unlock_locked_account}
-                  data-testid="unlock-account-submit"
-                >
-                  Mở khóa tài khoản
-                </button>
-              </Form>
-            </div>
-
-            <div
-              className="catalog-table-wrap"
-              ref={wrapRef}
-              style={{ "--row-pad": `${padY}px` } as CSSProperties}
-            >
-              <table className="catalog-table" data-testid="employee-list">
-                <thead>
-                  <tr>
-                    <th style={{ width: "56px", textAlign: "center" }}>STT</th>
-                    <th>Nhân viên</th>
-                    <th>Số điện thoại</th>
-                    <th>Vai trò</th>
-                    <th style={{ width: "140px" }}>Trạng thái</th>
-                    <th style={{ width: "120px", textAlign: "center" }}>Hành động</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {visibleEmployees.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="catalog-table__empty">
-                        Không có dữ liệu nhân viên
-                      </td>
-                    </tr>
-                  ) : (
-                    pagedEmployees.map((emp, index) => (
-                      <tr
-                        key={emp.id}
-                        className="catalog-table__row"
-                        data-testid="employee-row"
-                        data-employee-id={emp.id}
-                      >
-                        <td style={{ textAlign: "center", color: "var(--text-muted)" }}>
-                          {(safePage - 1) * pageSize + index + 1}
-                        </td>
-                        <td>
-                          <span className="partner-table__name">{emp.shortName || emp.name}</span>
-                        </td>
-                        <td>{emp.phone}</td>
-                        <td>{ROLE_LABEL[emp.role] ?? emp.role}</td>
-                        <td>
-                          <span className={`status-badge status-badge--${emp.isLocked ? "locked" : "active"}`}>
-                            {emp.isLocked ? "Bị khóa" : "Hoạt động"}
-                          </span>
-                        </td>
-                        <td style={{ textAlign: "center" }}>
-                          {emp.isLocked ? (
-                            <Form method="post" style={{ display: "inline" }}>
-                              <input type="hidden" name="intent" value="unlock" />
-                              <input type="hidden" name="phone" value={emp.phone} />
-                              <button
-                                type="submit"
-                                className="button button--secondary"
-                                style={{ padding: "4px 10px", fontSize: "12px", height: "auto" }}
-                              >
-                                Mở khóa
-                              </button>
-                            </Form>
-                          ) : (
-                            <span style={{ color: "var(--text-muted)" }}>—</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <CatalogPagination
-              safePage={safePage}
-              pageCount={pageCount}
-              paginationItems={paginationItems}
-              onPageChange={setPage}
-            />
-          </section>
+          <EmployeePanel
+            employees={pagedEmployees}
+            empty={visibleEmployees.length === 0}
+            startIndex={(safePage - 1) * pageSize}
+            wrapRef={wrapRef}
+            padY={padY}
+            pagination={(
+              <CatalogPagination
+                safePage={safePage}
+                pageCount={pageCount}
+                paginationItems={paginationItems}
+                onPageChange={setPage}
+              />
+            )}
+          />
         ) : null}
 
         {actionData?.history && actionData.history.length > 0 ? (

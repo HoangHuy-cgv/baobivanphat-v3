@@ -173,7 +173,4 @@ export const TERM = {
   create_print_tool: "Thêm công cụ in",
   print_tool_unpaid: "Chưa thu tiền trục",
   print_tool_paid: "Đã thu tiền trục",
-  unlock_locked_account: "Mở khoá tài khoản",
-  unlock_done: "Đã mở khoá",
-  unlock_not_locked: "Tài khoản không bị khoá",
 } as const;

@@ -11,20 +11,11 @@ import {
   type Role,
 } from "../model/roles.ts";
 import { employee } from "../schema.ts";
+import type { EmployeeWithLockout } from "../model/employee.ts";
 import { isPhoneLocked } from "./attempt.ts";
 
 export type EmployeeRef = { id: string; name: string; shortName: string; role: Role };
 
-export type EmployeeWithLockout = {
-  id: string;
-  code: string;
-  name: string;
-  shortName: string;
-  phone: string;
-  role: Role;
-  status: string;
-  isLocked: boolean;
-};
 
 const UNLOCK_ACTION: ActionCode = "unlock_locked_account";
 

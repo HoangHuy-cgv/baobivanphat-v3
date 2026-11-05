@@ -2,7 +2,8 @@ export type { ActionCode } from "./model/permissions.ts";
 export { can } from "./model/permissions.ts";
 export type { Role, ScreenCode } from "./model/roles.ts";
 export { ROLE_CODES, canOpenScreen } from "./model/roles.ts";
-export type { EmployeeRef, EmployeeWithLockout } from "./service/employee.ts";
+export type { EmployeeRef } from "./service/employee.ts";
+export type { EmployeeWithLockout } from "./model/employee.ts";
 export {
   checkAction,
   listEmployees,
@@ -12,6 +13,9 @@ export {
   readMe,
 } from "./service/employee.ts";
 export { LABEL, ROLE_LABEL, SCREEN_LABEL } from "./views/labels.ts";
+export { EMPLOYEE_LABEL } from "./views/labels.ts";
+export { EmployeePanel } from "./views/EmployeePanel.tsx";
+export { EMPLOYEES_ROUTE, loadEmployees } from "./views/employees.ts";
 export type { Me } from "./views/ShellLayout.tsx";
 export { UnlockIcon } from "./views/icons.tsx";
 export { screenIsOpen } from "./views/screen-access.ts";

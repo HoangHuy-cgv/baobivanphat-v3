@@ -21,3 +21,20 @@ export const LABEL = {
 export const TERM = {
   back_to_home: "Về trang chủ",
 } as const;
+
+export const EMPLOYEE_LABEL = {
+  phone_number: "Số điện thoại",
+  employee: "Nhân viên",
+  role: "Vai trò",
+  status: "Trạng thái",
+  action: "Hành động",
+  empty: "Không có dữ liệu nhân viên",
+  locked: "Bị khóa",
+  active: "Hoạt động",
+  unlock: "Mở khóa",
+  unlock_submit: "Mở khóa tài khoản",
+  unlock_phone_placeholder: "Nhập số điện thoại cần mở khóa...",
+  unlock_locked_account: "Mở khoá tài khoản",
+  unlock_done: "Đã mở khoá",
+  unlock_not_locked: "Tài khoản không bị khoá",
+} as const;

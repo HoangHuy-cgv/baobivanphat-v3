@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { LABEL } from "../../src/modules/access/views/labels.ts";
-import { TERM } from "../../src/modules/catalog/views/labels.ts";
+import { EMPLOYEE_LABEL, LABEL } from "../../src/modules/access/views/labels.ts";
 import { resetFixture } from "./fixture.ts";
 
 const WAREHOUSE_PHONE = "0901000001";
@@ -118,7 +117,7 @@ test("48 unlock control: the director unlocks from the catalog screen and the ac
   ]);
   expect(unlocked.status()).toBe(200);
   expect(await unlocked.json()).toEqual({ unlocked: true });
-  await expect(director.getByTestId("unlock-result")).toHaveText(TERM.unlock_done);
+  await expect(director.getByTestId("unlock-result")).toHaveText(EMPLOYEE_LABEL.unlock_done);
 
   const [again] = await Promise.all([
     director.waitForResponse(
@@ -127,7 +126,7 @@ test("48 unlock control: the director unlocks from the catalog screen and the ac
     director.getByTestId("unlock-account-submit").click(),
   ]);
   expect(await again.json()).toEqual({ unlocked: false });
-  await expect(director.getByTestId("unlock-result")).toHaveText(TERM.unlock_not_locked);
+  await expect(director.getByTestId("unlock-result")).toHaveText(EMPLOYEE_LABEL.unlock_not_locked);
 
   const afterContext = await browser.newContext();
   const after = await afterContext.newPage();
