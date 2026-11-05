@@ -55,3 +55,7 @@ pause_or_resume_card	action code, owned by the matrix in roles.md	operator	-
 report_work_step	action code, owned by the matrix in roles.md	operator	-
 invalid_print_tool_customer	API error code for a new cylinder without a customer, owned by catalog.md section 5; no UI label.	operator	-
 invalid_print_tool_product	API error code for a cylinder without a product name, owned by catalog.md section 5; no UI label.	operator	-
+thickness_mic	Product spec field owned by supply.md section 2; micrometres, the one dimension not stored in millimetres.	operator	-
+missing_dimension	API error code for a pouch style missing length, width, or thickness, owned by pouch-matrix section 7; no UI label.	operator	-
+bottom_gusset_required	API error code for a pouch style that needs a bottom gusset, owned by pouch-matrix section 7; no UI label.	operator	-
+pouch_style_required	API error code for a product save that carries no pouch style, owned by catalog.md section 3; no UI label.	operator	-

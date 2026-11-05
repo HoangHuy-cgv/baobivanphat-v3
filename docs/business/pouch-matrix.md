@@ -103,6 +103,10 @@ Every style needs **length, width, and thickness**. Two dimensions are added onl
 
 `flat_bottom_pouch` needs both. No style needs anything else.
 
+Length, width, and both gussets are millimetres. Thickness is micrometres. A product carried from the legacy
+export may arrive with these fields empty, and [supply.md §2](supply.md#2-product-spec-and-bom) owns that
+exception and says when the product may be sold.
+
 ## 8. Matrix — style by closure
 
 | Style | `open` | `zipper` | `zipper_slider` | `adhesive_tape` | `spout` |

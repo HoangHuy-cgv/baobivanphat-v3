@@ -38,6 +38,67 @@ Read this file only when reading v2 data or v2 code.
 | `products.pouchStyle` | `product.pouch_style` + `seal_type` + `closure` + `features` |
 | `products.unit` values `tui / m / kg / cai / cuon` | `piece / meter / kg / piece / meter`; there is no roll unit, so a `cuon` row needs its length in metres |
 | `products.name` carrying the colour and size, such as `NGCS Đỏ Lớn` | `colour` + `size_class` fields |
+| `products.print_type`, empty in every v1 row | `product.print_type` by group: `laminated_pouch` and `laminated_roll` are `rotogravure`; `single_film_pouch` and `tui_ngcs` are `silk_screen` |
+| `products.pouch_style` value `roll_stock` | no style, because a roll carries none; the other values follow the codes table above |
+| `products.closure_type` values `spout_16mm_45deg` and `spout_10mm_center` | `product.closure` `spout` |
+| `products.has_handle` / `has_tag` | `handle_type` `fit_handle` / feature `tag`; every v1 row holds zero for both |
+| `products.thickness_mic` | `product.thickness_mic`, micrometres; the other dimensions stay millimetres |
+| `products.length_mm`, `width_mm`, `bottom_gusset_mm`, `side_gusset_mm` holding `0` | no value, because v1 wrote `0` where there is no gusset |
+| `products.standard_price_vnd` at zero or empty | no `selling_price` |
+
+## Carried products
+
+A carried product keeps its `SP-#####` code, and the `SP` series is reserved up to the highest code the export
+holds, so the next create takes the code after it. It lands with whatever spec fields the old row holds;
+[supply.md §2](../business/supply.md#2-product-spec-and-bom) owns the incomplete-spec exception.
+
+Fourteen `tui_ngcs` rows carry the colour and size inside their name, and the import never reads a name. The
+nine rows in this table take the pair below; the other five stop with their reason.
+
+| v1 row | Name | `colour` | `size_class` |
+| :--- | :--- | :--- | :--- |
+| SP-00001 | NGCS Đỏ Lớn | `red` | `large` |
+| SP-00002 | NGCS Đen Lớn | `black` | `large` |
+| SP-00003 | NGCS Vàng Lớn | `yellow` | `large` |
+| SP-00004 | NGCS Hồng Lớn | `pink` | `large` |
+| SP-00006 | NGCS Tím Lớn | `purple` | `large` |
+| SP-00008 | NGCS Hồng Trung | `pink` | `medium` |
+| SP-00009 | NGCS Tím Trung | `purple` | `medium` |
+| SP-00010 | NGCS Đen Nhỏ | `black` | `small` |
+| SP-00012 | NGCS Vàng Nhỏ | `yellow` | `small` |
+
+| Stopped row | Name | Reason |
+| :--- | :--- | :--- |
+| SP-00005 | NGCS Xanh Dương Lớn | colour `Xanh Dương` is outside the five catalogue colours |
+| SP-00007 | NGCS XD Hoa Hồng Lớn | the name does not name one of the five catalogue colours |
+| SP-00011 | NGCS XD Nhỏ | colour `Xanh Dương` is outside the five catalogue colours |
+| SP-00013 | NGCS Trắng Nhỏ | colour `Trắng` is outside the five catalogue colours |
+| SP-00014 | NGCS Không In Lớn | unprinted, so it carries no catalogue colour |
+
+`SP-00022` HD Xếp Hông is a `single_film_pouch` carrying `side_gusset`, and
+[pouch-matrix.md §6](../business/pouch-matrix.md#6-matrix-group-by-style) gives that group only `t_shirt_bag`
+and `die_cut_handle`, so the row stops. A style the group does not take is a row that fails the map, not a
+missing field.
+
+`NCC-00013` MỘC ẤN is a second silk shop and is not carried, because
+[supply.md §7](../business/supply.md#7-print-jobs) keeps one silk shop. `NCC-00015` ĐÔNG VÂN MIỀN NAM is the
+same cylinder supplier as `NCC-00002` DONG YUN and is not carried either, and the complete row `DT-00324` is
+the one kept. Both stopped supplier rows are reported, and neither code is reused.
+
+## Carried cylinders
+
+Every cylinder keeps its engraving code and carries the product name and the last location. The v1 rows carry
+no customer link, so a carried set opens blank and the operator fills it later
+([catalog.md §5](../business/catalog.md#5-print-tool-master)). The location maps as below, and a value outside
+this table stops that row.
+
+| v1 `vi_tri` | `print_tool.location` |
+| :--- | :--- |
+| `VẠN PHÁT` | `vanphat` |
+| `TRANG TÍN` | `trang_tin` |
+| `KIẾN TÂM` | `kien_tam` |
+| `TUỆ NHI` | `tue_nhi` |
+
 
 The `CTI` master series is retired: a carried cylinder keeps its engraving code and no number is reserved.
 

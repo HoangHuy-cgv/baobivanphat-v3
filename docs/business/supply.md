@@ -65,6 +65,16 @@ are never stored. Never parse a code or a name to infer an accessory.
 | `size_class` | `large`, `medium`, `small`; `tui_ngcs` only; selects the silk price |
 | `colour` | Colour of a stocked product; `tui_ngcs` only |
 
+Length, width, and both gussets are millimetres. `thickness_mic` is micrometres, the one dimension in a
+different unit, because the film is ordered and measured that way
+([pouch-matrix.md §7](pouch-matrix.md#7-required-dimensions)).
+
+A product carried from the legacy export may open without a pouch style, without its dimensions, or without its
+thickness, because the old rows never recorded them. The carry stores what the old row holds and invents
+nothing. That product cannot be sold until its spec is complete: the first save from the screen asks for every
+field, and the order refuses it meanwhile, as it refuses a product with no BOM or no price
+([catalog.md §3](catalog.md#3-product-screen)).
+
 Size and colour are both attributes, so `Đỏ Lớn` and `Đen Lớn` are **two products**: two codes, two specs,
 two stock balances, two possible shortages. For a custom pouch the colour is part of the print, so there is
 no separate field and no stocked variant. Each size and colour pair gets its own `SP-#####`; the code and the

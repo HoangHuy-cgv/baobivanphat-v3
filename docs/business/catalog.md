@@ -139,6 +139,11 @@ The `catalog` screen is the only place a product is created or edited. The field
 8. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
    field. The row is never deleted and leaves the active list. Documents that already reference the product
    keep it. Only the Director sets a row `inactive`.
+9. **Incomplete carry.** A product carried from the legacy export opens with an empty pouch style, an empty
+   dimension, or an empty thickness, and the drawer shows those fields empty. A save carries the full spec, so
+   the model refuses one that leaves a required field empty with `pouch_style_required`, `missing_dimension`,
+   `bottom_gusset_required`, or `side_gusset_required`, and the stored row keeps what it had. The screen adds
+   no second path.
 
 The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
 
