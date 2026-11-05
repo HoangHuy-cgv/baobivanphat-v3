@@ -89,22 +89,46 @@ export function tableCounts(target, tables) {
 }
 
 export function dumpDatabase(target, file, stamp) {
-  const tables = target
-    .all("select name, sql from sqlite_master where type = 'table' and name not like 'sqlite_%'")
+  const objects = target
+    .all(
+      "select type, name, sql from sqlite_master where sql is not null and name not like 'sqlite_%' order by type = 'table' desc, type, name",
+    )
     .filter((row) => row.sql !== null);
-  const parts = [`-- baobivanphat-v3 backup taken ${stamp}\n`, "PRAGMA defer_foreign_keys=TRUE;\n"];
+  const tables = objects.filter((object) => object.type === "table");
+  const parts = [
+    `-- baobivanphat-v3 backup taken ${stamp}\n`,
+    "PRAGMA foreign_keys=OFF;\n",
+    ...objects.map((object) => `${object.sql};\n`),
+  ];
   for (const table of tables) {
-    parts.push(`${table.sql};\n`);
-    for (const row of target.all(`select * from "${table.name}"`)) {
+    for (const row of target.all(`select * from \`${table.name}\``)) {
       const columns = Object.keys(row);
       const values = columns.map((column) => quote(row[column]));
       parts.push(
-        `INSERT INTO "${table.name}" (${columns.map((column) => `"${column}"`).join(", ")}) VALUES (${values.join(", ")});\n`,
+        `INSERT INTO \`${table.name}\` (${columns.map((column) => `\`${column}\``).join(", ")}) VALUES (${values.join(", ")});\n`,
       );
     }
   }
   writeFileSync(file, parts.join(""), "utf8");
   return { file, tables: tables.length };
+}
+
+export function verifyCarried(target, plan) {
+  const tables = [
+    ["partner", plan.partners.carry],
+    ["material", plan.materials.carry],
+    ["employee", plan.employees.carry],
+    ["product", plan.products.carry],
+    ["print_tool", plan.printTools.carry],
+  ];
+  const report = [];
+  for (const [table, rows] of tables) {
+    if (rows.length === 0) continue;
+    const codes = rows.map((row) => quote(row.code)).join(", ");
+    const present = Number(target.all(`select count(*) as n from ${table} where code in (${codes})`)[0].n);
+    report.push({ table, carried: rows.length, present });
+  }
+  return report;
 }
 
 function partnerStatement(row, now) {

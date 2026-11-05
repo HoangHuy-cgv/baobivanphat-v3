@@ -19,6 +19,7 @@ import {
   remoteTarget,
   sqliteTarget,
   tableCounts,
+  verifyCarried,
 } from "./lib/import-target.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
@@ -214,6 +215,18 @@ async function main() {
   target.exec(statements);
   const after = tableCounts(target, TABLES);
   console.log(reportCounts(before, after));
+
+  const verified = verifyCarried(target, plan);
+  console.log("\n== carried codes present");
+  for (const entry of verified) {
+    console.log(`  ${entry.table.padEnd(12)} ${entry.present} of ${entry.carried}`);
+  }
+  const missing = verified.filter((entry) => entry.present !== entry.carried);
+  if (missing.length > 0) {
+    target.close();
+    rmSync(tempDir, { recursive: true, force: true });
+    fail(`the target is short of carried codes: ${missing.map((entry) => entry.table).join(", ")}`);
+  }
 
   const next = target.all(
     "select series, coalesce(max(value), 0) + 1 as value from code_allocation group by series order by series",
