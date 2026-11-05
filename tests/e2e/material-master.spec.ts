@@ -31,8 +31,10 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
   const accountant = await accountantContext.newPage();
   await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
+  await expect(accountant.getByTestId("catalog-tab-material")).toBeVisible();
+  await accountant.getByTestId("catalog-tab-material").click();
+  await accountant.getByTestId("open-create-material").click();
   await expect(accountant.getByTestId("create-material")).toBeVisible();
-  await expect(accountant.getByTestId("create-partner")).toBeVisible();
 
   const materialName = `Vật tư thử ${Date.now()}`;
   await accountant.locator("#create-material-name").fill(materialName);
@@ -61,7 +63,9 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
   await expect(materialRow).toHaveAttribute("data-item-id", materialId);
 
   const editedName = `${materialName} sửa`;
-  await materialRow.locator('[data-testid="edit-material"] input[name="name"]').fill(editedName);
+  await materialRow.click();
+  await accountant.getByRole("button", { name: "Sửa" }).click();
+  await accountant.locator('[data-testid="edit-material"] input[name="name"]').fill(editedName);
   const [updatedMaterial] = await Promise.all([
     accountant.waitForResponse(
       (response) =>
@@ -86,7 +90,7 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
   const director = await directorContext.newPage();
   await signInAndChangePassword(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
-  await expect(director.getByTestId("create-partner")).toBeVisible();
+  await expect(director.getByTestId("open-create-partner")).toBeVisible();
   await expect(director.getByTestId("create-material")).toHaveCount(0);
   await expect(director.getByTestId("edit-material")).toHaveCount(0);
 

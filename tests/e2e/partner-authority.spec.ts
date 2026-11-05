@@ -126,7 +126,12 @@ async function createThroughForm(
   roles: { customer: boolean; supplier: boolean },
   supplier: { kind: string; paymentMode: string },
 ): Promise<Partner> {
-  await page.locator("#create-partner-name").fill(name);
+  const nameInput = page.locator("#create-partner-name");
+  if (!(await nameInput.isVisible())) {
+    await page.getByTestId("open-create-partner").click();
+    await expect(nameInput).toBeVisible();
+  }
+  await nameInput.fill(name);
   const customerBox = page.getByTestId("create-partner-role-customer");
   const supplierBox = page.getByTestId("create-partner-role-supplier");
   if (roles.customer) await customerBox.check();

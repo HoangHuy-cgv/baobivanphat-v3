@@ -22,6 +22,7 @@ export type SupplierRole = {
 
 export type PartnerInput = {
   name: string;
+  fullName: string | null;
   taxCode: string | null;
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
@@ -29,6 +30,7 @@ export type PartnerInput = {
 
 export type PartnerSnapshot = {
   name: string;
+  fullName: string | null;
   taxCode: string | null;
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
@@ -49,6 +51,7 @@ export type FieldChange = {
 
 export type PartnerErrorCode =
   | "invalid_name"
+  | "invalid_full_name"
   | "invalid_tax_code"
   | "invalid_roles"
   | "no_role"
@@ -99,6 +102,18 @@ function parseSalesperson(value: unknown): string | null {
   return value;
 }
 
+function parseFullName(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") {
+    throw new PartnerError("invalid_full_name", "a full name is text or empty");
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > NAME_LIMIT) {
+    throw new PartnerError("invalid_full_name", `a partner full name is at most ${NAME_LIMIT} characters`);
+  }
+  return trimmed === "" ? null : trimmed;
+}
+
 function parseTaxCode(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string") {
@@ -134,6 +149,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
   if (name === "" || name.length > NAME_LIMIT) {
     throw new PartnerError("invalid_name", `a partner name is 1 to ${NAME_LIMIT} characters`);
   }
+  const fullName = parseFullName(record.fullName);
   const taxCode = parseTaxCode(record.taxCode);
   const roles = parseRoles(record.roles);
   let customer: CustomerRole | null = null;
@@ -165,7 +181,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
       "a partner with both roles is postpaid on both",
     );
   }
-  return { name, taxCode, customer, supplier };
+  return { name, fullName, taxCode, customer, supplier };
 }
 
 export function assertCustomerPaymentModeMove(
@@ -240,6 +256,9 @@ export function partnerChanges(
   if (before.name !== after.name) {
     changes.push({ field: "name", before: before.name, after: after.name });
   }
+  if (before.fullName !== after.fullName) {
+    changes.push({ field: "full_name", before: before.fullName, after: after.fullName });
+  }
   if (before.taxCode !== after.taxCode) {
     changes.push({ field: "tax_code", before: before.taxCode, after: after.taxCode });
   }
@@ -285,4 +304,8 @@ export function partnerChanges(
 export function statusChange(from: PartnerStatus, to: PartnerStatus): FieldChange | null {
   if (from === to) return null;
   return { field: "status", before: from, after: to };
+}
+
+export function partnerLegalName(partner: { name: string; fullName: string | null }): string {
+  return partner.fullName?.trim() || partner.name;
 }

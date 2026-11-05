@@ -2,9 +2,11 @@ export type { ActionCode } from "./model/permissions.ts";
 export { can } from "./model/permissions.ts";
 export type { Role, ScreenCode } from "./model/roles.ts";
 export { ROLE_CODES, canOpenScreen } from "./model/roles.ts";
-export type { EmployeeRef } from "./service/employee.ts";
+export type { EmployeeRef, EmployeeWithLockout } from "./service/employee.ts";
 export {
   checkAction,
+  listEmployees,
+  listEmployeesWithLockout,
   listSalespeople,
   readEmployee,
   readMe,

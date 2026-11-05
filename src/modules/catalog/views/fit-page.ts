@@ -15,7 +15,7 @@ export function computeFit(availH: number, theadH: number): { pageSize: number; 
   return { pageSize, padY: Math.max(0, (avail / pageSize - ROW_CONTENT - 1) / 2) };
 }
 
-export function useFitPagination(active: boolean) {
+export function useFitPagination(active: boolean, watch = "") {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [fit, setFit] = useState(FALLBACK);
 
@@ -75,7 +75,7 @@ export function useFitPagination(active: boolean) {
       window.removeEventListener("resize", schedule);
       cancelAnimationFrame(raf);
     };
-  }, [active, fit.pageSize, fit.padY]);
+  }, [active, watch, fit.pageSize, fit.padY]);
 
   return { wrapRef, pageSize: fit.pageSize, padY: fit.padY };
 }

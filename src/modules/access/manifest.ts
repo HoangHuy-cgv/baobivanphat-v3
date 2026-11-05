@@ -8,6 +8,7 @@ export const manifest = {
     "POST /api/auth/sign-in/phone-number",
     "POST /api/auth/change-password",
     "GET /api/access/me",
+    "GET /api/access/employees",
     "POST /api/access/check-action",
     "POST /api/access/unlock",
     "POST /api/dev/seed",

@@ -244,6 +244,7 @@ test("49a-62 product master", async ({ browser, request }) => {
   const page = await context.newPage();
   await signInAndChangePassword(page, WORKSHOP_PHONE);
   await page.goto("/catalog");
+  await page.getByTestId("catalog-tab-product").click();
   await expect(page.getByTestId("create-product")).toBeVisible();
   await expect(page.locator('[name="lanes"], [name="has_spout"], [name="has_tag"]')).toHaveCount(0);
 

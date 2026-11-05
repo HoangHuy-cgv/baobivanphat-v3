@@ -15,7 +15,8 @@ shared.
 | Field | Rule |
 | :--- | :--- |
 | code | `DT` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
-| name | Required. Trimmed, not empty, at most 200 characters. |
+| name | Required. Trimmed, not empty, at most 200 characters. Acts as the internal short-name across UI layouts. |
+| full name | Optional `full_name`, trimmed, at most 200 characters. An empty value is valid and is stored as no value. Used for formal document exports, contracts, and e-invoices. Fallback to name. |
 | tax code | Optional `tax_code`, trimmed and stored once on the partner. An empty value is valid and is stored as no value. v3 validates no format. |
 | role | One or both of `customer` and `supplier`. A partner holds at least one. |
 | customer payment mode | `prepaid` or `postpaid`, stored on the customer role. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the one-way move. |
@@ -64,6 +65,7 @@ Must reject:
 | Attempt | Result |
 | :--- | :--- |
 | Create a partner with no role | refused with 400 `no_role`, and no `DT` code is spent |
+| Save a `full_name` longer than 200 characters | refused with 400 `invalid_full_name` |
 | Create a customer-only partner as the accountant | refused with 403 `no_permission`, and no code is spent |
 | Create a supplier-only partner as the Director or Sales | refused with 403 `no_permission`, and no code is spent |
 | Create a partner whose request carries both roles as the Director or the accountant | refused with 403 `no_permission`, and no `DT` code is spent |
@@ -113,12 +115,9 @@ The `catalog` screen is the only place a product is created or edited. The field
 [§7](pouch-matrix.md#7-required-dimensions), and
 [§8](pouch-matrix.md#8-matrix--style-by-closure). This section owns the screen only.
 
-1. **List.** The screen shows every product row with its `SP` code, name, and group. It shows the derived
-   `lanes` and accessory steps on the row. Neither is a control.
-2. **Create.** The form sends the spec fields. The service validates them, allocates the `SP` code, and stores
-   the row. A create the model refuses writes no row, leaves the list unchanged, and spends no code.
-3. **Edit.** A changed field writes one change-log row per [platform.md §2](platform.md#2-change-log). A save
-   that changes nothing writes no row.
+1. **List.** The screen shows a fitted table conforming to the UI baseline ([src/modules/AGENTS.md §5](../../src/modules/AGENTS.md#5-ui-baseline-policy-partner-baseline)). Each product row shows its STT, name, product group, and the derived `lanes` and accessory steps. The `SP` code is kept as a data attribute on the row and shown inside the drawer. Neither is a control.
+2. **Create.** A "+ Thêm sản phẩm" button on the toolbar opens a creation drawer. The form sends the spec fields. The service validates them, allocates the `SP` code, and stores the row. A create the model refuses writes no row, leaves the list unchanged, and spends no code.
+3. **Detail and Edit.** Clicking a product row opens a side drawer displaying its full technical specifications, system code, and its BOM versions. Editing technical specs is performed within the drawer. A changed field writes one change-log row per [platform.md §2](platform.md#2-change-log). A save that changes nothing writes no row.
 4. **Derived.** The row shows the `lanes` and accessory steps that
    [supply.md §2](supply.md#2-product-spec-and-bom) derives. The form has no `lanes`, `has_spout`, or `has_tag`
    control. A save that carries those fields ignores them.
@@ -146,11 +145,8 @@ Must reject:
 The `catalog` screen is the only place a BOM is saved. [supply.md §2](supply.md#2-product-spec-and-bom) owns
 the version rule and the derived unit; this section owns the screen only.
 
-1. **List.** Each product row shows every saved version newest first, with its lines. A line shows the
-   `material` code and name, the quantity, and the unit derived from the product group. No line carries a typed
-   unit.
-2. **Save a version.** The editor starts from the latest version's lines. Saving posts the whole line set as a
-   new version; the earlier version stays in the list with exactly the lines it had.
+1. **Drawer List.** Inside the product detail drawer, the BOM panel shows every saved version newest first, with its lines. A line shows the `material` code and name, the quantity, and the unit derived from the product group. No line carries a typed unit.
+2. **Save a version.** The editor inside the drawer starts from the latest version's lines. Saving posts the whole line set as a new version; the earlier version stays in the list with exactly the lines it had.
 3. **Link.** A line chooses a `material` row from the list. There is no material-name field and no second item
    table, because the row a purchase line buys is the same row.
 4. **Stored version.** No control changes a version already saved. A request that targets one is refused with

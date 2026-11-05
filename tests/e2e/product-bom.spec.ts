@@ -204,6 +204,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   const accountantPage = await accountantContext.newPage();
   await signInAndChangePassword(accountantPage, ACCOUNTANT_PHONE);
   await accountantPage.goto("/catalog");
+  await accountantPage.getByTestId("catalog-tab-material").click();
   await expect(accountantPage.getByTestId("create-material")).toBeVisible();
   const film = await createMaterial(accountantPage, `Màng PET ${stamp}`);
   const ink = await createMaterial(accountantPage, `Mực in ${stamp}`);
@@ -214,6 +215,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   const page = await context.newPage();
   await signInAndChangePassword(page, WORKSHOP_PHONE);
   await page.goto("/catalog");
+  await page.getByTestId("catalog-tab-product").click();
   await expect(page.getByTestId("create-product")).toBeVisible();
 
   const product = await createProduct(page, {

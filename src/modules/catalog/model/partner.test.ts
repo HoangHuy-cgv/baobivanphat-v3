@@ -8,6 +8,7 @@ import {
   holdsEveryRoleAction,
   parsePartnerInput,
   partnerChanges,
+  partnerLegalName,
   refusedChanges,
   rolesOf,
   statusChange,
@@ -41,6 +42,7 @@ const both = {
 
 const before: PartnerSnapshot = {
   name: "Công ty An Phát",
+  fullName: null,
   taxCode: null,
   customer: { paymentMode: "prepaid", salespersonId: null },
   supplier: null,
@@ -50,6 +52,7 @@ describe("parsePartnerInput", () => {
   it("stores a customer role with prepaid by default", () => {
     expect(parsePartnerInput(customerOnly)).toEqual({
       name: "Công ty An Phát",
+      fullName: null,
       taxCode: null,
       customer: { paymentMode: "prepaid", salespersonId: null },
       supplier: null,
@@ -61,6 +64,7 @@ describe("parsePartnerInput", () => {
       parsePartnerInput({ ...both, customerPaymentMode: "postpaid", supplierPaymentMode: "postpaid" }),
     ).toEqual({
       name: "Công ty An Phát",
+      fullName: null,
       taxCode: null,
       customer: { paymentMode: "postpaid", salespersonId: "employee-1" },
       supplier: { paymentMode: "postpaid", kind: "material" },
@@ -82,6 +86,39 @@ describe("parsePartnerInput", () => {
     expect(refusal(() => parsePartnerInput({ ...customerOnly, taxCode: 123 }))).toBe(
       "invalid_tax_code",
     );
+  });
+
+  it("stores a trimmed full name once on the partner", () => {
+    expect(
+      parsePartnerInput({ ...customerOnly, fullName: "  Công ty Cổ phần Bao bì An Phát  " })
+        .fullName,
+    ).toBe("Công ty Cổ phần Bao bì An Phát");
+  });
+
+  it("accepts an empty full name as null", () => {
+    expect(parsePartnerInput({ ...customerOnly, fullName: "" }).fullName).toBeNull();
+    expect(parsePartnerInput({ ...customerOnly, fullName: "   " }).fullName).toBeNull();
+    expect(parsePartnerInput({ ...customerOnly, fullName: null }).fullName).toBeNull();
+  });
+
+  it("refuses a full name that is not text", () => {
+    expect(refusal(() => parsePartnerInput({ ...customerOnly, fullName: 123 }))).toBe(
+      "invalid_full_name",
+    );
+  });
+
+  it("refuses a full name longer than 200 characters", () => {
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, fullName: "a".repeat(201) })),
+    ).toBe("invalid_full_name");
+  });
+
+  it("derives legal name falling back to short name when full name is missing", () => {
+    expect(partnerLegalName({ name: "An Phát", fullName: null })).toBe("An Phát");
+    expect(partnerLegalName({ name: "An Phát", fullName: "" })).toBe("An Phát");
+    expect(
+      partnerLegalName({ name: "An Phát", fullName: "Công ty Cổ phần Bao bì An Phát" }),
+    ).toBe("Công ty Cổ phần Bao bì An Phát");
   });
 
   it("refuses both roles when a mode is not postpaid", () => {
@@ -176,6 +213,7 @@ describe("partnerChanges", () => {
     expect(
       partnerChanges(before, {
         name: "An Phát mới",
+        fullName: null,
         taxCode: null,
         customer: { paymentMode: "postpaid", salespersonId: null },
         supplier: null,
@@ -190,6 +228,7 @@ describe("partnerChanges", () => {
     expect(
       partnerChanges(before, {
         name: before.name,
+        fullName: null,
         taxCode: "0312345678",
         customer: before.customer,
         supplier: null,
@@ -202,12 +241,14 @@ describe("partnerChanges", () => {
       partnerChanges(
         {
           name: "Công ty An Phát",
+          fullName: null,
           taxCode: null,
           customer: { paymentMode: "prepaid", salespersonId: null },
           supplier: { paymentMode: "postpaid", kind: "material" },
         },
         {
           name: "Công ty An Phát",
+          fullName: null,
           taxCode: null,
           customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
           supplier: { paymentMode: "prepaid", kind: "silk" },
@@ -224,6 +265,7 @@ describe("partnerChanges", () => {
     expect(
       partnerChanges(before, {
         name: before.name,
+        fullName: null,
         taxCode: null,
         customer: before.customer,
         supplier: { paymentMode: "prepaid", kind: "material" },
@@ -236,13 +278,28 @@ describe("partnerChanges", () => {
       partnerChanges(
         {
           name: before.name,
+          fullName: null,
           taxCode: null,
           customer: before.customer,
           supplier: { paymentMode: "postpaid", kind: "silk" },
         },
-        { name: before.name, taxCode: null, customer: before.customer, supplier: null },
+        {
+          name: before.name,
+          fullName: null,
+          taxCode: null,
+          customer: before.customer,
+          supplier: null,
+        },
       ),
     ).toEqual([{ field: "supplier", before: "supplier", after: null }]);
+  });
+
+  it("writes the full name when changed", () => {
+    expect(
+      partnerChanges(before, { ...before, fullName: "Công ty Cổ phần Bao bì An Phát" }),
+    ).toEqual([
+      { field: "full_name", before: null, after: "Công ty Cổ phần Bao bì An Phát" },
+    ]);
   });
 
   it("writes nothing when no field changes", () => {
@@ -253,6 +310,7 @@ describe("partnerChanges", () => {
 describe("authority", () => {
   it("gives each changed field one owner", () => {
     expect(fieldOwner("name")).toBe("shared");
+    expect(fieldOwner("full_name")).toBe("shared");
     expect(fieldOwner("tax_code")).toBe("shared");
     expect(fieldOwner("customer")).toBe("customer");
     expect(fieldOwner("customer_payment_mode")).toBe("customer");

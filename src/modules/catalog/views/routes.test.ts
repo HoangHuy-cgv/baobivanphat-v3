@@ -75,6 +75,7 @@ describe("catalog route data functions", () => {
       materials: [],
       products: [],
       printTools: [],
+      employees: [],
     });
     vi.unstubAllGlobals();
   });

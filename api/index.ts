@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import {
   checkAction,
   clearPasswordChangeRequired,
+  listEmployees,
   readMe,
   refuseUntilPasswordChanged,
   seedEmployees,
@@ -52,6 +53,7 @@ app.use("/api/access/*", async (c, next) => {
   await next();
 });
 app.get("/api/access/me", (c) => readMe(c.env, c.req.raw));
+app.get("/api/access/employees", (c) => listEmployees(c.env, c.req.raw));
 app.post("/api/access/check-action", (c) => checkAction(c.env, c.req.raw));
 app.post("/api/access/unlock", (c) => unlockAccount(c.env, c.req.raw));
 app.use("/api/catalog/*", async (c, next) => {

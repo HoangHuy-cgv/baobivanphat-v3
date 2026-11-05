@@ -32,8 +32,7 @@ export default function SignInPage() {
           <img className="sign-in__mark" src="/brand/logo-vanphat-mark.svg" alt="" aria-hidden />
           <span className="sign-in__wordmark">BAO BÌ VẠN PHÁT</span>
         </div>
-        <label className="field" htmlFor="phoneNumber">
-          <span className="field__label">{LABEL.phone_number}</span>
+        <div className="field">
           <input
             className="field__input"
             id="phoneNumber"
@@ -41,20 +40,23 @@ export default function SignInPage() {
             type="tel"
             autoComplete="username"
             inputMode="numeric"
+            placeholder={LABEL.phone_number}
+            aria-label={LABEL.phone_number}
             required
           />
-        </label>
-        <label className="field" htmlFor="password">
-          <span className="field__label">{LABEL.password}</span>
+        </div>
+        <div className="field">
           <input
             className="field__input"
             id="password"
             name="password"
             type="password"
             autoComplete="current-password"
+            placeholder={LABEL.password}
+            aria-label={LABEL.password}
             required
           />
-        </label>
+        </div>
         {actionData?.error ? (
           <span className="sign-in__error" role="alert">
             {LABEL[actionData.error]}

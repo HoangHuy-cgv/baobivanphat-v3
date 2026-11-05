@@ -21,6 +21,7 @@ export const partner = sqliteTable(
     id: text("id").primaryKey(),
     code: text("code").notNull().unique(),
     name: text("name").notNull(),
+    fullName: text("full_name"),
     taxCode: text("tax_code"),
     isCustomer: integer("is_customer", { mode: "boolean" }).notNull(),
     customerPaymentMode: text("customer_payment_mode").$type<PaymentMode>(),

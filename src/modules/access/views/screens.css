@@ -96,6 +96,11 @@
   box-shadow: 0 0 0 2px var(--ring);
 }
 
+.field__input::placeholder {
+  color: var(--text-faint);
+  font-size: var(--text-base);
+}
+
 /* Buttons: v2 LoginPage.tsx and components.ts button */
 .button {
   height: 40px;
@@ -358,7 +363,7 @@
 
 .code {
   padding: 2px 8px;
-  border: 1px solid var(--border-hairline);
+  border: none;
   border-radius: var(--radius-md);
   background: var(--section);
   color: var(--text-body);

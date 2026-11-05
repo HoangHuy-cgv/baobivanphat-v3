@@ -39,39 +39,42 @@ export default function ChangePasswordPage() {
       <Form className="sign-in__card" method="post">
         <h1 className="page__title">{LABEL.change_password}</h1>
         <p className="page__role">{LABEL.must_change_password}</p>
-        <label className="field" htmlFor="currentPassword">
-          <span className="field__label">{LABEL.current_password}</span>
+        <div className="field">
           <input
             className="field__input"
             id="currentPassword"
             name="currentPassword"
             type="password"
             autoComplete="current-password"
+            placeholder={LABEL.current_password}
+            aria-label={LABEL.current_password}
             required
           />
-        </label>
-        <label className="field" htmlFor="newPassword">
-          <span className="field__label">{LABEL.new_password}</span>
+        </div>
+        <div className="field">
           <input
             className="field__input"
             id="newPassword"
             name="newPassword"
             type="password"
             autoComplete="new-password"
+            placeholder={LABEL.new_password}
+            aria-label={LABEL.new_password}
             required
           />
-        </label>
-        <label className="field" htmlFor="confirmPassword">
-          <span className="field__label">{LABEL.confirm_password}</span>
+        </div>
+        <div className="field">
           <input
             className="field__input"
             id="confirmPassword"
             name="confirmPassword"
             type="password"
             autoComplete="new-password"
+            placeholder={LABEL.confirm_password}
+            aria-label={LABEL.confirm_password}
             required
           />
-        </label>
+        </div>
         {actionData?.error ? (
           <span className="sign-in__error" role="alert">
             {LABEL[actionData.error]}
