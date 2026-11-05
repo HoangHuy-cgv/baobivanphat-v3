@@ -7,7 +7,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 33 | 2162 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `access` | 33 | 2173 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
 | `catalog` | 63 | 6889 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 548 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
@@ -77,7 +77,7 @@ Routes:
 - `src/modules/access/routes.ts` 36
 - `src/modules/access/schema.ts` 38
 - `src/modules/access/service/attempt.ts` 22
-- `src/modules/access/service/dev-session.ts` 45
+- `src/modules/access/service/dev-session.ts` 52
 - `src/modules/access/service/employee.ts` 151
 - `src/modules/access/service/password.ts` 43
 - `src/modules/access/service/seed.ts` 87
@@ -96,7 +96,7 @@ Routes:
 - `src/modules/access/views/ScreenRefusal.tsx` 29
 - `src/modules/access/views/screens.css` 386
 - `src/modules/access/views/screens.ts` 6
-- `src/modules/access/views/ShellLayout.tsx` 96
+- `src/modules/access/views/ShellLayout.tsx` 100
 - `src/modules/access/views/SignInPage.tsx` 71
 - `src/modules/access/views/theme.css` 122
 

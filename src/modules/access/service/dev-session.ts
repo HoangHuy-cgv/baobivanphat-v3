@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import type { Env } from "../../platform/public.ts";
 import { readSession, resetCredentialPassword } from "../../platform/public.ts";
 import { employee } from "../schema.ts";
+import { readMe } from "./employee.ts";
 import { clearPasswordChangeRequired } from "./password.ts";
 import { signIn } from "./sign-in.ts";
 
@@ -39,7 +40,13 @@ export async function openDevSession(env: Env, request: Request): Promise<Respon
     }),
   );
   if (!signed.ok) return json({ error: "dev_sign_in_failed" }, 500);
+  const cookies = signed.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  const me = await readMe(env, new Request(`${origin}/api/access/me`, { headers: { cookie: cookies } }));
+  const meBody = me.ok ? await me.json() : null;
   const headers = new Headers({ "content-type": "application/json" });
   for (const cookie of signed.headers.getSetCookie()) headers.append("set-cookie", cookie);
-  return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+  return new Response(JSON.stringify({ ok: true, me: meBody }), { status: 200, headers });
 }

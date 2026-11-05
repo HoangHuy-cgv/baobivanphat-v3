@@ -34,12 +34,15 @@ with a decision row that names the need.
 ## 1.1 Build-phase sign-in
 
 While the app is being built, the sign-in wall is off: `cloudflare.config.ts` sets `DEV_AUTH_BYPASS` only for
-the dev environment, and `POST /api/dev/session` opens a director session with the seed password and clears
-the forced change. Every other rule still holds, so an anonymous API call is still refused: the bypass logs a
-real session in, it does not widen an anonymous one.
+the dev environment, and `POST /api/dev/session` opens a director session with the seed password, clears the
+forced change, and answers with the `me` payload so the first render needs no second call. Every other rule
+still holds, so an anonymous API call is still refused: the bypass logs a real session in, it does not widen
+an anonymous one.
 
-A production build carries no `DEV_AUTH_BYPASS`, so the route answers 404 and the wall returns with no code
-change. Bringing the wall back in dev means setting that env entry to `undefined`.
+`app/main.tsx` calls that route once before the router starts, and skips it on `/sign-in`, so the sign-in
+screen stays usable for the browser specs. A production build carries no `DEV_AUTH_BYPASS`, so the route
+answers 404, the call costs one request, and the wall returns with no code change. Bringing the wall back in
+dev means setting that env entry to `undefined`.
 
 `POST /api/dev/seed` clears the print tool table and writes three baseline rows, so a test run leaves the
 screen with data in it instead of emptying it. The baseline lives in

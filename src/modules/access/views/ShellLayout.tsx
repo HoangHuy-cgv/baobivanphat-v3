@@ -17,7 +17,11 @@ export async function shellLoader() {
   let response = await fetch("/api/access/me", { credentials: "include" });
   if (response.status === 401) {
     const opened = await fetch("/api/dev/session", { method: "POST", credentials: "include" });
-    if (opened.ok) response = await fetch("/api/access/me", { credentials: "include" });
+    if (opened.ok) {
+      const body = (await opened.json()) as { me?: Me };
+      if (body.me) return body.me;
+      response = await fetch("/api/access/me", { credentials: "include" });
+    }
   }
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
