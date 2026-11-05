@@ -56,6 +56,7 @@ export type PartnerErrorCode =
   | "invalid_salesperson"
   | "invalid_supplier_kind"
   | "supplier_silk_needs_postpaid"
+  | "both_roles_need_postpaid"
   | "payment_mode_one_way";
 
 export class PartnerError extends Error {
@@ -153,6 +154,16 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
       throw new PartnerError("supplier_silk_needs_postpaid", "a silk supplier is always postpaid");
     }
     supplier = { kind, paymentMode };
+  }
+  if (
+    customer !== null &&
+    supplier !== null &&
+    (customer.paymentMode !== "postpaid" || supplier.paymentMode !== "postpaid")
+  ) {
+    throw new PartnerError(
+      "both_roles_need_postpaid",
+      "a partner with both roles is postpaid on both",
+    );
   }
   return { name, taxCode, customer, supplier };
 }

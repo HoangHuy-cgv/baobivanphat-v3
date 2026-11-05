@@ -10,7 +10,7 @@ const ROLES = [
 export const manifest = {
   name: "catalog",
   depends: ["platform", "access"],
-  ownedTables: ["partner", "material", "product", "product_component"],
+  ownedTables: ["partner", "material", "product", "product_component", "print_tool"],
   routes: [
     "GET /api/catalog/partners",
     "POST /api/catalog/partners",
@@ -28,6 +28,11 @@ export const manifest = {
     "GET /api/catalog/products/:id/bom",
     "POST /api/catalog/products/:id/bom",
     "PATCH /api/catalog/products/:id/bom/:version",
+    "GET /api/catalog/print-tools",
+    "POST /api/catalog/print-tools",
+    "PATCH /api/catalog/print-tools/:id",
+    "GET /api/catalog/print-tools/:id/history",
+    "POST /api/catalog/print-tools/stock",
   ],
   roles: ROLES,
   docPath: "docs/business/catalog.md",

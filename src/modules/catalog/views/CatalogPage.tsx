@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   Form,
   redirect,
@@ -20,15 +20,17 @@ import type { ChangeRecord } from "../../platform/public.ts";
 import {
   PAYMENT_MODES,
   PARTNER_ROLES,
-  SUPPLIER_KINDS,
   rolesOf,
   type CustomerRole,
   type PartnerRole,
   type PartnerRow,
+  type PaymentMode,
+  type SupplierKind,
   type SupplierRole,
 } from "../model/partner.ts";
 import type { MaterialRow } from "../model/material.ts";
 import { bomUnits, type BomVersionRow } from "../model/bom.ts";
+import { PRINT_TOOL_LOCATIONS, type PrintToolRow } from "../model/print-tool.ts";
 import {
   CLOSURES,
   COLOURS,
@@ -50,6 +52,7 @@ import {
   HANDLE_TYPE_LABEL,
   LABEL,
   PAYMENT_LABEL,
+  PRINT_TOOL_LOCATION_LABEL,
   PRINT_TYPE_LABEL,
   PRODUCT_GROUP_LABEL,
   POUCH_STYLE_LABEL,
@@ -59,6 +62,7 @@ import {
   SUPPLIER_KIND_LABEL,
   TERM,
 } from "./labels.ts";
+import { useFitPagination } from "./fit-page.ts";
 import "./catalog.css";
 
 export type CatalogData =
@@ -68,6 +72,7 @@ export type CatalogData =
       salespeople: { id: string; name: string }[];
       materials: MaterialRow[];
       products: ProductRow[];
+      printTools: PrintToolRow[];
     }
   | { screen: "refused" };
 
@@ -91,10 +96,11 @@ async function loadList(path: string): Promise<Response> {
 
 export async function catalogLoader(): Promise<CatalogData> {
   if (!(await screenIsOpen("catalog"))) return { screen: "refused" };
-  const [partnerResponse, materialResponse, productResponse] = await Promise.all([
+  const [partnerResponse, materialResponse, productResponse, printToolResponse] = await Promise.all([
     loadList("/api/catalog/partners"),
     loadList("/api/catalog/materials"),
     loadList("/api/catalog/products"),
+    loadList("/api/catalog/print-tools"),
   ]);
   const partnerBody = (await partnerResponse.json()) as {
     partners: PartnerRow[];
@@ -102,12 +108,14 @@ export async function catalogLoader(): Promise<CatalogData> {
   };
   const materialBody = (await materialResponse.json()) as { materials: MaterialRow[] };
   const productBody = (await productResponse.json()) as { products: ProductRow[] };
+  const printToolBody = (await printToolResponse.json()) as { printTools: PrintToolRow[] };
   return {
     screen: "ok",
     partners: partnerBody.partners,
     salespeople: partnerBody.salespeople,
     materials: materialBody.materials,
     products: productBody.products,
+    printTools: printToolBody.printTools,
   };
 }
 
@@ -164,6 +172,22 @@ function partnerPayload(form: FormData): string {
   return JSON.stringify(payload);
 }
 
+function wholeNumberField(form: FormData, name: string): number | null {
+  const raw = String(form.get(name) ?? "").trim();
+  if (!/^[0-9]+$/.test(raw)) return null;
+  const value = Number(raw);
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+function printToolPayload(form: FormData): string {
+  return JSON.stringify({
+    partnerId: String(form.get("partnerId") ?? "").trim(),
+    quantity: wholeNumberField(form, "quantity"),
+    unitPrice: wholeNumberField(form, "unitPrice"),
+    location: String(form.get("location") ?? ""),
+  });
+}
+
 export async function catalogAction({
   request,
 }: ActionFunctionArgs): Promise<CatalogActionData | Response> {
@@ -199,6 +223,14 @@ export async function catalogAction({
       intent === "create_product" ? "/api/catalog/products" : `/api/catalog/products/${id}`;
     method = intent === "create_product" ? "POST" : "PATCH";
     historyBase = "/api/catalog/products";
+  } else if (intent === "create_print_tool" || intent === "update_print_tool") {
+    body = printToolPayload(form);
+    path =
+      intent === "create_print_tool"
+        ? "/api/catalog/print-tools"
+        : `/api/catalog/print-tools/${id}`;
+    method = intent === "create_print_tool" ? "POST" : "PATCH";
+    historyBase = "/api/catalog/print-tools";
   } else if (intent === "save_bom") {
     let lines: unknown = [];
     try {
@@ -227,12 +259,13 @@ export async function catalogAction({
     partner?: { id: string; code: string; status: PartnerRow["status"] } | null;
     material?: { id: string; code: string } | null;
     product?: { id: string; code: string } | null;
+    printTool?: { id: string; code: string } | null;
   } | null;
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");
   }
-  const saved = result?.partner ?? result?.material ?? result?.product;
+  const saved = result?.partner ?? result?.material ?? result?.product ?? result?.printTool;
   const savedId = saved?.id ?? id;
   const history =
     response.ok && savedId !== "" && historyBase !== null
@@ -300,114 +333,61 @@ function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
   );
 }
 
-function RoleFields({
-  scope,
-  roles,
-  partner,
-  salespeople,
-}: {
-  scope: string;
-  roles: PartnerRole[];
-  partner: PartnerRow | null;
-  salespeople: { id: string; name: string }[];
-}) {
-  const customer: CustomerRole | null = partner?.customer ?? null;
-  const supplier: SupplierRole | null = partner?.supplier ?? null;
-  return (
-    <>
-      {roles.includes("customer") ? (
-        <div className="partner-form__role" data-role="customer">
-          <span className="field__label">{LABEL.customer}</span>
-          <select
-            className="field__input"
-            name="customerPaymentMode"
-            defaultValue={customer?.paymentMode ?? "prepaid"}
-            aria-label={`${LABEL.customer} ${TERM.payment_mode}`}
-            data-testid={`${scope}-customer-payment-mode`}
-          >
-            {PAYMENT_MODES.map((mode) => (
-              <option key={mode} value={mode}>
-                {PAYMENT_LABEL[mode]}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field__input"
-            name="salespersonId"
-            defaultValue={customer?.salespersonId ?? ""}
-            aria-label={TERM.salesperson_id}
-            data-testid={`${scope}-salesperson`}
-          >
-            <option value="">—</option>
-            {salespeople.map((person) => (
-              <option key={person.id} value={person.id}>
-                {person.name}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
-      {roles.includes("supplier") ? (
-        <div className="partner-form__role" data-role="supplier">
-          <span className="field__label">{LABEL.supplier}</span>
-          <select
-            className="field__input"
-            name="supplierKind"
-            defaultValue={supplier?.kind ?? "material"}
-            aria-label={TERM.partner_kind}
-            data-testid={`${scope}-supplier-kind`}
-          >
-            {SUPPLIER_KINDS.map((kind) => (
-              <option key={kind} value={kind}>
-                {SUPPLIER_KIND_LABEL[kind]}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field__input"
-            name="supplierPaymentMode"
-            defaultValue={supplier?.paymentMode ?? "prepaid"}
-            aria-label={`${LABEL.supplier} ${TERM.payment_mode}`}
-            data-testid={`${scope}-supplier-payment-mode`}
-          >
-            {PAYMENT_MODES.map((mode) => (
-              <option key={mode} value={mode}>
-                {PAYMENT_LABEL[mode]}
-              </option>
-            ))}
-          </select>
-        </div>
-      ) : null}
-    </>
-  );
+function getPageItems(current: number, total: number): (number | "...")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  if (current <= 4) return [1, 2, 3, 4, 5, "...", total];
+  if (current >= total - 3) return [1, "...", total - 4, total - 3, total - 2, total - 1, total];
+  return [1, "...", current - 1, current, current + 1, "...", total];
 }
 
-function RoleCheckboxes({
-  scope,
-  roles,
-  onToggle,
+function Drawer({
+  isOpen,
+  title,
+  onClose,
+  children,
 }: {
-  scope: string;
-  roles: PartnerRole[];
-  onToggle: (role: PartnerRole) => void;
+  isOpen: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
 }) {
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isOpen) {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
   return (
-    <fieldset className="partner-form__roles" data-testid={`${scope}-roles`}>
-      <legend className="field__label">{TERM.partner_role}</legend>
-      {PARTNER_ROLES.map((role) => (
-        <label className="partner-form__check" key={role}>
-          <input
-            type="checkbox"
-            name="roles"
-            value={role}
-            checked={roles.includes(role)}
-            onChange={() => onToggle(role)}
-            data-testid={`${scope}-role-${role}`}
-          />
-          <span>{LABEL[role]}</span>
-        </label>
-      ))}
-    </fieldset>
+    <div className="drawer-backdrop" onClick={onClose}>
+      <div
+        className="drawer-panel"
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="drawer-header">
+          <div className="drawer-header__titles">
+            <h3 className="drawer-header__title">{title}</h3>
+          </div>
+          <button
+            type="button"
+            className="drawer-header__close"
+            onClick={onClose}
+            aria-label="Đóng"
+            title="Đóng (Esc)"
+          >
+            ×
+          </button>
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }
 
@@ -416,67 +396,371 @@ function PartnerForm({
   intent,
   partner,
   salespeople,
+  onCancel,
 }: {
   scope: string;
   intent: "create_partner" | "update_partner";
   partner: PartnerRow | null;
   salespeople: { id: string; name: string }[];
+  onCancel?: () => void;
 }) {
   const [roles, setRoles] = useState<PartnerRole[]>(
     partner === null ? [] : rolesOf(partner),
   );
+  const [customerMode, setCustomerMode] = useState<PaymentMode>(
+    partner?.customer?.paymentMode ?? "prepaid",
+  );
+  const [supplierMode, setSupplierMode] = useState<PaymentMode>(
+    partner?.supplier?.paymentMode ?? "prepaid",
+  );
+
   const creating = partner === null;
+  const bothRoles = roles.includes("customer") && roles.includes("supplier");
+  const kindForSave: SupplierKind = partner?.supplier?.kind === "silk" ? "silk" : "material";
+
+  const toggleRole = (role: PartnerRole) => {
+    setRoles((current) => {
+      const next = current.includes(role)
+        ? current.filter((item) => item !== role)
+        : [...current, role];
+      if (next.includes("customer") && next.includes("supplier")) {
+        setCustomerMode("postpaid");
+        setSupplierMode("postpaid");
+      }
+      return next;
+    });
+  };
+
   return (
-    <Form method="post" className="partner-form" data-testid={scope}>
+    <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
       {partner === null ? null : <input type="hidden" name="id" value={partner.id} />}
-      <div className="partner-form__row">
-        <label className="field" htmlFor={`${scope}-name`}>
-          <span className="field__label">{TERM.partner_name}</span>
+      <div className="drawer-form__body">
+        <div className="guideline-input">
+          <label htmlFor={`${scope}-name`} className="guideline-input__label">
+            Tên đối tác
+          </label>
           <input
-            className="field__input"
+            className="guideline-input__field"
             id={`${scope}-name`}
             name="name"
             defaultValue={partner?.name ?? ""}
+            placeholder="Nhập tên đối tác..."
             required
             maxLength={200}
+            data-testid={`${scope}-name`}
           />
-        </label>
-        <label className="field" htmlFor={`${scope}-tax-code`}>
-          <span className="field__label">{TERM.tax_code}</span>
+        </div>
+
+        <div className="guideline-input">
+          <label htmlFor={`${scope}-tax-code`} className="guideline-input__label">
+            Mã số thuế
+          </label>
           <input
-            className="field__input"
+            className="guideline-input__field"
             id={`${scope}-tax-code`}
             name="taxCode"
             defaultValue={partner?.taxCode ?? ""}
+            placeholder="Nhập mã số thuế..."
             data-testid={`${scope}-tax-code`}
           />
-        </label>
-        <RoleCheckboxes
-          scope={scope}
-          roles={roles}
-          onToggle={(role) =>
-            setRoles((current) =>
-              current.includes(role)
-                ? current.filter((entry) => entry !== role)
-                : [...current, role],
-            )
-          }
-        />
+        </div>
+
+        <div className="button-group" data-testid={`${scope}-roles`}>
+            <button
+              type="button"
+              className={`option-btn ${roles.includes("customer") ? "option-btn--active" : ""}`}
+              onClick={() => toggleRole("customer")}
+              data-testid={`${scope}-btn-customer`}
+            >
+              Khách hàng
+            </button>
+            <button
+              type="button"
+              className={`option-btn ${roles.includes("supplier") ? "option-btn--active" : ""}`}
+              onClick={() => toggleRole("supplier")}
+              data-testid={`${scope}-btn-supplier`}
+            >
+              Nhà cung cấp
+            </button>
+          </div>
+          <input
+            type="checkbox"
+            name="roles"
+            value="customer"
+            checked={roles.includes("customer")}
+            onChange={() => {}}
+            style={{ display: "none" }}
+            data-testid={`${scope}-role-customer`}
+          />
+          <input
+            type="checkbox"
+            name="roles"
+            value="supplier"
+            checked={roles.includes("supplier")}
+            onChange={() => {}}
+            style={{ display: "none" }}
+            data-testid={`${scope}-role-supplier`}
+          />
+
+        {roles.includes("customer") ? (
+          <div data-role="customer" className="choice-stack">
+            {bothRoles ? (
+              <div className="button-group">
+                <button type="button" className="option-btn option-btn--active">
+                  {PAYMENT_LABEL.postpaid}
+                </button>
+              </div>
+            ) : (
+              <div className="button-group">
+                {PAYMENT_MODES.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`option-btn ${customerMode === mode ? "option-btn--active" : ""}`}
+                    onClick={() => setCustomerMode(mode)}
+                  >
+                    {PAYMENT_LABEL[mode]}
+                  </button>
+                ))}
+              </div>
+            )}
+              <select
+                name="customerPaymentMode"
+                value={bothRoles ? "postpaid" : customerMode}
+                onChange={(e) => setCustomerMode(e.target.value as PaymentMode)}
+                style={{ display: "none" }}
+                data-testid={`${scope}-customer-payment-mode`}
+              >
+                {PAYMENT_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {PAYMENT_LABEL[mode]}
+                  </option>
+                ))}
+              </select>
+            <select
+              className="field__input"
+              id={`${scope}-salesperson`}
+              name="salespersonId"
+              defaultValue={partner?.customer?.salespersonId ?? ""}
+              aria-label="Phụ trách"
+              data-testid={`${scope}-salesperson`}
+            >
+              <option value="">Phụ trách</option>
+                {salespeople.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name}
+                  </option>
+                ))}
+              </select>
+          </div>
+        ) : null}
+
+        {roles.includes("supplier") ? (
+          <div data-role="supplier" className="choice-stack">
+            {kindForSave === "silk" && !roles.includes("customer") ? (
+              <div className="button-group">
+                <button type="button" className="option-btn option-btn--active">
+                  {PAYMENT_LABEL.postpaid}
+                </button>
+              </div>
+            ) : null}
+            {bothRoles || kindForSave === "silk" ? null : (
+              <div className="button-group">
+                {PAYMENT_MODES.map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    className={`option-btn ${supplierMode === mode ? "option-btn--active" : ""}`}
+                    onClick={() => setSupplierMode(mode)}
+                  >
+                    {PAYMENT_LABEL[mode]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <select
+              name="supplierKind"
+              value={kindForSave}
+              onChange={() => {}}
+              style={{ display: "none" }}
+              data-testid={`${scope}-supplier-kind`}
+            >
+              <option value={kindForSave}>{SUPPLIER_KIND_LABEL[kindForSave]}</option>
+            </select>
+            <select
+              name="supplierPaymentMode"
+              value={bothRoles || kindForSave === "silk" ? "postpaid" : supplierMode}
+              onChange={(e) => setSupplierMode(e.target.value as PaymentMode)}
+              style={{ display: "none" }}
+              data-testid={`${scope}-supplier-payment-mode`}
+            >
+                {PAYMENT_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {PAYMENT_LABEL[mode]}
+                  </option>
+                ))}
+              </select>
+          </div>
+        ) : null}
+      </div>
+
+      <div className="drawer-footer">
+        {onCancel ? (
+          <button type="button" className="button button--ghost" onClick={onCancel}>
+            Hủy
+          </button>
+        ) : null}
         <button
           className="button button--primary"
           type="submit"
-          aria-label={creating ? TERM.create_partner : TERM.save}
-          title={creating ? TERM.create_partner : TERM.save}
+          aria-label={creating ? "Thêm" : "Lưu"}
+          title={creating ? "Thêm" : "Lưu"}
           data-testid={creating ? "create-partner-submit" : "save-partner"}
         >
-          {creating ? "+" : "✓"}
+          {creating ? "Thêm" : "Lưu"}
         </button>
       </div>
-      <div className="partner-form__row">
-        <RoleFields scope={scope} roles={roles} partner={partner} salespeople={salespeople} />
-      </div>
     </Form>
+  );
+}
+
+type PartnerListClass = "customer" | "supplier" | "partner" | "none";
+
+const PARTNER_LIST_LABEL: Record<Exclude<PartnerListClass, "none">, string> = {
+  customer: LABEL.customer,
+  supplier: LABEL.supplier,
+  partner: LABEL.partner,
+};
+
+function partnerListClass(partner: PartnerRow): PartnerListClass {
+  if (partner.customer && partner.supplier) return "partner";
+  if (partner.customer) return "customer";
+  if (partner.supplier) return "supplier";
+  return "none";
+}
+
+function partnerTermsLabel(partner: PartnerRow): string {
+  if (partner.customer && partner.supplier) return PAYMENT_LABEL.postpaid;
+  if (partner.customer) return PAYMENT_LABEL[partner.customer.paymentMode];
+  if (partner.supplier) return PAYMENT_LABEL[partner.supplier.paymentMode];
+  return "—";
+}
+
+function PartnerViewDrawer({
+  partner,
+  salespeople,
+  canEdit,
+  canDeactivate,
+  onClose,
+  onEdit,
+}: {
+  partner: PartnerRow;
+  salespeople: { id: string; name: string }[];
+  canEdit: boolean;
+  canDeactivate: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+}) {
+  const salesperson = salespeople.find((p) => p.id === partner.customer?.salespersonId);
+  const listClass = partnerListClass(partner);
+  return (
+    <div className="drawer-view">
+      <div className="drawer-view__body">
+        <dl className="property-list">
+          <div className="property-item">
+            <dt>Mã</dt>
+            <dd>
+              <code className="code">{partner.code}</code>
+            </dd>
+          </div>
+          <div className="property-item">
+            <dt>Trạng thái</dt>
+            <dd>
+              <span className={`status-badge status-badge--${partner.status}`}>
+                {STATUS_LABEL[partner.status]}
+              </span>
+            </dd>
+          </div>
+          <div className="property-item">
+            <dt>Tên đối tác</dt>
+            <dd className="property-item__name">{partner.name}</dd>
+          </div>
+          <div className="property-item">
+            <dt>Mã số thuế</dt>
+            <dd>{partner.taxCode ?? "—"}</dd>
+          </div>
+          <div className="property-item">
+            <dt>Phân loại</dt>
+            <dd>
+              <span>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</span>
+            </dd>
+          </div>
+
+          {partner.customer && partner.supplier ? (
+            <div className="property-item">
+              <dt>Điều khoản</dt>
+              <dd>{PAYMENT_LABEL.postpaid}</dd>
+            </div>
+          ) : partner.customer ? (
+            <div className="property-item">
+              <dt>Điều khoản</dt>
+              <dd>{PAYMENT_LABEL[partner.customer.paymentMode]}</dd>
+            </div>
+          ) : partner.supplier ? (
+            <div className="property-item">
+              <dt>Điều khoản</dt>
+              <dd>{PAYMENT_LABEL[partner.supplier.paymentMode]}</dd>
+            </div>
+          ) : null}
+
+          {partner.customer ? (
+            <div className="property-item">
+              <dt>Phụ trách</dt>
+              <dd>{salesperson ? salesperson.name : "—"}</dd>
+            </div>
+          ) : null}
+
+          {partner.supplier ? (
+            <div className="property-item">
+              <dt>Loại NCC</dt>
+              <dd>{SUPPLIER_KIND_LABEL[partner.supplier.kind]}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </div>
+
+      <div className="drawer-footer drawer-footer--between">
+        <div>
+          {canDeactivate && partner.status === "active" ? (
+            <Form method="post" data-testid="deactivate-partner-form">
+              <input type="hidden" name="intent" value="deactivate_partner" />
+              <input type="hidden" name="id" value={partner.id} />
+              <button
+                className="button button--danger"
+                type="submit"
+                aria-label={TERM.deactivate_partner}
+                title={TERM.deactivate_partner}
+                data-testid="deactivate-partner"
+              >
+                Ngưng dùng
+              </button>
+            </Form>
+          ) : null}
+        </div>
+        <div className="drawer-footer__actions">
+          {canEdit ? (
+            <button
+              type="button"
+              className="button button--primary"
+              onClick={onEdit}
+            >
+              Sửa
+            </button>
+          ) : null}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -740,6 +1024,197 @@ function ProductFields({
   );
 }
 
+function printToolCustomers(partners: PartnerRow[], currentId: string | null): PartnerRow[] {
+  return partners.filter((partner) => partner.customer !== null || partner.id === currentId);
+}
+
+function PrintToolFields({
+  scope,
+  tool,
+  customers,
+  cells = false,
+}: {
+  scope: string;
+  tool: PrintToolRow | null;
+  customers: PartnerRow[];
+  cells?: boolean;
+}) {
+  const customer = (
+    <select
+      className="field__input"
+      name="partnerId"
+      defaultValue={tool?.partnerId ?? ""}
+      required
+      aria-label={LABEL.customer}
+      data-testid={`${scope}-customer`}
+    >
+      <option value="">—</option>
+      {customers.map((partner) => (
+        <option key={partner.id} value={partner.id}>
+          {partner.code} · {partner.name}
+        </option>
+      ))}
+    </select>
+  );
+  const quantity = (
+    <input
+      className="field__input"
+      type="number"
+      name="quantity"
+      min={1}
+      step={1}
+      required
+      defaultValue={tool?.quantity ?? ""}
+      aria-label={TERM.print_tool_quantity}
+      data-testid={`${scope}-quantity`}
+    />
+  );
+  const unitPrice = (
+    <input
+      className="field__input"
+      type="number"
+      name="unitPrice"
+      min={1}
+      step={1}
+      required
+      defaultValue={tool?.unitPrice ?? ""}
+      aria-label={TERM.print_tool_unit_price}
+      data-testid={`${scope}-unit-price`}
+    />
+  );
+  const location = (
+    <select
+      className="field__input"
+      name="location"
+      defaultValue={tool?.location ?? ""}
+      required
+      aria-label={TERM.print_tool_location}
+      data-testid={`${scope}-location`}
+    >
+      <option value="">—</option>
+      {PRINT_TOOL_LOCATIONS.map((code) => (
+        <option key={code} value={code}>
+          {PRINT_TOOL_LOCATION_LABEL[code]}
+        </option>
+      ))}
+    </select>
+  );
+  if (cells) {
+    return (
+      <>
+        {customer}
+        {quantity}
+        {unitPrice}
+        {location}
+      </>
+    );
+  }
+  return (
+    <div className="partner-form__row">
+      <label className="field">
+        <span className="field__label">{LABEL.customer}</span>
+        {customer}
+      </label>
+      <label className="field">
+        <span className="field__label">{TERM.print_tool_quantity}</span>
+        {quantity}
+      </label>
+      <label className="field">
+        <span className="field__label">{TERM.print_tool_unit_price}</span>
+        {unitPrice}
+      </label>
+      <label className="field">
+        <span className="field__label">{TERM.print_tool_location}</span>
+        {location}
+      </label>
+    </div>
+  );
+}
+
+function PrintToolForm({
+  scope,
+  intent,
+  tool,
+  customers,
+}: {
+  scope: string;
+  intent: "create_print_tool" | "update_print_tool";
+  tool: PrintToolRow | null;
+  customers: PartnerRow[];
+}) {
+  const creating = tool === null;
+  return (
+    <Form method="post" className="partner-form" data-testid={scope}>
+      <input type="hidden" name="intent" value={intent} />
+      {tool === null ? null : <input type="hidden" name="id" value={tool.id} />}
+      <PrintToolFields scope={scope} tool={tool} customers={customers} />
+      <div className="partner-form__row">
+        <button
+          className="button button--primary"
+          type="submit"
+          aria-label={creating ? TERM.create_print_tool : TERM.save}
+          title={creating ? TERM.create_print_tool : TERM.save}
+          data-testid={creating ? "create-print-tool-submit" : "save-print-tool"}
+        >
+          {creating ? "+" : "✓"}
+        </button>
+      </div>
+    </Form>
+  );
+}
+
+function PrintToolLine({
+  tool,
+  customers,
+}: {
+  tool: PrintToolRow;
+  customers: PartnerRow[];
+}) {
+  return (
+    <Form
+      method="post"
+      className="sheet__grid sheet__row"
+      data-testid="print-tool-row"
+      data-print-tool-code={tool.code}
+      data-print-tool-id={tool.id}
+      data-location={tool.location}
+      data-paid={tool.paid ? "true" : "false"}
+    >
+      <input type="hidden" name="intent" value="update_print_tool" />
+      <input type="hidden" name="id" value={tool.id} />
+      <code className="sheet__code">{tool.code}</code>
+      <PrintToolFields
+        scope="edit-print-tool"
+        tool={tool}
+        customers={customers}
+        cells
+      />
+      <span className="sheet__paid" data-testid="print-tool-paid">
+        {tool.paid ? TERM.print_tool_paid : TERM.print_tool_unpaid}
+      </span>
+      <button
+        className="button button--primary"
+        type="submit"
+        aria-label={TERM.save}
+        title={TERM.save}
+        data-testid="save-print-tool"
+      >
+        ✓
+      </button>
+    </Form>
+  );
+}
+
+const CATALOG_TABS = [
+  { id: "partner", label: LABEL.partner, testId: "catalog-tab-partner" },
+  { id: "material", label: LABEL.material, testId: "catalog-tab-material" },
+  { id: "product", label: "Sản phẩm & BOM", testId: "catalog-tab-product" },
+  { id: "print-tool", label: "Trục in", testId: "catalog-tab-print-tool" },
+  { id: "employee", label: "Nhân viên", testId: "catalog-tab-employee" },
+] as const;
+
+type CatalogTab = (typeof CATALOG_TABS)[number]["id"];
+
 function ProductForm({
   scope,
   intent,
@@ -934,7 +1409,29 @@ export default function CatalogPage() {
   const data = useLoaderData<typeof catalogLoader>();
   const actionData = useActionData<typeof catalogAction>();
   const me = useOutletContext<Me>();
-  const [filter, setFilter] = useState({ customer: true, supplier: true });
+  const [query, setQuery] = useState("");
+  const [tab, setTab] = useState<CatalogTab>("partner");
+  const [page, setPage] = useState(1);
+  const visiblePartners =
+    data.screen === "refused"
+      ? []
+      : data.partners.filter((partner) => {
+          if (query.trim() === "") return true;
+          const q = query.trim().toLowerCase();
+          return (
+            partner.name.toLowerCase().includes(q) ||
+            partner.code.toLowerCase().includes(q) ||
+            (partner.taxCode !== null && partner.taxCode.toLowerCase().includes(q))
+          );
+        });
+  const { wrapRef, pageSize, padY } = useFitPagination(tab === "partner");
+  const [drawerState, setDrawerState] = useState<
+    | { mode: "create" }
+    | { mode: "view"; partner: PartnerRow }
+    | { mode: "edit"; partner: PartnerRow }
+    | null
+  >(null);
+
   const canEditCustomer = me.actions.includes("create_or_edit_partner_customer_role");
   const canEditSupplier = me.actions.includes("create_or_edit_partner_supplier_role_or_material");
   const canEditPartner = canEditCustomer || canEditSupplier;
@@ -943,116 +1440,204 @@ export default function CatalogPage() {
   const canEditProduct = me.actions.includes("create_or_edit_product_spec_or_bom");
   const canUnlock = me.actions.includes("unlock_locked_account");
 
+  useEffect(() => {
+    if (actionData && actionData.status >= 200 && actionData.status < 300) {
+      setDrawerState(null);
+    }
+  }, [actionData]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [query, tab]);
+
   if (data.screen === "refused") return <ScreenRefusal screen="catalog" />;
 
-  const visible = data.partners.filter(
-    (partner) =>
-      (filter.customer && partner.customer !== null) ||
-      (filter.supplier && partner.supplier !== null),
-  );
+  const totalRows = visiblePartners.length;
+  const pageCount = Math.max(1, Math.ceil(totalRows / pageSize));
+  const safePage = Math.min(Math.max(1, page), pageCount);
+  const pagedPartners = visiblePartners.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const paginationItems = getPageItems(safePage, pageCount);
 
   return (
-    <main className="page">
-      <header className="page__header">
-        <h1 className="page__title">{SCREEN_LABEL.catalog}</h1>
-      </header>
+    <main className="page page--catalog">
+      <div className="catalog-toolbar">
+        <div className="tabs" role="tablist" data-testid="catalog-tabs">
+          {CATALOG_TABS.filter((item) => item.id !== "employee" || canUnlock).map((item) => (
+            <button
+              key={item.id}
+              className="tabs__tab"
+              type="button"
+              role="tab"
+              aria-selected={tab === item.id}
+              data-testid={item.testId}
+              onClick={() => {
+                setTab(item.id);
+                setDrawerState(null);
+              }}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {tab === "partner" ? (
+          <div className="catalog-toolbar__actions">
+            <div className="catalog-search">
+              <input
+                type="search"
+                className="field__input catalog-search__input"
+                placeholder="Tìm đối tác, mã, MST..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                aria-label="Tìm kiếm đối tác"
+              />
+            </div>
+            {canEditPartner ? (
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={() => setDrawerState({ mode: "create" })}
+                data-testid="open-create-partner"
+              >
+                + {TERM.create_partner}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       {actionData ? <ActionStrip actionData={actionData} /> : null}
 
-      {canEditPartner ? (
-        <section className="card">
-          <PartnerForm
-            scope="create-partner"
-            intent="create_partner"
-            partner={null}
-            salespeople={data.salespeople}
-          />
+      <div className={tab === "partner" ? "catalog-panel catalog-panel--fit" : "catalog-panel"}>
+      {tab === "partner" ? (
+        <section className="catalog-section" data-testid="partner-section">
+          <div
+            className="catalog-table-wrap"
+            ref={wrapRef}
+            style={{ "--row-pad": `${padY}px` } as CSSProperties}
+          >
+            <table className="catalog-table" data-testid="partner-list">
+              <thead>
+                <tr>
+                  <th style={{ width: "56px", textAlign: "center" }}>STT</th>
+                  <th>Đối tác</th>
+                  <th>Phân loại</th>
+                  <th style={{ width: "150px" }}>Điều khoản</th>
+                  <th style={{ width: "180px" }}>Phụ trách</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visiblePartners.length === 0 ? (
+                  <tr>
+                    <td colSpan={5} className="catalog-table__empty">
+                      Không có dữ liệu phù hợp
+                    </td>
+                  </tr>
+                ) : (
+                  pagedPartners.map((partner, index) => {
+                    const stt = (safePage - 1) * pageSize + index + 1;
+                    const roles = rolesOf(partner);
+                    const salesperson = data.salespeople.find(
+                      (s) => s.id === partner.customer?.salespersonId,
+                    );
+                    const listClass = partnerListClass(partner);
+                    return (
+                      <tr
+                        key={partner.id}
+                        className="catalog-table__row"
+                        data-testid="partner-row"
+                        data-partner-code={partner.code}
+                        data-partner-id={partner.id}
+                        data-partner-roles={roles.join(",")}
+                        data-partner-status={partner.status}
+                        onClick={() => setDrawerState({ mode: "view", partner })}
+                      >
+                        <td style={{ textAlign: "center", color: "var(--text-muted)" }}>{stt}</td>
+                        <td>
+                          <span className="partner-table__name">{partner.name}</span>
+                        </td>
+                        <td>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</td>
+                        <td>
+                          <span className="partner-table__terms">{partnerTermsLabel(partner)}</span>
+                        </td>
+                        <td>
+                          {salesperson ? salesperson.name : "—"}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="catalog-pagination" data-testid="partner-pagination">
+              <div className="pagination-bar">
+                <button
+                  type="button"
+                  className="pagination-btn"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                >
+                  Trước
+                </button>
+                {paginationItems.map((item, idx) =>
+                  item === "..." ? (
+                    <span key={`dots-${idx}`} className="pagination-dots">
+                      …
+                    </span>
+                  ) : (
+                    <button
+                      key={`page-${item}`}
+                      type="button"
+                      className={`pagination-btn ${item === safePage ? "pagination-btn--active" : ""}`}
+                      onClick={() => setPage(Number(item))}
+                    >
+                      {item}
+                    </button>
+                  ),
+                )}
+                <button
+                  type="button"
+                  className="pagination-btn"
+                  disabled={safePage >= pageCount}
+                  onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+                >
+                  Sau
+                </button>
+              </div>
+            </div>
+
         </section>
       ) : null}
 
-      <section>
-        <h2 className="page__title">{LABEL.partner}</h2>
-        <div className="partner-filters" data-testid="partner-filters">
-          <label className="partner-form__check">
+      {tab === "employee" && canUnlock ? (
+        <section data-testid="unlock-section" className="unlock-panel">
+          <Form method="post" className="partner-form unlock-form" data-testid="unlock-account">
+            <input type="hidden" name="intent" value="unlock" />
             <input
-              type="checkbox"
-              checked={filter.customer}
-              onChange={(event) =>
-                setFilter((current) => ({ ...current, customer: event.target.checked }))
-              }
-              data-testid="filter-customer"
+              className="field__input field__input--compact"
+              id="unlock-account-phone"
+              name="phone"
+              inputMode="tel"
+              aria-label={ACCESS_LABEL.phone_number}
+              placeholder={ACCESS_LABEL.phone_number}
+              required
             />
-            <span>{LABEL.customer}</span>
-          </label>
-          <label className="partner-form__check">
-            <input
-              type="checkbox"
-              checked={filter.supplier}
-              onChange={(event) =>
-                setFilter((current) => ({ ...current, supplier: event.target.checked }))
-              }
-              data-testid="filter-supplier"
-            />
-            <span>{LABEL.supplier}</span>
-          </label>
-        </div>
-        <div className="partner-list" data-testid="partner-list">
-          {visible.map((partner) => (
-            <div
-              key={partner.id}
-              className="card"
-              data-testid="partner-row"
-              data-partner-code={partner.code}
-              data-partner-id={partner.id}
-              data-partner-roles={rolesOf(partner).join(",")}
-              data-partner-status={partner.status}
+            <button
+              className="button button--primary"
+              type="submit"
+              aria-label={TERM.unlock_locked_account}
+              title={TERM.unlock_locked_account}
+              data-testid="unlock-account-submit"
             >
-              <code className="partner-row__code">{partner.code}</code>
-              {canEditPartner ? (
-                <PartnerForm
-                  key={`${partner.id}:${partner.name}:${partner.taxCode ?? ""}:${partner.customer?.paymentMode ?? ""}:${partner.customer?.salespersonId ?? ""}:${partner.supplier?.kind ?? ""}:${partner.supplier?.paymentMode ?? ""}`}
-                  scope="edit-partner"
-                  intent="update_partner"
-                  partner={partner}
-                  salespeople={data.salespeople}
-                />
-              ) : (
-                <div className="partner-form__row">
-                  <span>{partner.name}</span>
-                  {partner.customer ? (
-                    <span>
-                      {LABEL.customer} {PAYMENT_LABEL[partner.customer.paymentMode]}
-                    </span>
-                  ) : null}
-                  {partner.supplier ? (
-                    <span>
-                      {SUPPLIER_KIND_LABEL[partner.supplier.kind]}{" "}
-                      {PAYMENT_LABEL[partner.supplier.paymentMode]}
-                    </span>
-                  ) : null}
-                </div>
-              )}
-              {canDeactivatePartner ? (
-                <Form method="post" data-testid="deactivate-partner-form">
-                  <input type="hidden" name="intent" value="deactivate_partner" />
-                  <input type="hidden" name="id" value={partner.id} />
-                  <button
-                    className="button"
-                    type="submit"
-                    aria-label={TERM.deactivate_partner}
-                    title={TERM.deactivate_partner}
-                    data-testid="deactivate-partner"
-                  >
-                    ×
-                  </button>
-                </Form>
-              ) : null}
-              <span className="partner-row__status">{STATUS_LABEL[partner.status]}</span>
-            </div>
-          ))}
-        </div>
-      </section>
+              {TERM.unlock_locked_account}
+            </button>
+          </Form>
+        </section>
+      ) : null}
 
+      {tab === "material" ? (
       <section>
         <h2 className="page__title">{LABEL.material}</h2>
         {canEditMasters ? (
@@ -1131,7 +1716,9 @@ export default function CatalogPage() {
           ))}
         </div>
       </section>
+      ) : null}
 
+      {tab === "product" ? (
       <section data-testid="product-section">
         <h2 className="page__title">{LABEL.product}</h2>
         {canEditProduct ? (
@@ -1190,36 +1777,41 @@ export default function CatalogPage() {
           ))}
         </div>
       </section>
+      ) : null}
 
-      {canUnlock ? (
-        <section data-testid="unlock-section">
-          <h2 className="page__title">{TERM.unlock_locked_account}</h2>
-          <div className="card">
-            <Form method="post" className="partner-form" data-testid="unlock-account">
-              <input type="hidden" name="intent" value="unlock" />
-              <div className="partner-form__row">
-                <input
-                  className="field__input"
-                  id="unlock-account-phone"
-                  name="phone"
-                  inputMode="tel"
-                  aria-label={ACCESS_LABEL.phone_number}
-                  placeholder={ACCESS_LABEL.phone_number}
-                  required
-                />
-                <button
-                  className="button button--primary"
-                  type="submit"
-                  aria-label={TERM.unlock_locked_account}
-                  title={TERM.unlock_locked_account}
-                  data-testid="unlock-account-submit"
-                >
-                  <UnlockIcon />
-                </button>
-              </div>
-            </Form>
+      {tab === "print-tool" ? (
+      <section data-testid="print-tool-section">
+        <div className="sheet-create">
+          <PrintToolForm
+            scope="create-print-tool"
+            intent="create_print_tool"
+            tool={null}
+            customers={printToolCustomers(data.partners, null)}
+          />
+        </div>
+        <div className="sheet" data-testid="print-tool-list">
+          <div className="sheet__grid sheet__head">
+            <span>Mã</span>
+            <span>{LABEL.customer}</span>
+            <span>{TERM.print_tool_quantity}</span>
+            <span>{TERM.print_tool_unit_price}</span>
+            <span>{TERM.print_tool_location}</span>
+            <span>Tiền trục</span>
+            <span />
           </div>
-        </section>
+          {data.printTools.length === 0 ? (
+            <p className="sheet__empty">Không có dữ liệu phù hợp</p>
+          ) : (
+            data.printTools.map((tool) => (
+              <PrintToolLine
+                key={`${tool.id}:${tool.partnerId}:${tool.quantity}:${tool.unitPrice}:${tool.location}`}
+                tool={tool}
+                customers={printToolCustomers(data.partners, tool.partnerId)}
+              />
+            ))
+          )}
+        </div>
+      </section>
       ) : null}
 
       {actionData?.history && actionData.history.length > 0 ? (
@@ -1239,6 +1831,44 @@ export default function CatalogPage() {
           ))}
         </ul>
       ) : null}
+      </div>
+
+      <Drawer
+        isOpen={drawerState !== null}
+        title={
+          drawerState?.mode === "create"
+            ? "Thêm đối tác"
+            : drawerState?.partner.name ?? ""
+        }
+        onClose={() => setDrawerState(null)}
+      >
+        {drawerState?.mode === "create" ? (
+          <PartnerForm
+            scope="create-partner"
+            intent="create_partner"
+            partner={null}
+            salespeople={data.salespeople}
+            onCancel={() => setDrawerState(null)}
+          />
+        ) : drawerState?.mode === "edit" ? (
+          <PartnerForm
+            scope="edit-partner"
+            intent="update_partner"
+            partner={drawerState.partner}
+            salespeople={data.salespeople}
+            onCancel={() => setDrawerState({ mode: "view", partner: drawerState.partner })}
+          />
+        ) : drawerState?.mode === "view" ? (
+          <PartnerViewDrawer
+            partner={drawerState.partner}
+            salespeople={data.salespeople}
+            canEdit={canEditPartner}
+            canDeactivate={canDeactivatePartner}
+            onClose={() => setDrawerState(null)}
+            onEdit={() => setDrawerState({ mode: "edit", partner: drawerState.partner })}
+          />
+        ) : null}
+      </Drawer>
     </main>
   );
 }

@@ -102,6 +102,7 @@ test("48 unlock control: the director unlocks from the catalog screen and the ac
   const director = await directorContext.newPage();
   await signInAndChangePassword(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
+  await director.getByTestId("catalog-tab-employee").click();
   const control = director.getByTestId("unlock-account");
   await expect(control).toBeVisible();
   await director

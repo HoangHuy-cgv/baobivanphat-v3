@@ -65,6 +65,7 @@ describe("catalog route data functions", () => {
         return json({ partners: [partner], salespeople: [] });
       }
       if (path === "/api/catalog/products") return json({ products: [] });
+      if (path === "/api/catalog/print-tools") return json({ printTools: [] });
       return json({ materials: [] });
     });
     await expect(catalogLoader()).resolves.toEqual({
@@ -73,6 +74,7 @@ describe("catalog route data functions", () => {
       salespeople: [],
       materials: [],
       products: [],
+      printTools: [],
     });
     vi.unstubAllGlobals();
   });
@@ -212,6 +214,86 @@ describe("catalog route data functions", () => {
       code: "SP-00001",
       priceRefused: true,
       history: [],
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("sends a cylinder without a plate, a paid flag, or a code", async () => {
+    const calls = stubFetch((request) =>
+      new URL(request.url).pathname === "/api/catalog/print-tools"
+        ? json({ printTool: { id: "cti-1", code: "CTI-00001" } }, 201)
+        : json({ history: [] }),
+    );
+    const form = new FormData();
+    form.set("intent", "create_print_tool");
+    form.set("partnerId", "p1");
+    form.set("quantity", "4");
+    form.set("unitPrice", "2500000");
+    form.set("location", "vanphat");
+    const result = await catalogAction({
+      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(pathOf(calls[0])).toBe("/api/catalog/print-tools");
+    expect(calls[0]?.method).toBe("POST");
+    expect(await calls[0]?.clone().json()).toEqual({
+      partnerId: "p1",
+      quantity: 4,
+      unitPrice: 2500000,
+      location: "vanphat",
+    });
+    expect(result).toEqual({
+      status: 201,
+      code: "CTI-00001",
+      history: [],
+    });
+    vi.unstubAllGlobals();
+  });
+
+  it("sends a location move as an edit and keeps the code off the payload", async () => {
+    const calls = stubFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/history")) {
+        return json({
+          history: [
+            {
+              actorId: "user-director",
+              actorName: "Bảo",
+              field: "location",
+              before: "vanphat",
+              after: "at_customer",
+              at: 1,
+            },
+          ],
+        });
+      }
+      return json({ printTool: { id: "cti-1", code: "CTI-00001" } });
+    });
+    const form = new FormData();
+    form.set("intent", "update_print_tool");
+    form.set("id", "cti-1");
+    form.set("partnerId", "p1");
+    form.set("quantity", "4");
+    form.set("unitPrice", "2500000");
+    form.set("location", "at_customer");
+    const result = await catalogAction({
+      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(pathOf(calls[0])).toBe("/api/catalog/print-tools/cti-1");
+    expect(calls[0]?.method).toBe("PATCH");
+    expect(await calls[0]?.clone().json()).toEqual({
+      partnerId: "p1",
+      quantity: 4,
+      unitPrice: 2500000,
+      location: "at_customer",
+    });
+    expect(result).toMatchObject({
+      status: 200,
+      code: "CTI-00001",
+      history: [expect.objectContaining({ field: "location", before: "vanphat", after: "at_customer" })],
     });
     vi.unstubAllGlobals();
   });

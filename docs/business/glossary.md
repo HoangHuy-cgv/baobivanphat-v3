@@ -42,7 +42,7 @@ build on an identifier with neither.
 | `bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
 | `product_component` | Dòng định mức | One material row inside one saved BOM version. Links a `material` row and stores the quantity per unit; the unit is derived from the product group and never stored on the row. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
-| `print_tool` | Công cụ in | The customer's print tool: a cylinder or a plate, bought on the customer's behalf. A cylinder is bought outside the app; a plate is made by the printer. Keeps the last location and a `paid` flag. | settled |
+| `print_tool` | Công cụ in | The customer's rotogravure cylinder, bought outside the app. Keeps the last location and a `paid` flag. An offset plate is not a row here. | settled |
 | `employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
 
 ## 2. Document states
@@ -269,12 +269,12 @@ Vạn Phát owns no rotogravure or offset press.
 | `rotogravure` | In trục | Supplier prints; inside the purchase order. |
 | `offset` | In offset | Supplier prints; inside the purchase order. |
 
-| Tool kind | Label | Print type that needs it |
+| Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `cylinder` | Trục in | `rotogravure` |
-| `plate` | Khuôn in | `offset` |
+| `cylinder` | Trục in | The physical tool for `rotogravure`. Stored as a `print_tool`. |
+| `plate` | Khuôn in | The offset fee, charged once on the first order of a design. Not a `print_tool` and not a stored location. |
 
-The kind follows the print type and is never chosen by hand. `silk_screen` and `no_print` need no tool.
+A rotogravure order uses a `cylinder`. An offset order carries a `plate` fee and no `print_tool`. The choice follows the print type and is never made by hand. `silk_screen` and `no_print` use neither.
 
 | Purchase line kind | Label | Used by |
 | :--- | :--- | :--- |
@@ -292,7 +292,7 @@ The kind follows the print type and is never chosen by hand. `silk_screen` and `
 | `reprint_edit` | Tái bản chỉnh sửa | Redo selected colours or tools, with a new design file. |
 
 The type is required on every printed order and only those three exist. An order with `no_print` has no
-type and needs no design file. A new print tool may be made at any time, with no reason and no approval.
+type and needs no design file. A new cylinder may be recorded at any time, with no reason and no approval.
 
 ## 9. Work steps
 
@@ -386,7 +386,7 @@ One order carries **one** brand. Different brands mean different orders, never t
 
 ## 12. Locations
 
-Print tool locations, last known only, no stock document.
+Cylinder locations, last known only, no stock document. An offset plate has no location.
 
 | Code | Label |
 | :--- | :--- |
@@ -529,7 +529,7 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `wallet_allocation` | — | no ERPNext equivalent; ours only |
 | `stock_ledger_entry` | Stock Ledger Entry | same role |
 | `stock_balance` | Bin | same role, derived |
-| `print_tool` | Asset | ours keeps the last location only |
+| `print_tool` | Asset | ours keeps the last location of a cylinder only |
 | `scrap` | Item, with its own Item Group | one item in kilograms; no BOM, no purchase |
 | `scrap_sale` | Delivery Note + Sales Invoice | stands alone: no order, no partner |
 | `projected_qty` | Projected Qty | same formula, derived and never stored |
@@ -626,7 +626,7 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `back_to_home` | Về trang chủ | The link on a refusal page that returns to the employee's own screens. |
-| `unlock_locked_account` | Mở khoá tài khoản | The Director's control on the `catalog` screen. It unlocks one locked phone. |
+| `unlock_locked_account` | Mở khoá tài khoản | The Director's control on the `employee` tab of the `catalog` screen. It unlocks one locked phone. |
 | `unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
 | `unlock_not_locked` | Tài khoản không bị khoá | The result when the phone holds no lock, so nothing is written. |
 

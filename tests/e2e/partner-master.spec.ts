@@ -105,14 +105,8 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const row = rowOf(director, code);
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute("data-partner-roles", "customer");
-
-  await director.getByTestId("filter-customer").uncheck();
-  await expect(rowOf(director, code)).toHaveCount(0);
-  await director.getByTestId("filter-customer").check();
-  await director.getByTestId("filter-supplier").uncheck();
-  await expect(rowOf(director, code)).toHaveCount(1);
-  await director.getByTestId("filter-supplier").check();
-  console.log("filters: a customer-only partner leaves the customer filter and returns");
+  await expect(row).toContainText("Khách hàng");
+  console.log("list: a customer-only partner shows Khách hàng");
 
   const editName = `${customerName} sửa`;
   await row.locator('[data-testid="edit-partner"] input[name="name"]').fill(editName);
@@ -223,14 +217,9 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   await director.reload();
   const bothRow = rowOf(director, both.code);
   await expect(bothRow).toHaveAttribute("data-partner-roles", "customer,supplier");
-
-  await director.getByTestId("filter-customer").uncheck();
-  await expect(rowOf(director, both.code)).toHaveCount(1);
-  await director.getByTestId("filter-supplier").uncheck();
-  await expect(rowOf(director, both.code)).toHaveCount(0);
-  await director.getByTestId("filter-customer").check();
-  await director.getByTestId("filter-supplier").check();
-  console.log(`both roles: ${both.code} under the customer filter and under the supplier filter`);
+  await expect(bothRow).toContainText("Đối tác");
+  await expect(bothRow).toContainText("Trả sau");
+  console.log(`both roles: ${both.code} shows Đối tác and Trả sau`);
 
   const bothEdit = `${bothName} sửa`;
   await bothRow.locator('[data-testid="edit-partner"] input[name="name"]').fill(bothEdit);

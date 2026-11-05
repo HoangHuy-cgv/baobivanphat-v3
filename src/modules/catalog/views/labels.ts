@@ -1,5 +1,6 @@
 import type { BomUnit } from "../model/bom.ts";
 import type { PartnerStatus, PaymentMode, SupplierKind } from "../model/partner.ts";
+import type { PrintToolLocation } from "../model/print-tool.ts";
 import type {
   AccessoryStep,
   Closure,
@@ -19,7 +20,16 @@ export const LABEL = {
   supplier: "Nhà cung cấp",
   material: "Vật tư",
   product: "Sản phẩm",
+  printTool: "Công cụ in",
 } as const;
+
+export const PRINT_TOOL_LOCATION_LABEL: Record<PrintToolLocation, string> = {
+  vanphat: "Kho Vạn Phát",
+  trang_tin: "Trang Tín",
+  kien_tam: "Kiến Tâm",
+  tue_nhi: "Tuệ Nhi",
+  at_customer: "Khách đang giữ",
+};
 
 export const PAYMENT_LABEL: Record<PaymentMode, string> = {
   prepaid: "Trả trước",
@@ -157,6 +167,12 @@ export const TERM = {
   bom_remove_line: "Xoá dòng",
   bom_save_version: "Lưu phiên bản mới",
   price_refused: "Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá.",
+  print_tool_quantity: "Số trục",
+  print_tool_unit_price: "Đơn giá chưa VAT",
+  print_tool_location: "Vị trí",
+  create_print_tool: "Thêm công cụ in",
+  print_tool_unpaid: "Chưa thu tiền trục",
+  print_tool_paid: "Đã thu tiền trục",
   unlock_locked_account: "Mở khoá tài khoản",
   unlock_done: "Đã mở khoá",
   unlock_not_locked: "Tài khoản không bị khoá",

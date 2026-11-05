@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 import type { PartnerStatus, PaymentMode, SupplierKind } from "./model/partner.ts";
+import type { PrintToolLocation } from "./model/print-tool.ts";
 import type {
   Closure,
   Colour,
@@ -225,5 +226,32 @@ export const product = sqliteTable(
       "product_selling_price",
       sql`${table.sellingPrice} is null or ${table.sellingPrice} > 0`,
     ),
+  ],
+);
+
+export const printTool = sqliteTable(
+  "print_tool",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    partnerId: text("partner_id")
+      .notNull()
+      .references(() => partner.id),
+    quantity: integer("quantity").notNull(),
+    unitPrice: integer("unit_price").notNull(),
+    location: text("location").$type<PrintToolLocation>().notNull(),
+    paid: integer("paid", { mode: "boolean" }).notNull().default(false),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("print_tool_partner").on(table.partnerId),
+    check("print_tool_quantity", sql`${table.quantity} >= 1`),
+    check("print_tool_unit_price", sql`${table.unitPrice} > 0`),
+    check(
+      "print_tool_location_allowed",
+      sql`${table.location} in ('vanphat', 'trang_tin', 'kien_tam', 'tue_nhi', 'at_customer')`,
+    ),
+    check("print_tool_paid", sql`${table.paid} in (0, 1)`),
   ],
 );

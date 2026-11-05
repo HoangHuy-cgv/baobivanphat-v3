@@ -1,6 +1,6 @@
 # Catalog
 
-Owns the master records the rest of the app points at. [POLICY.md §2](../POLICY.md#2-module-shape) gives the
+Owns the master records the rest of the app points at. [src/modules/AGENTS.md §2](../../src/modules/AGENTS.md#2-module-shape) gives the
 module its scope. This file owns the shape and lifecycle of each master record as it lands. The product spec is the exception:
 [`supply.md §2`](supply.md#2-product-spec-and-bom) owns it, and this file owns only the screen that edits it. Who may perform
 an action is owned by [roles.md §2](roles.md#2-matrix); a code is owned by
@@ -24,8 +24,11 @@ shared.
 | supplier payment mode | `prepaid` or `postpaid`, stored on the supplier role. A `silk` supplier is always `postpaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. |
 | status | `active` or `inactive`. Stored once on the partner. A new partner is `active`. |
 
-The two payment modes are separate values, so a partner is a `prepaid` customer and a `postpaid` supplier
-at the same time. Receivables and payables stay apart and never net.
+The two payment modes stay on their own roles, and receivables and payables never net. A partner that holds
+both roles stores `postpaid` on both. A save that carries both roles and any other mode is refused. The
+partner screen treats the supplier role as `material`. It does not offer `silk`, because the only silk shop
+is cơ sở in Thanh Tùng and that shop is already the one `silk` partner. [glossary.md §11](glossary.md#11-parties)
+owns those values.
 
 1. **Create.** Validate the fields, then check that the actor holds the action for every role in the
    request. A request that carries a role the actor may not create is refused whole. Allocate the `DT` code,
@@ -67,6 +70,7 @@ Must reject:
 | Save a customer-owned field as the accountant | refused whole with 403; nothing is stored and no change-log row is written |
 | Save a supplier-owned field as the Director or Sales | refused whole with 403; nothing is stored and no change-log row is written |
 | Store a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid` |
+| Save both roles with a mode other than `postpaid` | refused with 400 `both_roles_need_postpaid` |
 | Move a `postpaid` customer role back to `prepaid` | refused with 409 `payment_mode_one_way`, and the stored mode stays `postpaid` |
 | Deactivate a partner as any role but the Director | refused with 403 `no_permission` |
 
@@ -155,3 +159,42 @@ the version rule and the derived unit; this section owns the screen only.
 
 The BOM rows are 63a, 63b and 63c in [example-routes.md §7](example-routes.md#7-side-flow-acceptance); the
 product rows stay 49a and 50 to 62.
+
+## 5. Print tool master
+
+One row per customer cylinder. The row is a `print_tool`, and it is always a `cylinder` for `rotogravure`.
+An offset `plate` is a fee on the first order of a design. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate)
+owns that fee on the sales order when `sales` exists. The fee is not a row here and it has no location.
+
+[roles.md §3](roles.md#3-screen-access) opens the `catalog` screen to the `director`, the `workshop_manager`,
+and the `accountant`. This master adds no action. Those three may create a row and edit its fields. A save
+from any other role is refused whole.
+
+| Field | Rule |
+| :--- | :--- |
+| code | `CTI` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
+| customer | Required. The partner that holds the customer role. |
+| quantity | Required. A whole number of cylinders, at least 1. |
+| unit price | Required. Ex-VAT. The order sums quantity times this price and stores no second copy. |
+| location | Required. One of the five codes in [glossary.md §12](glossary.md#12-locations): `vanphat`, `trang_tin`, `kien_tam`, `tue_nhi`, `at_customer`. |
+| paid | Stored. Not a control on this screen. [money.md §1.2](money.md#12-allocation) sets it when the cylinder charge is covered. A save does not write it. |
+
+1. **Create.** Validate the fields, allocate the `CTI` code, then store the row. The allocation is the last
+   step before the write, as [platform.md §1](platform.md#1-codes) requires. The row is stored with `paid`
+   uncovered.
+2. **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
+   the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing
+   writes no row. A move is an edit of the location: the new value replaces the last one, and the row keeps
+   no other place.
+3. **No stock document.** A cylinder never writes a `receipt`, a `delivery`, or a `stock_ledger_entry`.
+4. **No plate.** The screen has no plate control, and the row has no kind field.
+5. **Refusal.** A save the model refuses stores nothing. A create that is refused spends no `CTI` code.
+
+Must reject:
+
+| Attempt | Result |
+| :--- | :--- |
+| Save a location outside the five codes in [glossary.md §12](glossary.md#12-locations) | refused with 400 `invalid_print_tool_location`. A create writes no row and spends no `CTI` code. An edit stores nothing and writes no change-log row |
+| Post a `receipt`, a `delivery`, or a `stock_ledger_entry` for a `print_tool` | refused with 400 `print_tool_not_stock`. No stock row is written and the last location stays |
+| Save a print tool as Sales, the warehouse, or a technician | refused whole with 403 `no_permission`. Nothing is stored and no change-log row is written |
+| Save a row that carries a `plate` | refused with 400 `print_tool_is_cylinder`. No row is written and no `CTI` code is spent |

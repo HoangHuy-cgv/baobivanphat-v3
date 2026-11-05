@@ -56,11 +56,13 @@ describe("parsePartnerInput", () => {
     });
   });
 
-  it("stores both roles with their own fields", () => {
-    expect(parsePartnerInput(both)).toEqual({
+  it("stores both roles on postpaid", () => {
+    expect(
+      parsePartnerInput({ ...both, customerPaymentMode: "postpaid", supplierPaymentMode: "postpaid" }),
+    ).toEqual({
       name: "Công ty An Phát",
       taxCode: null,
-      customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
+      customer: { paymentMode: "postpaid", salespersonId: "employee-1" },
       supplier: { paymentMode: "postpaid", kind: "material" },
     });
   });
@@ -82,14 +84,8 @@ describe("parsePartnerInput", () => {
     );
   });
 
-  it("keeps a customer payment mode and a supplier payment mode apart", () => {
-    const parsed = parsePartnerInput({
-      ...both,
-      customerPaymentMode: "prepaid",
-      supplierPaymentMode: "postpaid",
-    });
-    expect(parsed.customer?.paymentMode).toBe("prepaid");
-    expect(parsed.supplier?.paymentMode).toBe("postpaid");
+  it("refuses both roles when a mode is not postpaid", () => {
+    expect(refusal(() => parsePartnerInput(both))).toBe("both_roles_need_postpaid");
   });
 
   it("trims the name", () => {

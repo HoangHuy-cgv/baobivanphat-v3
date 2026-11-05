@@ -22,9 +22,14 @@ import {
   partnerHistory,
   productHistory,
   refuseProductBomVersion,
+  createPrintToolMaster,
+  listPrintToolMaster,
+  postPrintToolStock,
+  printToolHistory,
   resetProductMaster,
   saveProductBom,
   updateMaterialMaster,
+  updatePrintToolMaster,
   updatePartnerMaster,
   updateProductMaster,
 } from "../src/modules/catalog/public.ts";
@@ -89,6 +94,15 @@ app.post("/api/catalog/products/:id/bom", (c) =>
 );
 app.patch("/api/catalog/products/:id/bom/:version", (c) =>
   refuseProductBomVersion(c.env, c.req.raw, c.req.param("id"), c.req.param("version")),
+);
+app.get("/api/catalog/print-tools", (c) => listPrintToolMaster(c.env, c.req.raw));
+app.post("/api/catalog/print-tools", (c) => createPrintToolMaster(c.env, c.req.raw));
+app.get("/api/catalog/print-tools/:id/history", (c) =>
+  printToolHistory(c.env, c.req.raw, c.req.param("id")),
+);
+app.post("/api/catalog/print-tools/stock", (c) => postPrintToolStock(c.env, c.req.raw));
+app.patch("/api/catalog/print-tools/:id", (c) =>
+  updatePrintToolMaster(c.env, c.req.raw, c.req.param("id")),
 );
 app.post("/api/dev/seed", async (c) => {
   const seedKey = c.env.DEV_SEED_KEY;

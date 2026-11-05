@@ -27,6 +27,7 @@ change_log	Platform table written by platform.md section 2 and never rendered; n
 invalid_supplier_kind	API error code for a supplier kind outside material and silk, owned by catalog.md section 1; no UI label.
 invalid_payment_mode	API error code for a payment mode outside prepaid and postpaid, owned by catalog.md section 1 and money.md section 2; no UI label.
 supplier_silk_needs_postpaid	API error code for a silk supplier on prepaid, owned by catalog.md section 1; no UI label.
+both_roles_need_postpaid	API error code for a partner that holds both roles and a mode other than postpaid, owned by catalog.md section 1; no UI label.
 no_role	API error code for a partner that holds no role, owned by catalog.md section 1; no UI label.
 payment_mode_one_way	API error code for moving a postpaid customer role back to prepaid, owned by catalog.md section 1 and money.md section 1.3; no UI label.
 net30	A refused payment mode used to prove the payment-mode check in example-routes.md check 34b; never stored.
@@ -42,3 +43,7 @@ lanes_not_whole	API error code for a width pair whose ratio is not a whole numbe
 invalid_selling_price	API error code for a zero or negative product selling price, owned by the product master decision row; no UI label.
 bom_version_locked	API error code for a request that changes a stored BOM version, owned by supply.md section 2; no UI label.
 unknown_material	API error code for a BOM line that names no stored material row, owned by supply.md section 2; no UI label.
+invalid_print_tool_location	API error code for a print tool location outside the five codes in glossary section 12, owned by catalog.md section 5; no UI label.
+print_tool_not_stock	API error code for a stock document posted against a print tool, owned by catalog.md section 5; no UI label.
+print_tool_is_cylinder	API error code for a print tool save that carries a plate, owned by catalog.md section 5; no UI label.
+second_role	API error code for assigning a second role to one employee, owned by roles.md section 1; no UI label.
