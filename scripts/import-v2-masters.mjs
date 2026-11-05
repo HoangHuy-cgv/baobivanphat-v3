@@ -16,6 +16,7 @@ import {
 import {
   dumpDatabase,
   importStatements,
+  pendingEmployees,
   remoteTarget,
   sqliteTarget,
   tableCounts,
@@ -217,7 +218,11 @@ async function main() {
   console.log(`\n== backup ${dump.file}  tables ${dump.tables}`);
 
   const passwordHash = await hashPassword(process.env.IMPORT_TEMP_PASSWORD ?? "VanPhat!2026");
-  const statements = importStatements(plan, passwordHash);
+  const employees = pendingEmployees(target, plan.employees);
+  if (employees.present > 0) {
+    console.log(`\n== employees already present, left untouched: ${employees.present}`);
+  }
+  const statements = importStatements({ ...plan, employees }, passwordHash);
   target.exec(statements);
   const after = tableCounts(target, TABLES);
   console.log(reportCounts(before, after));

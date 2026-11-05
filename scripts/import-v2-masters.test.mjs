@@ -12,7 +12,7 @@ import {
   mapPrintTools,
   mapProducts,
 } from "./lib/import-master-map.mjs";
-import { importStatements, verifyCarried } from "./lib/import-target.mjs";
+import { importStatements, pendingEmployees, verifyCarried } from "./lib/import-target.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -224,8 +224,27 @@ describe("employee carry", () => {
   });
 });
 
-describe("code series", () => {
-  it("reserves to the highest code the export holds", () => {
+describe("employees already present", () => {
+  it("leaves an existing employee and its user untouched and reports it", () => {
+    const db = migratedDatabase();
+    const employees = mapEmployees([
+      { id: 1, code: "NV-00001", full_name: "A", short_name: "A", phone: "0909000000", role: "accountant", use_app: 1, active: 1 },
+      { id: 2, code: "NV-00002", full_name: "B", short_name: "B", phone: "0909000001", role: "sales", use_app: 1, active: 1 },
+    ]);
+    const target = { all: (sql) => db.prepare(sql).all() };
+    expect(pendingEmployees(target, employees)).toMatchObject({ present: 0 });
+
+    db.exec("insert into user (id, name, email, email_verified, created_at, updated_at, phone_number) values ('u1','A','a@x.invalid',0,0,0,'0909000000')");
+    db.exec("insert into employee (id, code, name, short_name, phone, role, use_app, must_change_password, user_id, status, created_at) values ('e1','NV-00001','A','A','0909000000','accountant',1,1,'u1','active',0)");
+
+    const pending = pendingEmployees(target, employees);
+    expect(pending.present).toBe(1);
+    expect(pending.carry.map((row) => row.code)).toEqual(["NV-00002"]);
+    db.close();
+  });
+});
+
+describe("code series", () => {  it("reserves to the highest code the export holds", () => {
     expect(codeReservations({
       partners: [{ code: "DT-00007" }, { code: "DT-00338" }],
       materials: [{ code: "NVL-00078" }],

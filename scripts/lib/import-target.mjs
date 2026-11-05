@@ -120,6 +120,18 @@ export function dumpDatabase(target, file, stamp) {
   return { file, tables: tables.length };
 }
 
+export function pendingEmployees(target, employees) {
+  const codes = new Set(target.all("select code from employee").map((row) => row.code));
+  const phones = new Set([
+    ...target.all("select phone from employee").map((row) => row.phone),
+    ...target
+      .all("select phone_number from user where phone_number is not null")
+      .map((row) => row.phone_number),
+  ]);
+  const carry = employees.carry.filter((row) => !codes.has(row.code) && !phones.has(row.phone));
+  return { carry, stop: employees.stop, present: employees.carry.length - carry.length };
+}
+
 export function verifyCarried(target, plan) {
   const tables = [
     ["partner", plan.partners.carry],
