@@ -1,4 +1,4 @@
-import type { Role } from "./roles.ts";
+import { ROLE_RANK, type Role } from "./roles.ts";
 
 export const ACTION_MATRIX = {
   create_or_edit_draft: {
@@ -267,7 +267,10 @@ export type ActionCode = keyof typeof ACTION_MATRIX;
 
 export function can(role: Role, action: ActionCode): "allow" | "deny" | "scoped" {
   const row = ACTION_MATRIX[action];
-  if ((row.allow as readonly Role[]).includes(role)) return "allow";
+  const granted = row.allow as readonly Role[];
+  const lowest = Math.max(...granted.map((entry) => ROLE_RANK[entry]));
+  if (ROLE_RANK[role] < lowest) return "allow";
+  if (granted.includes(role)) return "allow";
   const scoped: readonly { role: Role; note: string }[] = row.scoped;
   if (scoped.some((entry) => entry.role === role)) return "scoped";
   return "deny";

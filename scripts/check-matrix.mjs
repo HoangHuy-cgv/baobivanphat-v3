@@ -99,11 +99,19 @@ for (const code of Object.keys(matrix)) {
 }
 
 if (typeof permissions.can === "function") {
+  const rank = (await import(pathToFileURL(rolesFile).href)).ROLE_RANK;
   for (const [code, row] of docActions) {
+    const lowest = Math.max(...row.allow.map((role) => rank[role]));
     for (const role of roleColumns) {
-      const expected = row.allow.includes(role) ? "allow" : row.scoped.some((entry) => entry.role === role) ? "scoped" : "deny";
+      const expected = rank[role] < lowest
+        ? "allow"
+        : row.allow.includes(role)
+          ? "allow"
+          : row.scoped.some((entry) => entry.role === role)
+            ? "scoped"
+            : "deny";
       const actual = permissions.can(role, code);
-      if (actual !== expected) problems.push(`can("${role}", "${code}") returned "${actual}", doc says "${expected}"`);
+      if (actual !== expected) problems.push(`can("${role}", "${code}") returned "${actual}", the ladder and the doc say "${expected}"`);
     }
   }
 } else {

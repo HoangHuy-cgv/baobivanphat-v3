@@ -580,6 +580,8 @@ test("49a-62 product master", async ({ browser, request }) => {
   expect(storedKeys).not.toContain("has_tag");
   expect(bogus.product?.accessorySteps).toEqual(["fit_spout"]);
   await page.reload();
+  await page.getByTestId("catalog-tab-product").click();
+  await page.getByTestId("catalog-search").fill(firstCode);
   await expect(rowOf(page, firstCode)).toHaveAttribute("data-accessory-steps", "fit_spout");
   await shot(page, "55-success", rowOf(page, firstCode));
   console.log(
@@ -588,6 +590,8 @@ test("49a-62 product master", async ({ browser, request }) => {
 
   const editedName = `${stockValues.name} sửa`;
   const editRow = rowOf(page, firstCode);
+  await editRow.click();
+  await page.getByRole("button", { name: "Sửa" }).click();
   const editForm = page.getByTestId("edit-product");
   await editForm.locator('input[name="name"]').fill(editedName);
   await editForm.locator('input[name="sellingPrice"]').fill("9400");

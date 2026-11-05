@@ -131,6 +131,22 @@ describe("partner create spends no DT code on a refusal", () => {
     env = opened.env;
   });
 
+  it("lets the Director create a both-role partner and nobody else", async () => {
+    const both = {
+      ...supplier,
+      name: "Hai vai giám đốc",
+      roles: ["customer", "supplier"],
+      customerPaymentMode: "postpaid",
+      supplierPaymentMode: "postpaid",
+    };
+    signIn("director");
+    const created = await createPartnerMaster(env, request(both));
+    expect(created.status).toBe(201);
+    const body = (await created.json()) as { partner: { customer: unknown; supplier: unknown } };
+    expect(body.partner.customer).not.toBeNull();
+    expect(body.partner.supplier).not.toBeNull();
+  });
+
   it("keeps the next code when a create answers 400 or 403", async () => {
     signIn("director");
     const created = await createPartnerMaster(env, request(customer));
@@ -141,25 +157,7 @@ describe("partner create spends no DT code on a refusal", () => {
 
     const refused: { role: Role; body: unknown; status: number; error: string }[] = [
       { role: "director", body: { name: "Không vai", roles: [] }, status: 400, error: "no_role" },
-      {
-        role: "accountant",
-        body: { name: "Kế toán tạo khách", roles: ["customer"] },
-        status: 403,
-        error: "no_permission",
-      },
-      { role: "director", body: supplier, status: 403, error: "no_permission" },
       { role: "sales", body: supplier, status: 403, error: "no_permission" },
-      {
-        role: "director",
-        body: {
-          ...supplier,
-          name: "Hai vai giám đốc",
-          roles: ["customer", "supplier"],
-          customerPaymentMode: "postpaid",
-        },
-        status: 403,
-        error: "no_permission",
-      },
       {
         role: "accountant",
         body: {

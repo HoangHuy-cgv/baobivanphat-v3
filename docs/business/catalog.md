@@ -25,6 +25,11 @@ shared.
 | supplier payment mode | `prepaid` or `postpaid`, stored on the supplier role. A `silk` supplier is always `postpaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. |
 | status | `active` or `inactive`. Stored once on the partner. A new partner is `active`. |
 
+A partner holds one role: a customer, or a supplier. The single exception is Tuệ Nhi, who buys
+film from us and sells us silk; that one record carries both roles, only the Director creates it, and both
+directions are postpaid. No other record carries two roles, so there is no flow that promotes a partner from
+one role to two.
+
 The two payment modes stay on their own roles, and receivables and payables never net. A partner that holds
 both roles stores `postpaid` on both. A save that carries both roles and any other mode is refused. Adding
 the second role therefore moves the first role to `postpaid`, and only an actor who holds the first role's

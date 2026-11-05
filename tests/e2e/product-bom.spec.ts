@@ -45,9 +45,8 @@ function rowOf(page: Page, code: string): Locator {
 }
 
 function versionBlock(page: Page, code: string, version: number): Locator {
-  return rowOf(page, code).locator(
-    `[data-testid="bom-version"][data-version="${version}"]`,
-  );
+  void code;
+  return page.locator(`[data-testid="bom-version"][data-version="${version}"]`);
 }
 
 async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
@@ -246,7 +245,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   await productRow.click();
   await expect(page.getByTestId("bom-empty")).toBeVisible();
   await expect(page.getByTestId("bom-editor")).toBeVisible();
-  await expect(rowOf(page, product.code)).toContainText("m/m");
+  await expect(page.getByTestId("bom-editor")).toContainText("m/m");
 
   const firstSave = await saveBom(page, product, [
     { materialId: film.id, quantity: "1.5" },

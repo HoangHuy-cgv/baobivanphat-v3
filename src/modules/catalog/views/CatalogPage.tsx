@@ -424,11 +424,13 @@ export default function CatalogPage() {
   >(null);
 
   const role = me?.employee?.role;
+  const actions = me?.actions ?? [];
   const canEditPartner =
-    role === "director" || role === "sales" || role === "accountant";
-  const canDeactivatePartner = role === "director";
-  const canEditMasters = role === "accountant";
-  const canEditProduct = role === "workshop_manager";
+    actions.includes("create_or_edit_partner_customer_role") ||
+    actions.includes("create_or_edit_partner_supplier_role_or_material");
+  const canDeactivatePartner = actions.includes("deactivate_partner");
+  const canEditMasters = actions.includes("create_or_edit_partner_supplier_role_or_material");
+  const canEditProduct = actions.includes("create_or_edit_product_spec_or_bom");
   const canEditPrintTool =
     role === "director" || role === "workshop_manager" || role === "accountant";
   const canUnlock = me?.actions?.includes("unlock_locked_account") ?? false;

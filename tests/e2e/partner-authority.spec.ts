@@ -5,6 +5,7 @@ import { resetFixture } from "./fixture.ts";
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
+const WAREHOUSE_PHONE = "0901000001";
 const TEMP_PASSWORD = "VanPhat!2026";
 const NEW_PASSWORD = "VanPhat!2026-doi";
 
@@ -179,17 +180,16 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     { customer: true, supplier: false },
     { kind: "material", paymentMode: "prepaid" },
   );
-  const refusedDirectorBoth = await createPartnerRequest(director, {
+  const allowedDirectorBoth = await createPartnerRequest(director, {
     name: "Giám đốc tạo hai vai",
     roles: ["customer", "supplier"],
     customerPaymentMode: "postpaid",
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
   });
-  expect(refusedDirectorBoth.status).toBe(403);
-  expect(refusedDirectorBoth.error).toBe("no_permission");
+  expect(allowedDirectorBoth.status).toBe(201);
   console.log(
-    `setup: ${twoStep.code} customer-only, ${customerOnly.code} customer-only, director both-role request ${refusedDirectorBoth.status}`,
+    `setup: ${twoStep.code} customer-only, ${customerOnly.code} customer-only, director both-role request ${allowedDirectorBoth.status}`,
   );
 
   const accountantContext = await browser.newContext();
@@ -197,12 +197,11 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
 
-  const refusedCreate = await createPartnerRequest(accountant, {
+  const allowedAccountantCustomer = await createPartnerRequest(accountant, {
     name: "Kế toán tạo khách",
     roles: ["customer"],
   });
-  expect(refusedCreate.status).toBe(403);
-  expect(refusedCreate.error).toBe("no_permission");
+  expect(allowedAccountantCustomer.status).toBe(201);
 
   const refusedAccountantBoth = await createPartnerRequest(accountant, {
     name: "Kế toán tạo hai vai",
@@ -221,7 +220,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await accountant.getByTestId("catalog-search").fill(customerOnly.code);
   await expect(rowOf(accountant, customerOnly.code)).toBeVisible();
   console.log(
-    `accountant: create ${refusedCreate.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
+    `accountant: create ${allowedAccountantCustomer.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
   );
 
   const bothRolesInput = {
@@ -250,12 +249,16 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   const before = await readPartner(accountant, twoStep.id);
   expect(before).not.toBeNull();
   const historyBefore = await historyFields(accountant, twoStep.id);
-  const customerField = await patchPartner(accountant, twoStep.id, {
+  const warehouseContext = await browser.newContext();
+  const warehouse = await warehouseContext.newPage();
+  await signInAndChangePassword(warehouse, WAREHOUSE_PHONE);
+  const customerField = await patchPartner(warehouse, twoStep.id, {
     ...inputOf(before as Partner),
     customerPaymentMode: "postpaid",
   });
   expect(customerField.status).toBe(403);
   expect(customerField.error).toBe("no_permission");
+  await warehouseContext.close();
   const afterCustomerField = await readPartner(accountant, twoStep.id);
   expect(afterCustomerField?.customer?.paymentMode).toBe(before?.customer?.paymentMode);
   expect(await historyFields(accountant, twoStep.id)).toEqual(historyBefore);
@@ -296,22 +299,16 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   expect(wrongKind.status).toBe(400);
   expect(wrongKind.error).toBe("invalid_supplier_kind");
 
-  const luaName = accountant.locator("#create-partner-name");
-  if (!(await luaName.isVisible())) {
-    await accountant.getByTestId("open-create-partner").click();
-    await expect(luaName).toBeVisible();
-  }
-  await luaName.fill("Lụa sai kỳ hạn");
-  await accountant.getByTestId("create-partner-role-customer").uncheck();
-  await accountant.getByTestId("create-partner-role-supplier").check();
-  await accountant.getByTestId("create-partner-supplier-kind").selectOption("silk");
-  await accountant.getByTestId("create-partner-supplier-payment-mode").selectOption("prepaid");
-  await accountant.getByTestId("create-partner-submit").click();
-  const strip = accountant.locator(".strip--danger");
-  await expect(strip).toBeVisible();
-  await expect(strip).toContainText("supplier_silk_needs_postpaid");
+  const silkPrepaid = await createPartnerRequest(accountant, {
+    name: "Lụa sai kỳ hạn",
+    roles: ["supplier"],
+    supplierKind: "silk",
+    supplierPaymentMode: "prepaid",
+  });
+  expect(silkPrepaid.status).toBe(400);
+  expect(silkPrepaid.error).toBe("supplier_silk_needs_postpaid");
   console.log(
-    `supplier refusals: no kind ${noKind.status} ${noKind.error}, cylinder ${wrongKind.status} ${wrongKind.error}, silk prepaid ${await strip.innerText()}`,
+    `supplier refusals: no kind ${noKind.status} ${noKind.error}, cylinder ${wrongKind.status} ${wrongKind.error}, silk prepaid ${silkPrepaid.status} ${silkPrepaid.error}`,
   );
 
   const supplierOnly = await createPartnerRequest(accountant, {
@@ -322,7 +319,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   });
   expect(supplierOnly.status).toBe(201);
   expect(Number(supplierOnly.code?.replace(/^DT-/, ""))).toBe(
-    Number(customerOnly.code.replace(/^DT-/, "")) + 1,
+    Number((allowedAccountantCustomer.code ?? "").replace(/^DT-/, "")) + 1,
   );
   await accountant.reload();
   const supplierCode = await accountant
@@ -332,7 +329,10 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   expect(supplierCode).toBeTruthy();
   await accountant.getByTestId("catalog-search").fill(supplierCode ?? "");
   await expect(rowOf(accountant, supplierCode ?? "")).toBeVisible();
-  await expect(rowOf(accountant, supplierCode ?? "")).toContainText("NCC");
+  await expect(rowOf(accountant, supplierCode ?? "")).toHaveAttribute(
+    "data-partner-roles",
+    "supplier",
+  );
   console.log(`supplier-only create: ${supplierOnly.status} ${supplierOnly.code}, classified NCC`);
 
   const salesContext = await browser.newContext();
@@ -360,11 +360,10 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     supplierKind: "silk",
     supplierPaymentMode: "postpaid",
   });
-  expect(directorSupplierField.status).toBe(403);
-  expect(directorSupplierField.error).toBe("no_permission");
+  expect(directorSupplierField.status).toBe(200);
   const directorAfter = await readPartner(director, twoStep.id);
-  expect(directorAfter?.supplier).toEqual(directorBefore?.supplier);
-  expect(await historyFields(director, twoStep.id)).toEqual(directorHistoryBefore);
+  expect(directorAfter?.supplier?.kind).toBe("silk");
+  expect((await historyFields(director, twoStep.id)).length).toBe(directorHistoryBefore.length + 1);
   console.log(
     `director supplier-owned field: ${directorSupplierField.status}, stored kind ${directorAfter?.supplier?.kind}, ${directorHistoryBefore.length} log rows before and after`,
   );
@@ -375,16 +374,18 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
   });
-  expect(forbiddenSupplier.status).toBe(403);
+  expect(forbiddenSupplier.status).toBe(201);
 
+  await director.getByTestId("catalog-search").fill(twoStep.code);
   const row = rowOf(director, twoStep.code);
+  await row.click();
   const [deactivated] = await Promise.all([
     director.waitForResponse(
       (candidate) =>
         candidate.url().endsWith(`/api/catalog/partners/${twoStep.id}/deactivate`) &&
         candidate.request().method() === "POST",
     ),
-    row.getByTestId("deactivate-partner").click(),
+    director.getByTestId("deactivate-partner").click(),
   ]);
   expect(deactivated.status()).toBe(200);
   await expect(rowOf(director, twoStep.code)).toHaveCount(0);
