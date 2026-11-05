@@ -6,7 +6,7 @@ Open work only. Done work lives in git. Section 2 holds every question still wai
 
 | # | Item | Why it is here |
 | :--- | :--- | :--- |
-| B8 | Remove the `useEffect` in `CatalogPage.tsx` | `src/modules/AGENTS.md` F1 forbids it, and `check-boundaries` does not catch it, so the gate stays green while the rule is broken. The effect closes a create drawer when `actionData` reports success. The replacement is a per-drawer token sent with the form and echoed by the action, so the drawer's open state is derived instead of synchronised. Held until B7 is green, because the create flows have no other proof. |
+| B8 | Remove the `useEffect` in `CatalogPage.tsx` | `src/modules/AGENTS.md` F1 forbids it and `check-boundaries` does not catch it, so the gate stays green while the rule is broken. The effect closes a create drawer after a save succeeds. The fix is a design decision, not a prescribed patch: the drawer may derive its open state, or the create flow may move to a route. The four create browser specs and `pnpm check` are the lever. |
 
 ## 2. Needs the operator
 
