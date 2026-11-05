@@ -82,7 +82,7 @@ const CATALOG_TABS = [
   { id: "partner", label: LABEL.partner, testId: "catalog-tab-partner" },
   { id: "material", label: LABEL.material, testId: "catalog-tab-material" },
   { id: "product", label: LABEL.product, testId: "catalog-tab-product" },
-  { id: "print-tool", label: "Trục in", testId: "catalog-tab-print-tool" },
+  { id: "print-tool", label: LABEL.printTool, testId: "catalog-tab-print-tool" },
   { id: "employee", label: "Nhân viên", testId: "catalog-tab-employee" },
 ] as const;
 

@@ -20,7 +20,7 @@ export const LABEL = {
   supplier: "Nhà cung cấp",
   material: "Vật tư",
   product: "Sản phẩm",
-  printTool: "Công cụ in",
+  printTool: "Trục in",
 } as const;
 
 export const PRINT_TOOL_LOCATION_LABEL: Record<PrintToolLocation, string> = {
@@ -169,5 +169,5 @@ export const TERM = {
   price_refused: "Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá.",
   print_tool_code: "Mã trục",
   print_tool_location: "Vị trí",
-  create_print_tool: "Thêm công cụ in",
+  create_print_tool: "Thêm trục in",
 } as const;

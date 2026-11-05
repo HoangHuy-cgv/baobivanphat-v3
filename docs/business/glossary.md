@@ -43,7 +43,7 @@ reason under 10 characters, or an expired date.
 | `bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
 | `product_component` | Dòng định mức | One material row inside one saved BOM version. Links a `material` row and stores the quantity per unit; the unit is derived from the product group and never stored on the row. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
-| `print_tool` | Công cụ in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. An offset plate is not a row here. | settled |
+| `print_tool` | Trục in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. An offset plate is not a row here. | settled |
 | `employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
 
 ## 2. Document states
