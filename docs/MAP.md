@@ -7,7 +7,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 32 | 2125 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `access` | 32 | 2107 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
 | `catalog` | 63 | 6847 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 547 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
@@ -92,7 +92,7 @@ Routes:
 - `src/modules/access/views/routes.test.ts` 160 (test)
 - `src/modules/access/views/screen-access.ts` 13
 - `src/modules/access/views/ScreenRefusal.tsx` 29
-- `src/modules/access/views/screens.css` 404
+- `src/modules/access/views/screens.css` 386
 - `src/modules/access/views/screens.ts` 6
 - `src/modules/access/views/ShellLayout.tsx` 92
 - `src/modules/access/views/SignInPage.tsx` 71

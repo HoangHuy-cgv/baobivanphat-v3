@@ -100,8 +100,9 @@ All data-listing views and master screens must strictly conform to the Partner U
 ### 5.4 Typography (One Font)
 - **One family**: Every screen renders `"Be Vietnam Pro"` through `--font`. A second family, including a browser monospace on `code`, is a defect.
 - **One code size**: Text inside `code` renders at `--text-base`, the size of the row or field that holds it. The engraving code reads at the same size as the product name beside it.
+- **No chip**: A code carries no background, no border, no padding, and no radius. It reads as plain text in its row, so a code and a name look like the same kind of fact.
 - **Controls inherit**: `button`, `input`, `select`, and `textarea` inherit the family and the size, so no control falls back to a system face.
-- **Home**: the face is self-hosted in `public/fonts/be-vietnam-pro.css`; the `code` rule in `theme.css` keeps the browser default off the screen.
+- **Home**: the face is self-hosted in `public/fonts/be-vietnam-pro.css`; the single `code` rule in `theme.css` carries the family and the size, and no other stylesheet restates them.
 
 ## 6. Code Size
 
