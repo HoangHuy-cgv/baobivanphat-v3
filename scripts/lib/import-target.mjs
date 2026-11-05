@@ -38,14 +38,21 @@ export function sqliteTarget(file) {
 }
 
 function parseRows(stdout) {
-  const start = stdout.indexOf("[");
-  if (start < 0) throw new Error(`no rows in cf output:\n${stdout}`);
-  return JSON.parse(stdout.slice(start))[0].results;
+  const text = stdout.replace(/\u001b\[[0-9;]*m/g, "");
+  const start = text.search(/\[\s*\{/);
+  const end = text.lastIndexOf("]");
+  if (start < 0 || end < start) throw new Error(`no rows in cf output:\n${stdout}`);
+  return JSON.parse(text.slice(start, end + 1))[0].results;
 }
 
 function runCf(args, description) {
   const command = `pnpm exec cf ${args.join(" ")}`;
-  const result = spawnSync(command, { cwd: ROOT, encoding: "utf8", shell: true });
+  const result = spawnSync(command, {
+    cwd: ROOT,
+    encoding: "utf8",
+    shell: true,
+    env: { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1" },
+  });
   if (result.status !== 0) {
     process.stderr.write(result.stdout ?? "");
     process.stderr.write(result.stderr ?? "");
@@ -93,7 +100,7 @@ export function dumpDatabase(target, file, stamp) {
     .all(
       "select type, name, sql from sqlite_master where sql is not null and name not like 'sqlite_%' order by type = 'table' desc, type, name",
     )
-    .filter((row) => row.sql !== null);
+    .filter((row) => row.sql !== null && !row.name.startsWith("_cf_"));
   const tables = objects.filter((object) => object.type === "table");
   const parts = [
     `-- baobivanphat-v3 backup taken ${stamp}\n`,
