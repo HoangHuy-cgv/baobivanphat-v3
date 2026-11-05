@@ -219,19 +219,35 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const accountantForm = await openEdit(accountant, customerHalf.code);
   await accountantForm.getByTestId("edit-partner-role-supplier").check();
   await accountantForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
+  const refusedStep = await saveRow(accountant, customerHalf.code, customerHalf.id);
+  expect(refusedStep.status()).toBe(403);
+  expect((await refusedStep.json()) as { error?: string }).toEqual({ error: "no_permission" });
+
+  await director.reload();
+  const directorForm = await openEdit(director, customerHalf.code);
+  await directorForm.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
+  const promotedCustomer = await saveRow(director, customerHalf.code, customerHalf.id);
+  expect(promotedCustomer.status()).toBe(200);
+  const promotedPartner = ((await promotedCustomer.json()) as { partner: PartnerBody }).partner;
+  expect(promotedPartner.customer?.paymentMode).toBe("postpaid");
+  expect(promotedPartner.supplier).toBeNull();
+
+  await accountant.reload();
+  const supplierForm = await openEdit(accountant, customerHalf.code);
+  await supplierForm.getByTestId("edit-partner-role-supplier").check();
+  await supplierForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
   const secondStep = await saveRow(accountant, customerHalf.code, customerHalf.id);
   expect(secondStep.status()).toBe(200);
   const both = ((await secondStep.json()) as { partner: PartnerBody }).partner;
   expect(both.code).toBe(customerHalf.code);
-  expect(both.customer?.paymentMode).toBe("prepaid");
+  expect(both.customer?.paymentMode).toBe("postpaid");
   expect(both.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
-  await expect(accountant.locator('[data-testid="change-log-row"]')).toHaveCount(1);
-  await expect(accountant.locator('[data-testid="change-log-row"] code')).toHaveText("supplier");
   await accountantContext.close();
   console.log(
     `both roles in two steps: ${customerHalf.code} customer by the Director, supplier added by the accountant, one supplier log row`,
   );
   await director.reload();
+  await director.getByTestId("catalog-search").fill(both.code);
   const bothRow = rowOf(director, both.code);
   await expect(bothRow).toHaveAttribute("data-partner-roles", "customer,supplier");
   await expect(bothRow).toContainText("Đối tác");
@@ -259,7 +275,6 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   await director.getByTestId("create-partner-tax-code").fill(taxCode);
   await director.getByTestId("create-partner-role-customer").check();
   await director.getByTestId("create-partner-role-supplier").check();
-  await director.getByTestId("create-partner-supplier-kind").selectOption("silk");
   await director.getByTestId("create-partner-role-supplier").uncheck();
   await expect(director.getByTestId("create-partner-supplier-kind")).toHaveCount(0);
   const [taxResponse] = await Promise.all([

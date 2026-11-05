@@ -26,7 +26,10 @@ shared.
 | status | `active` or `inactive`. Stored once on the partner. A new partner is `active`. |
 
 The two payment modes stay on their own roles, and receivables and payables never net. A partner that holds
-both roles stores `postpaid` on both. A save that carries both roles and any other mode is refused. The
+both roles stores `postpaid` on both. A save that carries both roles and any other mode is refused. Adding
+the second role therefore moves the first role to `postpaid`, and only an actor who holds the first role's
+action may do that: the accountant adds the supplier role to a `postpaid` customer, and a `prepaid` customer
+waits for the Director or Sales. The
 partner screen treats the supplier role as `material`. It does not offer `silk`, because the only silk shop
 is cơ sở in Thanh Tùng and that shop is already the one `silk` partner. [glossary.md §11](glossary.md#11-parties)
 owns those values.
