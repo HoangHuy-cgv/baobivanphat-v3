@@ -48,3 +48,6 @@ invalid_print_tool_location	API error code for a print tool location outside the
 print_tool_not_stock	API error code for a stock document posted against a print tool, owned by catalog.md section 5; no UI label.
 print_tool_is_cylinder	API error code for a print tool save that carries a plate, owned by catalog.md section 5; no UI label.
 second_role	API error code for assigning a second role to one employee, owned by roles.md section 1; no UI label.
+claim_card	action code, owned by the matrix in roles.md
+pause_or_resume_card	action code, owned by the matrix in roles.md
+report_work_step	action code, owned by the matrix in roles.md

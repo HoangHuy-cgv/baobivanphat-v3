@@ -155,11 +155,13 @@ export const ACTION_MATRIX = {
     label: "Claim a card",
     allow: ["technician"],
     scoped: [],
+    except: ["accountant"],
   },
   pause_or_resume_card: {
     label: "Pause or resume a card",
     allow: ["technician"],
     scoped: [],
+    except: ["accountant"],
   },
   mark_card_priority: {
     label: "Mark a card priority",
@@ -175,6 +177,7 @@ export const ACTION_MATRIX = {
     label: "Report a work step",
     allow: ["director", "workshop_manager", "technician"],
     scoped: [],
+    except: ["accountant"],
   },
   correct_step_report: {
     label: "Correct a step report",
@@ -268,6 +271,8 @@ export type ActionCode = keyof typeof ACTION_MATRIX;
 export function can(role: Role, action: ActionCode): "allow" | "deny" | "scoped" {
   const row = ACTION_MATRIX[action];
   const granted = row.allow as readonly Role[];
+  const except = (row as { except?: readonly Role[] }).except ?? [];
+  if (except.includes(role)) return "deny";
   const lowest = Math.max(...granted.map((entry) => ROLE_RANK[entry]));
   if (ROLE_RANK[role] < lowest) return "allow";
   if (granted.includes(role)) return "allow";

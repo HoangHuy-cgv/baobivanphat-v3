@@ -29,6 +29,10 @@ are told apart by the change log, not by a narrower role.
 Assigning a second role is refused with 400 `second_role`. The employee keeps the one role it holds. A
 request that names two roles is the same refusal, and a floor helper named in that request stays with none.
 
+Three actions are excluded from the ladder on purpose: `claim_card`, `pause_or_resume_card`, and
+`report_work_step` stay with the technician, the workshop manager, and the Director. The accountant sits above
+the technician rung and would otherwise inherit work performed on the shop floor.
+
 ## 2. Matrix
 
 | Action | Director | Workshop manager | Accountant | Sales | Warehouse | Technician |
