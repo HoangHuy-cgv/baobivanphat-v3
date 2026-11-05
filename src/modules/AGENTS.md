@@ -97,6 +97,12 @@ All data-listing views and master screens must strictly conform to the Partner U
 - **Drawer Footer**: Houses action buttons ("Sửa", "Lưu", "Hủy").
 - **1-Click Row Actions**: Quick operational actions (e.g. Unlocking locked accounts) reside directly on the table row as a single-click button.
 
+### 5.4 Typography (One Font)
+- **One family**: Every screen renders `"Be Vietnam Pro"` through `--font`. A second family, including a browser monospace on `code`, is a defect.
+- **One code size**: Text inside `code` renders at `--text-base`, the size of the row or field that holds it. The engraving code reads at the same size as the product name beside it.
+- **Controls inherit**: `button`, `input`, `select`, and `textarea` inherit the family and the size, so no control falls back to a system face.
+- **Home**: the face is self-hosted in `public/fonts/be-vietnam-pro.css`; the `code` rule in `theme.css` keeps the browser default off the screen.
+
 ## 6. Code Size
 
 Measured on physical lines, blanks and comments included. Test files are exempt.

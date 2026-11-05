@@ -81,6 +81,11 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+code {
+  font-family: var(--font);
+  font-size: var(--text-base);
+}
+
 body::before {
   content: "";
   position: fixed;
@@ -109,6 +114,9 @@ body::after {
 }
 
 button,
-input {
+input,
+select,
+textarea {
   font-family: inherit;
+  font-size: inherit;
 }

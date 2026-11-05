@@ -4,12 +4,6 @@
   gap: 12px;
 }
 
-.partner-row__code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--text-compact);
-  color: var(--text-muted);
-}
-
 .partner-row__status {
   font-size: var(--text-compact);
   color: var(--text-muted);
@@ -294,13 +288,6 @@
   background: rgba(37, 99, 235, 0.08);
 }
 
-.sheet__code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--text-compact);
-  color: var(--text-body);
-  font-variant-numeric: tabular-nums;
-}
-
 .sheet__paid {
   font-size: var(--text-compact);
   color: var(--text-muted);
@@ -506,13 +493,6 @@
   color: var(--text);
 }
 
-.drawer-header__subtitle {
-  margin: 4px 0 0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--text-compact);
-  color: var(--text-muted);
-}
-
 .drawer-header__close {
   width: 32px;
   height: 32px;
@@ -680,12 +660,6 @@
   align-items: center;
   gap: 8px;
   margin-top: 4px;
-}
-
-.drawer-header__code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: var(--text-compact);
-  color: var(--text-muted);
 }
 
 /* Guideline Input (Label nằm trong ô viền) */

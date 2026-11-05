@@ -7,8 +7,8 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 32 | 2119 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 63 | 6873 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `access` | 32 | 2125 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `catalog` | 63 | 6847 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 547 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
@@ -92,11 +92,11 @@ Routes:
 - `src/modules/access/views/routes.test.ts` 160 (test)
 - `src/modules/access/views/screen-access.ts` 13
 - `src/modules/access/views/ScreenRefusal.tsx` 29
-- `src/modules/access/views/screens.css` 406
+- `src/modules/access/views/screens.css` 404
 - `src/modules/access/views/screens.ts` 6
 - `src/modules/access/views/ShellLayout.tsx` 92
 - `src/modules/access/views/SignInPage.tsx` 71
-- `src/modules/access/views/theme.css` 114
+- `src/modules/access/views/theme.css` 122
 
 ### catalog
 
@@ -125,7 +125,7 @@ Routes:
 - `src/modules/catalog/views/ActionStrip.tsx` 64
 - `src/modules/catalog/views/catalog-action.ts` 98
 - `src/modules/catalog/views/catalog-intent.ts` 8
-- `src/modules/catalog/views/catalog.css` 876
+- `src/modules/catalog/views/catalog.css` 850
 - `src/modules/catalog/views/CatalogPage.tsx` 218
 - `src/modules/catalog/views/CatalogToolbar.tsx` 32
 - `src/modules/catalog/views/Drawer.tsx` 55
