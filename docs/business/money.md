@@ -36,7 +36,7 @@ Allocation is **FIFO**: the oldest eligible order first, then the next, remainde
   asks ([§3.3](#33-refund-method)).
 - The accountant may redirect an allocation to a specific order, for example when the customer transfers for one named order. The redirect writes a history entry.
 - The accountant may mark a `receive` voucher as a wallet top-up, which allocates nothing.
-- Money allocated to an order covers the **print tool first**. When the tool is fully covered, its `paid` flag sets itself. The remainder counts toward goods.
+- Money allocated to an order covers the **tool first**: the cylinder charge on `print_tool`, then the offset `plate` fee on the order. When the cylinder charge is fully covered, its `paid` flag sets itself. The plate fee has no row and no flag of its own. The remainder counts toward goods.
 - A postpaid order is not eligible before delivery. Its wallet is used at delivery.
 - The system allocates up to the target order's balance; any excess enters the wallet.
 
@@ -51,10 +51,16 @@ mode does not change. The same partner keeps a separate supplier payment mode, w
 owns.
 
 ```
-goods      = sum(line.quantity * line.unit_price)
-tool       = sum(print_tool.quantity * print_tool.unit_price)
+goods       = sum(line.quantity * line.unit_price)
+cylinder    = sum(print_tool.quantity * print_tool.unit_price)
+plate       = the offset plate fee on the order
+tool        = cylinder + plate
 order_total = round((goods + tool) * (1 + vat_rate))
 ```
+
+The `print_tool` sum is cylinders only. The `plate` amount belongs to the sales order, and it is written
+when `sales` exists. It is charged once, on the first order of a design. A later order of that design adds
+no plate amount. Until `sales` exists the fee is not stored, and no `print_tool` row stands in for it.
 
 | Mode and money received | What happens |
 | :--- | :--- |
@@ -65,8 +71,9 @@ order_total = round((goods + tool) * (1 + vat_rate))
 
 - Unit prices are ex-VAT. VAT applies to goods and tool at the same rate.
 - The unit price includes the printing. Silk, rotogravure, and offset never appear as a separate line.
-- The tool is charged once per design. A reprint reuses the customer's tool and carries no tool charge; a
-  customer who already owns it is never charged again.
+- A cylinder is charged once per design. A reprint reuses the customer's cylinder and carries no cylinder
+  charge; a customer who already owns it is never charged again. The offset plate fee is charged once, on
+  the first order of that design, and a later order of the same design carries none.
 - This is the **first gate**: it guards money going out. It covers every step that spends money: an order
   purchase, a work order submit, and a print dispatch. A stock purchase is outside it, because the gate is
   measured on an order and a stock purchase has none ([supply.md §5.1](supply.md#51-two-origins)).
@@ -75,7 +82,7 @@ order_total = round((goods + tool) * (1 + vat_rate))
   that does not re-open it: a larger need is a debt question, and the lock answers it.
 - A money override never bypasses a missing design file.
 
-The required deposit is measured on the goods and the print tool, both with VAT:
+The required deposit is measured on the goods and the tool, both with VAT. The tool is the cylinder charge plus any plate fee on the order:
 
 ```
 goods_vat = round(goods * (1 + vat_rate))
@@ -87,11 +94,11 @@ required_deposit = goods_vat / 2                      silk_screen, no_print
 ```
 
 A rotogravure order pays half the goods and the whole cylinder, because the cylinder is bought up front. An
-offset order pays half the plate, because the printer makes it. Silk screen and no print have no tool. The
+offset order pays half of the goods and the plate fee together. Silk screen and no print have no tool. The
 offset case is exactly half the total; the rotogravure case is above half whenever a cylinder is bought.
 
-Taking the 200 000 000 order in [example-order.md §1](example-order.md#1-the-order), with a tool priced at
-10 000 000 whichever its kind:
+Taking the 200 000 000 order in [example-order.md §1](example-order.md#1-the-order), with a cylinder or a
+plate fee priced at 10 000 000:
 
 | Print type | Deposit |
 | :--- | :--- |
@@ -99,8 +106,9 @@ Taking the 200 000 000 order in [example-order.md §1](example-order.md#1-the-or
 | `offset` | (216 000 000 + 10 800 000) / 2 = **113 400 000** |
 | `silk_screen`, `no_print` | 216 000 000 / 2 = **108 000 000** |
 
-The cylinder itself is bought outside the app: v3 holds the customer charge and the tool's last location, and
-opens no cylinder purchase order. The offset plate is made by the printer and sits inside the print purchase.
+The cylinder itself is bought outside the app: v3 holds the customer charge and the cylinder's last location,
+and opens no cylinder purchase order. The offset plate fee belongs to the sales order when `sales` exists.
+The printer makes the plate inside the print purchase, so there is no plate supplier and no location.
 
 The **second gate** is the settlement in §1.4. The first gate guards money going out; the second guards
 goods going out. There is no third money gate.
@@ -167,14 +175,14 @@ refund          = max(0, order_paid - delivered_total - tool_charge)
 ```
 
 - Any delivery below the locked quantity is refunded. There is no fault condition and no rework branch.
-- The print tool is the customer's property and is never part of delivered goods. A tool already produced is not refunded.
+- A cylinder is the customer's property and is never part of delivered goods. A cylinder already charged is not refunded. The offset plate fee is part of the tool amount on the order and is not a stored asset.
 - The refund first returns the excess from the order to the wallet. The wallet then covers any cash refund.
 - The refund is recorded after delivery is confirmed, and it reduces the receivable without reopening the order.
 
 ### 3.2 Cancellation after a deposit
 
 - A deposit never blocks cancellation. The order may be cancelled while it has no work order, no delivery, no open print job, and no received purchase order.
-- The goods portion allocated to the order returns to the wallet. If the tool was not produced, its portion returns too; if it was produced, the full charge stays and the customer keeps the tool.
+- The goods portion allocated to the order returns to the wallet. If the cylinder was not produced, its portion returns too; if it was produced, the full cylinder charge stays and the customer keeps the cylinder. The plate fee is part of the same tool amount: it returns or stays with that charge, and there is no plate to hand over.
 - The wallet keeps the money. When the cancelled order is amended, the accountant allocates it to the new
   order; nothing moves by itself.
 - Material and conversion cost already spent on WIP is claimed against the deposit ([flow.md §8](flow.md#8-cancel)).

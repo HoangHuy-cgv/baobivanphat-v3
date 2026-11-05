@@ -28,7 +28,7 @@ The product master owns two separate things.
 The BOM lists each material layer. It does not reserve stock. Cut pitch is a technical field of the
 spec, not a BOM line.
 
-The BOM unit follows the product group. It is never converted by guesswork.
+The BOM unit follows the product group:
 
 | Group | BOM unit | Why |
 | :--- | :--- | :--- |
@@ -95,11 +95,13 @@ Vạn Phát runs no rotogravure or offset press.
 | Silk screen | `silk_screen` | External silk shop; a print job, not a purchase order |
 | No print | `no_print` | Plain pouches or unprinted film |
 
-The print tool follows the method and is never chosen by hand: `rotogravure` uses a **cylinder**, `offset`
-uses a **plate**. `silk_screen` and `no_print` use none. Both kinds live in one `print_tool` master, and the
-tool is bought once per design, in the customer's name. A plate is made by the printer, inside the print
-purchase. A cylinder is bought outside the app, so v3 holds only the customer's charge and the tool's last
-location.
+The tool follows the method and is never chosen by hand. `rotogravure` uses a **cylinder**, stored as one
+`print_tool`, bought once per design in the customer's name. `offset` uses a **plate** fee and no
+`print_tool`. `silk_screen` and `no_print` use neither. A cylinder is bought outside the app, so v3 holds
+the customer's charge and the cylinder's last location and opens no cylinder purchase order. The printer
+makes the plate inside the print purchase, so it needs no supplier and no location. The fee is charged
+once, on the first order of a design, and it is stored on the sales order when `sales` exists
+([money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate)).
 
 The order type is chosen when the order is created, and there are exactly three: `new_print`, `reprint`,
 and `reprint_edit`. The type is required for every printed order; an order with `no_print` has no type.
@@ -324,8 +326,7 @@ inventory batch.
 - A mixed return is never split proportionally: the warehouse allocates it to each line before posting.
 - The warehouse drafts the return and an accountant confirms it. A draft keeps the goods at the silk shop.
 - **Pouches are not counted at the door.** The warehouse counts boxes and records the return at the quantity
-  sent, so nobody opens a box. The count appears at the first accessory step, where every pouch passes the
-  machine.
+  sent. The pouch count is verified at the first accessory step where pouches pass the machine.
 - The return records how many boxes came back. The two box counts must match before the return posts: a
   missing box is delivered by the silk shop, never written off. That settles whether the warehouse sent short
   or the shop returned short. Nine boxes against ten is 500 pouches, not a rounding difference.

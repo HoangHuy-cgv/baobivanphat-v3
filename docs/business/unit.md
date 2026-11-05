@@ -2,7 +2,7 @@
 
 Owns the unit rules. Sales, purchase, inventory, and money build against this file and link it. No other file states these rules twice.
 
-History lives in [decisions.tsv](../decisions.tsv): `v3-machine-is-independent-unit-2026-11-03`, `v3-unit-dimension-not-cost-center-2026-11-03`, `v3-machine-result-split-monthly-2026-11-03`, `v3-unit-settlement-one-document-2026-11-03`, `v3-settlement-prefix-qt-2026-11-03`, `v3-settlement-odd-dong-2026-11-03`, `v3-settlement-accountant-only-2026-11-03`, `v3-settlement-vat-split-2026-11-03`. The research note [erpnext-cost-center-2026-11-03.md](../tech/erpnext-cost-center-2026-11-03.md) is evidence and owns no rule. Names live in [glossary.md §22](glossary.md#22-accounting-unit).
+History lives in [decisions.tsv](../decisions.tsv): `v3-machine-is-independent-unit-2026-11-03`, `v3-unit-dimension-not-cost-center-2026-11-03`, `v3-machine-result-split-monthly-2026-11-03`, `v3-unit-settlement-one-document-2026-11-03`, `v3-settlement-prefix-qt-2026-11-03`, `v3-settlement-odd-dong-2026-11-03`, `v3-settlement-accountant-only-2026-11-03`, `v3-settlement-vat-split-2026-11-03`. ERPNext cost center research is evidence and owns no rule. Names live in [glossary.md §22](glossary.md#22-accounting-unit).
 
 ## 1. The unit dimension
 

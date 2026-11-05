@@ -1,8 +1,5 @@
 # v3 pouch matrix
 
-The pouch is not one field. It is five independent facts. v2 folded them into one column called
-`pouchStyle`, so "túi xếp hông hàn lưng" and "túi xếp hông" became two styles that describe one bag.
-
 Dimensions, in order of decision:
 
 1. `product_group` — what is being sold
@@ -20,7 +17,7 @@ Only `product_group` and `pouch_style` are mandatory. The rest are optional.
 | `laminated_pouch` | Túi màng ghép | `piece` | no | by route |
 | `laminated_roll` | Cuộn màng ghép | `meter` | no | laminate, splitting inside it |
 | `single_film_pouch` | Túi màng đơn | `kg` | yes | none |
-| `tui_ngcs` | Túi NGCS | `piece` | yes | accessory only |
+| `tui_ngcs` | Túi NGCS | `piece` | yes | [accessory only on sales order; laminate + cut on stock run](supply.md#4-route-and-step-matrix) |
 
 `laminated_roll` has no pouch style. A roll is a roll.
 
@@ -39,9 +36,9 @@ Names follow the supplier-facing construction name, not the marketing name.
 | `t_shirt_bag` | Túi quai thỏ | Tube, bottom seal, two die-cut handles forming a vest mouth |
 | `die_cut_handle` | Túi hột xoài | Flat bag, bottom seal, one oval die-cut handle punched in the body |
 
-Two corrections against v2:
+Structural rules:
 
-- A side gusset bag is already back-sealed, so v2's two gusset codes described one bag.
+- A side gusset bag is back-sealed.
 - A side gusset and a bottom gusset are mutually exclusive on one bag; a bag with eight seals is `flat_bottom_pouch`.
 
 ## 3. Seal type
@@ -73,7 +70,7 @@ not a 45-degree cone. Its flange is 52 mm.
 
 ## 5. Features
 
-Not construction, not closure. v2 put two of these in the style list, which is why the list grew to eleven.
+Not construction, not closure.
 
 | Code | Label | Applies to |
 | :--- | :--- | :--- |
@@ -104,8 +101,7 @@ Every style needs **length, width, and thickness**. Two dimensions are added onl
 - **bottom**: `stand_up_pouch`, `flat_bottom_pouch`
 - **side**: `side_gusset`, `flat_bottom_pouch`, `quad_seal`
 
-`flat_bottom_pouch` needs both. No style needs anything else. v2 wrote the four-side bag as
-length/width/thickness only, which described a flat sachet, not the quad seal.
+`flat_bottom_pouch` needs both. No style needs anything else.
 
 ## 8. Matrix — style by closure
 

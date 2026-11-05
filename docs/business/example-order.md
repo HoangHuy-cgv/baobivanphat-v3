@@ -11,7 +11,7 @@ Prices and quantities match the factory's real ranges. Names are placeholders.
 | Customer | An Nhiên Foods, `DT-00007`, `prepaid` |
 | Order | `DH-2611-003`, brand `An Nhiên` |
 | Line | `SP-00042`, `laminated_pouch`, route `in_house` |
-| Pouch | `stand_up_pouch`, seal `back_center`, closure `zipper` |
+| Pouch | `stand_up_pouch`, seal `back_center`, closure `spout` |
 | Dimensions | 200 × 130 × 60 bottom, 120 µm |
 | Line quantity | 40 000 `piece` at 5 000 per piece |
 | Cut pitch | 200 mm · lanes 2 |

@@ -17,11 +17,9 @@ Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matr
 | `cancel` | Đã hủy | Terminal. |
 
 The explicit **Gửi báo giá** action records `sent_at`; an export or a print does not. It is not a state.
-There is no rejection note: nobody writes one.
+There is no rejection note.
 
-A draft with no deposit and no unit price on any goods line is **deleted** 15 days after it was sent. It is
-rubbish, not history, and keeping it dirties every list it appears in. The `DH` code is not reissued
-([platform.md §1](platform.md#1-codes)).
+A draft with no deposit and no unit price on any goods line is **deleted** 15 days after it was sent. The `DH` code is not reissued ([platform.md §1](platform.md#1-codes)).
 
 Two computed flags, neither stored:
 
@@ -238,7 +236,7 @@ A delivery that exceeds the locked or ordered quantity needs the accountant's co
 posted. The confirmation is logged. In practice the overrun runs to about 20 % on a cut line; the system
 enforces no percentage and the accountant decides each case.
 
-The warehouse drafts a delivery with its photo; Sales or an accountant confirms it. A draft moves no stock.
+The warehouse or Sales drafts a delivery with its photo; Sales or an accountant confirms it. A draft moves no stock.
 
 1. Photo upload. A delivery note whose photo has not finished uploading is not saved. The draft stays open. The photo is capped at 5 MiB. The client retries three times. An interrupted upload does not resume.
 
