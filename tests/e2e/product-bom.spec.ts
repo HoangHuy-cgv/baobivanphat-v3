@@ -44,6 +44,14 @@ function rowOf(page: Page, code: string): Locator {
   return page.locator(`[data-testid="product-row"][data-product-code="${code}"]`);
 }
 
+async function openProductDrawer(page: Page, code: string): Promise<void> {
+  await page.keyboard.press("Escape");
+  await page.getByTestId("catalog-tab-product").click();
+  await page.getByTestId("catalog-search").fill(code);
+  await rowOf(page, code).click();
+  await expect(page.getByTestId("bom-version").first()).toBeVisible();
+}
+
 function versionBlock(page: Page, code: string, version: number): Locator {
   void code;
   return page.locator(`[data-testid="bom-version"][data-version="${version}"]`);
@@ -254,6 +262,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   expect(firstSave.status).toBe(201);
   expect(firstSave.version).toBe(1);
 
+  await openProductDrawer(page, product.code);
   await expect(versionBlock(page, product.code, 1)).toBeVisible();
   await expect(versionBlock(page, product.code, 1)).toContainText(film.code);
   await expect(versionBlock(page, product.code, 1)).toContainText(ink.code);
@@ -281,6 +290,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   expect(secondSave.status).toBe(201);
   expect(secondSave.version).toBe(2);
 
+  await openProductDrawer(page, product.code);
   await expect(versionBlock(page, product.code, 2)).toBeVisible();
   await expect(versionBlock(page, product.code, 2)).toContainText(glue.code);
   await expect(versionBlock(page, product.code, 1)).toContainText(film.code);
@@ -329,6 +339,8 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   );
   const latest = await listProducts(page);
   expect(latest.find((entry) => entry.id === product.id)?.bom[0]?.version).toBe(2);
+  await openProductDrawer(page, product.code);
+  await openProductDrawer(page, product.code);
   await expect(versionBlock(page, product.code, 1)).toBeVisible();
   await expect(versionBlock(page, product.code, 1)).toContainText("1.5");
   await shot(page, "63b-refused", versionBlock(page, product.code, 1));
@@ -346,7 +358,9 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   const versionsAfterRefusal = await listBom(page, product.id);
   expect(versionsAfterRefusal).toEqual(versionsBeforeRefusal);
   expect(versionsAfterRefusal.map((version) => version.version)).toEqual([2, 1]);
+  await openProductDrawer(page, product.code);
   await expect(versionBlock(page, product.code, 1)).toBeVisible();
+  await openProductDrawer(page, product.code);
   await expect(versionBlock(page, product.code, 2)).toBeVisible();
   await shot(page, "63c-refused", page.getByTestId("bom-versions"));
   console.log(
@@ -360,6 +374,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   ]);
   expect(thirdSave.status).toBe(201);
   expect(thirdSave.version).toBe(3);
+  await openProductDrawer(page, product.code);
   await expect(versionBlock(page, product.code, 3)).toBeVisible();
   await shot(
     page,

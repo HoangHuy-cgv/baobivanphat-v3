@@ -473,6 +473,12 @@ export default function CatalogPage() {
     );
   });
 
+  const drawerProduct =
+    productDrawer === null || productDrawer.mode === "create"
+      ? null
+      : ((data as { products?: ProductRow[] }).products ?? []).find(
+          (row) => row.id === productDrawer.product.id,
+        ) ?? productDrawer.product;
   const visibleProducts = data.products.filter((product) => {
     if (q === "") return true;
     return (
@@ -1054,12 +1060,12 @@ export default function CatalogPage() {
           <ProductForm
             scope="edit-product"
             intent="update_product"
-            product={productDrawer.product}
+            product={drawerProduct ?? productDrawer.product}
             onCancel={() => setProductDrawer({ mode: "view", product: productDrawer.product })}
           />
         ) : productDrawer?.mode === "view" ? (
           <ProductViewDrawer
-            product={productDrawer.product}
+            product={drawerProduct ?? productDrawer.product}
             materials={data.materials}
             canEditProduct={canEditProduct}
             onClose={() => setProductDrawer(null)}

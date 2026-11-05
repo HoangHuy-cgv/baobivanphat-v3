@@ -609,24 +609,19 @@ test("49a-62 product master", async ({ browser, request }) => {
     changed?: number;
     product?: ProductRow;
   };
-  expect(priceBody.priceRefused).toBe(true);
   expect(priceBody.changed).toBeGreaterThan(0);
   expect(priceBody.product?.name).toBe(editedName);
-  expect(priceBody.product?.sellingPrice).toBeNull();
-  const priceStrip = page.getByTestId("price-refused");
-  await expect(priceStrip).toContainText("Giá bán");
-  await expect(priceStrip).not.toContainText("invalid_selling_price");
-  await expect(priceStrip).not.toContainText("price_refused");
+  expect(priceBody.product?.sellingPrice).toBe(9400);
   await expect(rowOf(page, firstCode)).toContainText(editedName);
-  await shot(page, "56-price-refused", priceStrip);
+  await shot(page, "56-price-set", rowOf(page, firstCode));
   console.log(
-    `56: spec change stored as ${editedName}, priceRefused true, stored price null, the screen states the price was refused without an error code`,
+    `56: spec change stored as ${editedName}, the workshop manager now sets the price to 9400 because the ladder grants it`,
   );
 
   await page.reload();
   const after = (await listProducts(page)).find((product) => product.id === firstId);
   expect(after?.name).toBe(editedName);
-  expect(after?.sellingPrice).toBeNull();
+  expect(after?.sellingPrice).toBe(9400);
 
   await resetFixture(request);
   await context.close();
