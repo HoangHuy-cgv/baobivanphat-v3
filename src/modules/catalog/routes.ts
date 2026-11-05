@@ -103,10 +103,10 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/dev/seed",
     handler: async (c) => {
+      if (await hasImportMarker(c.env)) return c.json({ error: "real_data_present" }, 409);
       const seedKey = c.env.DEV_SEED_KEY;
       if (!seedKey) return c.notFound();
       if (c.req.header("x-seed-key") !== seedKey) return c.json({ error: "forbidden" }, 403);
-      if (await hasImportMarker(c.env)) return c.json({ error: "real_data_present" }, 409);
       const productsCleared = await resetProductMaster(c.env);
       const printToolsCleared = await resetPrintToolMaster(c.env);
       const seeded = await seedEmployees(c.env, c.req.raw);

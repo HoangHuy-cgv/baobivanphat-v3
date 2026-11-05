@@ -82,4 +82,15 @@ describe("dev seed guard", () => {
     await expect(response.json()).resolves.toEqual({ error: "real_data_present" });
     db.close();
   });
+
+  it("refuses with 409 on a database holding real data even where no seed key exists", async () => {
+    const db = openDatabase();
+    db.exec("insert into import_marker (id, source, imported_at) values (1, 'v1-export-2026-10-22', 0)");
+    const app = createApp(Object.values(discovered));
+    const env = { ...envFor(db), DEV_SEED_KEY: undefined } as unknown as Env;
+    const response = await app.request("/api/dev/seed", { method: "POST" }, env);
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual({ error: "real_data_present" });
+    db.close();
+  });
 });
