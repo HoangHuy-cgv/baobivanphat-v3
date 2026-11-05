@@ -13,6 +13,7 @@ export type Env = {
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SECRET: string;
   DEV_SEED_KEY?: string;
+  DEV_AUTH_BYPASS?: string;
 };
 
 function dbFor(env: Env) {

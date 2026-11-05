@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
         BETTER_AUTH_URL: bindings.text(origin),
         BETTER_AUTH_SECRET: bindings.secret(),
         DEV_SEED_KEY: production ? undefined : bindings.secret(),
+        DEV_AUTH_BYPASS: production ? undefined : bindings.text("1"),
       },
     },
   };

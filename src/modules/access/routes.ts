@@ -1,5 +1,6 @@
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { handleAuth, readSession } from "../platform/public.ts";
+import { openDevSession } from "./service/dev-session.ts";
 import { checkAction, listEmployees, readMe } from "./service/employee.ts";
 import { clearPasswordChangeRequired, passwordGuard } from "./service/password.ts";
 import { signIn } from "./service/sign-in.ts";
@@ -24,6 +25,11 @@ export const routes: ApiRoute[] = [
     },
   },
   { method: "GET", path: "/api/access/me", handler: (c) => readMe(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/dev/session",
+    handler: (c) => openDevSession(c.env, c.req.raw),
+  },
   { method: "GET", path: "/api/access/employees", handler: (c) => listEmployees(c.env, c.req.raw) },
   { method: "POST", path: "/api/access/check-action", handler: (c) => checkAction(c.env, c.req.raw) },
   { method: "POST", path: "/api/access/unlock", handler: (c) => unlockAccount(c.env, c.req.raw) },

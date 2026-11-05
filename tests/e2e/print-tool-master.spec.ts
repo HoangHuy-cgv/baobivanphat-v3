@@ -152,6 +152,15 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   await expect(moved).toHaveAttribute("data-location", "at_customer");
   const toolId = await moved.getAttribute("data-print-tool-id");
 
+  await page.getByLabel("Đóng").click();
+  await expect(page.locator(".drawer-panel")).toHaveCount(0);
+
+  await moved.click();
+  await page.getByTestId("edit-print-tool").click();
+  await expect(page.getByTestId("save-print-tool")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".drawer-panel")).toHaveCount(0);
+
   const refusals = {
     noProduct: await postPrintTool(page, {
       code: `H${Date.now().toString().slice(-7)}`,

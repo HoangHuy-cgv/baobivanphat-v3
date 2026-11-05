@@ -31,6 +31,16 @@ not spend a Worker request. No server rendering.
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit. Add one only
 with a decision row that names the need.
 
+## 1.1 Build-phase sign-in
+
+While the app is being built, the sign-in wall is off: `cloudflare.config.ts` sets `DEV_AUTH_BYPASS` only for
+the dev environment, and `POST /api/dev/session` opens a director session with the seed password and clears
+the forced change. Every other rule still holds, so an anonymous API call is still refused: the bypass logs a
+real session in, it does not widen an anonymous one.
+
+A production build carries no `DEV_AUTH_BYPASS`, so the route answers 404 and the wall returns with no code
+change. Bringing the wall back in dev means setting that env entry to `undefined`.
+
 ## 2. Versions measured 2026-11-03
 
 | Package or tool | Version | Source |

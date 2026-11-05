@@ -7,9 +7,9 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 32 | 2107 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 63 | 6835 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
-| `platform` | 14 | 547 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
+| `access` | 33 | 2162 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `catalog` | 63 | 6840 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `platform` | 14 | 548 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
 
@@ -21,6 +21,7 @@ Routes:
 - `POST /api/auth/sign-in/phone-number`
 - `POST /api/auth/change-password`
 - `GET /api/access/me`
+- `POST /api/dev/session`
 - `GET /api/access/employees`
 - `POST /api/access/check-action`
 - `POST /api/access/unlock`
@@ -73,9 +74,10 @@ Routes:
 - `src/modules/access/model/permissions.ts` 282
 - `src/modules/access/model/roles.ts` 61
 - `src/modules/access/public.ts` 16
-- `src/modules/access/routes.ts` 30
+- `src/modules/access/routes.ts` 36
 - `src/modules/access/schema.ts` 38
 - `src/modules/access/service/attempt.ts` 22
+- `src/modules/access/service/dev-session.ts` 45
 - `src/modules/access/service/employee.ts` 151
 - `src/modules/access/service/password.ts` 43
 - `src/modules/access/service/seed.ts` 87
@@ -94,7 +96,7 @@ Routes:
 - `src/modules/access/views/ScreenRefusal.tsx` 29
 - `src/modules/access/views/screens.css` 386
 - `src/modules/access/views/screens.ts` 6
-- `src/modules/access/views/ShellLayout.tsx` 92
+- `src/modules/access/views/ShellLayout.tsx` 96
 - `src/modules/access/views/SignInPage.tsx` 71
 - `src/modules/access/views/theme.css` 122
 
@@ -128,7 +130,7 @@ Routes:
 - `src/modules/catalog/views/catalog.css` 850
 - `src/modules/catalog/views/CatalogPage.tsx` 218
 - `src/modules/catalog/views/CatalogToolbar.tsx` 32
-- `src/modules/catalog/views/Drawer.tsx` 55
+- `src/modules/catalog/views/Drawer.tsx` 60
 - `src/modules/catalog/views/employee/intents.ts` 9
 - `src/modules/catalog/views/employee/Page.tsx` 61
 - `src/modules/catalog/views/employee/Toolbar.tsx` 18
@@ -176,7 +178,7 @@ Routes:
 - `src/modules/platform/route.ts` 21
 - `src/modules/platform/routes.ts` 7
 - `src/modules/platform/schema.ts` 94
-- `src/modules/platform/service/auth.ts` 111
+- `src/modules/platform/service/auth.ts` 112
 - `src/modules/platform/service/change-log.ts` 57
 - `src/modules/platform/service/code.ts` 71
 - `src/modules/platform/service/import-marker.ts` 10

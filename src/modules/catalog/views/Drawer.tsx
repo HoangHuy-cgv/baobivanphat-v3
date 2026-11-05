@@ -1,8 +1,4 @@
-import { useId, type ReactNode } from "react";
-
-function focusPanel(node: HTMLDivElement | null): void {
-  node?.focus();
-}
+import { useCallback, useId, useRef, type ReactNode } from "react";
 
 export function Drawer({
   isOpen,
@@ -16,6 +12,18 @@ export function Drawer({
   children: ReactNode;
 }) {
   const titleId = useId();
+  const close = useRef(onClose);
+  close.current = onClose;
+  const openPanel = useCallback((node: HTMLDivElement | null) => {
+    if (node === null) return;
+    node.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close.current();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
+
   if (!isOpen) return null;
 
   return (
@@ -26,10 +34,7 @@ export function Drawer({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        ref={focusPanel}
-        onKeyDown={(event) => {
-          if (event.key === "Escape") onClose();
-        }}
+        ref={openPanel}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="drawer-header">
