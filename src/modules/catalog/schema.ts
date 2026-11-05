@@ -235,24 +235,18 @@ export const printTool = sqliteTable(
   {
     id: text("id").primaryKey(),
     code: text("code").notNull().unique(),
-    partnerId: text("partner_id")
-      .notNull()
-      .references(() => partner.id),
-    quantity: integer("quantity").notNull(),
-    unitPrice: integer("unit_price").notNull(),
+    partnerId: text("partner_id").references(() => partner.id),
+    product: text("product").notNull(),
     location: text("location").$type<PrintToolLocation>().notNull(),
-    paid: integer("paid", { mode: "boolean" }).notNull().default(false),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [
     index("print_tool_partner").on(table.partnerId),
-    check("print_tool_quantity", sql`${table.quantity} >= 1`),
-    check("print_tool_unit_price", sql`${table.unitPrice} > 0`),
+    check("print_tool_product", sql`length(${table.product}) between 1 and 200`),
     check(
       "print_tool_location_allowed",
       sql`${table.location} in ('vanphat', 'trang_tin', 'kien_tam', 'tue_nhi', 'at_customer')`,
     ),
-    check("print_tool_paid", sql`${table.paid} in (0, 1)`),
   ],
 );

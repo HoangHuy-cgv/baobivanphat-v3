@@ -12,17 +12,28 @@ export const PRINT_TOOL_STOCK_DOCUMENTS = ["receipt", "delivery", "stock_ledger_
 
 export type PrintToolStockDocument = (typeof PRINT_TOOL_STOCK_DOCUMENTS)[number];
 
+export const PRINT_TOOL_CODE_LIMIT = 32;
+
+export const PRINT_TOOL_PRODUCT_LIMIT = 200;
+
+const PRINT_TOOL_CODE = /^[A-Za-z0-9]{1,32}$/;
+
 export type PrintToolInput = {
+  product: string;
+  partnerId: string | null;
+  location: PrintToolLocation;
+};
+
+export type PrintToolCreateInput = {
+  code: string;
+  product: string;
   partnerId: string;
-  quantity: number;
-  unitPrice: number;
   location: PrintToolLocation;
 };
 
 export type PrintToolRow = PrintToolInput & {
   id: string;
   code: string;
-  paid: boolean;
 };
 
 export type FieldChange = {
@@ -34,8 +45,9 @@ export type FieldChange = {
 export type PrintToolErrorCode =
   | "invalid_print_tool_location"
   | "invalid_print_tool_customer"
-  | "invalid_print_tool_quantity"
-  | "invalid_print_tool_price"
+  | "invalid_print_tool_product"
+  | "invalid_print_tool_code"
+  | "duplicate_print_tool_code"
   | "print_tool_is_cylinder"
   | "print_tool_not_stock";
 
@@ -58,59 +70,99 @@ function carriesPlate(record: Record<string, unknown>): boolean {
   return record.kind === "plate" || record.type === "plate" || record.tool === "plate";
 }
 
-function wholeNumber(value: unknown, minimum: number): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= minimum;
+function asRecord(raw: unknown): Record<string, unknown> {
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new PrintToolError("invalid_print_tool_product", "a print tool is an object");
+  }
+  return raw as Record<string, unknown>;
 }
 
-export function parsePrintToolInput(raw: unknown): PrintToolInput {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
-    throw new PrintToolError("invalid_print_tool_customer", "a print tool is an object");
-  }
-  const record = raw as Record<string, unknown>;
-  if (carriesPlate(record)) {
-    throw new PrintToolError("print_tool_is_cylinder", "a print tool is a cylinder");
-  }
-  const location = record.location;
-  if (typeof location !== "string" || !isLocation(location)) {
+function owns(record: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(record, key);
+}
+
+function parseLocation(value: unknown): PrintToolLocation {
+  if (typeof value !== "string" || !isLocation(value)) {
     throw new PrintToolError(
       "invalid_print_tool_location",
       "a print tool location is one of the five codes",
     );
   }
-  const partnerId = typeof record.partnerId === "string" ? record.partnerId.trim() : "";
-  if (partnerId === "") {
+  return value;
+}
+
+export function normalizePrintToolCode(value: unknown): string {
+  const code = typeof value === "string" ? value.trim() : "";
+  if (code === "") {
+    throw new PrintToolError("invalid_print_tool_code", "a print tool needs an engraving code");
+  }
+  if (!PRINT_TOOL_CODE.test(code)) {
+    throw new PrintToolError(
+      "invalid_print_tool_code",
+      `a print tool code is 1 to ${PRINT_TOOL_CODE_LIMIT} letters or digits`,
+    );
+  }
+  return code.toUpperCase();
+}
+
+export function normalizeProductName(value: unknown): string {
+  const product = typeof value === "string" ? value.trim() : "";
+  if (product === "" || product.length > PRINT_TOOL_PRODUCT_LIMIT) {
+    throw new PrintToolError(
+      "invalid_print_tool_product",
+      `a print tool product name is 1 to ${PRINT_TOOL_PRODUCT_LIMIT} characters`,
+    );
+  }
+  return product;
+}
+
+export function normalizeCustomer(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") {
+    throw new PrintToolError("invalid_print_tool_customer", "a print tool customer is a partner id");
+  }
+  const partnerId = value.trim();
+  return partnerId === "" ? null : partnerId;
+}
+
+export function parsePrintToolCreateInput(raw: unknown): PrintToolCreateInput {
+  const record = asRecord(raw);
+  if (carriesPlate(record)) {
+    throw new PrintToolError("print_tool_is_cylinder", "a print tool is a cylinder");
+  }
+  const code = normalizePrintToolCode(record.code);
+  const product = normalizeProductName(record.product);
+  const partnerId = normalizeCustomer(record.partnerId);
+  if (partnerId === null) {
     throw new PrintToolError("invalid_print_tool_customer", "a print tool needs a customer");
   }
-  if (!wholeNumber(record.quantity, 1)) {
-    throw new PrintToolError(
-      "invalid_print_tool_quantity",
-      "a print tool quantity is a whole number of at least 1",
-    );
+  return { code, product, partnerId, location: parseLocation(record.location) };
+}
+
+export function parsePrintToolEditInput(raw: unknown, current: PrintToolRow): PrintToolInput {
+  const record = asRecord(raw);
+  if (carriesPlate(record)) {
+    throw new PrintToolError("print_tool_is_cylinder", "a print tool is a cylinder");
   }
-  if (!wholeNumber(record.unitPrice, 1)) {
-    throw new PrintToolError(
-      "invalid_print_tool_price",
-      "a print tool unit price is a positive amount ex-VAT",
-    );
+  if (owns(record, "code")) {
+    throw new PrintToolError("invalid_print_tool_code", "a print tool code cannot change");
   }
   return {
-    partnerId,
-    quantity: record.quantity,
-    unitPrice: record.unitPrice,
-    location,
+    product: normalizeProductName(owns(record, "product") ? record.product : current.product),
+    partnerId: normalizeCustomer(
+      owns(record, "partnerId") ? record.partnerId : current.partnerId,
+    ),
+    location: parseLocation(owns(record, "location") ? record.location : current.location),
   };
 }
 
 export function printToolChanges(before: PrintToolInput, after: PrintToolInput): FieldChange[] {
   const changes: FieldChange[] = [];
-  const push = (field: string, from: string | number, to: string | number) => {
-    const left = String(from);
-    const right = String(to);
-    if (left !== right) changes.push({ field, before: left, after: right });
+  const push = (field: string, from: string | null, to: string | null) => {
+    if (from !== to) changes.push({ field, before: from, after: to });
   };
+  push("product", before.product, after.product);
   push("partner_id", before.partnerId, after.partnerId);
-  push("quantity", before.quantity, after.quantity);
-  push("unit_price", before.unitPrice, after.unitPrice);
   push("location", before.location, after.location);
   return changes;
 }

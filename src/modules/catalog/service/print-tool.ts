@@ -1,8 +1,7 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import {
-  allocateCode,
   listChanges,
   recordChange,
   type Actor,
@@ -10,7 +9,8 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import {
-  parsePrintToolInput,
+  parsePrintToolCreateInput,
+  parsePrintToolEditInput,
   printToolChanges,
   refusePrintToolStockDocument,
   PrintToolError,
@@ -31,19 +31,16 @@ function toRow(row: typeof printTool.$inferSelect): PrintToolRow {
   return {
     id: row.id,
     code: row.code,
+    product: row.product,
     partnerId: row.partnerId,
-    quantity: row.quantity,
-    unitPrice: row.unitPrice,
     location: row.location,
-    paid: row.paid,
   };
 }
 
 function inputOf(row: typeof printTool.$inferSelect): PrintToolInput {
   return {
+    product: row.product,
     partnerId: row.partnerId,
-    quantity: row.quantity,
-    unitPrice: row.unitPrice,
     location: row.location,
   };
 }
@@ -93,28 +90,44 @@ export async function createPrintToolMaster(env: Env, request: Request): Promise
   if (!session) return unauthorized();
   if (!mayOpen(session.role)) return forbidden();
   try {
-    const input = parsePrintToolInput(await readJson(request));
+    const input = parsePrintToolCreateInput(await readJson(request));
     if (!(await customerHoldsRole(env, input.partnerId))) {
       throw new PrintToolError("invalid_print_tool_customer", "a print tool needs a customer");
     }
+    const db = dbFor(env);
+    const existing = await db
+      .select({ id: printTool.id })
+      .from(printTool)
+      .where(sql`upper(${printTool.code}) = ${input.code}`)
+      .get();
+    if (existing) {
+      throw new PrintToolError(
+        "duplicate_print_tool_code",
+        `print tool code ${input.code} is already in use`,
+      );
+    }
     const id = crypto.randomUUID();
-    const allocated = await allocateCode(env, {
-      request: { kind: "master", prefix: "CTI" },
-      requestId: `print_tool:${id}`,
-    });
     const now = new Date();
-    await dbFor(env).insert(printTool).values({
-      id,
-      code: allocated.code,
-      partnerId: input.partnerId,
-      quantity: input.quantity,
-      unitPrice: input.unitPrice,
-      location: input.location,
-      paid: false,
-      createdAt: now,
-      updatedAt: now,
-    });
-    const row = await dbFor(env).select().from(printTool).where(eq(printTool.id, id)).get();
+    try {
+      await db.insert(printTool).values({
+        id,
+        code: input.code,
+        partnerId: input.partnerId,
+        product: input.product,
+        location: input.location,
+        createdAt: now,
+        updatedAt: now,
+      });
+    } catch (error) {
+      if (/unique constraint failed: print_tool\.code/i.test(String(error))) {
+        throw new PrintToolError(
+          "duplicate_print_tool_code",
+          `print tool code ${input.code} is already in use`,
+        );
+      }
+      throw error;
+    }
+    const row = await db.select().from(printTool).where(eq(printTool.id, id)).get();
     return json({ printTool: row ? toRow(row) : null }, 201);
   } catch (error) {
     if (error instanceof PrintToolError) return failed(error);
@@ -134,13 +147,12 @@ export async function updatePrintToolMaster(
   const current = await db.select().from(printTool).where(eq(printTool.id, printToolId)).get();
   if (!current) return json({ error: "print_tool_not_found" }, 404);
   try {
-    const raw = await readJson(request);
-    const input = parsePrintToolInput(
-      raw !== null && typeof raw === "object" && !Array.isArray(raw)
-        ? { ...inputOf(current), ...raw }
-        : raw,
-    );
-    if (input.partnerId !== current.partnerId && !(await customerHoldsRole(env, input.partnerId))) {
+    const input = parsePrintToolEditInput(await readJson(request), toRow(current));
+    if (
+      input.partnerId !== null &&
+      input.partnerId !== current.partnerId &&
+      !(await customerHoldsRole(env, input.partnerId))
+    ) {
       throw new PrintToolError("invalid_print_tool_customer", "a print tool needs a customer");
     }
     const changes = printToolChanges(inputOf(current), input);
@@ -148,9 +160,8 @@ export async function updatePrintToolMaster(
     await db
       .update(printTool)
       .set({
+        product: input.product,
         partnerId: input.partnerId,
-        quantity: input.quantity,
-        unitPrice: input.unitPrice,
         location: input.location,
         updatedAt: new Date(),
       })
