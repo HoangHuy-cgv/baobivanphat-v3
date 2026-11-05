@@ -10,6 +10,8 @@
     "dev": "cf dev",
     "build": "cf build",
     "check": "node scripts/check.mjs",
+    "lint": "eslint src app api tests",
+    "map": "node scripts/gen-map.mjs",
     "verify": "node scripts/verify-acceptance.mjs",
     "verify:platform": "node scripts/verify-platform.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
@@ -25,6 +27,10 @@
     "react-router": "8.5.1"
   },
   "devDependencies": {
+    "@babel/core": "8.1.0",
+    "@babel/eslint-parser": "8.0.7",
+    "@babel/preset-react": "8.0.1",
+    "@babel/preset-typescript": "8.0.7",
     "@cloudflare/vite-plugin": "2.0.0-beta.v.10",
     "@playwright/test": "1.64.1",
     "@types/node": "26.6.6",
@@ -33,6 +39,8 @@
     "@vitejs/plugin-react": "6.1.2",
     "cf": "1.0.0-beta.27",
     "drizzle-kit": "0.31.11",
+    "eslint": "10.14.0",
+    "eslint-plugin-react-hooks": "7.1.1",
     "typescript": "7.0.2",
     "vite": "8.3.5",
     "vitest": "5.1.0"

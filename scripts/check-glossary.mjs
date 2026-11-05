@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
+import { parseAllowlist } from "./lib/allowlist.mjs";
+
 const root = path.resolve(import.meta.dirname, "..");
 const businessDirectory = path.join(root, "docs", "business");
 const glossaryFile = path.join(businessDirectory, "glossary.md");
@@ -47,25 +49,14 @@ for (const file of readdirSync(businessDirectory).filter((name) => name.endsWith
 }
 
 const allowed = new Map();
-const allowlistProblems = [];
-readFileSync(allowlistFile, "utf8")
-  .split("\n")
-  .slice(1)
-  .forEach((line, index) => {
-    if (line.trim() === "") return;
-    const row = line.split("\t");
-    const where = `glossary-allowlist.tsv line ${index + 2}`;
-    if (row.length !== 2) {
-      allowlistProblems.push(`${where}: expected 2 columns, found ${row.length}`);
-      return;
-    }
-    const term = row[0].trim();
-    const reason = row[1].trim();
-    if (!identifierPattern.test(term)) allowlistProblems.push(`${where}: "${term}" is not an identifier`);
-    if (reason === "") allowlistProblems.push(`${where}: "${term}" has no reason`);
-    if (allowed.has(term)) allowlistProblems.push(`${where}: "${term}" is listed twice`);
-    allowed.set(term, reason);
-  });
+const parsed = parseAllowlist(readFileSync(allowlistFile, "utf8"));
+const allowlistProblems = parsed.problems.map((problem) => `glossary-allowlist.tsv ${problem}`);
+for (const row of parsed.rows) {
+  const where = `glossary-allowlist.tsv line ${row.line}`;
+  if (!identifierPattern.test(row.entry)) allowlistProblems.push(`${where}: "${row.entry}" is not an identifier`);
+  if (allowed.has(row.entry)) allowlistProblems.push(`${where}: "${row.entry}" is listed twice`);
+  allowed.set(row.entry, row.reason);
+}
 
 const problems = [...glossaryProblems, ...allowlistProblems];
 for (const [term, reason] of allowed) {
@@ -84,7 +75,7 @@ if (problems.length > 0) {
 if (uncovered.length > 0) {
   console.error(`glossary coverage: ${uncovered.length} identifier(s) in docs/business have no glossary row`);
   for (const term of uncovered) console.error(`  ${term}  (${[...used.get(term)].sort().join(", ")})`);
-  console.error("Add a row to docs/business/glossary.md, or a reason to docs/business/glossary-allowlist.tsv.");
+  console.error("Add a row to docs/business/glossary.md, or a row with a reason, an owner, and an expiry to docs/business/glossary-allowlist.tsv.");
 }
 if (problems.length > 0 || uncovered.length > 0) {
   if (problems.length > 0) console.error(`glossary coverage: ${problems.length} glossary problem(s)`);

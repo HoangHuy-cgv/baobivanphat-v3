@@ -1,6 +1,5 @@
 import type { ScreenCode } from "../model/roles.ts";
 
-// Icon paths and colours from baobivanphat-v2 src/app/components/Sidebar.tsx, mapped by screen code.
 const ICON = {
   xmlns: "http://www.w3.org/2000/svg",
   width: 16,

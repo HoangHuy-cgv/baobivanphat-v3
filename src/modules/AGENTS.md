@@ -12,13 +12,17 @@ One module = one directory = one owner.
 
 ```
 src/modules/<name>/
-  manifest.ts   name, depends[], ownedTables[], routes[], roles[], docPath
+  manifest.ts   name, depends[], ownedTables[], docPath
+  routes.ts     reserved file: HTTP route table, discovered by api/index.ts
+  entry.tsx     reserved file: browser route table, discovered by app/main.tsx
   schema.ts     database tables owned by this module
   model/        pure TypeScript: domain types, invariants, calculators (no React, no DB, no HTTP)
   service/      database reads/writes, transactions, sequences
   views/        React screens (route loaders, action handlers)
   public.ts     the ONLY surface another module may import
 ```
+
+`routes.ts` and `entry.tsx` are reserved file names. `api/index.ts` and `app/main.tsx` build their tables with `import.meta.glob` over those names, so a new route or screen adds files inside one module and edits no shared root. `scripts/check-routes.mjs` fails when a module has no `routes.ts`, when one route is declared twice, when a manifest keeps a `routes` or `roles` copy, or when `docs/MAP.md` and the route tables disagree.
 
 | Module | Owns |
 | :--- | :--- |
@@ -44,7 +48,7 @@ src/modules/<name>/
 - **S6** One business rule, one home. State it once in `docs/business/`; every other mention is a real link.
 - **S7** One path. Each recurring action has one route through code. A second path is a defect.
 - **S8** No shared grab-bag. A helper lives in the module that owns its concept; it moves to `platform` only when a second module needs it and it carries no business rule.
-- **S9** An exception is a decision. Adding a module-level exception requires a row in `docs/decisions.tsv`.
+- **S9** An exception is a decision. Adding a module-level exception requires a row in `docs/decisions.tsv`. A row that fully replaces an earlier one deletes it in the same change; a row that replaces only part says which part. An allowlist row is an exception: it carries an entry, a reason of at least 10 characters, an owner, and an expiry or "-"; `node scripts/check-allowlists.mjs` fails a row without them.
 
 ### Forbidden Patterns (Zero Slop)
 - **F1 (No `useEffect`)**: Strictly forbidden to synchronize state or compute derived values. Data fetching uses route loaders; mutations run in explicit event handlers.
@@ -55,7 +59,7 @@ src/modules/<name>/
 - **F6 (No Dual Writers)**: A derived value is never stored twice. Balances are derived from ledgers.
 
 ### Enforcement
-- **E1**: Every rule above is enforced mechanically by `node scripts/check-boundaries.mjs`, TypeScript compiler, or linter.
+- **E1**: Every rule above is enforced mechanically by `node scripts/check-boundaries.mjs`, `node scripts/check-routes.mjs`, `node scripts/check-allowlists.mjs`, TypeScript compiler, or linter.
 - **E2**: A rule broken twice becomes a fixed mechanical check, not a longer prompt.
 
 ## 4. Documentation Mapping
@@ -77,7 +81,7 @@ All data-listing views and master screens must strictly conform to the Partner U
 - **short-name (Tên ngắn/thường gọi)**: The primary identifier shown across all operational UI layouts, tables, cards, and drawer headers. Short, recognizable, daily business wording.
 - **full-name (Tên pháp lý đầy đủ)**: Used exclusively for document exports, formal contracts, e-invoices, and legal paperwork. Stored in DB alongside short-name; editable in master forms; never crowded onto compact table rows.
 - **System Codes (`DT`, `NVL`, `SP`)**: Hidden from primary UI list tables. Codes belong to backend linkage, URLs, and automated test attributes (`data-*-code`). They are inspected only inside detail Drawers.
-- **Business Exception - Cylinder Code (`CTI`)**: Displayed directly on the Print Tool list table because cylinder codes (`CTI-xxxxx`) are universal physical wording between printing workshops and cylinder engravers.
+- **Business Exception - Cylinder Code**: Displayed directly on the Print Tool list table because cylinder engraving codes (e.g. `G4010806`) are universal physical wording between printing workshops and cylinder engravers.
 
 ### 5.2 Fitted Table Layout (No Vertical Page Scroll)
 - **Zero Page Scroll**: Screens utilize fitted pagination (`useFitPagination`). Page height adapts dynamically to viewport without vertical page scrollbars (`overflow-y: hidden`).
@@ -88,8 +92,21 @@ All data-listing views and master screens must strictly conform to the Partner U
 ### 5.3 Drawer Master-Detail Interaction
 - **Toolbar Action**: Primary "+ Thêm [Thực thể]" button resides exclusively on the top tab toolbar.
 - **Row Click**: Clicking any table row opens a side Drawer from the right.
-- **Drawer Header**: Displays the entity short-name (or CTI code), with a borderless red `×` close icon (`button[aria-label="Đóng"]`). No redundant text "Đóng" button. Closes via `×`, backdrop click, or `Escape`.
+- **Drawer Header**: Displays the entity short-name (or cylinder code), with a borderless red `×` close icon (`button[aria-label="Đóng"]`). No redundant text "Đóng" button. Closes via `×`, backdrop click, or `Escape`.
 - **Drawer Body**: Shows detailed properties, technical specs, related sub-records (e.g. BOM versions), and system identifiers.
 - **Drawer Footer**: Houses action buttons ("Sửa", "Lưu", "Hủy").
 - **1-Click Row Actions**: Quick operational actions (e.g. Unlocking locked accounts) reside directly on the table row as a single-click button.
+
+## 6. Code Size
+
+Measured on physical lines, blanks and comments included. Test files are exempt.
+
+- **C1**: A file is at most 500 lines.
+- **C2**: A React component is at most 200 lines.
+- **C3**: A function is at most 80 lines.
+- **C4**: New behaviour adds a file in its module. It never extends a file already at its limit.
+- **C5**: Split on an axis the domain already has (tab, use case, aggregate), never on a line count.
+
+**Enforcement**: `node scripts/check-lines.mjs`, inside `pnpm check`. Exit 1 names the file, its size, and its limit.
+**Exception**: one row in `scripts/line-budget.allow.tsv` (entry, reason, owner, expires). The line check fails on a row whose file dropped under the limit and on more rows than the budget; `node scripts/check-allowlists.mjs` fails a row with no owner, a reason under 10 characters, or an expired date.
 

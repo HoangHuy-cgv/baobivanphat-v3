@@ -4,11 +4,11 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const root = path.resolve(process.argv[2] ?? path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const modulesRoot = path.join(root, "src", "modules");
 const scanRoots = ["app", "api", "src"];
 const sourceExtensions = new Set([".ts", ".tsx"]);
-const moduleManifestFields = ["name", "depends", "ownedTables", "routes", "roles", "docPath"];
+const moduleManifestFields = ["name", "depends", "ownedTables", "docPath"];
 
 const forbiddenInModel = ["react", "react-dom", "hono", "drizzle-orm", "better-auth", "cloudflare:workers"];
 const forbiddenInViews = ["drizzle-orm", "cloudflare:workers"];

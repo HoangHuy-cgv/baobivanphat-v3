@@ -1,4 +1,5 @@
-import { index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { sql } from "drizzle-orm";
+import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -80,4 +81,14 @@ export const changeLog = sqliteTable(
     at: integer("at", { mode: "timestamp" }).notNull(),
   },
   (table) => [index("change_log_entity_at").on(table.entity, table.entityId, table.at)],
+);
+
+export const importMarker = sqliteTable(
+  "import_marker",
+  {
+    id: integer("id").primaryKey(),
+    source: text("source").notNull(),
+    importedAt: integer("imported_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [check("import_marker_single", sql`${table.id} = 1`)],
 );

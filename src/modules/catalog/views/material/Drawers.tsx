@@ -1,7 +1,7 @@
 import { Form } from "react-router";
 
-import type { MaterialRow } from "../model/material.ts";
-import { TERM } from "./labels.ts";
+import type { MaterialRow } from "../../model/material.ts";
+import { TERM } from "../labels.ts";
 
 export function MaterialViewDrawer({
   material,

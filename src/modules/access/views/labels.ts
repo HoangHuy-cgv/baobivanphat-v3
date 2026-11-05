@@ -32,8 +32,6 @@ export const EMPLOYEE_LABEL = {
   locked: "Bị khóa",
   active: "Hoạt động",
   unlock: "Mở khóa",
-  unlock_submit: "Mở khóa tài khoản",
-  unlock_phone_placeholder: "Nhập số điện thoại cần mở khóa...",
   unlock_locked_account: "Mở khoá tài khoản",
   unlock_done: "Đã mở khoá",
   unlock_not_locked: "Tài khoản không bị khoá",

@@ -11,6 +11,7 @@ export function EmployeePanel({
   wrapRef,
   padY,
   pagination,
+  onSelect,
 }: {
   employees: readonly EmployeeWithLockout[];
   empty: boolean;
@@ -18,46 +19,10 @@ export function EmployeePanel({
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
   pagination: ReactNode;
+  onSelect: (employee: EmployeeWithLockout) => void;
 }) {
   return (
     <section className="catalog-section" data-testid="unlock-section">
-      <div
-        style={{
-          marginBottom: "16px",
-          padding: "12px 16px",
-          background: "var(--section)",
-          borderRadius: "var(--radius-md)",
-        }}
-      >
-        <Form
-          method="post"
-          className="partner-form unlock-form"
-          data-testid="unlock-account"
-          style={{ display: "flex", gap: "12px", alignItems: "center" }}
-        >
-          <input type="hidden" name="intent" value="unlock" />
-          <input
-            className="field__input"
-            id="unlock-account-phone"
-            name="phone"
-            inputMode="tel"
-            aria-label={EMPLOYEE_LABEL.phone_number}
-            placeholder={EMPLOYEE_LABEL.unlock_phone_placeholder}
-            style={{ maxWidth: "260px" }}
-            required
-          />
-          <button
-            className="button button--primary"
-            type="submit"
-            aria-label={EMPLOYEE_LABEL.unlock_locked_account}
-            title={EMPLOYEE_LABEL.unlock_locked_account}
-            data-testid="unlock-account-submit"
-          >
-            {EMPLOYEE_LABEL.unlock_submit}
-          </button>
-        </Form>
-      </div>
-
       <div
         className="catalog-table-wrap"
         ref={wrapRef}
@@ -88,6 +53,7 @@ export function EmployeePanel({
                   className="catalog-table__row"
                   data-testid="employee-row"
                   data-employee-id={employee.id}
+                  onClick={() => onSelect(employee)}
                 >
                   <td style={{ textAlign: "center", color: "var(--text-muted)" }}>
                     {startIndex + index + 1}
@@ -108,13 +74,20 @@ export function EmployeePanel({
                   </td>
                   <td style={{ textAlign: "center" }}>
                     {employee.isLocked ? (
-                      <Form method="post" style={{ display: "inline" }}>
+                      <Form
+                        method="post"
+                        style={{ display: "inline" }}
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         <input type="hidden" name="intent" value="unlock" />
                         <input type="hidden" name="phone" value={employee.phone} />
                         <button
                           type="submit"
                           className="button button--secondary"
                           style={{ padding: "4px 10px", fontSize: "12px", height: "auto" }}
+                          aria-label={EMPLOYEE_LABEL.unlock_locked_account}
+                          title={EMPLOYEE_LABEL.unlock_locked_account}
+                          data-testid="unlock-account"
                         >
                           {EMPLOYEE_LABEL.unlock}
                         </button>

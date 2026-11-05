@@ -102,31 +102,57 @@ test("48 unlock control: the director unlocks from the catalog screen and the ac
   await signInAndChangePassword(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
   await director.getByTestId("catalog-tab-employee").click();
-  const control = director.getByTestId("unlock-account");
+  const lockedRow = director.getByTestId("employee-row").filter({ hasText: WAREHOUSE_PHONE });
+  await expect(lockedRow).toContainText(EMPLOYEE_LABEL.locked);
+  const control = lockedRow.getByTestId("unlock-account");
   await expect(control).toBeVisible();
   await director
     .getByTestId("unlock-section")
     .screenshot({ path: "test-results/evidence/48-unlock-control.png" });
 
-  await director.locator("#unlock-account-phone").fill(WAREHOUSE_PHONE);
   const [unlocked] = await Promise.all([
     director.waitForResponse(
       (response) => new URL(response.url()).pathname === "/api/access/unlock",
     ),
-    director.getByTestId("unlock-account-submit").click(),
+    control.click(),
   ]);
   expect(unlocked.status()).toBe(200);
   expect(await unlocked.json()).toEqual({ unlocked: true });
   await expect(director.getByTestId("unlock-result")).toHaveText(EMPLOYEE_LABEL.unlock_done);
+  await expect(lockedRow).toContainText(EMPLOYEE_LABEL.active);
+  await expect(lockedRow.getByTestId("unlock-account")).toHaveCount(0);
+  await expect(director.locator(".drawer-panel")).toHaveCount(0);
 
-  const [again] = await Promise.all([
-    director.waitForResponse(
-      (response) => new URL(response.url()).pathname === "/api/access/unlock",
-    ),
-    director.getByTestId("unlock-account-submit").click(),
-  ]);
-  expect(await again.json()).toEqual({ unlocked: false });
-  await expect(director.getByTestId("unlock-result")).toHaveText(EMPLOYEE_LABEL.unlock_not_locked);
+  await lockedRow.click();
+  const panel = director.locator(".drawer-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.locator(".drawer-header__title")).toHaveText("Hùng");
+  await expect(panel).toContainText(EMPLOYEE_LABEL.active);
+  const layering = await director.evaluate(() => {
+    const backdrop = document.querySelector(".drawer-backdrop") as HTMLElement;
+    const toolbar = document.querySelector(".catalog-tabs-bar") as HTMLElement;
+    const drawer = document.querySelector(".drawer-panel") as HTMLElement;
+    return {
+      backdrop: Number(getComputedStyle(backdrop).zIndex),
+      toolbar: Number(getComputedStyle(toolbar).zIndex),
+      border: getComputedStyle(drawer).borderLeftWidth,
+    };
+  });
+  expect(layering.backdrop).toBeGreaterThan(layering.toolbar);
+  expect(layering.border).toBe("0px");
+  await panel.screenshot({ path: "test-results/evidence/48-unlock-drawer.png" });
+  await panel.locator(".drawer-header__close").click();
+  await expect(panel).toHaveCount(0);
+
+  const again = await director.evaluate(async (phone) => {
+    const response = await fetch("/api/access/unlock", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ phone }),
+    });
+    return response.json();
+  }, WAREHOUSE_PHONE);
+  expect(again).toEqual({ unlocked: false });
 
   const afterContext = await browser.newContext();
   const after = await afterContext.newPage();
@@ -137,7 +163,7 @@ test("48 unlock control: the director unlocks from the catalog screen and the ac
   await expect(after).toHaveURL("/");
 
   console.log(
-    `unlock: accountant control ${accountantControls}, endpoint ${accountantUnlock.status} ${accountantUnlock.body.error}; director 200 unlocked; owner signed in to ${new URL(after.url()).pathname}`,
+    `unlock: accountant control ${accountantControls}, endpoint ${accountantUnlock.status} ${accountantUnlock.body.error}; director row action 200 unlocked, drawer above toolbar (${layering.backdrop} > ${layering.toolbar}), border ${layering.border}; owner signed in to ${new URL(after.url()).pathname}`,
   );
 
   await resetFixture(request);

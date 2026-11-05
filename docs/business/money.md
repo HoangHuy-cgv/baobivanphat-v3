@@ -36,7 +36,7 @@ Allocation is **FIFO**: the oldest eligible order first, then the next, remainde
   asks ([§3.3](#33-refund-method)).
 - The accountant may redirect an allocation to a specific order, for example when the customer transfers for one named order. The redirect writes a history entry.
 - The accountant may mark a `receive` voucher as a wallet top-up, which allocates nothing.
-- Money allocated to an order covers the **tool first**: the cylinder charge on `print_tool`, then the offset `plate` fee on the order. When the cylinder charge is fully covered, its `paid` flag sets itself. The plate fee has no row and no flag of its own. The remainder counts toward goods.
+- Money allocated to an order covers the **tool first**: the cylinder charge on the order's tool line, then the offset `plate` fee on the order. The plate fee has no row and no flag of its own. The remainder counts toward goods. Nothing on `print_tool` records a price or a paid state; the allocation is the only record.
 - A postpaid order is not eligible before delivery. Its wallet is used at delivery.
 - The system allocates up to the target order's balance; any excess enters the wallet.
 
@@ -52,7 +52,7 @@ owns.
 
 ```
 goods       = sum(line.quantity * line.unit_price)
-cylinder    = sum(print_tool.quantity * print_tool.unit_price)
+cylinder    = sum(tool_line.quantity * tool_line.unit_price)
 plate       = the offset plate fee on the order
 tool        = cylinder + plate
 order_total = round((goods + tool) * (1 + vat_rate))

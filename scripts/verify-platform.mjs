@@ -206,8 +206,8 @@ check(firstFebruary.value === februaryBefore + 1, "00:00:00 in Vietnam opens the
 console.log(`  note  ${january.key} begins at ${januaryBefore + 1}, ${february.key} begins at ${februaryBefore + 1}`);
 check(lastJanuary.code !== firstFebruary.code, "the new month reissues no code", `${lastJanuary.code} then ${firstFebruary.code}`);
 
-const master = { kind: "master", prefix: "CTI" };
-const masterBefore = await maxOf("CTI");
+const master = { kind: "master", prefix: "SP" };
+const masterBefore = await maxOf("SP");
 const masterOne = await allocateCode(env, { request: master, requestId: `${runId}-master-1`, at: januaryEnd });
 const masterTwo = await allocateCode(env, { request: master, requestId: `${runId}-master-2`, at: februaryStart });
 check(

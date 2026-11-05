@@ -1,0 +1,30 @@
+import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
+import { handleAuth, readSession } from "../platform/public.ts";
+import { checkAction, listEmployees, readMe } from "./service/employee.ts";
+import { clearPasswordChangeRequired, passwordGuard } from "./service/password.ts";
+import { signIn } from "./service/sign-in.ts";
+import { unlockAccount } from "./service/unlock.ts";
+
+export const gates: ApiGateEntry[] = [{ path: "/api/access/*", handler: passwordGuard }];
+
+export const routes: ApiRoute[] = [
+  {
+    method: "POST",
+    path: "/api/auth/sign-in/phone-number",
+    handler: (c) => signIn(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/auth/change-password",
+    handler: async (c) => {
+      const actor = await readSession(c.env, c.req.raw);
+      const response = await handleAuth(c.env, c.req.raw);
+      if (response.ok && actor) await clearPasswordChangeRequired(c.env, actor.userId);
+      return response;
+    },
+  },
+  { method: "GET", path: "/api/access/me", handler: (c) => readMe(c.env, c.req.raw) },
+  { method: "GET", path: "/api/access/employees", handler: (c) => listEmployees(c.env, c.req.raw) },
+  { method: "POST", path: "/api/access/check-action", handler: (c) => checkAction(c.env, c.req.raw) },
+  { method: "POST", path: "/api/access/unlock", handler: (c) => unlockAccount(c.env, c.req.raw) },
+];

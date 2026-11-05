@@ -25,7 +25,7 @@ export {
   saveProductBom,
   updateProductMaster,
 } from "./service/products.ts";
-export { resetProductMaster } from "./service/reset.ts";
+export { resetPrintToolMaster, resetProductMaster } from "./service/reset.ts";
 export {
   createPrintToolMaster,
   listPrintToolMaster,

@@ -1,35 +1,36 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter, RouterProvider } from "react-router";
+import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
 
-import {
-  ChangePasswordPage,
-  changePasswordAction,
-  HomePage,
-  InventoryPage,
-  inventoryAction,
-  inventoryLoader,
-  ShellLayout,
-  shellLoader,
-  SignInPage,
-  signInAction,
-  signOutAction,
-} from "../src/modules/access/public.ts";
-import { CatalogPage, catalogAction, catalogLoader } from "../src/modules/catalog/public.ts";
+type ShellRoute = {
+  Component: RouteObject["Component"];
+  loader?: RouteObject["loader"];
+  action?: RouteObject["action"];
+};
+
+type ScreenModule = {
+  publicRoutes?: RouteObject[];
+  shell?: ShellRoute;
+  routes?: RouteObject[];
+};
+
+const modules = Object.entries(
+  import.meta.glob<ScreenModule>("../src/modules/*/entry.tsx", { eager: true }),
+)
+  .sort(([left], [right]) => left.localeCompare(right))
+  .map(([, module]) => module);
+
+const shell = modules.find((module) => module.shell !== undefined)?.shell;
+if (shell === undefined) throw new Error("no module owns the shell route");
 
 const router = createBrowserRouter([
-  { path: "/sign-in", Component: SignInPage, action: signInAction },
-  { path: "/change-password", Component: ChangePasswordPage, action: changePasswordAction },
+  ...modules.flatMap((module) => module.publicRoutes ?? []),
   {
     path: "/",
-    Component: ShellLayout,
-    loader: shellLoader,
-    action: signOutAction,
-    children: [
-      { index: true, Component: HomePage },
-      { path: "catalog", Component: CatalogPage, loader: catalogLoader, action: catalogAction },
-      { path: "inventory", Component: InventoryPage, loader: inventoryLoader, action: inventoryAction },
-    ],
+    Component: shell.Component,
+    loader: shell.loader,
+    action: shell.action,
+    children: modules.flatMap((module) => module.routes ?? []),
   },
 ]);
 

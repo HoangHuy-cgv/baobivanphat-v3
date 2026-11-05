@@ -38,9 +38,13 @@ const qsv = resolveTool("qsv");
 
 addStep("binding types", "pnpm exec cf workers types");
 addStep("typecheck", "pnpm exec tsc --noEmit");
+addStep("lint", "pnpm lint");
 addStep("import boundary", "node scripts/check-boundaries.mjs");
+addStep("line budget", "node scripts/check-lines.mjs");
+addStep("route parity and code map", "node scripts/check-routes.mjs && node scripts/gen-map.mjs --check");
 addStep("permission matrix", "node scripts/check-matrix.mjs");
 addStep("glossary coverage", "node scripts/check-glossary.mjs");
+addStep("allowlist format", "node scripts/check-allowlists.mjs");
 addStep("unit tests", "pnpm exec vitest run");
 addStep("code sequences", "node scripts/check-platform.mjs codes");
 addStep("change log", "node scripts/check-platform.mjs change-log");

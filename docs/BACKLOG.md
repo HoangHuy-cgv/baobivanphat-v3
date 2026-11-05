@@ -4,9 +4,7 @@ Open work only. Done work lives in git. Section 2 holds every question still wai
 
 ## 1. Agent work (no operator answer)
 
-| # | Item | Why it is here |
-| :--- | :--- | :--- |
-| B8 | Remove the `useEffect` in `CatalogPage.tsx` | `src/modules/AGENTS.md` F1 forbids it and `check-boundaries` does not catch it, so the gate stays green while the rule is broken. The effect closes a create drawer after a save succeeds. The fix is a design decision, not a prescribed patch: the drawer may derive its open state, or the create flow may move to a route. The four create browser specs and `pnpm check` are the lever. |
+None.
 
 ## 2. Needs the operator
 

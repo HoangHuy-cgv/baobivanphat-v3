@@ -28,11 +28,18 @@ Read this file only when reading v2 data or v2 code.
 | `sales_orders.order_goods / order_cylinder / order_vat` | derived `goods / tool / order_total` |
 | `sales_orders.settle_goods / settle_vat / settle_total` | derived `settlement_goods / settlement_total` |
 | `cylinders`, `order_cylinders` | `print_tool`, plus one tool line per order |
-| `cylinders.paid` | kept, `print_tool.paid` |
+| `cylinders.paid` | dropped; the allocation on the order is the only paid record |
+| `cylinders.code` | Legacy v1 row code (`TRUC-#####`), not carried into `print_tool.code` |
+| `cylinders.ma_truc` | `print_tool.code`, uppercased and carried unchanged; a blank, duplicate, non-alphanumeric, or over-32-character code stops that row |
+| `cylinders.mau_in` | `print_tool.product`, the product name the set prints |
+| `cylinders.vi_tri` | `print_tool.location`, mapped to the five location codes |
+| `cylinders.customer_id` | `print_tool.customer` when the row has one; the v1 rows carry none, so it stays blank until the operator fills it |
 | `stock_items.group` values `tui_ngcs / nvl / phu_kien / phe_lieu` | `stock_pouch / material / accessory / scrap` |
 | `products.pouchStyle` | `product.pouch_style` + `seal_type` + `closure` + `features` |
 | `products.unit` values `tui / m / kg / cai / cuon` | `piece / meter / kg / piece / meter`; there is no roll unit, so a `cuon` row needs its length in metres |
 | `products.name` carrying the colour and size, such as `NGCS Đỏ Lớn` | `colour` + `size_class` fields |
+
+The `CTI` master series is retired: a carried cylinder keeps its engraving code and no number is reserved.
 
 v2 kept the NGCS colour and size inside the product name. v3 stores both as fields, because each pair is a
 product with its own stock. The catalogue is the baobivanphat catalogue: colours Đỏ, Đen, Vàng, Hồng, Tím,

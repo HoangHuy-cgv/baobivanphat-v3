@@ -45,7 +45,7 @@ Halt immediately and do NOT generate, edit, or touch any code if Sếp's prompt 
 
 1. **Verification Standard**: Compiling is not proof. Prove with a number, a state change in DB, or a refusal HTTP status (`Must reject`).
 2. **Minimal Blast Radius**: Surgical changes only. Delete code > add code. Never refactor unrelated files.
-3. **Mechanical Enforcement**: A rule broken twice becomes a mechanical check in `src/modules/AGENTS.md` or scripts, not a longer prompt.
+3. **Mechanical Enforcement**: A rule broken twice becomes a mechanical check, not a longer prompt. Code-shape rules, their ids and their checks live in [`src/modules/AGENTS.md` §3](src/modules/AGENTS.md#3-dune-architectural-rules).
 4. **Docs First**: Change the business rule in its owning file in `docs/business/` first, then write the code.
 5. **Refusal First, UI Second**: Domain invariants and refusal handling (`Must reject`, HTTP 400/403/409/423) in `model/` and `service/` must pass automated tests with exit code 0 before any file in `views/` is written or presented to Sếp for visual acceptance.
 
@@ -53,8 +53,8 @@ Halt immediately and do NOT generate, edit, or touch any code if Sếp's prompt 
 
 - **No Business Invention**: Never invent rules, fields, statuses, routes, or calculations without explicit backing in `docs/business/`.
 - **No Test Tampering (Anti-Cheating)**: When a test fails, fixing the code is mandatory; modifying, skipping (`.skip`), relaxing assertions, or deleting tests to manufacture a green check is strictly forbidden. A test may only change if its owning business spec in `docs/business/` changed first.
-- **No Bypassing Checks**: Never use `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or `git commit --no-verify`.
-- **No AI Narrative Pollution**: Ban narrative comments, development logs, or TODOs. Comments are permitted ONLY if citing a specific section of `docs/business/`.
+- **No Bypassing Checks**: Never use `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or `git commit --no-verify`. `pnpm lint` and the boundary check fail on the first three; F5 in [`src/modules/AGENTS.md` §3](src/modules/AGENTS.md#3-dune-architectural-rules) owns the code rule.
+- **No AI Narrative Pollution**: Narrative comments, development logs, and TODOs are banned. F2 owns the wording; the lint step fails on a comment that cites no `docs/business/` section.
 - **No Unscoped Blast Radius**: Never edit files outside the target module boundary. Refactoring unrelated files is treated as a defect.
 - **No Destructive DB Actions**: Dropping tables, truncating data, or modifying schema migrations without explicit Operator approval is prohibited.
 
@@ -64,8 +64,10 @@ Halt immediately and do NOT generate, edit, or touch any code if Sếp's prompt 
 
 | Tier | Scope | Enforcement Agent | Required Proof Standard |
 | :--- | :--- | :--- | :--- |
-| **Tier 1: Standard (80%)** | UI, single-module logic, local bug fixes, doc updates (not mutating ledgers) | **Single Builder (Self-Verify)**.<br>Spawning secondary verifier subagents is strictly forbidden. | Raw terminal output showing exit code `0` and passing test count from targeted command. |
-| **Tier 2: High-Stakes (20%)** | Any mutation touching `money/`, `inventory/`, or final gate before `main` | **Independent Verifier**.<br>Audits the change independently in an isolated sandbox. | 1. Full suite pass (`pnpm verify`).<br>2. Proof of refusal on invalid inputs (`Must reject` / 403).<br>3. `git diff` audit confirming zero tests were deleted or weakened. |
+| **Tier 1: Standard (80%)** | UI, single-module logic, local bug fixes, doc updates (not mutating ledgers) | **Single Builder (Self-Verify)**. A second verifier is not required. | Raw terminal output showing exit code `0` and passing test count from the targeted command. |
+| **Tier 2: High-Stakes (20%)** | Any change that writes `money/` or `inventory/`, or the last gate before `main` | **Builder runs the full gate; a fresh-context verifier reads the diff and the evidence once, read-only.** | 1. `pnpm check` and `pnpm test:e2e` pass.<br>2. Proof of refusal on invalid inputs (`Must reject` / 403).<br>3. `git diff` audit confirming zero tests were deleted or weakened. |
+
+The verifier is a reader, not a second builder: it re-runs nothing the builder already ran, and it does not own the check. A verification step that only a human can perform is the step to replace with a command.
 
 ### 2. Proof Definition (What Counts vs. What Fails)
 - **Valid Proof**:
@@ -82,6 +84,7 @@ Halt immediately and do NOT generate, edit, or touch any code if Sếp's prompt 
 | Category | What it proves | Command |
 | :--- | :--- | :--- |
 | **Static / Types** | Worker types, TypeScript strictness | `pnpm exec cf workers types; pnpm exec tsc --noEmit` |
+| **Lint** | Banned APIs (`useEffect`), comment policy, `process.env` in browser code | `pnpm lint` |
 | **Boundaries** | No deep import, module contracts via `public.ts` | `node scripts/check-boundaries.mjs` |
 | **Domain Matrix** | Roles, glossary backticks, change logs | `node scripts/check-matrix.mjs; node scripts/check-glossary.mjs` |
 | **Unit / Logic** | Invariants, lockout, formatters | `pnpm exec vitest run` |

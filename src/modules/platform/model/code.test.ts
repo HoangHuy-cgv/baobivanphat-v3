@@ -17,8 +17,14 @@ const document = (prefix: "DH" | "PC", at: Date) =>
 
 describe("code series", () => {
   it("keeps the prefixes listed in glossary section 15", () => {
-    expect(MASTER_PREFIXES).toEqual(["SP", "DT", "NV", "NVL", "CTI"]);
+    expect(MASTER_PREFIXES).toEqual(["SP", "DT", "NV", "NVL"]);
     expect(DOCUMENT_PREFIXES).toEqual(["DH", "PO", "PN", "PX", "SX", "IN", "PT", "PC", "PL"]);
+  });
+
+  it("refuses the retired CTI master prefix", () => {
+    expect(() =>
+      resolveSeries({ kind: "master", prefix: "CTI" as never }, new Date()),
+    ).toThrow(CodeError);
   });
 
   it("formats a master code as the prefix and five digits", () => {

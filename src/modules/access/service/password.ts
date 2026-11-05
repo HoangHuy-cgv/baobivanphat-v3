@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import type { Env } from "../../platform/public.ts";
+import type { ApiGate, Env } from "../../platform/public.ts";
 import { readSession } from "../../platform/public.ts";
 import { employee } from "../schema.ts";
 
@@ -28,6 +28,12 @@ export async function refuseUntilPasswordChanged(
     headers: { "content-type": "application/json" },
   });
 }
+
+export const passwordGuard: ApiGate = async (context, next) => {
+  const refused = await refuseUntilPasswordChanged(context.env, context.req.raw);
+  if (refused) return refused;
+  await next();
+};
 
 export async function clearPasswordChangeRequired(env: Env, userId: string): Promise<void> {
   await dbFor(env)

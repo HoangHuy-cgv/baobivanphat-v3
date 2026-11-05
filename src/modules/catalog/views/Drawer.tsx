@@ -1,4 +1,8 @@
-import { useEffect, type ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+
+function focusPanel(node: HTMLDivElement | null): void {
+  node?.focus();
+}
 
 export function Drawer({
   isOpen,
@@ -11,16 +15,7 @@ export function Drawer({
   onClose: () => void;
   children: ReactNode;
 }) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
-
+  const titleId = useId();
   if (!isOpen) return null;
 
   return (
@@ -29,11 +24,19 @@ export function Drawer({
         className="drawer-panel"
         role="dialog"
         aria-modal="true"
-        onClick={(e) => e.stopPropagation()}
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        ref={focusPanel}
+        onKeyDown={(event) => {
+          if (event.key === "Escape") onClose();
+        }}
+        onClick={(event) => event.stopPropagation()}
       >
         <div className="drawer-header">
           <div className="drawer-header__titles">
-            <h3 className="drawer-header__title">{title}</h3>
+            <h3 className="drawer-header__title" id={titleId}>
+              {title}
+            </h3>
           </div>
           <button
             type="button"

@@ -16,7 +16,7 @@ Prices and quantities match the factory's real ranges. Names are placeholders.
 | Line quantity | 40 000 `piece` at 5 000 per piece |
 | Cut pitch | 200 mm · lanes 2 |
 | Print | `rotogravure`, order type `new_print`, design file attached |
-| Print tool | `CTI-00031`, 4 cylinders, one per colour, at 2 500 000 each |
+| Print tool | `G4010806`, 4 cylinders, one per colour, at 2 500 000 each |
 
 ```
 goods      = 40 000 × 5 000       = 200 000 000
