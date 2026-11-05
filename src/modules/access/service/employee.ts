@@ -3,7 +3,6 @@ import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
 import { readSession } from "../../platform/public.ts";
-import { EmployeeRoleError, assignEmployeeRole as resolveEmployeeRole } from "../model/employee-role.ts";
 import { ACTION_MATRIX, can, type ActionCode } from "../model/permissions.ts";
 import {
   ROLE_LABEL,
@@ -119,28 +118,6 @@ export async function checkAction(env: Env, request: Request): Promise<Response>
     return json({ ok: true, action }, 200);
   }
   return json({ error: "no_permission", action }, 403);
-}
-
-export async function assignEmployeeRole(
-  env: Env,
-  employeeId: string,
-  requested: readonly Role[],
-): Promise<Response> {
-  const db = dbFor(env);
-  const row = await db
-    .select({ id: employee.id, role: employee.role })
-    .from(employee)
-    .where(eq(employee.id, employeeId))
-    .get();
-  if (!row) return json({ error: "employee_not_found" }, 404);
-  try {
-    const next = resolveEmployeeRole(row.role, requested);
-    if (next !== row.role) return json({ error: "second_role" }, 400);
-  } catch (error) {
-    if (error instanceof EmployeeRoleError) return json({ error: error.code }, 400);
-    throw error;
-  }
-  return json({ employee: { id: row.id, role: row.role } }, 200);
 }
 
 export async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLockout[]> {
