@@ -65,7 +65,7 @@ export type ProductInput = {
   finishedWidthMm: number | null;
   lengthMm: number | null;
   widthMm: number | null;
-  thicknessMm: number | null;
+  thicknessMic: number | null;
   bottomGussetMm: number | null;
   sideGussetMm: number | null;
   sizeClass: SizeClass | null;
@@ -193,7 +193,7 @@ function parseStyle(record: Record<string, unknown>, group: ProductGroup): Pouch
 
 function requireDimensions(input: ProductInput): void {
   if (input.pouchStyle === null) return;
-  if (input.lengthMm === null || input.widthMm === null || input.thicknessMm === null) {
+  if (input.lengthMm === null || input.widthMm === null || input.thicknessMic === null) {
     throw new ProductError(
       "missing_dimension",
       "every pouch style needs length, width, and thickness",
@@ -320,7 +320,7 @@ export function parseProductInput(raw: unknown): ProductInput {
     finishedWidthMm: optionalInt(record.finishedWidthMm, "invalid_width", "finished width", 1),
     lengthMm: optionalInt(record.lengthMm, "invalid_dimension", "length", 1),
     widthMm: optionalInt(record.widthMm, "invalid_dimension", "width", 1),
-    thicknessMm: optionalInt(record.thicknessMm, "invalid_dimension", "thickness", 1),
+    thicknessMic: optionalInt(record.thicknessMic, "invalid_dimension", "thickness", 1),
     bottomGussetMm: optionalInt(record.bottomGussetMm, "invalid_dimension", "bottom gusset", 1),
     sideGussetMm: optionalInt(record.sideGussetMm, "invalid_dimension", "side gusset", 1),
     sizeClass,
@@ -380,7 +380,7 @@ export function productChanges(before: ProductInput, after: ProductInput): Field
   push("finished_width_mm", before.finishedWidthMm, after.finishedWidthMm);
   push("length_mm", before.lengthMm, after.lengthMm);
   push("width_mm", before.widthMm, after.widthMm);
-  push("thickness_mm", before.thicknessMm, after.thicknessMm);
+  push("thickness_mic", before.thicknessMic, after.thicknessMic);
   push("bottom_gusset_mm", before.bottomGussetMm, after.bottomGussetMm);
   push("side_gusset_mm", before.sideGussetMm, after.sideGussetMm);
   push("size_class", before.sizeClass, after.sizeClass);

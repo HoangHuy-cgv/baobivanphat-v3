@@ -19,7 +19,7 @@ function productPayload(form: FormData): string {
     finishedWidthMm: numberField(form, "finishedWidthMm"),
     lengthMm: numberField(form, "lengthMm"),
     widthMm: numberField(form, "widthMm"),
-    thicknessMm: numberField(form, "thicknessMm"),
+    thicknessMic: numberField(form, "thicknessMic"),
     bottomGussetMm: numberField(form, "bottomGussetMm"),
     sideGussetMm: numberField(form, "sideGussetMm"),
     sizeClass: String(form.get("sizeClass") ?? ""),

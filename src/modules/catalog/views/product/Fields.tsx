@@ -193,8 +193,8 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
         <input
           className="field__input"
           type="number"
-          name="thicknessMm"
-          defaultValue={product?.thicknessMm ?? ""}
+          name="thicknessMic"
+          defaultValue={product?.thicknessMic ?? ""}
           data-testid={`${scope}-thickness`}
         />
       </label>

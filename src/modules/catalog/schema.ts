@@ -117,7 +117,7 @@ export const product = sqliteTable(
     finishedWidthMm: integer("finished_width_mm"),
     lengthMm: integer("length_mm"),
     widthMm: integer("width_mm"),
-    thicknessMm: integer("thickness_mm"),
+    thicknessMic: integer("thickness_mic"),
     bottomGussetMm: integer("bottom_gusset_mm"),
     sideGussetMm: integer("side_gusset_mm"),
     sizeClass: text("size_class").$type<SizeClass>(),
@@ -145,7 +145,7 @@ export const product = sqliteTable(
     ),
     check(
       "product_pouch_style_shape",
-      sql`(${table.productGroup} = 'laminated_roll') = (${table.pouchStyle} is null)`,
+      sql`${table.productGroup} <> 'laminated_roll' or ${table.pouchStyle} is null`,
     ),
     check(
       "product_seal_type_allowed",
@@ -166,18 +166,6 @@ export const product = sqliteTable(
     check(
       "product_colour_allowed",
       sql`${table.colour} is null or ${table.colour} in ('red', 'black', 'yellow', 'pink', 'purple')`,
-    ),
-    check(
-      "product_missing_dimension",
-      sql`${table.pouchStyle} is null or (${table.lengthMm} is not null and ${table.widthMm} is not null and ${table.thicknessMm} is not null)`,
-    ),
-    check(
-      "product_bottom_gusset",
-      sql`${table.pouchStyle} not in ('stand_up_pouch', 'flat_bottom_pouch') or ${table.bottomGussetMm} is not null`,
-    ),
-    check(
-      "product_side_gusset",
-      sql`${table.pouchStyle} not in ('side_gusset', 'flat_bottom_pouch', 'quad_seal') or ${table.sideGussetMm} is not null`,
     ),
     check(
       "product_tui_ngcs_spout",
@@ -221,7 +209,7 @@ export const product = sqliteTable(
     ),
     check(
       "product_dimensions",
-      sql`(${table.lengthMm} is null or ${table.lengthMm} > 0) and (${table.widthMm} is null or ${table.widthMm} > 0) and (${table.thicknessMm} is null or ${table.thicknessMm} > 0) and (${table.bottomGussetMm} is null or ${table.bottomGussetMm} > 0) and (${table.sideGussetMm} is null or ${table.sideGussetMm} > 0)`,
+      sql`(${table.lengthMm} is null or ${table.lengthMm} > 0) and (${table.widthMm} is null or ${table.widthMm} > 0) and (${table.thicknessMic} is null or ${table.thicknessMic} > 0) and (${table.bottomGussetMm} is null or ${table.bottomGussetMm} > 0) and (${table.sideGussetMm} is null or ${table.sideGussetMm} > 0)`,
     ),
     check(
       "product_selling_price",

@@ -149,7 +149,7 @@ export const TERM = {
   finished_width: "Khổ thành phẩm (mm)",
   length: "Chiều dài (mm)",
   width: "Chiều rộng (mm)",
-  thickness: "Độ dày (mm)",
+  thickness: "Độ dày (µm)",
   bottom_gusset: "Đáy (mm)",
   side_gusset: "Hông (mm)",
   size_class: "Cỡ",

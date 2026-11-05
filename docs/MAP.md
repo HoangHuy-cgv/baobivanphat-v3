@@ -8,7 +8,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | `access` | 32 | 2107 | 189 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 63 | 6847 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `catalog` | 63 | 6835 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 547 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
@@ -113,7 +113,7 @@ Routes:
 - `src/modules/catalog/model/product.ts` 430
 - `src/modules/catalog/public.ts` 36
 - `src/modules/catalog/routes.ts` 117
-- `src/modules/catalog/schema.ts` 252
+- `src/modules/catalog/schema.ts` 240
 - `src/modules/catalog/service/material.ts` 137
 - `src/modules/catalog/service/partners.test.ts` 207 (test)
 - `src/modules/catalog/service/partners.ts` 255

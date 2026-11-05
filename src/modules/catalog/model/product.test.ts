@@ -35,7 +35,7 @@ const stockProduct = {
   finishedWidthMm: 350,
   lengthMm: 240,
   widthMm: 160,
-  thicknessMm: 60,
+  thicknessMic: 60,
   bottomGussetMm: 40,
   sizeClass: "large",
   colour: "red",
@@ -203,7 +203,7 @@ describe("parseProductInput", () => {
   });
 
   it("refuses a pouch without length, width, and thickness", () => {
-    expect(refusal(() => parseProductInput({ ...stockProduct, thicknessMm: null }))).toBe(
+    expect(refusal(() => parseProductInput({ ...stockProduct, thicknessMic: null }))).toBe(
       "missing_dimension",
     );
   });

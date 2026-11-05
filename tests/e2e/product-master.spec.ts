@@ -31,7 +31,7 @@ type ProductValues = {
   finishedWidthMm?: string;
   lengthMm?: string;
   widthMm?: string;
-  thicknessMm?: string;
+  thicknessMic?: string;
   bottomGussetMm?: string;
   sideGussetMm?: string;
   sizeClass?: string;
@@ -100,7 +100,7 @@ const form = page.getByTestId("create-product");
   await setInput(form, "finishedWidthMm", values.finishedWidthMm ?? "");
   await setInput(form, "lengthMm", values.lengthMm ?? "");
   await setInput(form, "widthMm", values.widthMm ?? "");
-  await setInput(form, "thicknessMm", values.thicknessMm ?? "");
+  await setInput(form, "thicknessMic", values.thicknessMic ?? "");
   await setInput(form, "bottomGussetMm", values.bottomGussetMm ?? "");
   await setInput(form, "sideGussetMm", values.sideGussetMm ?? "");
   await setSelect(form, "sizeClass", values.sizeClass ?? "");
@@ -230,7 +230,7 @@ function injectedPayload(product: ProductRow): Record<string, unknown> {
     finishedWidthMm: product.finishedWidthMm ?? "",
     lengthMm: product.lengthMm ?? "",
     widthMm: product.widthMm ?? "",
-    thicknessMm: product.thicknessMm ?? "",
+    thicknessMic: product.thicknessMic ?? "",
     bottomGussetMm: product.bottomGussetMm ?? "",
     sideGussetMm: product.sideGussetMm ?? "",
     sizeClass: product.sizeClass ?? "",
@@ -271,7 +271,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     finishedWidthMm: "350",
     lengthMm: "240",
     widthMm: "160",
-    thicknessMm: "60",
+    thicknessMic: "60",
     bottomGussetMm: "40",
     sideGussetMm: "",
     sizeClass: "large",
@@ -316,7 +316,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     finishedWidthMm: "",
     lengthMm: "300",
     widthMm: "200",
-    thicknessMm: "50",
+    thicknessMic: "50",
     bottomGussetMm: "",
     sideGussetMm: "",
     sizeClass: "",
@@ -339,7 +339,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     finishedWidthMm: "350",
     lengthMm: "",
     widthMm: "",
-    thicknessMm: "",
+    thicknessMic: "",
     bottomGussetMm: "",
     sideGussetMm: "",
     sizeClass: "",
@@ -395,7 +395,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     finishedWidthMm: "",
     lengthMm: "300",
     widthMm: "200",
-    thicknessMm: "50",
+    thicknessMic: "50",
     bottomGussetMm: "",
     sideGussetMm: "",
     sizeClass: "",
@@ -444,7 +444,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     finishedWidthMm: "300",
     lengthMm: "",
     widthMm: "",
-    thicknessMm: "",
+    thicknessMic: "",
     bottomGussetMm: "",
     sideGussetMm: "",
     sizeClass: "",
@@ -467,7 +467,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     finishedWidthMm: "350",
     lengthMm: "",
     widthMm: "",
-    thicknessMm: "",
+    thicknessMic: "",
     bottomGussetMm: "",
     sideGussetMm: "",
     sizeClass: "",
@@ -493,7 +493,7 @@ test("49a-62 product master", async ({ browser, request }) => {
       finishedWidthMm: "350",
       lengthMm: "300",
       widthMm: "200",
-      thicknessMm: "50",
+      thicknessMic: "50",
       bottomGussetMm: "",
       sideGussetMm: "",
       sizeClass: "",
@@ -523,7 +523,7 @@ test("49a-62 product master", async ({ browser, request }) => {
       finishedWidthMm: "350",
       lengthMm: "",
       widthMm: "",
-      thicknessMm: "",
+      thicknessMic: "",
       bottomGussetMm: "",
       sideGussetMm: "",
       sizeClass: "",
@@ -552,7 +552,7 @@ test("49a-62 product master", async ({ browser, request }) => {
       finishedWidthMm: "",
       lengthMm: "300",
       widthMm: "200",
-      thicknessMm: "50",
+      thicknessMic: "50",
       bottomGussetMm: "",
       sideGussetMm: "",
       sizeClass: "",

@@ -176,7 +176,7 @@ describe("catalog route data functions", () => {
     form.set("finishedWidthMm", "350");
     form.set("lengthMm", "240");
     form.set("widthMm", "160");
-    form.set("thicknessMm", "60");
+    form.set("thicknessMic", "60");
     form.set("bottomGussetMm", "40");
     form.set("sideGussetMm", "");
     form.set("sizeClass", "large");
@@ -203,7 +203,7 @@ describe("catalog route data functions", () => {
       finishedWidthMm: "350",
       lengthMm: "240",
       widthMm: "160",
-      thicknessMm: "60",
+      thicknessMic: "60",
       bottomGussetMm: "40",
       sideGussetMm: "",
       sizeClass: "large",
