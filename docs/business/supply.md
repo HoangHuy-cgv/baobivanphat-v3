@@ -153,7 +153,7 @@ order, and the required deposit is measured per order
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec; at least one | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
-| `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch |
+| `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch; a delivery while any silk job line for the order is still out |
 | `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | spout required; handle if the spec has one; never a tag | an order purchase; a delivery before the job returns; a sales work order with no spout step |
 
 - Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
@@ -166,6 +166,8 @@ order, and the required deposit is measured per order
   operator splits in one pass; the app never tracks it.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
   the purchase and carry no separate print line.
+- A delivery is refused while any silk job line for the order is still out, that is, sent minus returned
+  is still above zero on any of its lines.
 - A `tui_ngcs` line normally ships from stock. A shortage never blocks the sales record: the order is
   confirmed, priced, and paid while stock is zero, and only the delivery waits. The warehouse reports the
   shortage, and a stock run replenishes it.

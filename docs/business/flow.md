@@ -116,13 +116,15 @@ The lock fixes the commercial quantity, and the amount to collect changes from `
 | Group and route | `settlement_qty` |
 | :--- | :--- |
 | `laminated_pouch` `in_house` | sum of cut output |
-| `laminated_roll` | sum of laminate output metres, never above the ordered metres |
+| `laminated_roll` | sum of laminate output metres, up to produced, which may exceed the ordered metres |
 | `laminated_pouch` `combine` | booked quantity |
 | `laminated_pouch` `trading` | booked quantity |
 | `tui_ngcs` | booked quantity |
 | `single_film_pouch` | booked quantity |
 
-A roll is measured in the same unit as its material, so its output never exceeds what was ordered. A cut
+A roll is measured in the same unit as its material, and its output may exceed what was ordered, up to
+what the laminate step produced. The excess settles at the higher figure at the lock, and a delivery
+above the ordered metres needs the accountant's confirmation before it posts. A cut
 line can exceed the order, and the excess is settled at the lock and confirmed at delivery.
 
 The lock is recorded before spout when the line has a spout, and before delivery of that batch when it
@@ -258,12 +260,15 @@ order at `To Deliver`; v3 keeps it at `sale`.
 The receiver is the customer role's name from the partner record. There is no separate field for who
 signed, because in practice the same name is typed every time.
 
-Delivery may exceed the ordered quantity: packaging has physical tolerances and the excess is settled
-through the quantity lock. There is no percentage ceiling. Two caps apply:
+A delivery follows the ordered quantity, except where the floor reported more: a cut branch delivers up to
+the actual after-cut output, and a `laminated_roll` delivers up to the produced metres. There is no
+percentage ceiling. Three caps apply:
 
-- where technicians reported a quantity, delivery cannot exceed produced
-- `single_film_pouch` has no work order, so its delivery cannot exceed received; a `trading` line with a tag
-  card is still capped by received, because the tag adds no quantity
+- on a cut branch, delivery cannot exceed the cut output the technicians reported
+- on a `laminated_roll` line, delivery cannot exceed the laminate output metres the technicians reported
+- on every other line, delivery cannot exceed the ordered quantity; `single_film_pouch` has no work
+  order, so its delivery cannot exceed received, and a `trading` line with a tag card is still capped by
+  received, because the tag adds no quantity
 
 A delivery that exceeds the locked or ordered quantity needs the accountant's confirmation before it is
 posted. The confirmation is logged. In practice the overrun runs to about 20 % on a cut line; the system
@@ -275,9 +280,10 @@ The warehouse or Sales drafts a delivery with its photo; Sales or an accountant 
 
 A customer return is the whole batch coming back. It is one `delivery` row per original row it reverses,
 carrying `is_return`, `return_against`, one of the three return reasons, one photo, and the quantity the
-warehouse counted. The counted quantity may be lower than the delivered quantity of the row it reverses,
-and that difference is the company's write-off: it writes no stock row and changes no amount. The
-warehouse drafts the row and an accountant confirms it. Posting subtracts the counted quantity. The
+warehouse counted. The counted quantity is informational only: it proves the goods came back and settles
+no amount, so a lower count than the delivered quantity changes nothing the customer gets back. The
+warehouse drafts the row and an accountant confirms it. Posting subtracts the whole delivered quantity
+of the row it reverses. The
 returned goods are waste: they enter no stock group, write no stock movement, and are never resold. A
 `tui_ngcs` comes back with the customer's brand printed on it by the silk step, so it cannot be sold to
 anyone else. Once the return rows post, the Director cancels the order ([§8](#8-cancel)), and the refund
