@@ -79,3 +79,4 @@ live_children	API error code for cancelling a confirmed order while live childre
 empty_order	API error code for creating a draft with no goods line, owned by flow.md section 1; no UI label.	operator	-
 missing_route	API error code for confirming an order with a laminated_pouch line that carries no route, owned by flow.md section 1 and supply.md section 4; no UI label.	operator	-
 invalid_customer	API error code for an order naming no active customer, owned by flow.md section 1; no UI label.	operator	-
+invalid_order_state	API error code for acting on an order in the wrong state, owned by flow.md sections 1 and 8; no UI label.	operator	-

@@ -40,6 +40,7 @@ Must reject:
 | Confirm a printed order with no design file | refused with 400 `missing_design_file` |
 | Confirm a `reprint` order when no completed order holds a design file to lock from | refused with 409 `reprint_lock_unresolved` |
 | Confirm a draft as the warehouse, a technician, or a worker | refused with 403 `no_permission` |
+| Send, price, confirm, or draft-cancel outside `draft`; confirmed-cancel outside `sale`; new file or edit on a `cancel` order | refused with 400 `invalid_order_state` |
 
 Two computed flags, neither stored:
 

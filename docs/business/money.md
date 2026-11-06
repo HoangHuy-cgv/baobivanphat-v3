@@ -93,6 +93,8 @@ required_deposit = (goods_vat + tool_vat) / 2         offset
 required_deposit = goods_vat / 2                      silk_screen, no_print
 ```
 
+One order carries one route ([supply.md §4](supply.md#4-route-and-step-matrix)), so a deposit figure is shown only when the order carries a single print type; an order mixing print types shows no figure.
+
 A rotogravure order pays half the goods and the whole cylinder, because the cylinder is bought up front. An
 offset order pays half of the goods and the plate fee together. Silk screen and no print have no tool. The
 offset case is exactly half the total; the rotogravure case is above half whenever a cylinder is bought.
