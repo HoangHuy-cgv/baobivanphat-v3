@@ -145,13 +145,13 @@ describe("material detail fields", () => {
     signIn("accountant");
     const created = await createMaterialMaster(
       env,
-      post({ name: "Màng PET", group: "film", spec: "12mic", unit: "roll" }),
+      post({ name: "Màng PET", group: "film", spec: "khổ 560", unit: "roll" }),
     );
     expect(created.status).toBe(201);
     const body = (await created.json()) as { material: MaterialBody };
     expect(body.material.code).toMatch(/^NVL-\d{5}$/);
     expect(body.material.group).toBe("film");
-    expect(body.material.spec).toBe("12mic");
+    expect(body.material.spec).toBe("khổ 560");
     expect(body.material.unit).toBe("roll");
 
     const listed = await listMaterialMaster(env, get("http://local/api/catalog/materials"));
@@ -193,7 +193,7 @@ describe("material detail fields", () => {
 
     const updated = await updateMaterialMaster(
       env,
-      patch(body.material.id, { name: "Màng PET", group: "film", spec: "12mic", unit: "roll" }),
+      patch(body.material.id, { name: "Màng PET", group: "film", spec: "khổ 560", unit: "roll" }),
       body.material.id,
     );
     expect(updated.status).toBe(200);
@@ -216,7 +216,7 @@ describe("material detail fields", () => {
         .sort((a, b) => (a.field < b.field ? -1 : 1)),
     ).toEqual([
       { field: "group", before: null, after: "film" },
-      { field: "spec", before: null, after: "12mic" },
+      { field: "spec", before: null, after: "khổ 560" },
       { field: "unit", before: null, after: "roll" },
     ]);
   });

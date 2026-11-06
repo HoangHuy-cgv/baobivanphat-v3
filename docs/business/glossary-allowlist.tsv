@@ -62,6 +62,6 @@ pouch_style_required	API error code for a product save that carries no pouch sty
 duplicate_name	API error code for a master name that matches another once case and spacing are ignored, owned by catalog.md section 0; no UI label.	operator	-
 director_not_assignable	API error code for assigning the Director chair from the employee screen, owned by roles.md section 1; no UI label.	operator	-
 duplicate_phone	API error code for hiring with a phone number another employee holds, owned by roles.md section 1; no UI label.	operator	-
-invalid_material_group	API error code for a material group outside the six codes in glossary section 24, owned by catalog.md section 2; no UI label.	operator	-
+invalid_material_group	API error code for a material group outside the five codes in glossary section 24, owned by catalog.md section 2; no UI label.	operator	-
 invalid_material_spec	API error code for a material spec longer than 200 characters, owned by catalog.md section 2; no UI label.	operator	-
 invalid_material_unit	API error code for a material unit outside the four codes in glossary section 24, owned by catalog.md section 2; no UI label.	operator	-

@@ -6,7 +6,6 @@ export const MATERIAL_GROUPS = [
   "accessory",
   "packaging",
   "scrap",
-  "waste",
 ] as const;
 
 export type MaterialGroup = (typeof MATERIAL_GROUPS)[number];
@@ -71,7 +70,7 @@ function parseGroup(value: unknown): MaterialGroup | null {
   if (!isGroup(group)) {
     throw new MaterialError(
       "invalid_material_group",
-      "a material group is one of the six codes",
+      "a material group is one of the five codes",
     );
   }
   return group;

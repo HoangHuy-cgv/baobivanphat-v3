@@ -127,7 +127,6 @@ export const MATERIAL_GROUP_LABEL: Record<MaterialGroup, string> = {
   accessory: "Phụ kiện",
   packaging: "Bao bì đóng gói",
   scrap: "Phế liệu",
-  waste: "Hao hụt",
 };
 
 export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> = {

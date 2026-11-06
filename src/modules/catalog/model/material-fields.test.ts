@@ -28,7 +28,7 @@ describe("parseMaterialInput detail fields", () => {
   });
 
   it("accepts every group and unit code", () => {
-    for (const group of ["film", "chemical", "accessory", "packaging", "scrap", "waste"]) {
+    for (const group of ["film", "chemical", "accessory", "packaging", "scrap"]) {
       expect(parseMaterialInput({ name: "X", group }).group).toBe(group);
     }
     for (const unit of ["meter", "kg", "piece", "roll"]) {
@@ -37,11 +37,11 @@ describe("parseMaterialInput detail fields", () => {
   });
 
   it("trims the spec and keeps a 200-character spec", () => {
-    expect(parseMaterialInput({ name: "X", spec: "  PET 12mic  " }).spec).toBe("PET 12mic");
+    expect(parseMaterialInput({ name: "X", spec: "  khổ 560  " }).spec).toBe("khổ 560");
     expect(parseMaterialInput({ name: "X", spec: "s".repeat(200) }).spec).toBe("s".repeat(200));
   });
 
-  it("refuses a group outside the six codes", () => {
+  it("refuses a group outside the five codes", () => {
     expect(refusal(() => parseMaterialInput({ name: "X", group: "fabric" }))).toBe(
       "invalid_material_group",
     );

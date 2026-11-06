@@ -648,13 +648,12 @@ Optional descriptive fields on the `material` master, owned by
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `material_group` | Nhóm | The usage group of a material. One of the six group codes below. |
+| `material_group` | Nhóm | The usage group of a material. One of the five group codes below. Process loss is never a group: waste is computed on the run and enters no stock (§14). |
 | `material_spec` | Quy cách | The free-text spec of a material, trimmed, at most 200 characters. |
 | `material_unit` | Đơn vị | The unit a material is counted in. One of the four unit codes below. A material unit is descriptive only; §3 owns the product group units. |
 | `film` | Màng | Film and sheet goods. A `material_group` value. |
 | `chemical` | Keo và hóa chất | Glue and chemicals. A `material_group` value. |
 | `packaging` | Bao bì đóng gói | Packing goods. A `material_group` value. |
-| `waste` | Hao hụt | Process loss. A `material_group` value; waste never enters stock (§14). |
 | `roll` | cuộn | A roll of material. A `material_unit` value alongside `meter`, `kg`, and `piece` from §3. Never a product group unit. |
 
 `accessory` (Phụ kiện) and `scrap` (Phế liệu) are `material_group` values through their existing

@@ -8,7 +8,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | `access` | 36 | 2597 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 68 | 7410 | 2422 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `catalog` | 68 | 7408 | 2422 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 566 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
@@ -115,7 +115,7 @@ Routes:
 - `src/modules/catalog/model/bom.ts` 120
 - `src/modules/catalog/model/material-fields.test.ts` 98 (test)
 - `src/modules/catalog/model/material.test.ts` 38 (test)
-- `src/modules/catalog/model/material.ts` 150
+- `src/modules/catalog/model/material.ts` 149
 - `src/modules/catalog/model/name.test.ts` 28 (test)
 - `src/modules/catalog/model/name.ts` 27
 - `src/modules/catalog/model/partner.test.ts` 384 (test)
@@ -148,7 +148,7 @@ Routes:
 - `src/modules/catalog/views/employee/Toolbar.tsx` 46
 - `src/modules/catalog/views/fit-page.test.ts` 18 (test)
 - `src/modules/catalog/views/fit-page.ts` 81
-- `src/modules/catalog/views/labels.ts` 196
+- `src/modules/catalog/views/labels.ts` 195
 - `src/modules/catalog/views/material/Drawers.tsx` 186
 - `src/modules/catalog/views/material/intents.ts` 25
 - `src/modules/catalog/views/material/Page.tsx` 74
