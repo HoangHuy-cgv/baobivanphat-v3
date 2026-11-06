@@ -113,3 +113,18 @@ The verifier is a reader, not a second builder: it re-runs nothing the builder a
 3. **No reinstall**: the scripts link `node_modules` from the main checkout
    (junction) instead of running `pnpm install`, so the gate stays green without
    touching the machine's global git config or adding dependencies.
+
+## 8. Lauren Three-Step (adopted 2026-11-06)
+
+Order and document are two artifacts. A ticket is an order, never a document.
+
+1. **Docs first**: Sếp's rulings land in their owning file in `docs/business/`
+   (plus a row in `docs/decisions.tsv`) before any order is written.
+2. **Thin order**: five one-sentence slots (goal, done check, proof, known,
+   constraints) that point at files, never paste context, and state no how.
+   A builder that needs context reads the docs, not the prompt.
+3. **Independent verify, then merge**: the builder self-verifies (gate plus e2e);
+   a fresh-context reviewer reads the diff and the evidence once, read-only;
+   the merge lands only on green. Heavy fan-out uses the workflow tool
+   (scripted phases), not turn-by-turn delegation. A builder opens with a
+   restatement of the goal and the smallest change, never with a question.
