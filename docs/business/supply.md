@@ -123,7 +123,8 @@ and `reprint_edit`. The type is required for every printed order; an order with 
 
 - `new_print` and `reprint_edit` need a **new design file** before the purchase or the silk dispatch.
 - `reprint` reuses the latest design file already stored on that product. The reprint lock is the design
-  file of the most recent `completed` order for that product.
+  file of the most recent `completed` order for that product. An order with no completed-order history
+  for its product is a `new_print`; a `reprint` with no saved file and no prior completed order is refused.
 
 A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Any role may
 attach or replace it ([roles.md §2](roles.md#2-matrix)); the change log records who did. Design files are kept

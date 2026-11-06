@@ -78,3 +78,4 @@ needs_cancel_amend	API error code for changing a tier 2 field by edit instead of
 live_children	API error code for cancelling a confirmed order while live children remain, owned by flow.md section 8; no UI label.	operator	-
 empty_order	API error code for creating a draft with no goods line, owned by flow.md section 1; no UI label.	operator	-
 missing_route	API error code for confirming an order with a laminated_pouch line that carries no route, owned by flow.md section 1 and supply.md section 4; no UI label.	operator	-
+invalid_customer	API error code for an order naming no active customer, owned by flow.md section 1; no UI label.	operator	-

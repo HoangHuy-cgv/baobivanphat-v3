@@ -23,15 +23,17 @@ A draft with no deposit leaves the list 15 days after it was first sent unless e
 
 A draft is created with lines and no product code. A line whose product already carries a selling price snapshots that price at creation; a line without one stays unpriced until the price is entered through the sales screen ([roles.md §2](roles.md#2-matrix)). An order created when every line is priced is created straight as `sale`.
 
-Confirming a draft refuses an unpriced line, a line whose product has no BOM or no selling price, a missing brand on stock goods sold in bulk, a `laminated_pouch` line with no route, mixed routes on one order, and a missing design file on a printed order.
+Confirming a draft refuses an unpriced line, a line whose product has no BOM, no selling price, or left the active list, an order whose customer left the active list, a missing brand on stock goods sold in bulk, a `laminated_pouch` line with no route, mixed routes on one order, and a missing design file on a printed order.
 
 Must reject:
 
 | Attempt | Result |
 | :--- | :--- |
 | Create a draft with no goods line | refused with 400 `empty_order` |
+| Create a draft for a partner that is no active customer | refused with 400 `invalid_customer` |
 | Confirm a draft with a goods line that has no unit price | refused with 400 `line_missing_price` |
-| Confirm a draft with a line whose product has no BOM version or no selling price | refused with 400 `product_not_saleable` |
+| Confirm a draft with a line whose product has no BOM version, no selling price, or left the active list | refused with 400 `product_not_saleable` |
+| Confirm an order whose customer left the active list | refused with 400 `invalid_customer` |
 | Confirm an order with a `tui_ngcs` or `single_film_pouch` line and no brand | refused with 400 `missing_brand` |
 | Confirm an order with a `laminated_pouch` line that carries no route | refused with 400 `missing_route` |
 | Confirm an order whose lines resolve to different routes | refused with 400 `mixed_route` |
@@ -305,7 +307,8 @@ remainder out with a payment voucher.
 
 Cancelling a draft needs no reason and writes no note. Cancelling a confirmed order needs the Director;
 any other role is refused, and so is a cancel while live children remain. The refusal lists the open
-children newest first: deliveries, print job lines, work orders, purchase orders, receipts.
+children newest first: deliveries, print job lines, work orders, purchase orders, receipts. Until those
+modules land, the listing carries only noted order-driven purchases and no second source.
 
 Must reject:
 
