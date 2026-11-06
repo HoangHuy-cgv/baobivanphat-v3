@@ -38,7 +38,16 @@ export type HandleType = (typeof HANDLE_TYPES)[number];
 export const SIZE_CLASSES = ["large", "medium", "small"] as const;
 export type SizeClass = (typeof SIZE_CLASSES)[number];
 
-export const COLOURS = ["red", "black", "yellow", "pink", "purple"] as const;
+export const COLOURS = [
+  "red",
+  "black",
+  "yellow",
+  "pink",
+  "purple",
+  "blue",
+  "white",
+  "silver",
+] as const;
 export type Colour = (typeof COLOURS)[number];
 
 export const ACCESSORY_STEPS = ["fit_spout", "fit_handle", "fit_tag"] as const;

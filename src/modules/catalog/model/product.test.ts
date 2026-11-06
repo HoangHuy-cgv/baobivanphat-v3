@@ -218,7 +218,7 @@ describe("parseProductInput", () => {
     expect(refusal(() => parseProductInput(pouch))).toBe("stock_fields_need_tui_ngcs");
   });
 
-  it("refuses a colour outside the five catalogue colours", () => {
+  it("refuses a colour outside the eight catalogue colours", () => {
     expect(refusal(() => parseProductInput({ ...stockProduct, colour: "green" }))).toBe(
       "invalid_colour",
     );

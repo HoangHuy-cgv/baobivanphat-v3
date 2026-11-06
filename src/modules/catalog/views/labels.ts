@@ -109,6 +109,9 @@ export const COLOUR_LABEL: Record<Colour, string> = {
   yellow: "Vàng",
   pink: "Hồng",
   purple: "Tím",
+  blue: "Xanh Dương",
+  white: "Trắng",
+  silver: "Bạc",
 };
 
 export const BOM_UNIT_LABEL: Record<BomUnit, string> = {
