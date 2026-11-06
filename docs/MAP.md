@@ -7,7 +7,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 34 | 2198 | 250 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `access` | 34 | 2198 | 256 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
 | `catalog` | 63 | 6901 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 548 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
@@ -72,7 +72,7 @@ Routes:
 - `src/modules/access/model/lockout.test.ts` 29 (test)
 - `src/modules/access/model/lockout.ts` 18
 - `src/modules/access/model/permissions.ts` 292
-- `src/modules/access/model/roles.test.ts` 61 (test)
+- `src/modules/access/model/roles.test.ts` 67 (test)
 - `src/modules/access/model/roles.ts` 77
 - `src/modules/access/public.ts` 16
 - `src/modules/access/routes.ts` 36
