@@ -52,6 +52,10 @@ A carried product keeps its `SP-#####` code, and the `SP` series is reserved up 
 holds, so the next create takes the code after it. It lands with whatever spec fields the old row holds;
 [supply.md §2](../business/supply.md#2-product-spec-and-bom) owns the incomplete-spec exception.
 
+A row whose code already exists in the target is left exactly as it is, and a second run inserts nothing. The
+import never rewrites a stored employee or a stored master, because the stored row may already carry a real
+password, a role change, or a location the operator set by hand.
+
 Fourteen `tui_ngcs` rows carry the colour and size inside their name, and the import never reads a name. The
 thirteen rows in this table take the pair below; the other one would be a second product for a pair that
 already exists.

@@ -104,6 +104,11 @@ if (typeof permissions.can === "function") {
     if (!matrix[code]) continue;
     const lowest = Math.max(...row.allow.map((role) => rank[role]));
     const except = matrix[code].except ?? [];
+    for (const role of except) {
+      if (row.allow.includes(role)) {
+        problems.push(`${code}: the code excludes "${role}" but roles.md says yes for it`);
+      }
+    }
     for (const role of roleColumns) {
       const expected = except.includes(role)
         ? "deny"
