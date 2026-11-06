@@ -79,7 +79,9 @@ no plate amount. Until `sales` exists the fee is not stored, and no `print_tool`
   measured on an order and a stock purchase has none ([supply.md §5.1](supply.md#51-two-origins)).
 - The bar is the **required deposit** for that order, never a flat half of the total.
 - The gate is read at the first spending step and again when a `receive` voucher arrives. A tier 1 edit after
-  that does not re-open it: a larger need is a debt question, and the lock answers it.
+  that does not re-open it: a larger need is a debt question, and the lock answers it. A purchase made again
+  after a supplier return reads the gate fresh at that purchase: below the required deposit the accountant
+  decides and the decision is logged (decision `v3-rebuy-rereads-prepaid-gate-2026-11-06`).
 - A money override never bypasses a missing design file.
 
 The required deposit is measured on the goods and the tool, both with VAT. The tool is the cylinder charge plus any plate fee on the order:
@@ -150,6 +152,7 @@ its own value, so one partner is a `prepaid` customer and a `postpaid` supplier 
 values never overwrite each other.
 
 - Only a supplier role on `postpaid` leaves the payable open. A supplier role that pays at receipt is `prepaid`.
+- A receipt from a `prepaid` supplier opens no payable. Posting it without a prepaid voucher that already covers it is refused; the voucher comes first.
 - A `silk` supplier role is always `postpaid`.
 - The one-way rule is a customer rule and does not apply to the supplier side; [§1.3](#13-payment-mode-and-the-prepaid-gate)
   owns it.
@@ -159,8 +162,9 @@ values never overwrite each other.
 - The amount is quantity × document unit price, plus VAT at the document snapshot rate. Supplier prices are ex-VAT.
 - The ordered quantity alone creates no payable. A written-off print quantity creates no payable.
 - A return to the supplier reduces received quantity, stock, and the open payable.
-- If that receipt is already paid, the supplier owes the returned value. The accountant records a `receive` voucher with the content **NCC hoàn tiền trả hàng**; v3 keeps no supplier credit balance and no debit note.
+- A return first consumes the receipt's open payable; only the remainder becomes a `receive` voucher with the content **NCC hoàn tiền trả hàng**. When the receipt is fully paid, the supplier owes the whole returned value. v3 keeps no supplier credit balance and no debit note, and one returned value is never recorded twice.
 - A cancelled purchase order or print job removes its payable. A received purchase order must be returned before it can be cancelled.
+- Rulings absorbed here: `v3-prepaid-receipt-no-payable-2026-11-06`, `v3-supplier-return-partial-paid-2026-11-06`.
 - One payment voucher belongs to one supplier and may cover many documents of that supplier. Each line allocates an amount to one document. The total never exceeds the open payable; partial payment is allowed.
 
 ## 3. Refunds

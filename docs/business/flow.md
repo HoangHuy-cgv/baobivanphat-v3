@@ -107,8 +107,10 @@ Receipts are their own documents. One line may have many receipts.
 | `receipt_done` | Đã nhập | Posted. Adds received quantity. A correction is a supplier return. |
 | `cancel` | Đã hủy | Void. |
 
-Partial receipt is allowed and keeps the line open. Over-receipt is blocked. A correction after posting
-is a supplier return, never an edit.
+Partial receipt is allowed and keeps the line open. Over-receipt is blocked absolutely: no tolerance and no
+tolerance branch. A correction after posting
+is a supplier return, never an edit. A posted receipt is never voided: a wrong one is fixed only by a
+supplier return, and there is no void flow. (Decision `v3-posted-docs-immutable-2026-11-06`.)
 
 The warehouse drafts a receipt with the counted quantity; an accountant posts it. A draft adds no stock and
 opens no payable.
