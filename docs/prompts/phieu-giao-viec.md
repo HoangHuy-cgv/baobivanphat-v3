@@ -6,17 +6,15 @@ Phiếu nói **đích** và **cách biết đã tới đích**, không nói **c�
 ## 1. Cách dùng
 
 1. Sếp viết 5 ô: Bối cảnh, Goal, Done when, See what, Constraints.
-2. Agent đọc phiếu, đọc `AGENTS.md`, `src/modules/AGENTS.md`, `docs/MAP.md`, rồi làm.
+2. Agent nhận phiếu là làm, không phải dặn nó đọc hợp đồng repo; harness đã nạp sẵn.
 3. Agent nộp đúng những gì ô See what đòi. Thiếu một món là chưa xong.
 4. Phiếu mơ hồ thì agent dừng ở ô Constraints và hỏi một lượt, không đoán.
 
 ## 2. Khuôn phiếu
 
 ```text
-Đọc trước: AGENTS.md, src/modules/AGENTS.md, docs/MAP.md.
-
 Bối cảnh
-<2 đến 4 câu: chuyện gì đang xảy ra, ai chịu ảnh hưởng, chỉ đường tới tài liệu liên quan>
+<2 đến 4 câu: chuyện gì đang xảy ra, ai chịu ảnh hưởng, chỉ đường tới mục luật liên quan>
 
 Goal
 <trạng thái cuối, một đoạn, không kể các bước>
@@ -50,12 +48,25 @@ Mở (tuỳ chọn)
 | Constraints | Hàng rào và quyền dừng, hỏi | Cách triển khai |
 | Mở | Câu hỏi thiết kế để agent tự trả lời bằng thử nghiệm | Câu trả lời sẵn của người giao việc |
 
+### Đừng dặn agent đọc những gì nó tự nạp
+
+`AGENTS.md` và `src/modules/AGENTS.md` được harness nạp sẵn cho mọi agent làm việc trong repo này. Viết
+"đọc trước AGENTS.md" vào phiếu là thừa, và còn tệ hơn thừa: khi file đó đổi thì câu dặn trong phiếu thành
+lời nói dối cũ.
+
+`docs/MAP.md` không tự nạp, nhưng cũng không cần dặn. Đó là bản đồ để agent tự mở khi đi tìm file. Phiếu
+không phải sách hướng dẫn du lịch.
+
+Thứ phiếu phải cấp là thứ repo không có sẵn: **luật nghiệp vụ nằm ở mục nào**, và **trạng thái hiện tại**.
+Đó là ô Bối cảnh, một đường dẫn tới đúng mục, không phải một danh sách tài liệu.
+
 ## 4. Dấu hiệu phiếu đang cầm tay chỉ việc
 
 Gặp một trong những dấu hiệu này thì cắt bỏ phần đó:
 
 - Kể thứ tự các bước phải làm.
 - Gọi tên file, hàm, bảng, thư viện sẽ dùng.
+- Dặn đọc những file mà harness đã nạp sẵn.
 - Viết sẵn câu trả lời cho câu hỏi thiết kế.
 - Tả giao diện bằng toạ độ thay vì bằng kết quả người dùng thấy.
 - Đòi một con số không đo được, ví dụ "gọn hơn", "sạch hơn".
