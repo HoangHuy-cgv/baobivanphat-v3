@@ -98,3 +98,18 @@ The verifier is a reader, not a second builder: it re-runs nothing the builder a
 | **Unit / Logic** | Invariants, lockout, formatters | `pnpm exec vitest run` |
 | **Runtime Proof** | Acceptance flows, seeded employee actions | `pnpm verify` (HTTP) or `pnpm test:e2e` (Playwright) |
 | **Full Gate** | Entire CI pre-push gate | `pnpm check` |
+
+## 7. Track isolation (one worktree, one branch, one commit)
+
+1. **One track, one worktree, one branch**: each track works only inside its own
+   worktree created by `scripts/track-new.ps1 -Track <slug>` (branch `track/<slug>`,
+   sibling directory `../<repo>-<slug>`) and torn down with
+   `scripts/track-rm.ps1 -Track <slug>`. Never edit another track's worktree,
+   never commit from the wrong directory.
+2. **One commit, one track**: every commit contains files of exactly one track.
+   Stage explicit paths only (`git add -- <path>...`). `git add -A`, `git add .`,
+   `git add -u`, and `git commit -a` are banned because they sweep other tracks'
+   files into the commit.
+3. **No reinstall**: the scripts link `node_modules` from the main checkout
+   (junction) instead of running `pnpm install`, so the gate stays green without
+   touching the machine's global git config or adding dependencies.
