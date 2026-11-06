@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
+import type { MaterialGroup, MaterialUnit } from "./model/material.ts";
 import type { PartnerStatus, PaymentMode, SupplierKind } from "./model/partner.ts";
 import type { PrintToolLocation } from "./model/print-tool.ts";
 import type {
@@ -78,6 +79,9 @@ export const material = sqliteTable(
     code: text("code").notNull().unique(),
     name: text("name").notNull(),
     nameKey: text("name_key"),
+    materialGroup: text("material_group").$type<MaterialGroup>(),
+    materialSpec: text("material_spec"),
+    materialUnit: text("material_unit").$type<MaterialUnit>(),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },

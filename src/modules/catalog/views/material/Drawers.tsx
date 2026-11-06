@@ -1,7 +1,12 @@
 import { Form } from "react-router";
 
-import type { MaterialRow } from "../../model/material.ts";
-import { TERM } from "../labels.ts";
+import {
+  MATERIAL_GROUPS,
+  MATERIAL_UNITS,
+  SPEC_LIMIT,
+  type MaterialRow,
+} from "../../model/material.ts";
+import { MATERIAL_GROUP_LABEL, MATERIAL_UNIT_LABEL, TERM } from "../labels.ts";
 
 export function MaterialViewDrawer({
   material,
@@ -27,6 +32,18 @@ export function MaterialViewDrawer({
           <div className="property-item">
             <dt>Tên vật tư</dt>
             <dd className="property-item__name">{material.name}</dd>
+          </div>
+          <div className="property-item">
+            <dt>{TERM.material_group}</dt>
+            <dd>{material.group === null ? "—" : MATERIAL_GROUP_LABEL[material.group]}</dd>
+          </div>
+          <div className="property-item">
+            <dt>{TERM.material_spec}</dt>
+            <dd>{material.spec ?? "—"}</dd>
+          </div>
+          <div className="property-item">
+            <dt>{TERM.material_unit}</dt>
+            <dd>{material.unit === null ? "—" : MATERIAL_UNIT_LABEL[material.unit]}</dd>
           </div>
         </dl>
       </div>
@@ -64,7 +81,11 @@ export function MaterialForm({
       method="post"
       className="partner-drawer-form"
       data-testid={scope}
-      key={creating ? "create-material" : `${material.id}:${material.name}`}
+      key={
+        creating
+          ? "create-material"
+          : `${material.id}:${material.name}:${material.group ?? ""}:${material.spec ?? ""}:${material.unit ?? ""}`
+      }
     >
       <input type="hidden" name="intent" value={intent} />
       {creating ? null : <input type="hidden" name="id" value={material.id} />}
@@ -84,6 +105,63 @@ export function MaterialForm({
             maxLength={200}
             data-testid={`${scope}-name`}
           />
+        </div>
+
+        <div className="guideline-input">
+          <label htmlFor={`${scope}-group`} className="guideline-input__label">
+            {TERM.material_group}
+          </label>
+          <select
+            className="field__input"
+            id={`${scope}-group`}
+            name="group"
+            defaultValue={creating ? "" : (material.group ?? "")}
+            aria-label={TERM.material_group}
+            data-testid={`${scope}-group`}
+          >
+            <option value="">—</option>
+            {MATERIAL_GROUPS.map((code) => (
+              <option key={code} value={code}>
+                {MATERIAL_GROUP_LABEL[code]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="guideline-input">
+          <label htmlFor={`${scope}-spec`} className="guideline-input__label">
+            {TERM.material_spec}
+          </label>
+          <input
+            className="guideline-input__field"
+            name="spec"
+            id={`${scope}-spec`}
+            defaultValue={creating ? "" : (material.spec ?? "")}
+            placeholder="Nhập quy cách..."
+            maxLength={SPEC_LIMIT}
+            data-testid={`${scope}-spec`}
+          />
+        </div>
+
+        <div className="guideline-input">
+          <label htmlFor={`${scope}-unit`} className="guideline-input__label">
+            {TERM.material_unit}
+          </label>
+          <select
+            className="field__input"
+            id={`${scope}-unit`}
+            name="unit"
+            defaultValue={creating ? "" : (material.unit ?? "")}
+            aria-label={TERM.material_unit}
+            data-testid={`${scope}-unit`}
+          >
+            <option value="">—</option>
+            {MATERIAL_UNITS.map((code) => (
+              <option key={code} value={code}>
+                {MATERIAL_UNIT_LABEL[code]}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
