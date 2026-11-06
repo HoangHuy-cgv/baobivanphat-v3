@@ -47,7 +47,7 @@ export type SalesErrorCode =
   | "lock_needs_sale"
   | "order_not_found"
   | "line_not_found"
-  | "price_below_floor";
+  | "invalid_order_state";
 
 export class SalesError extends Error {
   readonly code: SalesErrorCode;
@@ -182,7 +182,7 @@ export type ConfirmContext = {
   designFileKey: string | null;
   orderType: OrderType | null;
   lockFileKey: string | null;
-  products: Map<string, { hasBom: boolean; hasPrice: boolean }>;
+  products: Map<string, { hasBom: boolean; hasPrice: boolean; active: boolean }>;
 };
 
 // flow.md §1
@@ -193,7 +193,9 @@ export function confirmGate(
   if (lines.some((line) => line.unitPrice === null)) return "line_missing_price";
   for (const line of lines) {
     const product = context.products.get(line.productId);
-    if (product === undefined || !product.hasBom || !product.hasPrice) return "product_not_saleable";
+    if (product === undefined || !product.hasBom || !product.hasPrice || !product.active) {
+      return "product_not_saleable";
+    }
   }
   if (needsBrand(lines) && (context.brand ?? "").trim() === "") return "missing_brand";
   if (
@@ -206,12 +208,6 @@ export function confirmGate(
   if (context.orderType === "reprint" && (context.lockFileKey ?? "").trim() === "") {
     return "reprint_lock_unresolved";
   }
-  return null;
-}
-
-// catalog.md §3
-export function checkFloor(unitPrice: number, floor: number | null): SalesErrorCode | null {
-  if (floor !== null && unitPrice < floor) return "price_below_floor";
   return null;
 }
 
@@ -250,7 +246,7 @@ export function parseOrderType(value: unknown): OrderType | null {
 
 export type LiveChildKind = "delivery" | "print_job_line" | "work_order" | "purchase_order" | "receipt";
 
-export type LiveChild = { kind: LiveChildKind; id: string; code: string | null; at: number };
+export type LiveChild = { kind: LiveChildKind; id: string | null; code: string | null; at: number };
 
 // flow.md §8
 export function newestFirst(children: LiveChild[]): LiveChild[] {

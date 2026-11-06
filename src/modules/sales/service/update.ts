@@ -4,7 +4,6 @@ import { drizzle } from "drizzle-orm/d1";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
-  checkFloor,
   lineLedger,
   parseQuantity,
   parseRoute,
@@ -92,10 +91,6 @@ async function resolveIncoming(
   if (!product) throw new SalesError("product_not_found", `${line.productId} names no stored product`);
   if (!product.active) throw new SalesError("product_not_saleable", `${product.code} left the active list`);
   const price = line.unitPrice ?? product.sellingPrice;
-  if (price !== null) {
-    const floorHit = checkFloor(price, null);
-    if (floorHit) throw new SalesError(floorHit, `${product.code} prices below its floor`);
-  }
   return { product, price, route: product.productGroup === "laminated_pouch" ? line.route : null };
 }
 
@@ -240,7 +235,7 @@ export async function updateOrder(env: Env, request: Request, orderId: string): 
     const customer = await readCustomer(env, bundle.order.customerId);
     if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) return forbidden();
     if (bundle.order.state === "cancel") {
-      return fail(new SalesError("needs_cancel_amend", "a cancelled order is never edited back to life"));
+      return fail(new SalesError("invalid_order_state", "a cancelled order is never edited back to life"));
     }
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     const body = raw !== null && typeof raw === "object" ? raw : {};

@@ -8,14 +8,14 @@ export type SalesActionData = {
   status: number;
   error?: string;
   code?: string;
-  children?: { kind: string; id: string; code: string | null }[];
+  children?: { kind: string; id: string | null; code: string | null }[];
   history?: ChangeRecord[];
 };
 
 type ActionReply = {
   error?: string;
   order?: OrderView | null;
-  children?: { kind: string; id: string; code: string | null }[];
+  children?: { kind: string; id: string | null; code: string | null }[];
 };
 
 async function readHistory(path: string): Promise<ChangeRecord[]> {

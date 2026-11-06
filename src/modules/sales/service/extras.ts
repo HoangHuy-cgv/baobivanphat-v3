@@ -40,7 +40,7 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
     const customer = await readCustomer(env, bundle.order.customerId);
     if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) return forbidden();
     if (bundle.order.state === "cancel") {
-      return fail(new SalesError("needs_cancel_amend", "a cancelled order takes no new file"));
+      return fail(new SalesError("invalid_order_state", "a cancelled order takes no new file"));
     }
     const body = (await readJson(request)) as Record<string, unknown> | null;
     const key = body !== null && typeof body === "object" ? textOf(body.key) : null;

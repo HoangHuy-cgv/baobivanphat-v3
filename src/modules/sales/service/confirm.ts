@@ -4,7 +4,6 @@ import { drizzle } from "drizzle-orm/d1";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
-  checkFloor,
   confirmGate,
   parseUnitPrice,
   SalesError,
@@ -62,7 +61,7 @@ export async function sendOrder(env: Env, request: Request, orderId: string): Pr
     if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
     if (outside) return forbidden();
     if (bundle.order.state !== "draft") {
-      return fail(new SalesError("needs_cancel_amend", "only a draft is sent for a price"));
+      return fail(new SalesError("invalid_order_state", "only a draft is sent for a price"));
     }
     const now = new Date();
     await dbFor(env)
@@ -88,7 +87,7 @@ export async function enterPrice(env: Env, request: Request, orderId: string): P
     if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
     if (outside) return forbidden();
     if (bundle.order.state !== "draft") {
-      return fail(new SalesError("needs_cancel_amend", "only a draft line takes a requested price"));
+      return fail(new SalesError("invalid_order_state", "only a draft line takes a requested price"));
     }
     const body = (await readJson(request)) as Record<string, unknown> | null;
     const lineId = body !== null && typeof body === "object" && typeof body.lineId === "string" ? body.lineId : "";
@@ -96,8 +95,6 @@ export async function enterPrice(env: Env, request: Request, orderId: string): P
     if (!stored) throw new SalesError("line_not_found", `${lineId} is no line of this order`);
     const price = parseUnitPrice(body !== null && typeof body === "object" ? body.unitPrice : null);
     if (price === null) throw new SalesError("invalid_unit_price", "a requested price is above zero");
-    const floorHit = checkFloor(price, null);
-    if (floorHit) throw new SalesError(floorHit, "the requested price sits below its floor");
     const reason = body !== null && typeof body === "object" ? textOf(body.reason) : null;
     await dbFor(env)
       .update(salesOrderLine)
@@ -146,13 +143,17 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
     if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
     if (outside) return forbidden();
     if (bundle.order.state !== "draft") {
-      return fail(new SalesError("needs_cancel_amend", "only a draft is confirmed"));
+      return fail(new SalesError("invalid_order_state", "only a draft is confirmed"));
+    }
+    const customer = await readCustomer(env, bundle.order.customerId);
+    if (!customer || !customer.active) {
+      return fail(new SalesError("invalid_customer", "that customer left the active list"));
     }
     const products = await readProducts(env, bundle.lines.map((line) => line.productId));
     const saleable = new Map(
       bundle.lines.map((line) => {
         const product = products.get(line.productId);
-        return [line.productId, { hasBom: (product?.bomVersion ?? null) !== null, hasPrice: (product?.sellingPrice ?? null) !== null }];
+        return [line.productId, { hasBom: (product?.bomVersion ?? null) !== null, hasPrice: (product?.sellingPrice ?? null) !== null, active: product?.active ?? false }];
       }),
     );
     const gate = confirmGate(

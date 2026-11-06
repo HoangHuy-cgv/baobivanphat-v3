@@ -61,6 +61,14 @@ const FILTERS: { id: StateFilter; label: string; testId: string }[] = [
   { id: "cancel", label: "Đã hủy", testId: "sales-filter-cancel" },
 ];
 
+const CHILD_LABEL: Record<string, string> = {
+  delivery: "Phiếu giao hàng",
+  print_job_line: "Dòng in",
+  work_order: "Lệnh sản xuất",
+  purchase_order: "Đơn mua hàng",
+  receipt: "Phiếu nhận hàng",
+};
+
 export default function SalesPage() {
   const data = useLoaderData<typeof salesLoader>();
   const actionData = useActionData<SalesActionData | undefined>();
@@ -115,9 +123,19 @@ export default function SalesPage() {
         )}
       </div>
       {actionData?.error !== undefined && (
-        <p className="sales-strip" role="alert" data-testid="action-strip">
-          {actionData.error}
-        </p>
+        <div className="sales-strip" role="alert" data-testid="action-strip">
+          <p>{actionData.error}</p>
+          {(actionData.children ?? []).length > 0 && (
+            <ul data-testid="action-children">
+              {(actionData.children ?? []).map((child, index) => (
+                <li key={`${child.kind}-${index}`}>
+                  {CHILD_LABEL[child.kind] ?? child.kind}
+                  {child.code ? ` ${child.code}` : " (chưa có mã)"}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       )}
       {actionData?.code !== undefined && actionData.error === undefined && (
         <p className="sales-strip sales-strip--ok" data-testid="action-strip">

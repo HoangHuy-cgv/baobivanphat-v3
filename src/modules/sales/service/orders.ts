@@ -4,7 +4,6 @@ import { drizzle } from "drizzle-orm/d1";
 import { allocateCode, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine, salesQuantityLock } from "../schema.ts";
 import {
-  checkFloor,
   confirmGate,
   parseOrderType,
   parseQuantity,
@@ -185,10 +184,6 @@ function parseLineInput(raw: unknown, products: Map<string, CatalogProduct>): Pa
   const quantity = parseQuantity(body.quantity);
   const unitPrice = parseUnitPrice(body.unitPrice ?? null);
   const price = unitPrice ?? product.sellingPrice;
-  if (price !== null) {
-    const floorHit = checkFloor(price, null);
-    if (floorHit) throw new SalesError(floorHit, `${product.code} prices below its floor`);
-  }
   const route = product.productGroup === "laminated_pouch" ? parseRoute(body.route ?? null) : null;
   return { product, quantity, unitPrice: price, route, deliveryDate: parseDeliveryDate(body.deliveryDate) };
 }
@@ -254,7 +249,11 @@ async function parseCreateInput(
         products: new Map(
           parsed.map((line) => [
             line.product.id,
-            { hasBom: line.product.bomVersion !== null, hasPrice: line.product.sellingPrice !== null },
+            {
+              hasBom: line.product.bomVersion !== null,
+              hasPrice: line.product.sellingPrice !== null,
+              active: line.product.active,
+            },
           ]),
         ),
       },
