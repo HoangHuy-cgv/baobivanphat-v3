@@ -6,12 +6,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { BomVersionRow } from "../../src/modules/catalog/model/bom.ts";
 import type { MaterialRow } from "../../src/modules/catalog/model/material.ts";
 import type { ProductRow } from "../../src/modules/catalog/model/product.ts";
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
 const WORKSHOP_PHONE = "0901000005";
-const TEMP_PASSWORD = "VanPhat!2026";
-const NEW_PASSWORD = "VanPhat!2026-doi";
 const RUN_DIR = path.resolve(import.meta.dirname, "../../.opencode/runs/2026-11-04-c4-bom");
 
 type ProductValues = {
@@ -21,19 +19,6 @@ type ProductValues = {
   webWidthMm: string;
   finishedWidthMm: string;
 };
-
-async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.locator("#phoneNumber").fill(phone);
-  await page.locator("#password").fill(TEMP_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/change-password$/);
-  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
-  await page.locator("#newPassword").fill(NEW_PASSWORD);
-  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
-}
 
 async function shot(page: Page, name: string, target?: Locator): Promise<void> {
   if (target) await target.scrollIntoViewIfNeeded();
@@ -219,7 +204,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   const stamp = Date.now();
   const accountantContext = await browser.newContext();
   const accountantPage = await accountantContext.newPage();
-  await signInAndChangePassword(accountantPage, ACCOUNTANT_PHONE);
+  await establishSession(accountantPage, ACCOUNTANT_PHONE);
   await accountantPage.goto("/catalog");
   await accountantPage.getByTestId("catalog-tab-material").click();
   await accountantPage.getByTestId("open-create-material").click();
@@ -231,7 +216,7 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
 
   const context = await browser.newContext();
   const page = await context.newPage();
-  await signInAndChangePassword(page, WORKSHOP_PHONE);
+  await establishSession(page, WORKSHOP_PHONE);
   await page.goto("/catalog");
   await page.getByTestId("catalog-tab-product").click();
   await page.getByTestId("open-create-product").click();

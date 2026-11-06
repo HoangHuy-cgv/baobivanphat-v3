@@ -1,25 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
 const DIRECTOR_NAME = "Lê Quốc Bảo";
-const TEMP_PASSWORD = "VanPhat!2026";
-const NEW_PASSWORD = "VanPhat!2026-doi";
-
-async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.locator("#phoneNumber").fill(phone);
-  await page.locator("#password").fill(TEMP_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/change-password$/);
-  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
-  await page.locator("#newPassword").fill(NEW_PASSWORD);
-  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
-}
 
 type PartnerBody = {
   id: string;
@@ -98,7 +83,7 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
 
   const context = await browser.newContext();
   const director = await context.newPage();
-  await signInAndChangePassword(director, DIRECTOR_PHONE);
+  await establishSession(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
   await director.getByTestId("open-create-partner").click();
   await expect(director.getByTestId("create-partner")).toBeVisible();
@@ -213,7 +198,7 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
 
   const accountantContext = await browser.newContext();
   const accountant = await accountantContext.newPage();
-  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
   const accountantForm = await openEdit(accountant, customerHalf.code);
   await accountantForm.getByTestId("edit-partner-role-supplier").check();

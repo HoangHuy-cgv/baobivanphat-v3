@@ -1,26 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
 const WAREHOUSE_PHONE = "0901000001";
-const TEMP_PASSWORD = "VanPhat!2026";
-const NEW_PASSWORD = "VanPhat!2026-doi";
-
-async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.locator("#phoneNumber").fill(phone);
-  await page.locator("#password").fill(TEMP_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/change-password$/);
-  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
-  await page.locator("#newPassword").fill(NEW_PASSWORD);
-  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
-}
 
 type Partner = {
   id: string;
@@ -165,7 +150,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
 
   const directorContext = await browser.newContext();
   const director = await directorContext.newPage();
-  await signInAndChangePassword(director, DIRECTOR_PHONE);
+  await establishSession(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
 
   const twoStep = await createThroughForm(
@@ -194,7 +179,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
 
   const accountantContext = await browser.newContext();
   const accountant = await accountantContext.newPage();
-  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
 
   const refusedAccountantCustomer = await createPartnerRequest(accountant, {
@@ -257,7 +242,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   const historyBefore = await historyFields(accountant, twoStep.id);
   const warehouseContext = await browser.newContext();
   const warehouse = await warehouseContext.newPage();
-  await signInAndChangePassword(warehouse, WAREHOUSE_PHONE);
+  await establishSession(warehouse, WAREHOUSE_PHONE);
   const customerField = await patchPartner(warehouse, twoStep.id, {
     ...inputOf(before as Partner),
     customerPaymentMode: "postpaid",
@@ -340,7 +325,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
 
   const salesContext = await browser.newContext();
   const sales = await salesContext.newPage();
-  await signInAndChangePassword(sales, SALES_PHONE);
+  await establishSession(sales, SALES_PHONE);
   await sales.goto("/catalog");
   await expect(sales.getByTestId("screen-refusal")).toBeVisible();
   const salesSupplierField = await patchPartner(sales, twoStep.id, {
@@ -415,7 +400,7 @@ test("29-36 partner role authority: reverse two-step, the accountant creates a s
 
   const accountantContext = await browser.newContext();
   const accountant = await accountantContext.newPage();
-  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
 
   const supplierOnly = await createThroughForm(
@@ -428,7 +413,7 @@ test("29-36 partner role authority: reverse two-step, the accountant creates a s
 
   const directorContext = await browser.newContext();
   const director = await directorContext.newPage();
-  await signInAndChangePassword(director, DIRECTOR_PHONE);
+  await establishSession(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
 
   const addCustomerRole = await patchPartner(director, supplierOnly.id, {

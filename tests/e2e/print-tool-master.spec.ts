@@ -1,27 +1,12 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 
 import { PRINT_TOOL_LOCATIONS } from "../../src/modules/catalog/model/print-tool.ts";
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
-const TEMP_PASSWORD = "VanPhat!2026";
-const NEW_PASSWORD = "VanPhat!2026-doi";
 
 type Refusal = { status: number; error: string };
-
-async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.locator("#phoneNumber").fill(phone);
-  await page.locator("#password").fill(TEMP_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/change-password$/);
-  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
-  await page.locator("#newPassword").fill(NEW_PASSWORD);
-  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
-}
 
 function postPrintTool(page: Page, body: unknown): Promise<Refusal> {
   return page.evaluate(async (payload) => {
@@ -84,7 +69,7 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
 
   const director = await browser.newContext();
   const page = await director.newPage();
-  await signInAndChangePassword(page, DIRECTOR_PHONE);
+  await establishSession(page, DIRECTOR_PHONE);
   await page.goto("/catalog");
   await page.getByTestId("catalog-tab-print-tool").click();
   await page.getByTestId("open-create-print-tool").click();
@@ -215,7 +200,7 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
 
   const sales = await browser.newContext();
   const salesPage = await sales.newPage();
-  await signInAndChangePassword(salesPage, SALES_PHONE);
+  await establishSession(salesPage, SALES_PHONE);
   const refused = await salesPage.evaluate(async () => {
     const response = await fetch("/api/catalog/print-tools", {
       method: "POST",

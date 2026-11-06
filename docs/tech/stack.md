@@ -34,10 +34,13 @@ with a decision row that names the need.
 ## 1.1 Build-phase sign-in
 
 While the app is being built, the sign-in wall is off: `cloudflare.config.ts` sets `DEV_AUTH_BYPASS` only for
-the dev environment, and `POST /api/dev/session` opens a director session with the seed password, clears the
-forced change, and answers with the `me` payload so the first render needs no second call. Every other rule
+the dev environment, and `POST /api/dev/session` opens a session with no password typed. Called with no body
+it opens the director; called with a phone it opens that employee, refuses an inactive one, signs in with the
+seed password, resets it only when it no longer matches, and always clears the forced change. Every other rule
 still holds, so an anonymous API call is still refused: the bypass logs a real session in, it does not widen
-an anonymous one.
+an anonymous one. The browser specs open role sessions through `establishSession` in `tests/e2e/fixture.ts`
+instead of typing the sign-in screens; only the first-sign-in and lockout specs type passwords, because they
+own those flows.
 
 `app/main.tsx` calls that route once before the router starts, and skips it on `/sign-in`, so the sign-in
 screen stays usable for the browser specs. A production build carries no `DEV_AUTH_BYPASS`, so the route

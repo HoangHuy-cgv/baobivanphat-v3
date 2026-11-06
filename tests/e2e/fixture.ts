@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { APIRequestContext } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 const root = path.resolve(import.meta.dirname, "../..");
 
@@ -33,4 +33,12 @@ export async function resetFixture(request: APIRequestContext): Promise<void> {
   if (response.status() !== 200) {
     throw new Error(`tests/e2e: seed answered ${response.status()}, is pnpm dev running?`);
   }
+}
+
+export async function establishSession(page: Page, phone: string): Promise<void> {
+  const response = await page.request.post("/api/dev/session", { data: { phone } });
+  if (!response.ok()) {
+    throw new Error(`tests/e2e: dev session answered ${response.status()} for ${phone}`);
+  }
+  await page.goto("/");
 }

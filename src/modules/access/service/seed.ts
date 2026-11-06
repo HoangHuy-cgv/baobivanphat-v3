@@ -38,15 +38,15 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
       .where(eq(employee.phone, seed.phone))
       .get();
     if (existing) {
-      await resetCredentialPassword(env, {
-        userId: existing.userId,
-        password: SEED_PASSWORD,
-      });
       if (
         existing.name !== seed.name ||
         existing.shortName !== seed.shortName ||
         !existing.mustChangePassword
       ) {
+        await resetCredentialPassword(env, {
+          userId: existing.userId,
+          password: SEED_PASSWORD,
+        });
         await db
           .update(employee)
           .set({

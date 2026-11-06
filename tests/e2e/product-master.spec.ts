@@ -10,11 +10,9 @@ import {
 } from "@playwright/test";
 
 import { FEATURES, type ProductRow } from "../../src/modules/catalog/model/product.ts";
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const WORKSHOP_PHONE = "0901000005";
-const TEMP_PASSWORD = "VanPhat!2026";
-const NEW_PASSWORD = "VanPhat!2026-doi";
 const RUN_DIR = path.resolve(import.meta.dirname, "../../.opencode/runs/2026-11-04-c3-phase-2");
 
 type ProductValues = {
@@ -38,19 +36,6 @@ type ProductValues = {
   colour?: string;
   sellingPrice?: string;
 };
-
-async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.locator("#phoneNumber").fill(phone);
-  await page.locator("#password").fill(TEMP_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/change-password$/);
-  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
-  await page.locator("#newPassword").fill(NEW_PASSWORD);
-  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
-}
 
 async function shot(page: Page, name: string, target?: Locator): Promise<void> {
   if (target) await target.scrollIntoViewIfNeeded();
@@ -249,7 +234,7 @@ test("49a-62 product master", async ({ browser, request }) => {
 
   const context = await browser.newContext();
   const page = await context.newPage();
-  await signInAndChangePassword(page, WORKSHOP_PHONE);
+  await establishSession(page, WORKSHOP_PHONE);
   await page.goto("/catalog");
   await page.getByTestId("catalog-tab-product").click();
   await page.getByTestId("open-create-product").click();

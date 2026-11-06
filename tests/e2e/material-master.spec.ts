@@ -1,25 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
 const ACCOUNTANT_NAME = "Nguyễn Thị Lan";
 const DIRECTOR_PHONE = "0901000003";
-const TEMP_PASSWORD = "VanPhat!2026";
-const NEW_PASSWORD = "VanPhat!2026-doi";
-
-async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.locator("#phoneNumber").fill(phone);
-  await page.locator("#password").fill(TEMP_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/change-password$/);
-  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
-  await page.locator("#newPassword").fill(NEW_PASSWORD);
-  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
-}
 
 test("35-37 material master: create, item id, edit log, and the accountant boundary", async ({
   browser,
@@ -29,7 +14,7 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
 
   const accountantContext = await browser.newContext();
   const accountant = await accountantContext.newPage();
-  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
   await expect(accountant.getByTestId("catalog-tab-material")).toBeVisible();
   await accountant.getByTestId("catalog-tab-material").click();
@@ -89,7 +74,7 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
 
   const directorContext = await browser.newContext();
   const director = await directorContext.newPage();
-  await signInAndChangePassword(director, DIRECTOR_PHONE);
+  await establishSession(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
   await expect(director.getByTestId("open-create-partner")).toBeVisible();
   await director.getByTestId("catalog-tab-material").click();

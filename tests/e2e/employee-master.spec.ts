@@ -1,24 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
 const TEMP_PASSWORD = "VanPhat!2026";
-const NEW_PASSWORD = "VanPhat!2026-doi";
-
-async function signInAndChangePassword(page: Page, phone: string): Promise<void> {
-  await page.goto("/sign-in");
-  await page.locator("#phoneNumber").fill(phone);
-  await page.locator("#password").fill(TEMP_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL(/\/change-password$/);
-  await page.locator("#currentPassword").fill(TEMP_PASSWORD);
-  await page.locator("#newPassword").fill(NEW_PASSWORD);
-  await page.locator("#confirmPassword").fill(NEW_PASSWORD);
-  await page.locator('button[type="submit"]').click();
-  await expect(page).toHaveURL("/");
-}
 
 function postEmployee(
   page: Page,
@@ -44,7 +30,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
 
   const accountantContext = await browser.newContext();
   const accountant = await accountantContext.newPage();
-  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
   await accountant.getByTestId("catalog-tab-employee").click();
   await expect(accountant.getByTestId("open-create-employee")).toBeVisible();
@@ -86,7 +72,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
 
   const salesContext = await browser.newContext();
   const sales = await salesContext.newPage();
-  await signInAndChangePassword(sales, SALES_PHONE);
+  await establishSession(sales, SALES_PHONE);
   const salesHire = await postEmployee(sales, {
     name: "Kinh doanh thêm",
     phone: "0902000003",

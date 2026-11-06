@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { EMPLOYEE_LABEL, LABEL } from "../../src/modules/access/views/labels.ts";
-import { resetFixture } from "./fixture.ts";
+import { establishSession, resetFixture } from "./fixture.ts";
 
 const WAREHOUSE_PHONE = "0901000001";
 const ACCOUNTANT_PHONE = "0901000002";
@@ -82,7 +82,7 @@ test("48 unlock control: the director unlocks from the catalog screen and the ac
 
   const accountantContext = await browser.newContext();
   const accountant = await accountantContext.newPage();
-  await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
+  await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
   await expect(accountant.getByTestId("unlock-account")).toHaveCount(0);
   const accountantControls = await accountant.getByTestId("unlock-account").count();
@@ -99,7 +99,7 @@ test("48 unlock control: the director unlocks from the catalog screen and the ac
 
   const directorContext = await browser.newContext();
   const director = await directorContext.newPage();
-  await signInAndChangePassword(director, DIRECTOR_PHONE);
+  await establishSession(director, DIRECTOR_PHONE);
   await director.goto("/catalog");
   await director.getByTestId("catalog-tab-employee").click();
   const lockedRow = director.getByTestId("employee-row").filter({ hasText: WAREHOUSE_PHONE });
