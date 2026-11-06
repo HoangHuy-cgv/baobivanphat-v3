@@ -44,6 +44,12 @@ describe("actions by role", () => {
     expect(can("technician", "claim_card")).toBe("allow");
   });
 
+  it("lets the accountant draft a warehouse document when the phone is lost", () => {
+    expect(can("accountant", "draft_receipt")).toBe("allow");
+    expect(can("accountant", "dispatch_to_silk_shop")).toBe("allow");
+    expect(can("accountant", "claim_card")).toBe("deny");
+  });
+
   it("lets the Director and the accountant approve a payment voucher and nobody else", () => {
     expect(can("director", "approve_payment_voucher")).toBe("allow");
     expect(can("accountant", "approve_payment_voucher")).toBe("allow");

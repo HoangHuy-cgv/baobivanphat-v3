@@ -116,7 +116,7 @@ export const ACTION_MATRIX = {
     label: "Draft a receipt",
     allow: ["warehouse"],
     scoped: [],
-    except: ["accountant", "sales"],
+    except: ["sales"],
   },
   post_receipt: {
     label: "Post a receipt",
@@ -127,7 +127,7 @@ export const ACTION_MATRIX = {
     label: "Draft a supplier return",
     allow: ["warehouse"],
     scoped: [],
-    except: ["accountant", "sales"],
+    except: ["sales"],
   },
   confirm_supplier_defect: {
     label: "Confirm a supplier defect",
@@ -143,13 +143,13 @@ export const ACTION_MATRIX = {
     label: "Dispatch to the silk shop",
     allow: ["warehouse"],
     scoped: [],
-    except: ["accountant", "sales"],
+    except: ["sales"],
   },
   draft_print_return: {
     label: "Draft a print return",
     allow: ["warehouse"],
     scoped: [],
-    except: ["accountant", "sales"],
+    except: ["sales"],
   },
   post_print_return: {
     label: "Post a print return",
