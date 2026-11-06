@@ -160,21 +160,17 @@ Layout values live in `access/views/theme.css` beside the color and type tokens.
 
 ## 8. Enforcement
 
-`scripts/check-drawer-contract.mjs`, run inside `pnpm check`, fails on:
-
-1. a `<Drawer` mount outside `platform/views`;
-2. a `drawer-section__title` in a view body;
-3. a footer with more than one `button--primary`, or a cancel that is not `button--ghost`;
-4. a create footer without a cancel;
-5. a table carrying one or two of the three money columns;
-6. a raw px for a token value in `views/*.css`;
-7. a status rendered without `status-badge`.
+Not enforced yet: `scripts/check-drawer-contract.mjs` does not exist, and §9 step 1 writes it.
 
 `check-ui-kit.mjs` keeps S10 and the kit anchors.
 
 ## 9. Work order
 
-1. Tokens + `RecordDrawer` + the check, with no visual change.
+1. Tokens + `RecordDrawer` + `scripts/check-drawer-contract.mjs`, with no visual change. The check must
+   fail on: a `<Drawer` mount outside `platform/views`; a `drawer-section__title` in a view body; a footer
+   with more than one `button--primary` or a cancel that is not `button--ghost`; a create footer without a
+   cancel; a table carrying one or two of the three money columns; a raw px for a token value in
+   `views/*.css`; a status rendered without `status-badge`.
 2. Cleanup: audit [`2026-11-06-drawer-audit.md`](../audits/2026-11-06-drawer-audit.md) §4.
 3. Sales: list column `Đã thu`, then view, create, edit, lock, tax table.
 4. Catalog and employee: drop the duplicate identity row, the dead `onClose` props, the nested
