@@ -33,7 +33,7 @@ shared.
 | tax code | Optional `tax_code`, trimmed and stored once on the partner. An empty value is valid and is stored as no value. v3 validates no format. |
 | role | One or both of `customer` and `supplier`. A partner holds at least one. |
 | customer payment mode | `prepaid` or `postpaid`, stored on the customer role. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the one-way move. |
-| assigned salesperson | Optional. Stored on the customer role. The employee who owns the account. |
+| assigned salesperson | Optional. Stored on the customer role. The employee who owns the account. A sales order belongs to the salesperson assigned to its customer when the order is read, so reassigning the customer moves its open orders to the successor. |
 | supplier kind | `material` or `silk`, stored on the supplier role and required for it. [glossary.md §11](glossary.md#11-parties) owns the values. |
 | supplier payment mode | `prepaid` or `postpaid`, stored on the supplier role. A `silk` supplier is always `postpaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. |
 | status | `active` or `inactive`. Stored once on the partner. A new partner is `active`. |
@@ -175,6 +175,10 @@ The `catalog` screen is the only place a product is created or edited. The field
    the model refuses one that leaves a required field empty with `pouch_style_required`, `missing_dimension`,
    `bottom_gusset_required`, or `side_gusset_required`, and the stored row keeps what it had. The screen adds
    no second path.
+10. **Draft price.** A draft line without a unit price is priced through the sales screen. The Director, the
+    workshop manager, or the accountant enters the requested price
+    ([roles.md §2](roles.md#2-matrix)); Sales adjusts the selling price on its own draft but never below the
+    `floor_price` of a `tui_ngcs` product.
 
 The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
 

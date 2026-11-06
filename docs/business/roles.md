@@ -143,7 +143,7 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - The partner record carries the customer role and the supplier role. Creating a partner needs the action for every role in the request, so a request that carries a role the actor may not create is refused whole with 403. A save that touches a customer-owned field or adds or removes the customer role needs the customer action; a save that touches a supplier-owned field or adds or removes the supplier role needs the supplier action. A save that touches any field the actor may not change is refused whole with 403. [catalog.md §1](catalog.md#1-partner-master) owns the fields.
 - Only the Director deactivates a partner. The status is one value on the partner, not one value per role.
 - Sales keeps the create and edit permission but has no catalog screen, so the Sales path lands on the sales screen when that module lands.
-- Sales sees the price of its own drafts and orders so it can quote the customer. Sales never sees another salesperson's draft, order, or price.
+- Sales sees the price of its own drafts and orders so it can quote the customer. Sales never sees another salesperson's draft, order, or price. An order follows its customer: reassigning the customer moves the open orders to the successor.
 - Director, accountant, and workshop manager see all drafts and orders. Warehouse sees the operational fields it needs, not prices.
 - The workshop manager sees no supplier prices and no payables.
 - The accountant creates purchase orders and sees supplier prices and payables.

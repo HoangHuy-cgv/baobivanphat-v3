@@ -122,7 +122,8 @@ The order type is chosen when the order is created, and there are exactly three:
 and `reprint_edit`. The type is required for every printed order; an order with `no_print` has no type.
 
 - `new_print` and `reprint_edit` need a **new design file** before the purchase or the silk dispatch.
-- `reprint` reuses the latest design file already stored on that product.
+- `reprint` reuses the latest design file already stored on that product. The reprint lock is the design
+  file of the most recent `completed` order for that product.
 
 A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Any role may
 attach or replace it ([roles.md §2](roles.md#2-matrix)); the change log records who did. Design files are kept
@@ -139,6 +140,11 @@ row here, so a diagram that adds a step this table does not list, or drops one i
 
 Only `laminated_pouch` needs a route. QLSX selects it before the material need and before any purchase,
 and it locks immediately, because the route decides what gets bought. Every other group has a fixed branch.
+
+One sales order carries one route. A line resolves to the route it carries for `laminated_pouch`, or to
+the fixed branch of its group otherwise; lines with different resolved routes are not confirmed on one
+order, and the required deposit is measured per order
+([money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate)).
 
 | Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |

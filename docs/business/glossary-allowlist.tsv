@@ -65,3 +65,16 @@ duplicate_phone	API error code for hiring with a phone number another employee h
 invalid_material_group	API error code for a material group outside the five codes in glossary section 24, owned by catalog.md section 2; no UI label.	operator	-
 invalid_material_spec	API error code for a material spec longer than 200 characters, owned by catalog.md section 2; no UI label.	operator	-
 invalid_material_unit	API error code for a material unit outside the four codes in glossary section 24, owned by catalog.md section 2; no UI label.	operator	-
+first_sent_at	First draft send timestamp owned by flow.md section 1; resending never moves it; no label.	operator	-
+floor_price	Floor price of a tui_ngcs product owned by catalog.md section 3; Sales never prices below it; no UI label.	operator	-
+line_missing_price	API error code for confirming a draft with a goods line that has no unit price, owned by flow.md section 1; no UI label.	operator	-
+product_not_saleable	API error code for confirming a line whose product has no BOM version or no selling price, owned by flow.md section 1; no UI label.	operator	-
+missing_brand	API error code for confirming stock goods sold in bulk without a brand, owned by flow.md section 1 and glossary section 11; no UI label.	operator	-
+mixed_route	API error code for confirming an order whose lines resolve to different routes, owned by flow.md section 1 and supply.md section 4; no UI label.	operator	-
+missing_design_file	API error code for confirming a printed order with no design file, owned by flow.md section 1 and supply.md section 3; no UI label.	operator	-
+reprint_lock_unresolved	API error code for confirming a reprint order when no completed order holds a design file to lock from, owned by flow.md section 1 and supply.md section 3; no UI label.	operator	-
+missing_reason	API error code for a tier 1 edit with no reason, owned by flow.md section 1.1; no UI label.	operator	-
+needs_cancel_amend	API error code for changing a tier 2 field by edit instead of cancel and amend, owned by flow.md section 1.1; no UI label.	operator	-
+live_children	API error code for cancelling a confirmed order while live children remain, owned by flow.md section 8; no UI label.	operator	-
+empty_order	API error code for creating a draft with no goods line, owned by flow.md section 1; no UI label.	operator	-
+missing_route	API error code for confirming an order with a laminated_pouch line that carries no route, owned by flow.md section 1 and supply.md section 4; no UI label.	operator	-
