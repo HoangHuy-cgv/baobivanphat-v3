@@ -1,9 +1,7 @@
-import { useState } from "react";
-
 import type { PartnerRow } from "../../model/partner.ts";
-import { CatalogToolbar } from "../CatalogToolbar.tsx";
+import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
 import { Drawer } from "../Drawer.tsx";
-import { createSucceeded, type CatalogActionData } from "../catalog-action.ts";
+import type { CatalogActionData } from "../catalog-action.ts";
 import { TERM } from "../labels.ts";
 import { PrintToolForm, printToolCustomers } from "./Drawers.tsx";
 
@@ -20,9 +18,7 @@ export function PrintToolToolbar({
   canCreate: boolean;
   partners: PartnerRow[];
 }) {
-  const [createOpenedOn, setCreateOpenedOn] = useState<CatalogActionData | undefined>(undefined);
-  const [creating, setCreating] = useState(false);
-  const open = creating && !createSucceeded(createOpenedOn, actionData);
+  const { open, openCreate, closeCreate } = useCreateDrawer(actionData);
 
   return (
     <CatalogToolbar
@@ -35,22 +31,19 @@ export function PrintToolToolbar({
         <button
           type="button"
           className="button button--primary"
-          onClick={() => {
-            setCreateOpenedOn(actionData);
-            setCreating(true);
-          }}
+          onClick={openCreate}
           data-testid="open-create-print-tool"
         >
           + {TERM.create_print_tool}
         </button>
       ) : null}
-      <Drawer isOpen={open} title={TERM.create_print_tool} onClose={() => setCreating(false)}>
+      <Drawer isOpen={open} title={TERM.create_print_tool} onClose={closeCreate}>
         <PrintToolForm
           scope="create-print-tool"
           intent="create_print_tool"
           tool={null}
           customers={printToolCustomers(partners, null)}
-          onCancel={() => setCreating(false)}
+          onCancel={closeCreate}
         />
       </Drawer>
     </CatalogToolbar>

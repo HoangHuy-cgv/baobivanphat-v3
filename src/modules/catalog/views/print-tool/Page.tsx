@@ -4,14 +4,12 @@ import type { PartnerRow } from "../../model/partner.ts";
 import type { PrintToolRow } from "../../model/print-tool.ts";
 import { Drawer } from "../Drawer.tsx";
 import { CatalogPagination } from "../Pagination.tsx";
-import { useTablePage } from "../table-page.ts";
+import { matchesQuery, useTablePage } from "../table-page.ts";
 import { PrintToolForm, PrintToolViewDrawer, printToolCustomers } from "./Drawers.tsx";
 import { PrintToolTable } from "./Table.tsx";
 
 function filterPrintTools(printTools: PrintToolRow[], query: string): PrintToolRow[] {
-  const q = query.trim().toLowerCase();
-  if (q === "") return printTools;
-  return printTools.filter((tool) => tool.code.toLowerCase().includes(q));
+  return printTools.filter((tool) => matchesQuery(query, [tool.code]));
 }
 
 export function PrintToolPage({

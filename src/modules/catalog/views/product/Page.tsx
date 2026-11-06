@@ -4,17 +4,13 @@ import type { MaterialRow } from "../../model/material.ts";
 import type { ProductRow } from "../../model/product.ts";
 import { Drawer } from "../Drawer.tsx";
 import { CatalogPagination } from "../Pagination.tsx";
-import { useTablePage } from "../table-page.ts";
+import { matchesQuery, useTablePage } from "../table-page.ts";
 import { ProductViewDrawer } from "./Drawers.tsx";
 import { ProductForm } from "./Form.tsx";
 import { ProductTable } from "./Table.tsx";
 
 function filterProducts(products: ProductRow[], query: string): ProductRow[] {
-  const q = query.trim().toLowerCase();
-  if (q === "") return products;
-  return products.filter(
-    (product) => product.name.toLowerCase().includes(q) || product.code.toLowerCase().includes(q),
-  );
+  return products.filter((product) => matchesQuery(query, [product.name, product.code]));
 }
 
 export function ProductPage({

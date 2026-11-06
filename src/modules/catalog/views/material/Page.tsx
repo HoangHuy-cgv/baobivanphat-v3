@@ -3,17 +3,12 @@ import { useState } from "react";
 import type { MaterialRow } from "../../model/material.ts";
 import { Drawer } from "../Drawer.tsx";
 import { CatalogPagination } from "../Pagination.tsx";
-import { useTablePage } from "../table-page.ts";
+import { matchesQuery, useTablePage } from "../table-page.ts";
 import { MaterialForm, MaterialViewDrawer } from "./Drawers.tsx";
 import { MaterialTable } from "./Table.tsx";
 
 function filterMaterials(materials: MaterialRow[], query: string): MaterialRow[] {
-  const q = query.trim().toLowerCase();
-  if (q === "") return materials;
-  return materials.filter(
-    (material) =>
-      material.name.toLowerCase().includes(q) || material.code.toLowerCase().includes(q),
-  );
+  return materials.filter((material) => matchesQuery(query, [material.name, material.code]));
 }
 
 export function MaterialPage({

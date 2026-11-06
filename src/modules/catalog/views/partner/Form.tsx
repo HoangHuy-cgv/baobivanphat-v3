@@ -109,6 +109,52 @@ function PartnerRolePicker({
   );
 }
 
+function LockedPostpaid({ name }: { name: string }) {
+  return (
+    <>
+      <input type="hidden" name={name} value="postpaid" />
+      <input
+        type="text"
+        className="guideline-input__field"
+        value={PAYMENT_LABEL.postpaid}
+        readOnly
+        disabled
+      />
+    </>
+  );
+}
+
+function PaymentModeSelect({
+  id,
+  name,
+  testId,
+  value,
+  onChange,
+}: {
+  id: string;
+  name: string;
+  testId: string;
+  value: PaymentMode;
+  onChange: (mode: PaymentMode) => void;
+}) {
+  return (
+    <select
+      id={id}
+      name={name}
+      className="guideline-input__field"
+      value={value}
+      onChange={(e) => onChange(e.target.value as PaymentMode)}
+      data-testid={testId}
+    >
+      {PAYMENT_MODES.map((mode) => (
+        <option key={mode} value={mode}>
+          {PAYMENT_LABEL[mode]}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 function PartnerCustomerFields({
   scope,
   bothRoles,
@@ -131,31 +177,15 @@ function PartnerCustomerFields({
           Hình thức thanh toán KH
         </label>
         {bothRoles ? (
-          <>
-            <input type="hidden" name="customerPaymentMode" value="postpaid" />
-            <input
-              type="text"
-              className="guideline-input__field"
-              value={PAYMENT_LABEL.postpaid}
-              readOnly
-              disabled
-            />
-          </>
+          <LockedPostpaid name="customerPaymentMode" />
         ) : (
-          <select
+          <PaymentModeSelect
             id={`${scope}-customer-payment-mode`}
             name="customerPaymentMode"
-            className="guideline-input__field"
+            testId={`${scope}-customer-payment-mode`}
             value={customerMode}
-            onChange={(e) => onCustomerMode(e.target.value as PaymentMode)}
-            data-testid={`${scope}-customer-payment-mode`}
-          >
-            {PAYMENT_MODES.map((mode) => (
-              <option key={mode} value={mode}>
-                {PAYMENT_LABEL[mode]}
-              </option>
-            ))}
-          </select>
+            onChange={onCustomerMode}
+          />
         )}
       </div>
 
@@ -219,31 +249,15 @@ function PartnerSupplierFields({
           Hình thức thanh toán NCC
         </label>
         {bothRoles || kindForSave === "silk" ? (
-          <>
-            <input type="hidden" name="supplierPaymentMode" value="postpaid" />
-            <input
-              type="text"
-              className="guideline-input__field"
-              value={PAYMENT_LABEL.postpaid}
-              readOnly
-              disabled
-            />
-          </>
+          <LockedPostpaid name="supplierPaymentMode" />
         ) : (
-          <select
+          <PaymentModeSelect
             id={`${scope}-supplier-payment-mode`}
             name="supplierPaymentMode"
-            className="guideline-input__field"
+            testId={`${scope}-supplier-payment-mode`}
             value={supplierMode}
-            onChange={(e) => onSupplierMode(e.target.value as PaymentMode)}
-            data-testid={`${scope}-supplier-payment-mode`}
-          >
-            {PAYMENT_MODES.map((mode) => (
-              <option key={mode} value={mode}>
-                {PAYMENT_LABEL[mode]}
-              </option>
-            ))}
-          </select>
+            onChange={onSupplierMode}
+          />
         )}
       </div>
     </div>

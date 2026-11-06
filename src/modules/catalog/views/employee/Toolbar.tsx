@@ -1,9 +1,7 @@
-import { useState } from "react";
-
 import { EMPLOYEE_LABEL } from "../../../access/public.ts";
-import { CatalogToolbar } from "../CatalogToolbar.tsx";
+import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
 import { Drawer } from "../Drawer.tsx";
-import { createSucceeded, type CatalogActionData } from "../catalog-action.ts";
+import type { CatalogActionData } from "../catalog-action.ts";
 import { EmployeeCreateForm } from "./Drawers.tsx";
 
 export function EmployeeToolbar({
@@ -17,9 +15,7 @@ export function EmployeeToolbar({
   onQuery: (query: string) => void;
   canCreate: boolean;
 }) {
-  const [createOpenedOn, setCreateOpenedOn] = useState<CatalogActionData | undefined>(undefined);
-  const [creating, setCreating] = useState(false);
-  const open = creating && !createSucceeded(createOpenedOn, actionData);
+  const { open, openCreate, closeCreate } = useCreateDrawer(actionData);
 
   return (
     <CatalogToolbar
@@ -32,10 +28,7 @@ export function EmployeeToolbar({
         <button
           type="button"
           className="button button--primary"
-          onClick={() => {
-            setCreateOpenedOn(actionData);
-            setCreating(true);
-          }}
+          onClick={openCreate}
           data-testid="open-create-employee"
         >
           + {EMPLOYEE_LABEL.create_employee}
@@ -44,9 +37,9 @@ export function EmployeeToolbar({
       <Drawer
         isOpen={open}
         title={EMPLOYEE_LABEL.create_employee}
-        onClose={() => setCreating(false)}
+        onClose={closeCreate}
       >
-        <EmployeeCreateForm onCancel={() => setCreating(false)} />
+        <EmployeeCreateForm onCancel={closeCreate} />
       </Drawer>
     </CatalogToolbar>
   );

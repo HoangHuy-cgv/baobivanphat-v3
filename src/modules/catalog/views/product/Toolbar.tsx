@@ -1,9 +1,6 @@
-import { useState } from "react";
-
-import type { ProductRow } from "../../model/product.ts";
-import { CatalogToolbar } from "../CatalogToolbar.tsx";
+import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
 import { Drawer } from "../Drawer.tsx";
-import { createSucceeded, type CatalogActionData } from "../catalog-action.ts";
+import type { CatalogActionData } from "../catalog-action.ts";
 import { TERM } from "../labels.ts";
 import { ProductForm } from "./Form.tsx";
 
@@ -18,9 +15,7 @@ export function ProductToolbar({
   onQuery: (query: string) => void;
   canCreate: boolean;
 }) {
-  const [createOpenedOn, setCreateOpenedOn] = useState<CatalogActionData | undefined>(undefined);
-  const [creating, setCreating] = useState(false);
-  const open = creating && !createSucceeded(createOpenedOn, actionData);
+  const { open, openCreate, closeCreate } = useCreateDrawer(actionData);
 
   return (
     <CatalogToolbar
@@ -33,21 +28,18 @@ export function ProductToolbar({
         <button
           type="button"
           className="button button--primary"
-          onClick={() => {
-            setCreateOpenedOn(actionData);
-            setCreating(true);
-          }}
+          onClick={openCreate}
           data-testid="open-create-product"
         >
           + {TERM.create_product}
         </button>
       ) : null}
-      <Drawer isOpen={open} title={TERM.create_product} onClose={() => setCreating(false)}>
+      <Drawer isOpen={open} title={TERM.create_product} onClose={closeCreate}>
         <ProductForm
           scope="create-product"
           intent="create_product"
           product={null}
-          onCancel={() => setCreating(false)}
+          onCancel={closeCreate}
         />
       </Drawer>
     </CatalogToolbar>
