@@ -193,9 +193,6 @@ export async function updatePartnerMaster(
     if (changes.length === 0) return json({ partner: toRow(current), changed: 0 }, 200);
     const actions = actionsFor(session);
     const heldRoles = [...new Set([...rolesOf(before), ...rolesOf(input)])];
-    if (rolesOf(before).length < 2 && rolesOf(input).length > 1 && session.role !== "director") {
-      return forbidden();
-    }
     if (!holdsAnyRoleAction(heldRoles, actions)) return forbidden();
     if (refusedChanges(changes, actions).length > 0) return forbidden();
     assertCustomerPaymentModeMove(

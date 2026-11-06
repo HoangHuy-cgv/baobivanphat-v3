@@ -181,7 +181,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     { kind: "material", paymentMode: "prepaid" },
   );
   const allowedDirectorBoth = await createPartnerRequest(director, {
-    name: "Giám đốc tạo hai vai",
+    name: `Giám đốc tạo hai vai ${Date.now()}`,
     roles: ["customer", "supplier"],
     customerPaymentMode: "postpaid",
     supplierKind: "material",
@@ -197,11 +197,12 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await signInAndChangePassword(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
 
-  const allowedAccountantCustomer = await createPartnerRequest(accountant, {
+  const refusedAccountantCustomer = await createPartnerRequest(accountant, {
     name: "Kế toán tạo khách",
     roles: ["customer"],
   });
-  expect(allowedAccountantCustomer.status).toBe(201);
+  expect(refusedAccountantCustomer.status).toBe(403);
+  expect(refusedAccountantCustomer.error).toBe("no_permission");
 
   const refusedAccountantBoth = await createPartnerRequest(accountant, {
     name: "Kế toán tạo hai vai",
@@ -220,7 +221,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await accountant.getByTestId("catalog-search").fill(customerOnly.code);
   await expect(rowOf(accountant, customerOnly.code)).toBeVisible();
   console.log(
-    `accountant: create ${allowedAccountantCustomer.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
+    `accountant: customer create ${refusedAccountantCustomer.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
   );
 
   const bothRolesInput = {
@@ -233,7 +234,12 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   const refusedAddSupplier = await patchPartner(accountant, twoStep.id, bothRolesInput);
   expect(refusedAddSupplier.status).toBe(403);
   expect(refusedAddSupplier.error).toBe("no_permission");
-  const addSupplierRole = await patchPartner(director, twoStep.id, bothRolesInput);
+  const movePostpaid = await patchPartner(director, twoStep.id, {
+    ...inputOf(twoStep),
+    customerPaymentMode: "postpaid",
+  });
+  expect(movePostpaid.status).toBe(200);
+  const addSupplierRole = await patchPartner(accountant, twoStep.id, bothRolesInput);
   expect(addSupplierRole.status).toBe(200);
   const finished = await readPartner(director, twoStep.id);
   expect(finished?.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
@@ -319,13 +325,10 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   });
   expect(supplierOnly.status).toBe(201);
   expect(Number(supplierOnly.code?.replace(/^DT-/, ""))).toBe(
-    Number((allowedAccountantCustomer.code ?? "").replace(/^DT-/, "")) + 1,
+    Number((allowedDirectorBoth.code ?? "").replace(/^DT-/, "")) + 1,
   );
   await accountant.reload();
-  const supplierCode = await accountant
-    .locator('[data-testid="partner-row"][data-partner-roles="supplier"]')
-    .first()
-    .getAttribute("data-partner-code");
+  const supplierCode = supplierOnly.code;
   expect(supplierCode).toBeTruthy();
   await accountant.getByTestId("catalog-search").fill(supplierCode ?? "");
   await expect(rowOf(accountant, supplierCode ?? "")).toBeVisible();
@@ -360,10 +363,10 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     supplierKind: "silk",
     supplierPaymentMode: "postpaid",
   });
-  expect(directorSupplierField.status).toBe(200);
+  expect(directorSupplierField.status).toBe(403);
   const directorAfter = await readPartner(director, twoStep.id);
-  expect(directorAfter?.supplier?.kind).toBe("silk");
-  expect((await historyFields(director, twoStep.id)).length).toBe(directorHistoryBefore.length + 1);
+  expect(directorAfter?.supplier?.kind).toBe(directorBefore?.supplier?.kind);
+  expect((await historyFields(director, twoStep.id)).length).toBe(directorHistoryBefore.length);
   console.log(
     `director supplier-owned field: ${directorSupplierField.status}, stored kind ${directorAfter?.supplier?.kind}, ${directorHistoryBefore.length} log rows before and after`,
   );
@@ -374,7 +377,8 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
   });
-  expect(forbiddenSupplier.status).toBe(201);
+  expect(forbiddenSupplier.status).toBe(403);
+  expect(forbiddenSupplier.error).toBe("no_permission");
 
   await director.getByTestId("catalog-search").fill(twoStep.code);
   const row = rowOf(director, twoStep.code);

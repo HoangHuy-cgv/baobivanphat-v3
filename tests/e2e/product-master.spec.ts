@@ -611,17 +611,18 @@ test("49a-62 product master", async ({ browser, request }) => {
   };
   expect(priceBody.changed).toBeGreaterThan(0);
   expect(priceBody.product?.name).toBe(editedName);
-  expect(priceBody.product?.sellingPrice).toBe(9400);
+  expect(priceBody.priceRefused).toBe(true);
+  expect(priceBody.product?.sellingPrice).toBeNull();
   await expect(rowOf(page, firstCode)).toContainText(editedName);
   await shot(page, "56-price-set", rowOf(page, firstCode));
   console.log(
-    `56: spec change stored as ${editedName}, the workshop manager now sets the price to 9400 because the ladder grants it`,
+    `56: spec change stored as ${editedName}, the workshop manager holds no price action so the price stays empty`,
   );
 
   await page.reload();
   const after = (await listProducts(page)).find((product) => product.id === firstId);
   expect(after?.name).toBe(editedName);
-  expect(after?.sellingPrice).toBe(9400);
+  expect(after?.sellingPrice).toBeNull();
 
   await resetFixture(request);
   await context.close();

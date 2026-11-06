@@ -27,11 +27,22 @@ const target = targetFromArgs();
 const tables = ["partner", "material", "product"];
 for (const table of tables) {
   const rows = target.all(`select id, name from ${table}`);
-  const statements = rows.map(
-    (row) => `update ${table} set name_key = ${quote(nameKey(row.name))} where id = ${quote(row.id)}`,
-  );
+  const groups = new Map();
+  for (const row of rows) {
+    const key = nameKey(row.name);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  const duplicates = [...groups.entries()].filter(([, list]) => list.length > 1);
+  const statements = [];
+  for (const [key, list] of groups) {
+    if (list.length > 1) {
+      console.log(`${table}: ${list.length} rows share "${key}" and keep no key: ${list.map((row) => row.id).join(", ")}`);
+      continue;
+    }
+    statements.push(`update ${table} set name_key = ${quote(key)} where id = ${quote(list[0].id)}`);
+  }
   target.exec(statements);
   const filled = target.all(`select count(*) as n from ${table} where name_key is not null`)[0].n;
-  console.log(`${table}: ${statements.length} rows updated, ${filled} keys present`);
+  console.log(`${table}: ${statements.length} keys written, ${duplicates.length} duplicate groups skipped, ${filled} keys present`);
 }
 target.close();

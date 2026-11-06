@@ -188,7 +188,7 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
       fetch("/api/catalog/partners", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: `Concurrent ${index}`, roles: ["customer"] }),
+        body: JSON.stringify({ name: `Concurrent ${Date.now()}-${index}`, roles: ["customer"] }),
       }).then(async (response) => ({
         status: response.status,
         body: (await response.json()) as { partner?: { code?: string } },
