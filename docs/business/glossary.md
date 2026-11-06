@@ -386,7 +386,7 @@ when typing an order.
 
 One order carries **one** brand. Different brands mean different orders, never two brands on one order.
 
-- Stock goods sold in bulk: the brand is required, so orders for different customers can be told apart.
+- Stock goods sold in bulk (`tui_ngcs`, `single_film_pouch`): the brand is required, so orders for different customers can be told apart. Confirming such an order without a brand is refused.
 - A product made for one customer only: the brand is already part of the product name, and the order
   field may stay empty.
 

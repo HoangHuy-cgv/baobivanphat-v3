@@ -16,10 +16,31 @@ Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matr
 | `sale` | Đã chốt | The customer agreed, or the product was already in the catalog with a price. The product code exists. The receivable opens. |
 | `cancel` | Đã hủy | Terminal. |
 
-The explicit **Gửi báo giá** action records `sent_at`; an export or a print does not. It is not a state.
+The explicit **Gửi báo giá** action records `sent_at`. The first send also records `first_sent_at`; a later resend updates `sent_at` and never moves `first_sent_at`. An export or a print records neither. Sending is not a state.
 There is no rejection note.
 
-A draft with no deposit and no unit price on any goods line is **deleted** 15 days after it was sent. The `DH` code is not reissued ([platform.md §1](platform.md#1-codes)).
+A draft with no deposit leaves the list 15 days after it was first sent unless every goods line carries a unit price. A draft whose every line is priced stays, and resending does not restart the clock. The `DH` code is not reissued ([platform.md §1](platform.md#1-codes)).
+
+A draft is created with lines and no product code. A line whose product already carries a selling price snapshots that price at creation; a line without one stays unpriced until the price is entered through the sales screen ([roles.md §2](roles.md#2-matrix)). An order created when every line is priced is created straight as `sale`.
+
+Confirming a draft refuses an unpriced line, a line whose product has no BOM, no selling price, or left the active list, an order whose customer left the active list, a missing brand on stock goods sold in bulk, a `laminated_pouch` line with no route, mixed routes on one order, and a missing design file on a printed order.
+
+Must reject:
+
+| Attempt | Result |
+| :--- | :--- |
+| Create a draft with no goods line | refused with 400 `empty_order` |
+| Create a draft for a partner that is no active customer | refused with 400 `invalid_customer` |
+| Confirm a draft with a goods line that has no unit price | refused with 400 `line_missing_price` |
+| Confirm a draft with a line whose product has no BOM version, no selling price, or left the active list | refused with 400 `product_not_saleable` |
+| Confirm an order whose customer left the active list | refused with 400 `invalid_customer` |
+| Confirm an order with a `tui_ngcs` or `single_film_pouch` line and no brand | refused with 400 `missing_brand` |
+| Confirm an order with a `laminated_pouch` line that carries no route | refused with 400 `missing_route` |
+| Confirm an order whose lines resolve to different routes | refused with 400 `mixed_route` |
+| Confirm a printed order with no design file | refused with 400 `missing_design_file` |
+| Confirm a `reprint` order when no completed order holds a design file to lock from | refused with 409 `reprint_lock_unresolved` |
+| Confirm a draft as the warehouse, a technician, or a worker | refused with 403 `no_permission` |
+| Send, price, confirm, or draft-cancel outside `draft`; confirmed-cancel outside `sale`; new file or edit on a `cancel` order | refused with 400 `invalid_order_state` |
 
 Two computed flags, neither stored:
 
@@ -45,11 +66,21 @@ row shape is owned by [platform.md §2](platform.md#2-change-log).
 rate, the product on a line — is changed by cancelling the order and amending it. Amend creates a new `DH`
 code linked to the cancelled one through `amended_from`. A cancelled order is never edited back to life.
 
-Sales fills the draft and stops editing once it is sent for a price.
+Sales fills the draft and stops editing once it is sent for a price. A draft edit by Sales after the first send is refused. The Director, the workshop manager, and the accountant keep the draft action until the first order-driven purchase order, which freezes the record for Sales and the accountant.
 
 A line on an open print job cannot be edited or removed until it is taken off that job. `tui_ngcs` has no
 order-driven purchase order, so its print job is its only lock. `single_film_pouch` is usually already
 locked by its purchase order.
+
+Must reject:
+
+| Attempt | Result |
+| :--- | :--- |
+| Sales edits a draft after it was sent for a price | refused with 403 `no_permission` |
+| Sales or the accountant edits a sale after the first order-driven purchase order | refused with 403 `no_permission` |
+| Anyone but the Director or the workshop manager updates items on a confirmed order | refused with 403 `no_permission` |
+| A tier 1 edit with no reason | refused with 400 `missing_reason` |
+| A tier 2 field changed by edit instead of cancel and amend | refused with 400 `needs_cancel_amend` |
 
 ## 2. Line quantities
 
@@ -276,3 +307,15 @@ If an order is cancelled while work is in progress, all downstream steps stop im
 conversion cost already incurred for completed WIP, plus print tool charges, are claimed against the
 customer deposit. Any allocated money above that total returns to the wallet. The accountant may pay the
 remainder out with a payment voucher.
+
+Cancelling a draft needs no reason and writes no note. Cancelling a confirmed order needs the Director;
+any other role is refused, and so is a cancel while live children remain. The refusal lists the open
+children newest first: deliveries, print job lines, work orders, purchase orders, receipts. Until those
+modules land, the listing carries only noted order-driven purchases and no second source.
+
+Must reject:
+
+| Attempt | Result |
+| :--- | :--- |
+| Anyone but the Director cancels a confirmed order | refused with 403 `no_permission` |
+| The Director cancels a confirmed order with live children | refused with 409 `live_children`, listing the open children newest first |
