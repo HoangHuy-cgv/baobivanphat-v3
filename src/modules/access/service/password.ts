@@ -18,10 +18,16 @@ export async function refuseUntilPasswordChanged(
   const actor = await readSession(env, request);
   if (!actor) return null;
   const row = await dbFor(env)
-    .select({ mustChangePassword: employee.mustChangePassword })
+    .select({ mustChangePassword: employee.mustChangePassword, status: employee.status })
     .from(employee)
     .where(eq(employee.userId, actor.userId))
     .get();
+  if (row && row.status !== "active") {
+    return new Response(JSON.stringify({ error: "inactive_employee" }), {
+      status: 403,
+      headers: { "content-type": "application/json" },
+    });
+  }
   if (!row?.mustChangePassword) return null;
   return new Response(JSON.stringify({ error: MUST_CHANGE_PASSWORD }), {
     status: 409,

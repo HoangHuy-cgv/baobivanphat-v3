@@ -33,6 +33,18 @@ are told apart by the change log, not by a narrower role.
 Assigning a second role is refused with 400 `second_role`. The employee keeps the one role it holds. A
 request that names two roles is the same refusal, and a floor helper named in that request stays with none.
 
+The Director, the workshop manager, and the accountant hire, move, and offboard employees from the
+`catalog` screen. A new hire carries a name, a phone number, and one role from the five assignable
+roles; the Director's chair is never assigned from the screen. The phone number is unique across
+employees. A new hire starts with a temporary password and must change it on first sign-in, as §5
+requires of every employee. The hire takes the next `NV` code. Every hire, role move, and offboard
+writes one change-log row, as [platform.md §2](platform.md#2-change-log) requires. A save that changes
+nothing writes no row. A hire whose phone matches another employee is refused with 409
+`duplicate_phone`. Assigning the Director's chair from the screen is refused with 400
+`director_not_assignable`. Offboarding sets the status to `inactive` and the row leaves the active
+list; an inactive employee cannot sign in, and a signed-in session of an employee turned inactive is
+refused.
+
 Three actions are excluded from the ladder on purpose: `claim_card`, `pause_or_resume_card`, and
 `report_work_step` stay with the technician, the workshop manager, and the Director. The accountant sits above
 the technician rung and would otherwise inherit work performed on the shop floor.
@@ -101,6 +113,9 @@ named role and the action is an approval, and no for a role that never holds it.
 | See every draft price | yes | yes | yes | no | no | no | no |
 | See own draft price after a unit price is on the line | yes | yes | yes | yes | no | no | no |
 | Unlock a locked account | yes | no | no | no | no | no | no |
+| Create an employee | yes | yes | yes | no | no | no | no |
+| Change an employee role | yes | yes | yes | no | no | no | no |
+| Deactivate an employee | yes | yes | yes | no | no | no | no |
 
 ## 3. Screen access
 

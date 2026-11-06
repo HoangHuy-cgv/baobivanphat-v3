@@ -27,6 +27,7 @@ type ActionReply = {
   material?: { id: string; code: string } | null;
   product?: { id: string; code: string } | null;
   printTool?: { id: string; code: string } | null;
+  employee?: { id: string; code: string } | null;
 };
 
 const INTENTS: CatalogIntentTable = {
@@ -72,7 +73,8 @@ export async function catalogAction({
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");
   }
-  const saved = result?.partner ?? result?.material ?? result?.product ?? result?.printTool;
+  const saved =
+    result?.partner ?? result?.material ?? result?.product ?? result?.printTool ?? result?.employee;
   const savedId = saved?.id ?? id;
   const history =
     response.ok && savedId !== "" && spec.historyBase !== undefined

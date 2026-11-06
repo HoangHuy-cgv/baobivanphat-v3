@@ -7,15 +7,15 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 34 | 2220 | 271 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 65 | 6953 | 2086 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
-| `platform` | 14 | 548 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
+| `access` | 36 | 2564 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `catalog` | 66 | 7192 | 2086 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `platform` | 14 | 566 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
 
 ### access
 
-Public API: `ActionCode`, `EMPLOYEE_LABEL`, `EmployeePanel`, `EmployeeViewDrawer`, `EmployeeWithLockout`, `LABEL`, `Me`, `Role`, `ScreenRefusal`, `can`, `canOpenScreen`, `listSalespeople`, `loadEmployees`, `passwordGuard`, `readEmployee`, `screenIsOpen`, `seedEmployees`
+Public API: `ASSIGNABLE_ROLES`, `ActionCode`, `EMPLOYEE_LABEL`, `EmployeePanel`, `EmployeeViewDrawer`, `EmployeeWithLockout`, `LABEL`, `Me`, `ROLE_LABEL`, `Role`, `ScreenRefusal`, `can`, `canOpenScreen`, `listSalespeople`, `loadEmployees`, `passwordGuard`, `readEmployee`, `screenIsOpen`, `seedEmployees`
 
 Routes:
 - `POST /api/auth/sign-in/phone-number`
@@ -23,6 +23,10 @@ Routes:
 - `GET /api/access/me`
 - `POST /api/dev/session`
 - `GET /api/access/employees`
+- `POST /api/access/employees`
+- `PATCH /api/access/employees/:id`
+- `POST /api/access/employees/:id/deactivate`
+- `GET /api/access/employees/:id/history`
 - `POST /api/access/check-action`
 - `POST /api/access/unlock`
 
@@ -56,7 +60,7 @@ Routes:
 
 ### platform
 
-Public API: `Actor`, `AllocatedCode`, `ApiContext`, `ApiGate`, `ApiGateEntry`, `ApiHandler`, `ApiMethod`, `ApiRoute`, `ChangeEntry`, `ChangeRecord`, `CodeRequest`, `DocumentPrefix`, `Env`, `MasterPrefix`, `allocateCode`, `createCredentialUser`, `handleAuth`, `hasImportMarker`, `listChanges`, `readSession`, `recordChange`, `resetCredentialPassword`, `routeParam`, `user`
+Public API: `Actor`, `AllocatedCode`, `ApiContext`, `ApiGate`, `ApiGateEntry`, `ApiHandler`, `ApiMethod`, `ApiRoute`, `ChangeEntry`, `ChangeRecord`, `CodeRequest`, `DocumentPrefix`, `Env`, `MasterPrefix`, `allocateCode`, `createCredentialUser`, `handleAuth`, `hasImportMarker`, `listChanges`, `readSession`, `recordChange`, `reserveSeriesValues`, `resetCredentialPassword`, `routeParam`, `user`
 
 Routes:
 - `GET /api/auth/*`
@@ -71,27 +75,29 @@ Routes:
 - `src/modules/access/model/employee.ts` 12
 - `src/modules/access/model/lockout.test.ts` 29 (test)
 - `src/modules/access/model/lockout.ts` 18
-- `src/modules/access/model/permissions.ts` 314
+- `src/modules/access/model/permissions.ts` 329
 - `src/modules/access/model/roles.test.ts` 82 (test)
-- `src/modules/access/model/roles.ts` 77
-- `src/modules/access/public.ts` 16
-- `src/modules/access/routes.ts` 36
+- `src/modules/access/model/roles.ts` 86
+- `src/modules/access/public.ts` 17
+- `src/modules/access/routes.ts` 58
 - `src/modules/access/schema.ts` 37
 - `src/modules/access/service/attempt.ts` 22
 - `src/modules/access/service/dev-session.ts` 52
-- `src/modules/access/service/employee.ts` 151
-- `src/modules/access/service/password.ts` 43
-- `src/modules/access/service/seed.ts` 87
-- `src/modules/access/service/sign-in.ts` 65
+- `src/modules/access/service/employee-master.test.ts` 350 (test)
+- `src/modules/access/service/employee-master.ts` 256
+- `src/modules/access/service/employee.ts` 152
+- `src/modules/access/service/password.ts` 49
+- `src/modules/access/service/seed.ts` 93
+- `src/modules/access/service/sign-in.ts` 74
 - `src/modules/access/service/unlock.ts` 58
 - `src/modules/access/views/ChangePasswordPage.tsx` 89
-- `src/modules/access/views/EmployeePanel.tsx` 109
+- `src/modules/access/views/EmployeePanel.tsx` 115
 - `src/modules/access/views/employees.ts` 10
-- `src/modules/access/views/EmployeeViewDrawer.tsx` 41
+- `src/modules/access/views/EmployeeViewDrawer.tsx` 45
 - `src/modules/access/views/HomePage.tsx` 39
 - `src/modules/access/views/icons.tsx` 84
 - `src/modules/access/views/InventoryPage.tsx` 66
-- `src/modules/access/views/labels.ts` 38
+- `src/modules/access/views/labels.ts` 47
 - `src/modules/access/views/routes.test.ts` 160 (test)
 - `src/modules/access/views/screen-access.ts` 13
 - `src/modules/access/views/ScreenRefusal.tsx` 29
@@ -128,15 +134,16 @@ Routes:
 - `src/modules/catalog/service/reset.ts` 60
 - `src/modules/catalog/service/session.ts` 56
 - `src/modules/catalog/views/ActionStrip.tsx` 64
-- `src/modules/catalog/views/catalog-action.ts` 98
+- `src/modules/catalog/views/catalog-action.ts` 100
 - `src/modules/catalog/views/catalog-intent.ts` 8
 - `src/modules/catalog/views/catalog.css` 850
-- `src/modules/catalog/views/CatalogPage.tsx` 218
+- `src/modules/catalog/views/CatalogPage.tsx` 232
 - `src/modules/catalog/views/CatalogToolbar.tsx` 32
 - `src/modules/catalog/views/Drawer.tsx` 60
-- `src/modules/catalog/views/employee/intents.ts` 9
-- `src/modules/catalog/views/employee/Page.tsx` 61
-- `src/modules/catalog/views/employee/Toolbar.tsx` 18
+- `src/modules/catalog/views/employee/Drawers.tsx` 141
+- `src/modules/catalog/views/employee/intents.ts` 35
+- `src/modules/catalog/views/employee/Page.tsx` 82
+- `src/modules/catalog/views/employee/Toolbar.tsx` 53
 - `src/modules/catalog/views/fit-page.test.ts` 18 (test)
 - `src/modules/catalog/views/fit-page.ts` 81
 - `src/modules/catalog/views/labels.ts` 176
@@ -177,11 +184,11 @@ Routes:
 - `src/modules/platform/model/change-log.ts` 53
 - `src/modules/platform/model/code.test.ts` 75 (test)
 - `src/modules/platform/model/code.ts` 102
-- `src/modules/platform/public.ts` 14
+- `src/modules/platform/public.ts` 15
 - `src/modules/platform/route.ts` 21
 - `src/modules/platform/routes.ts` 7
 - `src/modules/platform/schema.ts` 94
 - `src/modules/platform/service/auth.ts` 112
 - `src/modules/platform/service/change-log.ts` 57
-- `src/modules/platform/service/code.ts` 71
+- `src/modules/platform/service/code.ts` 88
 - `src/modules/platform/service/import-marker.ts` 10

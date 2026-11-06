@@ -267,6 +267,21 @@ export const ACTION_MATRIX = {
     allow: ["director"],
     scoped: [],
   },
+  create_employee: {
+    label: "Create an employee",
+    allow: ["director", "workshop_manager", "accountant"],
+    scoped: [],
+  },
+  change_employee_role: {
+    label: "Change an employee role",
+    allow: ["director", "workshop_manager", "accountant"],
+    scoped: [],
+  },
+  deactivate_employee: {
+    label: "Deactivate an employee",
+    allow: ["director", "workshop_manager", "accountant"],
+    scoped: [],
+  },
 } as const;
 
 export type ActionCode = keyof typeof ACTION_MATRIX;

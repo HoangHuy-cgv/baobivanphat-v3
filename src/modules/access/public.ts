@@ -1,11 +1,12 @@
 export type { ActionCode } from "./model/permissions.ts";
 export { can } from "./model/permissions.ts";
 export type { Role } from "./model/roles.ts";
+export { ASSIGNABLE_ROLES } from "./model/roles.ts";
 export { canOpenScreen } from "./model/roles.ts";
 export type { EmployeeWithLockout } from "./model/employee.ts";
 export { listSalespeople, readEmployee } from "./service/employee.ts";
 export { LABEL } from "./views/labels.ts";
-export { EMPLOYEE_LABEL } from "./views/labels.ts";
+export { EMPLOYEE_LABEL, ROLE_LABEL } from "./views/labels.ts";
 export { EmployeePanel } from "./views/EmployeePanel.tsx";
 export { EmployeeViewDrawer } from "./views/EmployeeViewDrawer.tsx";
 export { loadEmployees } from "./views/employees.ts";

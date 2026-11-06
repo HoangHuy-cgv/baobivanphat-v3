@@ -7,6 +7,7 @@ export { user } from "./schema.ts";
 export type { AllocatedCode } from "./service/code.ts";
 export type { Env } from "./service/auth.ts";
 export { allocateCode } from "./service/code.ts";
+export { reserveSeriesValues } from "./service/code.ts";
 export { createCredentialUser, handleAuth, readSession, resetCredentialPassword } from "./service/auth.ts";
 export type { ChangeRecord } from "./service/change-log.ts";
 export { recordChange } from "./service/change-log.ts";

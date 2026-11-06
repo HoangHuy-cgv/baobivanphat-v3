@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
 import { createCredentialUser, resetCredentialPassword } from "../../platform/public.ts";
+import { reserveSeriesValues } from "../../platform/public.ts";
 import { type Role } from "../model/roles.ts";import { employee, signInAttempt } from "../schema.ts";
 
 const SEED_PASSWORD = "VanPhat!2026";
@@ -80,6 +81,11 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
   await db
     .delete(signInAttempt)
     .where(inArray(signInAttempt.phone, SEED_EMPLOYEES.map((seed) => seed.phone)));
+  await reserveSeriesValues(env, {
+    series: "NV",
+    values: SEED_EMPLOYEES.map((_, index) => index + 1),
+    requester: "seed:NV",
+  });
   return new Response(JSON.stringify({ created }), {
     status: 200,
     headers: { "content-type": "application/json" },

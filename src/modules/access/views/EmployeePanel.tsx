@@ -12,6 +12,7 @@ export function EmployeePanel({
   padY,
   pagination,
   onSelect,
+  canUnlock,
 }: {
   employees: readonly EmployeeWithLockout[];
   empty: boolean;
@@ -20,6 +21,7 @@ export function EmployeePanel({
   padY: number;
   pagination: ReactNode;
   onSelect: (employee: EmployeeWithLockout) => void;
+  canUnlock: boolean;
 }) {
   return (
     <section className="catalog-section" data-testid="unlock-section">
@@ -67,13 +69,17 @@ export function EmployeePanel({
                   <td>{ROLE_LABEL[employee.role] ?? employee.role}</td>
                   <td>
                     <span
-                      className={`status-badge status-badge--${employee.isLocked ? "locked" : "active"}`}
+                      className={`status-badge status-badge--${employee.isLocked ? "locked" : employee.status !== "active" ? "inactive" : "active"}`}
                     >
-                      {employee.isLocked ? EMPLOYEE_LABEL.locked : EMPLOYEE_LABEL.active}
+                      {employee.isLocked
+                        ? EMPLOYEE_LABEL.locked
+                        : employee.status !== "active"
+                          ? EMPLOYEE_LABEL.inactive
+                          : EMPLOYEE_LABEL.active}
                     </span>
                   </td>
                   <td style={{ textAlign: "center" }}>
-                    {employee.isLocked ? (
+                    {employee.isLocked && canUnlock ? (
                       <Form
                         method="post"
                         style={{ display: "inline" }}

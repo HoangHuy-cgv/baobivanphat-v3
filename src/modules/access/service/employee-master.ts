@@ -1,0 +1,256 @@
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+
+import type { Actor, Env } from "../../platform/public.ts";
+import {
+  allocateCode,
+  createCredentialUser,
+  listChanges,
+  readSession,
+  recordChange,
+  user,
+} from "../../platform/public.ts";
+import { can, type ActionCode } from "../model/permissions.ts";
+import { ASSIGNABLE_ROLES, type Role } from "../model/roles.ts";
+import { employee } from "../schema.ts";
+
+const TEMP_PASSWORD = "VanPhat!2026";
+
+const CREATE_ACTION: ActionCode = "create_employee";
+const ROLE_ACTION: ActionCode = "change_employee_role";
+const DEACTIVATE_ACTION: ActionCode = "deactivate_employee";
+
+export type EmployeeRow = {
+  id: string;
+  code: string;
+  name: string;
+  shortName: string;
+  phone: string;
+  role: Role;
+  status: string;
+};
+
+function json(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+function unauthorized(): Response {
+  return json({ error: "unauthorized" }, 401);
+}
+
+function forbidden(action: ActionCode): Response {
+  return json({ error: "no_permission", action }, 403);
+}
+
+function dbFor(env: Env) {
+  return drizzle(env.DB, { schema: { employee, user } });
+}
+
+async function actorRole(
+  env: Env,
+  request: Request,
+): Promise<{ actor: Actor; role: Role } | null> {
+  const actor = await readSession(env, request);
+  if (!actor) return null;
+  const row = await dbFor(env)
+    .select({ role: employee.role })
+    .from(employee)
+    .where(eq(employee.userId, actor.userId))
+    .get();
+  if (!row) return null;
+  return { actor, role: row.role };
+}
+
+function toRow(row: typeof employee.$inferSelect): EmployeeRow {
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    shortName: row.shortName,
+    phone: row.phone,
+    role: row.role,
+    status: row.status,
+  };
+}
+
+function readText(input: unknown, field: string): string | null {
+  if (input === null || typeof input !== "object") return null;
+  if (!(field in input)) return null;
+  const value = (input as Record<string, unknown>)[field];
+  return typeof value === "string" ? value : null;
+}
+
+function parseName(input: unknown): string | null {
+  const raw = readText(input, "name");
+  if (raw === null) return null;
+  const name = raw.trim().replace(/\s+/g, " ");
+  if (name === "" || name.length > 200) return null;
+  return name;
+}
+
+function parsePhone(input: unknown): string | null {
+  const raw = readText(input, "phone");
+  if (raw === null) return null;
+  const phone = raw.trim();
+  return phone === "" ? null : phone;
+}
+
+function parseRole(input: unknown): { role: Role } | { error: string } {
+  if (input !== null && typeof input === "object") {
+    const record = input as Record<string, unknown>;
+    if (Array.isArray(record.roles) || typeof record.secondRole === "string") {
+      return { error: "second_role" };
+    }
+  }
+  const raw = readText(input, "role");
+  if (raw === null) return { error: "invalid_role" };
+  if (raw === "director") return { error: "director_not_assignable" };
+  if (!(ASSIGNABLE_ROLES as readonly string[]).includes(raw)) return { error: "invalid_role" };
+  return { role: raw as Role };
+}
+
+async function phoneTaken(env: Env, phone: string, exceptId: string | null): Promise<boolean> {
+  const db = dbFor(env);
+  const inEmployees = await db
+    .select({ id: employee.id })
+    .from(employee)
+    .where(eq(employee.phone, phone))
+    .get();
+  if (inEmployees && inEmployees.id !== exceptId) return true;
+  const inUsers = await db
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.phoneNumber, phone))
+    .get();
+  return inUsers !== null && inUsers !== undefined;
+}
+
+export function maySeeEmployees(role: Role): boolean {
+  return can(role, "unlock_locked_account") === "allow" || can(role, CREATE_ACTION) === "allow";
+}
+
+export async function createEmployeeMaster(env: Env, request: Request): Promise<Response> {
+  const session = await actorRole(env, request);
+  if (!session) return unauthorized();
+  if (can(session.role, CREATE_ACTION) !== "allow") return forbidden(CREATE_ACTION);
+  let input: unknown = null;
+  try {
+    input = await request.json();
+  } catch {
+    input = null;
+  }
+  const name = parseName(input);
+  if (name === null) return json({ error: "invalid_employee_name" }, 400);
+  const phone = parsePhone(input);
+  if (phone === null) return json({ error: "invalid_employee_phone" }, 400);
+  const parsedRole = parseRole(input);
+  if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
+  if (await phoneTaken(env, phone, null)) return json({ error: "duplicate_phone" }, 409);
+  const shortRaw = readText(input, "shortName");
+  const shortName = shortRaw === null ? "" : shortRaw.trim().replace(/\s+/g, " ");
+  if (shortName.length > 200) return json({ error: "invalid_employee_name" }, 400);
+  const id = crypto.randomUUID();
+  const { userId } = await createCredentialUser(env, {
+    name,
+    email: `${phone}@baobivanphat.invalid`,
+    password: TEMP_PASSWORD,
+    phone,
+  });
+  const allocated = await allocateCode(env, {
+    request: { kind: "master", prefix: "NV" },
+    requestId: `employee:${id}`,
+  });
+  const db = dbFor(env);
+  await db.insert(employee).values({
+    id,
+    code: allocated.code,
+    name,
+    shortName,
+    phone,
+    role: parsedRole.role,
+    status: "active",
+    mustChangePassword: true,
+    createdAt: new Date(),
+    userId,
+  });
+  const row = await db.select().from(employee).where(eq(employee.id, id)).get();
+  if (!row) return json({ error: "employee_not_found" }, 404);
+  await recordChange(env, session.actor, {
+    entity: "employee",
+    entityId: id,
+    field: "role",
+    before: null,
+    after: parsedRole.role,
+  });
+  return json({ employee: toRow(row) }, 201);
+}
+
+export async function updateEmployeeRole(
+  env: Env,
+  request: Request,
+  employeeId: string,
+): Promise<Response> {
+  const session = await actorRole(env, request);
+  if (!session) return unauthorized();
+  if (can(session.role, ROLE_ACTION) !== "allow") return forbidden(ROLE_ACTION);
+  const db = dbFor(env);
+  const current = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
+  if (!current || current.status !== "active") return json({ error: "employee_not_found" }, 404);
+  let input: unknown = null;
+  try {
+    input = await request.json();
+  } catch {
+    input = null;
+  }
+  const parsedRole = parseRole(input);
+  if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
+  if (parsedRole.role === current.role) return json({ employee: toRow(current), changed: 0 }, 200);
+  await db.update(employee).set({ role: parsedRole.role }).where(eq(employee.id, employeeId));
+  await recordChange(env, session.actor, {
+    entity: "employee",
+    entityId: employeeId,
+    field: "role",
+    before: current.role,
+    after: parsedRole.role,
+  });
+  const updated = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
+  return json({ employee: updated ? toRow(updated) : null, changed: 1 }, 200);
+}
+
+export async function deactivateEmployeeMaster(
+  env: Env,
+  request: Request,
+  employeeId: string,
+): Promise<Response> {
+  const session = await actorRole(env, request);
+  if (!session) return unauthorized();
+  if (can(session.role, DEACTIVATE_ACTION) !== "allow") return forbidden(DEACTIVATE_ACTION);
+  const db = dbFor(env);
+  const current = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
+  if (!current) return json({ error: "employee_not_found" }, 404);
+  if (current.status !== "active") return json({ employee: toRow(current), changed: 0 }, 200);
+  await db.update(employee).set({ status: "inactive" }).where(eq(employee.id, employeeId));
+  await recordChange(env, session.actor, {
+    entity: "employee",
+    entityId: employeeId,
+    field: "status",
+    before: "active",
+    after: "inactive",
+  });
+  const updated = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
+  return json({ employee: updated ? toRow(updated) : null, changed: 1 }, 200);
+}
+
+export async function employeeHistory(
+  env: Env,
+  request: Request,
+  employeeId: string,
+): Promise<Response> {
+  const session = await actorRole(env, request);
+  if (!session) return unauthorized();
+  if (!maySeeEmployees(session.role)) return forbidden(CREATE_ACTION);
+  return json({ history: await listChanges(env, "employee", employeeId) }, 200);
+}

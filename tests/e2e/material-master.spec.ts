@@ -99,7 +99,7 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
     const response = await fetch("/api/catalog/materials", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ name: "Giám đốc tạo vật tư" }),
+      body: JSON.stringify({ name: `Giám đốc tạo vật tư ${Date.now()}` }),
     });
     return { status: response.status, body: (await response.json()) as { error?: string } };
   });

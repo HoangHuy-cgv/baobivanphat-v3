@@ -372,7 +372,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   );
 
   const directorSupplier = await createPartnerRequest(director, {
-    name: "Giám đốc tạo nhà cung cấp",
+    name: `Giám đốc tạo nhà cung cấp ${Date.now()}`,
     roles: ["supplier"],
     supplierKind: "material",
     supplierPaymentMode: "postpaid",

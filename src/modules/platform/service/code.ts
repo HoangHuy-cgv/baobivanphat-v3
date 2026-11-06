@@ -19,6 +19,23 @@ const INSERT_ALLOCATION =
 
 const MAX_ATTEMPTS = 3;
 
+const RESERVE_VALUE =
+  "insert into code_allocation (series, request_id, value, allocated_at) " +
+  "values (?, ?, ?, ?) on conflict do nothing";
+
+export async function reserveSeriesValues(
+  env: Env,
+  input: { series: string; values: number[]; requester: string; at?: Date },
+): Promise<void> {
+  const at = input.at ?? new Date();
+  const allocatedAt = Math.floor(at.getTime() / 1000);
+  for (const value of input.values) {
+    await env.DB.prepare(RESERVE_VALUE)
+      .bind(input.series, `${input.requester}:${value}`, value, allocatedAt)
+      .run();
+  }
+}
+
 function requireRequestId(value: unknown): string {
   if (typeof value !== "string" || value.trim() === "") {
     throw new CodeError("invalid_request", "a code needs the id of the action that asks for it");

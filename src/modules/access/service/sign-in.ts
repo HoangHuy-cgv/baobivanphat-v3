@@ -40,10 +40,19 @@ export async function signIn(env: Env, request: Request): Promise<Response> {
     return jsonError(423, "account_locked");
   }
   const matched = await db
-    .select({ id: employee.id })
+    .select({ id: employee.id, status: employee.status })
     .from(employee)
     .where(eq(employee.phone, phoneNumber))
     .get();
+  if (matched && matched.status !== "active") {
+    await db.insert(signInAttempt).values({
+      phone: phoneNumber,
+      employeeId: matched.id,
+      outcome: "inactive_refused",
+      attemptedAt: new Date(),
+    });
+    return jsonError(403, "inactive_employee");
+  }
   const response = await handleAuth(env, request);
   const employeeId = matched?.id ?? null;
   if (response.status === 200) {

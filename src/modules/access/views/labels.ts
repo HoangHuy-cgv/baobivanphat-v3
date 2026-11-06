@@ -35,4 +35,13 @@ export const EMPLOYEE_LABEL = {
   unlock_locked_account: "Mở khoá tài khoản",
   unlock_done: "Đã mở khoá",
   unlock_not_locked: "Tài khoản không bị khoá",
+  create_employee: "Thêm nhân viên",
+  employee_name: "Tên nhân viên",
+  employee_short_name: "Tên thường gọi",
+  change_role: "Đổi vai",
+  new_role: "Vai mới",
+  deactivate_employee: "Cho nghỉ",
+  inactive: "Đã ngưng",
+  save: "Lưu",
+  cancel: "Hủy",
 } as const;

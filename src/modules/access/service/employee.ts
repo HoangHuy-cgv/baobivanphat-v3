@@ -10,6 +10,7 @@ import {
   SCREEN_CODES,
   type Role,
 } from "../model/roles.ts";
+import { maySeeEmployees } from "./employee-master.ts";
 import { employee } from "../schema.ts";
 import type { EmployeeWithLockout } from "../model/employee.ts";
 import { isPhoneLocked } from "./attempt.ts";
@@ -143,7 +144,7 @@ export async function listEmployees(env: Env, request: Request): Promise<Respons
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!actorRow) return unauthorized();
-  if (can(actorRow.role, UNLOCK_ACTION) !== "allow") {
+  if (!maySeeEmployees(actorRow.role)) {
     return json({ error: "no_permission", action: UNLOCK_ACTION }, 403);
   }
   const employees = await listEmployeesWithLockout(env);

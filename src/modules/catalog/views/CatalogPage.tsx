@@ -111,12 +111,14 @@ export default function CatalogPage() {
   const canEditProduct = actions.includes("create_or_edit_product_spec_or_bom");
   const canEditPrintTool =
     role === "director" || role === "workshop_manager" || role === "accountant";
+  const canManageEmployee =
+    actions.includes("unlock_locked_account") || actions.includes("create_employee");
 
   return (
     <main className="page page--catalog">
       <div className="catalog-tabs-bar">
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
-          {CATALOG_TABS.filter((item) => item.id !== "employee" || canUnlock).map((item) => (
+          {CATALOG_TABS.filter((item) => item.id !== "employee" || canManageEmployee).map((item) => (
             <button
               key={item.id}
               type="button"
@@ -169,7 +171,13 @@ export default function CatalogPage() {
             partners={data.partners}
           />
         ) : (
-          <EmployeeToolbar key={tabReset} query={query} onQuery={setQuery} />
+          <EmployeeToolbar
+            key={tabReset}
+            actionData={actionData}
+            query={query}
+            onQuery={setQuery}
+            canCreate={actions.includes("create_employee")}
+          />
         )}
       </div>
 
@@ -209,7 +217,13 @@ export default function CatalogPage() {
             canEdit={canEditPrintTool}
           />
         ) : (
-          <EmployeePage key={tabReset} employees={data.employees} query={query} />
+          <EmployeePage
+            key={tabReset}
+            employees={data.employees}
+            query={query}
+            canEdit={actions.includes("change_employee_role")}
+            canUnlock={canUnlock}
+          />
         )}
         <ChangeLog history={actionData?.history} />
       </div>

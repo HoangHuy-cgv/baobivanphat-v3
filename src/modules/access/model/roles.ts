@@ -10,6 +10,15 @@ export const ROLE_CODES = [
 
 export type Role = (typeof ROLE_CODES)[number];
 
+export const ASSIGNABLE_ROLES: readonly Role[] = [
+  "workshop_manager",
+  "accountant",
+  "sales",
+  "warehouse",
+  "technician",
+  "worker",
+];
+
 export const ROLE_RANK: Record<Role, number> = {
   director: 1,
   workshop_manager: 2,

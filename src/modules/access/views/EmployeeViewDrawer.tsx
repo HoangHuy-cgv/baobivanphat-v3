@@ -16,9 +16,13 @@ export function EmployeeViewDrawer({ employee }: { employee: EmployeeWithLockout
             <dt>{EMPLOYEE_LABEL.status}</dt>
             <dd>
               <span
-                className={`status-badge status-badge--${employee.isLocked ? "locked" : "active"}`}
+                className={`status-badge status-badge--${employee.isLocked ? "locked" : employee.status !== "active" ? "inactive" : "active"}`}
               >
-                {employee.isLocked ? EMPLOYEE_LABEL.locked : EMPLOYEE_LABEL.active}
+                {employee.isLocked
+                  ? EMPLOYEE_LABEL.locked
+                  : employee.status !== "active"
+                    ? EMPLOYEE_LABEL.inactive
+                    : EMPLOYEE_LABEL.active}
               </span>
             </dd>
           </div>
