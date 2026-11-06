@@ -29,11 +29,14 @@ question for Sếp.
 - a word carries two meanings, two files disagree, or a doc and the code disagree;
 - the choice spends money, locks stock, or cannot be undone.
 
-**Shape of the question.** One batch per turn, using the question tool when the harness has one. 2 to 4
-options, each one a **situation**, not a label: who does it, at which moment, what the row or the ledger
-shows afterwards, and what the user sees. Name where the ambiguity comes from: the file and section, or
-the two rules that collide. Mark the option that loses least if wrong with `(Recommended)`. Sếp answers
-`1-A, 2-B`.
+**Use the tool.** Ask through the harness question tool, one entry per question, one option per answer:
+the short label in the label, the situation in the description. Never ask a choice as a prose paragraph
+when the harness has the tool; prose is only for a harness that lacks it.
+
+**Shape of the question.** One batch per turn. 2 to 4 options, each one a **situation**, not a label: who
+does it, at which moment, what the row or the ledger shows afterwards, and what the user sees. Name where
+the ambiguity comes from: the file and section, or the two rules that collide. Mark the option that loses
+least if wrong with `(Recommended)`. Sếp answers `1-A, 2-B`.
 
 **After the answer.** Restate the chosen option in one line, then build to it. If the answer is still
 ambiguous, ask once more, narrower, and say what remains unclear. Never guess a business rule.
