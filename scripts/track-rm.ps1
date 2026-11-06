@@ -12,7 +12,7 @@ $path = Join-Path $parent "$repoName-$Track"
 $branch = "track/$Track"
 $modules = Join-Path $path "node_modules"
 $link = Get-Item $modules -ErrorAction SilentlyContinue
-if ($link -and $link.LinkType -eq "Junction") { Remove-Item $modules -Force }
+if ($link -and $link.LinkType -eq "Junction") { $link.Delete() }
 if (Test-Path $path) {
   git worktree remove --force $path
   if ($LASTEXITCODE -ne 0) { throw "git worktree remove failed." }
