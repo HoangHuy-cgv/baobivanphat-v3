@@ -10,7 +10,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 | `access` | 36 | 2569 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
 | `catalog` | 63 | 6737 | 2404 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 22 | 1297 | 139 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
-| `sales` | 25 | 2954 | 740 | platform, access, catalog | sales_order, sales_order_line, sales_quantity_lock | `docs/business/flow.md` |
+| `sales` | 26 | 3250 | 740 | platform, access, catalog | sales_order, sales_order_line, sales_quantity_lock | `docs/business/flow.md` |
 
 ## Surfaces
 
@@ -237,12 +237,13 @@ Routes:
 - `src/modules/sales/service/orders.ts` 380
 - `src/modules/sales/service/session.ts` 53
 - `src/modules/sales/service/update.ts` 315
-- `src/modules/sales/views/labels.ts` 47
-- `src/modules/sales/views/OrderActions.tsx` 92
+- `src/modules/sales/views/labels.ts` 78
+- `src/modules/sales/views/OrderActions.tsx` 55
 - `src/modules/sales/views/OrderCreate.tsx` 124
-- `src/modules/sales/views/OrderDrawer.tsx` 94
+- `src/modules/sales/views/OrderDrawer.tsx` 235
+- `src/modules/sales/views/OrderLockSection.tsx` 75
 - `src/modules/sales/views/OrderTable.tsx` 79
 - `src/modules/sales/views/sales-action.ts` 57
 - `src/modules/sales/views/sales-intent.ts` 96
-- `src/modules/sales/views/sales.css` 65
-- `src/modules/sales/views/SalesPage.tsx` 231
+- `src/modules/sales/views/sales.css` 104
+- `src/modules/sales/views/SalesPage.tsx` 278
