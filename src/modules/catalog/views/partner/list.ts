@@ -1,4 +1,5 @@
 import { PAYMENT_LABEL, LABEL } from "../labels.ts";
+import { matchesQuery } from "../table-page.ts";
 import type { PartnerRow } from "../../model/partner.ts";
 
 export type PartnerListClass = "customer" | "supplier" | "partner" | "none";
@@ -24,15 +25,7 @@ export function partnerTermsLabel(partner: PartnerRow): string {
 }
 
 export function filterPartners(partners: PartnerRow[], query: string): PartnerRow[] {
-  const q = query.trim().toLowerCase();
-  if (q === "") return partners;
-  return partners.filter(
-    (partner) =>
-      partner.name.toLowerCase().includes(q) ||
-      (partner.fullName !== null &&
-        partner.fullName !== undefined &&
-        partner.fullName.toLowerCase().includes(q)) ||
-      partner.code.toLowerCase().includes(q) ||
-      (partner.taxCode !== null && partner.taxCode.toLowerCase().includes(q)),
+  return partners.filter((partner) =>
+    matchesQuery(query, [partner.name, partner.fullName, partner.code, partner.taxCode]),
   );
 }

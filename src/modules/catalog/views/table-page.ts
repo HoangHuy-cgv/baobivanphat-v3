@@ -3,6 +3,12 @@ import { useState } from "react";
 import { getPageItems } from "./Pagination.tsx";
 import { useFitPagination } from "./fit-page.ts";
 
+export function matchesQuery(query: string, values: (string | null | undefined)[]): boolean {
+  const q = query.trim().toLowerCase();
+  if (q === "") return true;
+  return values.some((value) => value?.toLowerCase().includes(q) ?? false);
+}
+
 export function useTablePage(rowCount: number, query: string) {
   const [page, setPage] = useState(1);
   const { wrapRef, pageSize, padY } = useFitPagination(true, `${query}:${rowCount}`);

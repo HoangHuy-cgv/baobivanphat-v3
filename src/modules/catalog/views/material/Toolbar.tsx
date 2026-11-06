@@ -1,8 +1,6 @@
-import { useState } from "react";
-
-import { CatalogToolbar } from "../CatalogToolbar.tsx";
+import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
 import { Drawer } from "../Drawer.tsx";
-import { createSucceeded, type CatalogActionData } from "../catalog-action.ts";
+import type { CatalogActionData } from "../catalog-action.ts";
 import { TERM } from "../labels.ts";
 import { MaterialForm } from "./Drawers.tsx";
 
@@ -17,9 +15,7 @@ export function MaterialToolbar({
   onQuery: (query: string) => void;
   canCreate: boolean;
 }) {
-  const [createOpenedOn, setCreateOpenedOn] = useState<CatalogActionData | undefined>(undefined);
-  const [creating, setCreating] = useState(false);
-  const open = creating && !createSucceeded(createOpenedOn, actionData);
+  const { open, openCreate, closeCreate } = useCreateDrawer(actionData);
 
   return (
     <CatalogToolbar
@@ -32,21 +28,18 @@ export function MaterialToolbar({
         <button
           type="button"
           className="button button--primary"
-          onClick={() => {
-            setCreateOpenedOn(actionData);
-            setCreating(true);
-          }}
+          onClick={openCreate}
           data-testid="open-create-material"
         >
           + {TERM.create_material}
         </button>
       ) : null}
-      <Drawer isOpen={open} title={TERM.create_material} onClose={() => setCreating(false)}>
+      <Drawer isOpen={open} title={TERM.create_material} onClose={closeCreate}>
         <MaterialForm
           scope="create-material"
           intent="create_material"
           material={null}
-          onCancel={() => setCreating(false)}
+          onCancel={closeCreate}
         />
       </Drawer>
     </CatalogToolbar>

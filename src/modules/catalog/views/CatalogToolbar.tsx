@@ -1,4 +1,19 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+
+import { createSucceeded, type CatalogActionData } from "./catalog-action.ts";
+
+export function useCreateDrawer(actionData: CatalogActionData | undefined) {
+  const [createOpenedOn, setCreateOpenedOn] = useState<CatalogActionData | undefined>(undefined);
+  const [creating, setCreating] = useState(false);
+  return {
+    open: creating && !createSucceeded(createOpenedOn, actionData),
+    openCreate: () => {
+      setCreateOpenedOn(actionData);
+      setCreating(true);
+    },
+    closeCreate: () => setCreating(false),
+  };
+}
 
 export function CatalogToolbar({
   searchLabel,

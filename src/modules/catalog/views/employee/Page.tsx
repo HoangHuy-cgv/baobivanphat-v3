@@ -3,17 +3,12 @@ import { useState } from "react";
 import { EmployeePanel, type EmployeeWithLockout } from "../../../access/public.ts";
 import { Drawer } from "../Drawer.tsx";
 import { CatalogPagination } from "../Pagination.tsx";
-import { useTablePage } from "../table-page.ts";
+import { matchesQuery, useTablePage } from "../table-page.ts";
 import { EmployeeManageDrawer, EmployeeRoleForm } from "./Drawers.tsx";
 
 function filterEmployees(employees: EmployeeWithLockout[], query: string): EmployeeWithLockout[] {
-  const q = query.trim().toLowerCase();
-  if (q === "") return employees;
-  return employees.filter(
-    (employee) =>
-      employee.name.toLowerCase().includes(q) ||
-      employee.shortName.toLowerCase().includes(q) ||
-      employee.phone.toLowerCase().includes(q),
+  return employees.filter((employee) =>
+    matchesQuery(query, [employee.name, employee.shortName, employee.phone]),
   );
 }
 

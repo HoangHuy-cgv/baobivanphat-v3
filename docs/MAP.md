@@ -8,7 +8,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | `access` | 36 | 2597 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 66 | 7189 | 2086 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `catalog` | 66 | 7156 | 2086 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 566 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
@@ -138,43 +138,43 @@ Routes:
 - `src/modules/catalog/views/catalog-intent.ts` 8
 - `src/modules/catalog/views/catalog.css` 850
 - `src/modules/catalog/views/CatalogPage.tsx` 232
-- `src/modules/catalog/views/CatalogToolbar.tsx` 32
+- `src/modules/catalog/views/CatalogToolbar.tsx` 47
 - `src/modules/catalog/views/Drawer.tsx` 60
 - `src/modules/catalog/views/employee/Drawers.tsx` 141
 - `src/modules/catalog/views/employee/intents.ts` 35
-- `src/modules/catalog/views/employee/Page.tsx` 82
-- `src/modules/catalog/views/employee/Toolbar.tsx` 53
+- `src/modules/catalog/views/employee/Page.tsx` 77
+- `src/modules/catalog/views/employee/Toolbar.tsx` 46
 - `src/modules/catalog/views/fit-page.test.ts` 18 (test)
 - `src/modules/catalog/views/fit-page.ts` 81
 - `src/modules/catalog/views/labels.ts` 176
 - `src/modules/catalog/views/material/Drawers.tsx` 108
 - `src/modules/catalog/views/material/intents.ts` 20
-- `src/modules/catalog/views/material/Page.tsx` 77
+- `src/modules/catalog/views/material/Page.tsx` 72
 - `src/modules/catalog/views/material/Table.tsx` 62
-- `src/modules/catalog/views/material/Toolbar.tsx` 54
+- `src/modules/catalog/views/material/Toolbar.tsx` 47
 - `src/modules/catalog/views/Pagination.tsx` 59
-- `src/modules/catalog/views/partner/Drawers.tsx` 127
-- `src/modules/catalog/views/partner/Form.tsx` 341
+- `src/modules/catalog/views/partner/Drawers.tsx` 117
+- `src/modules/catalog/views/partner/Form.tsx` 355
 - `src/modules/catalog/views/partner/intents.ts` 41
-- `src/modules/catalog/views/partner/list.ts` 38
+- `src/modules/catalog/views/partner/list.ts` 31
 - `src/modules/catalog/views/partner/Page.tsx` 79
 - `src/modules/catalog/views/partner/Table.tsx` 83
-- `src/modules/catalog/views/partner/Toolbar.tsx` 57
+- `src/modules/catalog/views/partner/Toolbar.tsx` 50
 - `src/modules/catalog/views/print-tool/Drawers.tsx` 195
 - `src/modules/catalog/views/print-tool/intents.ts` 26
-- `src/modules/catalog/views/print-tool/Page.tsx` 80
+- `src/modules/catalog/views/print-tool/Page.tsx` 78
 - `src/modules/catalog/views/print-tool/Table.tsx` 77
-- `src/modules/catalog/views/print-tool/Toolbar.tsx` 58
+- `src/modules/catalog/views/print-tool/Toolbar.tsx` 51
 - `src/modules/catalog/views/product/BomPanel.tsx` 195
 - `src/modules/catalog/views/product/Drawers.tsx` 94
-- `src/modules/catalog/views/product/Fields.tsx` 306
+- `src/modules/catalog/views/product/Fields.tsx` 307
 - `src/modules/catalog/views/product/Form.tsx` 44
 - `src/modules/catalog/views/product/intents.ts` 59
-- `src/modules/catalog/views/product/Page.tsx` 85
+- `src/modules/catalog/views/product/Page.tsx` 81
 - `src/modules/catalog/views/product/Table.tsx` 83
-- `src/modules/catalog/views/product/Toolbar.tsx` 55
+- `src/modules/catalog/views/product/Toolbar.tsx` 47
 - `src/modules/catalog/views/routes.test.ts` 354 (test)
-- `src/modules/catalog/views/table-page.ts` 22
+- `src/modules/catalog/views/table-page.ts` 28
 
 ### platform
 

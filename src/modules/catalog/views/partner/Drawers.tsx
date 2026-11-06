@@ -1,8 +1,8 @@
 import { Form } from "react-router";
 
 import type { PartnerRow } from "../../model/partner.ts";
-import { PAYMENT_LABEL, SUPPLIER_KIND_LABEL, STATUS_LABEL, TERM } from "../labels.ts";
-import { PARTNER_LIST_LABEL, partnerListClass } from "./list.ts";
+import { SUPPLIER_KIND_LABEL, STATUS_LABEL, TERM } from "../labels.ts";
+import { PARTNER_LIST_LABEL, partnerListClass, partnerTermsLabel } from "./list.ts";
 
 export function PartnerViewDrawer({
   partner,
@@ -59,20 +59,10 @@ export function PartnerViewDrawer({
             </dd>
           </div>
 
-          {partner.customer && partner.supplier ? (
+          {partner.customer || partner.supplier ? (
             <div className="property-item">
               <dt>Điều khoản</dt>
-              <dd>{PAYMENT_LABEL.postpaid}</dd>
-            </div>
-          ) : partner.customer ? (
-            <div className="property-item">
-              <dt>Điều khoản</dt>
-              <dd>{PAYMENT_LABEL[partner.customer.paymentMode]}</dd>
-            </div>
-          ) : partner.supplier ? (
-            <div className="property-item">
-              <dt>Điều khoản</dt>
-              <dd>{PAYMENT_LABEL[partner.supplier.paymentMode]}</dd>
+              <dd>{partnerTermsLabel(partner)}</dd>
             </div>
           ) : null}
 
