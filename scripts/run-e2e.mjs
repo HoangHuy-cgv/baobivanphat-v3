@@ -1,0 +1,139 @@
+import { spawn, spawnSync } from "node:child_process";
+import net from "node:net";
+import path from "node:path";
+const root = path.resolve(import.meta.dirname, "..");
+const begun = Date.now();
+const state = { port: 0, baseUrl: "", stateDir: "" };
+const shell = process.platform === "win32";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function probe(port) {
+  return new Promise((resolve) => {
+    const s = net.connect(port, "127.0.0.1");
+    s.once("connect", () => { s.end(); resolve(false); });
+    s.once("error", (e) => { resolve(e && e.code === "ECONNREFUSED"); });
+    s.setTimeout(500, () => { s.destroy(); resolve(false); });
+  });
+}
+async function resolve() {
+  let port = Number(process.env.E2E_PORT ?? 5175);
+  if (!Number.isInteger(port) || port <= 0) port = 5175;
+  if (port === 5173) {
+    console.error("e2e refuses port 5173: dev server port is reserved");
+    process.exit(2);
+  }
+  while (port === 5173 || !(await probe(port))) port += 1;
+  state.port = port;
+  state.baseUrl = `http://localhost:${port}`;
+  state.stateDir = process.env.CF_STATE_DIR ?? ".cloudflare/state-e2e";
+}
+function tag(chunk, stream) {
+  for (const line of String(chunk).split("\n")) {
+    if (line.length > 0) stream.write(`[e2e-server] ${line}\n`);
+  }
+}
+async function start() {
+  const child = spawn("pnpm", ["exec", "vite", "--port", String(state.port), "--strictPort"], {
+    cwd: root,
+    shell,
+    stdio: ["ignore", "pipe", "pipe"],
+    env: {
+      ...process.env,
+      CF_STATE_DIR: state.stateDir,
+      E2E_BASE_URL: state.baseUrl,
+      VERIFY_BASE_URL: state.baseUrl,
+      DB_BASE_URL: state.baseUrl,
+    },
+  });
+  child.stdout.on("data", (c) => tag(c, process.stdout));
+  child.stderr.on("data", (c) => tag(c, process.stderr));
+  const deadline = Date.now() + 120000;
+  for (;;) {
+    if (child.exitCode !== null) {
+      console.error(`e2e server exited early with code ${child.exitCode}`);
+      process.exit(1);
+    }
+    try {
+      const r = await fetch(`${state.baseUrl}/api/access/me`);
+      if (r) break;
+    } catch {}
+    if (Date.now() > deadline) {
+      console.error(`e2e server did not answer at ${state.baseUrl} within 120s`);
+      if (process.platform === "win32") {
+        spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+      } else {
+        try { child.kill("SIGTERM"); } catch {}
+        await sleep(2000);
+        try { child.kill("SIGKILL"); } catch {}
+      }
+      process.exit(1);
+    }
+    await sleep(1000);
+  }
+  return child;
+}
+function migrate() {
+  const r = spawnSync(process.execPath, [path.join(root, "scripts", "db-migrate.mjs")], {
+    cwd: root,
+    shell,
+    stdio: "inherit",
+    env: { ...process.env, DB_BASE_URL: state.baseUrl },
+  });
+  if ((r.status ?? 1) !== 0) {
+    throw new Error(`e2e migrate failed with exit ${r.status ?? 1}`);
+  }
+}
+async function dbInfo(base) {
+  try {
+    const r = await fetch(`${base}/cdn-cgi/local/explorer/api/d1/database`);
+    if (!r.ok) return null;
+    const payload = await r.json();
+    const db = (payload.result ?? []).find((e) => e.name === "DB") ?? payload.result?.[0];
+    if (!db) return null;
+    return { name: db.name, uuid: db.uuid };
+  } catch {
+    return null;
+  }
+}
+async function test() {
+  const info = await dbInfo(state.baseUrl);
+  console.log(`e2e server ${state.baseUrl} state ${state.stateDir}`);
+  if (info) console.log(`e2e db ${info.name} ${info.uuid}`);
+  const dev = await dbInfo("http://localhost:5173");
+  if (dev) console.log(`dev db ${dev.name} ${dev.uuid}`);
+  const args = process.argv.slice(2);
+  const r = spawnSync("pnpm", ["exec", "playwright", "test", ...args], {
+    cwd: root,
+    shell,
+    stdio: "inherit",
+    env: { ...process.env, VERIFY_BASE_URL: state.baseUrl },
+  });
+  return r.status ?? 1;
+}
+async function stop(child) {
+  if (!child || child.exitCode !== null) return;
+  if (process.platform === "win32") {
+    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
+    return;
+  }
+  try { child.kill("SIGTERM"); } catch {}
+  const deadline = Date.now() + 8000;
+  while (child.exitCode === null && Date.now() < deadline) await sleep(250);
+  if (child.exitCode === null) {
+    try { child.kill("SIGKILL"); } catch {}
+  }
+}
+await resolve();
+const server = await start();
+let code = 1;
+try {
+  migrate();
+  code = await test();
+} catch (e) {
+  console.error(e instanceof Error ? e.message : e);
+  code = 1;
+} finally {
+  await stop(server);
+  server.unref?.();
+}
+console.log(`e2e done in ${Math.round((Date.now() - begun) / 1000)}s exit ${code}`);
+process.exit(code);

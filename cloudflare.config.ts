@@ -4,7 +4,8 @@ import * as entrypoint from "./api/index.ts" with { type: "cf-worker" };
 
 export default defineConfig(({ mode }) => {
   const production = mode === "production";
-  const origin = production ? "https://app.vanphat.io.vn" : "http://localhost:5173";
+  const devOrigin = process.env.E2E_BASE_URL ?? "http://localhost:5173";
+  const origin = production ? "https://app.vanphat.io.vn" : devOrigin;
 
   return {
     worker: {
