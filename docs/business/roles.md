@@ -146,6 +146,11 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - Sales sees the price of its own drafts and orders so it can quote the customer. Sales never sees another salesperson's draft, order, or price.
 - Director, accountant, and workshop manager see all drafts and orders. Warehouse sees the operational fields it needs, not prices.
 - The workshop manager sees no supplier prices and no payables.
+- Only the warehouse drafts a receipt or a supplier return, and only the accountant posts one. The director
+  and the workshop manager step in only for an urgent assignment, with the reason logged, and the workshop
+  manager never sees prices on that approval. The accountant drafts only under the phone fallback in §1, and
+  that fallback draft is posted by someone else: one person never completes the whole loop
+  (decision `v3-purchase-receipt-roles-2026-11-06`).
 - The accountant creates purchase orders and sees supplier prices and payables.
 - The shop floor never sees money.
 - Only the Director and the accountant approve a cash payment voucher. No other role sees the approve control, and the API refuses the action with 403.

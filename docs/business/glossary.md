@@ -285,7 +285,7 @@ A rotogravure order uses a `cylinder`. An offset order carries a `plate` fee and
 | Purchase line kind | Label | Used by |
 | :--- | :--- | :--- |
 | `printed_film` | Màng in | `laminated_pouch` in_house, `laminated_roll`, a `tui_ngcs` stock run. Unique to one product. |
-| `plain_film` | Màng trơn | Shared stock, `stock` origin only. |
+| `plain_film` | Màng trơn | Shared stock; bought on the `order` when an order needs it, otherwise on `stock`. |
 | `pouch` | Túi | `combine`, `trading`, `single_film_pouch`. `order` origin only. |
 | `accessory` | Phụ kiện | `stock` origin only. |
 

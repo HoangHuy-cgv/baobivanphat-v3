@@ -142,7 +142,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 
 | Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `laminated_pouch` | `in_house` · Tự sản xuất | `printed_film`, BOM need + 2 %; `plain_film` from stock | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
+| `laminated_pouch` | `in_house` · Tự sản xuất | `printed_film`, BOM need + 2 %; `plain_film` on the order when the order needs it, otherwise from stock | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec; at least one | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
@@ -176,6 +176,11 @@ and it locks immediately, because the route decides what gets bought. Every othe
 
 The accountant creates both. The app never creates a purchase order by itself.
 
+An `order` purchase order buys exactly what its order needs, including `plain_film` when the order needs it:
+`single_film_pouch`, `laminated_pouch` and `laminated_roll` lines are always order-driven. Only `tui_ngcs`
+goes through the stock branch ([glossary.md §7](glossary.md#7-print-types-and-purchase-line-kinds)).
+Decisions `v3-order-po-buys-the-need-2026-11-06`, `v3-stock-po-never-approved-2026-11-06`.
+
 `printed_film` is required for `laminated_pouch` `in_house`, for `laminated_roll`, and for a `tui_ngcs`
 stock run, and it is unique to that product. `plain_film` is shared stock when the spec matches. `pouch`
 is the order purchase for `combine`, `trading`, and `single_film_pouch`. A `single_film_pouch` order buys
@@ -197,7 +202,7 @@ than below it. A `stock` purchase order may buy ahead, because its goods are sha
 Nothing has to happen in the app before a `stock` purchase order exists. The warehouse reports a shortage by
 phone or in the company Telegram group, and the accountant may also open one on their own when the stock
 report looks low. There is no shortage document, no reorder point and no approval step: the purchase order is
-the first record. A `stock` purchase also sits outside the prepaid gate, because that gate is measured on an
+the first record. A `stock` purchase order is never approved, for any amount; it is tracking only. A `stock` purchase also sits outside the prepaid gate, because that gate is measured on an
 order and a stock purchase has none.
 
 ### 5.2 Shape
@@ -206,13 +211,17 @@ order and a stock purchase has none.
 - Each line carries item, kind, quantity, unit, unit price, received quantity, and status.
 - A different supplier means a different purchase order.
 - An inventory item must be linked on every material line. A line without an item cannot update stock and must not be saved.
+- Each receipt line links its purchase order line. The order's received quantity sums through the order line
+  stored on that purchase line; a receipt on a `stock` purchase touches stock only and never the order
+  (decision `v3-receipt-links-po-line-2026-11-06`; technical, not the operator word).
 - Status is computed from receipts: `ordered`, `partial_receipt`, `received`, `cancel`. It is never a second state machine.
 
 ### 5.3 Material need
 
 Once the order is confirmed, and for `laminated_pouch` once QLSX has selected the route, the app shows one
 advisory row per BOM layer. It never creates a purchase order. The accountant confirms a quantity, which
-may be lower, including zero. That confirmation creates the purchase order line.
+may be lower, including zero; confirming above the suggestion, or at zero, needs a reason written to the
+change log. That confirmation creates the purchase order line.
 
 ```
 printed suggestion = BOM need of printed_film
@@ -224,14 +233,23 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 - `laminated_pouch` `in_house` and `laminated_roll` use both lines.
 - `combine`, `trading`, and `single_film_pouch` suggest `pouch` on an `order` purchase order.
 - `tui_ngcs` has no order suggestion. It is stock, and a shortage never blocks the sales record.
+- QLSX changes the need only by re-selecting the route, because the route decides what gets bought.
 - A confirmed quantity of zero creates no line. The app never skips a layer by itself.
+- Decision `v3-accountant-confirms-need-2026-11-06`.
 
 ### 5.4 Receiving and returns
 
-- Receiving is recorded per line. Partial receipt is allowed, over-receipt is blocked.
-- Received quantity enters stock and opens the payable on that quantity.
+- Receiving is recorded per line. Partial receipt is allowed and keeps the line open. Over-receipt is blocked
+  absolutely: no tolerance and no tolerance branch.
+- Received quantity enters stock. With a `postpaid` supplier it opens the payable on that quantity; with a
+  `prepaid` supplier it opens none, and posting without a covering prepaid voucher is refused
+  ([money.md §2](money.md#2-supplier-payables)).
 - A return to the supplier is recorded per line and follows §5.5.
-- A received purchase order cannot be cancelled until the received material is returned.
+- Cancelling a purchase order that already has receipts: the accountant first posts a supplier return for the
+  received part, then the order moves to `cancel`. The posted receipts stay as history; the unreceived
+  remainder dies with the order.
+- Decisions `v3-prepaid-receipt-no-payable-2026-11-06`, `v3-cancel-po-returns-first-2026-11-06`,
+  `v3-posted-docs-immutable-2026-11-06`.
 
 ### 5.5 Supplier returns
 
@@ -253,7 +271,8 @@ uses. There is no second document type and no separate prefix.
 Who does what:
 
 - the warehouse drafts the return with the quantity, reason and photo;
-- QLSX confirms the defect;
+- QLSX confirms the defect as advice: the accountant may post without that confirmation when the reason is
+  recorded. When QLSX says the goods pass, the draft normally dies unless the director decides otherwise;
 - an accountant posts it: stock falls at the original unit price and the open payable falls with it.
 
 Rules:
@@ -263,6 +282,7 @@ Rules:
 - if the receipt still has an open payable, the return reduces it and no money moves;
 - if the receipt is already paid, the supplier owes the value; the accountant records a `receive` voucher
   with the content **NCC hoàn tiền trả hàng**. v3 keeps no supplier credit balance and no debit note.
+- Decision `v3-supplier-return-advisory-2026-11-06`: the defect confirmation above is advice.
 
 ## 6. Inventory
 
