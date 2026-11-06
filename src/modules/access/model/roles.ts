@@ -5,6 +5,7 @@ export const ROLE_CODES = [
   "sales",
   "warehouse",
   "technician",
+  "worker",
 ] as const;
 
 export type Role = (typeof ROLE_CODES)[number];
@@ -14,8 +15,9 @@ export const ROLE_RANK: Record<Role, number> = {
   workshop_manager: 2,
   accountant: 3,
   sales: 4,
-  warehouse: 4,
-  technician: 4,
+  warehouse: 5,
+  technician: 5,
+  worker: 5,
 };
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -25,9 +27,11 @@ export const ROLE_LABEL: Record<Role, string> = {
   sales: "Kinh doanh",
   warehouse: "Thủ kho",
   technician: "Kỹ thuật",
+  worker: "Công nhân",
 };
 
 export const SCREEN_CODES = [
+  "me",
   "catalog",
   "sales",
   "purchase",
@@ -39,6 +43,7 @@ export const SCREEN_CODES = [
 export type ScreenCode = (typeof SCREEN_CODES)[number];
 
 export const SCREEN_LABEL: Record<ScreenCode, string> = {
+  me: "Công và lương",
   catalog: "Danh mục",
   sales: "Bán hàng",
   purchase: "Mua hàng",
@@ -47,10 +52,21 @@ export const SCREEN_LABEL: Record<ScreenCode, string> = {
   money: "Tài chính",
 };
 
+const EVERY_ROLE: readonly Role[] = [
+  "director",
+  "workshop_manager",
+  "accountant",
+  "sales",
+  "warehouse",
+  "technician",
+  "worker",
+];
+
 export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
+  me: EVERY_ROLE,
   catalog: ["director", "workshop_manager", "accountant"],
-  sales: ["director", "workshop_manager", "sales", "accountant", "warehouse"],
-  purchase: ["director", "accountant", "warehouse"],
+  sales: ["director", "workshop_manager", "sales", "accountant"],
+  purchase: ["director", "accountant"],
   production: ["director", "workshop_manager", "technician"],
   inventory: ["director", "accountant", "warehouse"],
   money: ["director", "accountant"],

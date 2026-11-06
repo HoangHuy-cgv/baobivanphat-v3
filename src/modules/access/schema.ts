@@ -13,7 +13,6 @@ export const employee = sqliteTable("employee", {
   phone: text("phone").notNull().unique(),
   role: text("role").$type<Role>().notNull(),
   station: text("station"),
-  useApp: integer("use_app", { mode: "boolean" }).notNull().default(true),
   mustChangePassword: integer("must_change_password", { mode: "boolean" })
     .notNull()
     .default(true),

@@ -81,6 +81,12 @@ export const ACTION_MATRIX = {
     allow: ["accountant"],
     scoped: [],
   },
+  approve_payment_voucher: {
+    label: "Approve a payment voucher",
+    allow: ["director", "accountant"],
+    scoped: [],
+    except: ["workshop_manager"],
+  },
   record_scrap_sale: {
     label: "Record a scrap sale",
     allow: ["accountant"],
@@ -110,6 +116,7 @@ export const ACTION_MATRIX = {
     label: "Draft a receipt",
     allow: ["warehouse"],
     scoped: [],
+    except: ["accountant", "sales"],
   },
   post_receipt: {
     label: "Post a receipt",
@@ -120,6 +127,7 @@ export const ACTION_MATRIX = {
     label: "Draft a supplier return",
     allow: ["warehouse"],
     scoped: [],
+    except: ["accountant", "sales"],
   },
   confirm_supplier_defect: {
     label: "Confirm a supplier defect",
@@ -135,11 +143,13 @@ export const ACTION_MATRIX = {
     label: "Dispatch to the silk shop",
     allow: ["warehouse"],
     scoped: [],
+    except: ["accountant", "sales"],
   },
   draft_print_return: {
     label: "Draft a print return",
     allow: ["warehouse"],
     scoped: [],
+    except: ["accountant", "sales"],
   },
   post_print_return: {
     label: "Post a print return",
@@ -155,13 +165,13 @@ export const ACTION_MATRIX = {
     label: "Claim a card",
     allow: ["technician"],
     scoped: [],
-    except: ["accountant"],
+    except: ["accountant", "sales"],
   },
   pause_or_resume_card: {
     label: "Pause or resume a card",
     allow: ["technician"],
     scoped: [],
-    except: ["accountant"],
+    except: ["accountant", "sales"],
   },
   mark_card_priority: {
     label: "Mark a card priority",
@@ -177,7 +187,7 @@ export const ACTION_MATRIX = {
     label: "Report a work step",
     allow: ["director", "workshop_manager", "technician"],
     scoped: [],
-    except: ["accountant"],
+    except: ["accountant", "sales"],
   },
   correct_step_report: {
     label: "Correct a step report",
