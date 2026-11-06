@@ -14,18 +14,14 @@ export const EXCLUDED_EMPLOYEE_CODES = new Set([
 const SILK_SUPPLIER_NAME = "ANH TÙNG";
 const WAREHOUSE_EMPLOYEE_CODE = "NV-00035";
 
-const STOPPED_PARTNER_CODES = new Map([
-  ["MỘC ẤN", "second silk shop; supply.md section 7 keeps one, ANH TÙNG"],
-  ["ĐÔNG VÂN MIỀN NAM", "duplicate cylinder supplier of DONG YUN; DT-00324 is the complete row"],
+const INACTIVE_PARTNER_NAMES = new Map([
+  ["MỘC ẤN", "second silk shop; carried inactive so the list holds every party"],
+  ["ĐÔNG VÂN MIỀN NAM", "duplicate cylinder supplier; carried inactive so the list holds every party"],
 ]);
 
 const STOPPED_PRODUCT_CODES = new Map([
-  ["SP-00005", "colour Xanh Dương is outside the five catalogue colours"],
-  ["SP-00007", "the name names no catalogue colour"],
-  ["SP-00011", "colour Xanh Dương is outside the five catalogue colours"],
-  ["SP-00013", "colour Trắng is outside the five catalogue colours"],
-  ["SP-00014", "unprinted, so it carries no catalogue colour"],
-  ["SP-00022", "side_gusset is not a style of single_film_pouch in pouch-matrix section 6"],
+  ["SP-00007", "the same size and colour as SP-00005, and one product exists per pair"],
+  ["SP-00022", "dropped by the operator instead of adding its style to the group"],
 ]);
 
 const GROUP_BY_MAIN = new Map([
@@ -64,11 +60,15 @@ const NGCS_PAIRS = new Map([
   ["SP-00002", { colour: "black", sizeClass: "large" }],
   ["SP-00003", { colour: "yellow", sizeClass: "large" }],
   ["SP-00004", { colour: "pink", sizeClass: "large" }],
+  ["SP-00005", { colour: "blue", sizeClass: "large" }],
   ["SP-00006", { colour: "purple", sizeClass: "large" }],
   ["SP-00008", { colour: "pink", sizeClass: "medium" }],
   ["SP-00009", { colour: "purple", sizeClass: "medium" }],
   ["SP-00010", { colour: "black", sizeClass: "small" }],
+  ["SP-00011", { colour: "blue", sizeClass: "small" }],
   ["SP-00012", { colour: "yellow", sizeClass: "small" }],
+  ["SP-00013", { colour: "white", sizeClass: "small" }],
+  ["SP-00014", { colour: "silver", sizeClass: "large" }],
 ]);
 
 const LOCATION_BY_NAME = new Map([
@@ -135,11 +135,6 @@ export function mapPartners(rows) {
       continue;
     }
     seen.add(code);
-    const blocked = STOPPED_PARTNER_CODES.get(String(row.short_name ?? "").trim());
-    if (blocked) {
-      stop.push(stopped(code, blocked));
-      continue;
-    }
     const name = trimmed(row.short_name) ?? trimmed(row.full_name);
     if (name === null || name.length > NAME_LIMIT) {
       stop.push(stopped(code, "partner name is empty or over 200 characters"));
@@ -152,6 +147,7 @@ export function mapPartners(rows) {
       continue;
     }
     const silk = name === SILK_SUPPLIER_NAME;
+    const inactive = INACTIVE_PARTNER_NAMES.has(name);
     carry.push({
       id: stableId("partner", code),
       code,
@@ -164,7 +160,7 @@ export function mapPartners(rows) {
       isSupplier,
       supplierKind: isSupplier ? (silk ? "silk" : "material") : null,
       supplierPaymentMode: isSupplier ? (silk ? "postpaid" : "prepaid") : null,
-      status: "active",
+      status: inactive ? "inactive" : "active",
     });
   }
   return { carry, stop };

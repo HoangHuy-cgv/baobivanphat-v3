@@ -89,15 +89,19 @@ describe("partner carry", () => {
     });
   });
 
-  it("stops the second silk shop and the duplicate cylinder supplier", () => {
+  it("keeps the second silk shop and the duplicate cylinder supplier as inactive rows", () => {
     const { carry, stop } = mapPartners([
       { ...partnerRow, code: "DT-00328", short_name: "ANH TÙNG", is_customer: 0, is_supplier: 1 },
       { ...partnerRow, code: "DT-00334", short_name: "MỘC ẤN", is_customer: 0, is_supplier: 1 },
       { ...partnerRow, code: "DT-00336", short_name: "ĐÔNG VÂN MIỀN NAM", is_customer: 0, is_supplier: 1 },
     ]);
-    expect(carry).toHaveLength(1);
+    expect(stop).toEqual([]);
+    expect(carry.map((row) => [row.code, row.status])).toEqual([
+      ["DT-00328", "active"],
+      ["DT-00334", "inactive"],
+      ["DT-00336", "inactive"],
+    ]);
     expect(carry[0]).toMatchObject({ supplierKind: "silk", supplierPaymentMode: "postpaid" });
-    expect(stop.map((row) => row.code)).toEqual(["DT-00334", "DT-00336"]);
   });
 });
 
@@ -167,12 +171,20 @@ describe("product carry", () => {
     });
   });
 
-  it("stops an unapproved tui_ngcs colour and a style the group does not take", () => {
-    const { stop } = mapProducts([
+  it("carries the new colours, keeps one product per pair, and drops the row the operator dropped", () => {
+    const { carry, stop } = mapProducts([
       { ...base, code: "SP-00005", short_name: "NGCS Xanh Dương Lớn", main_group: "tui_ngcs", pouch_style: "standup_doypack" },
+      { ...base, code: "SP-00007", short_name: "NGCS XD Hoa Hồng Lớn", main_group: "tui_ngcs", pouch_style: "standup_doypack" },
+      { ...base, code: "SP-00013", short_name: "NGCS Trắng Nhỏ", main_group: "tui_ngcs", pouch_style: "standup_doypack" },
+      { ...base, code: "SP-00014", short_name: "NGCS Không In Lớn", main_group: "tui_ngcs", pouch_style: "standup_doypack" },
       { ...base, code: "SP-00022", short_name: "HD Xếp Hông 30x20x30", main_group: "tui_mang_don", pouch_style: "side_gusset" },
     ]);
-    expect(stop.map((row) => row.code)).toEqual(["SP-00005", "SP-00022"]);
+    expect(carry.map((row) => [row.code, row.colour, row.sizeClass])).toEqual([
+      ["SP-00005", "blue", "large"],
+      ["SP-00013", "white", "small"],
+      ["SP-00014", "silver", "large"],
+    ]);
+    expect(stop.map((row) => row.code)).toEqual(["SP-00007", "SP-00022"]);
   });
 });
 
