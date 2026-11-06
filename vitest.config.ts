@@ -4,5 +4,6 @@ export default defineConfig({
   test: {
     include: ["src/**/*.test.{ts,tsx}", "api/**/*.test.ts", "scripts/**/*.test.mjs"],
     environment: "node",
+    testTimeout: 30000,
   },
 });

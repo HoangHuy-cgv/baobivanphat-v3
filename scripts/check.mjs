@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -57,6 +57,7 @@ addStep("duplicate decisions", qsv ? `"${qsv}" dedup -s decision -D "${duplicate
 addStep("duplicate count", qsv ? `"${qsv}" count "${duplicateFile}"` : null, { expectStdout: "0" });
 
 const results = [];
+const transcript = [];
 for (const step of steps) {
   if (!step.command) {
     results.push({ name: step.name, status: "missing tool", code: 1 });
@@ -72,6 +73,7 @@ for (const step of steps) {
   });
   const stdout = run.stdout ?? "";
   const stderr = run.stderr ?? "";
+  transcript.push(`\n===== ${step.name} (exit ${run.status ?? 1}) =====\n${stdout}${stderr}`);
   if (step.quiet) {
     console.log(`(${stdout.trim().split("\n").length} lines of output, shown by the next step when non-empty)`);
   } else {
@@ -99,7 +101,10 @@ for (const result of results) {
 console.log(`  ${results.length - failures.length}/${results.length} checks passed`);
 
 if (failures.length > 0) {
+  const logFile = path.join(tempDirectory, "v3-check.log");
+  writeFileSync(logFile, transcript.join(""), "utf8");
   console.error(`\npnpm check failed: ${failures.map((result) => result.name).join(", ")}`);
+  console.error(`full log: ${logFile}`);
   process.exit(1);
 }
 console.log("\npnpm check passed");
