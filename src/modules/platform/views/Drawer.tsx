@@ -1,5 +1,7 @@
 import { useCallback, useId, useRef, type ReactNode } from "react";
 
+import "./kit.css";
+
 export function Drawer({
   isOpen,
   title,

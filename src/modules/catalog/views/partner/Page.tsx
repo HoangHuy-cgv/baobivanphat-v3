@@ -1,9 +1,7 @@
 import { useState } from "react";
 
 import type { PartnerRow } from "../../model/partner.ts";
-import { Drawer } from "../Drawer.tsx";
-import { CatalogPagination } from "../Pagination.tsx";
-import { useTablePage } from "../table-page.ts";
+import { Drawer, Pagination, useTablePage } from "../../../platform/public.ts";
 import { PartnerViewDrawer } from "./Drawers.tsx";
 import { PartnerForm } from "./Form.tsx";
 import { filterPartners } from "./list.ts";
@@ -41,7 +39,7 @@ export function PartnerPage({
           padY={padY}
           onSelect={(partner) => setDrawer({ mode: "view", partner })}
         />
-        <CatalogPagination
+        <Pagination
           safePage={safePage}
           pageCount={pageCount}
           pageItems={pageItems}

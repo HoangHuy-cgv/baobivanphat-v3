@@ -5,7 +5,7 @@ export function getPageItems(current: number, total: number): (number | "...")[]
   return [1, "...", current - 1, current, current + 1, "...", total];
 }
 
-export function CatalogPagination({
+export function Pagination({
   safePage,
   pageCount,
   pageItems,

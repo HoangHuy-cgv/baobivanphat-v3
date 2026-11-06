@@ -1,9 +1,7 @@
 import { useState } from "react";
 
 import type { MaterialRow } from "../../model/material.ts";
-import { Drawer } from "../Drawer.tsx";
-import { CatalogPagination } from "../Pagination.tsx";
-import { matchesQuery, useTablePage } from "../table-page.ts";
+import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
 import { MaterialForm, MaterialViewDrawer } from "./Drawers.tsx";
 import { MaterialTable } from "./Table.tsx";
 
@@ -40,7 +38,7 @@ export function MaterialPage({
           padY={padY}
           onSelect={(material) => setDrawer({ mode: "view", material })}
         />
-        <CatalogPagination
+        <Pagination
           safePage={safePage}
           pageCount={pageCount}
           pageItems={pageItems}

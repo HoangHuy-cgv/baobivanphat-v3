@@ -34,6 +34,7 @@ export type StoredOrder = {
   orderType: OrderType | null;
   designFileKey: string | null;
   state: OrderState;
+  createdAt: Date;
   sentAt: Date | null;
   firstSentAt: Date | null;
   purchaseNoted: boolean;
@@ -82,6 +83,7 @@ function viewLine(line: StoredLine, locks: Map<string, number>, products: Map<st
 export function buildOrderView(
   order: StoredOrder,
   customer: { id: string; code: string; name: string },
+  salesperson: string | null,
   lines: StoredLine[],
   locks: Map<string, number>,
   products: Map<string, string>,
@@ -117,12 +119,14 @@ export function buildOrderView(
     id: order.id,
     code: order.code,
     customer,
+    salesperson,
     brand: order.brand,
     paymentMode: order.paymentMode,
     vatRate: order.vatRate,
     orderType: order.orderType,
     designFileKey: order.designFileKey,
     state: order.state,
+    createdAt: order.createdAt.toISOString(),
     sentAt: order.sentAt?.toISOString() ?? null,
     firstSentAt: order.firstSentAt?.toISOString() ?? null,
     purchaseNoted: order.purchaseNoted,

@@ -1,6 +1,6 @@
 import { EMPLOYEE_LABEL } from "../../../access/public.ts";
 import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
-import { Drawer } from "../Drawer.tsx";
+import { Drawer } from "../../../platform/public.ts";
 import type { CatalogActionData } from "../catalog-action.ts";
 import { EmployeeCreateForm } from "./Drawers.tsx";
 

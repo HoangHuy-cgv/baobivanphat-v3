@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { SalesDrawer } from "./OrderDrawer.tsx";
+import { Drawer } from "../../platform/public.ts";
 
 export type OptionCustomer = { id: string; code: string; name: string };
 export type OptionProduct = { id: string; name: string; productGroup: string; printType: string };
@@ -28,9 +28,9 @@ export function OrderCreate({
   }
 
   return (
-    <SalesDrawer isOpen={isOpen} title="Thêm đơn hàng" onClose={onClose}>
+    <Drawer isOpen={isOpen} title="Thêm đơn hàng" onClose={onClose}>
       <Form method="post" data-testid="create-order">
-        <div className="sales-drawer-body">
+        <div className="drawer-form__body">
           <input type="hidden" name="intent" value="create" />
           <input type="hidden" name="lines" value={JSON.stringify(lines)} />
           <label className="sales-field">
@@ -92,10 +92,10 @@ export function OrderCreate({
               <select
                 value={line.route}
                 onChange={(event) => setLine(index, { route: event.target.value })}
-                aria-label="Route"
+                aria-label="Tuyến hàng"
                 data-testid="create-line-route"
               >
-                <option value="">Route</option>
+                <option value="">—</option>
                 <option value="in_house">Tự sản xuất</option>
                 <option value="combine">Kết hợp</option>
                 <option value="trading">Thương mại</option>
@@ -110,10 +110,10 @@ export function OrderCreate({
             Thêm dòng
           </button>
         </div>
-        <div className="sales-drawer-footer">
+        <div className="drawer-footer">
           <button type="submit" data-testid="create-order-submit">Lưu</button>
         </div>
       </Form>
-    </SalesDrawer>
+    </Drawer>
   );
 }

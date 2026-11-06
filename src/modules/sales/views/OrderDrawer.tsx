@@ -1,105 +1,45 @@
-import { useId, useRef, useCallback, type ReactNode } from "react";
-
 import type { OrderView } from "../model/order.ts";
-import { STATE_LABEL } from "./OrderTable.tsx";
+import { STATE_LABEL } from "./labels.ts";
 
 function LedgerCell({ value, testId }: { value: number | null; testId: string }) {
   return <td style={{ textAlign: "right" }} data-testid={testId}>{value === null ? "—" : value.toLocaleString("vi-VN")}</td>;
 }
 
-export function SalesDrawer({
-  isOpen,
-  title,
-  onClose,
-  children,
-}: {
-  isOpen: boolean;
-  title: string;
-  onClose: () => void;
-  children: ReactNode;
-}) {
-  const titleId = useId();
-  const close = useRef(onClose);
-  close.current = onClose;
-  const openPanel = useCallback((node: HTMLDivElement | null) => {
-    if (node === null) return;
-    node.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close.current();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, []);
-
-  if (!isOpen) return null;
-
-  return (
-    <div className="sales-drawer-backdrop" onClick={onClose}>
-      <div
-        className="sales-drawer-panel"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        tabIndex={-1}
-        ref={openPanel}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="sales-drawer-header">
-          <h3 className="sales-drawer-header__title" id={titleId}>
-            {title}
-          </h3>
-          <button
-            type="button"
-            className="sales-drawer-header__close"
-            onClick={onClose}
-            aria-label="Đóng"
-            title="Đóng (Esc)"
-          >
-            <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
-              <path
-                d="M5 5l12 12M17 5L5 17"
-                stroke="currentColor"
-                strokeWidth={2.5}
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function OrderDetail({ order }: { order: OrderView }) {
   return (
-    <div className="sales-drawer-body" data-testid="sales-drawer" data-order-code={order.code}>
-      <dl className="sales-facts">
-        <div>
+    <div className="drawer-view__body" data-testid="sales-drawer" data-order-code={order.code}>
+      <dl className="property-list">
+        <div className="property-item">
           <dt>Mã đơn</dt>
-          <dd data-testid="sales-detail-code">{order.code}</dd>
+          <dd data-testid="sales-detail-code">
+            <code className="code">{order.code}</code>
+          </dd>
         </div>
-        <div>
+        <div className="property-item">
           <dt>Khách hàng</dt>
-          <dd>{order.customer.name}</dd>
+          <dd className="property-item__name">{order.customer.name}</dd>
         </div>
-        <div>
+        <div className="property-item">
+          <dt>Nhân viên phụ trách</dt>
+          <dd>{order.salesperson ?? "—"}</dd>
+        </div>
+        <div className="property-item">
           <dt>Nhãn hàng</dt>
           <dd>{order.brand ?? "—"}</dd>
         </div>
-        <div>
+        <div className="property-item">
           <dt>Trạng thái</dt>
           <dd data-testid="sales-detail-state">{STATE_LABEL[order.state]}</dd>
         </div>
-        <div>
+        <div className="property-item">
           <dt>Hình thức trả</dt>
           <dd>{order.paymentMode === "prepaid" ? "Trả trước" : "Trả sau"}</dd>
         </div>
-        <div>
+        <div className="property-item">
           <dt>VAT</dt>
           <dd>{order.vatRate} %</dd>
         </div>
-        <div>
+        <div className="property-item">
           <dt>Tệp thiết kế</dt>
           <dd>{order.designFileKey ?? "—"}</dd>
         </div>
@@ -135,16 +75,16 @@ export function OrderDetail({ order }: { order: OrderView }) {
           ))}
         </tbody>
       </table>
-      <dl className="sales-facts">
-        <div>
+      <dl className="property-list">
+        <div className="property-item">
           <dt>Tổng cần thanh toán</dt>
           <dd data-testid="sales-detail-collect">{order.amountToCollect.toLocaleString("vi-VN")}</dd>
         </div>
-        <div>
+        <div className="property-item">
           <dt>Đã thu</dt>
           <dd>{order.orderPaid.toLocaleString("vi-VN")}</dd>
         </div>
-        <div>
+        <div className="property-item">
           <dt>Còn phải thu</dt>
           <dd data-testid="sales-detail-receivable">{order.orderReceivable.toLocaleString("vi-VN")}</dd>
         </div>

@@ -1,6 +1,6 @@
 import type { PartnerRow } from "../../model/partner.ts";
 import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
-import { Drawer } from "../Drawer.tsx";
+import { Drawer } from "../../../platform/public.ts";
 import type { CatalogActionData } from "../catalog-action.ts";
 import { TERM } from "../labels.ts";
 import { PrintToolForm, printToolCustomers } from "./Drawers.tsx";

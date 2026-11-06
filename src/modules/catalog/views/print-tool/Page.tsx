@@ -2,9 +2,7 @@ import { useState } from "react";
 
 import type { PartnerRow } from "../../model/partner.ts";
 import type { PrintToolRow } from "../../model/print-tool.ts";
-import { Drawer } from "../Drawer.tsx";
-import { CatalogPagination } from "../Pagination.tsx";
-import { matchesQuery, useTablePage } from "../table-page.ts";
+import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
 import { PrintToolForm, PrintToolViewDrawer, printToolCustomers } from "./Drawers.tsx";
 import { PrintToolTable } from "./Table.tsx";
 
@@ -42,7 +40,7 @@ export function PrintToolPage({
           padY={padY}
           onSelect={(tool) => setDrawer({ mode: "view", tool })}
         />
-        <CatalogPagination
+        <Pagination
           safePage={safePage}
           pageCount={pageCount}
           pageItems={pageItems}

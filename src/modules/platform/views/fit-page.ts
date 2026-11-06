@@ -39,8 +39,8 @@ export function useFitPagination(active: boolean, watch = "") {
       let used = 0;
       for (const content of contents) {
         if (fitted > 0 && used + content > avail) break;
-        used += content;
         fitted += 1;
+        used += content;
       }
       setFit((prev) => {
         let pageSize = prev.pageSize;

@@ -8,11 +8,12 @@ import {
   type EmployeeWithLockout,
   type Me,
 } from "../../access/public.ts";
+import { ChangeLog } from "../../platform/public.ts";
 import type { MaterialRow } from "../model/material.ts";
 import type { PartnerRow } from "../model/partner.ts";
 import type { PrintToolRow } from "../model/print-tool.ts";
 import type { ProductRow } from "../model/product.ts";
-import { ActionStrip, ChangeLog } from "./ActionStrip.tsx";
+import { ActionStrip } from "./ActionStrip.tsx";
 import { catalogAction } from "./catalog-action.ts";
 import { EmployeePage } from "./employee/Page.tsx";
 import { EmployeeToolbar } from "./employee/Toolbar.tsx";

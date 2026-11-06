@@ -2,9 +2,7 @@ import { useState } from "react";
 
 import type { MaterialRow } from "../../model/material.ts";
 import type { ProductRow } from "../../model/product.ts";
-import { Drawer } from "../Drawer.tsx";
-import { CatalogPagination } from "../Pagination.tsx";
-import { matchesQuery, useTablePage } from "../table-page.ts";
+import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
 import { ProductViewDrawer } from "./Drawers.tsx";
 import { ProductForm } from "./Form.tsx";
 import { ProductTable } from "./Table.tsx";
@@ -46,7 +44,7 @@ export function ProductPage({
           padY={padY}
           onSelect={(product) => setDrawer({ mode: "view", product })}
         />
-        <CatalogPagination
+        <Pagination
           safePage={safePage}
           pageCount={pageCount}
           pageItems={pageItems}
