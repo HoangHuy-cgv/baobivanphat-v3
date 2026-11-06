@@ -1,6 +1,7 @@
 import type { CSSProperties, RefObject } from "react";
 
-import type { MaterialRow } from "../../model/material.ts";
+import { type MaterialRow } from "../../model/material.ts";
+import { MATERIAL_GROUP_LABEL, MATERIAL_UNIT_LABEL } from "../labels.ts";
 
 export function MaterialTable({
   materials,
@@ -28,12 +29,15 @@ export function MaterialTable({
           <tr>
             <th style={{ width: "56px", textAlign: "center" }}>STT</th>
             <th>Tên vật tư</th>
+            <th>Nhóm</th>
+            <th>Quy cách</th>
+            <th>Đơn vị</th>
           </tr>
         </thead>
         <tbody>
           {total === 0 ? (
             <tr>
-              <td colSpan={2} className="catalog-table__empty">
+              <td colSpan={5} className="catalog-table__empty">
                 Không có dữ liệu phù hợp
               </td>
             </tr>
@@ -52,6 +56,9 @@ export function MaterialTable({
                   {start + index + 1}
                 </td>
                 <td>{material.name}</td>
+                <td>{material.group === null ? "—" : MATERIAL_GROUP_LABEL[material.group]}</td>
+                <td>{material.spec ?? "—"}</td>
+                <td>{material.unit === null ? "—" : MATERIAL_UNIT_LABEL[material.unit]}</td>
               </tr>
             ))
           )}

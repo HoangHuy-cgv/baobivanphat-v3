@@ -1,0 +1,238 @@
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Role } from "../../access/public.ts";
+import type { Actor, Env } from "../../platform/public.ts";
+
+const holders = vi.hoisted(() => ({
+  session: null as { actor: Actor; role: Role } | null,
+}));
+
+vi.mock("./session.ts", async () => {
+  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  return {
+    ...actual,
+    sessionFor: async () => holders.session,
+  };
+});
+
+import {
+  createMaterialMaster,
+  listMaterialMaster,
+  materialHistory,
+  updateMaterialMaster,
+} from "./material.ts";
+
+const root = path.resolve(import.meta.dirname, "../../../..");
+
+function signIn(role: Role): void {
+  holders.session = {
+    actor: { userId: `user-${role}`, phone: null, name: role },
+    role,
+  };
+}
+
+function envFor(db: DatabaseSync): Env {
+  return {
+    DB: {
+      prepare(sql: string) {
+        const statement = db.prepare(sql);
+        const columns = statement.columns().map((column) => column.name);
+        return {
+          bind(...params: unknown[]) {
+            const values = params as never[];
+            return {
+              async first<T>(): Promise<T | null> {
+                return (statement.get(...values) as T | undefined) ?? null;
+              },
+              async run() {
+                const info = statement.run(...values);
+                return {
+                  success: true,
+                  meta: {
+                    last_row_id: Number(info.lastInsertRowid),
+                    changes: Number(info.changes),
+                  },
+                };
+              },
+              async all<T>() {
+                return { results: statement.all(...values) as T[] };
+              },
+              async raw() {
+                return statement
+                  .all(...values)
+                  .map((row) => columns.map((name) => (row as Record<string, unknown>)[name]));
+              },
+            };
+          },
+        };
+      },
+    },
+    BETTER_AUTH_URL: "http://localhost",
+    BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
+  } as unknown as Env;
+}
+
+function applyMigrations(db: DatabaseSync): void {
+  const directory = path.join(root, "drizzle");
+  const files = readdirSync(directory)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  for (const name of files) {
+    const sql = readFileSync(path.join(directory, name), "utf8");
+    for (const statement of sql.split("--> statement-breakpoint")) {
+      const trimmed = statement.trim();
+      if (trimmed !== "") db.exec(trimmed);
+    }
+  }
+}
+
+function openDatabase(): { db: DatabaseSync; env: Env } {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-material-fields-"));
+  const db = new DatabaseSync(path.join(directory, "material.sqlite"));
+  applyMigrations(db);
+  db.exec("pragma foreign_keys = on");
+  return { db, env: envFor(db) };
+}
+
+function post(body: unknown): Request {
+  return new Request("http://local/api/catalog/materials", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function patch(id: string, body: unknown): Request {
+  return new Request(`http://local/api/catalog/materials/${id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function get(url: string): Request {
+  return new Request(url, { method: "GET" });
+}
+
+type MaterialBody = {
+  id: string;
+  code: string;
+  name: string;
+  group: string | null;
+  spec: string | null;
+  unit: string | null;
+};
+
+async function readError(response: Response): Promise<string> {
+  const payload = (await response.json()) as { error?: string };
+  return payload.error ?? "";
+}
+
+describe("material detail fields", () => {
+  let env: Env;
+
+  beforeEach(() => {
+    holders.session = null;
+    env = openDatabase().env;
+  });
+
+  it("stores and returns the three fields on create and list", async () => {
+    signIn("accountant");
+    const created = await createMaterialMaster(
+      env,
+      post({ name: "Màng PET", group: "film", spec: "12mic", unit: "roll" }),
+    );
+    expect(created.status).toBe(201);
+    const body = (await created.json()) as { material: MaterialBody };
+    expect(body.material.code).toMatch(/^NVL-\d{5}$/);
+    expect(body.material.group).toBe("film");
+    expect(body.material.spec).toBe("12mic");
+    expect(body.material.unit).toBe("roll");
+
+    const listed = await listMaterialMaster(env, get("http://local/api/catalog/materials"));
+    expect(listed.status).toBe(200);
+    const listedBody = (await listed.json()) as { materials: MaterialBody[] };
+    expect(listedBody.materials).toEqual([body.material]);
+  });
+
+  it("stores no value when the fields are empty and spends no code on a refusal", async () => {
+    signIn("accountant");
+    const created = await createMaterialMaster(env, post({ name: "Màng PET" }));
+    expect(created.status).toBe(201);
+    const body = (await created.json()) as { material: MaterialBody };
+    expect(body.material.code).toBe("NVL-00001");
+    expect(body.material.group).toBeNull();
+    expect(body.material.spec).toBeNull();
+    expect(body.material.unit).toBeNull();
+
+    for (const attempt of [
+      { body: { name: "Sai nhóm", group: "fabric" }, error: "invalid_material_group" },
+      { body: { name: "Sai quy cách", spec: "s".repeat(201) }, error: "invalid_material_spec" },
+      { body: { name: "Sai đơn vị", unit: "box" }, error: "invalid_material_unit" },
+    ]) {
+      const refused = await createMaterialMaster(env, post(attempt.body));
+      expect(refused.status).toBe(400);
+      expect(await readError(refused)).toBe(attempt.error);
+    }
+
+    const next = await createMaterialMaster(env, post({ name: "Keo dán" }));
+    expect(next.status).toBe(201);
+    const nextBody = (await next.json()) as { material: MaterialBody };
+    expect(nextBody.material.code).toBe("NVL-00002");
+  });
+
+  it("writes one change-log row per changed field on edit", async () => {
+    signIn("accountant");
+    const created = await createMaterialMaster(env, post({ name: "Màng PET" }));
+    const body = (await created.json()) as { material: MaterialBody };
+
+    const updated = await updateMaterialMaster(
+      env,
+      patch(body.material.id, { name: "Màng PET", group: "film", spec: "12mic", unit: "roll" }),
+      body.material.id,
+    );
+    expect(updated.status).toBe(200);
+    const updatedBody = (await updated.json()) as { material: MaterialBody; changed: number };
+    expect(updatedBody.changed).toBe(3);
+    expect(updatedBody.material.group).toBe("film");
+
+    const history = await materialHistory(
+      env,
+      get(`http://local/api/catalog/materials/${body.material.id}/history`),
+      body.material.id,
+    );
+    expect(history.status).toBe(200);
+    const historyBody = (await history.json()) as {
+      history: { field: string; before: string | null; after: string | null }[];
+    };
+    expect(
+      historyBody.history
+        .map((row) => ({ field: row.field, before: row.before, after: row.after }))
+        .sort((a, b) => (a.field < b.field ? -1 : 1)),
+    ).toEqual([
+      { field: "group", before: null, after: "film" },
+      { field: "spec", before: null, after: "12mic" },
+      { field: "unit", before: null, after: "roll" },
+    ]);
+  });
+
+  it("keeps duplicate_name whole on a clashing rename", async () => {
+    signIn("accountant");
+    await createMaterialMaster(env, post({ name: "Màng PET" }));
+    const second = await createMaterialMaster(env, post({ name: "Keo dán" }));
+    const secondBody = (await second.json()) as { material: MaterialBody };
+
+    const clash = await updateMaterialMaster(
+      env,
+      patch(secondBody.material.id, { name: "màng  pet", group: "chemical", spec: null, unit: null }),
+      secondBody.material.id,
+    );
+    expect(clash.status).toBe(409);
+    expect(await readError(clash)).toBe("duplicate_name");
+  });
+});

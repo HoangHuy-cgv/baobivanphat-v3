@@ -1,7 +1,12 @@
 import type { CatalogIntentTable } from "../catalog-intent.ts";
 
 function materialPayload(form: FormData): string {
-  return JSON.stringify({ name: String(form.get("name") ?? "") });
+  return JSON.stringify({
+    name: String(form.get("name") ?? ""),
+    group: String(form.get("group") ?? ""),
+    spec: String(form.get("spec") ?? ""),
+    unit: String(form.get("unit") ?? ""),
+  });
 }
 
 export const materialIntents: CatalogIntentTable = {

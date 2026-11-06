@@ -108,13 +108,21 @@ stores the row's id and can move stock.
 | :--- | :--- |
 | code | `NVL` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
 | name | Required. Trimmed, not empty, at most 200 characters. |
+| group | Optional `material_group` (Nhóm). One of the six codes in [glossary.md §24](glossary.md#24-material-groups-and-units): `film`, `chemical`, `accessory`, `packaging`, `scrap`, `waste`. An empty value is valid and is stored as no value. |
+| spec | Optional `material_spec` (Quy cách). Free-text spec, trimmed, at most 200 characters like the name. An empty value is valid and is stored as no value. |
+| unit | Optional `material_unit` (Đơn vị). One of the four codes in [glossary.md §24](glossary.md#24-material-groups-and-units): `meter`, `kg`, `piece`, `roll`. An empty value is valid and is stored as no value. A material unit is descriptive only; [glossary.md §3](glossary.md#3-product-groups-units-routes) owns the product group units. |
 | status | `active` or `inactive`. Stored once on the material. A new material is `active`. |
 
 - **Create.** Validate the fields, allocate the `NVL` code, then store the row. The allocation is the last
-  step before the write, as [platform.md §1](platform.md#1-codes) requires.
+  step before the write, as [platform.md §1](platform.md#1-codes) requires. A save whose `material_group`
+  is outside the six codes is refused with 400 `invalid_material_group`; a `material_spec` longer than
+  200 characters with 400 `invalid_material_spec`; a `material_unit` outside the four codes with 400
+  `invalid_material_unit`. Nothing is stored and no code is spent.
 - **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
   the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes
-  no row.
+  no row. The logged field names are name, group, spec, and unit.
+- **Who enters.** The Director and the accountant create or edit a material
+  ([roles.md §2](roles.md#2-matrix) row 66); this section changes no actor.
 
 1. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
    field. The row is never deleted and leaves the active list. Documents that already reference the material
@@ -128,6 +136,9 @@ Must reject:
 | Attempt | Result |
 | :--- | :--- |
 | Save a material whose name matches another material once case and spacing are ignored | refused with 409 `duplicate_name`, nothing is stored, and no change-log row is written |
+| Save a material whose group is outside the six `material_group` codes | refused with 400 `invalid_material_group`, nothing is stored, and no `NVL` code is spent |
+| Save a material whose spec is longer than 200 characters | refused with 400 `invalid_material_spec`, nothing is stored, and no `NVL` code is spent |
+| Save a material whose unit is outside the four `material_unit` codes | refused with 400 `invalid_material_unit`, nothing is stored, and no `NVL` code is spent |
 | Deactivate a material as any role but the Director | refused with 403 `no_permission` |
 
 ## 3. Product screen

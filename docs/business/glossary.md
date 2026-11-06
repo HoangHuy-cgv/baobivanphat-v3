@@ -640,3 +640,23 @@ The report label is Báo số lượng. Báo số tốt is not used.
 
 The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the unlock by
 [roles.md §5](roles.md#5-sign-in-and-lockout).
+
+## 24. Material groups and units
+
+Optional descriptive fields on the `material` master, owned by
+[catalog.md §2](catalog.md#2-material-master). Every field accepts an empty value, stored as no value.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `material_group` | Nhóm | The usage group of a material. One of the six group codes below. |
+| `material_spec` | Quy cách | The free-text spec of a material, trimmed, at most 200 characters. |
+| `material_unit` | Đơn vị | The unit a material is counted in. One of the four unit codes below. A material unit is descriptive only; §3 owns the product group units. |
+| `film` | Màng | Film and sheet goods. A `material_group` value. |
+| `chemical` | Keo và hóa chất | Glue and chemicals. A `material_group` value. |
+| `packaging` | Bao bì đóng gói | Packing goods. A `material_group` value. |
+| `waste` | Hao hụt | Process loss. A `material_group` value; waste never enters stock (§14). |
+| `roll` | cuộn | A roll of material. A `material_unit` value alongside `meter`, `kg`, and `piece` from §3. Never a product group unit. |
+
+`accessory` (Phụ kiện) and `scrap` (Phế liệu) are `material_group` values through their existing
+rows in §7 and §17; `meter` (m), `kg` (kg), and `piece` (cái) are `material_unit` values through
+their existing rows in §3.

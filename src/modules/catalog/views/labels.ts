@@ -1,4 +1,5 @@
 import type { BomUnit } from "../model/bom.ts";
+import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
 import type { PartnerStatus, PaymentMode, SupplierKind } from "../model/partner.ts";
 import type { PrintToolLocation } from "../model/print-tool.ts";
 import type {
@@ -120,6 +121,22 @@ export const BOM_UNIT_LABEL: Record<BomUnit, string> = {
   piece: "cái",
 };
 
+export const MATERIAL_GROUP_LABEL: Record<MaterialGroup, string> = {
+  film: "Màng",
+  chemical: "Keo và hóa chất",
+  accessory: "Phụ kiện",
+  packaging: "Bao bì đóng gói",
+  scrap: "Phế liệu",
+  waste: "Hao hụt",
+};
+
+export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> = {
+  meter: "m",
+  kg: "kg",
+  piece: "cái",
+  roll: "cuộn",
+};
+
 export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = {
   fit_spout: "Đóng vòi",
   fit_handle: "Dập quai",
@@ -137,6 +154,9 @@ export const TERM = {
   salesperson_id: "Nhân viên phụ trách",
   save: "Lưu",
   material_name: "Tên vật tư",
+  material_group: "Nhóm",
+  material_spec: "Quy cách",
+  material_unit: "Đơn vị",
   create_material: "Thêm vật tư",
   product_name: "Tên sản phẩm",
   create_product: "Thêm sản phẩm",

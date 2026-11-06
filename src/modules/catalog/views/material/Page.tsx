@@ -8,7 +8,9 @@ import { MaterialForm, MaterialViewDrawer } from "./Drawers.tsx";
 import { MaterialTable } from "./Table.tsx";
 
 function filterMaterials(materials: MaterialRow[], query: string): MaterialRow[] {
-  return materials.filter((material) => matchesQuery(query, [material.name, material.code]));
+  return materials.filter((material) =>
+    matchesQuery(query, [material.name, material.code, material.spec]),
+  );
 }
 
 export function MaterialPage({
