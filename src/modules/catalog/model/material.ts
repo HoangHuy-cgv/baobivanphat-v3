@@ -1,3 +1,5 @@
+import { displayName } from "./name.ts";
+
 export type MaterialInput = {
   name: string;
 };
@@ -33,7 +35,7 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
     throw new MaterialError("invalid_name", "a material is an object");
   }
   const record = raw as Record<string, unknown>;
-  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
     throw new MaterialError("invalid_name", `a material name is 1 to ${NAME_LIMIT} characters`);
   }

@@ -204,4 +204,21 @@ describe("partner create spends no DT code on a refusal", () => {
     expect(nextBody.partner.code).toBe("DT-00002");
     expect(partnerCount(db)).toBe(2);
   });
+
+  it("refuses a second partner whose name differs only in case or spacing", async () => {
+    signIn("director");
+    const first = await createPartnerMaster(env, request({ ...customer, name: "Công ty  An Phát" }));
+    expect(first.status).toBe(201);
+    const body = (await first.json()) as { partner: { name: string; code: string } };
+    expect(body.partner.name).toBe("Công ty An Phát");
+    expect(body.partner.code).toBe("DT-00001");
+
+    const clash = await createPartnerMaster(env, request({ ...customer, name: "công ty an phát" }));
+    expect(clash.status).toBe(409);
+    expect(await readError(clash)).toBe("duplicate_name");
+    expect(partnerCount(db)).toBe(1);
+
+    const stored = db.prepare("select name_key from partner").get() as { name_key: string };
+    expect(stored.name_key).toBe("công ty an phát");
+  });
 });

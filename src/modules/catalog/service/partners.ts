@@ -10,6 +10,7 @@ import {
   type ChangeRecord,
   type Env,
 } from "../../platform/public.ts";
+import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
   PartnerError,
   assertCustomerPaymentModeMove,
@@ -151,6 +152,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
       id,
       code: allocated.code,
       name: input.name,
+      nameKey: nameKey(input.name),
       fullName: input.fullName,
       taxCode: input.taxCode,
       isCustomer: input.customer !== null,
@@ -167,6 +169,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
     return json({ partner: row ? toRow(row) : null }, 201);
   } catch (error) {
     if (error instanceof PartnerError) return failed(error);
+    if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
     throw error;
   }
 }
@@ -203,6 +206,7 @@ export async function updatePartnerMaster(
       .update(partner)
       .set({
         name: input.name,
+        nameKey: nameKey(input.name),
         fullName: input.fullName,
         taxCode: input.taxCode,
         isCustomer: input.customer !== null,

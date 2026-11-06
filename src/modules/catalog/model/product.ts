@@ -1,4 +1,5 @@
 import type { BomVersionRow } from "./bom.ts";
+import { displayName } from "./name.ts";
 
 export const PRODUCT_GROUPS = [
   "laminated_pouch",
@@ -283,7 +284,7 @@ export function parseProductInput(raw: unknown): ProductInput {
     throw new ProductError("invalid_name", "a product is an object");
   }
   const record = raw as Record<string, unknown>;
-  const name = requiredText(record.name, "invalid_name", "a product name");
+  const name = displayName(requiredText(record.name, "invalid_name", "a product name"));
   if (name === "" || name.length > NAME_LIMIT) {
     throw new ProductError("invalid_name", `a product name is 1 to ${NAME_LIMIT} characters`);
   }

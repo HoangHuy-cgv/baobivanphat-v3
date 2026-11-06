@@ -6,6 +6,19 @@ module its scope. This file owns the shape and lifecycle of each master record a
 an action is owned by [roles.md §2](roles.md#2-matrix); a code is owned by
 [platform.md §1](platform.md#1-codes).
 
+## 0. Name fields
+
+A name is stored as the operator typed it, with the ends trimmed and every run of inner spaces collapsed to
+one. Case is kept, so NGCS, PET K560 12mic, and Ds Cosmetic keep their spelling. A legal name is stored in
+capitals, because it prints on invoices and contracts.
+
+Two rows of the same master may not share a name once case and spacing are ignored. The app stores a folded
+key beside every name, and a save whose key already exists is refused with 409 `duplicate_name`. A save that
+keeps the row's own name is not a duplicate. A print tool's product name is exempt, because two sets can print
+the same product. An employee name is exempt too, because the phone is what makes an employee unique.
+
+A text field that has no rule of its own defaults to title case, one capital letter at the start of each word.
+
 ## 1. Partner master
 
 One row per party. A party holds the `customer` role, the `supplier` role, or both, so one row carries one
@@ -82,6 +95,7 @@ Must reject:
 | Store a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid` |
 | Save both roles with a mode other than `postpaid` | refused with 400 `both_roles_need_postpaid` |
 | Move a `postpaid` customer role back to `prepaid` | refused with 409 `payment_mode_one_way`, and the stored mode stays `postpaid` |
+| Save a partner whose name matches another partner once case and spacing are ignored | refused with 409 `duplicate_name`, nothing is stored, and no change-log row is written |
 | Deactivate a partner as any role but the Director | refused with 403 `no_permission` |
 
 ## 2. Material master
@@ -113,6 +127,7 @@ Must reject:
 
 | Attempt | Result |
 | :--- | :--- |
+| Save a material whose name matches another material once case and spacing are ignored | refused with 409 `duplicate_name`, nothing is stored, and no change-log row is written |
 | Deactivate a material as any role but the Director | refused with 403 `no_permission` |
 
 ## 3. Product screen
@@ -151,6 +166,7 @@ Must reject:
 
 | Attempt | Result |
 | :--- | :--- |
+| Save a product whose name matches another product once case and spacing are ignored | refused with 409 `duplicate_name`, nothing is stored, and no change-log row is written |
 | Deactivate a product as any role but the Director | refused with 403 `no_permission` |
 
 ## 4. Product BOM screen

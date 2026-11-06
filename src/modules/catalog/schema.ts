@@ -21,6 +21,7 @@ export const partner = sqliteTable(
     id: text("id").primaryKey(),
     code: text("code").notNull().unique(),
     name: text("name").notNull(),
+    nameKey: text("name_key"),
     fullName: text("full_name"),
     taxCode: text("tax_code"),
     isCustomer: integer("is_customer", { mode: "boolean" }).notNull(),
@@ -35,6 +36,7 @@ export const partner = sqliteTable(
   },
   (table) => [
     index("partner_status_code").on(table.status, table.code),
+    uniqueIndex("partner_name_key_unique").on(table.nameKey),
     check("partner_has_role", sql`${table.isCustomer} = 1 or ${table.isSupplier} = 1`),
     check(
       "partner_customer_payment_mode",
@@ -69,13 +71,18 @@ export const partner = sqliteTable(
   ],
 );
 
-export const material = sqliteTable("material", {
-  id: text("id").primaryKey(),
-  code: text("code").notNull().unique(),
-  name: text("name").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
-});
+export const material = sqliteTable(
+  "material",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    name: text("name").notNull(),
+    nameKey: text("name_key"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [uniqueIndex("material_name_key_unique").on(table.nameKey)],
+);
 
 export const productComponent = sqliteTable(
   "product_component",
@@ -105,6 +112,7 @@ export const product = sqliteTable(
     id: text("id").primaryKey(),
     code: text("code").notNull().unique(),
     name: text("name").notNull(),
+    nameKey: text("name_key"),
     productGroup: text("product_group").$type<ProductGroup>().notNull(),
     printType: text("print_type").$type<PrintType>().notNull(),
     pouchStyle: text("pouch_style").$type<PouchStyle>(),
@@ -128,6 +136,7 @@ export const product = sqliteTable(
   },
   (table) => [
     index("product_group_colour").on(table.productGroup, table.colour),
+    uniqueIndex("product_name_key_unique").on(table.nameKey),
     uniqueIndex("product_stock_unique")
       .on(table.productGroup, table.sizeClass, table.colour)
       .where(sql`${table.productGroup} = 'tui_ngcs'`),

@@ -88,11 +88,11 @@ describe("parsePartnerInput", () => {
     );
   });
 
-  it("stores a trimmed full name once on the partner", () => {
+  it("stores a trimmed full name in capitals once on the partner", () => {
     expect(
       parsePartnerInput({ ...customerOnly, fullName: "  Công ty Cổ phần Bao bì An Phát  " })
         .fullName,
-    ).toBe("Công ty Cổ phần Bao bì An Phát");
+    ).toBe("CÔNG TY CỔ PHẦN BAO BÌ AN PHÁT");
   });
 
   it("accepts an empty full name as null", () => {

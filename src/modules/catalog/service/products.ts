@@ -10,6 +10,7 @@ import {
   type ChangeRecord,
   type Env,
 } from "../../platform/public.ts";
+import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
   BomError,
   formatBomQuantity,
@@ -166,6 +167,7 @@ function toRow(row: typeof product.$inferSelect, bom: BomVersionRow[]): ProductR
 function toValues(input: ProductInput) {
   return {
     name: input.name,
+    nameKey: nameKey(input.name),
     productGroup: input.productGroup,
     printType: input.printType,
     pouchStyle: input.pouchStyle,
@@ -213,6 +215,7 @@ async function assertNoStockDuplicate(
 
 function uniqueRefusal(error: unknown, input: ProductInput): Response | null {
   if (!(error instanceof Error) || !/UNIQUE constraint failed/.test(error.message)) return null;
+  if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
   if (input.productGroup === "tui_ngcs") {
     return json({ error: "duplicate_stock_product" }, 409);
   }

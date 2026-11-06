@@ -10,6 +10,7 @@ import {
   type ChangeRecord,
   type Env,
 } from "../../platform/public.ts";
+import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
   MaterialError,
   materialChanges,
@@ -85,6 +86,7 @@ export async function createMaterialMaster(env: Env, request: Request): Promise<
       id,
       code: allocated.code,
       name: input.name,
+      nameKey: nameKey(input.name),
       createdAt: now,
       updatedAt: now,
     });
@@ -92,6 +94,7 @@ export async function createMaterialMaster(env: Env, request: Request): Promise<
     return json({ material: row ? toRow(row) : null }, 201);
   } catch (error) {
     if (error instanceof MaterialError) return json({ error: error.code }, 400);
+    if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
     throw error;
   }
 }
@@ -113,13 +116,14 @@ export async function updateMaterialMaster(
     if (changes.length === 0) return json({ material: toRow(current), changed: 0 }, 200);
     await db
       .update(material)
-      .set({ name: input.name, updatedAt: new Date() })
+      .set({ name: input.name, nameKey: nameKey(input.name), updatedAt: new Date() })
       .where(eq(material.id, materialId));
     await recordFields(env, session.actor, materialId, changes);
     const updated = await db.select().from(material).where(eq(material.id, materialId)).get();
     return json({ material: updated ? toRow(updated) : null, changed: changes.length }, 200);
   } catch (error) {
     if (error instanceof MaterialError) return json({ error: error.code }, 400);
+    if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
     throw error;
   }
 }

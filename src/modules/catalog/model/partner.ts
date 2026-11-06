@@ -1,3 +1,5 @@
+import { displayName, legalName } from "./name.ts";
+
 export const PAYMENT_MODES = ["prepaid", "postpaid"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
@@ -107,7 +109,7 @@ function parseFullName(value: unknown): string | null {
   if (typeof value !== "string") {
     throw new PartnerError("invalid_full_name", "a full name is text or empty");
   }
-  const trimmed = value.trim();
+  const trimmed = legalName(value);
   if (trimmed.length > NAME_LIMIT) {
     throw new PartnerError("invalid_full_name", `a partner full name is at most ${NAME_LIMIT} characters`);
   }
@@ -145,7 +147,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     throw new PartnerError("invalid_name", "a partner is an object");
   }
   const record = raw as Record<string, unknown>;
-  const name = typeof record.name === "string" ? record.name.trim() : "";
+  const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
     throw new PartnerError("invalid_name", `a partner name is 1 to ${NAME_LIMIT} characters`);
   }

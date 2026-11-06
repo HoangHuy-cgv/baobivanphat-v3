@@ -8,7 +8,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | `access` | 34 | 2220 | 271 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 63 | 6904 | 2041 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `catalog` | 65 | 6956 | 2086 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 548 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
@@ -108,21 +108,23 @@ Routes:
 - `src/modules/catalog/model/bom.test.ts` 87 (test)
 - `src/modules/catalog/model/bom.ts` 120
 - `src/modules/catalog/model/material.test.ts` 38 (test)
-- `src/modules/catalog/model/material.ts` 49
+- `src/modules/catalog/model/material.ts` 51
+- `src/modules/catalog/model/name.test.ts` 28 (test)
+- `src/modules/catalog/model/name.ts` 27
 - `src/modules/catalog/model/partner.test.ts` 384 (test)
-- `src/modules/catalog/model/partner.ts` 311
+- `src/modules/catalog/model/partner.ts` 313
 - `src/modules/catalog/model/print-tool.ts` 179
 - `src/modules/catalog/model/product.test.ts` 351 (test)
-- `src/modules/catalog/model/product.ts` 439
+- `src/modules/catalog/model/product.ts` 440
 - `src/modules/catalog/public.ts` 36
 - `src/modules/catalog/routes.ts` 125
-- `src/modules/catalog/schema.ts` 240
-- `src/modules/catalog/service/material.ts` 137
-- `src/modules/catalog/service/partners.test.ts` 207 (test)
-- `src/modules/catalog/service/partners.ts` 258
+- `src/modules/catalog/schema.ts` 249
+- `src/modules/catalog/service/material.ts` 141
+- `src/modules/catalog/service/partners.test.ts` 224 (test)
+- `src/modules/catalog/service/partners.ts` 262
 - `src/modules/catalog/service/print-tool.test.ts` 602 (test)
 - `src/modules/catalog/service/print-tool.ts` 199
-- `src/modules/catalog/service/products.ts` 482
+- `src/modules/catalog/service/products.ts` 485
 - `src/modules/catalog/service/reset.ts` 60
 - `src/modules/catalog/service/session.ts` 56
 - `src/modules/catalog/views/ActionStrip.tsx` 64
