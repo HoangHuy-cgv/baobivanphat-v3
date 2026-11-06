@@ -205,7 +205,7 @@ function employeeStatements(row, now, passwordHash) {
       now,
       now,
     ].join(", ")})`,
-    `insert or ignore into employee (id, code, name, short_name, email, phone, role, station, use_app, must_change_password, user_id, status, created_at) values (${[
+    `insert or ignore into employee (id, code, name, short_name, email, phone, role, station, must_change_password, user_id, status, created_at) values (${[
       quote(row.id),
       quote(row.code),
       quote(row.name),
@@ -214,7 +214,6 @@ function employeeStatements(row, now, passwordHash) {
       quote(row.phone),
       quote(row.role),
       "NULL",
-      row.useApp,
       1,
       quote(row.userId),
       quote(row.status),

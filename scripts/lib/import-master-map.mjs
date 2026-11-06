@@ -79,7 +79,7 @@ const LOCATION_BY_NAME = new Map([
 ]);
 
 const ROLE_BY_V1 = new Map([
-  ["worker", "technician"],
+  ["worker", "worker"],
   ["Admin", "director"],
   ["technician", "technician"],
   ["sales", "sales"],
@@ -223,7 +223,6 @@ export function mapEmployees(rows) {
       phone,
       email: `${code.toLowerCase()}@import.baobivanphat.invalid`,
       role,
-      useApp: code === WAREHOUSE_EMPLOYEE_CODE ? 0 : Number(row.use_app) === 1 ? 1 : 0,
       status: Number(row.active) === 1 ? "active" : "inactive",
     });
   }

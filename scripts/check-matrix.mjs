@@ -101,6 +101,7 @@ for (const code of Object.keys(matrix)) {
 if (typeof permissions.can === "function") {
   const rank = (await import(pathToFileURL(rolesFile).href)).ROLE_RANK;
   for (const [code, row] of docActions) {
+    if (!matrix[code]) continue;
     const lowest = Math.max(...row.allow.map((role) => rank[role]));
     const except = matrix[code].except ?? [];
     for (const role of roleColumns) {

@@ -220,19 +220,18 @@ describe("employee carry", () => {
     short_name: "A",
     phone: "0909000000",
     role,
-    use_app: 0,
     active: 1,
   });
 
-  it("stops the excluded codes and maps worker to technician", () => {
+  it("stops the excluded codes and keeps a worker a worker", () => {
     const { carry, stop } = mapEmployees([row("NV-00012", "worker"), row("NV-00013", "worker")]);
     expect(stop.map((entry) => entry.code)).toEqual(["NV-00012"]);
-    expect(carry[0]).toMatchObject({ code: "NV-00013", role: "technician", status: "active" });
+    expect(carry[0]).toMatchObject({ code: "NV-00013", role: "worker", status: "active" });
   });
 
-  it("keeps NV-00035 as warehouse with no app use", () => {
+  it("keeps NV-00035 as the warehouse", () => {
     const { carry } = mapEmployees([row("NV-00035", "worker")]);
-    expect(carry[0]).toMatchObject({ role: "warehouse", useApp: 0, phone: "0909000000" });
+    expect(carry[0]).toMatchObject({ role: "warehouse", phone: "0909000000" });
   });
 });
 
@@ -240,14 +239,14 @@ describe("employees already present", () => {
   it("leaves an existing employee and its user untouched and reports it", () => {
     const db = migratedDatabase();
     const employees = mapEmployees([
-      { id: 1, code: "NV-00001", full_name: "A", short_name: "A", phone: "0909000000", role: "accountant", use_app: 1, active: 1 },
-      { id: 2, code: "NV-00002", full_name: "B", short_name: "B", phone: "0909000001", role: "sales", use_app: 1, active: 1 },
+      { id: 1, code: "NV-00001", full_name: "A", short_name: "A", phone: "0909000000", role: "accountant", active: 1 },
+      { id: 2, code: "NV-00002", full_name: "B", short_name: "B", phone: "0909000001", role: "sales", active: 1 },
     ]);
     const target = { all: (sql) => db.prepare(sql).all() };
     expect(pendingEmployees(target, employees)).toMatchObject({ present: 0 });
 
     db.exec("insert into user (id, name, email, email_verified, created_at, updated_at, phone_number) values ('u1','A','a@x.invalid',0,0,0,'0909000000')");
-    db.exec("insert into employee (id, code, name, short_name, phone, role, use_app, must_change_password, user_id, status, created_at) values ('e1','NV-00001','A','A','0909000000','accountant',1,1,'u1','active',0)");
+    db.exec("insert into employee (id, code, name, short_name, phone, role, must_change_password, user_id, status, created_at) values ('e1','NV-00001','A','A','0909000000','accountant',1,'u1','active',0)");
 
     const pending = pendingEmployees(target, employees);
     expect(pending.present).toBe(1);
@@ -309,7 +308,6 @@ describe("apply twice", () => {
           short_name: "GiangTran",
           phone: "0705834809",
           role: "accountant",
-          use_app: 1,
           active: 1,
         },
       ]),
