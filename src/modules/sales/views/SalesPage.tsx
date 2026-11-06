@@ -169,7 +169,7 @@ function SalesBody({
             onQuery={onQuery}
           />
           {canCreate && (
-            <button type="button" data-testid="open-create-order" onClick={() => onCreating(true)}>
+            <button type="button" data-testid="open-create-order" className="button button--primary" onClick={() => onCreating(true)}>
               + Thêm đơn hàng
             </button>
           )}

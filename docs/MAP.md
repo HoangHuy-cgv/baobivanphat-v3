@@ -7,10 +7,10 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 36 | 2598 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 63 | 6756 | 2404 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
-| `platform` | 22 | 1242 | 139 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
-| `sales` | 25 | 2949 | 740 | platform, access, catalog | sales_order, sales_order_line, sales_quantity_lock | `docs/business/flow.md` |
+| `access` | 36 | 2569 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `catalog` | 63 | 6737 | 2404 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `platform` | 22 | 1297 | 139 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
+| `sales` | 25 | 2954 | 740 | platform, access, catalog | sales_order, sales_order_line, sales_quantity_lock | `docs/business/flow.md` |
 
 ## Surfaces
 
@@ -122,7 +122,7 @@ Routes:
 - `src/modules/access/views/routes.test.ts` 160 (test)
 - `src/modules/access/views/screen-access.ts` 13
 - `src/modules/access/views/ScreenRefusal.tsx` 29
-- `src/modules/access/views/screens.css` 386
+- `src/modules/access/views/screens.css` 357
 - `src/modules/access/views/screens.ts` 7
 - `src/modules/access/views/ShellLayout.tsx` 100
 - `src/modules/access/views/SignInPage.tsx` 71
@@ -159,7 +159,7 @@ Routes:
 - `src/modules/catalog/views/ActionStrip.tsx` 46
 - `src/modules/catalog/views/catalog-action.ts` 100
 - `src/modules/catalog/views/catalog-intent.ts` 8
-- `src/modules/catalog/views/catalog.css` 472
+- `src/modules/catalog/views/catalog.css` 453
 - `src/modules/catalog/views/CatalogPage.tsx` 233
 - `src/modules/catalog/views/CatalogToolbar.tsx` 44
 - `src/modules/catalog/views/employee/Drawers.tsx` 141
@@ -214,7 +214,7 @@ Routes:
 - `src/modules/platform/views/Drawer.tsx` 75
 - `src/modules/platform/views/fit-page.test.ts` 18 (test)
 - `src/modules/platform/views/fit-page.ts` 81
-- `src/modules/platform/views/kit.css` 381
+- `src/modules/platform/views/kit.css` 436
 - `src/modules/platform/views/Pagination.tsx` 59
 - `src/modules/platform/views/SearchField.tsx` 27
 - `src/modules/platform/views/table-page.ts` 29
@@ -239,7 +239,7 @@ Routes:
 - `src/modules/sales/service/update.ts` 315
 - `src/modules/sales/views/labels.ts` 47
 - `src/modules/sales/views/OrderActions.tsx` 92
-- `src/modules/sales/views/OrderCreate.tsx` 119
+- `src/modules/sales/views/OrderCreate.tsx` 124
 - `src/modules/sales/views/OrderDrawer.tsx` 94
 - `src/modules/sales/views/OrderTable.tsx` 79
 - `src/modules/sales/views/sales-action.ts` 57
