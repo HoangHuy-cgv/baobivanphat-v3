@@ -50,7 +50,20 @@ export function Drawer({
             aria-label="Đóng"
             title="Đóng (Esc)"
           >
-            ×
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 22 22"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M5 5l12 12M17 5L5 17"
+                stroke="currentColor"
+                strokeWidth={2.5}
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
         </div>
         {children}

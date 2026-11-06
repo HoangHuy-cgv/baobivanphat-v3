@@ -8,7 +8,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
 | `access` | 36 | 2597 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 66 | 7156 | 2086 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `catalog` | 66 | 7172 | 2086 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 566 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
 
 ## Surfaces
@@ -136,10 +136,10 @@ Routes:
 - `src/modules/catalog/views/ActionStrip.tsx` 64
 - `src/modules/catalog/views/catalog-action.ts` 100
 - `src/modules/catalog/views/catalog-intent.ts` 8
-- `src/modules/catalog/views/catalog.css` 850
+- `src/modules/catalog/views/catalog.css` 853
 - `src/modules/catalog/views/CatalogPage.tsx` 232
 - `src/modules/catalog/views/CatalogToolbar.tsx` 47
-- `src/modules/catalog/views/Drawer.tsx` 60
+- `src/modules/catalog/views/Drawer.tsx` 73
 - `src/modules/catalog/views/employee/Drawers.tsx` 141
 - `src/modules/catalog/views/employee/intents.ts` 35
 - `src/modules/catalog/views/employee/Page.tsx` 77

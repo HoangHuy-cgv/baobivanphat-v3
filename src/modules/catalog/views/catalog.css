@@ -494,8 +494,8 @@
 }
 
 .drawer-header__close {
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   background: transparent;
   border: none;
   color: var(--danger);
@@ -504,7 +504,6 @@
   align-items: center;
   justify-content: center;
   border-radius: var(--radius-sm);
-  font-size: 22px;
   line-height: 1;
   flex-shrink: 0;
 }
@@ -512,6 +511,10 @@
 .drawer-header__close:hover {
   background: transparent;
   color: var(--danger);
+}
+
+.drawer-header__close svg {
+  display: block;
 }
 
 .drawer-view {
