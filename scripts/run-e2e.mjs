@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
@@ -25,6 +26,12 @@ async function resolve() {
   state.port = port;
   state.baseUrl = `http://localhost:${port}`;
   state.stateDir = process.env.CF_STATE_DIR ?? ".cloudflare/state-e2e";
+  const dir = path.resolve(root, state.stateDir);
+  if (dir === root || !dir.startsWith(root + path.sep)) {
+    console.error("e2e refuses a state dir outside the repo");
+    process.exit(2);
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
 }
 function tag(chunk, stream) {
   for (const line of String(chunk).split("\n")) {
