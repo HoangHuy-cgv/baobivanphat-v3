@@ -19,12 +19,12 @@ export function OrderActions({ order, actions }: { order: OrderView; actions: st
           <Form method="post">
             <HiddenId id={order.id} />
             <input type="hidden" name="intent" value="send" />
-            <button type="submit" data-testid="sales-send">Gửi báo giá</button>
+            <button type="submit" data-testid="sales-send" className="button button--primary">Gửi báo giá</button>
           </Form>
           <Form method="post">
             <HiddenId id={order.id} />
             <input type="hidden" name="intent" value="confirm" />
-            <button type="submit" data-testid="sales-confirm">Chốt đơn</button>
+            <button type="submit" data-testid="sales-confirm" className="button button--primary">Chốt đơn</button>
           </Form>
         </>
       )}
@@ -32,7 +32,7 @@ export function OrderActions({ order, actions }: { order: OrderView; actions: st
         <Form method="post" className="sales-inline-form" data-testid="sales-price-form">
           <HiddenId id={order.id} />
           <input type="hidden" name="intent" value="price" />
-          <select name="lineId" aria-label="Dòng hàng" data-testid="sales-price-line">
+          <select name="lineId" aria-label="Dòng hàng" data-testid="sales-price-line" className="field__input">
             {order.lines
               .filter((line) => line.unitPrice === null)
               .map((line) => (
@@ -41,15 +41,15 @@ export function OrderActions({ order, actions }: { order: OrderView; actions: st
                 </option>
               ))}
           </select>
-          <input name="unitPrice" inputMode="numeric" placeholder="Đơn giá" aria-label="Đơn giá" data-testid="sales-price-value" />
-          <button type="submit" data-testid="sales-price-submit">Nhập giá</button>
+          <input name="unitPrice" inputMode="numeric" placeholder="Đơn giá" aria-label="Đơn giá" data-testid="sales-price-value" className="field__input" />
+          <button type="submit" data-testid="sales-price-submit" className="button button--primary">Nhập giá</button>
         </Form>
       )}
       {order.state === "draft" && canCancelDraft && (
         <Form method="post">
           <HiddenId id={order.id} />
           <input type="hidden" name="intent" value="cancel-draft" />
-          <button type="submit" data-testid="sales-cancel-draft">Hủy nháp</button>
+          <button type="submit" data-testid="sales-cancel-draft" className="button button--danger">Hủy nháp</button>
         </Form>
       )}
       {order.state === "sale" && canLock && (
@@ -66,8 +66,8 @@ export function OrderActions({ order, actions }: { order: OrderView; actions: st
                 <input type="hidden" name="id" value={line.id} />
                 <input type="hidden" name="intent" value="lock" />
                 <span className="sales-hint">{line.productName}</span>
-                <input name="quantity" inputMode="numeric" placeholder="Số chốt" aria-label="Số chốt" data-testid="sales-lock-value" />
-                <button type="submit" data-testid="sales-lock-submit">Khóa số lượng</button>
+                <input name="quantity" inputMode="numeric" placeholder="Số chốt" aria-label="Số chốt" data-testid="sales-lock-value" className="field__input" />
+                <button type="submit" data-testid="sales-lock-submit" className="button button--primary">Khóa số lượng</button>
               </Form>
             ))}
         </>
@@ -76,15 +76,15 @@ export function OrderActions({ order, actions }: { order: OrderView; actions: st
         <Form method="post">
           <HiddenId id={order.id} />
           <input type="hidden" name="intent" value="cancel" />
-          <button type="submit" data-testid="sales-cancel">Hủy đơn</button>
+          <button type="submit" data-testid="sales-cancel" className="button button--danger">Hủy đơn</button>
         </Form>
       )}
       {order.state !== "cancel" && (
         <Form method="post" className="sales-inline-form" data-testid="sales-design-form">
           <HiddenId id={order.id} />
           <input type="hidden" name="intent" value="design" />
-          <input name="key" placeholder="Mã tệp thiết kế" aria-label="Tệp thiết kế" data-testid="sales-design-key" />
-          <button type="submit" data-testid="sales-design-submit">Đính kèm</button>
+          <input name="key" placeholder="Mã tệp thiết kế" aria-label="Tệp thiết kế" data-testid="sales-design-key" className="field__input" />
+          <button type="submit" data-testid="sales-design-submit" className="button button--primary">Đính kèm</button>
         </Form>
       )}
     </div>

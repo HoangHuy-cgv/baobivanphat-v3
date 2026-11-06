@@ -35,7 +35,7 @@ export function OrderCreate({
           <input type="hidden" name="lines" value={JSON.stringify(lines)} />
           <label className="sales-field">
             <span>Khách hàng</span>
-            <select name="customerId" data-testid="create-order-customer">
+            <select name="customerId" data-testid="create-order-customer" className="field__input">
               <option value="">—</option>
               {customers.map((customer) => (
                 <option key={customer.id} value={customer.id}>
@@ -46,11 +46,11 @@ export function OrderCreate({
           </label>
           <label className="sales-field">
             <span>Nhãn hàng</span>
-            <input name="brand" data-testid="create-order-brand" />
+            <input name="brand" data-testid="create-order-brand" className="field__input" />
           </label>
           <label className="sales-field">
             <span>Kiểu in</span>
-            <select name="orderType" data-testid="create-order-type">
+            <select name="orderType" data-testid="create-order-type" className="field__input">
               <option value="">Không in</option>
               <option value="new_print">In mới</option>
               <option value="reprint">Tái bản</option>
@@ -65,6 +65,7 @@ export function OrderCreate({
                 onChange={(event) => setLine(index, { productId: event.target.value })}
                 aria-label="Sản phẩm"
                 data-testid="create-line-product"
+                className="field__input"
               >
                 <option value="">—</option>
                 {products.map((product) => (
@@ -80,6 +81,7 @@ export function OrderCreate({
                 placeholder="Số lượng"
                 aria-label="Số lượng"
                 data-testid="create-line-quantity"
+                className="field__input"
               />
               <input
                 value={line.unitPrice}
@@ -88,12 +90,14 @@ export function OrderCreate({
                 placeholder="Đơn giá (trống nếu xin giá)"
                 aria-label="Đơn giá"
                 data-testid="create-line-price"
+                className="field__input"
               />
               <select
                 value={line.route}
                 onChange={(event) => setLine(index, { route: event.target.value })}
                 aria-label="Tuyến hàng"
                 data-testid="create-line-route"
+                className="field__input"
               >
                 <option value="">—</option>
                 <option value="in_house">Tự sản xuất</option>
@@ -105,13 +109,14 @@ export function OrderCreate({
           <button
             type="button"
             data-testid="create-line-add"
+            className="button button--ghost"
             onClick={() => setLines((current) => [...current, { ...EMPTY_LINE }])}
           >
             Thêm dòng
           </button>
         </div>
         <div className="drawer-footer">
-          <button type="submit" data-testid="create-order-submit">Lưu</button>
+          <button type="submit" data-testid="create-order-submit" className="button button--primary">Lưu</button>
         </div>
       </Form>
     </Drawer>

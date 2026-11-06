@@ -300,26 +300,7 @@
   min-height: 0;
 }
 
-.button--ghost {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-
-.button--ghost:hover {
-  background: var(--hover);
-  border-color: var(--border-strong);
-}
-
-.button--danger {
-  background: var(--danger-wash);
-  border: 1px solid var(--danger-border);
-  color: var(--danger);
-}
-
-.button--danger:hover {
-  background: rgba(248, 113, 113, 0.2);
-}
+/* S10: .button--ghost and .button--danger live in platform/views/kit.css. */
 
 /* Unlock bar */
 .unlock-panel {

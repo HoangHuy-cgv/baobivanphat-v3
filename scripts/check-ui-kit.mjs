@@ -33,13 +33,33 @@ const KIT_ANCHORS = [
   "drawer-view__body",
   "property-list",
   "property-item",
+  // S10: the shared button kit moved verbatim into kit.css; the bare `button`
+  // subject stays out because catalog.css keeps one contextual `.sheet__row
+  // .button` sizing rule, which is not a second copy of these variants.
+  "button--primary",
+  "button--code",
+  "button--ghost",
+  "button--danger",
 ];
 
 // S10: kit concepts must not be re-implemented under another (sales-*) prefix.
 const KIT_PREFIX = /\.sales-(drawer|table|toolbar|strip|search|tabs|pagination)\b/;
 const KIT_CLASSNAME = /className="[^"]*sales-(drawer|table|toolbar|strip|search|tabs|pagination)\b/;
 
-// S10: sales renders the platform kit through platform/public.ts.
+// S10: every sales control renders a shared kit class, so no button, input,
+// select, or textarea ships browser-default styling on the sales screen.
+const KIT_CONTROLS = [
+  "button",
+  "field__input",
+  "catalog-search__input",
+  "option-btn",
+  "tabs__tab",
+  "pagination-btn",
+];
+
+// S10: sales views CSS and inline styles carry no hardcoded color value; every
+// color resolves through the theme.css tokens copied one to one from v1.
+const HARDCODED_COLOR = /#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/;
 const KIT_IMPORTS = ["Drawer", "Pagination", "SearchField", "useTablePage"];
 const PUBLIC_SPEC = /platform\/public\.ts$/;
 
@@ -132,6 +152,37 @@ for (const file of salesViews) {
   }
   if (/\{actionData\.error\}/.test(source) && !source.includes("SALES_ERROR_LABEL")) {
     fail(`${relative(file)} renders {actionData.error} bare; S10 pairs the code with its Vietnamese label`);
+  }
+}
+
+// R5: every sales control carries a kit class. Hidden inputs are storage, not
+// controls; anything else without className renders browser-default.
+for (const file of salesViews) {
+  const source = await readFile(file, "utf8");
+  for (const match of source.matchAll(/<(button|input|select|textarea)\b((?:"[^"]*"|'[^']*'|\{(?:[^{}]|\{[^{}]*\})*\}|[^>"'])*)>/gs)) {
+    const tag = match[0];
+    if (/type="hidden"/.test(tag)) continue;
+    const classMatch = /className=(?:"([^"]*)"|'([^']*)'|`([^`]*)`|\{["'`]([^"'`]+)["'`]\})/.exec(tag);
+    const classes = (classMatch?.[1] ?? classMatch?.[2] ?? classMatch?.[3] ?? classMatch?.[4] ?? "").split(/\s+/);
+    if (!classes.some((name) => KIT_CONTROLS.includes(name))) {
+      fail(`${relative(file)} renders <${match[1]}> without a kit class; S10 styles every sales control`);
+    }
+  }
+}
+
+// R6: no hardcoded color value in sales views CSS or sales inline styles.
+for (const file of await walk(path.join(modulesRoot, "sales", "views"), ".css")) {
+  const source = await readFile(file, "utf8");
+  if (HARDCODED_COLOR.test(source)) {
+    fail(`${relative(file)} hardcodes a color value; S10 resolves colors through theme.css tokens`);
+  }
+}
+for (const file of salesViews) {
+  const source = await readFile(file, "utf8");
+  for (const match of source.matchAll(/style=\{\{([^}]*)\}\}/gs)) {
+    if (HARDCODED_COLOR.test(match[1])) {
+      fail(`${relative(file)} hardcodes a color value in an inline style; S10 resolves colors through theme.css tokens`);
+    }
   }
 }
 

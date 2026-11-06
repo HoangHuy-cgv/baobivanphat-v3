@@ -1,4 +1,7 @@
 @import "./theme.css";
+/* S10: the shared .button* kit lives in platform/views/kit.css; this import
+   keeps the sign-in wall styled from the single home without a second copy. */
+@import "../../platform/views/kit.css";
 
 /* Sign in: v2 LoginPage.tsx */
 .sign-in {
@@ -99,38 +102,6 @@
 .field__input::placeholder {
   color: var(--text-faint);
   font-size: var(--text-base);
-}
-
-/* Buttons: v2 LoginPage.tsx and components.ts button */
-.button {
-  height: 40px;
-  padding: 0 16px;
-  border: none;
-  border-radius: var(--radius-md);
-  font-family: var(--font);
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition: opacity var(--duration-fast) var(--easing);
-}
-
-.button:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.button:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px var(--ring);
-}
-
-.button--primary {
-  background: var(--primary);
-  color: var(--primary-fg);
-}
-
-.button--code {
-  font-weight: var(--weight-medium);
 }
 
 /* Shell: v2 AppShell.tsx and Sidebar.tsx */
