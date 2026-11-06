@@ -135,11 +135,8 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
   try {
     const input = parsePartnerInput(await readJson(request));
     const wanted = rolesOf(input);
-    if (wanted.length > 1) {
-      if (session.role !== "director") return forbidden();
-    } else if (!holdsEveryRoleAction(wanted, actionsFor(session))) {
-      return forbidden();
-    }
+    if (wanted.length > 1) return forbidden();
+    if (!holdsEveryRoleAction(wanted, actionsFor(session))) return forbidden();
     await assertSalesperson(env, input.customer?.salespersonId ?? null);
     const id = crypto.randomUUID();
     const allocated = await allocateCode(env, {

@@ -209,17 +209,17 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   await accountantContext.close();
 
   await director.reload();
-  const both = await createPartner(
-    director,
-    `Đối tác hai vai ${Date.now()}`,
-    { customer: true, supplier: true },
-    { kind: "material", paymentMode: "postpaid" },
-  );
+  const addSupplierForm = await openEdit(director, customerHalf.code);
+  await addSupplierForm.getByTestId("edit-partner-role-supplier").check();
+  await addSupplierForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
+  const bothSaved = await saveRow(director, customerHalf.code, customerHalf.id);
+  expect(bothSaved.status()).toBe(200);
+  const both = ((await bothSaved.json()) as { partner: PartnerBody }).partner;
   expect(both.customer?.paymentMode).toBe("postpaid");
   expect(both.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
   await accountantContext.close();
   console.log(
-    `both roles in two steps: ${customerHalf.code} customer by the Director, supplier added by the accountant, one supplier log row`,
+    `both roles in two steps: ${customerHalf.code} customer by the Director, supplier added by the Director in a later save, one supplier log row`,
   );
   await director.reload();
   await director.getByTestId("catalog-search").fill(both.code);
