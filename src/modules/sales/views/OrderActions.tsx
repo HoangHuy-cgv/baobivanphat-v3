@@ -13,7 +13,7 @@ export function OrderActions({ order, actions }: { order: OrderView; actions: st
   const canCancelOrder = actions.includes("cancel_confirmed_order");
   const canDraft = actions.includes("create_or_edit_draft");
   return (
-    <div className="sales-drawer-footer" data-testid="sales-actions">
+    <div className="drawer-footer" data-testid="sales-actions">
       {order.state === "draft" && canDraft && (
         <>
           <Form method="post">

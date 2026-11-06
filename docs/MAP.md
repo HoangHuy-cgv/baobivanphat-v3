@@ -7,10 +7,10 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 
 | Module | Files | Source lines | Test lines | Depends | Tables | Doc |
 | :--- | ---: | ---: | ---: | :--- | :--- | :--- |
-| `access` | 36 | 2597 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
-| `catalog` | 68 | 7408 | 2422 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
-| `platform` | 14 | 566 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
-| `sales` | 24 | 3105 | 740 | platform, access, catalog | sales_order, sales_order_line, sales_quantity_lock | `docs/business/flow.md` |
+| `access` | 36 | 2598 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
+| `catalog` | 63 | 6756 | 2404 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
+| `platform` | 22 | 1242 | 139 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
+| `sales` | 25 | 2949 | 740 | platform, access, catalog | sales_order, sales_order_line, sales_quantity_lock | `docs/business/flow.md` |
 
 ## Surfaces
 
@@ -61,7 +61,7 @@ Routes:
 
 ### platform
 
-Public API: `Actor`, `AllocatedCode`, `ApiContext`, `ApiGate`, `ApiGateEntry`, `ApiHandler`, `ApiMethod`, `ApiRoute`, `ChangeEntry`, `ChangeRecord`, `CodeRequest`, `DocumentPrefix`, `Env`, `MasterPrefix`, `allocateCode`, `createCredentialUser`, `handleAuth`, `hasImportMarker`, `listChanges`, `readSession`, `recordChange`, `reserveSeriesValues`, `resetCredentialPassword`, `routeParam`, `user`
+Public API: `Actor`, `AllocatedCode`, `ApiContext`, `ApiGate`, `ApiGateEntry`, `ApiHandler`, `ApiMethod`, `ApiRoute`, `ChangeEntry`, `ChangeLog`, `ChangeRecord`, `CodeRequest`, `DocumentPrefix`, `Drawer`, `Env`, `MasterPrefix`, `Pagination`, `SearchField`, `allocateCode`, `computeFit`, `createCredentialUser`, `getPageItems`, `handleAuth`, `hasImportMarker`, `listChanges`, `matchesQuery`, `readSession`, `recordChange`, `reserveSeriesValues`, `resetCredentialPassword`, `routeParam`, `useFitPagination`, `useTablePage`, `user`
 
 Routes:
 - `GET /api/auth/*`
@@ -123,7 +123,7 @@ Routes:
 - `src/modules/access/views/screen-access.ts` 13
 - `src/modules/access/views/ScreenRefusal.tsx` 29
 - `src/modules/access/views/screens.css` 386
-- `src/modules/access/views/screens.ts` 6
+- `src/modules/access/views/screens.ts` 7
 - `src/modules/access/views/ShellLayout.tsx` 100
 - `src/modules/access/views/SignInPage.tsx` 71
 - `src/modules/access/views/theme.css` 122
@@ -156,36 +156,32 @@ Routes:
 - `src/modules/catalog/service/products.ts` 485
 - `src/modules/catalog/service/reset.ts` 60
 - `src/modules/catalog/service/session.ts` 56
-- `src/modules/catalog/views/ActionStrip.tsx` 64
+- `src/modules/catalog/views/ActionStrip.tsx` 46
 - `src/modules/catalog/views/catalog-action.ts` 100
 - `src/modules/catalog/views/catalog-intent.ts` 8
-- `src/modules/catalog/views/catalog.css` 853
-- `src/modules/catalog/views/CatalogPage.tsx` 232
-- `src/modules/catalog/views/CatalogToolbar.tsx` 47
-- `src/modules/catalog/views/Drawer.tsx` 73
+- `src/modules/catalog/views/catalog.css` 472
+- `src/modules/catalog/views/CatalogPage.tsx` 233
+- `src/modules/catalog/views/CatalogToolbar.tsx` 44
 - `src/modules/catalog/views/employee/Drawers.tsx` 141
 - `src/modules/catalog/views/employee/intents.ts` 35
-- `src/modules/catalog/views/employee/Page.tsx` 77
+- `src/modules/catalog/views/employee/Page.tsx` 75
 - `src/modules/catalog/views/employee/Toolbar.tsx` 46
-- `src/modules/catalog/views/fit-page.test.ts` 18 (test)
-- `src/modules/catalog/views/fit-page.ts` 81
 - `src/modules/catalog/views/labels.ts` 195
 - `src/modules/catalog/views/material/Drawers.tsx` 186
 - `src/modules/catalog/views/material/intents.ts` 25
-- `src/modules/catalog/views/material/Page.tsx` 74
+- `src/modules/catalog/views/material/Page.tsx` 72
 - `src/modules/catalog/views/material/Table.tsx` 69
 - `src/modules/catalog/views/material/Toolbar.tsx` 47
-- `src/modules/catalog/views/Pagination.tsx` 59
 - `src/modules/catalog/views/partner/Drawers.tsx` 117
 - `src/modules/catalog/views/partner/Form.tsx` 355
 - `src/modules/catalog/views/partner/intents.ts` 41
 - `src/modules/catalog/views/partner/list.ts` 31
-- `src/modules/catalog/views/partner/Page.tsx` 79
+- `src/modules/catalog/views/partner/Page.tsx` 77
 - `src/modules/catalog/views/partner/Table.tsx` 83
 - `src/modules/catalog/views/partner/Toolbar.tsx` 50
 - `src/modules/catalog/views/print-tool/Drawers.tsx` 195
 - `src/modules/catalog/views/print-tool/intents.ts` 26
-- `src/modules/catalog/views/print-tool/Page.tsx` 78
+- `src/modules/catalog/views/print-tool/Page.tsx` 76
 - `src/modules/catalog/views/print-tool/Table.tsx` 77
 - `src/modules/catalog/views/print-tool/Toolbar.tsx` 51
 - `src/modules/catalog/views/product/BomPanel.tsx` 195
@@ -193,11 +189,10 @@ Routes:
 - `src/modules/catalog/views/product/Fields.tsx` 307
 - `src/modules/catalog/views/product/Form.tsx` 44
 - `src/modules/catalog/views/product/intents.ts` 59
-- `src/modules/catalog/views/product/Page.tsx` 81
+- `src/modules/catalog/views/product/Page.tsx` 79
 - `src/modules/catalog/views/product/Table.tsx` 83
 - `src/modules/catalog/views/product/Toolbar.tsx` 47
 - `src/modules/catalog/views/routes.test.ts` 354 (test)
-- `src/modules/catalog/views/table-page.ts` 28
 
 ### platform
 
@@ -207,7 +202,7 @@ Routes:
 - `src/modules/platform/model/change-log.ts` 53
 - `src/modules/platform/model/code.test.ts` 75 (test)
 - `src/modules/platform/model/code.ts` 102
-- `src/modules/platform/public.ts` 15
+- `src/modules/platform/public.ts` 21
 - `src/modules/platform/route.ts` 21
 - `src/modules/platform/routes.ts` 7
 - `src/modules/platform/schema.ts` 94
@@ -215,13 +210,21 @@ Routes:
 - `src/modules/platform/service/change-log.ts` 57
 - `src/modules/platform/service/code.ts` 88
 - `src/modules/platform/service/import-marker.ts` 10
+- `src/modules/platform/views/ChangeLog.tsx` 18
+- `src/modules/platform/views/Drawer.tsx` 75
+- `src/modules/platform/views/fit-page.test.ts` 18 (test)
+- `src/modules/platform/views/fit-page.ts` 81
+- `src/modules/platform/views/kit.css` 381
+- `src/modules/platform/views/Pagination.tsx` 59
+- `src/modules/platform/views/SearchField.tsx` 27
+- `src/modules/platform/views/table-page.ts` 29
 
 ### sales
 
 - `src/modules/sales/entry.tsx` 7
 - `src/modules/sales/manifest.ts` 6
 - `src/modules/sales/model/order.test.ts` 245 (test)
-- `src/modules/sales/model/order.ts` 303
+- `src/modules/sales/model/order.ts` 305
 - `src/modules/sales/public.ts` 4
 - `src/modules/sales/routes.ts` 77
 - `src/modules/sales/schema.ts` 103
@@ -229,16 +232,17 @@ Routes:
 - `src/modules/sales/service/catalog-read.ts` 170
 - `src/modules/sales/service/confirm.ts` 199
 - `src/modules/sales/service/extras.ts` 166
-- `src/modules/sales/service/order-view.ts` 173
+- `src/modules/sales/service/order-view.ts` 177
 - `src/modules/sales/service/orders.test.ts` 495 (test)
-- `src/modules/sales/service/orders.ts` 375
+- `src/modules/sales/service/orders.ts` 380
 - `src/modules/sales/service/session.ts` 53
 - `src/modules/sales/service/update.ts` 315
+- `src/modules/sales/views/labels.ts` 47
 - `src/modules/sales/views/OrderActions.tsx` 92
 - `src/modules/sales/views/OrderCreate.tsx` 119
-- `src/modules/sales/views/OrderDrawer.tsx` 154
-- `src/modules/sales/views/OrderTable.tsx` 84
+- `src/modules/sales/views/OrderDrawer.tsx` 94
+- `src/modules/sales/views/OrderTable.tsx` 79
 - `src/modules/sales/views/sales-action.ts` 57
 - `src/modules/sales/views/sales-intent.ts` 96
-- `src/modules/sales/views/sales.css` 272
-- `src/modules/sales/views/SalesPage.tsx` 173
+- `src/modules/sales/views/sales.css` 65
+- `src/modules/sales/views/SalesPage.tsx` 231

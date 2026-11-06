@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
+import { listSalespeople } from "../../access/public.ts";
 import { allocateCode, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine, salesQuantityLock } from "../schema.ts";
 import {
@@ -73,6 +74,7 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
     orderType: row.orderType as OrderType | null,
     designFileKey: row.designFileKey,
     state: row.state as StoredOrder["state"],
+    createdAt: row.createdAt,
     sentAt: row.sentAt,
     firstSentAt: row.firstSentAt,
     purchaseNoted: row.purchaseNoted ?? false,
@@ -121,6 +123,8 @@ export async function viewOf(
 ): Promise<OrderView> {
   const customers = await listCustomers(env);
   const customer = customers.find((entry) => entry.id === bundle.order.customerId);
+  const people = await listSalespeople(env);
+  const salesperson = people.find((person) => person.id === customer?.salespersonId)?.name ?? null;
   const products = await readProducts(env, bundle.lines.map((line) => line.productId));
   const codes = new Map<string, string>();
   for (const [id, product] of products) codes.set(id, product.code);
@@ -131,6 +135,7 @@ export async function viewOf(
       code: customer?.code ?? "",
       name: customer?.name ?? "",
     },
+    salesperson,
     bundle.lines,
     bundle.locks,
     codes,

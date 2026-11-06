@@ -274,12 +274,14 @@ export type OrderView = {
   id: string;
   code: string;
   customer: { id: string; code: string; name: string };
+  salesperson: string | null;
   brand: string | null;
   paymentMode: "prepaid" | "postpaid";
   vatRate: number;
   orderType: OrderType | null;
   designFileKey: string | null;
   state: OrderState;
+  createdAt: string;
   sentAt: string | null;
   firstSentAt: string | null;
   purchaseNoted: boolean;

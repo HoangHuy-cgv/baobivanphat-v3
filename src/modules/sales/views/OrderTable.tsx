@@ -1,12 +1,7 @@
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 
 import type { OrderView } from "../model/order.ts";
-
-export const STATE_LABEL: Record<OrderView["state"], string> = {
-  draft: "Báo giá nháp",
-  sale: "Đã chốt",
-  cancel: "Đã hủy",
-};
+import { STATE_LABEL } from "./labels.ts";
 
 export function SalesTable({
   orders,
@@ -25,11 +20,11 @@ export function SalesTable({
 }) {
   return (
     <div
-      className="sales-table-wrap"
+      className="catalog-table-wrap"
       ref={wrapRef}
-      style={{ "--row-pad": `${padY}px` } as React.CSSProperties}
+      style={{ "--row-pad": `${padY}px` } as CSSProperties}
     >
-      <table className="sales-table" data-testid="sales-list">
+      <table className="catalog-table" data-testid="sales-list">
         <thead>
           <tr>
             <th style={{ width: "56px", textAlign: "center" }}>STT</th>
@@ -43,7 +38,7 @@ export function SalesTable({
         <tbody>
           {total === 0 ? (
             <tr>
-              <td colSpan={6} className="sales-table__empty">
+              <td colSpan={6} className="catalog-table__empty">
                 Không có dữ liệu phù hợp
               </td>
             </tr>
@@ -51,7 +46,7 @@ export function SalesTable({
             orders.map((order, index) => (
               <tr
                 key={order.id}
-                className="sales-table__row"
+                className="catalog-table__row"
                 data-testid="sales-row"
                 data-order-code={order.code}
                 data-order-id={order.id}
@@ -62,7 +57,7 @@ export function SalesTable({
                   {start + index + 1}
                 </td>
                 <td>
-                  <span className="sales-table__name">{order.customer.name}</span>
+                  <span>{order.customer.name}</span>
                 </td>
                 <td>{order.brand ?? "—"}</td>
                 <td>

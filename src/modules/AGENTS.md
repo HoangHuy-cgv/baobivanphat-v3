@@ -50,6 +50,8 @@ src/modules/<name>/
 - **S8** No shared grab-bag. A helper lives in the module that owns its concept; it moves to `platform` only when a second module needs it and it carries no business rule.
 - **S9** An exception is a decision. Adding a module-level exception requires a row in `docs/decisions.tsv`. A row that fully replaces an earlier one deletes it in the same change; a row that replaces only part says which part. An allowlist row is an exception: it carries an entry, a reason of at least 10 characters, an owner, and an expiry or "-"; `node scripts/check-allowlists.mjs` fails a row without them.
 
+- **S10 One UI kit, Vietnamese labels.** Data-listing views share one kit: it lives in `platform/views`, is imported through `platform/public.ts`, and its stylesheet is `platform/views/kit.css`. No other module defines a kit component (drawer, table, toolbar, search, strip, pagination), restates a kit selector, or adds a second copy of a kit style under another prefix. User-facing text is Vietnamese: an API code renders only inside `<code>` or a `data-*` attribute next to its Vietnamese label, never as bare text; no English UI literal survives in `views/`.
+
 ### Forbidden Patterns (Zero Slop)
 - **F1 (No `useEffect`)**: Strictly forbidden to synchronize state or compute derived values. Data fetching uses route loaders; mutations run in explicit event handlers.
 - **F2 (No AI Narrative Comments)**: Comments explaining intent, repeating code, or holding TODOs are banned. A comment is allowed ONLY if it cites an exact section of a business spec.
@@ -59,7 +61,7 @@ src/modules/<name>/
 - **F6 (No Dual Writers)**: A derived value is never stored twice. Balances are derived from ledgers.
 
 ### Enforcement
-- **E1**: Every rule above is enforced mechanically by `node scripts/check-boundaries.mjs`, `node scripts/check-routes.mjs`, `node scripts/check-allowlists.mjs`, TypeScript compiler, or linter.
+- **E1**: Every rule above is enforced mechanically by `node scripts/check-boundaries.mjs`, `node scripts/check-routes.mjs`, `node scripts/check-ui-kit.mjs`, `node scripts/check-allowlists.mjs`, TypeScript compiler, or linter.
 - **E2**: A rule broken twice becomes a fixed mechanical check, not a longer prompt.
 
 ## 4. Documentation Mapping

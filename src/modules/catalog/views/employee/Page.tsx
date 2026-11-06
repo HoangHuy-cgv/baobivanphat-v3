@@ -1,9 +1,7 @@
 import { useState } from "react";
 
 import { EmployeePanel, type EmployeeWithLockout } from "../../../access/public.ts";
-import { Drawer } from "../Drawer.tsx";
-import { CatalogPagination } from "../Pagination.tsx";
-import { matchesQuery, useTablePage } from "../table-page.ts";
+import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
 import { EmployeeManageDrawer, EmployeeRoleForm } from "./Drawers.tsx";
 
 function filterEmployees(employees: EmployeeWithLockout[], query: string): EmployeeWithLockout[] {
@@ -41,7 +39,7 @@ export function EmployeePage({
         wrapRef={wrapRef}
         padY={padY}
         pagination={
-          <CatalogPagination
+          <Pagination
             safePage={safePage}
             pageCount={pageCount}
             pageItems={pageItems}

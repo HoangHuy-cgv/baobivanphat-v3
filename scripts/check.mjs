@@ -40,6 +40,7 @@ addStep("binding types", "pnpm exec cf workers types");
 addStep("typecheck", "pnpm exec tsc --noEmit");
 addStep("lint", "pnpm lint");
 addStep("import boundary", "node scripts/check-boundaries.mjs");
+addStep("ui kit", "node scripts/check-ui-kit.mjs");
 addStep("line budget", "node scripts/check-lines.mjs");
 addStep("route parity and code map", "node scripts/check-routes.mjs && node scripts/gen-map.mjs --check");
 addStep("permission matrix", "node scripts/check-matrix.mjs");

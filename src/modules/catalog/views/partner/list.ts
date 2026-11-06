@@ -1,5 +1,5 @@
 import { PAYMENT_LABEL, LABEL } from "../labels.ts";
-import { matchesQuery } from "../table-page.ts";
+import { matchesQuery } from "../../../platform/public.ts";
 import type { PartnerRow } from "../../model/partner.ts";
 
 export type PartnerListClass = "customer" | "supplier" | "partner" | "none";

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { redirect, useActionData, useLoaderData, useOutletContext } from "react-router";
 
 import {
@@ -6,10 +6,12 @@ import {
   screenIsOpen,
   type Me,
 } from "../../access/public.ts";
+import { Drawer, Pagination, SearchField, useTablePage } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
+import { SALES_ERROR_LABEL, CHILD_LABEL } from "./labels.ts";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
 import { OrderActions } from "./OrderActions.tsx";
-import { OrderDetail, SalesDrawer } from "./OrderDrawer.tsx";
+import { OrderDetail } from "./OrderDrawer.tsx";
 import { OrderCreate, type OptionCustomer, type OptionProduct } from "./OrderCreate.tsx";
 import { SalesTable } from "./OrderTable.tsx";
 import "./sales.css";
@@ -61,14 +63,6 @@ const FILTERS: { id: StateFilter; label: string; testId: string }[] = [
   { id: "cancel", label: "Đã hủy", testId: "sales-filter-cancel" },
 ];
 
-const CHILD_LABEL: Record<string, string> = {
-  delivery: "Phiếu giao hàng",
-  print_job_line: "Dòng in",
-  work_order: "Lệnh sản xuất",
-  purchase_order: "Đơn mua hàng",
-  receipt: "Phiếu nhận hàng",
-};
-
 export default function SalesPage() {
   const data = useLoaderData<typeof salesLoader>();
   const actionData = useActionData<SalesActionData | undefined>();
@@ -77,23 +71,80 @@ export default function SalesPage() {
   const [creating, setCreating] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const wrapRef = useRef<HTMLDivElement | null>(null);
 
   if (data.screen === "refused") {
     return <ScreenRefusal screen="sales" />;
   }
 
+  return (
+    <SalesBody
+      orders={data.orders}
+      customers={data.customers}
+      products={data.products}
+      actionData={actionData}
+      me={me}
+      filter={filter}
+      onFilter={setFilter}
+      creating={creating}
+      onCreating={setCreating}
+      selectedId={selectedId}
+      onSelect={setSelectedId}
+      query={query}
+      onQuery={setQuery}
+    />
+  );
+}
+
+function SalesBody({
+  orders,
+  customers,
+  products,
+  actionData,
+  me,
+  filter,
+  onFilter,
+  creating,
+  onCreating,
+  selectedId,
+  onSelect,
+  query,
+  onQuery,
+}: {
+  orders: OrderView[];
+  customers: OptionCustomer[];
+  products: OptionProduct[];
+  actionData: SalesActionData | undefined;
+  me: Me;
+  filter: StateFilter;
+  onFilter: (filter: StateFilter) => void;
+  creating: boolean;
+  onCreating: (creating: boolean) => void;
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+  query: string;
+  onQuery: (query: string) => void;
+}) {
   const canCreate = (me?.actions ?? []).includes("create_or_edit_draft");
-  const shown = data.orders.filter(
+  const visible = orders.filter(
     (order) =>
       (filter === "all" || order.state === filter) &&
-      (query === "" || order.customer.name.toLowerCase().includes(query.toLowerCase())),
+      (query === "" ||
+        order.customer.name.toLowerCase().includes(query.toLowerCase()) ||
+        order.code.toLowerCase().includes(query.toLowerCase())),
   );
-  const selected = data.orders.find((order) => order.id === selectedId) ?? null;
+  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } = useTablePage(
+    visible.length,
+    `${filter}:${query}`,
+  );
+  const selected = orders.find((order) => order.id === selectedId) ?? null;
+  const errorLabel =
+    actionData?.error === undefined
+      ? null
+      : (SALES_ERROR_LABEL[actionData.error as keyof typeof SALES_ERROR_LABEL] ?? actionData.error);
 
   return (
     <main className="page page--sales">
-      <div className="sales-toolbar" data-testid="sales-toolbar">
+      <div className="catalog-tabs-bar" data-testid="sales-toolbar">
         <div className="tabs" role="tablist" data-testid="sales-filters">
           {FILTERS.map((entry) => (
             <button
@@ -101,73 +152,80 @@ export default function SalesPage() {
               role="tab"
               aria-selected={filter === entry.id}
               data-testid={entry.testId}
-              className={filter === entry.id ? "tabs__tab tabs__tab--active" : "tabs__tab"}
-              onClick={() => setFilter(entry.id)}
+              className="tabs__tab"
+              onClick={() => onFilter(entry.id)}
               type="button"
             >
               {entry.label}
             </button>
           ))}
         </div>
-        <input
-          className="sales-search"
-          data-testid="sales-search"
-          placeholder="Tìm khách hàng"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-        {canCreate && (
-          <button type="button" data-testid="open-create-order" onClick={() => setCreating(true)}>
-            + Thêm đơn hàng
-          </button>
-        )}
+        <div className="catalog-toolbar__actions">
+          <SearchField
+            testId="sales-search"
+            searchLabel="Tìm đơn hàng"
+            placeholder="Tìm khách hàng, mã đơn"
+            query={query}
+            onQuery={onQuery}
+          />
+          {canCreate && (
+            <button type="button" data-testid="open-create-order" onClick={() => onCreating(true)}>
+              + Thêm đơn hàng
+            </button>
+          )}
+        </div>
       </div>
       {actionData?.error !== undefined && (
-        <div className="sales-strip" role="alert" data-testid="action-strip">
-          <p>{actionData.error}</p>
+        <p className="strip strip--danger" role="alert" data-testid="action-strip">
+          <span>{errorLabel}</span> <code className="code">{actionData.error}</code>
           {(actionData.children ?? []).length > 0 && (
             <ul data-testid="action-children">
               {(actionData.children ?? []).map((child, index) => (
-                <li key={`${child.kind}-${index}`}>
+                <li key={`${child.kind}-${index}`} data-child-code={child.code ?? ""}>
                   {CHILD_LABEL[child.kind] ?? child.kind}
-                  {child.code ? ` ${child.code}` : " (chưa có mã)"}
+                  {child.code ? "" : " (chưa có mã)"}
                 </li>
               ))}
             </ul>
           )}
-        </div>
-      )}
-      {actionData?.code !== undefined && actionData.error === undefined && (
-        <p className="sales-strip sales-strip--ok" data-testid="action-strip">
-          {actionData.code}
         </p>
       )}
-      <SalesTable
-        orders={shown}
-        total={shown.length}
-        start={0}
-        wrapRef={wrapRef}
-        padY={8}
-        onSelect={(order) => setSelectedId(order.id)}
-      />
+      {actionData?.code !== undefined && actionData.error === undefined && (
+        <p className="strip strip--success" role="status" data-testid="action-strip">
+          <code className="code">{actionData.code}</code>
+        </p>
+      )}
+      <section className="catalog-section">
+        <SalesTable
+          orders={visible.slice(start, start + pageSize)}
+          total={visible.length}
+          start={start}
+          wrapRef={wrapRef}
+          padY={padY}
+          onSelect={(order) => onSelect(order.id)}
+        />
+        <Pagination
+          safePage={safePage}
+          pageCount={pageCount}
+          pageItems={pageItems}
+          onPageChange={setPage}
+          testId="sales-pagination"
+        />
+      </section>
       <OrderCreate
         isOpen={creating}
-        onClose={() => setCreating(false)}
-        customers={data.customers}
-        products={data.products}
+        onClose={() => onCreating(false)}
+        customers={customers}
+        products={products}
       />
-      <SalesDrawer
-        isOpen={selected !== null}
-        title={selected?.customer.name ?? ""}
-        onClose={() => setSelectedId(null)}
-      >
+      <Drawer isOpen={selected !== null} title={selected?.customer.name ?? ""} onClose={() => onSelect(null)}>
         {selected !== null && (
-          <>
+          <div className="drawer-view">
             <OrderDetail order={selected} />
             <OrderActions order={selected} actions={me?.actions ?? []} />
-          </>
+          </div>
         )}
-      </SalesDrawer>
+      </Drawer>
     </main>
   );
 }

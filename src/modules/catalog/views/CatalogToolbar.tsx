@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 
+import { SearchField } from "../../platform/public.ts";
 import { createSucceeded, type CatalogActionData } from "./catalog-action.ts";
 
 export function useCreateDrawer(actionData: CatalogActionData | undefined) {
@@ -30,17 +31,13 @@ export function CatalogToolbar({
 }) {
   return (
     <div className="catalog-toolbar__actions">
-      <div className="catalog-search">
-        <input
-          type="search"
-          className="field__input catalog-search__input"
-          data-testid="catalog-search"
-          placeholder={placeholder}
-          value={query}
-          onChange={(event) => onQuery(event.target.value)}
-          aria-label={searchLabel}
-        />
-      </div>
+      <SearchField
+        testId="catalog-search"
+        searchLabel={searchLabel}
+        placeholder={placeholder}
+        query={query}
+        onQuery={onQuery}
+      />
       {children}
     </div>
   );
