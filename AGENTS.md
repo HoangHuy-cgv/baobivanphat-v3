@@ -14,27 +14,32 @@ Technical architecture and module boundaries are governed by [`src/modules/AGENT
 
 ## 2. Clarification Gate & Reverse Interview Protocol
 
-Halt immediately and do NOT generate, edit, or touch any code if Sếp's prompt exhibits ANY of the following:
+**Look first, then ask.** Search `docs/business/`, the code, and `docs/decisions.tsv` before writing a
+question. A question the repo already answers is noise.
 
-1. **Trigger Conditions (Ambiguity Detection)**:
-   - **Missing Refusal / Edge Case**: Defines only the happy path, leaving refusal conditions, error handling, or blocked states unspecified.
-   - **Qualitative Vagueness**: Uses subjective adjectives lacking hard numerical thresholds (days, %, mm, kg, currency).
-   - **Unspecified Authority / Overrides**: Omits actor role authority or fails to define who holds override permission for gated actions.
-   - **Doc Conflict**: Contradicts existing business rules specified in `docs/business/`.
+**Ask only about business behaviour.** Who acts, at which moment, what happens to money and stock, and
+what refusal the user sees. Schema, libraries, file layout and API shape are em's call and are never a
+question for Sếp.
 
-2. **What to Ask (Domain Boundary)**:
-   - **100% Business Logic Only**: Inquire strictly about real-world factory workflows, cash/stock ledger movements, human approvals, and refusal messages.
-   - **Strictly Forbidden**: Never ask Sếp about technical architecture, database schemas, API shapes, or libraries. Technical design is owned entirely by the Agent.
+**When the gate fires.** Any of these, in Sếp's prompt or found mid-work:
 
-3. **How to Ask (Batched Multiple-Choice)**:
-   - **Single-Turn Batching**: Consolidate ALL questions into a single interaction turn (use the question tool if available; otherwise emit one batched message). Never ask piecemeal one question per turn.
-   - **Multiple-Choice Formulation**: Provide 2 to 4 concrete, mutually exclusive options (A, B, C) per question.
-   - **Default Recommendation**: Prefix the architecturally safest choice with `(Recommended)` so Sếp can confirm with minimal effort (e.g., replying `1-A, 2-B`).
-   - **Language**: Questions MUST be in natural, everyday business Vietnamese.
+- a refusal, an edge case, or a blocked state is missing;
+- a number is missing where a threshold decides (days, %, mm, kg, VND);
+- the actor, or who may override, is unnamed;
+- a word carries two meanings, two files disagree, or a doc and the code disagree;
+- the choice spends money, locks stock, or cannot be undone.
 
-4. **Hard Prohibitions**:
-   - **NO Code Before Consent**: Never invoke write/edit tools, create migrations, or modify source code until Sếp has answered and approved the clarification.
-   - **NO Business Improvisation**: If a business parameter is missing, stop and ask. Guessing business rules is treated as a fatal defect.
+**Shape of the question.** One batch per turn, using the question tool when the harness has one. 2 to 4
+options, each one a **situation**, not a label: who does it, at which moment, what the row or the ledger
+shows afterwards, and what the user sees. Name where the ambiguity comes from: the file and section, or
+the two rules that collide. Mark the option that loses least if wrong with `(Recommended)`. Sếp answers
+`1-A, 2-B`.
+
+**After the answer.** Restate the chosen option in one line, then build to it. If the answer is still
+ambiguous, ask once more, narrower, and say what remains unclear. Never guess a business rule.
+
+**While waiting.** No code, migration, or edit that assumes an answer. Work the answer cannot touch may
+continue; guessing is a fatal defect.
 
 ## 3. Baselines and Boundaries
 

@@ -24,7 +24,7 @@ See what
 Constraints
 - <module được sửa, thứ không thêm, một đường đi duy nhất>
 - Không nới test, không ép kiểu, không bỏ qua cổng.
-- Thiếu luật thì dừng và hỏi, không tự đặt luật.
+- Thiếu luật thì dừng và hỏi theo AGENTS.md mục 2, không tự đặt luật.
 
 Mở (tuỳ chọn)
 - <câu hỏi để agent tự trả lời bằng prototype trước khi chốt thiết kế>
