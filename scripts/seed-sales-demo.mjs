@@ -60,16 +60,7 @@ if (!draftCustomer || !saleCustomer || !draftProduct || !saleProduct) {
 
 const bom = must(await call(cookie, "GET", `/api/catalog/products/${saleProduct.id}/bom`), "read bom");
 if ((bom.bom ?? []).length === 0) {
-  const materials =
-    must(await call(cookie, "GET", "/api/catalog/materials"), "list materials").materials ?? [];
-  if (materials.length === 0) throw new Error("seed-sales-demo: the dev catalog holds no material");
-  must(
-    await call(cookie, "POST", `/api/catalog/products/${saleProduct.id}/bom`, {
-      lines: [{ materialId: materials[0].id, quantity: "1" }],
-    }),
-    "add bom",
-  );
-  console.log(`seed-sales-demo: bom added to ${SALE_PRODUCT_CODE} from ${materials[0].code}`);
+  throw new Error(`seed-sales-demo: ${SALE_PRODUCT_CODE} has no BOM, confirm cannot pass; add one by hand`);
 }
 
 const draft = must(
