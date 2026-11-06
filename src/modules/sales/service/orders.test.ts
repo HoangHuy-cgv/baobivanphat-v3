@@ -300,6 +300,40 @@ describe("draft and confirm", () => {
     expect(unsaleableAnswer.error).toBe("product_not_saleable");
   });
 
+  it("refuses confirm after the product or the customer leaves the active list", async () => {
+    const draft = await draftOf([{ productId: UNPRICED, quantity: 10 }], { designFileKey: "design/a.png" });
+    signIn("director");
+    const priced = await answered(await enterPrice(env, request({ lineId: draft.lines[0].id, unitPrice: 9400 }), draft.id));
+    expect(priced.status).toBe(200);
+    setProductPrice(UNPRICED, 9400);
+    db.exec(`update product set status = 'inactive' where id = '${UNPRICED}'`);
+    signIn("sales", SELLER);
+    const inactiveProduct = await answered(await confirmOrder(env, request(undefined), draft.id));
+    expect(inactiveProduct.status).toBe(400);
+    expect(inactiveProduct.error).toBe("product_not_saleable");
+    db.exec(`update product set status = 'active' where id = '${UNPRICED}'`);
+    db.exec(`update partner set status = 'inactive' where id = '${CUSTOMER}'`);
+    const inactiveCustomer = await answered(await confirmOrder(env, request(undefined), draft.id));
+    expect(inactiveCustomer.status).toBe(400);
+    expect(inactiveCustomer.error).toBe("invalid_customer");
+  });
+
+  it("names a wrong state without pretending an amend path exists", async () => {
+    const draft = await draftOf([{ productId: UNPRICED, quantity: 10 }]);
+    signIn("sales", SELLER);
+    const sent = await answered(await sendOrder(env, request(undefined), draft.id));
+    expect(sent.status).toBe(200);
+    const resent = await answered(await sendOrder(env, request(undefined), draft.id));
+    expect(resent.status).toBe(200);
+    signIn("director");
+    await answered(await attachDesignFile(env, request({ key: "design/a.png" }), draft.id));
+    const cancelled = await answered(await cancelDraft(env, request(undefined), draft.id));
+    expect(cancelled.status).toBe(200);
+    const resend = await answered(await sendOrder(env, request(undefined), draft.id));
+    expect(resend.status).toBe(400);
+    expect(resend.error).toBe("invalid_order_state");
+  });
+
   it("locks a reprint to the file of the most recent completed order", async () => {
     const draft = await draftOf([{ productId: UNPRICED, quantity: 10 }], {
       orderType: "reprint",

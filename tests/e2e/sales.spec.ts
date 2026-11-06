@@ -398,6 +398,24 @@ test("sales refusals: gates, tiers, cancel rights, screen rights", async ({ brow
   expect(live).toBe("purchase_order");
   console.log(`refusal: cancel with live child 409 live_children`);
 
+  await director.goto("/sales");
+  await director.getByTestId("sales-filter-sale").click();
+  const saleRow = director.locator(`[data-testid="sales-row"][data-order-id="${draft.id}"]`);
+  await saleRow.click();
+  await expect(director.getByTestId("sales-drawer")).toBeVisible();
+  const [uiCancel] = await Promise.all([
+    director.waitForResponse(
+      (candidate) =>
+        new URL(candidate.url()).pathname === `/api/sales/orders/${draft.id}/cancel` &&
+        candidate.request().method() === "POST",
+    ),
+    director.getByTestId("sales-cancel").click(),
+  ]);
+  expect(uiCancel.status()).toBe(409);
+  await expect(director.getByTestId("action-strip")).toContainText("live_children");
+  await expect(director.getByTestId("action-children")).toContainText("Đơn mua hàng");
+  console.log(`refusal: drawer lists the open purchase child`);
+
   const hired = await api(director, "POST", "/api/access/employees", {
     name: `Kinh doanh hai ${stamp}`,
     phone: `0902${String(stamp).slice(-6)}`,

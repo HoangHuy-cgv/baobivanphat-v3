@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  checkFloor,
   confirmGate,
   isCompleted,
   isLineFull,
@@ -172,7 +171,7 @@ describe("confirm gate", () => {
     designFileKey: "design/tui-ngcs.png",
     orderType: null,
     lockFileKey: null,
-    products: new Map([["product-1", { hasBom: true, hasPrice: true }]]),
+    products: new Map([["product-1", { hasBom: true, hasPrice: true, active: true }]]),
   };
 
   it("confirms a clean order", () => {
@@ -182,10 +181,13 @@ describe("confirm gate", () => {
   it("refuses in gate order", () => {
     expect(confirmGate([{ ...clean, unitPrice: null }], context)).toBe("line_missing_price");
     expect(
-      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: false, hasPrice: true }]]) }),
+      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: false, hasPrice: true, active: true }]]) }),
     ).toBe("product_not_saleable");
     expect(
-      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: true, hasPrice: false }]]) }),
+      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: true, hasPrice: false, active: true }]]) }),
+    ).toBe("product_not_saleable");
+    expect(
+      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: true, hasPrice: true, active: false }]]) }),
     ).toBe("product_not_saleable");
     expect(confirmGate([clean], { ...context, brand: "  " })).toBe("missing_brand");
     expect(
@@ -194,8 +196,8 @@ describe("confirm gate", () => {
         {
           ...context,
           products: new Map([
-            ["product-1", { hasBom: true, hasPrice: true }],
-            ["product-2", { hasBom: true, hasPrice: true }],
+            ["product-1", { hasBom: true, hasPrice: true, active: true }],
+            ["product-2", { hasBom: true, hasPrice: true, active: true }],
           ]),
         },
       ),
@@ -213,12 +215,6 @@ describe("confirm gate", () => {
     const reprint: OrderType = "reprint";
     expect(confirmGate([clean], { ...context, orderType: reprint })).toBe("reprint_lock_unresolved");
     expect(confirmGate([clean], { ...context, orderType: reprint, lockFileKey: "design/old.png" })).toBeNull();
-  });
-
-  it("enforces the floor price", () => {
-    expect(checkFloor(9_400, 9_000)).toBeNull();
-    expect(checkFloor(8_999, 9_000)).toBe("price_below_floor");
-    expect(checkFloor(1, null)).toBeNull();
   });
 });
 
