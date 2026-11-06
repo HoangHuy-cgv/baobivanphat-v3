@@ -93,7 +93,7 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
   await director.goto("/catalog");
   await expect(director.getByTestId("open-create-partner")).toBeVisible();
   await director.getByTestId("catalog-tab-material").click();
-  await expect(director.getByTestId("open-create-material")).toHaveCount(0);
+  await expect(director.getByTestId("open-create-material")).toBeVisible();
 
   const directorMaterial = await director.evaluate(async () => {
     const response = await fetch("/api/catalog/materials", {
@@ -103,10 +103,9 @@ test("35-37 material master: create, item id, edit log, and the accountant bound
     });
     return { status: response.status, body: (await response.json()) as { error?: string } };
   });
-  expect(directorMaterial.status).toBe(403);
-  expect(directorMaterial.body.error).toBe("no_permission");
+  expect(directorMaterial.status).toBe(201);
   console.log(
-    `director: material create ${directorMaterial.status} with no create control, because the material action belongs to the accountant`,
+    `director: material create ${directorMaterial.status} with the create control, because the material action names the Director`,
   );
 
   await resetFixture(request);

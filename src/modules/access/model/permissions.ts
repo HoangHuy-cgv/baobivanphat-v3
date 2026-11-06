@@ -13,7 +13,7 @@ export const ACTION_MATRIX = {
   },
   create_or_edit_partner_supplier_role_or_material: {
     label: "Create or edit a partner supplier role or a material",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   deactivate_partner: {
@@ -23,7 +23,7 @@ export const ACTION_MATRIX = {
   },
   create_or_edit_product_spec_or_bom: {
     label: "Create or edit a product, spec, or BOM",
-    allow: ["workshop_manager"],
+    allow: ["director", "workshop_manager"],
     scoped: [],
   },
   set_product_selling_price: {

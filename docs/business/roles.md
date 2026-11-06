@@ -51,8 +51,8 @@ named role and the action is an approval, and no for a role that never holds it.
 | Create or edit a draft | yes | yes | yes | yes | no | no | no |
 | Create or edit a partner customer role | yes | no | no | yes | no | no | no |
 | Deactivate a partner | yes | no | no | no | no | no | no |
-| Create or edit a partner supplier role or a material | no | no | yes | no | no | no | no |
-| Create or edit a product, spec, or BOM | no | yes | no | no | no | no | no |
+| Create or edit a partner supplier role or a material | yes | no | yes | no | no | no | no |
+| Create or edit a product, spec, or BOM | yes | yes | no | no | no | no | no |
 | Set a product selling price | yes | no | yes | no | no | no | no |
 | Attach or replace a design file | yes | yes | yes | yes | yes | yes | no |
 | Enter or approve a draft price | yes | yes | yes | no | no | no | no |

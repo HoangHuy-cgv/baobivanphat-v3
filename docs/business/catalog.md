@@ -88,10 +88,10 @@ Must reject:
 | Create a partner with no role | refused with 400 `no_role`, and no `DT` code is spent |
 | Save a `full_name` longer than 200 characters | refused with 400 `invalid_full_name` |
 | Create a customer-only partner as the accountant | refused with 403 `no_permission`, and no code is spent |
-| Create a supplier-only partner as the Director or Sales | refused with 403 `no_permission`, and no code is spent |
+| Create a supplier-only partner as Sales | refused with 403 `no_permission`, and no code is spent |
 | Create a partner whose request carries both roles as the Director or the accountant | refused with 403 `no_permission`, and no `DT` code is spent |
 | Save a customer-owned field as the accountant | refused whole with 403; nothing is stored and no change-log row is written |
-| Save a supplier-owned field as the Director or Sales | refused whole with 403; nothing is stored and no change-log row is written |
+| Save a supplier-owned field as Sales | refused whole with 403; nothing is stored and no change-log row is written |
 | Store a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid` |
 | Save both roles with a mode other than `postpaid` | refused with 400 `both_roles_need_postpaid` |
 | Move a `postpaid` customer role back to `prepaid` | refused with 409 `payment_mode_one_way`, and the stored mode stays `postpaid` |

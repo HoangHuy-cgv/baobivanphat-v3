@@ -363,22 +363,22 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     supplierKind: "silk",
     supplierPaymentMode: "postpaid",
   });
-  expect(directorSupplierField.status).toBe(403);
+  expect(directorSupplierField.status).toBe(200);
   const directorAfter = await readPartner(director, twoStep.id);
-  expect(directorAfter?.supplier?.kind).toBe(directorBefore?.supplier?.kind);
-  expect((await historyFields(director, twoStep.id)).length).toBe(directorHistoryBefore.length);
+  expect(directorAfter?.supplier?.kind).toBe("silk");
+  expect((await historyFields(director, twoStep.id)).length).toBe(directorHistoryBefore.length + 1);
   console.log(
-    `director supplier-owned field: ${directorSupplierField.status}, stored kind ${directorAfter?.supplier?.kind}, ${directorHistoryBefore.length} log rows before and after`,
+    `director supplier-owned field: ${directorSupplierField.status}, stored kind ${directorAfter?.supplier?.kind}, ${directorHistoryBefore.length} log rows before and one more after`,
   );
 
-  const forbiddenSupplier = await createPartnerRequest(director, {
+  const directorSupplier = await createPartnerRequest(director, {
     name: "Giám đốc tạo nhà cung cấp",
     roles: ["supplier"],
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
   });
-  expect(forbiddenSupplier.status).toBe(403);
-  expect(forbiddenSupplier.error).toBe("no_permission");
+  expect(directorSupplier.status).toBe(201);
+  expect(directorSupplier.code).toMatch(/^DT-\d{5}$/);
 
   await director.getByTestId("catalog-search").fill(twoStep.code);
   const row = rowOf(director, twoStep.code);
