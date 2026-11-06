@@ -412,11 +412,13 @@ Cylinder locations, last known only, no stock document. An offset plate has no l
 | `sales` | Kinh doanh |
 | `warehouse` | Thủ kho |
 | `technician` | Kỹ thuật |
+| `worker` | Công nhân |
 
 Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md#1-roles-and-rank).
 
 | Screen code | Label |
 | :--- | :--- |
+| `me` | Công và lương |
 | `catalog` | Danh mục |
 | `sales` | Bán hàng |
 | `purchase` | Mua hàng |

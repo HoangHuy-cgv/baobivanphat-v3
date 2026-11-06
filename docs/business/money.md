@@ -220,6 +220,8 @@ used either; it is always `cash_voucher` kind `pay`.
 - A scrap sale is the only money-in with no customer: the buyer's name is a note, the content is **Bán phế liệu**, and the voucher follows the money into the fund ([supply.md §6.1](supply.md#61-scrap)).
 - Sales may create a money-in voucher as a draft; the accountant checks and submits it. A draft voucher moves no money.
 - A money-in voucher the accountant creates is posted on creation; creating it is the confirmation.
+- A `pay` voucher is approved by the Director or the accountant. Either one approves it, and no other role
+  does ([roles.md §2](roles.md#2-matrix)).
 
 ### 4.1 Two origins
 
