@@ -64,4 +64,19 @@ describe("actions by role", () => {
       expect(ROLE_RANK[role]).toBe(lowest);
     }
   });
+
+  it("never lets rank grant a doing action", () => {
+    expect(can("director", "draft_receipt")).toBe("deny");
+    expect(can("workshop_manager", "draft_receipt")).toBe("deny");
+    expect(can("director", "claim_card")).toBe("deny");
+    expect(can("workshop_manager", "dispatch_to_silk_shop")).toBe("deny");
+    expect(can("director", "record_money_in_voucher")).toBe("deny");
+  });
+
+  it("lets rank grant an approval action", () => {
+    expect(can("accountant", "post_receipt")).toBe("allow");
+    expect(can("workshop_manager", "post_receipt")).toBe("allow");
+    expect(can("director", "post_receipt")).toBe("allow");
+    expect(can("director", "approve_cash_refund")).toBe("allow");
+  });
 });

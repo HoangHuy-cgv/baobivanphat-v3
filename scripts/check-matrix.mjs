@@ -54,12 +54,14 @@ for (const line of matrixRows.slice(1)) {
   if (docActions.has(code)) problems.push(`doc has two rows with the same code "${code}"`);
   const allow = [];
   const scoped = [];
+  const auto = [];
   row.slice(1).forEach((cell, index) => {
     const role = roleColumns[index];
     if (cell === "yes") allow.push(role);
+    else if (cell === "auto") auto.push(role);
     else if (cell !== "no") scoped.push({ role, note: cell });
   });
-  docActions.set(code, { label, allow, scoped });
+  docActions.set(code, { label, allow, scoped, auto });
 }
 
 let permissions;
@@ -100,27 +102,43 @@ for (const code of Object.keys(matrix)) {
 
 if (typeof permissions.can === "function") {
   const rank = (await import(pathToFileURL(rolesFile).href)).ROLE_RANK;
+  const isApproval = permissions.isApproval;
+  for (const role of roleColumns) {
+    if (!rank[role]) problems.push(`matrix column "${role}" is not a role code`);
+  }
   for (const [code, row] of docActions) {
     if (!matrix[code]) continue;
     const lowest = Math.max(...row.allow.map((role) => rank[role]));
     const except = matrix[code].except ?? [];
+    const approval = typeof isApproval === "function" ? isApproval(code) : false;
     for (const role of except) {
       if (row.allow.includes(role)) {
         problems.push(`${code}: the code excludes "${role}" but roles.md says yes for it`);
       }
     }
     for (const role of roleColumns) {
+      const climbs = approval && rank[role] < lowest && !row.allow.includes(role) && !except.includes(role);
       const expected = except.includes(role)
         ? "deny"
-        : rank[role] < lowest
+        : row.allow.includes(role)
           ? "allow"
-          : row.allow.includes(role)
+          : climbs
             ? "allow"
             : row.scoped.some((entry) => entry.role === role)
               ? "scoped"
               : "deny";
       const actual = permissions.can(role, code);
       if (actual !== expected) problems.push(`can("${role}", "${code}") returned "${actual}", the ladder and the doc say "${expected}"`);
+    }
+    const marked = new Set(row.auto);
+    const climbs = roleColumns.filter(
+      (role) => approval && rank[role] < lowest && !row.allow.includes(role) && !except.includes(role),
+    );
+    for (const role of marked) {
+      if (!climbs.includes(role)) problems.push(`${code}: roles.md marks "${role}" auto but the ladder does not grant it`);
+    }
+    for (const role of climbs) {
+      if (!marked.has(role)) problems.push(`${code}: the ladder grants "${role}" by rank but roles.md does not mark it auto`);
     }
   }
 } else {

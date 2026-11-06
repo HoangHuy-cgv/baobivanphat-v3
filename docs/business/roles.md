@@ -37,9 +37,16 @@ Three actions are excluded from the ladder on purpose: `claim_card`, `pause_or_r
 `report_work_step` stay with the technician, the workshop manager, and the Director. The accountant sits above
 the technician rung and would otherwise inherit work performed on the shop floor.
 
+The ladder grants an **approval**, never a piece of work. A doing action is granted only to the roles the
+matrix names. An approval also reaches every role that ranks above the lowest named role, which is what
+`auto` marks in the matrix below.
+
 ## 2. Matrix
 
-| Action | Director | Workshop manager | Accountant | Sales | Warehouse | Technician | Công nhân |
+A cell reads yes for a role the action names, auto for a role that holds it because it ranks above every
+named role and the action is an approval, and no for a role that never holds it.
+
+| Action | Director | Workshop manager | Accountant | Sales | Warehouse | Technician | Worker |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | Create or edit a draft | yes | yes | yes | yes | no | no | no |
 | Create or edit a partner customer role | yes | no | no | yes | no | no | no |
@@ -52,36 +59,36 @@ the technician rung and would otherwise inherit work performed on the shop floor
 | Update items on a confirmed order | yes | yes | no | no | no | no | no |
 | Cancel and amend a confirmed order | yes | yes | no | no | no | no | no |
 | Set a customer to postpaid | yes | no | no | no | no | no | no |
-| Let a prepaid order proceed below the required deposit | no | no | yes | no | no | no | no |
+| Let a prepaid order proceed below the required deposit | auto | auto | yes | no | no | no | no |
 | Record a money-in voucher | no | no | yes | draft only | no | no | no |
-| Submit a money-in voucher | no | no | yes | no | no | no | no |
+| Submit a money-in voucher | auto | auto | yes | no | no | no | no |
 | Allocate wallet money to an order | no | no | yes | no | no | no | no |
 | Record a supplier payment | no | no | yes | no | no | no | no |
 | Approve a payment voucher | yes | no | yes | no | no | no | no |
-| Record a scrap sale | no | no | yes | no | no | no | no |
-| Record a stock adjustment | no | no | yes | no | no | no | no |
+| Record a scrap sale | auto | auto | yes | no | no | no | no |
+| Record a stock adjustment | auto | auto | yes | no | no | no | no |
 | Select a route | yes | yes | no | no | no | no | no |
 | Create an order-driven purchase order | yes | no | yes | no | no | no | no |
 | Create a stock-driven purchase order | yes | no | yes | no | no | no | no |
-| Draft a receipt | no | no | no | no | yes | no | no |
-| Post a receipt | no | no | yes | no | no | no | no |
-| Draft a supplier return | no | no | no | no | yes | no | no |
-| Confirm a supplier defect | no | yes | no | no | no | no | no |
-| Post a supplier return | no | no | yes | no | no | no | no |
-| Dispatch to the silk shop | no | no | no | no | yes | no | no |
-| Draft a print return | no | no | no | no | yes | no | no |
-| Post a print return | no | no | yes | no | no | no | no |
+| Draft a receipt | no | no | yes | no | yes | no | no |
+| Post a receipt | auto | auto | yes | no | no | no | no |
+| Draft a supplier return | no | no | yes | no | yes | no | no |
+| Confirm a supplier defect | auto | yes | no | no | no | no | no |
+| Post a supplier return | auto | auto | yes | no | no | no | no |
+| Dispatch to the silk shop | no | no | yes | no | yes | no | no |
+| Draft a print return | no | no | yes | no | yes | no | no |
+| Post a print return | auto | auto | yes | no | no | no | no |
 | Create a work order | yes | yes | no | no | no | no | no |
 | Claim a card | no | no | no | no | no | yes | no |
 | Pause or resume a card | no | no | no | no | no | yes | no |
 | Mark a card priority | yes | yes | yes | no | no | no | no |
 | Complete a card held by someone else | yes | yes | no | no | no | no | no |
 | Report a work step | yes | yes | no | no | no | yes | no |
-| Correct a step report | no | yes | no | no | no | no | no |
-| Record the quantity lock | no | no | yes | no | no | no | no |
-| Post a unit settlement | no | no | yes | no | no | no | no |
+| Correct a step report | auto | yes | no | no | no | no | no |
+| Record the quantity lock | auto | auto | yes | no | no | no | no |
+| Post a unit settlement | auto | auto | yes | no | no | no | no |
 | Draft a delivery note with one photo | no | no | no | yes | yes | no | no |
-| Confirm delivery | yes | no | yes | yes | no | no | no |
+| Confirm delivery | yes | auto | yes | yes | no | no | no |
 | Cancel or close a draft | yes | yes | yes | yes | no | no | no |
 | Cancel a confirmed order | yes | no | no | no | no | no | no |
 | Approve a cash refund | yes | no | no | no | no | no | no |

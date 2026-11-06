@@ -114,9 +114,8 @@ export const ACTION_MATRIX = {
   },
   draft_receipt: {
     label: "Draft a receipt",
-    allow: ["warehouse"],
+    allow: ["warehouse", "accountant"],
     scoped: [],
-    except: ["sales"],
   },
   post_receipt: {
     label: "Post a receipt",
@@ -125,9 +124,8 @@ export const ACTION_MATRIX = {
   },
   draft_supplier_return: {
     label: "Draft a supplier return",
-    allow: ["warehouse"],
+    allow: ["warehouse", "accountant"],
     scoped: [],
-    except: ["sales"],
   },
   confirm_supplier_defect: {
     label: "Confirm a supplier defect",
@@ -141,15 +139,13 @@ export const ACTION_MATRIX = {
   },
   dispatch_to_silk_shop: {
     label: "Dispatch to the silk shop",
-    allow: ["warehouse"],
+    allow: ["warehouse", "accountant"],
     scoped: [],
-    except: ["sales"],
   },
   draft_print_return: {
     label: "Draft a print return",
-    allow: ["warehouse"],
+    allow: ["warehouse", "accountant"],
     scoped: [],
-    except: ["sales"],
   },
   post_print_return: {
     label: "Post a print return",
@@ -165,13 +161,11 @@ export const ACTION_MATRIX = {
     label: "Claim a card",
     allow: ["technician"],
     scoped: [],
-    except: ["accountant", "sales"],
   },
   pause_or_resume_card: {
     label: "Pause or resume a card",
     allow: ["technician"],
     scoped: [],
-    except: ["accountant", "sales"],
   },
   mark_card_priority: {
     label: "Mark a card priority",
@@ -187,7 +181,6 @@ export const ACTION_MATRIX = {
     label: "Report a work step",
     allow: ["director", "workshop_manager", "technician"],
     scoped: [],
-    except: ["accountant", "sales"],
   },
   correct_step_report: {
     label: "Correct a step report",
@@ -278,14 +271,43 @@ export const ACTION_MATRIX = {
 
 export type ActionCode = keyof typeof ACTION_MATRIX;
 
+export const APPROVAL_ACTIONS: readonly ActionCode[] = [
+  "approve_payment_voucher",
+  "approve_cash_refund",
+  "enter_or_approve_draft_price",
+  "let_prepaid_order_proceed_below_required_deposit",
+  "submit_money_in_voucher",
+  "post_receipt",
+  "post_supplier_return",
+  "post_print_return",
+  "confirm_supplier_defect",
+  "post_unit_settlement",
+  "record_quantity_lock",
+  "confirm_delivery",
+  "cancel_or_close_draft",
+  "cancel_confirmed_order",
+  "correct_step_report",
+  "unlock_locked_account",
+  "deactivate_partner",
+  "record_stock_adjustment",
+  "record_scrap_sale",
+  "set_customer_to_postpaid",
+];
+
+export function isApproval(action: ActionCode): boolean {
+  return APPROVAL_ACTIONS.includes(action);
+}
+
 export function can(role: Role, action: ActionCode): "allow" | "deny" | "scoped" {
   const row = ACTION_MATRIX[action];
   const granted = row.allow as readonly Role[];
   const except = (row as { except?: readonly Role[] }).except ?? [];
   if (except.includes(role)) return "deny";
-  const lowest = Math.max(...granted.map((entry) => ROLE_RANK[entry]));
-  if (ROLE_RANK[role] < lowest) return "allow";
   if (granted.includes(role)) return "allow";
+  if (isApproval(action)) {
+    const lowest = Math.max(...granted.map((entry) => ROLE_RANK[entry]));
+    if (ROLE_RANK[role] < lowest) return "allow";
+  }
   const scoped: readonly { role: Role; note: string }[] = row.scoped;
   if (scoped.some((entry) => entry.role === role)) return "scoped";
   return "deny";
