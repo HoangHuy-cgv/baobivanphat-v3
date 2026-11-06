@@ -80,6 +80,11 @@ two stock balances, two possible shortages. For a custom pouch the colour is par
 no separate field and no stocked variant. Each size and colour pair gets its own `SP-#####`; the code and the
 name stay labels.
 
+The stocked colours are the eight codes in [glossary.md §3](glossary.md#3-product-groups-units-routes). The
+colour is the base colour of the film, not a print. No `tui_ngcs` bag is printed by cylinder, so a bag whose
+name says **không in** is a plain bag in that base colour, and it still goes to silk with the customer's brand
+and details when an order asks for them.
+
 Accessory steps are **derived, never stored**: closure `spout` runs `fit_spout`, `handle_type` `fit_handle`
 runs `fit_handle`, feature `tag` runs `fit_tag`. That removes the `has_spout` and `has_tag` booleans from
 the product.

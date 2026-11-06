@@ -53,7 +53,8 @@ holds, so the next create takes the code after it. It lands with whatever spec f
 [supply.md §2](../business/supply.md#2-product-spec-and-bom) owns the incomplete-spec exception.
 
 Fourteen `tui_ngcs` rows carry the colour and size inside their name, and the import never reads a name. The
-nine rows in this table take the pair below; the other five stop with their reason.
+thirteen rows in this table take the pair below; the other one would be a second product for a pair that
+already exists.
 
 | v1 row | Name | `colour` | `size_class` |
 | :--- | :--- | :--- | :--- |
@@ -61,30 +62,30 @@ nine rows in this table take the pair below; the other five stop with their reas
 | SP-00002 | NGCS Đen Lớn | `black` | `large` |
 | SP-00003 | NGCS Vàng Lớn | `yellow` | `large` |
 | SP-00004 | NGCS Hồng Lớn | `pink` | `large` |
+| SP-00005 | NGCS Xanh Dương Lớn | `blue` | `large` |
 | SP-00006 | NGCS Tím Lớn | `purple` | `large` |
 | SP-00008 | NGCS Hồng Trung | `pink` | `medium` |
 | SP-00009 | NGCS Tím Trung | `purple` | `medium` |
 | SP-00010 | NGCS Đen Nhỏ | `black` | `small` |
+| SP-00011 | NGCS XD Nhỏ | `blue` | `small` |
 | SP-00012 | NGCS Vàng Nhỏ | `yellow` | `small` |
+| SP-00013 | NGCS Trắng Nhỏ | `white` | `small` |
+| SP-00014 | NGCS Không In Lớn | `silver` | `large` |
 
 | Stopped row | Name | Reason |
 | :--- | :--- | :--- |
-| SP-00005 | NGCS Xanh Dương Lớn | colour `Xanh Dương` is outside the five catalogue colours |
-| SP-00007 | NGCS XD Hoa Hồng Lớn | the name does not name one of the five catalogue colours |
-| SP-00011 | NGCS XD Nhỏ | colour `Xanh Dương` is outside the five catalogue colours |
-| SP-00013 | NGCS Trắng Nhỏ | colour `Trắng` is outside the five catalogue colours |
-| SP-00014 | NGCS Không In Lớn | unprinted, so it carries no catalogue colour |
+| SP-00007 | NGCS XD Hoa Hồng Lớn | the same size and colour as SP-00005, and one product exists per pair |
+| SP-00022 | HD Xếp Hông 30x20x30 | the operator dropped the row rather than add its style to the group |
 
 `SP-00022` HD Xếp Hông is a `single_film_pouch` carrying `side_gusset`, and
 [pouch-matrix.md §6](../business/pouch-matrix.md#6-matrix-group-by-style) gives that group only `t_shirt_bag`
-and `die_cut_handle`, so the row stops. A style the group does not take is a row that fails the map, not a
-missing field.
+and `die_cut_handle`. The operator dropped it on 2026-11-06 instead of widening the matrix
+(`v3-import-drops-one-product-2026-11-06`).
 
-`NCC-00013` MỘC ẤN, carried in the converted export as `DT-00334`, is a second silk shop and is not carried,
-because [supply.md §7](../business/supply.md#7-print-jobs) keeps one silk shop. `NCC-00015` ĐÔNG VÂN MIỀN NAM,
-`DT-00336`, is the same cylinder supplier as `NCC-00002` DONG YUN, `DT-00324`, and is not carried either, and
-the complete row `DT-00324` is the one kept. Both stopped supplier rows are reported, and neither code is
-reused.
+`NCC-00013` MỘC ẤN, carried in the converted export as `DT-00334`, and `NCC-00015` ĐÔNG VÂN MIỀN NAM,
+`DT-00336`, are carried `inactive` so the app holds every party the export held. Neither joins the active
+list, so the shop still keeps one silk shop and one cylinder supplier
+(`v3-one-list-v3-2026-11-06`).
 
 ## Carried cylinders
 
@@ -105,8 +106,10 @@ The `CTI` master series is retired: a carried cylinder keeps its engraving code 
 
 v2 kept the NGCS colour and size inside the product name. v3 stores both as fields, because each pair is a
 product with its own stock. The catalogue is the baobivanphat catalogue: colours Đỏ, Đen, Vàng, Hồng, Tím,
-sizes Lớn, Trung, Nhỏ, and one product per pair that exists. A pair nobody sells has no product and no stock
-row.
+Xanh Dương, Trắng, Bạc, sizes Lớn, Trung, Nhỏ, and one product per pair that exists. A pair nobody sells has
+no product and no stock row. A bag whose name says không in is a plain bag that keeps the base colour of its
+film, because no NGCS bag is printed by cylinder; it still goes to silk with the customer's brand when an
+order asks for it.
 
 ## Codes renamed
 

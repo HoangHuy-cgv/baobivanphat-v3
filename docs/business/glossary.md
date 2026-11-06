@@ -201,6 +201,9 @@ Stocked colours, for `tui_ngcs` only, from the v2 to v3 migration map
 | `yellow` | Vàng |
 | `pink` | Hồng |
 | `purple` | Tím |
+| `blue` | Xanh Dương |
+| `white` | Trắng |
+| `silver` | Bạc |
 
 Only `laminated_pouch` has a route. QLSX picks it before the material need and before any purchase, and it locks immediately. Every other group has a fixed branch: a roll buys printed film, `single_film_pouch` buys plain pouches against the order, `tui_ngcs` takes stock from Vạn Phát and buys nothing.
 
