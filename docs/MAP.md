@@ -10,6 +10,7 @@ Run `pnpm map` after a change; `pnpm check` fails when this file is stale.
 | `access` | 36 | 2597 | 621 | platform | employee, sign_in_attempt | `docs/business/roles.md` |
 | `catalog` | 68 | 7408 | 2422 | platform, access | partner, material, product, product_component, print_tool | `docs/business/catalog.md` |
 | `platform` | 14 | 566 | 121 | none | user, session, account, verification, code_allocation, change_log | `docs/business/platform.md` |
+| `sales` | 24 | 2998 | 710 | platform, access, catalog | sales_order, sales_order_line, sales_quantity_lock | `docs/business/flow.md` |
 
 ## Surfaces
 
@@ -65,6 +66,26 @@ Public API: `Actor`, `AllocatedCode`, `ApiContext`, `ApiGate`, `ApiGateEntry`, `
 Routes:
 - `GET /api/auth/*`
 - `POST /api/auth/*`
+
+### sales
+
+Public API: `OrderLineView`, `OrderView`, `SalesErrorCode`, `SalesPage`, `noteOrderPurchase`, `salesAction`, `salesLoader`
+
+Routes:
+- `GET /api/sales/orders`
+- `POST /api/sales/orders`
+- `GET /api/sales/options`
+- `GET /api/sales/orders/:id`
+- `PATCH /api/sales/orders/:id`
+- `POST /api/sales/orders/:id/send`
+- `POST /api/sales/orders/:id/price`
+- `POST /api/sales/orders/:id/confirm`
+- `POST /api/sales/orders/:id/cancel-draft`
+- `POST /api/sales/orders/:id/cancel`
+- `POST /api/sales/orders/:id/design-file`
+- `GET /api/sales/orders/:id/history`
+- `POST /api/sales/orders/:id/note-purchase`
+- `POST /api/sales/lines/:lineId/lock`
 
 ## Files
 
@@ -194,3 +215,30 @@ Routes:
 - `src/modules/platform/service/change-log.ts` 57
 - `src/modules/platform/service/code.ts` 88
 - `src/modules/platform/service/import-marker.ts` 10
+
+### sales
+
+- `src/modules/sales/entry.tsx` 7
+- `src/modules/sales/manifest.ts` 6
+- `src/modules/sales/model/order.test.ts` 249 (test)
+- `src/modules/sales/model/order.ts` 258
+- `src/modules/sales/public.ts` 4
+- `src/modules/sales/routes.ts` 77
+- `src/modules/sales/schema.ts` 103
+- `src/modules/sales/service/cancel.ts` 107
+- `src/modules/sales/service/catalog-read.ts` 170
+- `src/modules/sales/service/confirm.ts` 198
+- `src/modules/sales/service/extras.ts` 166
+- `src/modules/sales/service/order-view.ts` 218
+- `src/modules/sales/service/orders.test.ts` 461 (test)
+- `src/modules/sales/service/orders.ts` 333
+- `src/modules/sales/service/session.ts` 53
+- `src/modules/sales/service/update.ts` 269
+- `src/modules/sales/views/OrderActions.tsx` 92
+- `src/modules/sales/views/OrderCreate.tsx` 119
+- `src/modules/sales/views/OrderDrawer.tsx` 154
+- `src/modules/sales/views/OrderTable.tsx` 84
+- `src/modules/sales/views/sales-action.ts` 57
+- `src/modules/sales/views/sales-intent.ts` 96
+- `src/modules/sales/views/sales.css` 272
+- `src/modules/sales/views/SalesPage.tsx` 155
