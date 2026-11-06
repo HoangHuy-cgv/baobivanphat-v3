@@ -1,9 +1,40 @@
-import type { OrderState, SalesErrorCode } from "../model/order.ts";
+import type {
+  OrderState,
+  PrintType,
+  ProductGroup,
+  Route,
+  SalesErrorCode,
+} from "../model/order.ts";
 
 export const STATE_LABEL: Record<OrderState, string> = {
   draft: "Báo giá nháp",
   sale: "Đã chốt",
   cancel: "Đã hủy",
+};
+
+export const GROUP_LABEL: Record<ProductGroup, string> = {
+  laminated_pouch: "Túi màng ghép",
+  laminated_roll: "Cuộn màng ghép",
+  single_film_pouch: "Túi màng đơn",
+  tui_ngcs: "Túi NGCS",
+};
+
+export const ROUTE_LABEL: Record<Route, string> = {
+  in_house: "Tự sản xuất",
+  combine: "Kết hợp",
+  trading: "Thương mại",
+};
+
+export const PRINT_TYPE_LABEL: Record<PrintType, string> = {
+  no_print: "Không in",
+  silk_screen: "In lụa",
+  rotogravure: "In trục",
+  offset: "In offset",
+};
+
+export const PAYMENT_LABEL: Record<"prepaid" | "postpaid", string> = {
+  prepaid: "Trả trước",
+  postpaid: "Trả sau",
 };
 
 // flow.md §1 lists each refusal and its code; the drawer shows the sentence,

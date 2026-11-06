@@ -6,9 +6,9 @@ import {
   screenIsOpen,
   type Me,
 } from "../../access/public.ts";
-import { Drawer, Pagination, SearchField, useTablePage } from "../../platform/public.ts";
+import { Drawer, Pagination, SearchField, useTablePage, type ChangeRecord } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
-import { SALES_ERROR_LABEL, CHILD_LABEL } from "./labels.ts";
+import { SALES_ERROR_LABEL, CHILD_LABEL, STATE_LABEL } from "./labels.ts";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderDetail } from "./OrderDrawer.tsx";
@@ -71,9 +71,43 @@ export default function SalesPage() {
   const [creating, setCreating] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [history, setHistory] = useState<{ orderId: string; records: ChangeRecord[] } | null>(null);
 
   if (data.screen === "refused") {
     return <ScreenRefusal screen="sales" />;
+  }
+
+  async function handleSelect(order: OrderView) {
+    setSelectedId(order.id);
+    const names = new Map(order.lines.map((line) => [line.id, line.productName]));
+    try {
+      const response = await fetch(`/api/sales/orders/${order.id}/history`, { credentials: "include" });
+      if (!response.ok) {
+        setHistory(null);
+        return;
+      }
+      const body = (await response.json()) as {
+        history?: ChangeRecord[];
+        lines?: { lineId: string; history: ChangeRecord[] }[];
+      };
+      const records = [
+        ...(body.history ?? []),
+        ...(body.lines ?? []).flatMap((entry) =>
+          entry.history.map((row) => ({
+            ...row,
+            field: `${names.get(entry.lineId) ?? "Dòng hàng"} · ${row.field}`,
+          })),
+        ),
+      ].sort((left, right) => right.at - left.at);
+      setHistory({ orderId: order.id, records });
+    } catch {
+      setHistory(null);
+    }
+  }
+
+  function handleClose() {
+    setSelectedId(null);
+    setHistory(null);
   }
 
   return (
@@ -88,7 +122,9 @@ export default function SalesPage() {
       creating={creating}
       onCreating={setCreating}
       selectedId={selectedId}
-      onSelect={setSelectedId}
+      onSelect={handleSelect}
+      onClose={handleClose}
+      history={history}
       query={query}
       onQuery={setQuery}
     />
@@ -107,6 +143,8 @@ function SalesBody({
   onCreating,
   selectedId,
   onSelect,
+  onClose,
+  history,
   query,
   onQuery,
 }: {
@@ -120,7 +158,9 @@ function SalesBody({
   creating: boolean;
   onCreating: (creating: boolean) => void;
   selectedId: string | null;
-  onSelect: (id: string | null) => void;
+  onSelect: (order: OrderView) => void;
+  onClose: () => void;
+  history: { orderId: string; records: ChangeRecord[] } | null;
   query: string;
   onQuery: (query: string) => void;
 }) {
@@ -137,6 +177,13 @@ function SalesBody({
     `${filter}:${query}`,
   );
   const selected = orders.find((order) => order.id === selectedId) ?? null;
+  const title =
+    selected === null
+      ? ""
+      : [selected.customer.name, selected.brand, STATE_LABEL[selected.state]]
+          .filter((part) => part !== null && part !== "")
+          .join(" · ");
+  const feed = selected !== null && history?.orderId === selected.id ? history.records : undefined;
   const errorLabel =
     actionData?.error === undefined
       ? null
@@ -202,7 +249,7 @@ function SalesBody({
           start={start}
           wrapRef={wrapRef}
           padY={padY}
-          onSelect={(order) => onSelect(order.id)}
+          onSelect={onSelect}
         />
         <Pagination
           safePage={safePage}
@@ -218,10 +265,10 @@ function SalesBody({
         customers={customers}
         products={products}
       />
-      <Drawer isOpen={selected !== null} title={selected?.customer.name ?? ""} onClose={() => onSelect(null)}>
+      <Drawer isOpen={selected !== null} title={title} onClose={onClose}>
         {selected !== null && (
           <div className="drawer-view">
-            <OrderDetail order={selected} />
+            <OrderDetail order={selected} actions={me?.actions ?? []} history={feed} />
             <OrderActions order={selected} actions={me?.actions ?? []} />
           </div>
         )}
