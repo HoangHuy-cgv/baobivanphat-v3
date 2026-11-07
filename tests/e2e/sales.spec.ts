@@ -166,10 +166,6 @@ test("S1-S2-S8-S9 draft to sale, white ledger, quantity lock", async ({ browser,
   await expect(ledgerRow.getByTestId("ledger-remaining")).toContainText("1.000");
   await shot(sales, "s8-white-ledger");
 
-  await sales.getByTestId("sales-send").click();
-  await expect(sales.getByTestId("sales-detail-state")).toContainText("Báo giá nháp");
-  console.log("S1 send: 200, draft stays draft");
-
   const director2 = await newPage(browser, DIRECTOR_PHONE);
   const priced = await api(director2, "POST", `/api/sales/orders/${draft.id}/price`, {
     lineId: draft.lineId,
@@ -425,7 +421,7 @@ test("sales refusals: gates, tiers, cancel rights, screen rights", async ({ brow
   await warehouse.context().close();
 });
 
-test("tier-1 history writes one row per field, resend keeps the clock", async ({ browser, request }) => {
+test("confirmed edit history writes one row per field", async ({ browser, request }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
   const stamp = Date.now();
@@ -437,14 +433,6 @@ test("tier-1 history writes one row per field, resend keeps the clock", async ({
 
   const sales = await newPage(browser, SALES_PHONE);
   const draft = await createDraft(sales, customerId, catalog.productId, "history draft");
-
-  const firstSend = await api(sales, "POST", `/api/sales/orders/${draft.id}/send`);
-  expect(firstSend.status).toBe(200);
-  const secondSend = await api(sales, "POST", `/api/sales/orders/${draft.id}/send`);
-  expect((secondSend.order as { firstSentAt: string }).firstSentAt).toBe(
-    (firstSend.order as { firstSentAt: string }).firstSentAt,
-  );
-  console.log(`resend keeps the first clock`);
 
   await api(director, "POST", `/api/sales/orders/${draft.id}/price`, {
     lineId: draft.lineId,
@@ -472,7 +460,7 @@ test("tier-1 history writes one row per field, resend keeps the clock", async ({
       (row.field === "unit_price" && row.before === "9400" && row.after === "9500"),
   );
   expect(editRows.length).toBe(2);
-  console.log(`tier-1: one two-field edit, two change rows`);
+  console.log(`confirmed edit: one two-field edit, two change rows`);
 
   await director.context().close();
   await sales.context().close();

@@ -51,32 +51,6 @@ async function scopedBundle(
   return { bundle, forbidden: false };
 }
 
-export async function sendOrder(env: Env, request: Request, orderId: string): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
-  if (!allowed(session, DRAFT_ACTION)) return forbidden();
-  try {
-    const { bundle, forbidden: outside } = await scopedBundle(env, session, orderId);
-    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    if (outside) return forbidden();
-    if (bundle.order.state !== "draft") {
-      return fail(new SalesError("invalid_order_state", "only a draft is sent for a price"));
-    }
-    const now = new Date();
-    await dbFor(env)
-      .update(salesOrder)
-      .set({ sentAt: now, firstSentAt: bundle.order.firstSentAt ?? now, updatedAt: now })
-      .where(eq(salesOrder.id, bundle.order.id));
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
-  } catch (error) {
-    if (error instanceof SalesError) return fail(error);
-    throw error;
-  }
-}
-
 export async function enterPrice(env: Env, request: Request, orderId: string): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -153,7 +127,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
     const saleable = new Map(
       bundle.lines.map((line) => {
         const product = products.get(line.productId);
-        return [line.productId, { hasBom: product?.hasBom ?? false, hasPrice: (product?.sellingPrice ?? null) !== null, active: product?.active ?? false }];
+        return [line.productId, { hasBom: product?.hasBom ?? false, hasTag: product?.hasTag ?? false, active: product?.active ?? false }];
       }),
     );
     const gate = confirmGate(

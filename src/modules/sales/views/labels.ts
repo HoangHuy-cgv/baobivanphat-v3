@@ -53,7 +53,6 @@ export const SALES_ERROR_LABEL: Record<SalesErrorCode | "unknown_intent" | "no_p
   missing_design_file: "Thiếu tệp thiết kế",
   reprint_lock_unresolved: "Đơn tái bản chưa có đơn hoàn thành để khóa",
   missing_reason: "Thiếu lý do",
-  needs_cancel_amend: "Vượt tầng 1, phải hủy và lập đơn thay thế",
   live_children: "Đơn còn chứng từ liên quan",
   line_locked_by_child: "Dòng hàng đã bị khóa bởi chứng từ con",
   invalid_order_type: "Kiểu in không hợp lệ",

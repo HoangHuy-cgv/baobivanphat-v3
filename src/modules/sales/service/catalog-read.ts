@@ -18,6 +18,7 @@ export type CatalogProduct = {
   printType: PrintType;
   sellingPrice: number | null;
   hasBom: boolean;
+  hasTag: boolean;
   specJson: string;
   active: boolean;
 };
@@ -86,6 +87,7 @@ function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduc
     printType: row.print_type as PrintType,
     sellingPrice: row.selling_price,
     hasBom: withBom.has(row.id),
+    hasTag: row.features.includes('"tag"'),
     specJson: JSON.stringify({
       productGroup: row.product_group,
       printType: row.print_type,

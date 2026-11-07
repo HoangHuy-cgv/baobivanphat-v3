@@ -139,6 +139,7 @@ describe("line ledger", () => {
 });
 
 describe("confirm gate", () => {
+  const ready = { hasBom: true, active: true, hasTag: false };
   const clean = {
     productGroup: "tui_ngcs",
     printType: "silk_screen",
@@ -152,23 +153,46 @@ describe("confirm gate", () => {
     designFileKey: "design/tui-ngcs.png",
     orderType: null,
     lockFileKey: null,
-    products: new Map([["product-1", { hasBom: true, hasPrice: true, active: true }]]),
+    products: new Map([["product-1", ready]]),
   };
 
   it("confirms a clean order", () => {
     expect(confirmGate([clean], context)).toBeNull();
   });
 
+  it("skips the BOM when the line has no workshop step", () => {
+    const film = {
+      productGroup: "single_film_pouch" as const,
+      printType: "no_print" as const,
+      route: null,
+      quantity: 100,
+      unitPrice: 1_000,
+      productId: "product-1",
+    };
+    const trading = {
+      productGroup: "laminated_pouch" as const,
+      printType: "no_print" as const,
+      route: "trading" as const,
+      quantity: 100,
+      unitPrice: 1_000,
+      productId: "product-1",
+    };
+    const bare = { ...context, brand: "An Nhiên", designFileKey: null, products: new Map([["product-1", { hasBom: false, active: true, hasTag: false }]]) };
+    expect(confirmGate([film], bare)).toBeNull();
+    expect(confirmGate([trading], bare)).toBeNull();
+    expect(confirmGate([trading], { ...bare, products: new Map([["product-1", { hasBom: false, active: true, hasTag: true }]]) })).toBe(
+      "product_not_saleable",
+    );
+  });
+
   it("refuses in gate order", () => {
     expect(confirmGate([{ ...clean, unitPrice: null }], context)).toBe("line_missing_price");
+    expect(confirmGate([{ ...clean, unitPrice: 0 }], context)).toBe("line_missing_price");
     expect(
-      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: false, hasPrice: true, active: true }]]) }),
+      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: false, active: true, hasTag: false }]]) }),
     ).toBe("product_not_saleable");
     expect(
-      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: true, hasPrice: false, active: true }]]) }),
-    ).toBe("product_not_saleable");
-    expect(
-      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: true, hasPrice: true, active: false }]]) }),
+      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: true, active: false, hasTag: false }]]) }),
     ).toBe("product_not_saleable");
     expect(confirmGate([clean], { ...context, brand: "  " })).toBe("missing_brand");
     expect(
@@ -177,8 +201,8 @@ describe("confirm gate", () => {
         {
           ...context,
           products: new Map([
-            ["product-1", { hasBom: true, hasPrice: true, active: true }],
-            ["product-2", { hasBom: true, hasPrice: true, active: true }],
+            ["product-1", ready],
+            ["product-2", ready],
           ]),
         },
       ),

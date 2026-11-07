@@ -43,11 +43,6 @@ export const salesIntents: SalesIntentTable = {
         lines: form.get("lines") === null ? undefined : linesOf(form),
       }),
   },
-  send: {
-    intent: "send",
-    method: "POST",
-    path: (id) => `/api/sales/orders/${id}/send`,
-  },
   price: {
     intent: "price",
     method: "POST",

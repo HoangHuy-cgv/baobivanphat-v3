@@ -36,7 +36,6 @@ export type SalesErrorCode =
   | "missing_design_file"
   | "reprint_lock_unresolved"
   | "missing_reason"
-  | "needs_cancel_amend"
   | "live_children"
   | "line_locked_by_child"
   | "invalid_order_type"
@@ -161,25 +160,37 @@ export function isCompleted(allFull: boolean, receivable: number): boolean {
   return allFull && receivable <= 0;
 }
 
+export type SaleProduct = {
+  hasBom: boolean;
+  active: boolean;
+  hasTag: boolean;
+};
+
 export type ConfirmContext = {
   brand: string | null;
   designFileKey: string | null;
   orderType: OrderType | null;
   lockFileKey: string | null;
-  products: Map<string, { hasBom: boolean; hasPrice: boolean; active: boolean }>;
+  products: Map<string, SaleProduct>;
 };
+
+export function requiresBom(line: RoutedLine, product: Pick<SaleProduct, "hasTag">): boolean {
+  if (line.productGroup === "single_film_pouch") return false;
+  if (line.productGroup === "laminated_roll" || line.productGroup === "tui_ngcs") return true;
+  if (line.route === "in_house" || line.route === "combine") return true;
+  return line.route === "trading" && product.hasTag;
+}
 
 // flow.md §1
 export function confirmGate(
   lines: (RoutedLine & PricedLine & { productId: string })[],
   context: ConfirmContext,
 ): SalesErrorCode | null {
-  if (lines.some((line) => line.unitPrice === null)) return "line_missing_price";
+  if (lines.some((line) => line.unitPrice === null || line.unitPrice <= 0)) return "line_missing_price";
   for (const line of lines) {
     const product = context.products.get(line.productId);
-    if (product === undefined || !product.hasBom || !product.hasPrice || !product.active) {
-      return "product_not_saleable";
-    }
+    if (product === undefined || !product.active) return "product_not_saleable";
+    if (requiresBom(line, product) && !product.hasBom) return "product_not_saleable";
   }
   if (needsBrand(lines) && (context.brand ?? "").trim() === "") return "missing_brand";
   if (
@@ -265,8 +276,6 @@ export type OrderView = {
   designFileKey: string | null;
   state: OrderState;
   createdAt: string;
-  sentAt: string | null;
-  firstSentAt: string | null;
   purchaseNoted: boolean;
   tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
   lines: OrderLineView[];

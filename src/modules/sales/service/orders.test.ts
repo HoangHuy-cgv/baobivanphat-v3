@@ -21,7 +21,7 @@ vi.mock("./session.ts", async () => {
 });
 
 import { cancelConfirmed, cancelDraft } from "./cancel.ts";
-import { confirmOrder, enterPrice, sendOrder } from "./confirm.ts";
+import { confirmOrder, enterPrice } from "./confirm.ts";
 import { attachDesignFile, noteOrderPurchase, orderHistory } from "./extras.ts";
 import { createOrder, getOrder, listOrders } from "./orders.ts";
 import { updateOrder } from "./update.ts";
@@ -320,18 +320,12 @@ describe("draft and confirm", () => {
 
   it("names a wrong state without pretending an amend path exists", async () => {
     const draft = await draftOf([{ productId: UNPRICED, quantity: 10 }]);
-    signIn("sales", SELLER);
-    const sent = await answered(await sendOrder(env, request(undefined), draft.id));
-    expect(sent.status).toBe(200);
-    const resent = await answered(await sendOrder(env, request(undefined), draft.id));
-    expect(resent.status).toBe(200);
     signIn("director");
-    await answered(await attachDesignFile(env, request({ key: "design/a.png" }), draft.id));
     const cancelled = await answered(await cancelDraft(env, request(undefined), draft.id));
     expect(cancelled.status).toBe(200);
-    const resend = await answered(await sendOrder(env, request(undefined), draft.id));
-    expect(resend.status).toBe(400);
-    expect(resend.error).toBe("invalid_order_state");
+    const again = await answered(await confirmOrder(env, request(undefined), draft.id));
+    expect(again.status).toBe(400);
+    expect(again.error).toBe("invalid_order_state");
   });
 
   it("locks a reprint to the file of the most recent completed order", async () => {
@@ -349,16 +343,6 @@ describe("draft and confirm", () => {
     const response = await answered(await confirmOrder(env, request(undefined), draft.id));
     expect(response.status).toBe(409);
     expect(response.error).toBe("reprint_lock_unresolved");
-  });
-
-  it("keeps the first sent_at across resends", async () => {
-    const draft = await draftOf([{ productId: UNPRICED, quantity: 10 }]);
-    signIn("sales", SELLER);
-    const first = await answered(await sendOrder(env, request(undefined), draft.id));
-    const second = await answered(await sendOrder(env, request(undefined), draft.id));
-    expect(first.status).toBe(200);
-    expect(second.order.firstSentAt).toBe(first.order.firstSentAt);
-    expect(second.order.sentAt).not.toBeNull();
   });
 
   it("lets sales adjust a tui_ngcs line at or above its catalog selling price and refuses below", async () => {
@@ -393,7 +377,7 @@ describe("draft and confirm", () => {
   });
 });
 
-describe("correction tiers", () => {
+describe("confirmed edits", () => {
   async function confirmed(): Promise<any> {
     signIn("sales", SELLER);
     const created = await answered(
@@ -418,22 +402,17 @@ describe("correction tiers", () => {
       await updateOrder(env, request({ lines: [{ id: order.lines[0].id, productId: PRICED, quantity: 900 }] }), order.id),
     );
     expect(salesEdit.status).toBe(403);
-    signIn("accountant");
-    const accountantEdit = await answered(
-      await updateOrder(env, request({ lines: [{ id: order.lines[0].id, productId: PRICED, quantity: 900 }] }), order.id),
-    );
-    expect(accountantEdit.status).toBe(403);
     signIn("director");
     const noReason = await answered(
       await updateOrder(env, request({ lines: [{ id: order.lines[0].id, productId: PRICED, quantity: 900 }] }), order.id),
     );
     expect(noReason.status).toBe(400);
     expect(noReason.error).toBe("missing_reason");
-    const tier2 = await answered(
+    const brand = await answered(
       await updateOrder(env, request({ reason: "doi", brand: "Khac" }), order.id),
     );
-    expect(tier2.status).toBe(400);
-    expect(tier2.error).toBe("needs_cancel_amend");
+    expect(brand.status).toBe(200);
+    expect(brand.order.brand).toBe("Khac");
     const edit = await answered(
       await updateOrder(
         env,
@@ -449,6 +428,31 @@ describe("correction tiers", () => {
     const history = await answered(await orderHistory(env, request(undefined), order.id));
     const lineRows = ((history as unknown as { lines: { history: unknown[] }[] }).lines).flatMap((entry) => entry.history);
     expect(lineRows.length).toBe(2);
+
+    signIn("accountant");
+    const accountantEdit = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "ke toan sua",
+          lines: [{ id: order.lines[0].id, productId: PRICED, quantity: 1100, unitPrice: 9500 }],
+        }),
+        order.id,
+      ),
+    );
+    expect(accountantEdit.status).toBe(200);
+    signIn("workshop_manager");
+    const workshopEdit = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "xuong sua",
+          lines: [{ id: order.lines[0].id, productId: PRICED, quantity: 1150, unitPrice: 9500 }],
+        }),
+        order.id,
+      ),
+    );
+    expect(workshopEdit.status).toBe(200);
 
     signIn("accountant");
     await answered(await noteOrderPurchase(env, request(undefined), order.id));

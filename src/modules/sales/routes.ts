@@ -2,7 +2,7 @@ import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { cancelConfirmed, cancelDraft } from "./service/cancel.ts";
-import { confirmOrder, enterPrice, sendOrder } from "./service/confirm.ts";
+import { confirmOrder, enterPrice } from "./service/confirm.ts";
 import {
   attachDesignFile,
   noteOrderPurchase,
@@ -27,11 +27,6 @@ export const routes: ApiRoute[] = [
     method: "PATCH",
     path: "/api/sales/orders/:id",
     handler: (c) => updateOrder(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "POST",
-    path: "/api/sales/orders/:id/send",
-    handler: (c) => sendOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",

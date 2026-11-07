@@ -71,8 +71,6 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
     designFileKey: row.designFileKey,
     state: row.state as StoredOrder["state"],
     createdAt: row.createdAt,
-    sentAt: row.sentAt,
-    firstSentAt: row.firstSentAt,
     purchaseNoted: row.purchaseNoted ?? false,
     cylinderQuantity: row.cylinderQuantity,
     cylinderUnitPrice: row.cylinderUnitPrice,
@@ -261,7 +259,7 @@ async function parseCreateInput(
             line.product.id,
             {
               hasBom: line.product.hasBom,
-              hasPrice: line.product.sellingPrice !== null,
+              hasTag: line.product.hasTag,
               active: line.product.active,
             },
           ]),

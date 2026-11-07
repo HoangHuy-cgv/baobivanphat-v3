@@ -43,7 +43,7 @@ export const ACTION_MATRIX = {
   },
   update_items_on_confirmed_order: {
     label: "Update items on a confirmed order",
-    allow: ["director", "workshop_manager"],
+    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   cancel_and_amend_confirmed_order: {

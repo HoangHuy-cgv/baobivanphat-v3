@@ -34,8 +34,6 @@ export type StoredOrder = {
   designFileKey: string | null;
   state: OrderState;
   createdAt: Date;
-  sentAt: Date | null;
-  firstSentAt: Date | null;
   purchaseNoted: boolean;
   cylinderQuantity: number;
   cylinderUnitPrice: number;
@@ -124,8 +122,6 @@ export function buildOrderView(
     designFileKey: order.designFileKey,
     state: order.state,
     createdAt: order.createdAt.toISOString(),
-    sentAt: order.sentAt?.toISOString() ?? null,
-    firstSentAt: order.firstSentAt?.toISOString() ?? null,
     purchaseNoted: order.purchaseNoted,
     tool,
     lines: views,

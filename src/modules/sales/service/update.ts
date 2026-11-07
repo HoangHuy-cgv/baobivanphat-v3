@@ -25,18 +25,8 @@ import {
   type SalesSession,
 } from "./session.ts";
 
-const TIER1_ACTION = "update_items_on_confirmed_order" as const;
+const SALE_ACTION = "update_items_on_confirmed_order" as const;
 const DRAFT_ACTION = "create_or_edit_draft" as const;
-const TIER2_KEYS = [
-  "customerId",
-  "brand",
-  "paymentMode",
-  "vatRate",
-  "orderType",
-  "cylinderQuantity",
-  "cylinderUnitPrice",
-  "plateFee",
-];
 
 type Bundle = NonNullable<Awaited<ReturnType<typeof loadBundle>>>;
 
@@ -77,7 +67,6 @@ type LineContext = {
   db: ReturnType<typeof dbFor>;
   session: SalesSession;
   bundle: Bundle;
-  tier1: boolean;
   reason: string | null;
   seen: Set<string>;
 };
@@ -144,7 +133,6 @@ function lineEdits(
   route: Route | null,
   productName: string,
   productId: string,
-  tier1: boolean,
 ): { field: string; before: string | null; after: string | null }[] {
   const edits: { field: string; before: string | null; after: string | null }[] = [];
   if (stored.quantity !== line.quantity) {
@@ -156,10 +144,10 @@ function lineEdits(
   if ((stored.deliveryDate ?? null) !== line.deliveryDate) {
     edits.push({ field: "delivery_date", before: stored.deliveryDate, after: line.deliveryDate });
   }
-  if (!tier1 && stored.route !== route) {
+  if (stored.route !== route) {
     edits.push({ field: "route", before: stored.route, after: route });
   }
-  if (!tier1 && stored.productId !== productId) {
+  if (stored.productId !== productId) {
     edits.push({ field: "product", before: stored.productName, after: productName });
   }
   return edits;
@@ -173,11 +161,8 @@ async function editLine(
 ): Promise<number> {
   const stored = context.bundle.lines.find((entry) => entry.id === line.id);
   if (!stored) throw new SalesError("line_not_found", `${line.id} is no line of this order`);
-  if (context.tier1 && (stored.productId !== resolved.product.id || stored.route !== resolved.route)) {
-    throw new SalesError("needs_cancel_amend", "that change cancels the order and amends it");
-  }
   context.seen.add(stored.id);
-  const edits = lineEdits(stored, line, resolved.price, resolved.route, resolved.product.name, resolved.product.id, context.tier1);
+  const edits = lineEdits(stored, line, resolved.price, resolved.route, resolved.product.name, resolved.product.id);
   if (edits.length === 0) return 0;
   await context.db
     .update(salesOrderLine)
@@ -190,7 +175,7 @@ async function editLine(
       quantity: line.quantity,
       unitPrice: resolved.price,
       deliveryDate: line.deliveryDate,
-      specJson: context.tier1 ? stored.specJson : resolved.product.specJson,
+      specJson: resolved.product.specJson,
       bomVersion: stored.productId === resolved.product.id ? stored.bomVersion : null,
       updatedAt: new Date(),
     })
@@ -225,10 +210,9 @@ async function applyLineSet(
   session: SalesSession,
   bundle: Bundle,
   incoming: IncomingLine[],
-  tier1: boolean,
   reason: string | null,
 ): Promise<number> {
-  const context: LineContext = { db: dbFor(env), session, bundle, tier1, reason, seen: new Set<string>() };
+  const context: LineContext = { db: dbFor(env), session, bundle, reason, seen: new Set<string>() };
   const products = await readProducts(env, incoming.map((line) => line.productId));
   let changed = 0;
   for (const line of incoming) {
@@ -252,7 +236,7 @@ export async function updateOrder(env: Env, request: Request, orderId: string): 
     }
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     const body = raw !== null && typeof raw === "object" ? raw : {};
-    if (bundle.order.state === "sale") return await editTier1(env, session, bundle, body);
+    if (bundle.order.state === "sale") return await editSale(env, session, bundle, body);
     return await editDraft(env, session, bundle, body);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
@@ -293,33 +277,51 @@ async function editDraft(
   }
   let changed = edits.length;
   if (Array.isArray(body.lines)) {
-    changed += await applyLineSet(env, session, bundle, body.lines.map(parseIncoming), false, reason);
+    changed += await applyLineSet(env, session, bundle, body.lines.map(parseIncoming), reason);
   }
   const fresh = await loadBundle(env, bundle.order.id);
   if (!fresh) return fail(new SalesError("order_not_found", `${bundle.order.id} names no order`));
   return json({ order: await viewOf(env, fresh), changed }, 200);
 }
 
-async function editTier1(
+async function editSale(
   env: Env,
   session: SalesSession,
   bundle: Bundle,
   body: Record<string, unknown>,
 ): Promise<Response> {
-  if (!allowed(session, TIER1_ACTION)) return forbidden();
+  if (!allowed(session, SALE_ACTION)) return forbidden();
   if (bundle.order.purchaseNoted) {
-    throw new SalesError("line_locked_by_child", "order is locked after the first order-driven purchase");
+    throw new SalesError("line_locked_by_child", "order is locked after a child document");
   }
   const reason = textOf(body.reason);
-  if (reason === null) throw new SalesError("missing_reason", "a tier 1 edit carries its reason");
-  for (const key of TIER2_KEYS) {
-    if (key in body) {
-      throw new SalesError("needs_cancel_amend", "that change cancels the order and amends it");
+  if (reason === null) throw new SalesError("missing_reason", "an edit of a confirmed order carries its reason");
+  const edits: { field: string; before: string | null; after: string | null }[] = [];
+  const patch: Partial<{ brand: string | null; customerId: string }> = {};
+  if ("brand" in body) {
+    const brand = textOf(body.brand);
+    if (brand !== bundle.order.brand) {
+      edits.push({ field: "brand", before: bundle.order.brand, after: brand });
+      patch.brand = brand;
     }
   }
-  let changed = 0;
+  if (typeof body.customerId === "string" && body.customerId !== bundle.order.customerId) {
+    const next = await readCustomer(env, body.customerId);
+    if (!next || !next.active) throw new SalesError("invalid_customer", `${body.customerId} is no active customer`);
+    if (!ownOrder(session.role, session.employeeId, next.salespersonId)) return forbidden();
+    edits.push({ field: "customer", before: bundle.order.customerId, after: next.id });
+    patch.customerId = next.id;
+  }
+  if (Object.keys(patch).length > 0) {
+    await dbFor(env)
+      .update(salesOrder)
+      .set({ ...patch, updatedAt: new Date() })
+      .where(eq(salesOrder.id, bundle.order.id));
+    await recordFields(env, session.actor, "sales_order", bundle.order.id, edits, reason);
+  }
+  let changed = edits.length;
   if (Array.isArray(body.lines)) {
-    changed += await applyLineSet(env, session, bundle, body.lines.map(parseIncoming), true, reason);
+    changed += await applyLineSet(env, session, bundle, body.lines.map(parseIncoming), reason);
   }
   const fresh = await loadBundle(env, bundle.order.id);
   if (!fresh) return fail(new SalesError("order_not_found", `${bundle.order.id} names no order`));

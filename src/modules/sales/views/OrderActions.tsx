@@ -17,11 +17,6 @@ export function OrderActions({ order, actions }: { order: OrderView; actions: st
           <>
             <Form method="post">
               <HiddenId id={order.id} />
-              <input type="hidden" name="intent" value="send" />
-              <button type="submit" data-testid="sales-send" className="button button--primary">Gửi báo giá</button>
-            </Form>
-            <Form method="post">
-              <HiddenId id={order.id} />
               <input type="hidden" name="intent" value="confirm" />
               <button type="submit" data-testid="sales-confirm" className="button button--primary">Chốt đơn</button>
             </Form>
