@@ -1,7 +1,7 @@
 # sales-order-create
 
 The create step of a sales order: the **Thêm đơn hàng** dialog on the **Bán hàng** screen writes a draft
-with lines and no product code. Send, price, confirm, and the quantity lock are owned by
+with lines and no product code. Send, price, confirm, and automatic production settlement are owned by
 [flow.md §1](../business/flow.md#1-sales-order).
 
 ## Sub-features

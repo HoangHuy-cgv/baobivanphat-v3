@@ -6,11 +6,6 @@ Applies to every screen that lists records and opens a drawer. The catalog drawe
 implementation. When this file and a screen disagree, this file wins; a new layout needs a decision
 row first.
 
-**Prototype open.** The prototype at `baobivanphat-v3-proto-drawer` (scratch, throwaway) follows v1
-blocks at 560px: entity header, meta bar, three money cards, product cards, lock block, tax table,
-closed history. Sections 3 and 4 below still describe the earlier flat property list and product
-table; do not build from them until the operator approves the prototype and this file is amended.
-
 ## 1. List
 
 - One fitted table, one row per record, click opens the view drawer from the right. Fitted pagination
@@ -59,8 +54,7 @@ and system identifiers. Two containers, one per mode:
   strip labels each number.
 - create / edit: `drawer-form__body` — fields top to bottom, label above the control.
 
-A view carries at most one inline action block with inputs: the quantity lock (flow §2.1). Every
-other action is a footer button.
+Every state action is a footer button or a clean inline section.
 
 **Footer.** Right-aligned; a destructive action sits on the left of a two-sided footer; at most one
 `button--primary`; a cancel is `button--ghost`.
@@ -98,14 +92,12 @@ modes. Sales is the last screen to gain edit.
    appears once, on the amount, not three times.
 3. Product table: `Sản phẩm` (name, with group · route · print type · ngày giao on a second line),
    `SL`, `Đơn giá`, `Nhận`, `SX`, `Giao`, `Còn`. No system code on the row.
-4. Quantity lock, only when flow §2.1 allows it: one sentence, one input per unlocked line, one
-   submit, preview `Tổng quyết toán` and `Còn phải thu sau khóa`. A locked line shows its quantity.
-5. Tax table, four rows, breaking down the same number as `Tổng cần thanh toán`:
+4. Tax table, four rows, breaking down the same number as `Tổng cần thanh toán`:
    `Tiền hàng (chưa VAT)`, `Phí trục`, `Thuế VAT <vatRate>%`, `Tổng cộng`.
-   Before the lock the basis is the ordered quantity; after the lock it is `settlement_qty`
-   (money.md §1.4), so the table and the money strip never show two different totals.
+   Before production reports (`produced = 0`) the basis is the ordered quantity; once production reports (`produced > 0`) it is `settlement_qty`
+   (money.md §1.3), so the table and the money strip never show two different totals.
    The rate comes from `order.vatRate`, never a literal.
-6. History: closed `<details>` with `Lịch sử sửa (n)`; the change log carries Vietnamese field
+5. History: closed `<details>` with `Lịch sử sửa (n)`; the change log carries Vietnamese field
    labels, not `unit_price` / `delivery_date`.
 
 Not in this wave: related documents, order note, print button, images. Their modules do not exist.
@@ -157,22 +149,3 @@ Layout values live in `access/views/theme.css` beside the color and type tokens.
 - **No chip**: A code carries no background, no border, no padding, and no radius. It reads as plain text in its row, so a code and a name look like the same kind of fact.
 - **Controls inherit**: `button`, `input`, `select`, and `textarea` inherit the family and the size, so no control falls back to a system face.
 - **Home**: the face is self-hosted in `public/fonts/be-vietnam-pro.css`; the single `code` rule in `theme.css` carries the family and the size, and no other stylesheet restates them.
-
-## 8. Enforcement
-
-Not enforced yet: `scripts/check-drawer-contract.mjs` does not exist, and §9 step 1 writes it.
-
-`check-ui-kit.mjs` keeps S10 and the kit anchors.
-
-## 9. Work order
-
-1. Tokens + `RecordDrawer` + `scripts/check-drawer-contract.mjs`, with no visual change. The check must
-   fail on: a `<Drawer` mount outside `platform/views`; a `drawer-section__title` in a view body; a footer
-   with more than one `button--primary` or a cancel that is not `button--ghost`; a create footer without a
-   cancel; a table carrying one or two of the three money columns; a raw px for a token value in
-   `views/*.css`; a status rendered without `status-badge`.
-2. Cleanup: audit [`2026-11-06-drawer-audit.md`](../audits/2026-11-06-drawer-audit.md) §4.
-3. Sales: list column `Đã thu`, then view, create, edit, lock, tax table.
-4. Catalog and employee: drop the duplicate identity row, the dead `onClose` props, the nested
-   `drawer-view`, and the second cancel style.
-5. `pnpm check` and the browser suite green; screenshots at 1366×768 and 390×844.

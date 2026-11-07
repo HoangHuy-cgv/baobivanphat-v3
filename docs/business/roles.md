@@ -13,7 +13,7 @@ There is no separate administrator account. The highest authority is the Directo
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | Director | `director` | Giám đốc. Commercial and financial control, approves cash refunds | desktop |
 | 2 | Workshop manager | `workshop_manager` | Quản lý xưởng. Routing, production, material readiness | desktop |
-| 3 | Accountant | `accountant` | Kế toán. Money and the stock book: receipts, payments, wallet, debts, invoices, adjustments, scrap | desktop |
+| 3 | Accountant | `accountant` | Kế toán. Money and the stock book: receipts, payments, advances, debts, invoices, adjustments, scrap | desktop |
 | 4 | Sales | `sales` | Kinh doanh. Customers, drafts, orders, delivery | desktop |
 | 5 | Warehouse | `warehouse` | Thủ kho. Counts and drafts receipts and deliveries, moves goods, dispatches to the silk shop | phone |
 | 5 | Technician | `technician` | Kỹ thuật. Production execution on the phone: claim a card, pause it, report | phone |
@@ -71,10 +71,8 @@ named role and the action is an approval, and no for a role that never holds it.
 | Update items on a confirmed order | yes | yes | no | no | no | no | no |
 | Cancel and amend a confirmed order | yes | no | no | no | no | no | no |
 | Set a customer to postpaid | yes | no | no | no | no | no | no |
-| Let a prepaid order proceed below the required deposit | auto | auto | yes | no | no | no | no |
 | Record a money-in voucher | yes | no | yes | draft only | no | no | no |
 | Submit a money-in voucher | auto | auto | yes | no | no | no | no |
-| Allocate wallet money to an order | yes | no | yes | no | no | no | no |
 | Record a supplier payment | yes | no | yes | no | no | no | no |
 | Approve a payment voucher | yes | no | yes | no | no | no | no |
 | Record a scrap sale | auto | auto | yes | no | no | no | no |
@@ -136,7 +134,7 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 
 ## 4. Notes
 
-- Only the Director may move a customer to postpaid, and the move is one way; [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the refusal. The change is logged and applies to **new orders only**; running and completed orders keep the mode they were created with.
+- Only the Director may move a customer to postpaid, and the move is one way; [money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates) owns the default and the refusal. The change is logged and applies to **new orders only**; running and completed orders keep the mode they were created with.
 - The partner record carries the customer role and the supplier role. Creating a partner needs the action for every role in the request, so a request that carries a role the actor may not create is refused whole with 403. A save that touches a customer-owned field or adds or removes the customer role needs the customer action; a save that touches a supplier-owned field or adds or removes the supplier role needs the supplier action. A save that touches any field the actor may not change is refused whole with 403. [catalog.md §1](catalog.md#1-partner-master) owns the fields.
 - Only the Director deactivates a partner. The status is one value on the partner, not one value per role.
 - Sales keeps the create and edit permission but has no catalog screen, so the Sales path lands on the sales screen when that module lands.
@@ -148,10 +146,10 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - The shop floor never sees money.
 - Only the Director and the accountant approve a cash payment voucher. No other role sees the approve control, and the API refuses the action with 403.
 - The accountant creates cash refunds; the Director approves them.
-- The accountant records money-in vouchers (`PT`) and supplier payments (`PC`) directly against orders and purchase documents.
-- Sales may create a money-in voucher as a **draft**. The accountant checks it and submits; only a submitted voucher moves money. The bank account is chosen on each voucher, because a customer may transfer from a different bank each time.
-- The accountant lets a prepaid order proceed when money received is above zero but below the required deposit. At or above it the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
-- Money allocated to an order covers the tool charge first. [money.md §1.2](money.md#12-allocation) owns the rule.
+- The accountant records money-in vouchers (`PT`) and supplier payments (`PC`) with reference lines (`cash_voucher_line`) against orders and purchase documents, and may attach reference lines to consume unallocated advances on posted `PT` vouchers.
+- Sales may create a money-in voucher as a **draft**. The accountant or Director checks it and submits; only a posted voucher moves money. The bank account is chosen on each voucher, because a customer may transfer from a different bank each time.
+- A prepaid order with `order_paid = 0` proceeds nowhere (Gate 1); once `order_paid > 0`, the accountant and QLSX check the received deposit on the order and proceed without an extra override button. Running an accessory step or confirming delivery on a prepaid order requires `order_receivable = 0` (Gate 2). Postpaid has no gate.
+- Money allocated to an order covers the tool charge first. [money.md §1.1](money.md#11-order-payment-and-references-payment-entry-shape) owns the rule.
 - Sales, the accountant, the workshop manager, and the Director may edit a `draft` until it is confirmed to `sale`.
 - Before the first order-driven purchase order, work order, or print job, the Director and the workshop manager may update item quantity, price, or delivery date on a confirmed `sale` order with a reason, and may add or remove an unreceived line. Anything broader needs cancel and amend by the Director.
 - Cancelling a confirmed order is blocked while it still has live children. The children are cancelled newest first, and the Director authorises the whole action.

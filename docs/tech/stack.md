@@ -4,16 +4,27 @@ This file is the decision.
 One repository, one Worker, one deploy. The SPA and `/api/*` share an origin, so there is no CORS and one
 auth cookie.
 
-## 1. Shape
+## 1. Four-Layer Architecture (100% Cloudflare Free Tier)
 
 ```
 app/            Vite + React + TypeScript, built to static files
 api/            one Worker entry, routes under /api/*
-src/modules/    the ten modules in [src/modules/AGENTS.md §2](../../src/modules/AGENTS.md#2-module-shape)
+src/modules/    the modules in [src/modules/AGENTS.md §2](../../src/modules/AGENTS.md#2-module-layout-ui-first--thin-crud)
 ```
 
 The Worker serves the built SPA through Static Assets and handles `/api/*`. Static Assets are free and do
-not spend a Worker request. No server rendering.
+not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, and no separate proxy server to maintain.
+
+| Architecture Layer | Component | Choice (Cloudflare Free Tier) | Why (Musk First-Principles for 5–10 Users) |
+| :--- | :--- | :--- | :--- |
+| **1. Infrastructure (Nền móng)** | Edge Gateway & Routing | Cloudflare Edge + Static Assets | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker |
+| **1. Infrastructure (Nền móng)** | Relational Database | Cloudflare D1 (SQLite, 5 GB, 5M reads/day) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for 1–10 orders/day |
+| **1. Infrastructure (Nền móng)** | Object Storage | Cloudflare R2 (10 GB, zero egress fee) | Delivery photos (60-day lifecycle) and print design files (2-year lifecycle) never bloat the database |
+| **1. Infrastructure (Nền móng)** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
+| **2. Backend (Trái tim xử lý)** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
+| **2. Backend (Trái tim xử lý)** | ORM & Migrations | Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead |
+| **3. Frontend (Mặt tiền)** | Internal Admin & Mobile Floor UI | React 19 + Vite SPA + React Router + plain CSS | Internal ERP needs no SEO/SSR; serves both desktop office screens and mobile phone views (`warehouse`, `technician`, `worker`) |
+| **4. Security & Observability (Giám sát & Bảo mật)** | Auth, Edge Protection & Audit | Cloudflare WAF/DDoS + `better-auth` (phone + password lockout) + Workers Logs + D1 `change_log` & `sign_in_attempt` | Built-in bot/spam protection at Cloudflare Edge plus append-only business audit trail inside D1 |
 
 | Layer | Choice |
 | :--- | :--- |
@@ -28,8 +39,7 @@ not spend a Worker request. No server rendering.
 | Deploy | `cf` CLI |
 | Browser acceptance | Playwright Test, one spec per numbered row in [example-routes.md §7](../business/example-routes.md#7-side-flow-acceptance) |
 
-Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit. Add one only
-with a decision row that names the need.
+Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit, or self-hosted VPS/Docker/Postgres/Redis. Add one only with a decision row that names the need.
 
 ## 1.1 Build-phase sign-in
 
@@ -160,8 +170,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 
 ## 8. Open
 
-- Schema choices for B6-B10: [schema-decisions.md](schema-decisions.md).
-- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#6-verification-harness).
+- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#3-verification).
 - Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server. `cf d1 migrations apply`
   needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
   (measured 2026-11-03). The row is in [decisions.tsv](../decisions.tsv).

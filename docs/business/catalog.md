@@ -32,7 +32,7 @@ shared.
 | full name | Optional `full_name`, trimmed, at most 200 characters. An empty value is valid and is stored as no value. Used for formal document exports, contracts, and e-invoices. Fallback to name. |
 | tax code | Optional `tax_code`, trimmed and stored once on the partner. An empty value is valid and is stored as no value. v3 validates no format. |
 | role | One or both of `customer` and `supplier`. A partner holds at least one. |
-| customer payment mode | `prepaid` or `postpaid`, stored on the customer role. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) owns the default and the one-way move. |
+| customer payment mode | `prepaid` or `postpaid`, stored on the customer role. [money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates) owns the default and the one-way move. |
 | assigned salesperson | Optional. Stored on the customer role. The employee who owns the account. A sales order belongs to the salesperson assigned to its customer when the order is read, so reassigning the customer moves its open orders to the successor. |
 | supplier kind | `material` or `silk`, stored on the supplier role and required for it. [glossary.md §11](glossary.md#11-parties) owns the values. |
 | supplier payment mode | `prepaid` or `postpaid`, stored on the supplier role. A `silk` supplier is always `postpaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. |
@@ -67,7 +67,7 @@ The screen renders a role's fields only while that role is ticked. An unticked r
 form, so a value left from a previously ticked role is never submitted; the roles alone decide which fields
 the save writes.
 
-The partner master holds no money. The wallet is [money.md §1.1](money.md#11-one-wallet); the print tool is
+The partner master holds no money. Order payments and advances live in [money.md §1.1](money.md#11-order-payment-and-references-payment-entry-shape); the print tool is
 [glossary.md §1](glossary.md#1-core-entities). The material master stays a separate record, because an item
 a purchase line buys is not a party.
 
@@ -195,8 +195,8 @@ product rows stay 49a and 50 to 62.
 ## 5. Print tool master
 
 One row per cylinder set. A set belongs to one customer and prints one product. The row is a `print_tool`, and it is always a `cylinder` for `rotogravure`.
-The charge for a set is not stored here; [money.md §1.2](money.md#12-allocation) owns it on the sales order.
-An offset `plate` is a fee on the first order of a design. [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate)
+The charge for a set is not stored here; [money.md §1.1](money.md#11-order-payment-and-references-payment-entry-shape) owns it on the sales order.
+An offset `plate` is a fee on the first order of a design. [money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates)
 owns that fee on the sales order when `sales` exists. The fee is not a row here and it has no location.
 
 [roles.md §3](roles.md#3-screen-access) opens the `catalog` screen to the `director`, the `workshop_manager`,

@@ -8,13 +8,22 @@ v3 keeps no statutory ledger. It tracks invoice flag, money in, money out, recei
 
 ## 1. Customer money and settlement
 
-### 1.1 Direct order payment (`Payment Entry` shape)
+### 1.1 Order payment and references (`Payment Entry` shape)
 
-Following ERPNext, v3 uses no intermediate customer wallet table (`wallet_allocation` is retired). Every customer receipt (`PT-YYMM-NNN`, `cash_voucher` kind `receive`) links directly to the `sales_order` it pays (or leaves `sales_order_id` empty as an unallocated advance until the accountant attaches it to an order).
+Following ERPNext's `Payment Entry` and `Payment Entry Reference`, v3 keeps no separate customer wallet table (`wallet_allocation` is retired):
+
+- **Header (`cash_voucher`)**: stores the voucher code (`PT-YYMM-NNN` or `PC-YYMM-NNN`), `kind` (`receive` or `pay`), `category`, `partner_id` (nullable for non-partner spending or scrap sales), `account` (`sacom`, `acb`, `vietcom`, `cash`), `unit` (`van_phat`, `blowing_machine`), total `amount` (`> 0`), `state` (`draft`, `posted`, `cancel`), and `note`.
+- **Reference lines (`cash_voucher_line` / `Payment Entry Reference`)**: each line allocates `allocated_amount > 0` from the voucher to one target document (`sales_order_id`, or a supplier document `purchase_order_id` / `receipt_id` / `print_job_id`), with `sum(allocated_amount) <= voucher.amount`.
+  - **Prepaid customer (`prepaid`)**: normally pays per order; creating a `PT` from an order Drawer (or picking one order) creates one reference line with `allocated_amount = amount`.
+  - **Postpaid customer (`postpaid`) and suppliers**: may settle multiple orders or purchase documents in one transfer; one `PT` or `PC` carries one reference line per settled document.
+  - **Unallocated advance (`Đã thu chưa gán`)**: `unallocated_amount = voucher.amount - sum(allocated_amount)`. When a customer transfers an advance before an order exists or overpays, the unallocated remainder stays on that `PT` voucher; the accountant may later attach new reference lines from that `PT` to open orders until `unallocated_amount = 0`.
+
+Only `posted` vouchers move money:
 
 ```
 amount_to_collect = order_total until a settled quantity is entered, then settlement_total
-order_paid        = sum(receive vouchers on this order) - sum(refund pay vouchers on this order)
+order_paid        = sum(allocated_amount on posted receive vouchers for this order)
+                  - sum(allocated_amount on posted customer_refund pay vouchers for this order)
 order_receivable  = max(0, amount_to_collect - order_paid)
 ```
 
@@ -83,7 +92,7 @@ values never overwrite each other.
 - Only a supplier role on `postpaid` leaves the payable open. A supplier role that pays at receipt is `prepaid`.
 - A receipt from a `prepaid` supplier opens no payable. Posting it without a prepaid voucher that already covers it is refused; the voucher comes first.
 - A `silk` supplier role is always `postpaid`.
-- The one-way rule is a customer rule and does not apply to the supplier side; [§1.3](#13-payment-mode-and-the-prepaid-gate)
+- The one-way rule is a customer rule and does not apply to the supplier side; [§1.2](#12-payment-mode-and-the-two-prepaid-gates)
   owns it.
 - A material payable opens when goods are received, on the received quantity.
 - A print payable opens on the returned quantity when the goods are weighed in kilograms, and on the ordered
@@ -98,9 +107,9 @@ values never overwrite each other.
 
 ## 3. Refunds and overpayments
 
-- If `order_paid > amount_to_collect` (for example, after the settled quantity on a line is reduced due to accessory loss, or after an order is cancelled following a deposit), the excess (`order_paid - amount_to_collect`) is refunded via a `pay` cash voucher (`PC-YYMM-NNN`, category `customer_refund` / **Hoàn khách**) linked to that order.
-- The accountant creates the refund payment voucher (`PC-YYMM-NNN`); the Director approves it.
-- On a cancelled order (`cancel`), if the cylinder was already produced, the cylinder charge stays and the customer keeps the cylinder; any agreed cancellation charge is entered manually and the remaining paid amount is refunded via `PC` (or re-linked to the amended order).
+- If `order_paid > amount_to_collect` (for example, after the settled quantity on a line is reduced due to accessory loss, or after an order is cancelled following a deposit), the excess (`order_paid - amount_to_collect`) is refunded via a `pay` cash voucher (`PC-YYMM-NNN`, category `customer_refund` / **Hoàn khách**) with a reference line linked to that order.
+- When the accountant creates a `customer_refund` voucher (`PC-YYMM-NNN`), it starts in `draft` and requires the Director's approval to become `posted`. When the Director creates it directly, it is `posted` on creation.
+- On a cancelled order (`cancel`), if the cylinder was already produced, the cylinder charge stays and the customer keeps the cylinder; any agreed cancellation charge is entered manually and the remaining paid amount is refunded via `PC` (or re-allocated to the amended order).
 - On a customer return ([flow.md §6](flow.md#6-deliveries)), the return delivery rows (`is_return`) post first, then the Director cancels the order and any paid goods amount is refunded via `PC`. Returned goods are waste and never re-enter stock.
 
 ## 4. Money in and money out
@@ -109,34 +118,32 @@ A money movement is a `cash_voucher` with kind `receive` (Phiếu thu) or `pay` 
 `receipt` is reserved for goods arriving and is never used for money. The word `payment` alone is never
 used either; it is always `cash_voucher` kind `pay`.
 
-- A voucher belongs to one customer or one supplier, and may be allocated to several documents.
-- The amount is greater than zero. The voucher is immutable; a correction is a reversal, never an edit.
-- A voucher may be recorded while the order is `draft` or `sale` with an open balance. A `cancel` or fully paid order takes no new allocation.
-- A voucher re-checks the prepaid block and the quantity lock immediately after allocation.
-- A top-up is a `receive` voucher with no allocation. It is not revenue and not a receivable payment.
+### 4.1 States and approval (`draft`, `posted`, `cancel`)
+
+| Actor & voucher kind | Initial state on create | Who approves (`draft → posted`) |
+| :--- | :--- | :--- |
+| `sales` creates `PT` (`customer_receipt`) | `draft` | `accountant` or `director` |
+| `accountant` creates `PT` or normal `PC` (non-`customer_refund`) | `posted` (1 step) | — (creating it is the confirmation) |
+| `accountant` creates `PC` (`customer_refund`) | `draft` | `director` |
+| `director` creates any `PT` or `PC` | `posted` (1 step) | — (creating it is the confirmation) |
+
+- A `draft` voucher moves no money. Only a `posted` voucher counts toward `order_paid`, unallocated advances, or supplier payables.
+- A voucher belongs to one customer, one supplier, or no partner (`scrap_sale`, `salary`, `operations`, `logistics`, `other`), and may carry reference lines (`cash_voucher_line`) to one or several documents of that partner.
+- The amount is greater than zero. Once `posted`, the voucher header and existing reference lines are immutable; the accountant or Director may only attach new reference lines to consume remaining `unallocated_amount` on a `posted` `receive` voucher, or cancel the voucher (`posted → cancel`) with a reason recorded in `change_log`.
+- A `draft` voucher may be cancelled (`draft → cancel`) by its creator, the accountant, or the Director.
+- A reference line may be recorded while the target order is `draft` or `sale`. A `cancel` order takes no new `receive` allocation.
+- Posting or cancelling a voucher, or attaching a reference line, updates `order_paid` and `order_receivable` immediately.
+- An unallocated `receive` voucher (`unallocated_amount > 0`) is a customer advance (**Đã thu chưa gán**), not revenue.
 - Money in uses `PT-YYMM-NNN`. Money out uses `PC-YYMM-NNN`. `TD` is legacy and never used.
 - The account note is `sacom`, `acb`, `vietcom`, or `cash`, chosen on each voucher. It never changes an amount.
-- A scrap sale is the only money-in with no customer: the buyer's name is a note, the content is **Bán phế liệu**, and the voucher follows the money into the fund ([supply.md §6.1](supply.md#61-scrap)).
-- Sales may create a money-in voucher as a draft; the accountant checks and submits it. A draft voucher moves no money.
-- A money-in voucher the accountant creates is posted on creation; creating it is the confirmation.
-- A `pay` voucher is approved by the Director or the accountant. Either one approves it, and no other role
-  does ([roles.md §2](roles.md#2-matrix)).
-
-### 4.1 Two origins
-
-| Origin | Created by | Example |
-| :--- | :--- | :--- |
-| `auto` | a document | a refund after short delivery, a supplier payment generated when goods are received |
-| `manual` | a user | a `receive` voucher typed in by the accountant, salary, logistics, operations |
-
-Both write the same table with an `origin` field. Salary, logistics, and operations spending are managed
-here, not in a separate module.
+- Every voucher is created explicitly when money moves (no hidden `origin = auto` background vouchers). Salary, logistics, operations, and scrap sales are recorded in the same `cash_voucher` table using their respective `category`.
+- A scrap sale is a money-in voucher (`category = scrap_sale`) with no customer required: the buyer's name is in `note`, the content is **Bán phế liệu**, and the voucher follows the money into the fund ([supply.md §6.1](supply.md#61-scrap)).
 
 ## 5. Receivables and revenue
 
 | Mode | Receivable opens | Amount |
 | :--- | :--- | :--- |
-| `prepaid` | at `sale`, revised at the quantity lock | order total, then settlement total − paid |
+| `prepaid` | at `sale`, revised automatically when `produced > 0` | order total, then settlement total − paid |
 | `postpaid` | at delivery | delivered goods + tool − paid |
 
 - A `draft` opens no receivable. A prepaid `sale` opens one at the order total; a postpaid order opens one at delivery.
@@ -144,7 +151,7 @@ here, not in a separate module.
 - Revenue is recognised on delivery, at the delivered value, with VAT shown separately. A return row reverses the whole delivered value of the batch.
 - A sales record can still have a receivable when `full` is true. `full` never clears a balance. The order is `completed` only when it is `full` and the receivable is zero, and only then does it leave the tracking list.
 - A cancelled order leaves receivables. A paid order stays in history with a zero balance.
-- The invoice flag never changes the receivable, the prepaid block, or the quantity lock.
+- The invoice flag never changes the receivable, the prepaid gates, or the settlement amount.
 
 ## 6. VAT
 
@@ -172,12 +179,12 @@ only a flag the accountant sets.
 
 | Report | Content |
 | :--- | :--- |
-| Revenue by month | delivered value, cash collected, wallet applied, outstanding |
-| Receivables | by customer, prepaid/postpaid split, unallocated wallet |
+| Revenue by month | delivered value, cash collected, outstanding |
+| Receivables | by customer, prepaid/postpaid split, **Đã thu chưa gán** (unallocated `PT` balance) |
 | Payables | by supplier, prepaid/postpaid mode |
-| Customer wallet | balance, allocated, and **Đã thu chưa gán** per customer |
+| Unallocated advances | total received, allocated on orders, and **Đã thu chưa gán** per customer |
 | Account note | money in and money out by `sacom`, `acb`, `vietcom`, `cash` |
-| Aging | receivables age from the quantity lock or delivery; payables from receipt or return |
+| Aging | receivables age from production settlement or delivery; payables from receipt or return |
 | Print outstanding | sent minus returned, grouped by job |
 | Scrap | kilograms on hand, kilograms sold, and the value at the expected price |
 
@@ -197,13 +204,13 @@ v3 stores the following now, so the books can be produced later without migratin
 
 | Stored | Feeds |
 | :--- | :--- |
-| Voucher number, date, and its own sequence per fund or bank account | Sổ quỹ tiền mặt, sổ tiền gửi |
+| Voucher number (`PT-YYMM-NNN` / `PC-YYMM-NNN`), date, `account`, and `unit` | Sổ quỹ tiền mặt, sổ tiền gửi |
 | Fund or bank account on every voucher | same |
 | Taxable value and VAT amount per line, with the rate snapshot on the document | Sổ theo dõi thuế GTGT |
-| Customer or supplier on every money movement, with the document it settles | Sổ chi tiết thanh toán |
+| Customer or supplier on every money movement, with the reference line (`cash_voucher_line`) to the document it settles | Sổ chi tiết thanh toán |
 | Item, quantity, unit cost, direction on every stock movement | Sổ chi tiết vật liệu, hàng hóa |
-| Invoice flag | đối soát hóa đơn điện tử |
-| No hard delete on a posted document | the books must be reproducible |
+| Invoice flag (`invoiced`) | đối soát hóa đơn điện tử |
+| No hard delete on a posted document (`cancel` state with reason in `change_log`) | the books must be reproducible |
 
 Account mapping (131, 331, 111, 112, 1331, 33311, 511, 632, 152, 156) is not a v3 column. It lives in a
 mapping table owned by the future accounting module, keyed by document type and line type.

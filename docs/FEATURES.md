@@ -14,13 +14,13 @@ rules.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| C1 | Partner master | One record per party, holding the customer role, the supplier role, or both, under one `DT` code | Create a partner once and it gets one five-digit `DT` code; a partner with both roles appears under both filters; identity fields are stored once and the role fields (payment mode, salesperson, supplier kind) per role; a new customer role starts `prepaid` and a `silk` supplier role is always `postpaid`; every edit writes one change-log row per changed field; a partner that leaves the active list is logged on the status field | Browser run of create, the two filters, edit and its change log, the mode refusals, and deactivation | [catalog.md §1](../docs/business/catalog.md#1-partner-master), [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate), [money.md §2](../docs/business/money.md#2-supplier-payables) |
+| C1 | Partner master | One record per party, holding the customer role, the supplier role, or both, under one `DT` code | Create a partner once and it gets one five-digit `DT` code; a partner with both roles appears under both filters; identity fields are stored once and the role fields (payment mode, salesperson, supplier kind) per role; a new customer role starts `prepaid` and a `silk` supplier role is always `postpaid`; every edit writes one change-log row per changed field; a partner that leaves the active list is logged on the status field | Browser run of create, the two filters, edit and its change log, the mode refusals, and deactivation | [catalog.md §1](../docs/business/catalog.md#1-partner-master), [money.md §1.2](../docs/business/money.md#12-payment-mode-and-the-two-prepaid-gates), [money.md §2](../docs/business/money.md#2-supplier-payables) |
 | C2 | Partner role authority | Authority follows the role flag, and a refusal is whole | A customer-owned field or the customer role needs the customer action; a supplier-owned field or the supplier role needs the supplier action; a save that touches a field the actor may not change stores nothing and returns 403; only the Director deactivates | Browser run of each refusal, with the stored row and the change log unchanged | [catalog.md §1](../docs/business/catalog.md#1-partner-master), [roles.md §2](../docs/business/roles.md#2-matrix), [roles.md §4](../docs/business/roles.md#4-notes) |
 | C3 | Product spec | Physical spec drives the factory, not the product name | Five pouch dimensions stored per [pouch-matrix.md §6](../docs/business/pouch-matrix.md#6-matrix-group-by-style)–7, plus `size_class` and `colour` for stocked bags; a spec that breaks its group is refused whole; every accessory step is derived from `closure`, `handle_type` and `features` | Browser run of one create per group, and rows 49a and 50 to 62 of [example-routes.md §7](../docs/business/example-routes.md#7-side-flow-acceptance) through the screen | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) owns the spec, [pouch-matrix.md §6](../docs/business/pouch-matrix.md#6-matrix-group-by-style), [§7](../docs/business/pouch-matrix.md#7-required-dimensions), [§8](../docs/business/pouch-matrix.md#8-matrix--style-by-closure) own the dimensions and closures, `catalog.md §3` owns the screen |
 | C4 | Product BOM | Material consumption per unit, separate from spec | BOM rows editable and versioned; a version is never edited in place; the BOM unit follows the product group | Two BOM versions of one product, the earlier one still readable | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) |
 | C5 | Material master | Every purchasable input has an item, else stock cannot move | The material row carries the item id a purchase line links; every edit is logged; a role without the action is refused | Browser run of create, edit, the item id, and the 403 | [catalog.md §2](../docs/business/catalog.md#2-material-master), [supply.md §5.2](../docs/business/supply.md#52-shape) |
 | C6 | Employee master | One person, at most one role | Hired with a name, a phone, and one of five roles, never the Director's chair; a role move and an offboard each write one change-log row; an inactive employee cannot sign in | Hire, role move, and offboard by the Director, the workshop manager, or the accountant, the refused second role, and the refused sign-in after offboard | [roles.md §1](../docs/business/roles.md#1-roles-and-rank) |
-| C7 | Print tool master | Customer property with a last-known place | Five locations from [glossary.md §12](../docs/business/glossary.md#12-locations); no stock document; a move rewrites the last known place only, and the change is logged | Print tool row after a move, and the refused stock document | [glossary.md §12](../docs/business/glossary.md#12-locations), [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
+| C7 | Print tool master | Customer property with a last-known place | Five locations from [glossary.md §12](../docs/business/glossary.md#12-locations); no stock document; a move rewrites the last known place only, and the change is logged | Print tool row after a move, and the refused stock document | [glossary.md §12](../docs/business/glossary.md#12-locations), [catalog.md §5](../docs/business/catalog.md#5-print-tool-master) |
 
 ## sales
 
@@ -32,8 +32,8 @@ rules.
 | S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | Two edits, one logged | [platform.md §2](../docs/business/platform.md#2-change-log) |
 | S5 | Cancel draft | Close a rejected quotation | `draft → cancel`; no rejection note is written; code not reused | Cancelled row | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S6 | Cancel confirmed order | Only Director, and only when no child is live | Cancelled after the children are cancelled newest first | Rejected cancel in each blocking case | [flow.md §8](../docs/business/flow.md#8-cancel) |
-| S8 | Line quantity ledger | One place holds ordered/received/produced/delivered/locked/remaining | All six derived, none typed by hand | Ledger after 2 receipts + 2 deliveries | [flow.md §2](../docs/business/flow.md#2-line-quantities) |
-| S9 | Quantity lock | The commercial basis switches from ordered to actual | Lock recorded; amount to collect = settlement total | Order before/after lock | [flow.md §2.1](../docs/business/flow.md#21-quantity-lock), [money.md §1.4](../docs/business/money.md#14-settlement-after-the-quantity-lock) |
+| S8 | Line quantity ledger | One place holds ordered/received/produced/delivered/remaining | All five derived, none typed by hand | Ledger after 2 receipts + 2 deliveries | [flow.md §2](../docs/business/flow.md#2-line-quantities) |
+| S9 | Automatic production settlement | The commercial basis switches from ordered to actual produced output automatically | `produced > 0` updates `amount_to_collect` to `settlement_total` automatically without a manual lock button | Order before/after production report | [flow.md §2.1](../docs/business/flow.md#21-three-independent-processes-and-automatic-production-driven-settlement), [money.md §1.3](../docs/business/money.md#13-automatic-production-driven-settlement) |
 | S10 | Spec snapshot on the line | A later product edit never moves an existing order | The line stores the spec and the BOM version it was created with; a later product or BOM edit changes no existing line | Two orders, old and new spec | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) |
 
 ## purchase
@@ -68,7 +68,7 @@ rules.
 | M4 | Report step | The technician reports output, not waste | Good quantity entered, waste computed, output > input rejected | Rejected over-report | [supply.md §8.2](../docs/business/supply.md#82-target-width-and-cut-pitch) |
 | M5 | Step chaining | A step consumes only what the previous reported | Next step capped by previous reported quantity | Capped report | [flow.md §4.3](../docs/business/flow.md#43-steps) |
 | M6 | Cut conversion | Metres become bags | `theoretical_bags = finished_meter*1000/cut_pitch_mm` | Report showing computed waste | [supply.md §8.2](../docs/business/supply.md#82-target-width-and-cut-pitch) |
-| M7 | Accessory steps | Spout, handle, tag run after the lock | Order spout → handle → tag; `tui_ngcs` requires spout | Accessory report | [supply.md §8.4](../docs/business/supply.md#84-accessories) |
+| M7 | Accessory steps | Spout, handle, tag run after Gate 2 (`order_receivable = 0`) | Order spout → handle → tag; `tui_ngcs` requires spout | Accessory report | [supply.md §8.4](../docs/business/supply.md#84-accessories) |
 | M8 | Kanban | The floor sees work, not money | One card per unskipped step; drag does not change quantity | Board with skipped steps absent | [supply.md §8.7](../docs/business/supply.md#87-kanban) |
 | M9 | Rework | A finished step is never reopened | Rework is a new work order with a reason | New work order linked to the old | [supply.md §8.6](../docs/business/supply.md#86-rework) |
 | M10 | Claim and notify | Technicians pick up work on a phone | The technician gets a Telegram message, opens the card from the link, claims it, and sees only the unclaimed cards of its own step; the holder may pause it, and the workshop manager or the Director completes a card whose holder is gone | Phone screenshot of the message, the claimed card, and a paused card | [flow.md §4.4](business/flow.md#44-execution), [roles.md §4](../docs/business/roles.md#4-notes), [supply.md §8.7](../docs/business/supply.md#87-kanban) |
@@ -78,9 +78,9 @@ rules.
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | D1 | Delivery note | Proof that goods left | At least one photo required to reach done | Rejected save with zero photos | [flow.md §6](../docs/business/flow.md#6-deliveries), [roles.md §4](../docs/business/roles.md#4-notes) |
-| D2 | Delivery caps | Physical tolerance, not sloppy data | May exceed ordered; capped by produced, or by received for trading/single_film; anything above the locked or ordered quantity needs the accountant's confirmation before it posts | Over-cap rejected; an unconfirmed over-delivery refused | [flow.md §6](../docs/business/flow.md#6-deliveries) |
+| D2 | Delivery caps | Physical tolerance, not sloppy data | May exceed ordered; capped by produced, or by received for trading/single_film; anything above the settled or ordered quantity needs the accountant's confirmation before it posts | Over-cap rejected; an unconfirmed over-delivery refused | [flow.md §6](../docs/business/flow.md#6-deliveries) |
 | D3 | Many deliveries | One order ships in parts | Several delivery notes per order | 3 notes, ledger sums them | [flow.md §6](../docs/business/flow.md#6-deliveries) |
-| D4 | Short-delivery refund | Customer is not charged for bags that never came | Refund from delivered total, tool excluded | Refund voucher created | [money.md §3.1](../docs/business/money.md#31-short-delivery) |
+| D4 | Overpayment refund | Customer is not charged for bags that never came | Excess `order_paid - amount_to_collect` refunded via `PC` (`customer_refund`), tool excluded | Refund voucher created and approved | [money.md §3](../docs/business/money.md#3-refunds-and-overpayments) |
 
 ## inventory
 
@@ -90,27 +90,27 @@ rules.
 | I2 | Movement kinds | Every stock change has a reason | Ten kinds enforced by constraint | Rejected unknown kind | [glossary.md §14](../docs/business/glossary.md#14-stock-movement-kinds) |
 | I3 | Manual adjustment | Counts drift, corrections stay visible | Adjustment always leaves a ledger row with an actor | Adjustment row | [supply.md §6](../docs/business/supply.md#6-inventory) |
 | I4 | Print tool location | Know where the customer's tool is | Location change recorded; only last location kept | Print tool row after a move | [glossary.md §12](../docs/business/glossary.md#12-locations) |
-| I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing; a sale closes the bag to zero | Ledger rows, then a zero balance after the sale | [supply.md §8.8](../docs/business/supply.md#88-waste-and-scrap), [supply.md §6.1](../docs/business/supply.md#61-scrap) |
+| I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing; a sale clears the workshop scrap balance via `adjustment` + `PT` (`scrap_sale`) | Ledger rows, then a zero balance after the sale | [supply.md §8.8](../docs/business/supply.md#88-waste-and-scrap), [supply.md §6.1](../docs/business/supply.md#61-scrap) |
 
 ## money
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Y1 | Receive money | Money arrives before it is assigned | Allocate to orders FIFO, or mark as top-up | Voucher with 2 allocations + remainder | [money.md §1.2](../docs/business/money.md#12-allocation), §4 |
-| Y2 | Wallet | One balance per customer, never negative | balance = received − allocated − refunded | Negative attempt rejected | [money.md §1.1](../docs/business/money.md#11-one-wallet) |
-| Y3 | Prepaid block | Do not start the factory on an unpaid order | 0 blocks; below the required deposit the accountant decides; at or above it the app proceeds | Three attempts, three outcomes | [money.md §1.3](../docs/business/money.md#13-payment-mode-and-the-prepaid-gate) |
-| Y4 | Pay supplier | One voucher, many documents | Partial payment allowed; never exceeds open payable | Over-payment rejected | [money.md §2](../docs/business/money.md#2-supplier-payables) |
-| Y5 | Refund | Overpayment goes back, with approval | Accountant creates, Director approves | Refund waiting for approval | [money.md §3.3](../docs/business/money.md#33-refund-method) |
-| Y6 | Two cash origins | Automatic and manual, one ledger | Both write `cash_voucher` with an `origin` field | One of each in the same table | [money.md §4.1](../docs/business/money.md#41-two-origins) |
+| Y1 | Receive money (`PT`) | Record customer payments and advances (`Payment Entry` shape) | `cash_voucher` (`receive`) + `cash_voucher_line` references one order (prepaid) or multiple orders (postpaid), or leaves `unallocated_amount` for later allocation | Posted `PT` with order references + unallocated remainder | [money.md §1.1](../docs/business/money.md#11-order-payment-and-references-payment-entry-shape), [§4](../docs/business/money.md#4-money-in-and-money-out) |
+| Y2 | Unallocated advance | Track customer advances without a separate wallet table | `unallocated_amount = amount - sum(allocated_amount) >= 0`; accountant attaches new reference lines to open orders | Over-allocation above voucher `amount` rejected | [money.md §1.1](../docs/business/money.md#11-order-payment-and-references-payment-entry-shape) |
+| Y3 | Two prepaid gates | Do not start work on an unpaid order or ship before full settlement | Gate 1: `order_paid = 0` blocks PO/work order/print dispatch; `order_paid > 0` proceeds. Gate 2: `order_receivable > 0` blocks accessory steps and delivery confirmation | Blocked at 0 paid; proceeds when paid > 0; blocked before delivery until `order_receivable = 0` | [money.md §1.2](../docs/business/money.md#12-payment-mode-and-the-two-prepaid-gates) |
+| Y4 | Pay supplier (`PC`) | One voucher, one or many purchase/print documents | Partial payment allowed; never exceeds open payable | Over-payment rejected | [money.md §2](../docs/business/money.md#2-supplier-payables) |
+| Y5 | Customer refund (`PC`) | Overpayment goes back with Director approval | Accountant creates `customer_refund` as `draft`, Director approves to `posted` (or Director creates as `posted` in 1 step) | Refund waiting for approval, then posted | [money.md §3](../docs/business/money.md#3-refunds-and-overpayments) |
+| Y6 | Cancel voucher | Fix erroneous vouchers without negative numbers or hard deletes | Accountant or Director cancels (`posted → cancel`) with a reason in `change_log`; `order_paid` recomputes immediately | Cancelled voucher + updated `order_paid` | [money.md §4.1](../docs/business/money.md#41-states-and-approval-draft-posted-cancel) |
 | Y7 | Receivables, payables, aging | Know who owes what | Reports from [money.md §8](../docs/business/money.md#8-reports) | Three reports exported | [money.md §8](../docs/business/money.md#8-reports) |
-| Y8 | Invoice flag | Track, do not issue | Flag toggles; no number, no date, no PDF | Toggled flag on order and purchase order | [money.md §7](../docs/business/money.md#7-invoices) |
+| Y8 | Invoice flag | Track, do not issue | Flag toggles on order and purchase order; no number, no date, no PDF | Toggled flag on order and purchase order | [money.md §7](../docs/business/money.md#7-invoices) |
 | Y9 | Accounting-ready data | No migration when the accounting module arrives | Every field in [money.md §9](../docs/business/money.md#9-accounting-readiness) is stored and survives a round trip | Export of one month that maps to the listed books | [money.md §9](../docs/business/money.md#9-accounting-readiness) |
 
 ## unit
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | Monthly settlement | The machine keeps its own result and splits it 50/50 | Every movement, voucher, and document carries one `unit`; one `unit_settlement` per month posts two equal halves, to Vạn Phát and to Tuệ Nhi; the `unit_result` is zero after posting | Acceptance run of checks 38a through 44, steps and refusals | [unit.md](business/unit.md) |
+| U1 | Accounting unit (`van_phat` / `blowing_machine`) | The machine keeps its own revenue and cost and splits monthly result 50/50 | Every movement, voucher, and document carries one `unit`; monthly report computes `unit_result` and settles via standard `PT`/`PC` vouchers tagged to `blowing_machine` | Unit report + `PT`/`PC` settlement vouchers | [unit.md](business/unit.md) |
 
 ## access
 
@@ -125,7 +125,7 @@ rules.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Z1 | Sequences | Codes are gapless per prefix | `DH / PO / PN / PX / SX / IN / PT / PC / PL` from one table | Two concurrent creates, no duplicate | [platform.md §1](../docs/business/platform.md#1-codes) |
+| Z1 | Sequences | Codes are gapless per prefix | `DH / PO / PN / PX / SX / IN / PT / PC` from one table | Two concurrent creates, no duplicate | [platform.md §1](../docs/business/platform.md#1-codes) |
 | Z2 | Attachments | Photos and design files live outside the database | Upload, link to any entity, serve by key | Photo opens from the delivery | [glossary.md §1](../docs/business/glossary.md#1-core-entities) |
 | Z3 | Change log | Who changed what, when | entity, field, before, after, actor, time | Log row after an edit | [platform.md §2](../docs/business/platform.md#2-change-log) |
 
@@ -136,8 +136,8 @@ All six screens ship. Build them in this order; none is optional.
 1. `platform` + `access` — nothing works without sign-in and codes
 2. `catalog` — master data, including the pouch matrix
 3. `sales` — the root document
-4. `purchase` + `inventory` — material in
-5. `production` — the factory, both work order origins
-6. `delivery` — goods out
-7. `money` — the books that follow
-8. `print` — silk dispatch, last because it depends on three modules
+4. `money` — `PT`/`PC` vouchers (`Payment Entry`) and order settlement
+5. `purchase` + `inventory` — material in and stock ledger
+6. `production` — the factory, both work order origins
+7. `delivery` — goods out
+8. `print` — silk dispatch

@@ -7,8 +7,8 @@ Read this file only when reading v2 data or v2 code.
 
 | v2 | v3 |
 | :--- | :--- |
-| `cash_transactions` | `cash_voucher` |
-| `customer_wallets` | wallet fields on `customer` + `wallet_allocation` |
+| `cash_transactions` | `cash_voucher` + `cash_voucher_line` (`Payment Entry` + `Payment Entry Reference`) |
+| `customer_wallets` | retired; customer advances stay as unallocated `PT` vouchers |
 | `production_orders` | `work_order` |
 | `production_steps` | `job_card` |
 | `production_step_reports` | `job_card` report fields |

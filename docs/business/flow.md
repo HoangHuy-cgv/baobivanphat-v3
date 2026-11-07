@@ -262,7 +262,7 @@ work orders, purchase orders, receipts. The Director authorises the whole action
 Cancelling a child is not paperwork: an open print job must be taken off the line, a running work order
 must be stopped and its issued material returned, an unreceived purchase order must be cancelled.
 
-If an order is cancelled after a deposit, the accountant and the Director enter the agreed cancellation charge (if any) and return the remaining allocated goods portion to the customer's wallet. The accountant may pay the remainder out with a payment voucher approved by the Director.
+If an order is cancelled after a deposit, the accountant and the Director enter the agreed cancellation charge (if any) and refund the remaining paid amount via a `PC` (`customer_refund`) voucher approved by the Director (or re-allocate it to the amended order).
 
 Cancelling a draft needs no reason and writes no note. Cancelling a confirmed order needs the Director;
 any other role is refused, and so is a cancel while live children remain. The refusal lists the open

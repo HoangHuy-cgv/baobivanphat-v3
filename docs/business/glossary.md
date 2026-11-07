@@ -79,6 +79,9 @@ Rejection is not a state and not a note. A rejected draft stays `draft` or is ca
 | work_order | `in_progress` | Đang làm |
 | work_order | `done` | Xong |
 | work_order | `cancel` | Đã hủy |
+| cash_voucher | `draft` | Nháp |
+| cash_voucher | `posted` | Đã ghi sổ |
+| cash_voucher | `cancel` | Đã hủy |
 | job_card | `open` | Chờ nhận |
 | job_card | `claimed` | Đã nhận |
 | job_card | `paused` | Tạm dừng |
@@ -208,7 +211,7 @@ Only `laminated_pouch` has a route. QLSX picks it before the material need and b
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.
 
-A `sales`-origin work order always carries accessory steps after the quantity lock. A `stock`-origin order never does; accessories belong to the customer's order.
+A `sales`-origin work order carries accessory steps once Gate 2 (`order_receivable = 0` for `prepaid`, or `postpaid`) is satisfied. A `stock`-origin order never does; accessories belong to the customer's order.
 
 QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
 

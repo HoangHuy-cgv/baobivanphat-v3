@@ -116,7 +116,7 @@ The tool follows the method and is never chosen by hand. `rotogravure` uses a **
 the customer's charge and the cylinder's last location and opens no cylinder purchase order. The printer
 makes the plate inside the print purchase, so it needs no supplier and no location. The fee is charged
 once, on the first order of a design, and it is stored on the sales order when `sales` exists
-([money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate)).
+([money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates)).
 
 The order type is chosen when the order is created, and there are exactly three: `new_print`, `reprint`,
 and `reprint_edit`. The type is required for every printed order; an order with `no_print` has no type.
@@ -145,7 +145,7 @@ and it locks immediately, because the route decides what gets bought. Every othe
 One sales order carries one route. A line resolves to the route it carries for `laminated_pouch`, or to
 the fixed branch of its group otherwise; lines with different resolved routes are not confirmed on one
 order, and the required deposit is measured per order
-([money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate)).
+([money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates)).
 
 | Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
