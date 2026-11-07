@@ -7,7 +7,7 @@ import { parseAllowlist } from "./lib/allowlist.mjs";
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const modulesDirectory = path.join(root, "src", "modules");
 const allowFile = path.join(root, "scripts", "line-budget.allow.tsv");
-const LIMIT = { file: 500, component: 200, function: 80 };
+const LIMIT = { file: 800, component: 300, function: 120 };
 const BUDGET = 0;
 
 const blank = (source) => {

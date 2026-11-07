@@ -34,9 +34,8 @@ Docs precede code for business rules: the rule lands in `docs/business/` before 
 
 1. **Verification Standard**: Compiling is not proof. Prove with a number, a DB state change, or a refusal HTTP status (`Must reject`).
 2. **Minimal Blast Radius**: Surgical changes only. Delete code > add code, and never refactor unrelated files.
-3. **Mechanical Enforcement**: A rule broken twice becomes a mechanical check, not a longer prompt. Code-shape rules, their ids and their checks live in [`src/modules/AGENTS.md` §3](src/modules/AGENTS.md#3-dune-architectural-rules).
+3. **Mechanical Enforcement**: A rule broken twice becomes a mechanical check, not a longer prompt. Code-shape rules, their ids and their checks live in [`src/modules/AGENTS.md` §3](src/modules/AGENTS.md#3-architectural-rules).
 4. **Docs First**: Change the business rule in its owning `docs/business/` file first, then write the code.
-5. **Refusal First, UI Second**: Refusal handling (`Must reject`, HTTP 400/403/409/423) in `model/` and `service/` passes automated tests with exit code 0 before any `views/` file is written or shown to Sếp.
 
 ## 5. Hard Prohibitions (Zero-Tolerance Bans)
 
@@ -49,7 +48,7 @@ Docs precede code for business rules: the rule lands in `docs/business/` before 
 
 ## 6. Verification Harness ("Build the Lever")
 
-### 1. Tiers (80/20 Rule — Zero Overkill)
+### 1. Tiers
 
 | Tier | Scope | Verifier | Proof |
 | :--- | :--- | :--- | :--- |
@@ -67,7 +66,6 @@ Docs precede code for business rules: the rule lands in `docs/business/` before 
 
 1. **One track, one worktree, one branch**: work only in the track's own worktree from `scripts/track-new.ps1 -Track <slug>` (branch `track/<slug>`, directory `../<repo>-<slug>`), torn down with `scripts/track-rm.ps1 -Track <slug>`. Never edit another track's worktree or commit from the wrong directory.
 2. **One commit, one track**: every commit holds one track's files. Stage explicit paths (`git add -- <path>...`); `git add -A`, `git add .`, `git add -u`, and `git commit -a` are banned because they sweep other tracks in.
-3. **No reinstall**: the scripts junction-link `node_modules` from the main checkout instead of `pnpm install`, so the gate stays green without touching global git config or adding dependencies.
 
 ## 8. Lauren Three-Step (adopted 2026-11-06)
 

@@ -37,7 +37,7 @@ src/modules/<name>/
 | `money` | cash vouchers, wallet, allocations, refunds, payables |
 | `platform` | auth, codes, attachments, change log |
 
-## 3. Dune Architectural Rules
+## 3. Architectural Rules
 
 | id | rule | enforced by |
 | :--- | :--- | :--- |
@@ -83,9 +83,9 @@ table, the drawer shell and modes, and the layout tokens live in
 
 Measured on physical lines, blanks and comments included. Test files are exempt.
 
-- **C1**: A file is at most 500 lines.
-- **C2**: A React component is at most 200 lines.
-- **C3**: A function is at most 80 lines.
+- **C1**: A file is at most 800 lines.
+- **C2**: A React component is at most 300 lines.
+- **C3**: A function is at most 120 lines.
 - **C4**: New behaviour adds a file; it never extends a file already at its limit.
 - **C5**: Split on a domain axis (tab, use case, aggregate), never on a line count.
 

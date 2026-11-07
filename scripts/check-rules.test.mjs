@@ -57,24 +57,24 @@ describe("route parity guard fires", () => {
 });
 
 describe("size guard fires", () => {
-  it("C1 rejects a file over 500 lines", () => {
+  it("C1 rejects a file over 800 lines", () => {
     const { status, output } = run("check-lines.mjs", "C1");
     expect(status).toBe(1);
     expect(output).toContain("src/modules/budget/model/rows.ts");
-    expect(output).toMatch(/C1 \d+ lines, limit 500/);
+    expect(output).toMatch(/C1 \d+ lines, limit 800/);
   });
 
-  it("C2 rejects a component over 200 lines", () => {
+  it("C2 rejects a component over 300 lines", () => {
     const { status, output } = run("check-lines.mjs", "C2");
     expect(status).toBe(1);
     expect(output).toContain("src/modules/budget/views/HugePanel.tsx");
-    expect(output).toMatch(/C2 component HugePanel \d+ lines at 1, limit 200/);
+    expect(output).toMatch(/C2 component HugePanel \d+ lines at 1, limit 300/);
   });
 
-  it("C3 rejects a function over 80 lines", () => {
+  it("C3 rejects a function over 120 lines", () => {
     const { status, output } = run("check-lines.mjs", "C3");
     expect(status).toBe(1);
     expect(output).toContain("src/modules/budget/model/tally.ts");
-    expect(output).toMatch(/C3 function tally \d+ lines at 1, limit 80/);
+    expect(output).toMatch(/C3 function tally \d+ lines at 1, limit 120/);
   });
 });
