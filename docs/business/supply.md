@@ -2,7 +2,7 @@
 
 Owns product groups, units, product spec, BOM, routes, procurement, receiving, inventory, print jobs,
 and production. Sales states and work steps live in `flow.md`. Money lives in `money.md`.
-Pouch construction lives in `pouch-matrix.md`.
+Pouch construction lives in `catalog.md`.
 
 ## 1. Product groups and units
 
@@ -49,7 +49,7 @@ are never stored. Never parse a code or a name to infer an accessory.
 | :--- | :--- |
 | `product_group` | Structural group |
 | `print_type` | `no_print`, `silk_screen`, `rotogravure`, `offset` |
-| `pouch_style` | Construction, from [pouch-matrix.md §2](pouch-matrix.md#2-pouch-styles). Empty for rolls |
+| `pouch_style` | Construction, from [catalog.md §6](catalog.md#6-pouch-spec-matrix). Empty for rolls |
 | `seal_type` | `back_center`, `back_offset`, `none` |
 | `closure` | `open`, `zipper`, `zipper_slider`, `adhesive_tape`, `spout` |
 | `features` | `tear_notch`, `hang_hole`, `fold_over_header`, `tag` |
@@ -63,7 +63,7 @@ are never stored. Never parse a code or a name to infer an accessory.
 
 Length, width, and both gussets are millimetres. `thickness_mic` is micrometres, the one dimension in a
 different unit, because the film is ordered and measured that way
-([pouch-matrix.md §7](pouch-matrix.md#7-required-dimensions)).
+([catalog.md §6](catalog.md#6-pouch-spec-matrix)).
 
 A product carried from the legacy export may open without a pouch style, without its dimensions, or without its
 thickness, because the old rows never recorded them. The carry stores what the old row holds and invents

@@ -6,7 +6,7 @@ runs neither ERPNext nor Odoo.
 Two records. The sales order, which is the root. The work order, which covers one line.
 Neither record stores "the order is at step N".
 
-Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matrix.md`.
+Vocabulary is owned by `glossary.md`. Pouch construction is owned by `catalog.md`.
 
 ## 1. Sales order
 
@@ -16,7 +16,7 @@ Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matr
 | `sale` | Đã chốt | The customer agreed, or every line was already priced at creation. The receivable opens. |
 | `cancel` | Đã hủy | Terminal. |
 
-Dead drafts are closed manually via `cancel` (`draft → cancel`; there is no separate `sent_at` button/column and no 15-day auto-purge job). The `DH` code is never reused ([platform.md §1](platform.md#1-codes)).
+Dead drafts are closed manually via `cancel` (`draft → cancel`; there is no separate `sent_at` button/column and no 15-day auto-purge job). The `DH` code is never reused ([glossary.md §15](glossary.md#15-codes-and-change-log)).
 
 Every order line selects a product from the catalog (`product_id`). A line whose product already carries a selling price snapshots that price at creation; a line without one stays unpriced until the price is entered through the sales screen ([roles.md §2](roles.md#2-matrix)). An order created when every line is priced and passes the confirm gate is created straight as `sale`.
 

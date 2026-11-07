@@ -213,3 +213,13 @@ mapping table owned by the future accounting module, keyed by document type and 
 Use "Tổng cần thanh toán", "Đã thu", "Còn phải thu", "Đã thu chưa gán".
 
 Banned labels are owned by [glossary.md §16](glossary.md#16-banned). This file does not repeat them.
+
+## 11. Accounting unit: the blowing machine (`unit`)
+
+Following ERPNext's Accounting Dimension principle, every `stock_ledger_entry`, every `cash_voucher`, and every operational document (`sales_order`, `purchase_order`, `receipt`, `delivery`, `work_order`, `print_job`) carries one `unit`: `van_phat` or `blowing_machine` ([glossary.md §22](glossary.md#22-accounting-unit)).
+
+- The machine buys its own resin, so resin is tagged to `blowing_machine` and is the machine's cost.
+- The machine sells film to Vạn Phát and to Tuệ Nhi at the same price with no markup. That revenue is the machine's revenue.
+- Electricity, water, operator wages, and any agreed overhead for the machine are entered by the accountant as vouchers/documents tagged to `blowing_machine`, with no automatic allocation formula.
+- The machine has no separate legal identity and no separate bank account. Every receipt and payment runs through a Vạn Phát account (`sacom`, `acb`, `vietcom`, `cash`), and the machine's cash position and monthly result are derived directly from the documents and vouchers tagged to `unit = blowing_machine`. There is no separate `internal_account` (TK 136/336) balance sheet table.
+- **Monthly 50/50 settlement**: The monthly report computes `unit_result` (Revenue minus Cost for `unit = blowing_machine`). The accountant settles the monthly result in two equal halves (50% Vạn Phát, 50% Tuệ Nhi; Vạn Phát takes any odd đồng) using standard `PT` / `PC` cash vouchers tagged to `blowing_machine`. Machine stock remains in inventory across month-end settlements.

@@ -5,8 +5,6 @@ One row per feature. `Goal` is why it exists. `Done when` is the end state a str
 
 No row is implemented before its `Doc` section exists. No row is closed without its `See what`.
 
-The end-to-end acceptance script is [example-order.md](business/example-order.md). The other five flows and
-the side checks sit in [example-routes.md](business/example-routes.md), with a refusal table for each group.
 The `Must reject` cell of [supply.md §4](business/supply.md#4-route-and-step-matrix) still owns the route
 rules.
 
@@ -16,7 +14,7 @@ rules.
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | C1 | Partner master | One record per party, holding the customer role, the supplier role, or both, under one `DT` code | Create a partner once and it gets one five-digit `DT` code; a partner with both roles appears under both filters; identity fields are stored once and the role fields (payment mode, salesperson, supplier kind) per role; a new customer role starts `prepaid` and a `silk` supplier role is always `postpaid`; every edit writes one change-log row per changed field; a partner that leaves the active list is logged on the status field | Browser run of create, the two filters, edit and its change log, the mode refusals, and deactivation | [catalog.md §1](../docs/business/catalog.md#1-partner-master), [money.md §1.2](../docs/business/money.md#12-payment-mode-and-the-two-prepaid-gates), [money.md §2](../docs/business/money.md#2-supplier-payables) |
 | C2 | Partner role authority | Authority follows the role flag, and a refusal is whole | A customer-owned field or the customer role needs the customer action; a supplier-owned field or the supplier role needs the supplier action; a save that touches a field the actor may not change stores nothing and returns 403; only the Director deactivates | Browser run of each refusal, with the stored row and the change log unchanged | [catalog.md §1](../docs/business/catalog.md#1-partner-master), [roles.md §2](../docs/business/roles.md#2-matrix), [roles.md §4](../docs/business/roles.md#4-notes) |
-| C3 | Product spec | Physical spec drives the factory, not the product name | Five pouch dimensions stored per [pouch-matrix.md §6](../docs/business/pouch-matrix.md#6-matrix-group-by-style)–7, plus `size_class` and `colour` for stocked bags; a spec that breaks its group is refused whole; every accessory step is derived from `closure`, `handle_type` and `features` | Browser run of one create per group through the screen | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) owns the spec, [pouch-matrix.md §6](../docs/business/pouch-matrix.md#6-matrix-group-by-style), [§7](../docs/business/pouch-matrix.md#7-required-dimensions), [§8](../docs/business/pouch-matrix.md#8-matrix--style-by-closure) own the dimensions and closures, `catalog.md §3` owns the screen |
+| C3 | Product spec | Physical spec drives the factory, not the product name | Five pouch dimensions stored per [catalog.md §6](catalog.md#6-pouch-spec-matrix)–7, plus `size_class` and `colour` for stocked bags; a spec that breaks its group is refused whole; every accessory step is derived from `closure`, `handle_type` and `features` | Browser run of one create per group through the screen | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) owns the spec, [catalog.md §6](catalog.md#6-pouch-spec-matrix), [§7](../docs/business/catalog.md#7-required-dimensions), [§8](../docs/business/catalog.md#8-matrix--style-by-closure) own the dimensions and closures, `catalog.md §3` owns the screen |
 | C4 | Product BOM | Material consumption per unit, separate from spec | Current BOM rows editable on the product (`change_log` records edits); the BOM unit follows the product group | Product BOM saved and updated | [supply.md §2](../docs/business/supply.md#2-product-spec-and-bom) |
 | C5 | Material master | Every purchasable input has an item, else stock cannot move | The material row carries the item id a purchase line links; every edit is logged; a role without the action is refused | Browser run of create, edit, the item id, and the 403 | [catalog.md §2](../docs/business/catalog.md#2-material-master), [supply.md §5.2](../docs/business/supply.md#52-shape) |
 | C6 | Employee master | One person, at most one role | Hired with a name, a phone, and one assignable role, never the Director's chair; a role move and an offboard each write one change-log row; an inactive employee cannot sign in | Hire, role move, and offboard by the Director, the workshop manager, or the accountant, the refused second role, and the refused sign-in after offboard | [roles.md §1](../docs/business/roles.md#1-roles) |
@@ -29,7 +27,7 @@ rules.
 | S1 | Draft order | A quotation is the same record, not a second table | Draft created with lines selecting catalog products | List shows the draft | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S2 | Confirm order | `draft → sale` opens the receivable (`amount_to_collect - order_paid`) | State change, receivable = order total; BOM required only for manufacturing/accessory products | Before/after row | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S3 | Pre-child record lock | The first child PO, work order, or print job freezes the sales record | Edits before child docs allowed with reason (`change_log`); edits after child docs rejected (`line_locked_by_child`) | Allowed edit before PO + rejected edit after PO | [flow.md §1.1](../docs/business/flow.md#11-editing-a-draft-or-confirmed-order), [roles.md §4](../docs/business/roles.md#4-notes) |
-| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | Two edits, one logged | [platform.md §2](../docs/business/platform.md#2-change-log) |
+| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | Two edits, one logged | [glossary.md §15](glossary.md#15-codes-and-change-log) |
 | S5 | Cancel draft | Close a rejected quotation | `draft → cancel`; no rejection note is written; code not reused | Cancelled row | [flow.md §1](../docs/business/flow.md#1-sales-order) |
 | S6 | Cancel confirmed order | Only Director, and only when no child is live | Cancelled after the children are cancelled newest first | Rejected cancel in each blocking case | [flow.md §8](../docs/business/flow.md#8-cancel) |
 | S8 | Line quantity ledger | One place holds ordered/received/produced/delivered/remaining | All five derived, none typed by hand | Ledger after 2 receipts + 2 deliveries | [flow.md §2](../docs/business/flow.md#2-line-quantities) |
@@ -110,7 +108,7 @@ rules.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | Accounting unit (`van_phat` / `blowing_machine`) | The machine keeps its own revenue and cost and splits monthly result 50/50 | Every movement, voucher, and document carries one `unit`; monthly report computes `unit_result` and settles via standard `PT`/`PC` vouchers tagged to `blowing_machine` | Unit report + `PT`/`PC` settlement vouchers | [unit.md](business/unit.md) |
+| U1 | Accounting unit (`van_phat` / `blowing_machine`) | The machine keeps its own revenue and cost and splits monthly result 50/50 | Every movement, voucher, and document carries one `unit`; monthly report computes `unit_result` and settles via standard `PT`/`PC` vouchers tagged to `blowing_machine` | Unit report + `PT`/`PC` settlement vouchers | [money.md §11](money.md#11-accounting-unit-the-blowing-machine-unit) |
 
 ## access
 
@@ -125,9 +123,9 @@ rules.
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| Z1 | Sequences | Codes are gapless per prefix | `DH / PO / PN / PX / SX / IN / PT / PC` from one table | Two concurrent creates, no duplicate | [platform.md §1](../docs/business/platform.md#1-codes) |
+| Z1 | Sequences | Codes are gapless per prefix | `DH / PO / PN / PX / SX / IN / PT / PC` from one table | Two concurrent creates, no duplicate | [glossary.md §15](glossary.md#15-codes-and-change-log) |
 | Z2 | Attachments | Photos and design files live outside the database | Upload, link to any entity, serve by key | Photo opens from the delivery | [glossary.md §1](../docs/business/glossary.md#1-core-entities) |
-| Z3 | Change log | Who changed what, when | entity, field, before, after, actor, time | Log row after an edit | [platform.md §2](../docs/business/platform.md#2-change-log) |
+| Z3 | Change log | Who changed what, when | entity, field, before, after, actor, time | Log row after an edit | [glossary.md §15](glossary.md#15-codes-and-change-log) |
 
 ## Build order
 

@@ -4,7 +4,7 @@ Owns the master records the rest of the app points at. [src/modules/AGENTS.md §
 module its scope. This file owns the shape and lifecycle of each master record as it lands. The product spec is the exception:
 [`supply.md §2`](supply.md#2-product-spec-and-bom) owns it, and this file owns only the screen that edits it. Who may perform
 an action is owned by [roles.md §2](roles.md#2-matrix); a code is owned by
-[platform.md §1](platform.md#1-codes).
+[glossary.md §15](glossary.md#15-codes-and-change-log).
 
 ## 0. Name fields
 
@@ -24,7 +24,7 @@ shared.
 
 | Field | Rule |
 | :--- | :--- |
-| code | `DT` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
+| code | `DT` and five digits, from [glossary.md §15](glossary.md#15-codes-and-change-log). Never edited. |
 | name | Required. Trimmed, not empty, at most 200 characters. Acts as the internal short-name across UI layouts. |
 | full name | Optional `full_name`, trimmed, at most 200 characters. An empty value is valid and is stored as no value. Used for formal document exports, contracts, and e-invoices. Fallback to name. |
 | tax code | Optional `tax_code`, trimmed and stored once on the partner. An empty value is valid and is stored as no value. v3 validates no format. |
@@ -42,10 +42,10 @@ The two payment modes (`customer_payment_mode` and `supplier_payment_mode`) are 
 1. **Create.** Validate the fields, then check that the actor holds the action for every role in the
    request. A request that carries a role the actor may not create is refused whole. Allocate the `DT` code,
    then store the row. The allocation is the last step before the write, as
-   [platform.md §1](platform.md#1-codes) requires.
+   [glossary.md §15](glossary.md#15-codes-and-change-log) requires.
 2. **Default modes.** A new customer role defaults to `prepaid` unless the Director sets `postpaid`. A `silk` supplier role is stored `postpaid`, and a save that asks for `prepaid` on it is refused.
 3. **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
-   the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing
+   the value after, as [glossary.md §15](glossary.md#15-codes-and-change-log) requires. A save that changes nothing
    writes no row.
 4. **Authority follows the role.** A change to a customer-owned field, or the addition or removal of the
    customer role, needs the customer action. A change to a supplier-owned field, or the addition or removal
@@ -88,7 +88,7 @@ stores the row's id and can move stock.
 
 | Field | Rule |
 | :--- | :--- |
-| code | `NVL` and five digits, from [platform.md §1](platform.md#1-codes). Never edited. |
+| code | `NVL` and five digits, from [glossary.md §15](glossary.md#15-codes-and-change-log). Never edited. |
 | name | Required. Trimmed, not empty, at most 200 characters. |
 | group | Optional `material_group` (Nhóm). One of the five codes in [glossary.md §24](glossary.md#24-material-groups-and-units): `film`, `chemical`, `accessory`, `packaging`, `scrap`. An empty value is valid and is stored as no value. Process loss (waste) is never a group: waste is computed on the production run and enters no stock ([supply.md §8.8](supply.md#88-waste-and-scrap), [glossary.md §14](glossary.md#14-stock-movement-kinds)). |
 | spec | Optional `material_spec` (Quy cách). Free-text spec in Vietnamese business wording, trimmed, at most 200 characters like the name. Technical codes stay in the name and never in the spec. An empty value is valid and is stored as no value. |
@@ -96,12 +96,12 @@ stores the row's id and can move stock.
 | status | `active` or `inactive`. Stored once on the material. A new material is `active`. |
 
 - **Create.** Validate the fields, allocate the `NVL` code, then store the row. The allocation is the last
-  step before the write, as [platform.md §1](platform.md#1-codes) requires. A save whose `material_group`
+  step before the write, as [glossary.md §15](glossary.md#15-codes-and-change-log) requires. A save whose `material_group`
   is outside the five codes is refused with 400 `invalid_material_group`; a `material_spec` longer than
   200 characters with 400 `invalid_material_spec`; a `material_unit` outside the four codes with 400
   `invalid_material_unit`. Nothing is stored and no code is spent.
 - **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
-  the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes
+  the value after, as [glossary.md §15](glossary.md#15-codes-and-change-log) requires. A save that changes nothing writes
   no row. The logged field names are name, group, spec, and unit.
 - **Who enters.** The Director and the accountant create or edit a material
   ([roles.md §2](roles.md#2-matrix) row 66); this section changes no actor.
@@ -132,13 +132,13 @@ Must reject:
 
 The `catalog` screen is the only place a product is created or edited. The fields it edits are owned by
 [supply.md §2](supply.md#2-product-spec-and-bom); the style, dimension, and closure matrices are owned by
-[pouch-matrix.md §6](pouch-matrix.md#6-matrix-group-by-style),
-[§7](pouch-matrix.md#7-required-dimensions), and
-[§8](pouch-matrix.md#8-matrix--style-by-closure). This section owns the screen only.
+[catalog.md §6](catalog.md#6-pouch-spec-matrix),
+[§7](catalog.md#7-required-dimensions), and
+[§8](catalog.md#8-matrix--style-by-closure). This section owns the screen only.
 
 1. **List.** The screen shows a fitted table conforming to the UI baseline ([src/modules/AGENTS.md §5](../../src/modules/AGENTS.md#5-ui-baseline-policy-partner-baseline)). Each product row shows its STT, name, product group, and the derived `lanes` and accessory steps. The `SP` code is kept as a data attribute on the row and shown inside the drawer. Neither is a control.
 2. **Create.** A "+ Thêm sản phẩm" button on the toolbar opens a creation drawer. The form sends the spec fields. The service validates them, allocates the `SP` code, and stores the row. A create the model refuses writes no row, leaves the list unchanged, and spends no code.
-3. **Detail and Edit.** Clicking a product row opens a side drawer displaying its full technical specifications, system code, and its BOM versions. Editing technical specs is performed within the drawer. A changed field writes one change-log row per [platform.md §2](platform.md#2-change-log). A save that changes nothing writes no row.
+3. **Detail and Edit.** Clicking a product row opens a side drawer displaying its full technical specifications, system code, and its BOM versions. Editing technical specs is performed within the drawer. A changed field writes one change-log row per [glossary.md §15](glossary.md#15-codes-and-change-log). A save that changes nothing writes no row.
 4. **Derived.** The row shows the `lanes` and accessory steps that
    [supply.md §2](supply.md#2-product-spec-and-bom) derives. The form has no `lanes`, `has_spout`, or `has_tag`
    control. A save that carries those fields ignores them.
@@ -158,8 +158,6 @@ The `catalog` screen is the only place a product is created or edited. The field
 10. **Draft price.** A draft line without a unit price is priced through the sales screen. The Director, the
     workshop manager, or the accountant enters the requested price
     ([roles.md §2](roles.md#2-matrix)). `tui_ngcs` is a stocked product group with a published company price list (`selling_price` on the product master): Sales may adjust the unit price of a `tui_ngcs` line on its own draft at or above the product's catalog `selling_price`, but never below `selling_price` (refused with 400 `invalid_unit_price`).
-
-The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
 
 Must reject:
 
@@ -201,7 +199,7 @@ from any other role is refused whole.
 A row whose engraving code is missing, blank, duplicated, longer than 32 characters, or carries a character outside `[A-Za-z0-9_-]` stops that row from importing.
 
 1. **Create.** Validate the code, the product name, the customer and the location. Store the code in uppercase after checking it against every stored code regardless of case, then store the row. No code is allocated.
-2. **Edit.** Every changed field (including `code`, `product`, `customer`, and `location`) writes one change-log row with the actor, the field, the value before, and the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes no row. A move is an edit of the location: the new value replaces the last one, and the row keeps no other place.
+2. **Edit.** Every changed field (including `code`, `product`, `customer`, and `location`) writes one change-log row with the actor, the field, the value before, and the value after, as [glossary.md §15](glossary.md#15-codes-and-change-log) requires. A save that changes nothing writes no row. A move is an edit of the location: the new value replaces the last one, and the row keeps no other place.
 3. **No stock document.** A cylinder never writes a `receipt`, a `delivery`, or a `stock_ledger_entry`.
 4. **No plate.** The screen has no plate control, and the row has no kind field.
 5. **No price.** The set carries no price and no paid flag; the charge lives on the sales order.
@@ -220,3 +218,50 @@ Must reject:
 | Post a `receipt`, a `delivery`, or a `stock_ledger_entry` for a `print_tool` | refused with 400 `print_tool_not_stock`. No stock row is written and the last location stays |
 | Save a print tool as Sales, the warehouse, or a technician | refused whole with 403 `no_permission`. Nothing is stored and no change-log row is written |
 | Save a row that carries a `plate` | refused with 400 `print_tool_is_cylinder`. No row is written |
+
+## 6. Pouch spec matrix
+
+Dimensions, in order of decision:
+
+1. `product_group` — what is being sold (`laminated_pouch`, `laminated_roll`, `single_film_pouch`, `tui_ngcs`)
+2. `pouch_style` — the physical construction (`stand_up_pouch`, `three_side_seal`, `side_gusset`, `flat_bottom_pouch`, `quad_seal`, `pillow_bag`, `t_shirt_bag`, `die_cut_handle`); empty for `laminated_roll`
+3. `seal_type` — where the longitudinal seal sits (`back_center`, `back_offset`, `none`)
+4. `closure` — what closes or fits the mouth (`open`, `zipper`, `zipper_slider`, `adhesive_tape`, `spout`)
+5. `features` — extras that are not construction (`tear_notch`, `hang_hole`, `fold_over_header`, `tag`)
+
+Only `product_group` and `pouch_style` (except for rolls) are mandatory. The rest are optional.
+
+### 6.1 Matrix — group by style
+
+| Style | `laminated_pouch` | `laminated_roll` | `single_film_pouch` | `tui_ngcs` |
+| :--- | :---: | :---: | :---: | :---: |
+| `stand_up_pouch` | yes | — | — | **yes, fixed** |
+| `three_side_seal` | yes | — | — | — |
+| `side_gusset` | yes | — | — | — |
+| `flat_bottom_pouch` | yes | — | — | — |
+| `quad_seal` | yes | — | — | — |
+| `pillow_bag` | yes | — | — | — |
+| `t_shirt_bag` | — | — | yes | — |
+| `die_cut_handle` | — | — | yes | — |
+
+### 6.2 Required dimensions
+
+Every pouch style needs **length, width, and thickness (`thickness_mic` in µm)**. Two dimensions (in mm) are added only where a gusset exists:
+
+- **bottom gusset (`bottom_gusset_mm`)**: `stand_up_pouch`, `flat_bottom_pouch`
+- **side gusset (`side_gusset_mm`)**: `side_gusset`, `flat_bottom_pouch`, `quad_seal`
+
+### 6.3 Matrix — style by closure
+
+| Style | `open` | `zipper` | `zipper_slider` | `adhesive_tape` | `spout` |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `stand_up_pouch` | yes | yes | yes | — | yes |
+| `three_side_seal` | yes | yes | — | — | — |
+| `side_gusset` | yes | yes | — | yes | — |
+| `flat_bottom_pouch` | yes | yes | yes | — | yes |
+| `quad_seal` | yes | yes | — | — | — |
+| `pillow_bag` | yes | — | — | — | — |
+| `t_shirt_bag` | yes | — | — | — | — |
+| `die_cut_handle` | yes | — | — | — | — |
+
+`tui_ngcs` is fixed to `stand_up_pouch` + `spout` + `silk_screen`, in three sizes (`large`, `medium`, `small`) and the eight catalogue colours ([glossary.md §3](glossary.md#3-product-groups-units-routes)), and never carries a `tag`. `single_film_pouch` never carries a `tag`.

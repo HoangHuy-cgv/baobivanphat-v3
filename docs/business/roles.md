@@ -35,7 +35,7 @@ The Director, the workshop manager, and the accountant hire, move, and offboard 
 roles; the Director's chair is never assigned from the screen. The phone number is unique across
 employees. A new hire starts with a temporary password and must change it on first sign-in, as §5
 requires of every employee. The hire takes the next `NV` code. Every hire, role move, and offboard
-writes one change-log row, as [platform.md §2](platform.md#2-change-log) requires. A save that changes
+writes one change-log row, as [glossary.md §15](glossary.md#15-codes-and-change-log) requires. A save that changes
 nothing writes no row. A hire whose phone matches another employee is refused with 409
 `duplicate_phone`. Assigning the Director's chair from the screen is refused with 400
 `director_not_assignable`. Offboarding sets the status to `inactive` and the row leaves the active
@@ -145,3 +145,13 @@ refused with 403.
 Every employee starts with a temporary password and `must_change_password` set. While that flag is set, every
 authenticated route except the password-change route and sign-out refuses with 409 `must_change_password`.
 Changing the password clears the flag.
+
+## 6. Phone layout and offline behaviour
+
+The phone shows the same web app at the same URL as the office, using a responsive layout supporting a minimum width of 390 px (not a second app or native shell).
+
+- **Surfaces**:
+  - `inventory` (Kho — `warehouse`): Drafts a receipt (`Nhập kho`), a supplier return (`Trả hàng NCC`), or a delivery with a proof photo (`Giao hàng`), and records sent/returned quantities on a silk `print_job`.
+  - `production` (Sản xuất — `technician`): Opens active job cards of its own step (from the Telegram link or step list), claims (`Nhận thẻ`), pauses (`Tạm dừng`), resumes (`Tiếp tục`), reports good output (`Báo số lượng`), and weighs end-of-run scrap (`scrap_in`). The phone shows no kanban board.
+  - `me` (Cá nhân — `worker` and all roles): Personal account and password change.
+- **Offline behaviour**: The phone app is read-only while offline. Creating a draft, claiming/pausing/resuming/reporting a card, or weighing scrap requires a connection; offline saves are refused with: `Mất kết nối. Cần có mạng để lưu.` There is no local offline queue.

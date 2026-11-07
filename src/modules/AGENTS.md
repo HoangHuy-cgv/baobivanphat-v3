@@ -31,8 +31,9 @@ src/modules/<name>/
    - Never use `as` type assertions to silence the compiler on unvalidated external input. Inside `model/` and `service/`, trust the TypeScript types.
    - Only one module writes to a given D1 table (`schema.ts`). Other modules read or trigger changes exclusively through `../<module>/public.ts`.
 
-## 4. UI Baseline & Verification Hooks
+## 4. UI List + Drawer Contract & Verification Hooks
 
-- Reuse the shared `Drawer`, `Pagination`, and table layout from `src/modules/platform/public.ts` and [docs/designs/ui-list-drawer-contract.md](../../docs/designs/ui-list-drawer-contract.md).
-- Keep UI text in Vietnamese. Show short-names on lists and keep internal machine codes inside drawers or `data-*` attributes (except cylinder engraving codes).
-- Put stable `data-testid` attributes on primary interactive elements (drawers, action buttons, form inputs, status banners) and document user-facing flows in [docs/features/README.md](../../docs/features/README.md).
+- **List Table**: One fitted table (`useFitPagination`, `overflow-y: hidden`) with column order `STT` (56px) → short-name identity → borderless `status-badge` → money columns (`Tổng cần thanh toán`, `Đã thu`, `Còn phải thu` right-aligned in `đ`). Hide internal system codes (`DT`, `NVL`, `SP`, `DH`) from list rows (only cylinder engraving codes are shown on the Print Tool list). Primary creation is a single `+ Thêm <thực thể>` button on the top toolbar.
+- **RecordDrawer (`src/modules/platform/public.ts`)**: Mount `RecordDrawer` with three in-place modes (`view`, `create`, `edit`). Header displays the short-name and a close `×` button (`Escape` / backdrop click). `view` body shows property rows, optional money strip, data tables, and collapsible `<details>` edit history (`Lịch sử sửa (n)`). Footer is right-aligned with at most one `button--primary` and a `button--ghost` cancel.
+- **Typography & Tokens**: Use `"Be Vietnam Pro"` (`--font`) everywhere at `--text-base` (no monospace chip on `code`) and layout tokens in `src/modules/access/views/theme.css` (`--drawer-width: 520px`).
+- **Verification Hooks**: Put stable `data-testid` attributes on primary interactive elements (drawers, action buttons, form inputs, status banners) and document user-facing flows in [docs/features/README.md](../../docs/features/README.md).

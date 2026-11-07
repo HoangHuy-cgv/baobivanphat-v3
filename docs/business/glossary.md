@@ -103,7 +103,7 @@ uses the receipt states ([supply.md §5.5](supply.md#55-supplier-returns)).
 
 ## 22. Accounting unit
 
-Rules live in [unit.md](unit.md). The six rows below carry the operator approved labels.
+Rules live in [money.md §11](money.md#11-accounting-unit-the-blowing-machine-unit). The six rows below carry the operator approved labels.
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
@@ -218,7 +218,7 @@ A work order does **not** reserve material. Submitting it issues what it needs a
 
 ## 5. Pouch styles
 
-The pouch is five fields, not one. Full matrix and compatibility rules: `docs/business/pouch-matrix.md`.
+The pouch is five fields, not one. Full matrix and compatibility rules: `docs/business/catalog.md`.
 
 | Code | Label | Status |
 | :--- | :--- | :--- |
@@ -231,7 +231,7 @@ The pouch is five fields, not one. Full matrix and compatibility rules: `docs/bu
 | `t_shirt_bag` | Túi quai thỏ | settled |
 | `die_cut_handle` | Túi hột xoài | settled |
 
-`tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group — see `pouch-matrix.md`.
+`tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group — see `catalog.md`.
 
 ## 6. Seal, closure, features
 
@@ -445,15 +445,12 @@ Stock groups:
 Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
 what it holds.
 
-## 15. Codes
+## 15. Codes and Change Log
 
 | Code | Label | Pattern | Reset |
 | :--- | :--- | :--- | :--- |
 | `master_code` | Mã danh mục | `PREFIX-NNNNN` | never |
-| `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly |
-
-Who may issue a code, when a number is spent, and what a retry returns is
-[platform.md §1](platform.md#1-codes).
+| `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly (`00:00 Asia/Ho_Chi_Minh`) |
 
 Master prefixes:
 
@@ -478,6 +475,18 @@ Document prefixes:
 | `PC` | `cash_voucher` kind `pay` |
 
 Never parse a code to infer an attribute. Read the stored field.
+
+### 15.1 Code allocation (`code_allocation`)
+
+A code is issued by `allocateCode` in the `platform` module immediately before the write that stores the record (after all validations pass):
+
+- `code_allocation` holds one append-only row per issued code (`series`, `value`, `request_id`). Within a series, values are sequential (`1, 2, 3...`, up to `999` per month for documents and `99,999` for masters).
+- A stored row is never updated or deleted, so a cancelled document never returns its number.
+- A repeated call with the same `request_id` returns the stored code without spending a new number; a failed validation before `allocateCode` spends nothing.
+
+### 15.2 Change log (`change_log`)
+
+`change_log` records intentional human edits: one append-only row per changed field (`entity`, `entity_id`, `field`, `before`, `after`, optional `reason`, `actor_id`, `time`). Automatic or derived changes write no row, and a save where `before === after` writes no row.
 
 ## 16. Banned
 
