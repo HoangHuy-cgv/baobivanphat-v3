@@ -75,10 +75,14 @@ describe("actions by role", () => {
     expect(can("workshop_manager", "record_money_in_voucher")).toBe("deny");
   });
 
-  it("lets rank grant an approval action", () => {
+  it("names posting on the Director and the accountant", () => {
     expect(can("accountant", "post_receipt")).toBe("allow");
-    expect(can("workshop_manager", "post_receipt")).toBe("allow");
+    expect(can("workshop_manager", "post_receipt")).toBe("deny");
     expect(can("director", "post_receipt")).toBe("allow");
+    expect(can("director", "submit_money_in_voucher")).toBe("allow");
+    expect(can("director", "post_supplier_return")).toBe("allow");
+    expect(can("director", "post_print_return")).toBe("allow");
     expect(can("director", "approve_cash_refund")).toBe("allow");
+    expect(can("workshop_manager", "submit_money_in_voucher")).toBe("deny");
   });
 });

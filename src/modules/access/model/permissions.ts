@@ -1,4 +1,4 @@
-import { ROLE_RANK, type Role } from "./roles.ts";
+import type { Role } from "./roles.ts";
 
 export const ACTION_MATRIX = {
   create_or_edit_draft: {
@@ -46,11 +46,6 @@ export const ACTION_MATRIX = {
     allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
-  cancel_and_amend_confirmed_order: {
-    label: "Cancel and amend a confirmed order",
-    allow: ["director"],
-    scoped: [],
-  },
   set_customer_to_postpaid: {
     label: "Set a customer to postpaid",
     allow: ["director"],
@@ -63,7 +58,7 @@ export const ACTION_MATRIX = {
   },
   submit_money_in_voucher: {
     label: "Submit a money-in voucher",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
    record_supplier_payment: {
@@ -75,16 +70,15 @@ export const ACTION_MATRIX = {
     label: "Approve a payment voucher",
     allow: ["director", "accountant"],
     scoped: [],
-    except: ["workshop_manager"],
   },
   record_scrap_sale: {
     label: "Record a scrap sale",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   record_stock_adjustment: {
     label: "Record a stock adjustment",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   select_route: {
@@ -109,7 +103,7 @@ export const ACTION_MATRIX = {
   },
   post_receipt: {
     label: "Post a receipt",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   draft_supplier_return: {
@@ -119,7 +113,7 @@ export const ACTION_MATRIX = {
   },
   post_supplier_return: {
     label: "Post a supplier return",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   dispatch_to_silk_shop: {
@@ -134,7 +128,7 @@ export const ACTION_MATRIX = {
   },
   post_print_return: {
     label: "Post a print return",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   create_work_order: {
@@ -169,7 +163,7 @@ export const ACTION_MATRIX = {
   },
   correct_step_report: {
     label: "Correct a step report",
-    allow: ["workshop_manager"],
+    allow: ["director", "workshop_manager"],
     scoped: [],
   },
   draft_delivery_note_with_one_photo: {
@@ -261,39 +255,10 @@ export const ACTION_MATRIX = {
 
 export type ActionCode = keyof typeof ACTION_MATRIX;
 
-export const APPROVAL_ACTIONS: readonly ActionCode[] = [
-  "approve_payment_voucher",
-  "approve_cash_refund",
-  "enter_or_approve_draft_price",
-  "submit_money_in_voucher",
-  "post_receipt",
-  "post_supplier_return",
-  "post_print_return",
-  "confirm_delivery",
-  "cancel_or_close_draft",
-  "cancel_confirmed_order",
-  "correct_step_report",
-  "unlock_locked_account",
-  "deactivate_partner",
-  "record_stock_adjustment",
-  "record_scrap_sale",
-  "set_customer_to_postpaid",
-];
-
-export function isApproval(action: ActionCode): boolean {
-  return APPROVAL_ACTIONS.includes(action);
-}
-
 export function can(role: Role, action: ActionCode): "allow" | "deny" | "scoped" {
   const row = ACTION_MATRIX[action];
   const granted = row.allow as readonly Role[];
-  const except = (row as { except?: readonly Role[] }).except ?? [];
-  if (except.includes(role)) return "deny";
   if (granted.includes(role)) return "allow";
-  if (isApproval(action)) {
-    const lowest = Math.max(...granted.map((entry) => ROLE_RANK[entry]));
-    if (ROLE_RANK[role] < lowest) return "allow";
-  }
   const scoped: readonly { role: Role; note: string }[] = row.scoped;
   if (scoped.some((entry) => entry.role === role)) return "scoped";
   return "deny";
