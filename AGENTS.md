@@ -1,36 +1,28 @@
-# Workspace Agents Contract (Minimalist & Lauren Tan `pstack` Edition)
+# Workspace Policy (Bao bi Van Phat)
 
-Follow [`src/modules/AGENTS.md`](src/modules/AGENTS.md) for module shape, domain modeling, and UI-first delivery contracts.
-
----
-
-## 1. Core Principles (Musk Algorithm + Lauren Tan `pstack`)
-
-1. **Question & Delete First (`subtract-before-you-add`)**:
-   * Build strictly for real factory scale (5–10 staff, 1–10 orders/day).
-   * Delete dead code, speculative wrappers, unused branches, and obsolete documentation before adding new code.
-2. **Model the Domain First (`model-the-domain`)**:
-   * Express business rules as pure algebraic data types and explicit finite state machines in `src/modules/<name>/model/`.
-   * Make invalid states unrepresentable: use discriminated tagged unions instead of bags of optional boolean flags.
-3. **Boundary Discipline (`boundary-discipline` / "Parse, don't validate")**:
-   * Validate and narrow external inputs (HTTP payloads, query parameters, D1 rows) once at system boundaries (`routes.ts`).
-   * Trust TypeScript types internally inside `service/` and `model/`.
-   * Never use `as` type assertions to bypass compiler errors.
-4. **Migrate Callers Then Delete Legacy APIs (`migrate-callers-then-delete-legacy-apis`)**:
-   * Never leave old and new patterns side-by-side or create temporary compatibility shims.
-   * In a refactor, migrate all callers and delete the legacy API/table/document in the same atomic commit.
-5. **Identifiers English, UI Vietnamese (`identifiers-english-ui-vietnamese`)**:
-   * Code identifiers, schemas, database tables, and technical specs stay 100% in English.
-   * UI labels, error toast banners, and buttons stay strictly in Vietnamese, mapped via [docs/business/glossary.md](docs/business/glossary.md).
-6. **Empirical Proof Before Claims (`prove-it-works`)**:
-   * Trust before scale. Verification precedes completion claims.
-   * Report executed checks, refusal cases verified, and test outputs; never dump raw stack traces or unverified assertions.
+Operational contracts and verification standards for the `baobivanphat-v3` repository.
+Module code conventions are strictly owned by [`src/modules/AGENTS.md`](src/modules/AGENTS.md).
 
 ---
 
-## 2. 4-Tier Enforcement Pyramid (`encode-lessons-in-structure`)
+## 1. Operating Boundaries (User Policy)
 
-When a bug occurs or a rule is established, push enforcement as high up this pyramid as structurally possible rather than writing prose warnings:
+1. **Factory Scale (Musk Minimalism)**:
+   * Build strictly for a small factory: 5–10 staff, processing 1–10 orders/day.
+   * Speculative enterprise features, multi-step approval workflows, and unrequested adapters are forbidden.
+2. **Identifiers English, UI Vietnamese**:
+   * Database columns, code identifiers, API routes, and specs are 100% English.
+   * User-facing UI labels, error toasts, and button texts are strictly Vietnamese, mapped via [docs/business/glossary.md](docs/business/glossary.md).
+3. **Clarification Gate**:
+   * Search `docs/business/`, `docs/decisions.tsv`, and existing code before asking questions.
+   * Ask **only** when a real business rule, financial balance, or user refusal is missing or contradictory. Decide schema, file layout, and API shape yourself.
+   * Batch questions into one turn with 2–4 concrete situation options, marking `(Recommended)` on the simplest, safest option.
+
+---
+
+## 2. 4-Tier Enforcement Pyramid
+
+Enforce all constraints as high up this structural pyramid as possible rather than writing prose warnings:
 
 | Level | Enforced Rule | Mechanism |
 | :--- | :--- | :--- |
@@ -44,17 +36,7 @@ When a bug occurs or a rule is established, push enforcement as high up this pyr
 
 ---
 
-## 3. Clarification Gate
+## 3. Verification & Staging
 
-1. Search `docs/business/`, `docs/decisions.tsv`, and existing code before asking questions.
-2. Ask **only** when a real business rule is missing or contradictory (who acts, what happens to money/stock, what refusal message the user sees). Decide schema, file layout, and API shape yourself.
-3. Batch questions into one turn with 2–4 concrete situation options and mark `(Recommended)` on the simplest, safest option.
-
----
-
-## 4. Verification & Git Staging
-
-1. Run `pnpm check` (`cf workers types`, `tsc --noEmit`, `eslint`, `vitest`) after all code changes.
-2. Run `pnpm test:e2e` or drive affected screens via `docs/features/README.md` (`node scripts/control-v3.mjs`) when modifying user-facing workflows.
-3. **Maintain the Feature Map**: Update the matching `docs/features/<feature>.md` in the same change whenever routes, `data-testid` hooks, or user-visible flows change.
-4. **Explicit Staging Only**: Stage explicit file paths (`git add -- <path>...`); never run `git add -A` or `git add .`.
+1. Run `pnpm check` (`cf workers types`, `tsc --noEmit`, `eslint`, `vitest`) after code changes.
+2. Maintain the feature map in `docs/features/` whenever user-visible browser workflows change.

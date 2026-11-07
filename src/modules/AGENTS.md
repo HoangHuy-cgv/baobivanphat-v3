@@ -1,12 +1,12 @@
-# Modules Architecture Policy (Minimalist & Lauren Tan `pstack` Edition)
+# Module Architecture (Technical Specifications)
 
-Defines module boundaries, runtime constraints, type-driven domain modeling, and the UI List + Drawer contract.
+Technical contracts for `src/modules/*`. Single source of truth for module code conventions.
 
 ---
 
-## 1. Stack & Runtime (100% Cloudflare Free Tier)
+## 1. Cloudflare Runtime
 
-* **Runtime**: Single Cloudflare Worker serving React SPA + `/api/*` Hono routes (`cloudflare.config.ts`). Mapping in [docs/tech/stack.md](../../docs/tech/stack.md).
+* **Runtime**: Single Cloudflare Worker serving React SPA + `/api/*` Hono routes (`cloudflare.config.ts`).
 * **Database & Storage**: Cloudflare D1 (SQLite via Drizzle ORM) + Cloudflare R2 (`baobivanphat-v3-media`).
 * **Auth**: `better-auth` phone sign-in.
 
@@ -14,7 +14,7 @@ Defines module boundaries, runtime constraints, type-driven domain modeling, and
 
 ## 2. Module Layout & Encapsulation
 
-Auto-discovery in `api/index.ts` and `app/main.tsx` dynamically mounts `src/modules/*/routes.ts` and `src/modules/*/entry.tsx`:
+Auto-discovery in `api/index.ts` and `app/main.tsx` dynamically mounts `routes.ts` and `entry.tsx`:
 
 ```
 src/modules/<name>/
@@ -29,22 +29,22 @@ src/modules/<name>/
 
 ---
 
-## 3. Domain Modeling & Boundary Discipline (`pstack`)
+## 3. Domain Modeling & Boundary Discipline
 
 1. **Model the Domain First (`model-the-domain`)**:
    * Define algebraic types and finite state machines in `model/` before writing route handlers or UI components.
-   * **Make invalid states unrepresentable**: Use discriminated tagged unions (`{ state: 'draft' } | { state: 'sale' } | { state: 'cancel' }`). Multiple independent boolean flags (`isPaid`, `isDelivered`, `isProcessing`) are strictly forbidden.
+   * **Make invalid states unrepresentable**: Use discriminated tagged unions (`{ state: 'draft' } | { state: 'sale' } | { state: 'cancel' }`). Multiple independent boolean flags are forbidden.
    * `model/` MUST remain pure functions and types: zero D1 database imports, zero HTTP imports.
 2. **Boundary Discipline ("Parse, don't validate")**:
    * Narrow untrusted external input (HTTP JSON, query params, form inputs) once at `routes.ts` boundaries before passing typed domain values to `service/` or `model/`.
    * Inside `model/` and `service/`, trust TypeScript types. Never use `as` type casts to silence compiler warnings.
 3. **Single Writer Table Ownership**:
    * Exactly one module owns and writes to a given D1 table (`schema.ts`).
-   * Other modules must interact exclusively through `../<module>/public.ts`. Direct cross-module imports of internal tables or services are blocked by ESLint (`Tier 2 Lint`).
+   * Other modules interact exclusively through `../<module>/public.ts`. Direct cross-module imports of internal tables or services are blocked by ESLint.
 
 ---
 
-## 4. UI List + Drawer Contract & Verification Hooks
+## 4. UI List + Drawer Contract
 
 * **List Table**:
   * One fitted table (`useFitPagination`, `overflow-y: hidden`).
@@ -57,8 +57,6 @@ src/modules/<name>/
   * Body: Property rows, optional money strip, sub-tables, and collapsible `<details>` audit history (`Lịch sử sửa (n)`).
   * Footer: Right-aligned with at most one `button--primary` and a `button--ghost` cancel.
 * **Typography & Layout Tokens**:
-  * Font: `"Be Vietnam Pro"` (`--font`) at `--text-base`. No monospace chips on business codes.
+  * Font: `"Be Vietnam Pro"` (`--font`) at `--text-base`.
   * Tokens: Follow `src/modules/access/views/theme.css` (`--drawer-width: 520px`).
-* **Verification Hooks**:
-  * Place stable `data-testid` attributes on interactive elements (drawers, action buttons, form inputs, status banners).
-  * Document browser navigation paths in [docs/features/README.md](../../docs/features/README.md).
+  * Place stable `data-testid` attributes on interactive elements.
