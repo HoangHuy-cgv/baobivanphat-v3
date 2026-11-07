@@ -79,7 +79,6 @@ export async function lockQuantity(env: Env, request: Request, lineId: string): 
       .from(salesQuantityLock)
       .where(eq(salesQuantityLock.lineId, lineId))
       .get();
-    if (existing) throw new SalesError("quantity_lock_exists", "a line locks its quantity once");
     const body = (await readJson(request)) as Record<string, unknown> | null;
     const raw = body !== null && typeof body === "object" ? body.quantity : null;
     const quantity = typeof raw === "string" ? Number(raw) : (raw as number);
@@ -89,16 +88,32 @@ export async function lockQuantity(env: Env, request: Request, lineId: string): 
     if (line.productGroup === "laminated_roll" && quantity > line.quantity) {
       throw new SalesError("invalid_lock_quantity", "a roll locks no more than its ordered metres");
     }
-    await dbFor(env).insert(salesQuantityLock).values({
-      id: crypto.randomUUID(),
-      lineId,
-      quantity,
-      actorId: session.actor.userId,
-      at: new Date(),
-    });
+    if (existing) {
+      await dbFor(env)
+        .update(salesQuantityLock)
+        .set({ quantity, actorId: session.actor.userId, at: new Date() })
+        .where(eq(salesQuantityLock.id, existing.id));
+    } else {
+      await dbFor(env).insert(salesQuantityLock).values({
+        id: crypto.randomUUID(),
+        lineId,
+        quantity,
+        actorId: session.actor.userId,
+        at: new Date(),
+      });
+    }
+    if (!existing || existing.quantity !== quantity) {
+      await recordFields(env, session.actor, "sales_order_line", lineId, [
+        {
+          field: "locked_quantity",
+          before: existing ? String(existing.quantity) : null,
+          after: String(quantity),
+        },
+      ]);
+    }
     const fresh = await loadBundle(env, line.orderId);
     if (!fresh) return fail(new SalesError("order_not_found", `${line.orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 201);
+    return json({ order: await viewOf(env, fresh) }, existing ? 200 : 201);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;

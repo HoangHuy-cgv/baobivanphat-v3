@@ -25,8 +25,7 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
 | `job_card` | Bước làm | One work step on one work order. The unit a technician claims and reports on. | settled |
 | `print_job` | Phiếu gửi in | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order. | settled |
-| `cash_voucher` | Phiếu thu / Phiếu chi | Money in or out. `kind` is `receive` or `pay`. Origin is `auto` or `manual`. | settled |
-| `wallet_allocation` | Gán tiền vào đơn | Moves collected money from the customer wallet onto one order. | settled |
+| `cash_voucher` | Phiếu thu / Phiếu chi | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`). | settled |
 | `stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
 | `stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
 | `partner` | Đối tác | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code. | settled |
@@ -105,11 +104,10 @@ Rules live in [unit.md](unit.md). The six rows below carry the operator approved
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
-| `unit` | Đơn vị | The accounting unit dimension. Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
+| `unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
 | `van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the money and collects and pays on the machine behalf. | settled |
 | `blowing_machine` | Máy thổi | The blowing machine as a unit value: the dependent unit. Buys its own resin, sells to Vạn Phát and to Tuệ Nhi at the same price with no markup, has no legal identity and no bank account. | settled |
-| `unit_settlement` | Quyết toán tháng | The monthly settlement document. One per month. Reads the `unit_result` and posts it in two halves, to Vạn Phát and to Tuệ Nhi. | settled |
-| `unit_result` | Kết quả tháng | The machine revenue minus its cost for one month. Zero after its `unit_settlement` posts. | settled |
+| `unit_result` | Kết quả tháng | The machine revenue minus its cost for one month, read from the monthly unit report and settled via standard `PT` / `PC` cash vouchers. | settled |
 | `internal_account` | Công nợ nội bộ | The reciprocal internal account between the machine and Vạn Phát. Not zeroed at settlement, because the machine keeps its own stock. | settled |
 
 ### 2.3 Document label rule
@@ -318,40 +316,38 @@ machine, not inside the report.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `amount_to_collect` | Tổng cần thanh toán | `order_total` before the quantity lock, `settlement_total` after. |
-| `order_paid` | Đã thu | Money allocated from the wallet onto this order. |
+| `amount_to_collect` | Tổng cần thanh toán | `order_total` before the settled quantity is entered, `settlement_total` after. |
+| `order_paid` | Đã thu | Net money received on `PT` vouchers linked to this order (minus any `PC` customer refund linked to this order). |
 | `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. |
-| `wallet_balance` | Đã thu chưa gán | Received minus allocated minus refunded. One per customer. |
 | `order_total` | — | Goods plus tool, plus VAT. |
-| `settlement_total` | — | Recomputed on the locked quantity. |
-| `quantity_lock` | Khóa số lượng | The accountant fixes the deliverable quantity. No override. |
+| `settlement_total` | — | Recomputed on the settled quantity (`quantity_lock`). |
+| `quantity_lock` | Chốt số lượng | The accountant enters (and may update) the billable/deliverable quantity on a line after cut/production or before accessory/delivery. |
 | `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 | `missing_price` | Thiếu giá | Derived flag: a goods line has no unit price. Never a column. |
-| `quantity_locked` | Đã chốt số lượng | Derived flag: the line has a quantity lock. Never a column. |
+| `quantity_locked` | Đã chốt số lượng | Derived flag: the line has a settled quantity. Never a column. |
 
 Collection labels, read from the three amounts and never stored:
 
 | Label | Shown when |
 | :--- | :--- |
-| Chưa thu | nothing allocated to the order |
-| Đã cọc | partially allocated before delivery |
-| Đã thu một phần | partially allocated after delivery |
-| Đã thu đủ | allocated equals the amount to collect |
+| Chưa thu | nothing received on the order |
+| Đã cọc | partially paid before delivery |
+| Đã thu một phần | partially paid after delivery |
+| Đã thu đủ | paid equals the amount to collect |
 | Hoàn tiền | money was refunded |
 
 `missing_price` (a goods line has no unit price) and `quantity_locked` are derived flags, never columns.
 
 Cash kinds: `receive` (Phiếu thu), `pay` (Phiếu chi). Never `receipt` and never `payment` — those two words belong to goods and to nothing else in v3.
-Cash origin: `auto` (sinh tự động), `manual` (nhập tay).
 
 Voucher prefixes: `PT` for money in, `PC` for money out.
 
 | Cash category | Label |
 | :--- | :--- |
 | `customer_receipt` | Thu khách |
-| `wallet_topup` | Nạp ví |
 | `supplier_payment` | Trả tiền NCC |
 | `customer_refund` | Hoàn khách |
+| `scrap_sale` | Bán phế liệu |
 | `salary` | Lương |
 | `operations` | Vận hành |
 | `logistics` | Vận chuyển |
@@ -486,8 +482,6 @@ Document prefixes:
 | `IN` | `print_job` |
 | `PT` | `cash_voucher` kind `receive` |
 | `PC` | `cash_voucher` kind `pay` |
-| `PL` | `scrap_sale` |
-| `QT` | `unit_settlement` |
 
 Never parse a code to infer an attribute. Read the stored field.
 
@@ -526,13 +520,11 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `work_order` | Work Order | same role |
 | `job_card` | Job Card | same role |
 | `print_job` | Subcontracting Order | ours is lighter: goods never leave stock |
-| `cash_voucher` | Payment Entry | ours posts no general-ledger entry |
-| `wallet_allocation` | — | no ERPNext equivalent; ours only |
+| `cash_voucher` | Payment Entry | links directly to `sales_order` or supplier documents; posts no general-ledger entry |
 | `stock_ledger_entry` | Stock Ledger Entry | same role |
 | `stock_balance` | Bin | same role, derived |
 | `print_tool` | Asset | ours keeps the last location of a cylinder only |
-| `scrap` | Item, with its own Item Group | one item in kilograms; no BOM, no purchase |
-| `scrap_sale` | Delivery Note + Sales Invoice | stands alone: no order, no partner |
+| `scrap` | Item, with its own Item Group | one item in kilograms; sold via `PT` (`scrap_sale` category) + stock adjustment |
 | `projected_qty` | Projected Qty | same formula, derived and never stored |
 | — | no sales backorder document | an undelivered remainder is the open order at `To Deliver`, tracked by delivered percentage |
 | zero stock | Allow Negative Stock, off by default | v3 never allows it: the delivery is refused, the order is not |

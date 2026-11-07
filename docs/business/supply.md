@@ -297,10 +297,9 @@ Movement kinds are listed in [glossary.md §14](glossary.md#14-stock-movement-ki
 
 ### 6.1 Scrap
 
-Scrap is a stocked item in kilograms, stock group `scrap` (Phế liệu), held in the workshop. Only the end-of-run
-weighing creates it (§8.8). It is never bought.
+Scrap is a stocked item in kilograms, stock group `scrap` (Phế liệu), held in the workshop. Only the end-of-run weighing creates it (§8.8). It is never bought.
 
-The accountant sells it when the bag is full. A sale is a `scrap_sale` document, `PL-YYMM-NNN`, which clears the workshop scrap balance for that bag and records one `receive` voucher into the fund with the content **Bán phế liệu** for the amount paid by the buyer. There is no dual stock-variance adjustment row, no sales order, no route, no prepaid gate, and no design file.
+The accountant sells it when the bag is full by recording a stock adjustment (`adjustment`) that clears the workshop scrap balance to zero and one `receive` cash voucher (`PT-YYMM-NNN`, category `scrap_sale` / **Bán phế liệu**) for the cash collected. There is no separate `PL` document type.
 
 ## 7. Print jobs
 

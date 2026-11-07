@@ -1,54 +1,31 @@
 # Money
 
-Owns the three customer amounts, the wallet, money in and money out, refunds, supplier payables, VAT, the invoice flag,
-and the shape of the reports. Money is not a sales state.
+Owns the customer amounts, money in and money out (`cash_voucher`), refunds, supplier payables, VAT, the invoice flag, and the shape of the reports. Money is not a sales state.
 
-`flow.md` owns when the prepaid block stops a work order. This file owns the amounts.
+`flow.md` owns when the prepaid gate stops an order. This file owns the amounts.
 
-v3 keeps no statutory ledger. It tracks invoice flag, money in, money out, wallet and allocation,
-receivables, and payables. §9 states what is stored so a Vietnamese accounting module can be added later.
+v3 keeps no statutory ledger. It tracks invoice flag, money in, money out, receivables, and payables following ERPNext's `Payment Entry` shape. §9 states what is stored so a Vietnamese accounting module can be added later.
 
 ## 1. Customer money and settlement
 
-### 1.1 One wallet
+### 1.1 Direct order payment (`Payment Entry` shape)
 
-Every customer has one wallet. The wallet is money, not a credit currency.
+Following ERPNext, v3 uses no intermediate customer wallet table (`wallet_allocation` is retired). Every customer receipt (`PT-YYMM-NNN`, `cash_voucher` kind `receive`) links directly to the `sales_order` it pays (or leaves `sales_order_id` empty as an unallocated advance until the accountant attaches it to an order).
 
 ```
-amount_to_collect = order_total until the quantity lock, then settlement_total
-order_paid        = money allocated from the wallet onto one order
+amount_to_collect = order_total until a settled quantity is entered, then settlement_total
+order_paid        = sum(receive vouchers on this order) - sum(refund pay vouchers on this order)
 order_receivable  = max(0, amount_to_collect - order_paid)
-wallet_balance    = received - allocated to orders - refunded
 ```
 
-- Cash and bank transfers enter the same wallet. The account on the voucher is a note.
-- A `receive` voucher increases the wallet. An allocation decreases the wallet and increases `order_paid`.
-- A wallet cannot go negative. Money is never transferable to another customer.
-- Money received but not allocated is **Đã thu chưa gán**, shown on the customer row.
+- Cash and bank transfers use the same `cash_voucher` table. The account on the voucher (`sacom`, `acb`, `vietcom`, `cash`) is a note.
+- Money allocated to an order covers the **tool first**: the cylinder charge on the order's tool line, then the offset `plate` fee on the order. The remainder counts toward goods.
 
-### 1.2 Allocation
+### 1.2 Payment mode and the two prepaid gates
 
-Allocation is **FIFO**: the oldest eligible order first, then the next, remainder to the wallet.
+Payment mode is a field on the partner's customer role, `prepaid` or `postpaid`. Every order snapshots it at creation. There is no per-order override. Changing the customer mode affects new orders only.
 
-- Eligible means `draft` or `sale`. `cancel` and fully paid orders are skipped.
-- A delivered order that is not fully paid stays eligible, so money received after delivery is allocated to
-  it normally. Money the customer does not owe stays in the wallet and is refunded only when the customer
-  asks ([§3.3](#33-refund-method)).
-- The accountant may redirect an allocation to a specific order, for example when the customer transfers for one named order. The redirect writes a history entry.
-- The accountant may mark a `receive` voucher as a wallet top-up, which allocates nothing.
-- Money allocated to an order covers the **tool first**: the cylinder charge on the order's tool line, then the offset `plate` fee on the order. The plate fee has no row and no flag of its own. The remainder counts toward goods. Nothing on `print_tool` records a price or a paid state; the allocation is the only record.
-- A postpaid order is not eligible before delivery. Its wallet is used at delivery.
-- The system allocates up to the target order's balance; any excess enters the wallet.
-
-### 1.3 Payment mode and the prepaid gate
-
-Payment mode is a field on the partner's customer role, `prepaid` or `postpaid`. Every order snapshots it at
-creation. There is no per-order override. Changing the customer mode affects new orders only.
-
-A new customer role starts `prepaid`. Only a Director may move a customer role from `prepaid` to `postpaid`.
-The move is one way: a save that sets a `postpaid` customer role back to `prepaid` is refused, and the stored
-mode does not change. The same partner keeps a separate supplier payment mode, which [§2](#2-supplier-payables)
-owns.
+A new customer role starts `prepaid`. Only a Director may move a customer role from `prepaid` to `postpaid`. The move is one way: a save that sets a `postpaid` customer role back to `prepaid` is refused, and the stored mode does not change. The same partner keeps a separate supplier payment mode, which [§2](#2-supplier-payables) owns.
 
 ```
 goods       = sum(line.quantity * line.unit_price)
@@ -58,64 +35,22 @@ tool        = cylinder + plate
 order_total = round((goods + tool) * (1 + vat_rate))
 ```
 
-The `print_tool` sum is cylinders only. The `plate` amount belongs to the sales order, and it is written
-when `sales` exists. It is charged once, on the first order of a design. A later order of that design adds
-no plate amount. Until `sales` exists the fee is not stored, and no `print_tool` row stands in for it.
-
 | Mode and money received | What happens |
 | :--- | :--- |
 | `postpaid` | no gate. The order proceeds straight through |
-| `prepaid`, nothing received | **nothing proceeds.** No purchase order, no work order, no print dispatch |
-| `prepaid`, more than 0 and less than the required deposit | the accountant decides whether to go on; the decision and its reason are logged |
-| `prepaid`, the required deposit or more | the app advances on its own, no question asked |
+| `prepaid`, `order_paid = 0` (Gate 1) | **nothing proceeds.** No order purchase, no work order, no print dispatch |
+| `prepaid`, `order_paid > 0` | the UI displays `order_total`, `order_paid`, `order_receivable`, and the suggested `required_deposit`; the accountant and QLSX check the received deposit and proceed without a separate override button |
+| `prepaid`, before confirming delivery `PX` (Gate 2) | confirming `delivery_done` is refused while `order_receivable > 0` (`Còn phải thu > 0`) |
 
 - Unit prices are ex-VAT. VAT applies to goods and tool at the same rate.
 - The unit price includes the printing. Silk, rotogravure, and offset never appear as a separate line.
-- A cylinder is charged once per design. A reprint reuses the customer's cylinder and carries no cylinder
-  charge; a customer who already owns it is never charged again. The offset plate fee is charged once, on
-  the first order of that design, and a later order of the same design carries none.
-- This is the **first gate**: it guards money going out. It covers every step that spends money: an order
-  purchase, a work order submit, and a print dispatch. A stock purchase is outside it, because the gate is
-  measured on an order and a stock purchase has none ([supply.md §5.1](supply.md#51-two-origins)).
-- The bar is the **required deposit** for that order, never a flat half of the total.
-- The gate is read at the first spending step and again when a `receive` voucher arrives. A tier 1 edit after
-  that does not re-open it: a larger need is a debt question, and the lock answers it.
-- A money override never bypasses a missing design file.
+- A cylinder is charged once per design. A reprint reuses the customer's cylinder and carries no cylinder charge. The offset plate fee is charged once, on the first order of that design.
+- Suggested deposit reference shown on the order:
+  - `rotogravure`: `goods_vat / 2 + tool_vat`
+  - `offset`: `(goods_vat + tool_vat) / 2`
+  - `silk_screen`, `no_print`: `goods_vat / 2`
 
-The required deposit is measured on the goods and the tool, both with VAT. The tool is the cylinder charge plus any plate fee on the order:
-
-```
-goods_vat = round(goods * (1 + vat_rate))
-tool_vat  = round(tool * (1 + vat_rate))
-
-required_deposit = goods_vat / 2 + tool_vat          rotogravure
-required_deposit = (goods_vat + tool_vat) / 2         offset
-required_deposit = goods_vat / 2                      silk_screen, no_print
-```
-
-One order carries one route ([supply.md §4](supply.md#4-route-and-step-matrix)), so a deposit figure is shown only when the order carries a single print type; an order mixing print types shows no figure.
-
-A rotogravure order pays half the goods and the whole cylinder, because the cylinder is bought up front. An
-offset order pays half of the goods and the plate fee together. Silk screen and no print have no tool. The
-offset case is exactly half the total; the rotogravure case is above half whenever a cylinder is bought.
-
-Taking the 200 000 000 order in [example-order.md §1](example-order.md#1-the-order), with a cylinder or a
-plate fee priced at 10 000 000:
-
-| Print type | Deposit |
-| :--- | :--- |
-| `rotogravure` | 216 000 000 / 2 + 10 800 000 = **118 800 000** |
-| `offset` | (216 000 000 + 10 800 000) / 2 = **113 400 000** |
-| `silk_screen`, `no_print` | 216 000 000 / 2 = **108 000 000** |
-
-The cylinder itself is bought outside the app: v3 holds the customer charge and the cylinder's last location,
-and opens no cylinder purchase order. The offset plate fee belongs to the sales order when `sales` exists.
-The printer makes the plate inside the print purchase, so there is no plate supplier and no location.
-
-The **second gate** is the settlement in §1.4. The first gate guards money going out; the second guards
-goods going out. There is no third money gate.
-
-### 1.4 Settlement after the quantity lock
+### 1.3 Settlement after setting the settled quantity (`quantity_lock`)
 
 ```
 goods            = sum(settlement_qty * line.unit_price)
@@ -123,18 +58,10 @@ settlement_total = round((goods + tool) * (1 + vat_rate))
 due              = max(0, settlement_total - order_paid)
 ```
 
-- A prepaid order passes when `due` is zero. There is no override of that due. Until then the order waits
-  at the lock: no accessory step runs and nothing is delivered. The lock lands before the first accessory
-  step, so this gate sits before the spout when the line has one, and before delivery when it does not.
-- A postpaid order does not settle at the lock; its receivable opens on delivery, on the delivered goods plus any new tool.
-- Output below the booked quantity lowers the settlement and returns excess to the wallet. Output above raises it and the customer pays the difference.
-- `settlement_qty` per group and route is owned by [flow.md §2.1](flow.md#21-quantity-lock).
-
-### 1.5 Actual quantity
-
-`laminated_pouch` `in_house` settles on cut output. `laminated_roll` settles on finished metres. `tui_ngcs`,
-`combine`, `trading`, and `single_film_pouch` settle on the booked quantity. A short delivery after the
-lock is a refund under §3 and never reopens the lock.
+- After the cut step (`cut`) or laminate step (`laminate`) reports output, the accountant enters the settled quantity (`Chốt số lượng`) on the line and sends the final settlement amount to the customer before fitting accessories or before delivery.
+- If the accessory step damages bags (e.g., 40,400 down to 40,370), the accountant updates the settled quantity on the line (`40,370`, logged in `change_log`), and `settlement_total` recomputes automatically.
+- Before confirming a delivery (`delivery_done`) on a `prepaid` order, `due` (`order_receivable`) must be `0`.
+- A postpaid order opens its receivable on delivery, on the delivered goods plus any new tool.
 
 ## 2. Supplier payables
 
@@ -167,45 +94,12 @@ values never overwrite each other.
 - Rulings absorbed here: `v3-prepaid-receipt-no-payable-2026-11-06`, `v3-supplier-return-partial-paid-2026-11-06`.
 - One payment voucher belongs to one supplier and may cover many documents of that supplier. Each line allocates an amount to one document. The total never exceeds the open payable; partial payment is allowed.
 
-## 3. Refunds
+## 3. Refunds and overpayments
 
-### 3.1 Short delivery
-
-```
-delivered_goods = sum(delivered_qty * line.unit_price)
-delivered_total = round(delivered_goods * (1 + vat_rate))
-tool_charge     = round(tool * (1 + vat_rate))
-refund          = max(0, order_paid - delivered_total - tool_charge)
-```
-
-- Any delivery below the locked quantity is refunded. There is no fault condition and no rework branch. A return row is not a short delivery: it is refunded by the cancel in §3.4 and never here.
-- A cylinder is the customer's property and is never part of delivered goods. A cylinder already charged is not refunded. The offset plate fee is part of the tool amount on the order and is not a stored asset.
-- The refund first returns the excess from the order to the wallet. The wallet then covers any cash refund.
-- The refund is recorded after delivery is confirmed, and it reduces the receivable without reopening the order.
-
-### 3.2 Cancellation after a deposit
-
-- A deposit never blocks cancellation. The order may be cancelled while it has no live work order, no open print job line, and no received purchase order. A delivered batch whose goods came back does not block it, because the return rows post before the cancel.
-- The goods portion allocated to the order returns to the wallet. If the cylinder was not produced, its portion returns too; if it was produced, the full cylinder charge stays and the customer keeps the cylinder. The plate fee is part of the same tool amount: it returns or stays with that charge, and there is no plate to hand over.
-- The wallet keeps the money. When the cancelled order is amended, the accountant allocates it to the new
-  order; nothing moves by itself.
-- Any agreed cancellation charge is entered manually by the accountant and Director ([flow.md §8](flow.md#8-cancel)).
-
-### 3.3 Refund method
-
-A cash refund is a payment voucher, `PC-YYMM-NNN`. The accountant creates it; the Director approves it.
-No refund is posted without that approval. The account name on the voucher is a note only.
-
-### 3.4 Goods returned by the customer
-
-A return is the whole batch coming back ([flow.md §6](flow.md#6-deliveries)). The return rows post
-first, then the Director cancels the order.
-
-- The goods portion returns to the wallet through §3.2, on the whole delivered value.
-- When the delivery was unpaid, no wallet money returns, and the record follows §5 like any cancelled
-  order.
-- A cylinder already charged stays charged, on the same rule as §3.2.
-- The returned goods are waste. No stock value returns and nothing re-enters stock.
+- If `order_paid > amount_to_collect` (for example, after the settled quantity on a line is reduced due to accessory loss, or after an order is cancelled following a deposit), the excess (`order_paid - amount_to_collect`) is refunded via a `pay` cash voucher (`PC-YYMM-NNN`, category `customer_refund` / **Hoàn khách**) linked to that order.
+- The accountant creates the refund payment voucher (`PC-YYMM-NNN`); the Director approves it.
+- On a cancelled order (`cancel`), if the cylinder was already produced, the cylinder charge stays and the customer keeps the cylinder; any agreed cancellation charge is entered manually and the remaining paid amount is refunded via `PC` (or re-linked to the amended order).
+- On a customer return ([flow.md §6](flow.md#6-deliveries)), the return delivery rows (`is_return`) post first, then the Director cancels the order and any paid goods amount is refunded via `PC`. Returned goods are waste and never re-enter stock.
 
 ## 4. Money in and money out
 

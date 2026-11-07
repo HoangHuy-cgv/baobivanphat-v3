@@ -6,7 +6,7 @@ History lives in [decisions.tsv](../decisions.tsv): `v3-machine-is-independent-u
 
 ## 1. The unit dimension
 
-Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one `unit`: a `sales_order`, a `purchase_order`, a `receipt`, a `delivery`, a `work_order`, a `print_job`, and a `scrap_sale` all carry one. The two values are `van_phat` and `blowing_machine`.
+Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one `unit`: a `sales_order`, a `purchase_order`, a `receipt`, a `delivery`, a `work_order`, and a `print_job` all carry one. The two values are `van_phat` and `blowing_machine`.
 
 - The machine buys its own resin, so resin is the machine cost, never Vạn Phát inventory and never Vạn Phát cost of goods.
 - The machine sells to Vạn Phát and to Tuệ Nhi at the same price with no markup. That revenue is the machine revenue.
@@ -22,14 +22,10 @@ The machine is a dependent unit with one `internal_account` against Vạn Phát.
 
 The internal account is the machine net worth held inside the Vạn Phát books: its stock, its debtors, and the cash Vạn Phát holds for it. Settlement never zeroes it, because the machine keeps its own stock and zeroing would wipe unsold stock. The operator withdrew the earlier requirement that the whole balance return to zero.
 
-## 3. Monthly settlement
+## 3. Monthly result and settlement
 
-One `unit_settlement` per month reads that month `unit_result` and posts it in two halves, to Vạn Phát and to Tuệ Nhi. The code is `QT-YYMM-NNN`, which the operator confirmed as the settlement prefix. A profit credits both; a loss is covered by both, so the same document serves both directions and no second shape exists. Only the accountant or the Director posts it ([roles.md §2](roles.md#2-matrix)).
+Following ERPNext's Accounting Dimension principle, the monthly report computes `unit_result` (Revenue minus Cost for `unit = blowing_machine`) for the month.
 
 - Revenue minus cost is the `unit_result` for the month.
-- After the settlement posts, the `unit_result` is zero. A check fails when it is not.
-- The internal account is not zeroed. Only the result returns to zero.
-- Each half is whole đồng. When the result is odd, Vạn Phát takes the odd đồng: Vạn Phát posts the larger half and Tuệ Nhi the smaller. A profit of 130 000 001 posts 65 000 001 to Vạn Phát and 65 000 000 to Tuệ Nhi.
-- VAT is split in two as well, because the cost is split in two. A month with 10 400 000 VAT posts 5 200 000 to each side.
-
-A `unit_settlement` is refused when a second one is posted for the same month, when the month `unit_result` is zero, when posting would leave the result nonzero, and when anyone other than the accountant or the Director posts it. A movement, voucher, or document with no `unit` is refused. Numbered steps and refusals live in [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
+- The accountant settles the monthly result in two halves (50% Vạn Phát, 50% Tuệ Nhi; Vạn Phát takes any odd đồng) using standard `PT` / `PC` cash vouchers tagged to the unit. There is no separate `QT` settlement document type.
+- The internal account is not zeroed because the machine keeps its own stock.

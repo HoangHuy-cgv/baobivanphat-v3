@@ -485,7 +485,7 @@ describe("quantity lock and cancel", () => {
     return created.order;
   }
 
-  it("locks once and moves the amount to the settlement total", async () => {
+  it("sets and updates the settled quantity on a line and moves the amount to the settlement total", async () => {
     const order = await confirmed();
     signIn("accountant");
     const locked = await answered(await lockQuantity(env, request({ quantity: 900 }), order.lines[0].id));
@@ -496,9 +496,10 @@ describe("quantity lock and cancel", () => {
     expect(locked.order.settlementTotal).toBe(9_136_800);
     expect(locked.order.amountToCollect).toBe(9_136_800);
     expect(locked.order.state).toBe("sale");
-    const again = await answered(await lockQuantity(env, request({ quantity: 900 }), order.lines[0].id));
-    expect(again.status).toBe(409);
-    expect(again.error).toBe("quantity_lock_exists");
+    const updated = await answered(await lockQuantity(env, request({ quantity: 870 }), order.lines[0].id));
+    expect(updated.status).toBe(200);
+    expect(updated.order.lines[0].ledger.locked).toBe(870);
+    expect(updated.order.amountToCollect).toBe(8_832_240);
   });
 
   it("cancels a draft, then cancels a clean sale, and lists live children", async () => {

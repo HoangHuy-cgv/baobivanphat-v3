@@ -21,15 +21,15 @@ export function OrderLockSection({ order }: { order: OrderView }) {
   );
   return (
     <section className="drawer-section" data-testid="sales-section-lock">
-      <h4 className="drawer-section__title">Khóa số lượng</h4>
-      {order.lines.map((line) =>
-        line.locked !== null ? (
-          <p key={line.id} className="sales-hint" data-testid={`sales-locked-${line.id}`}>
-            {line.productName}: đã khóa {line.locked.toLocaleString("vi-VN")}
-          </p>
-        ) : (
+      <h4 className="drawer-section__title">Chốt số lượng thanh toán</h4>
+      {order.lines.map((line) => (
+        <div key={line.id}>
+          {line.locked !== null && (
+            <p className="sales-hint" data-testid={`sales-locked-${line.id}`}>
+              {line.productName}: đã chốt {line.locked.toLocaleString("vi-VN")}
+            </p>
+          )}
           <Form
-            key={line.id}
             method="post"
             className="sales-inline-form"
             data-testid={`sales-lock-form-${line.id}`}
@@ -49,11 +49,11 @@ export function OrderLockSection({ order }: { order: OrderView }) {
               }
             />
             <button type="submit" data-testid="sales-lock-submit" className="button button--primary">
-              Khóa số lượng
+              {line.locked !== null ? "Cập nhật số chốt" : "Chốt số lượng"}
             </button>
           </Form>
-        ),
-      )}
+        </div>
+      ))}
       <dl className="property-list">
         <div className="property-item">
           <dt>Tổng hiện tại</dt>

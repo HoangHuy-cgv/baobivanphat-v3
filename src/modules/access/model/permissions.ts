@@ -56,11 +56,6 @@ export const ACTION_MATRIX = {
     allow: ["director"],
     scoped: [],
   },
-  let_prepaid_order_proceed_below_required_deposit: {
-    label: "Let a prepaid order proceed below the required deposit",
-    allow: ["accountant"],
-    scoped: [],
-  },
   record_money_in_voucher: {
     label: "Record a money-in voucher",
     allow: ["director", "accountant"],
@@ -71,12 +66,7 @@ export const ACTION_MATRIX = {
     allow: ["accountant"],
     scoped: [],
   },
-  allocate_wallet_money_to_order: {
-    label: "Allocate wallet money to an order",
-    allow: ["director", "accountant"],
-    scoped: [],
-  },
-  record_supplier_payment: {
+   record_supplier_payment: {
     label: "Record a supplier payment",
     allow: ["director", "accountant"],
     scoped: [],
@@ -187,11 +177,6 @@ export const ACTION_MATRIX = {
     allow: ["accountant"],
     scoped: [],
   },
-  post_unit_settlement: {
-    label: "Post a unit settlement",
-    allow: ["director", "accountant"],
-    scoped: [],
-  },
   draft_delivery_note_with_one_photo: {
     label: "Draft a delivery note with one photo",
     allow: ["director", "accountant", "sales", "warehouse"],
@@ -285,7 +270,6 @@ export const APPROVAL_ACTIONS: readonly ActionCode[] = [
   "approve_payment_voucher",
   "approve_cash_refund",
   "enter_or_approve_draft_price",
-  "let_prepaid_order_proceed_below_required_deposit",
   "submit_money_in_voucher",
   "post_receipt",
   "post_supplier_return",

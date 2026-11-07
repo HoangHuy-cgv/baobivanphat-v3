@@ -79,43 +79,19 @@ Each goods line stores ordered, received, produced, delivered, locked, and remai
 | received | `receipt` rows in `receipt_done` | sum |
 | produced | last existing work step that reported | sum of good output |
 | delivered | `delivery` rows in `delivery_done` | sum, a return row counts negative |
-| locked | the accountant's quantity lock | one per line, no override |
+| locked | the accountant's settled quantity (`quantity_lock`) | one per line, updatable when output changes |
 | remaining | locked, or ordered when no lock | minus delivered |
 
 Only `receipt_done` adds received quantity. A `delivery_done` row adds delivered quantity, and one
 carrying `is_return` subtracts it. A document in `cancel` adds nothing.
 
-### 2.1 Quantity lock
+### 2.1 Settled quantity (`quantity_lock`)
 
-The accountant records the quantity lock to fix what will be delivered, and therefore what will be
-collected. It is taken at the **first** of these moments that applies, and the later ones are skipped:
+The accountant enters the settled quantity (`Chốt số lượng`) on an order line to fix what will be billed and delivered:
 
-1. after the last production step: cut output for a cut line, laminate output metres for a roll
-2. before the first accessory step
-3. before delivery
-
-A line with no production step is locked before delivery, on its booked quantity. `trading` and
-`combine` are locked that way too, so every line ends up with a lock.
-
-The lock fixes the commercial quantity, and the amount to collect changes from `order_total` to
-`settlement_total`. The sales record does not change state.
-
-| Group and route | `settlement_qty` |
-| :--- | :--- |
-| `laminated_pouch` `in_house` | sum of cut output |
-| `laminated_roll` | sum of laminate output metres, up to produced, which may exceed the ordered metres |
-| `laminated_pouch` `combine` | booked quantity |
-| `laminated_pouch` `trading` | booked quantity |
-| `tui_ngcs` | booked quantity |
-| `single_film_pouch` | booked quantity |
-
-A roll is measured in the same unit as its material, and its output may exceed what was ordered, up to
-what the laminate step produced. The excess settles at the higher figure at the lock, and a delivery
-above the ordered metres needs the accountant's confirmation before it posts. A cut
-line can exceed the order, and the excess is settled at the lock and confirmed at delivery.
-
-The lock is recorded before spout when the line has a spout, and before delivery of that batch when it
-does not.
+1. After the cut step (`cut`) for a pouch line or laminate step (`laminate`) for a roll, the UI shows the actual `produced` quantity so the accountant can set the settled quantity and send the final settlement amount to the customer before the accessory step (`fit_spout` / `fit_handle` / `fit_tag`) or before delivery.
+2. For a line with no production step (`trading`, `combine`, `tui_ngcs`, `single_film_pouch`), the settled quantity defaults to the booked quantity.
+3. **Updatable**: If the accessory step damages bags (e.g. spout fitting damages 30 bags from 40,400 down to 40,370), the accountant updates the settled quantity on the line (`40,370`, logged in `change_log`), and `amount_to_collect` recomputes immediately without a separate short-delivery formula.
 
 ## 3. Receipts
 
@@ -272,10 +248,10 @@ A customer return reverses the delivered batch. It is one `delivery` row per ori
 Money is not a state. This file only states when a document touches money; `money.md` owns the amounts.
 
 - A prepaid `sale` opens the receivable at the order total. A postpaid order opens it at delivery.
-- The quantity lock switches the amount to collect from order total to settlement total.
-- A prepaid order with **nothing received** proceeds nowhere: no purchase, no work order, no print dispatch. Below the required deposit, the accountant decides. At or above it, the app advances on its own.
+- Setting or updating the settled quantity (`quantity_lock`) switches the amount to collect from `order_total` to `settlement_total`.
+- **Gate 1 (Before work starts)**: A prepaid order with **nothing received (`order_paid = 0`)** proceeds nowhere: no order purchase, no work order, no print dispatch. Once `order_paid > 0`, the accountant and QLSX check the received deposit on the order and proceed without an extra override button.
+- **Gate 2 (Before delivery)**: Confirming a delivery (`delivery_done`) on a `prepaid` order requires `order_receivable = 0` (`Còn phải thu = 0`).
 - `delivery_done` recognises revenue at the delivered value.
-- A short delivery after the lock creates a refund.
 - `receipt_done` opens a supplier payable on the received quantity.
 
 ## 8. Cancel

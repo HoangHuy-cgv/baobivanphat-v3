@@ -97,7 +97,6 @@ named role and the action is an approval, and no for a role that never holds it.
 | Report a work step | yes | yes | no | no | no | yes | no |
 | Correct a step report | auto | yes | no | no | no | no | no |
 | Record the quantity lock | auto | auto | yes | no | no | no | no |
-| Post a unit settlement | yes | no | yes | no | no | no | no |
 | Draft a delivery note with one photo | yes | no | yes | yes | yes | no | no |
 | Confirm delivery | yes | auto | yes | yes | no | no | no |
 | Cancel or close a draft | yes | yes | yes | yes | no | no | no |
