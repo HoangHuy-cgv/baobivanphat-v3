@@ -1,17 +1,15 @@
 # Modules Architecture Policy
 
-Status: 2026-11-07. The architecture is Lauren Tan's. `principle-model-the-domain` says a module is one
-body of domain knowledge, not one step in a sequence; `principle-foundational-thinking` says the data
-shape is chosen before the logic. The agent decides the detail inside those, and the operator decides
-what gets written here.
-
 ## 1. Stack & Runtime
-- Cloudflare Workers + Static Assets, D1 (SQLite), R2, better-auth, Drizzle ORM, Vite + React + TypeScript.
-- A second runtime, database, or UI framework requires a decision row.
+
+- Target Cloudflare Workers + Static Assets, D1 (SQLite), R2, better-auth, Drizzle ORM, Vite + React + TypeScript.
+- Add a second runtime, database, or UI framework only with a decision row.
 
 ## 2. Module Shape
-One module is one body of domain knowledge with one owner. Execution order is not ownership: a module
-laid out as load, validate, transform, save is a pipeline wearing a module's name.
+
+Make one module one body of domain knowledge with one owner, not one step in a sequence.
+
+Lay each module out exactly as this tree:
 
 ```
 src/modules/<name>/
@@ -25,8 +23,7 @@ src/modules/<name>/
   public.ts     the ONLY surface another module may import
 ```
 
-`routes.ts` and `entry.tsx` are reserved names: `api/index.ts` and `app/main.tsx` glob them into their
-tables, so a new route adds files inside one module and edits no shared root.
+Treat `routes.ts` and `entry.tsx` as reserved names: `api/index.ts` and `app/main.tsx` glob them into their tables, so add a new route by adding files inside one module and edit no shared root.
 
 | Module | Owns |
 | :--- | :--- |
@@ -43,36 +40,31 @@ tables, so a new route adds files inside one module and edits no shared root.
 
 ## 3. Architectural Rules
 
-Lauren's test for a rule: "Block it with types, or with a lint or CI check whose error names the fix."
-So a rule below is real only because the check beside it fails with a fix named. Delete the check and
-the rule goes with it. A rule broken twice becomes a check, never a longer sentence.
+Keep a rule only with the check that enforces it; delete the rule with its check.
+
+Turn a rule broken twice into a check, never a longer sentence.
 
 | rule | enforced by |
 | :--- | :--- |
-| **S1** Every file of a feature lives in that feature's module directory. | `node scripts/check-boundaries.mjs` |
-| **S2** A module declares every external module it imports in `manifest.depends`. | `node scripts/check-boundaries.mjs` |
-| **S3** Another module is reachable only through its `public.ts`. | `node scripts/check-boundaries.mjs` |
-| **S5** `depends` is acyclic; a cycle is a design error, not a merge conflict. | `node scripts/check-boundaries.mjs` |
-| **S7** Each recurring action has one route through code. | `node scripts/check-routes.mjs` |
-| **S9** An exception is a `docs/decisions.tsv` row; an allowlist row carries entry, reason ≥10 characters, owner, expiry or `-`. | `node scripts/check-allowlists.mjs`, `qsv validate docs/decisions.tsv` |
-| **S10** One UI kit in `platform/views` through `platform/public.ts`, styled by `kit.css`; no second kit, no restated selector, no copied style; UI text Vietnamese, an API code only inside `<code>` or a `data-*` beside its label. | `node scripts/check-ui-kit.mjs` |
-| **F1** No `useEffect` to synchronize state or derive values; loaders fetch, event handlers mutate. | eslint (`no-restricted-syntax`) |
-| **F2** No narrative comment; a comment cites an exact business-spec section. | eslint (`house/no-comments`) |
-| **F3** No deep imports from another module. | `node scripts/check-boundaries.mjs` |
-| **F4** No database instance and no SQL in `views/`. | `node scripts/check-boundaries.mjs` |
-| **F5** No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable`. | eslint, `tsc` |
+| **S1** Keep every file of a feature in that feature's module directory. | `node scripts/check-boundaries.mjs` |
+| **S2** Declare in `manifest.depends` every external module the module imports. | `node scripts/check-boundaries.mjs` |
+| **S3** Reach another module only through its `public.ts`. | `node scripts/check-boundaries.mjs` |
+| **S5** Keep `depends` acyclic; treat a cycle as a design error, not a merge conflict. | `node scripts/check-boundaries.mjs` |
+| **S7** Give each recurring action one route through code. | `node scripts/check-routes.mjs` |
+| **S9** Record an exception as a `docs/decisions.tsv` row; carry entry, reason ≥10 characters, owner, and expiry or `-` on an allowlist row. | `node scripts/check-allowlists.mjs`, `qsv validate docs/decisions.tsv` |
+| **S10** Use one UI kit in `platform/views`, imported through `platform/public.ts` and styled by `kit.css`; define no second kit, restate no selector, copy no style; write UI text in Vietnamese; render an API code only inside `<code>` or a `data-*` beside its label. | `node scripts/check-ui-kit.mjs` |
+| **F1** Synchronize no state and derive no value in `useEffect`; fetch in loaders, mutate in event handlers. | eslint (`no-restricted-syntax`) |
+| **F2** Write no narrative comment; cite an exact business-spec section in every comment. | eslint (`house/no-comments`) |
+| **F3** Deep-import nothing from another module. | `node scripts/check-boundaries.mjs` |
+| **F4** Put no database instance and no SQL in `views/`. | `node scripts/check-boundaries.mjs` |
+| **F5** Use no `@ts-ignore`, `@ts-expect-error`, or `eslint-disable`. | eslint, `tsc` |
 
 ### Not enforced yet
 
-No check exists for these. They are the repeat list: each one either earns a check or gets deleted, and
-until then it is a wish, not a rule.
-
-| rule | why it has no check |
-| :--- | :--- |
-| **S4** Only a module's `service/` writes that module's tables. | needs a write-path scan; not written |
-| **S6** One business rule, one home in `docs/business/`. | `check-glossary` covers names, not duplication of rules |
-| **S8** A helper lives in the module owning its concept. | a judgment call, not a pattern a script can settle |
-| **F6** A derived value is never stored twice; balances come from ledgers. | needs a schema-level ownership map; not written |
+- **S4** Write a module's tables only from that module's `service/`.
+- **S6** Keep one business rule in one home in `docs/business/`.
+- **S8** Put a helper in the module owning its concept.
+- **F6** Never store a derived value twice; derive balances from ledgers.
 
 ## 4. Documentation Mapping
 
@@ -87,22 +79,18 @@ until then it is a wish, not a rule.
 
 ## 5. UI Baseline Policy (Partner Baseline)
 
-All data-listing views and master screens must strictly conform to the Partner UI Baseline.
+Conform every data-listing view and master screen to the Partner UI Baseline.
 
-Naming and identifier discipline (short-name, full-name, system codes, cylinder exception), the fitted
-table, the drawer shell and modes, and the layout tokens live in
-[docs/designs/ui-list-drawer-contract.md](../../docs/designs/ui-list-drawer-contract.md), which wins any disagreement.
+Follow [docs/designs/ui-list-drawer-contract.md](../../docs/designs/ui-list-drawer-contract.md) for naming and identifier discipline (short-name, full-name, system codes, cylinder exception), the fitted table, the drawer shell and modes, and the layout tokens; that file wins any disagreement.
 
 ## 6. Code Size
 
-Measured on physical lines, blanks and comments included. Test files are exempt.
+Measure size in physical lines, blanks and comments included; exempt test files.
 
-- **C1**: A file is at most 800 lines.
-- **C2**: A React component is at most 300 lines.
-- **C3**: A function is at most 120 lines.
+- **C1**: Keep a file at most 800 lines.
+- **C2**: Keep a React component at most 300 lines.
+- **C3**: Keep a function at most 120 lines.
 
-**Enforcement**: `node scripts/check-lines.mjs`, inside `pnpm check`; exit 1 names the file, its size, and its limit.
-**Exception**: one row in `scripts/line-budget.allow.tsv` (entry, reason, owner, expires). The line check fails on a row whose file dropped under the limit and on more rows than the budget; `node scripts/check-allowlists.mjs` fails a row with no owner, a reason under 10 characters, or an expired date.
+Enforce with `node scripts/check-lines.mjs` inside `pnpm check`; exit 1 names the file, its size, and its limit.
 
-Two former rules are gone: one said new behaviour adds a file, the other said split on a domain axis.
-Neither ever fired, neither had a check, and the first is implied by C1.
+Allow an exception as one row in `scripts/line-budget.allow.tsv` (entry, reason, owner, expires); make `node scripts/check-lines.mjs` fail a row whose file dropped under the limit and more rows than the budget, and `node scripts/check-allowlists.mjs` fail a row with no owner, a reason under 10 characters, or an expired date.

@@ -161,7 +161,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 ## 8. Open
 
 - Schema choices for B6-B10: [schema-decisions.md](schema-decisions.md).
-- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#6-verification-harness-build-the-lever).
+- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#6-verification-harness).
 - Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server. `cf d1 migrations apply`
   needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
   (measured 2026-11-03). The row is in [decisions.tsv](../decisions.tsv).
