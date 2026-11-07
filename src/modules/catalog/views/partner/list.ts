@@ -18,7 +18,6 @@ export function partnerListClass(partner: PartnerRow): PartnerListClass {
 }
 
 export function partnerTermsLabel(partner: PartnerRow): string {
-  if (partner.customer && partner.supplier) return PAYMENT_LABEL.postpaid;
   if (partner.customer) return PAYMENT_LABEL[partner.customer.paymentMode];
   if (partner.supplier) return PAYMENT_LABEL[partner.supplier.paymentMode];
   return "—";

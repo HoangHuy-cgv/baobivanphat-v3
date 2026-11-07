@@ -3,6 +3,7 @@ import { Form } from "react-router";
 
 import {
   PAYMENT_MODES,
+  isPaymentMode,
   rolesOf,
   type PartnerRole,
   type PartnerRow,
@@ -143,7 +144,10 @@ function PaymentModeSelect({
       name={name}
       className="guideline-input__field"
       value={value}
-      onChange={(e) => onChange(e.target.value as PaymentMode)}
+      onChange={(event) => {
+        const next = event.target.value;
+        if (isPaymentMode(next)) onChange(next);
+      }}
       data-testid={testId}
     >
       {PAYMENT_MODES.map((mode) => (
@@ -157,14 +161,12 @@ function PaymentModeSelect({
 
 function PartnerCustomerFields({
   scope,
-  bothRoles,
   customerMode,
   onCustomerMode,
   salespersonId,
   salespeople,
 }: {
   scope: string;
-  bothRoles: boolean;
   customerMode: PaymentMode;
   onCustomerMode: (mode: PaymentMode) => void;
   salespersonId: string;
@@ -176,17 +178,13 @@ function PartnerCustomerFields({
         <label htmlFor={`${scope}-customer-payment-mode`} className="guideline-input__label">
           Hình thức thanh toán KH
         </label>
-        {bothRoles ? (
-          <LockedPostpaid name="customerPaymentMode" />
-        ) : (
-          <PaymentModeSelect
-            id={`${scope}-customer-payment-mode`}
-            name="customerPaymentMode"
-            testId={`${scope}-customer-payment-mode`}
-            value={customerMode}
-            onChange={onCustomerMode}
-          />
-        )}
+        <PaymentModeSelect
+          id={`${scope}-customer-payment-mode`}
+          name="customerPaymentMode"
+          testId={`${scope}-customer-payment-mode`}
+          value={customerMode}
+          onChange={onCustomerMode}
+        />
       </div>
 
       <div className="guideline-input">
@@ -215,13 +213,11 @@ function PartnerCustomerFields({
 
 function PartnerSupplierFields({
   scope,
-  bothRoles,
   supplierMode,
   onSupplierMode,
   kindForSave,
 }: {
   scope: string;
-  bothRoles: boolean;
   supplierMode: PaymentMode;
   onSupplierMode: (mode: PaymentMode) => void;
   kindForSave: SupplierKind;
@@ -248,7 +244,7 @@ function PartnerSupplierFields({
         <label htmlFor={`${scope}-supplier-payment-mode`} className="guideline-input__label">
           Hình thức thanh toán NCC
         </label>
-        {bothRoles || kindForSave === "silk" ? (
+        {kindForSave === "silk" ? (
           <LockedPostpaid name="supplierPaymentMode" />
         ) : (
           <PaymentModeSelect
@@ -288,20 +284,12 @@ export function PartnerForm({
   );
 
   const creating = partner === null;
-  const bothRoles = roles.includes("customer") && roles.includes("supplier");
   const kindForSave: SupplierKind = partner?.supplier?.kind === "silk" ? "silk" : "material";
 
   const toggleRole = (role: PartnerRole) => {
-    setRoles((current) => {
-      const next = current.includes(role)
-        ? current.filter((item) => item !== role)
-        : [...current, role];
-      if (next.includes("customer") && next.includes("supplier")) {
-        setCustomerMode("postpaid");
-        setSupplierMode("postpaid");
-      }
-      return next;
-    });
+    setRoles((current) =>
+      current.includes(role) ? current.filter((item) => item !== role) : [...current, role],
+    );
   };
 
   return (
@@ -315,7 +303,6 @@ export function PartnerForm({
         {roles.includes("customer") ? (
           <PartnerCustomerFields
             scope={scope}
-            bothRoles={bothRoles}
             customerMode={customerMode}
             onCustomerMode={setCustomerMode}
             salespersonId={partner?.customer?.salespersonId ?? ""}
@@ -326,7 +313,6 @@ export function PartnerForm({
         {roles.includes("supplier") ? (
           <PartnerSupplierFields
             scope={scope}
-            bothRoles={bothRoles}
             supplierMode={supplierMode}
             onSupplierMode={setSupplierMode}
             kindForSave={kindForSave}

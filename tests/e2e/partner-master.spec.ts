@@ -157,16 +157,17 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const revertForm = await openEdit(director, code);
   await revertForm.getByTestId("edit-partner-customer-payment-mode").selectOption("prepaid");
   const reverted = await saveRow(director, partner.code, partner.id);
-  expect(reverted.status()).toBe(409);
-  expect((await reverted.json()) as { error?: string }).toEqual({
-    error: "payment_mode_one_way",
-  });
-  await director.reload();
-  const afterForm = await openEdit(director, code);
+  expect(reverted.status()).toBe(200);
+  const revertedBody = (await reverted.json()) as { partner: PartnerBody };
+  expect(revertedBody.partner.customer?.paymentMode).toBe("prepaid");
   await expect(
-    afterForm.getByTestId("edit-partner-customer-payment-mode"),
-  ).toHaveValue("postpaid");
-  console.log("payment mode: prepaid to postpaid 200, back to prepaid 409, stored postpaid");
+    revertForm.getByTestId("edit-partner-customer-payment-mode"),
+  ).toHaveValue("prepaid");
+  const modeFields = await director
+    .locator('[data-testid="change-log-row"] code')
+    .allInnerTexts();
+  expect(modeFields).toContain("customer_payment_mode");
+  console.log("payment mode: prepaid to postpaid 200, back to prepaid 200, stored prepaid");
 
   const concurrent = await director.evaluate(async () => {
     const send = (index: number) =>
@@ -215,8 +216,8 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const bothSaved = await saveRow(director, customerHalf.code, customerHalf.id);
   expect(bothSaved.status()).toBe(200);
   const both = ((await bothSaved.json()) as { partner: PartnerBody }).partner;
-  expect(both.customer?.paymentMode).toBe("postpaid");
-  expect(both.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+  expect(both.customer?.paymentMode).toBe("prepaid");
+  expect(both.supplier).toEqual({ kind: "material", paymentMode: "prepaid" });
   await accountantContext.close();
   console.log(
     `both roles in two steps: ${customerHalf.code} customer by the Director, supplier added by the Director in a later save, one supplier log row`,
@@ -226,8 +227,8 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const bothRow = rowOf(director, both.code);
   await expect(bothRow).toHaveAttribute("data-partner-roles", "customer,supplier");
   await expect(bothRow).toContainText("Đối tác");
-  await expect(bothRow).toContainText("Trả sau");
-  console.log(`both roles: ${both.code} shows Đối tác and Trả sau`);
+  await expect(bothRow).toContainText("Trả trước");
+  console.log(`both roles: ${both.code} shows Đối tác and Trả trước`);
 
   const bothEdit = `${bothName} sửa`;
   const bothForm = await openEdit(director, both.code);

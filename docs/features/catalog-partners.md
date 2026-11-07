@@ -1,13 +1,13 @@
 # Partner master and role authority
 
-Partner master lets authorized users create and edit customers, suppliers, or dual-role partners under one `DT-NNNNN` code, filter by role, move a customer one way from `Trả trước` to `Trả sau`, and inspect field-by-field change history.
+Partner master lets authorized users create and edit customers, suppliers, or dual-role partners under one `DT-NNNNN` code, filter by role, set each role's payment mode, and inspect field-by-field change history.
 
 ## Sub-features
 
 - `partner-create` creates a customer or supplier with a sequential `DT` code and default `Trả trước` (`prepaid`) mode.
 - `partner-filter` filters the partner list between `Tất cả`, `Khách hàng`, and `Nhà cung cấp`.
 - `partner-edit-history` updates partner fields in the drawer and records one `Lịch sử sửa` row per changed field.
-- `partner-postpaid-one-way` lets the Director move a customer from `Trả trước` to `Trả sau` and refuses moving back to `Trả trước`.
+- `partner-payment-mode` lets the Director move a customer between `Trả trước` and `Trả sau`. A user without `set_customer_to_postpaid` who moves a customer to `Trả sau` gets `403` `no_permission`. A partner can hold both roles with different modes. A `silk` supplier stays `Trả sau`.
 - `partner-role-authority` enforces customer permissions for Sales, supplier permissions for Accountant, and Director-only authority for dual-role partners and deactivation (`Ngưng dùng`).
 
 ## How to get to it (user POV)
@@ -25,7 +25,7 @@ Preconditions:
 - Signed in as Director (`0901000003`) or Accountant (`0901000002`).
 
 - **Open partner drawer.** Navigate to `/catalog` and click `+ Thêm đối tác`. Run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner`. The `Thêm đối tác` drawer opens with `Tên đối tác`, `Tên pháp lý đầy đủ`, `Mã số thuế`, role checkboxes, and payment mode fields.
-- **Create, filter, edit, one-way mode, and deactivate.** Exercise the full partner lifecycle and verify that a dual-role partner appears under both `Khách hàng` and `Nhà cung cấp` filters and logs every changed field. Run `pnpm test:e2e tests/e2e/partner-master.spec.ts`.
+- **Create, filter, edit, payment mode, and deactivate.** Exercise the full partner lifecycle and verify that a dual-role partner appears under both `Khách hàng` and `Nhà cung cấp` filters and logs every changed field. Run `pnpm test:e2e tests/e2e/partner-master.spec.ts`.
 - **Verify role authority refusals.** Confirm that Accountant is refused when creating a customer-only or dual-role partner, that forbidden edits write nothing and spend no `DT` code, and that only Director can deactivate. Run `pnpm test:e2e tests/e2e/partner-authority.spec.ts`.
 - **Proof.** Reopen a created partner row in the drawer and expand `Lịch sử sửa` (`change-log`), or inspect the captured PNG and ARIA JSON under `.opencode/runs/control-v3/`.
 

@@ -13,7 +13,6 @@ import {
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
   PartnerError,
-  assertCustomerPaymentModeMove,
   holdsAnyRoleAction,
   holdsEveryRoleAction,
   parsePartnerInput,
@@ -46,8 +45,7 @@ function dbFor(env: Env) {
 }
 
 function failed(error: PartnerError): Response {
-  const status = error.code === "payment_mode_one_way" ? 409 : 400;
-  return json({ error: error.code }, status);
+  return json({ error: error.code }, 400);
 }
 
 function toRow(row: typeof partner.$inferSelect): PartnerRow {
@@ -204,10 +202,6 @@ export async function updatePartnerMaster(
     ) {
       return forbidden();
     }
-    assertCustomerPaymentModeMove(
-      before.customer?.paymentMode ?? null,
-      input.customer?.paymentMode ?? null,
-    );
     await db
       .update(partner)
       .set({

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   PartnerError,
-  assertCustomerPaymentModeMove,
   fieldOwner,
   holdsAnyRoleAction,
   holdsEveryRoleAction,
@@ -121,8 +120,21 @@ describe("parsePartnerInput", () => {
     ).toBe("Công ty Cổ phần Bao bì An Phát");
   });
 
-  it("refuses both roles when a mode is not postpaid", () => {
-    expect(refusal(() => parsePartnerInput(both))).toBe("both_roles_need_postpaid");
+  it("stores independent payment modes when a partner holds both roles", () => {
+    expect(parsePartnerInput(both)).toEqual({
+      name: "Công ty An Phát",
+      fullName: null,
+      taxCode: null,
+      customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
+      supplier: { paymentMode: "postpaid", kind: "material" },
+    });
+    expect(
+      parsePartnerInput({
+        ...both,
+        customerPaymentMode: "prepaid",
+        supplierPaymentMode: "prepaid",
+      }).supplier,
+    ).toEqual({ paymentMode: "prepaid", kind: "material" });
   });
 
   it("trims the name", () => {
@@ -188,23 +200,6 @@ describe("parsePartnerInput", () => {
       supplierPaymentMode: "postpaid",
     });
     expect(parsed.supplier).toEqual({ paymentMode: "postpaid", kind: "silk" });
-  });
-});
-
-describe("assertCustomerPaymentModeMove", () => {
-  it("moves a prepaid customer role to postpaid", () => {
-    expect(refusal(() => assertCustomerPaymentModeMove("prepaid", "postpaid"))).toBeNull();
-  });
-
-  it("refuses a postpaid customer role moving back to prepaid", () => {
-    expect(refusal(() => assertCustomerPaymentModeMove("postpaid", "prepaid"))).toBe(
-      "payment_mode_one_way",
-    );
-  });
-
-  it("refuses nothing when the customer role is added or removed", () => {
-    expect(refusal(() => assertCustomerPaymentModeMove(null, "prepaid"))).toBeNull();
-    expect(refusal(() => assertCustomerPaymentModeMove("postpaid", null))).toBeNull();
   });
 });
 

@@ -60,9 +60,7 @@ export type PartnerErrorCode =
   | "invalid_payment_mode"
   | "invalid_salesperson"
   | "invalid_supplier_kind"
-  | "supplier_silk_needs_postpaid"
-  | "both_roles_need_postpaid"
-  | "payment_mode_one_way";
+  | "supplier_silk_needs_postpaid";
 
 export class PartnerError extends Error {
   readonly code: PartnerErrorCode;
@@ -173,29 +171,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     }
     supplier = { kind, paymentMode };
   }
-  if (
-    customer !== null &&
-    supplier !== null &&
-    (customer.paymentMode !== "postpaid" || supplier.paymentMode !== "postpaid")
-  ) {
-    throw new PartnerError(
-      "both_roles_need_postpaid",
-      "a partner with both roles is postpaid on both",
-    );
-  }
   return { name, fullName, taxCode, customer, supplier };
-}
-
-export function assertCustomerPaymentModeMove(
-  before: PaymentMode | null,
-  after: PaymentMode | null,
-): void {
-  if (before === "postpaid" && after === "prepaid") {
-    throw new PartnerError(
-      "payment_mode_one_way",
-      "a postpaid customer role never moves back to prepaid",
-    );
-  }
 }
 
 export function rolesOf(partner: { customer: unknown; supplier: unknown }): PartnerRole[] {
