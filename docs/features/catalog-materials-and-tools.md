@@ -23,7 +23,7 @@ Preconditions:
 - Signed in as Director (`0901000003`), Workshop Manager, or Accountant (`0901000002`).
 
 - **Material create, edit, and duplicate refusal.** Create a material with group, spec, and unit, edit its fields, verify change-log rows, and verify case/spacing duplicate refusal. Run `pnpm test:e2e tests/e2e/material-master.spec.ts`.
-- **Print tool create, location move, and carried blank-customer row.** Create a cylinder set, normalize its engraving code to uppercase, move its location, and verify carried sets with no customer remain editable. Run `pnpm test:e2e tests/e2e/print-tool-master.spec.ts`.
+- **Print tool create, code edit, location move, and carried blank-customer row.** Create a cylinder set, normalize its engraving code to uppercase, correct that code (letters, digits, hyphens, and underscores), move its location, and verify carried sets with no customer remain editable. Run `pnpm test:e2e tests/e2e/print-tool-master.spec.ts`.
 - **Employee hire, role move, and offboard.** Hire an employee, move their role, offboard them, verify change-log entries, and confirm offboarded employees cannot sign in. Run `pnpm test:e2e tests/e2e/employee-master.spec.ts`.
 - **Proof.** Capture any tab with `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-print-tool`.
 

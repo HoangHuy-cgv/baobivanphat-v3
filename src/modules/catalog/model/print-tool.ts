@@ -16,9 +16,16 @@ export const PRINT_TOOL_CODE_LIMIT = 32;
 
 export const PRINT_TOOL_PRODUCT_LIMIT = 200;
 
-const PRINT_TOOL_CODE = /^[A-Za-z0-9]{1,32}$/;
+const PRINT_TOOL_CODE = /^[A-Za-z0-9_-]{1,32}$/;
 
 export type PrintToolInput = {
+  product: string;
+  partnerId: string | null;
+  location: PrintToolLocation;
+};
+
+export type PrintToolEditInput = {
+  code: string;
   product: string;
   partnerId: string | null;
   location: PrintToolLocation;
@@ -99,7 +106,7 @@ export function normalizePrintToolCode(value: unknown): string {
   if (!PRINT_TOOL_CODE.test(code)) {
     throw new PrintToolError(
       "invalid_print_tool_code",
-      `a print tool code is 1 to ${PRINT_TOOL_CODE_LIMIT} letters or digits`,
+      `a print tool code is 1 to ${PRINT_TOOL_CODE_LIMIT} letters, digits, hyphens, or underscores`,
     );
   }
   return code.toUpperCase();
@@ -139,15 +146,13 @@ export function parsePrintToolCreateInput(raw: unknown): PrintToolCreateInput {
   return { code, product, partnerId, location: parseLocation(record.location) };
 }
 
-export function parsePrintToolEditInput(raw: unknown, current: PrintToolRow): PrintToolInput {
+export function parsePrintToolEditInput(raw: unknown, current: PrintToolRow): PrintToolEditInput {
   const record = asRecord(raw);
   if (carriesPlate(record)) {
     throw new PrintToolError("print_tool_is_cylinder", "a print tool is a cylinder");
   }
-  if (owns(record, "code")) {
-    throw new PrintToolError("invalid_print_tool_code", "a print tool code cannot change");
-  }
   return {
+    code: owns(record, "code") ? normalizePrintToolCode(record.code) : current.code,
     product: normalizeProductName(owns(record, "product") ? record.product : current.product),
     partnerId: normalizeCustomer(
       owns(record, "partnerId") ? record.partnerId : current.partnerId,
@@ -156,11 +161,12 @@ export function parsePrintToolEditInput(raw: unknown, current: PrintToolRow): Pr
   };
 }
 
-export function printToolChanges(before: PrintToolInput, after: PrintToolInput): FieldChange[] {
+export function printToolChanges(before: PrintToolRow, after: PrintToolEditInput): FieldChange[] {
   const changes: FieldChange[] = [];
   const push = (field: string, from: string | null, to: string | null) => {
     if (from !== to) changes.push({ field, before: from, after: to });
   };
+  push("code", before.code, after.code);
   push("product", before.product, after.product);
   push("partner_id", before.partnerId, after.partnerId);
   push("location", before.location, after.location);

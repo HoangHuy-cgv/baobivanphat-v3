@@ -15,7 +15,6 @@ import {
   refusePrintToolStockDocument,
   PrintToolError,
   type FieldChange,
-  type PrintToolInput,
   type PrintToolRow,
 } from "../model/print-tool.ts";
 import { partner, printTool } from "../schema.ts";
@@ -31,14 +30,6 @@ function toRow(row: typeof printTool.$inferSelect): PrintToolRow {
   return {
     id: row.id,
     code: row.code,
-    product: row.product,
-    partnerId: row.partnerId,
-    location: row.location,
-  };
-}
-
-function inputOf(row: typeof printTool.$inferSelect): PrintToolInput {
-  return {
     product: row.product,
     partnerId: row.partnerId,
     location: row.location,
@@ -155,11 +146,23 @@ export async function updatePrintToolMaster(
     ) {
       throw new PrintToolError("invalid_print_tool_customer", "a print tool needs a customer");
     }
-    const changes = printToolChanges(inputOf(current), input);
+    const clash = await db
+      .select({ id: printTool.id })
+      .from(printTool)
+      .where(sql`upper(${printTool.code}) = ${input.code}`)
+      .get();
+    if (clash && clash.id !== printToolId) {
+      throw new PrintToolError(
+        "duplicate_print_tool_code",
+        `print tool code ${input.code} is already in use`,
+      );
+    }
+    const changes = printToolChanges(toRow(current), input);
     if (changes.length === 0) return json({ printTool: toRow(current), changed: 0 }, 200);
     await db
       .update(printTool)
       .set({
+        code: input.code,
         product: input.product,
         partnerId: input.partnerId,
         location: input.location,

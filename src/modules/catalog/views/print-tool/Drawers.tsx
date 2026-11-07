@@ -92,25 +92,24 @@ export function PrintToolForm({
       <input type="hidden" name="intent" value={intent} />
       {tool === null ? null : <input type="hidden" name="id" value={tool.id} />}
       <div className="drawer-form__body">
-        {creating ? (
-          <div className="guideline-input">
-            <label htmlFor={`${scope}-code`} className="guideline-input__label">
-              {TERM.print_tool_code}
-            </label>
-            <input
-              className="guideline-input__field"
-              type="text"
-              id={`${scope}-code`}
-              name="code"
-              required
-              pattern="[A-Za-z0-9]{1,32}"
-              maxLength={32}
-              placeholder="VD: G4010806, Z437761"
-              aria-label={TERM.print_tool_code}
-              data-testid={`${scope}-code`}
-            />
-          </div>
-        ) : null}
+        <div className="guideline-input">
+          <label htmlFor={`${scope}-code`} className="guideline-input__label">
+            {TERM.print_tool_code}
+          </label>
+          <input
+            className="guideline-input__field"
+            type="text"
+            id={`${scope}-code`}
+            name="code"
+            required
+            pattern="[A-Za-z0-9_-]{1,32}"
+            maxLength={32}
+            defaultValue={tool?.code ?? ""}
+            placeholder="VD: G4010806, G401-0806"
+            aria-label={TERM.print_tool_code}
+            data-testid={`${scope}-code`}
+          />
+        </div>
 
         <div className="guideline-input">
           <label htmlFor={`${scope}-product`} className="guideline-input__label">

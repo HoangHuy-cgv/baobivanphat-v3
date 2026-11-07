@@ -302,7 +302,7 @@ describe("print tool master", () => {
       expect(await readError(duplicate)).toBe("duplicate_print_tool_code");
     }
 
-    for (const code of ["   ", "G 40!", "<script>", "G401-0806", "ß", "G".repeat(33)]) {
+    for (const code of ["   ", "G 40!", "<script>", "ß", "G".repeat(33)]) {
       const invalid = await createPrintToolMaster(
         env,
         request("POST", "http://local/api/catalog/print-tools", { ...tool, code }),
@@ -313,7 +313,19 @@ describe("print tool master", () => {
     expect(count(db, "print_tool")).toBe(1);
   });
 
-  it("refuses a code on edit and writes nothing", async () => {
+  it("stores a hyphen in the code and uppercases the letters", async () => {
+    signIn("director");
+    const created = await createPrintToolMaster(
+      env,
+      request("POST", "http://local/api/catalog/print-tools", { ...tool, code: "g401-0806" }),
+    );
+    expect(created.status).toBe(201);
+    expect(((await created.json()) as { printTool: { code: string } }).printTool.code).toBe(
+      "G401-0806",
+    );
+  });
+
+  it("edits the code, writes nothing when the same code is saved again, and refuses another tool's code", async () => {
     signIn("director");
     const created = await createPrintToolMaster(
       env,
@@ -321,26 +333,53 @@ describe("print tool master", () => {
     );
     const id = await readId(created);
 
-    const response = await updatePrintToolMaster(
+    const edited = await updatePrintToolMaster(
       env,
-      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "Z437761" }),
+      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "g401-0806" }),
       id,
     );
-    expect(response.status).toBe(400);
-    expect(await readError(response)).toBe("invalid_print_tool_code");
-    const stored = db.prepare("select code, product, partner_id, location from print_tool").get() as {
-      code: string;
-      product: string;
-      partner_id: string;
-      location: string;
-    };
-    expect(stored).toEqual({
-      code: "G4010806",
-      product: "Túi cà phê 250g",
-      partner_id: PARTNER_ID,
-      location: "vanphat",
-    });
-    expect(await history(id)).toEqual([]);
+    expect(edited.status).toBe(200);
+    expect(((await edited.json()) as { printTool: { code: string }; changed: number }).changed).toBe(
+      1,
+    );
+    const codeLog = (await history(id)).map(({ field, before, after }) => ({ field, before, after }));
+    expect(codeLog).toEqual([{ field: "code", before: "G4010806", after: "G401-0806" }]);
+
+    const repeated = await updatePrintToolMaster(
+      env,
+      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "G401-0806" }),
+      id,
+    );
+    expect(repeated.status).toBe(200);
+    expect(((await repeated.json()) as { changed: number }).changed).toBe(0);
+    expect(await history(id)).toHaveLength(1);
+
+    const other = await createPrintToolMaster(
+      env,
+      request("POST", "http://local/api/catalog/print-tools", { ...tool, code: "Z9999999" }),
+    );
+    expect(other.status).toBe(201);
+    const clash = await updatePrintToolMaster(
+      env,
+      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "z9999999" }),
+      id,
+    );
+    expect(clash.status).toBe(400);
+    expect(await readError(clash)).toBe("duplicate_print_tool_code");
+
+    const invalid = await updatePrintToolMaster(
+      env,
+      request("PATCH", "http://local/api/catalog/print-tools/id", { code: "G 40!" }),
+      id,
+    );
+    expect(invalid.status).toBe(400);
+    expect(await readError(invalid)).toBe("invalid_print_tool_code");
+
+    const stored = db
+      .prepare("select code from print_tool where id = ?")
+      .get(id) as { code: string };
+    expect(stored.code).toBe("G401-0806");
+    expect(await history(id)).toHaveLength(1);
   });
 
   it("refuses a location outside the five codes on create and edit", async () => {

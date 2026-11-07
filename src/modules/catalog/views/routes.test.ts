@@ -252,7 +252,7 @@ describe("catalog route data functions", () => {
     vi.unstubAllGlobals();
   });
 
-  it("sends a location move as an edit and keeps the code off the payload", async () => {
+  it("sends a location move as an edit and includes the code", async () => {
     const calls = stubFetch((request) => {
       const path = new URL(request.url).pathname;
       if (path.endsWith("/history")) {
@@ -274,6 +274,7 @@ describe("catalog route data functions", () => {
     const form = new FormData();
     form.set("intent", "update_print_tool");
     form.set("id", "tool-1");
+    form.set("code", "G4010806");
     form.set("product", "Túi cà phê 250g");
     form.set("partnerId", "p1");
     form.set("location", "at_customer");
@@ -285,6 +286,7 @@ describe("catalog route data functions", () => {
     expect(pathOf(calls[0])).toBe("/api/catalog/print-tools/tool-1");
     expect(calls[0]?.method).toBe("PATCH");
     expect(await calls[0]?.clone().json()).toEqual({
+      code: "G4010806",
       product: "Túi cà phê 250g",
       partnerId: "p1",
       location: "at_customer",

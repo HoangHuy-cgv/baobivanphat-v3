@@ -126,7 +126,7 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   await page.getByTestId("edit-print-tool").click();
   const editForm = page.getByTestId("edit-print-tool");
   await expect(page.getByTestId("save-print-tool")).toBeVisible();
-  await expect(editForm.locator('[name="code"]')).toHaveCount(0);
+  await expect(editForm.locator('[name="code"]')).toHaveValue(toolCode);
   await expect(editForm.locator('[name="product"]')).toHaveCount(1);
   await page.getByTestId("edit-print-tool-location").selectOption("at_customer");
   await page.getByTestId("save-print-tool").click();
@@ -168,7 +168,12 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   expect(refusals.noProduct).toEqual({ status: 400, error: "invalid_print_tool_product" });
   expect(refusals.noCustomer).toEqual({ status: 400, error: "invalid_print_tool_customer" });
   expect(refusals.duplicateCode).toEqual({ status: 400, error: "duplicate_print_tool_code" });
-  expect(refusals.codeOnEdit).toEqual({ status: 400, error: "invalid_print_tool_code" });
+  expect(refusals.codeOnEdit.status).toBe(200);
+  await page.reload();
+  await page.getByTestId("catalog-tab-print-tool").click();
+  await expect(
+    page.locator('[data-testid="print-tool-row"][data-print-tool-code="Z9999999"]'),
+  ).toBeVisible();
 
   const stock = await page.evaluate(async (id) => {
     const response = await fetch("/api/catalog/print-tools/stock", {
