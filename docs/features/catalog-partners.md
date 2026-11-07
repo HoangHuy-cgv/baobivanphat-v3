@@ -1,0 +1,36 @@
+# Partner master and role authority
+
+Partner master lets authorized users create and edit customers, suppliers, or dual-role partners under one `DT-NNNNN` code, filter by role, move a customer one way from `Trả trước` to `Trả sau`, and inspect field-by-field change history.
+
+## Sub-features
+
+- `partner-create` creates a customer or supplier with a sequential `DT` code and default `Trả trước` (`prepaid`) mode.
+- `partner-filter` filters the partner list between `Tất cả`, `Khách hàng`, and `Nhà cung cấp`.
+- `partner-edit-history` updates partner fields in the drawer and records one `Lịch sử sửa` row per changed field.
+- `partner-postpaid-one-way` lets the Director move a customer from `Trả trước` to `Trả sau` and refuses moving back to `Trả trước`.
+- `partner-role-authority` enforces customer permissions for Sales, supplier permissions for Accountant, and Director-only authority for dual-role partners and deactivation (`Ngưng dùng`).
+
+## How to get to it (user POV)
+
+- Open `/catalog` from the sidebar (`Danh mục`), stay on the default tab `Đối tác` (`catalog-tab-partner`).
+- Filter rows with `Tất cả` (`partner-filter-all`), `Khách hàng` (`partner-filter-customer`), or `Nhà cung cấp` (`partner-filter-supplier`).
+- Choose `+ Thêm đối tác` (`open-create-partner`) on the toolbar to open the create drawer.
+- Choose any partner row (`partner-row`) to open its view drawer, then choose `Sửa` (`partner-edit-open`) to edit or `Ngưng dùng` (`partner-deactivate`) to deactivate.
+
+## Driving it with Playwright & control-v3
+
+Preconditions:
+
+- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
+- Signed in as Director (`0901000003`) or Accountant (`0901000002`).
+
+- **Open partner drawer.** Navigate to `/catalog` and click `+ Thêm đối tác`. Run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner`. The `Thêm đối tác` drawer opens with `Tên đối tác`, `Tên pháp lý đầy đủ`, `Mã số thuế`, role checkboxes, and payment mode fields.
+- **Create, filter, edit, one-way mode, and deactivate.** Exercise the full partner lifecycle and verify that a dual-role partner appears under both `Khách hàng` and `Nhà cung cấp` filters and logs every changed field. Run `pnpm test:e2e tests/e2e/partner-master.spec.ts`.
+- **Verify role authority refusals.** Confirm that Accountant is refused when creating a customer-only or dual-role partner, that forbidden edits write nothing and spend no `DT` code, and that only Director can deactivate. Run `pnpm test:e2e tests/e2e/partner-authority.spec.ts`.
+- **Proof.** Reopen a created partner row in the drawer and expand `Lịch sử sửa` (`change-log`), or inspect the captured PNG and ARIA JSON under `.opencode/runs/control-v3/`.
+
+## Gotchas
+
+- Partner names are normalized by case and spacing; creating a second partner whose name differs only by case or extra spaces is refused with `duplicate_name`.
+- A `silk` supplier role (`Cơ sở in lụa`) is always `Trả sau` (`postpaid`); attempting to save it as `Trả trước` is refused.
+- Sales holds customer create/edit authority at the API level for order workflows but does not have access to the `/catalog` screen (`screen-refusal`).

@@ -4,18 +4,23 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const runDir = path.join(root, ".opencode", "runs", "control-v3");
-const DEV_PHONE = "0901000003";
+const DEFAULT_PHONE = "0901000003";
 const baseUrl = (
   process.env.CONTROL_BASE_URL ??
   process.env.VERIFY_BASE_URL ??
   "http://localhost:5173"
 ).replace(/\/+$/, "");
 
-const FLOWS = {
-  "sales-order-create": {
-    entryPath: "/sales",
-    ready: '[data-testid="sales-toolbar"]',
-  },
+const ROUTE_ALIASES = {
+  "sign-in": "/sign-in",
+  catalog: "/catalog",
+  sales: "/sales",
+  "sales-order-create": "/sales",
+  money: "/money",
+  purchase: "/purchase",
+  production: "/production",
+  inventory: "/inventory",
+  me: "/me",
 };
 
 class ControlError extends Error {}
@@ -25,159 +30,68 @@ function fail(message) {
   process.exit(1);
 }
 
+function resolveTarget(target) {
+  if (!target) {
+    throw new ControlError(
+      'a route path or screen name is required (e.g. "/sales", "/catalog", "/sign-in")',
+    );
+  }
+  const entryPath = target.startsWith("/") ? target : (ROUTE_ALIASES[target] ?? `/${target}`);
+  const slug = target.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "-") || "home";
+  return { slug, entryPath };
+}
+
 function printHelp(stream = process.stdout) {
-  stream.write(`control-v3 — drive the running app through the repo's own Playwright install.
+  stream.write(`control-v3 — drive the running app through the repo's Playwright install.
 
 Usage
   node scripts/control-v3.mjs doctor
-  node scripts/control-v3.mjs open <flow> [--dry-run]
-  node scripts/control-v3.mjs snapshot <flow> [--dry-run]
+  node scripts/control-v3.mjs open <route> [--phone <phone>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--dry-run]
   node scripts/control-v3.mjs --help
 
-Flows
-  sales-order-create   Entry screen of the sales-order draft flow (/sales).
-
 Commands
-  doctor     Probe the app and the browser, print one JSON report. Exit 0 when
-             usable; exit 1 with a one-line fix on stderr when not.
-  open       Navigate to the flow's entry screen. Prints JSON:
-             { flow, url, screen } — screen is the accessible name landed on
-             (first main h1, else the active sidebar nav label, else the title).
-  snapshot   Same navigation, then writes a PNG and a JSON aria snapshot under
-             .opencode/runs/control-v3/ and prints both paths.
+  doctor     Probe the app and browser, print one JSON report. Exit 0 when usable.
+  open       Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
+  snapshot   Navigate to <route>, optionally click a [data-testid] control, and write
+             a PNG screenshot plus a JSON ARIA snapshot under .opencode/runs/control-v3/.
 
 Options
-  -h, --help   Show help. After a command, shows that command's help.
-  --dry-run    open and snapshot only: print the plan (target URL, sign-in,
-               output paths) and exit 0 without launching a browser, signing in,
-               or writing files. doctor is read-only and takes no --dry-run.
-
-Environment
-  CONTROL_BASE_URL   App URL to drive. Falls back to VERIFY_BASE_URL, then
-                     http://localhost:5173. control-v3 never starts a server:
-                     run pnpm dev first.
-
-Data written
-  open and snapshot sign in as dev employee ${DEV_PHONE} through
-  POST /api/dev/session, which sets a session cookie and can reset that
-  employee's password to the dev value. snapshot also writes its PNG and JSON.
-  --dry-run skips both; doctor writes nothing.
-
-Flows are wired in the FLOWS table at the top of this file: add one entry with
-the flow id, its entryPath, and a ready selector.
-`);
-}
-
-function printDoctorHelp(stream = process.stdout) {
-  stream.write(`control-v3 doctor — print a JSON health report for driving the app.
-
-Usage
-  node scripts/control-v3.mjs doctor
-
-Prints
-  {
-    "url": "http://localhost:5173",
-    "reachable": true,
-    "httpStatus": 401,
-    "browser": { "name": "chromium", "available": true, "executable": "..." },
-    "flows": ["sales-order-create"],
-    "usable": true
-  }
-
-Exit
-  0 when the URL answers and the browser is available.
-  1 with a one-line fix on stderr otherwise.
-
-Options
-  -h, --help   Show this help.
-
-doctor is read-only: it probes GET /api/access/me and the installed browser
-path, so it has no data-changing path and takes no --dry-run.
-`);
-}
-
-function printOpenHelp(stream = process.stdout) {
-  stream.write(`control-v3 open — navigate to a flow's entry screen.
-
-Usage
-  node scripts/control-v3.mjs open <flow> [--dry-run]
-
-Flows
-  sales-order-create   Entry screen of the sales-order draft flow (/sales).
-
-Prints
-  {"flow":"sales-order-create","url":"http://localhost:5173/sales","screen":"Bán hàng"}
-
-Behaviour
-  Signs in as dev employee ${DEV_PHONE} through POST /api/dev/session, opens the
-  flow's entryPath, waits for its ready marker, and reads the screen name from
-  the first visible main h1, else the active sidebar nav label, else the page
-  title. A redirect to /sign-in or /change-password is an error that names the fix.
-
-Options
-  --dry-run   Print the plan and exit 0: no browser, no sign-in, no writes.
-  -h, --help  Show this help.
-
-Requires
-  The app already running (pnpm dev) and a seeded dev database:
-  POST /api/dev/seed with the DEV_SEED_KEY from .dev.vars, as pnpm test:e2e does.
-`);
-}
-
-function printSnapshotHelp(stream = process.stdout) {
-  stream.write(`control-v3 snapshot — capture a flow's entry screen.
-
-Usage
-  node scripts/control-v3.mjs snapshot <flow> [--dry-run]
-
-Flows
-  sales-order-create   Entry screen of the sales-order draft flow (/sales).
-
-Prints
-  {
-    "flow": "sales-order-create",
-    "url": "http://localhost:5173/sales",
-    "screen": "Bán hàng",
-    "png": ".../.opencode/runs/control-v3/sales-order-create-<stamp>.png",
-    "json": ".../.opencode/runs/control-v3/sales-order-create-<stamp>.json"
-  }
-
-Writes
-  One PNG of the viewport and one JSON file holding the captured URL, the
-  screen name, the viewport, and Playwright's aria snapshot tree of the page.
-
-Options
-  --dry-run   Print the target URL and planned output paths, then exit 0:
-              no browser, no sign-in, no writes.
-  -h, --help  Show this help.
-
-Requires
-  The app already running (pnpm dev) and a seeded dev database:
-  POST /api/dev/seed with the DEV_SEED_KEY from .dev.vars, as pnpm test:e2e does.
+  --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
+                    pass "none" for anonymous /sign-in checks).
+  --click <testid>  Click [data-testid="<testid>"] before capturing a snapshot.
+  --dry-run         Print the execution plan in JSON without launching Chromium or writing files.
+  -h, --help        Show help.
 `);
 }
 
 function parseArgs(rest, command) {
   const flags = new Set();
+  const options = { phone: DEFAULT_PHONE, click: null };
   const positionals = [];
-  for (const arg of rest) {
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
     if (arg === "--dry-run") flags.add("dry-run");
     else if (arg === "--help" || arg === "-h") flags.add("help");
-    else if (arg.startsWith("-")) {
+    else if (arg === "--phone") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--phone requires a phone number or 'none'");
+      options.phone = next;
+      i += 1;
+    } else if (arg === "--click") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--click requires a data-testid value");
+      options.click = next;
+      i += 1;
+    } else if (arg.startsWith("-")) {
       throw new ControlError(
         `unknown option "${arg}" — run "node scripts/control-v3.mjs ${command} --help"`,
       );
-    } else positionals.push(arg);
+    } else {
+      positionals.push(arg);
+    }
   }
-  return { flags, positionals };
-}
-
-function flowOf(id) {
-  const known = Object.keys(FLOWS).join(", ");
-  if (id === undefined) throw new ControlError(`a flow is required — known flows: ${known}`);
-  const flow = FLOWS[id];
-  if (flow === undefined) throw new ControlError(`unknown flow "${id}" — known flows: ${known}`);
-  return flow;
+  return { flags, options, positionals };
 }
 
 function portOf(url) {
@@ -236,9 +150,9 @@ function browserMessage() {
 
 async function runDoctor(rest) {
   const { flags, positionals } = parseArgs(rest, "doctor");
-  if (flags.has("help")) return printDoctorHelp();
+  if (flags.has("help")) return printHelp();
   if (positionals.length > 0) {
-    throw new ControlError(`doctor takes no arguments — run "node scripts/control-v3.mjs doctor --help"`);
+    throw new ControlError('doctor takes no arguments — run "node scripts/control-v3.mjs --help"');
   }
   const [reached, browser] = await Promise.all([reach(), browserStatus()]);
   const report = {
@@ -246,7 +160,6 @@ async function runDoctor(rest) {
     reachable: reached.reachable,
     httpStatus: reached.status,
     browser,
-    flows: Object.keys(FLOWS),
     usable: reached.reachable && browser.available,
   };
   console.log(JSON.stringify(report, null, 2));
@@ -254,26 +167,31 @@ async function runDoctor(rest) {
   if (!browser.available) fail(browserMessage());
 }
 
-function plan(flowId, flow, extra) {
-  const entry = new URL(flow.entryPath, baseUrl).href;
+function plan(target, options, extra) {
+  const entry = new URL(target.entryPath, baseUrl).href;
   return {
     dryRun: true,
-    flow: flowId,
+    route: target.entryPath,
     url: entry,
+    phone: options.phone,
     steps: [
       "launch chromium",
-      `POST ${baseUrl}/api/dev/session as ${DEV_PHONE}`,
-      `open ${entry} and wait for ${flow.ready}`,
+      options.phone === "none"
+        ? "anonymous session (no /api/dev/session call)"
+        : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
+      `open ${entry}`,
+      ...(options.click ? [`click [data-testid="${options.click}"]`] : []),
       ...extra,
     ],
   };
 }
 
-async function signIn(context) {
+async function signIn(context, phone) {
+  if (phone === "none") return;
   let response;
   try {
     response = await context.request.post(`${baseUrl}/api/dev/session`, {
-      data: { phone: DEV_PHONE },
+      data: { phone },
       failOnStatusCode: false,
     });
   } catch {
@@ -289,12 +207,7 @@ async function signIn(context) {
   }
   if (code === "dev_seed_missing") {
     throw new ControlError(
-      `the dev database has no employee ${DEV_PHONE} — run POST /api/dev/seed with the DEV_SEED_KEY from .dev.vars (pnpm test:e2e seeds it)`,
-    );
-  }
-  if (code === "inactive_employee") {
-    throw new ControlError(
-      `dev employee ${DEV_PHONE} is inactive — run POST /api/dev/seed with the DEV_SEED_KEY from .dev.vars`,
+      `the dev database has no employee ${phone} — run POST /api/dev/seed with the DEV_SEED_KEY from .dev.vars (pnpm test:e2e seeds it)`,
     );
   }
   throw new ControlError(
@@ -318,33 +231,7 @@ async function screenName(page) {
   return title === "" ? "unknown" : title;
 }
 
-async function land(page, flow) {
-  const target = new URL(flow.entryPath, baseUrl).href;
-  try {
-    await page.goto(target, { waitUntil: "domcontentloaded" });
-    await page.locator(flow.ready).first().waitFor({ state: "visible", timeout: 20000 });
-  } catch {
-    const pathname = new URL(page.url()).pathname;
-    if (pathname === "/sign-in" || pathname === "/change-password") {
-      throw new ControlError(
-        `landed on ${pathname} instead of ${flow.entryPath} — the dev session did not stick; seed the dev database (POST /api/dev/seed) and run pnpm dev`,
-      );
-    }
-    throw new ControlError(
-      `the ${flow.entryPath} screen did not render at ${baseUrl} — check the pnpm dev output, then retry`,
-    );
-  }
-  const pathname = new URL(page.url()).pathname.replace(/\/+$/, "");
-  if (pathname !== flow.entryPath.replace(/\/+$/, "")) {
-    throw new ControlError(
-      `landed on ${pathname} instead of ${flow.entryPath} — check that the running app serves this flow`,
-    );
-  }
-  await page.evaluate(() => document.fonts.ready);
-  return { url: page.url(), screen: await screenName(page) };
-}
-
-async function withScreen(flow, run) {
+async function withScreen(target, options, run) {
   const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
   const { chromium, devices } = await import("@playwright/test");
@@ -356,9 +243,17 @@ async function withScreen(flow, run) {
   }
   try {
     const context = await browser.newContext({ ...devices["Desktop Chrome"] });
-    await signIn(context);
+    await signIn(context, options.phone);
     const page = await context.newPage();
-    const landed = await land(page, flow);
+    const url = new URL(target.entryPath, baseUrl).href;
+    await page.goto(url, { waitUntil: "networkidle" });
+    await page.evaluate(() => document.fonts.ready);
+    if (options.click) {
+      const trigger = page.getByTestId(options.click).first();
+      await trigger.waitFor({ state: "visible", timeout: 10000 });
+      await trigger.click();
+    }
+    const landed = { url: page.url(), screen: await screenName(page) };
     return await run(page, landed);
   } finally {
     await browser.close();
@@ -366,52 +261,36 @@ async function withScreen(flow, run) {
 }
 
 async function runOpen(rest) {
-  const { flags, positionals } = parseArgs(rest, "open");
-  if (flags.has("help")) return printOpenHelp();
-  const flowId = positionals[0];
-  const flow = flowOf(flowId);
-  if (positionals.length > 1) {
-    throw new ControlError(`open takes one flow, got ${positionals.length} — known flows: ${Object.keys(FLOWS).join(", ")}`);
-  }
+  const { flags, options, positionals } = parseArgs(rest, "open");
+  if (flags.has("help")) return printHelp();
+  const target = resolveTarget(positionals[0]);
   if (flags.has("dry-run")) {
-    const reached = await reach();
-    if (!reached.reachable) throw new ControlError(unreachableMessage());
-    console.log(JSON.stringify(plan(flowId, flow, ["print flow, url, and screen name"]), null, 2));
+    console.log(JSON.stringify(plan(target, options, ["print route, url, and screen name"]), null, 2));
     return;
   }
-  const landed = await withScreen(flow, async (page, result) => result);
-  console.log(JSON.stringify({ flow: flowId, url: landed.url, screen: landed.screen }, null, 2));
+  const landed = await withScreen(target, options, async (_page, result) => result);
+  console.log(JSON.stringify({ route: target.entryPath, url: landed.url, screen: landed.screen }, null, 2));
 }
 
 async function runSnapshot(rest) {
-  const { flags, positionals } = parseArgs(rest, "snapshot");
-  if (flags.has("help")) return printSnapshotHelp();
-  const flowId = positionals[0];
-  const flow = flowOf(flowId);
-  if (positionals.length > 1) {
-    throw new ControlError(`snapshot takes one flow, got ${positionals.length} — known flows: ${Object.keys(FLOWS).join(", ")}`);
-  }
+  const { flags, options, positionals } = parseArgs(rest, "snapshot");
+  if (flags.has("help")) return printHelp();
+  const target = resolveTarget(positionals[0]);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const pngPath = path.join(runDir, `${flowId}-${stamp}.png`);
-  const jsonPath = path.join(runDir, `${flowId}-${stamp}.json`);
+  const pngPath = path.join(runDir, `${target.slug}-${stamp}.png`);
+  const jsonPath = path.join(runDir, `${target.slug}-${stamp}.json`);
   if (flags.has("dry-run")) {
-    const reached = await reach();
-    if (!reached.reachable) throw new ControlError(unreachableMessage());
     console.log(
-      JSON.stringify(
-        plan(flowId, flow, [`write ${pngPath}`, `write ${jsonPath}`]),
-        null,
-        2,
-      ),
+      JSON.stringify(plan(target, options, [`write ${pngPath}`, `write ${jsonPath}`]), null, 2),
     );
     return;
   }
-  const captured = await withScreen(flow, async (page, landed) => {
+  const captured = await withScreen(target, options, async (page, landed) => {
     mkdirSync(runDir, { recursive: true });
     await page.screenshot({ path: pngPath });
     const aria = await page.ariaSnapshotJSON();
     const document = {
-      flow: flowId,
+      route: target.entryPath,
       url: landed.url,
       screen: landed.screen,
       capturedAt: new Date().toISOString(),
@@ -423,7 +302,13 @@ async function runSnapshot(rest) {
   });
   console.log(
     JSON.stringify(
-      { flow: flowId, url: captured.url, screen: captured.screen, png: captured.png, json: captured.json },
+      {
+        route: target.entryPath,
+        url: captured.url,
+        screen: captured.screen,
+        png: captured.png,
+        json: captured.json,
+      },
       null,
       2,
     ),

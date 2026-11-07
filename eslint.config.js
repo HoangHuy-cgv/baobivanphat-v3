@@ -44,6 +44,94 @@ export default [
     },
   },
   {
+    files: ["src/modules/**/*.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "*/platform/model*",
+                "*/platform/service*",
+                "*/platform/views*",
+                "*/platform/schema*",
+                "*/access/model*",
+                "*/access/service*",
+                "*/access/views*",
+                "*/access/schema*",
+                "*/catalog/model*",
+                "*/catalog/service*",
+                "*/catalog/views*",
+                "*/catalog/schema*",
+                "*/sales/model*",
+                "*/sales/service*",
+                "*/sales/views*",
+                "*/sales/schema*",
+                "*/money/model*",
+                "*/money/service*",
+                "*/money/views*",
+                "*/money/schema*",
+                "*/purchase/model*",
+                "*/purchase/service*",
+                "*/purchase/views*",
+                "*/purchase/schema*",
+                "*/production/model*",
+                "*/production/service*",
+                "*/production/views*",
+                "*/production/schema*",
+                "*/inventory/model*",
+                "*/inventory/service*",
+                "*/inventory/views*",
+                "*/inventory/schema*",
+                "*/delivery/model*",
+                "*/delivery/service*",
+                "*/delivery/views*",
+                "*/delivery/schema*",
+                "*/print/model*",
+                "*/print/service*",
+                "*/print/views*",
+                "*/print/schema*",
+                "*/unit/model*",
+                "*/unit/service*",
+                "*/unit/views*",
+                "*/unit/schema*",
+              ],
+              message:
+                "Cross-module imports must go through '../<module>/public.ts'. Do not import another module's internal model/, service/, views/, or schema.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/modules/*/views/**/*.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "drizzle-orm",
+              message:
+                "Browser views cannot import drizzle-orm directly. Move DB queries to '../service/' and expose them via '../routes.ts'.",
+            },
+          ],
+          patterns: [
+            {
+              group: ["*/service/*", "../service/*", "./service/*", "*/schema", "../schema", "./schema"],
+              message:
+                "Browser views cannot import server service/ or schema.ts directly. Fetch via HTTP routes ('../routes.ts') or import pure types/helpers from '../model/' or '../public.ts'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ["tests/**/*.{ts,tsx}"],
     languageOptions,
     rules: {

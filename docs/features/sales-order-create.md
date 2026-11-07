@@ -1,59 +1,37 @@
-# sales-order-create
+# Sales order lifecycle
 
-The create step of a sales order: the **Thêm đơn hàng** dialog on the **Bán hàng** screen writes a draft
-with lines and no product code. Send, price, confirm, and automatic production settlement are owned by
-[flow.md §1](../business/flow.md#1-sales-order).
+Sales order lets Sales, Accountant, Workshop Manager, and Director create a quotation draft (`Báo giá nháp`) or priced order under a `DH-YYMM-NNN` code, price and attach a design file, confirm the order to `Đã chốt` (`sale`), inspect the five-column line quantity ledger (`SL`, `Nhận`, `SX`, `Giao`, `Còn`), perform Tier-1 edits with a reason before a child PO/print job locks the line, and cancel orders when no live child document exists.
 
 ## Sub-features
 
-- **Draft order (S1)**: create the record with a customer, a brand, a print type, and one fieldset per line; the `DH` code exists, the product code does not.
-- **Line spec snapshot (S10)**: a line freezes the product spec and the BOM version it was created with, so a later master edit never moves it.
-- **Price at creation**: a product that already carries a selling price stamps it on the line; an order whose every line is priced is created straight as `sale`.
-- **Create refusals**: no goods line gives 400 `empty_order`, a partner that is not an active customer gives 400 `invalid_customer`, and a line quantity, price, or route that breaks the model gives `invalid_quantity`, `invalid_unit_price`, or `invalid_route`.
+- `sales-draft-create` creates an order from the `Thêm đơn hàng` drawer with a customer, brand, print order type, and one or more product lines.
+- `sales-confirm` validates prices, brand (for stocked bulk bags), single route across lines, design file, and active product BOM before moving `Báo giá nháp` to `Đã chốt` and opening the receivable.
+- `sales-ledger-and-settlement` displays `Tổng cần thanh toán`, `Đã thu`, `Còn phải thu`, the tax breakdown table, and the five-column line ledger (`SL`, `Nhận`, `SX`, `Giao`, `Còn`), recomputing settlement automatically when `produced > 0`.
+- `sales-tier1-edit` allows Director and Workshop Manager to edit quantity, unit price, or delivery date on a confirmed order with a required reason (writing one `Lịch sử sửa` row per changed field) until the first order PO or print job locks the record.
+- `sales-cancel-and-isolation` allows cancelling a draft, restricts confirmed-order cancellation to the Director (refusing with `live_children` when a PO/work order/print job is open), and isolates each salesperson to their own customer book.
 
 ## How to get to it (user POV)
 
-Click path: `/sales` → **Bán hàng** in the sidebar → tab **Tất cả** (`sales-filter-all`, already the
-default) → **+ Thêm đơn hàng** (`open-create-order`) → the **Thêm đơn hàng** dialog. The steps mirror
-[sales.spec.ts](../../tests/e2e/sales.spec.ts).
+- Open `/sales` (`Bán hàng` in the sidebar).
+- Filter tabs: `Tất cả` (`sales-filter-all`), `Báo giá nháp` (`sales-filter-draft`), `Đã chốt` (`sales-filter-sale`), ` Đã hủy` (`sales-filter-cancel`), or search in `Tìm đơn hàng` (`sales-search`).
+- Choose `+ Thêm đơn hàng` (`open-create-order`) on the toolbar to open the create drawer (`create-order`).
+- Choose any order row (`sales-row`) to open `sales-drawer` and inspect the property list, money strip, product quantity ledger (`sales-ledger-row`), tax breakdown, and `Lịch sử sửa`, or trigger `Gửi báo giá` (`sales-send`), `Chốt đơn` (`sales-confirm`), or `Hủy đơn` (`sales-cancel`).
 
-Keyboard path: Tab to **+ Thêm đơn hàng** and press Enter. Inside the dialog: Khách hàng → Nhãn hàng →
-Kiểu in → Dòng 1 fields (Sản phẩm, Số lượng, Đơn giá, Tuyến hàng) → **Thêm dòng** → **Lưu**. Escape, the
-× (`aria-label="Đóng"`), or a backdrop click closes it. The tablist is plain buttons: Arrow keys do not
-move between tabs, Tab does.
+## Driving it with Playwright & control-v3
 
-What appears: a `role="dialog"` panel titled **Thêm đơn hàng** (h3) with focus on the panel itself.
-Fields: **Khách hàng** (select, `—` when empty), **Nhãn hàng**, **Kiểu in** (Không in / In mới /
-Tái bản / Tái bản chỉnh sửa), fieldset **Dòng 1** with Sản phẩm / Số lượng / Đơn giá / Tuyến hàng, ghost
-**Thêm dòng**, and a footer with a single primary **Lưu**. Behind it the list carries the four tabs, the
-**Tìm đơn hàng** search, and the money columns.
+Preconditions:
 
-On save: the form posts `intent=create` to the route action, which calls `POST /api/sales/orders`. A 201
-leaves the dialog open and shows the new code in a success strip; close it and the row is in the list
-(run: `DH-2611-001`, state `draft`).
+- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
+- Seeded employees (`0901000003` Director, `0901000004` Sales, `0901000002` Accountant, `0901000001` Warehouse) and at least one active customer and product with a saved BOM exist.
 
-## Driving it with control-v3
-
-The app must already run (`pnpm dev`); control-v3 never starts a server.
-
-```powershell
-node scripts/control-v3.mjs doctor
-node scripts/control-v3.mjs open sales-order-create
-node scripts/control-v3.mjs snapshot sales-order-create
-```
-
-- `doctor` prints JSON `{url, reachable, httpStatus, browser, flows, usable}`, exits 0 when usable, and exits 1 with a one-line fix.
-- `open` prints `{"flow":"sales-order-create","url":"http://localhost:5173/sales","screen":"Bán hàng"}`.
-- `snapshot` prints the PNG and the JSON aria-snapshot paths under `.opencode/runs/control-v3/`.
-- `CONTROL_BASE_URL` (or `VERIFY_BASE_URL`) points them at another server; `open` and `snapshot` accept `--dry-run`, which prints the plan with no browser, no sign-in, and no writes.
+- **Open create-order drawer.** Navigate to `/sales` and click `+ Thêm đơn hàng`. Run `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click open-create-order`. The `Thêm đơn hàng` drawer (`create-order`) appears with `Khách hàng` (`create-order-customer`), `Nhãn hàng` (`create-order-brand`), `Kiểu in`, line fields (`create-line-product`, `create-line-quantity`, `create-line-price`, `create-line-route`), `Thêm dòng`, and `Lưu` (`create-order-submit`).
+- **Draft creation, ledger inspection, pricing, and confirmation.** Create an unpriced draft as Sales (`0901000004`), reopen the row in `sales-drawer` to verify the 5-column quantity ledger (`1.000 / 0 / 0 / 0 / 1.000`), price the line and attach a design file as Director (`0901000003`), then click `Chốt đơn` (`sales-confirm`) and verify the state badge reads `Đã chốt` and `Tổng cần thanh toán` / `Còn phải thu` update to `10.152.000 đ`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-S8-S9"`.
+- **Refusal gates, live-children cancel block, cross-book isolation, and screen refusal.** Verify unpriced confirm refusal (`line_missing_price`), missing design file (`missing_design_file`), missing brand on stocked bags (`missing_brand`), mixed route refusal (`mixed_route`), reprint without prior completed order (`reprint_lock_unresolved`), Tier-1 lock after PO (`403`), cancel refusal with live PO child (`live_children` listing `Đơn mua hàng` in `action-children`), cross-seller book isolation (`403`), and Warehouse screen refusal on `/sales`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "sales refusals"`.
+- **Tier-1 edit history and resend clock.** Confirm an order, edit both quantity and unit price with a reason as Director, and verify two rows appear in `Lịch sử sửa` (`quantity` `1000 → 1200`, `unit_price` `9400 → 9500`). Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "tier-1 history"`.
+- **Proof.** Inspect `.opencode/runs/2026-11-06-sales/s1-list.png`, `s8-white-ledger.png`, `s2-after-confirm.png`, and `refusal-screen.png`, or capture a fresh ARIA + PNG pair via `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click open-create-order`.
 
 ## Gotchas
 
-- **Seed first**: `/api/dev/session` answers 409 `dev_seed_missing` until `/api/dev/seed` ran once with the `DEV_SEED_KEY` from `.dev.vars`; `pnpm test:e2e` seeds it, and control-v3 turns that 409 into the fix.
-- **Entitlement gate**: a role without the `sales` screen gets `screen-refusal` and API 403 (the warehouse test proves both); **+ Thêm đơn hàng** only renders when `me.actions` holds `create_or_edit_draft`.
-- **Draft vs sale**: with every line already priced the order is created as `sale`; seed an unpriced product (`sellingPrice: ""`) when the run needs `Báo giá nháp`.
-- **Stock product seed**: a `tui_ngcs` product is unique per group + size class + colour; a second large red one answers 409 `duplicate_stock_product`.
-- **No Tab trap, no focus restore**: focus starts on the dialog panel but Tab leaves it, and closing puts focus on `<body>`, not back on the trigger; Escape and the × are the reliable closes.
-- **No Hủy in create**: the create footer carries only **Lưu**; close with Escape, ×, or the backdrop.
-- **Two `main` landmarks**: the shell and the page both render `<main>`, so target `[data-testid="sales-toolbar"]` rather than `main`.
-- **Empty list**: a fresh database shows **Không có dữ liệu phù hợp**; that proves the screen, not the flow.
+- Creating an order whose every line already has a unit price stamps it straight as `Đã chốt` (`sale`); leave the product's catalog selling price empty and omit the line price when testing `Báo giá nháp` (`draft`).
+- For `tui_ngcs`, Sales may enter or adjust a line price at or above the catalog `selling_price`; any price below `selling_price` is refused (`below_list_price`).
+- Close the `Thêm đơn hàng` drawer with `Escape`, the `×` button (`aria-label="Đóng"`), or a backdrop click after seeing the created `DH-YYMM-NNN` code strip.
