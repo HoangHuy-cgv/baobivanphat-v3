@@ -174,7 +174,11 @@ function parseToolAmount(value: unknown): number {
   return amount;
 }
 
-function parseLineInput(raw: unknown, products: Map<string, CatalogProduct>): ParsedLine {
+function parseLineInput(
+  raw: unknown,
+  products: Map<string, CatalogProduct>,
+  role: string,
+): ParsedLine {
   if (raw === null || typeof raw !== "object") {
     throw new SalesError("invalid_quantity", "a line names a product and a quantity");
   }
@@ -187,6 +191,18 @@ function parseLineInput(raw: unknown, products: Map<string, CatalogProduct>): Pa
   }
   const quantity = parseQuantity(body.quantity);
   const unitPrice = parseUnitPrice(body.unitPrice ?? null);
+  if (
+    role === "sales" &&
+    product.productGroup === "tui_ngcs" &&
+    product.sellingPrice !== null &&
+    unitPrice !== null &&
+    unitPrice < product.sellingPrice
+  ) {
+    throw new SalesError(
+      "invalid_unit_price",
+      "sales cannot price a tui_ngcs line below its catalog selling price",
+    );
+  }
   const price = unitPrice ?? product.sellingPrice;
   const route = product.productGroup === "laminated_pouch" ? parseRoute(body.route ?? null) : null;
   return { product, quantity, unitPrice: price, route, deliveryDate: parseDeliveryDate(body.deliveryDate) };
@@ -225,7 +241,7 @@ async function parseCreateInput(
   if (rawLines.length === 0) throw new SalesError("empty_order", "an order carries at least one line");
   const ids = [...new Set(rawLines.map((line) => (line as Record<string, unknown>).productId as string))];
   const products = await readProducts(env, ids);
-  const parsed = rawLines.map((line) => parseLineInput(line, products));
+  const parsed = rawLines.map((line) => parseLineInput(line, products, session.role));
   const brand = textOrNull(raw.brand);
   const orderType = parseOrderType(raw.orderType ?? null);
   const designFileKey = textOrNull(raw.designFileKey);

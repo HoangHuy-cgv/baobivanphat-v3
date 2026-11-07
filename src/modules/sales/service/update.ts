@@ -86,10 +86,23 @@ async function resolveIncoming(
   env: Env,
   line: IncomingLine,
   products: Map<string, CatalogProduct>,
+  role: string,
 ) {
   const product = products.get(line.productId);
   if (!product) throw new SalesError("product_not_found", `${line.productId} names no stored product`);
   if (!product.active) throw new SalesError("product_not_saleable", `${product.code} left the active list`);
+  if (
+    role === "sales" &&
+    product.productGroup === "tui_ngcs" &&
+    product.sellingPrice !== null &&
+    line.unitPrice !== null &&
+    line.unitPrice < product.sellingPrice
+  ) {
+    throw new SalesError(
+      "invalid_unit_price",
+      "sales cannot price a tui_ngcs line below its catalog selling price",
+    );
+  }
   const price = line.unitPrice ?? product.sellingPrice;
   return { product, price, route: product.productGroup === "laminated_pouch" ? line.route : null };
 }
@@ -219,7 +232,7 @@ async function applyLineSet(
   const products = await readProducts(env, incoming.map((line) => line.productId));
   let changed = 0;
   for (const line of incoming) {
-    const resolved = await resolveIncoming(env, line, products);
+    const resolved = await resolveIncoming(env, line, products, session.role);
     changed += line.id === null ? await addLine(env, context, line, resolved) : await editLine(env, context, line, resolved);
   }
   return changed + (await removeMissing(env, context, incoming));

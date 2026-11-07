@@ -16,9 +16,8 @@ owned by [roles.md §1](roles.md#1-roles-and-rank). The screen table is owned by
 
 | Surface | Screen | Role that opens it | What that role does there |
 | :--- | :--- | :--- | :--- |
-| Receipt and delivery draft | `inventory` Kho | `warehouse` Thủ kho | Drafts a receipt, a supplier return, or a delivery with a proof photo on the phone layout. Posts and confirmations happen elsewhere. See [flow.md §3](flow.md#3-receipts) and [flow.md §6](flow.md#6-deliveries). |
+| Receipt and delivery draft | `inventory` Kho | `warehouse` Thủ kho | Drafts a receipt, a supplier return, or a delivery with a proof photo on the phone layout, and reads the operational order/PO fields needed for receiving and delivery. Posts and confirmations happen elsewhere. See [flow.md §3](flow.md#3-receipts) and [flow.md §6](flow.md#6-deliveries). |
 | Silk move | `inventory` Kho | `warehouse` Thủ kho | Records the dispatch and the return at the silk boundary in boxes. The app stores pieces. See [supply.md §7.2](supply.md#72-dispatch) and [supply.md §7.3](supply.md#73-return). |
-| Stock view | `sales` Bán hàng and `purchase` Mua hàng | `warehouse` Thủ kho | Reads the operational fields it needs. Prices stay hidden. See [roles.md §3](roles.md#3-screen-access) and [roles.md §4](roles.md#4-notes). |
 | Floor work | `production` Sản xuất | `technician` Kỹ thuật | Claims a card, pauses it, resumes it, reports good output, and weighs scrap at the end of a run. See [flow.md §4.4](flow.md#44-execution), [flow.md §4.5](flow.md#45-kanban), and [supply.md §8.8](supply.md#88-waste-and-scrap). |
 | Sign in | `sign_in` Đăng nhập | every role, including the two phone roles | Signs in with a phone number and a password, with lockout and a forced password change on first use. See [roles.md §5](roles.md#5-sign-in-and-lockout) and [glossary.md §18](glossary.md#18-sign-in-labels). |
 

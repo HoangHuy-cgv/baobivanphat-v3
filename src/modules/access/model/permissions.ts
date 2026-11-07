@@ -23,7 +23,7 @@ export const ACTION_MATRIX = {
   },
   create_or_edit_product_spec_or_bom: {
     label: "Create or edit a product, spec, or BOM",
-    allow: ["director", "workshop_manager"],
+    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   set_product_selling_price: {
@@ -63,7 +63,7 @@ export const ACTION_MATRIX = {
   },
   record_money_in_voucher: {
     label: "Record a money-in voucher",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [{ role: "sales", note: "draft only" }],
   },
   submit_money_in_voucher: {
@@ -73,12 +73,12 @@ export const ACTION_MATRIX = {
   },
   allocate_wallet_money_to_order: {
     label: "Allocate wallet money to an order",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   record_supplier_payment: {
     label: "Record a supplier payment",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   approve_payment_voucher: {
@@ -114,7 +114,7 @@ export const ACTION_MATRIX = {
   },
   draft_receipt: {
     label: "Draft a receipt",
-    allow: ["warehouse", "accountant"],
+    allow: ["director", "warehouse", "accountant"],
     scoped: [],
   },
   post_receipt: {
@@ -124,7 +124,7 @@ export const ACTION_MATRIX = {
   },
   draft_supplier_return: {
     label: "Draft a supplier return",
-    allow: ["warehouse", "accountant"],
+    allow: ["director", "warehouse", "accountant"],
     scoped: [],
   },
   post_supplier_return: {
@@ -134,12 +134,12 @@ export const ACTION_MATRIX = {
   },
   dispatch_to_silk_shop: {
     label: "Dispatch to the silk shop",
-    allow: ["warehouse", "accountant"],
+    allow: ["director", "warehouse", "accountant"],
     scoped: [],
   },
   draft_print_return: {
     label: "Draft a print return",
-    allow: ["warehouse", "accountant"],
+    allow: ["director", "warehouse", "accountant"],
     scoped: [],
   },
   post_print_return: {
@@ -189,12 +189,12 @@ export const ACTION_MATRIX = {
   },
   post_unit_settlement: {
     label: "Post a unit settlement",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   draft_delivery_note_with_one_photo: {
     label: "Draft a delivery note with one photo",
-    allow: ["sales", "warehouse"],
+    allow: ["director", "accountant", "sales", "warehouse"],
     scoped: [],
   },
   confirm_delivery: {
@@ -219,7 +219,7 @@ export const ACTION_MATRIX = {
   },
   create_cash_refund: {
     label: "Create a cash refund",
-    allow: ["accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   see_every_draft_and_order: {

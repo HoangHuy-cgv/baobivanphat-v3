@@ -165,8 +165,7 @@ The `catalog` screen is the only place a product is created or edited. The field
    no second path.
 10. **Draft price.** A draft line without a unit price is priced through the sales screen. The Director, the
     workshop manager, or the accountant enters the requested price
-    ([roles.md §2](roles.md#2-matrix)); Sales adjusts the selling price on its own draft but never below the
-    `floor_price` of a `tui_ngcs` product.
+    ([roles.md §2](roles.md#2-matrix)). `tui_ngcs` is a stocked product group with a published company price list (`selling_price` on the product master): Sales may adjust the unit price of a `tui_ngcs` line on its own draft at or above the product's catalog `selling_price`, but never below `selling_price` (refused with 400 `invalid_unit_price`).
 
 The acceptance rows are 49a and 50 to 62 of [example-routes.md §7](example-routes.md#7-side-flow-acceptance).
 

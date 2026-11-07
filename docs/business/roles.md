@@ -64,7 +64,7 @@ named role and the action is an approval, and no for a role that never holds it.
 | Create or edit a partner customer role | yes | no | no | yes | no | no | no |
 | Deactivate a partner | yes | no | no | no | no | no | no |
 | Create or edit a partner supplier role or a material | yes | no | yes | no | no | no | no |
-| Create or edit a product, spec, or BOM | yes | yes | no | no | no | no | no |
+| Create or edit a product, spec, or BOM | yes | yes | yes | no | no | no | no |
 | Set a product selling price | yes | no | yes | no | no | no | no |
 | Attach or replace a design file | yes | yes | yes | yes | yes | yes | no |
 | Enter or approve a draft price | yes | yes | yes | no | no | no | no |
@@ -72,22 +72,22 @@ named role and the action is an approval, and no for a role that never holds it.
 | Cancel and amend a confirmed order | yes | no | no | no | no | no | no |
 | Set a customer to postpaid | yes | no | no | no | no | no | no |
 | Let a prepaid order proceed below the required deposit | auto | auto | yes | no | no | no | no |
-| Record a money-in voucher | no | no | yes | draft only | no | no | no |
+| Record a money-in voucher | yes | no | yes | draft only | no | no | no |
 | Submit a money-in voucher | auto | auto | yes | no | no | no | no |
-| Allocate wallet money to an order | no | no | yes | no | no | no | no |
-| Record a supplier payment | no | no | yes | no | no | no | no |
+| Allocate wallet money to an order | yes | no | yes | no | no | no | no |
+| Record a supplier payment | yes | no | yes | no | no | no | no |
 | Approve a payment voucher | yes | no | yes | no | no | no | no |
 | Record a scrap sale | auto | auto | yes | no | no | no | no |
 | Record a stock adjustment | auto | auto | yes | no | no | no | no |
 | Select a route | yes | yes | no | no | no | no | no |
 | Create an order-driven purchase order | yes | no | yes | no | no | no | no |
 | Create a stock-driven purchase order | yes | no | yes | no | no | no | no |
-| Draft a receipt | no | no | yes | no | yes | no | no |
+| Draft a receipt | yes | no | yes | no | yes | no | no |
 | Post a receipt | auto | auto | yes | no | no | no | no |
-| Draft a supplier return | no | no | yes | no | yes | no | no |
+| Draft a supplier return | yes | no | yes | no | yes | no | no |
 | Post a supplier return | auto | auto | yes | no | no | no | no |
-| Dispatch to the silk shop | no | no | yes | no | yes | no | no |
-| Draft a print return | no | no | yes | no | yes | no | no |
+| Dispatch to the silk shop | yes | no | yes | no | yes | no | no |
+| Draft a print return | yes | no | yes | no | yes | no | no |
 | Post a print return | auto | auto | yes | no | no | no | no |
 | Create a work order | yes | yes | no | no | no | no | no |
 | Claim a card | no | no | no | no | no | yes | no |
@@ -97,13 +97,13 @@ named role and the action is an approval, and no for a role that never holds it.
 | Report a work step | yes | yes | no | no | no | yes | no |
 | Correct a step report | auto | yes | no | no | no | no | no |
 | Record the quantity lock | auto | auto | yes | no | no | no | no |
-| Post a unit settlement | no | no | yes | no | no | no | no |
-| Draft a delivery note with one photo | no | no | no | yes | yes | no | no |
+| Post a unit settlement | yes | no | yes | no | no | no | no |
+| Draft a delivery note with one photo | yes | no | yes | yes | yes | no | no |
 | Confirm delivery | yes | auto | yes | yes | no | no | no |
 | Cancel or close a draft | yes | yes | yes | yes | no | no | no |
 | Cancel a confirmed order | yes | no | no | no | no | no | no |
 | Approve a cash refund | yes | no | no | no | no | no | no |
-| Create a cash refund | no | no | yes | no | no | no | no |
+| Create a cash refund | yes | no | yes | no | no | no | no |
 | See every draft and order | yes | yes | yes | no | no | no | no |
 | See own drafts and orders | yes | yes | yes | yes | no | no | no |
 | See operational order fields | yes | yes | yes | yes | yes | own cards | no |

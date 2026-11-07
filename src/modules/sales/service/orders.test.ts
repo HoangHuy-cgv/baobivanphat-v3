@@ -360,6 +360,37 @@ describe("draft and confirm", () => {
     expect(second.order.firstSentAt).toBe(first.order.firstSentAt);
     expect(second.order.sentAt).not.toBeNull();
   });
+
+  it("lets sales adjust a tui_ngcs line at or above its catalog selling price and refuses below", async () => {
+    signIn("sales", SELLER);
+    const below = await answered(
+      await createOrder(
+        env,
+        request({
+          customerId: CUSTOMER,
+          brand: "An Nhien",
+          designFileKey: "design/a.png",
+          lines: [{ productId: PRICED, quantity: 1000, unitPrice: 9300 }],
+        }),
+      ),
+    );
+    expect(below.status).toBe(400);
+    expect(below.error).toBe("invalid_unit_price");
+
+    const above = await answered(
+      await createOrder(
+        env,
+        request({
+          customerId: CUSTOMER,
+          brand: "An Nhien",
+          designFileKey: "design/a.png",
+          lines: [{ productId: PRICED, quantity: 1000, unitPrice: 9800 }],
+        }),
+      ),
+    );
+    expect(above.status).toBe(201);
+    expect(above.order.lines[0].unitPrice).toBe(9800);
+  });
 });
 
 describe("correction tiers", () => {

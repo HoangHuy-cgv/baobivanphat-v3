@@ -65,12 +65,14 @@ describe("actions by role", () => {
     }
   });
 
-  it("never lets rank grant a doing action", () => {
-    expect(can("director", "draft_receipt")).toBe("deny");
+  it("never lets rank grant a doing action while granting the Director office backup authority", () => {
+    expect(can("director", "draft_receipt")).toBe("allow");
+    expect(can("director", "record_money_in_voucher")).toBe("allow");
     expect(can("workshop_manager", "draft_receipt")).toBe("deny");
     expect(can("director", "claim_card")).toBe("deny");
+    expect(can("director", "pause_or_resume_card")).toBe("deny");
     expect(can("workshop_manager", "dispatch_to_silk_shop")).toBe("deny");
-    expect(can("director", "record_money_in_voucher")).toBe("deny");
+    expect(can("workshop_manager", "record_money_in_voucher")).toBe("deny");
   });
 
   it("lets rank grant an approval action", () => {
