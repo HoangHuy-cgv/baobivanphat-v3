@@ -4,12 +4,10 @@ Docs precede code for business rules: the rule lands in `docs/business/` before 
 
 ## 1. Authority and Communication
 
-1. **Authority**: Sếp owns business logic; the agent (em) owns technical architecture.
-2. **Language discipline & Addressing**:
-   - Operator (Sếp) <-> Main Agent (em): natural, everyday business Vietnamese (tiếng Việt kinh doanh đời thường). Address the Operator as "Sếp" and refer to self as "em", never by name.
-   - Main Agent <-> Subagents (Agent-to-Agent): 100% English, concise and token-optimized.
-3. **Identifiers English, UI labels Vietnamese**: One code, one label.
-4. **Reporting Standard to Sếp**: Completion reports state business numbers (passed checks, refusal cases verified, screen URL for visual acceptance). Never raw stack traces, low-level jargon, or unverified claims.
+Authority and addressing live in the workspace `AGENTS.md` §1.
+
+1. **Identifiers English, UI labels Vietnamese**: One code, one label.
+2. **Reporting Standard to Sếp**: Completion reports state business numbers (passed checks, refusal cases verified, screen URL for visual acceptance). Never raw stack traces, low-level jargon, or unverified claims.
 
 ## 2. Clarification Gate
 
@@ -32,19 +30,12 @@ Docs precede code for business rules: the rule lands in `docs/business/` before 
 
 ## 4. Execution Invariants
 
-1. **Verification Standard**: Compiling is not proof. Prove with a number, a DB state change, or a refusal HTTP status (`Must reject`).
-2. **Minimal Blast Radius**: Surgical changes only. Delete code > add code, and never refactor unrelated files.
-3. **Mechanical Enforcement**: A rule broken twice becomes a mechanical check, not a longer prompt. Code-shape rules, their ids and their checks live in [`src/modules/AGENTS.md` §3](src/modules/AGENTS.md#3-architectural-rules).
-4. **Docs First**: Change the business rule in its owning `docs/business/` file first, then write the code.
+1. **Mechanical Enforcement**: A rule broken twice becomes a mechanical check, not a longer prompt. Code shape lives at module level, so its rules, their ids and their checks live in [`src/modules/AGENTS.md` §3](src/modules/AGENTS.md#3-architectural-rules).
+2. **Docs First**: Change the business rule in its owning `docs/business/` file first, then write the code.
 
 ## 5. Hard Prohibitions (Zero-Tolerance Bans)
 
-- **No Business Invention**: No rule, field, status, route, or calculation without explicit backing in `docs/business/`.
-- **No Test Tampering (Anti-Cheating)**: When a test fails, fix the code; modifying, skipping (`.skip`), relaxing assertions, or deleting tests to manufacture green is forbidden. A test changes only when its `docs/business/` spec changed first.
-- **No Bypassing Checks**: No `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or `git commit --no-verify`. F5 owns the code rule.
-- **No AI Narrative Pollution**: No narrative comments, development logs, or TODOs. F2 owns the wording; lint fails a comment citing no `docs/business/` section.
-- **No Unscoped Blast Radius**: Never edit outside the target module boundary.
-- **No Destructive DB Actions**: No dropping tables, truncating data, or changing migrations without explicit Operator approval.
+Prohibitions live in the workspace `AGENTS.md` §5; F5 and F2 own the code-level wording.
 
 ## 6. Verification Harness ("Build the Lever")
 
@@ -52,8 +43,8 @@ Docs precede code for business rules: the rule lands in `docs/business/` before 
 
 | Tier | Scope | Verifier | Proof |
 | :--- | :--- | :--- | :--- |
-| **Tier 1 (80%)** | UI, single-module logic, local fixes, doc updates (no ledger mutation) | **Builder self-verifies**; no second verifier. | Exit code `0` and the passing count from the targeted command. |
-| **Tier 2 (20%)** | Anything writing `money/` or `inventory/`, or the last gate before `main` | **Builder runs the full gate; one fresh-context, read-only verifier reads the diff and the evidence once.** | `pnpm check` passes; refusal proven on invalid input (`Must reject` / 403); `git diff` shows no test deleted or weakened. |
+| **Tier 1** | UI, single-module logic, local fixes, doc updates (no ledger mutation) | **Builder self-verifies**; no second verifier. | Exit code `0` and the passing count from the targeted command. |
+| **Tier 2** | Anything writing `money/` or `inventory/`, or the last gate before `main` | **Builder runs the full gate; one fresh-context, read-only verifier reads the diff and the evidence once.** | `pnpm check` passes; refusal proven on invalid input (`Must reject` / 403); `git diff` shows no test deleted or weakened. |
 
 `pnpm test:e2e` is part of the gate, not an optional extra. The verifier is a reader, not a second builder: it re-runs nothing and does not own the check. A step only a human can perform is the step to replace with a command.
 
