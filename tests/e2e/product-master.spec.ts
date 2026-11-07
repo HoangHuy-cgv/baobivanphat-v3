@@ -364,7 +364,8 @@ test("49a-62 product master", async ({ browser, request }) => {
   const duplicate = await submitCreate(page, stockValues);
   await expectRefused(page, "54", duplicate, 409, "duplicate_stock_product");
 
-  const beforeEachRefusals = await page.getByTestId("product-row").count();
+  await page.getByTestId("catalog-search").fill("");
+  const storedBeforeRefusals = new Set((await listProducts(page)).map((product) => product.code));
 
   const singleFilmTag = await submitCreate(page, {
     name: `Màng đơn có tem ${stamp}`,
@@ -489,7 +490,10 @@ test("49a-62 product master", async ({ browser, request }) => {
     sellingPrice: "0",
   });
   await expectRefused(page, "62", zeroPrice, 400, "invalid_selling_price");
-  await expect(page.getByTestId("product-row")).toHaveCount(beforeEachRefusals);
+  const addedCodes = (await listProducts(page))
+    .map((product) => product.code)
+    .filter((code) => !storedBeforeRefusals.has(code));
+  expect(addedCodes).toEqual([floorLanes.code]);
 
   const pouch = await createSuccess(
     page,
@@ -517,7 +521,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     "one product per group: laminated_pouch",
   );
   const pouchValue = Number(pouch.code.slice(3));
-  expect(pouchValue).toBe(Number(blackCode.slice(3)) + 1);
+  expect(pouchValue).toBe(Number(floorLanes.code.slice(3)) + 1);
   expect(pouch.lanes).toBe(2);
   expect(pouch.accessorySteps).toEqual([]);
 
@@ -577,7 +581,9 @@ test("49a-62 product master", async ({ browser, request }) => {
   );
   expect(Number(singleFilm.code.slice(3))).toBe(Number(roll.code.slice(3)) + 1);
   expect(singleFilm.accessorySteps).toEqual([]);
-  console.log("code check: every refusal spent no SP code; the next three creates are consecutive");
+  console.log(
+    "code check: refusals spent no SP code; the lanes save spent one; the next three creates are consecutive",
+  );
 
   const beforeBogus = await listProducts(page);
   const currentStock = beforeBogus.find((product) => product.id === firstId) as ProductRow;

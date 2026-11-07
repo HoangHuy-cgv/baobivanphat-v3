@@ -163,11 +163,19 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   await expect(
     revertForm.getByTestId("edit-partner-customer-payment-mode"),
   ).toHaveValue("prepaid");
-  const modeFields = await director
-    .locator('[data-testid="change-log-row"] code')
-    .allInnerTexts();
-  expect(modeFields).toContain("customer_payment_mode");
-  console.log("payment mode: prepaid to postpaid 200, back to prepaid 200, stored prepaid");
+  const paymentRows = director.locator('[data-testid="change-log-row"]').filter({
+    hasText: "customer_payment_mode",
+  });
+  await expect(paymentRows).toHaveCount(2);
+  const directions = (await paymentRows.allInnerTexts()).map((text) => {
+    const prepaidAt = text.indexOf("prepaid");
+    const postpaidAt = text.indexOf("postpaid");
+    expect(prepaidAt).toBeGreaterThanOrEqual(0);
+    expect(postpaidAt).toBeGreaterThanOrEqual(0);
+    return prepaidAt < postpaidAt ? "prepaid->postpaid" : "postpaid->prepaid";
+  });
+  expect(directions.sort()).toEqual(["postpaid->prepaid", "prepaid->postpaid"]);
+  console.log("payment mode: prepaid to postpaid and back, two customer_payment_mode rows");
 
   const concurrent = await director.evaluate(async () => {
     const send = (index: number) =>
@@ -204,6 +212,7 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const accountantForm = await openEdit(accountant, customerHalf.code);
   await accountantForm.getByTestId("edit-partner-role-supplier").check();
   await accountantForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
+  await accountantForm.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
   const refusedStep = await saveRow(accountant, customerHalf.code, customerHalf.id);
   expect(refusedStep.status()).toBe(403);
   expect((await refusedStep.json()) as { error?: string }).toMatchObject({ error: "no_permission" });
@@ -211,6 +220,10 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
 
   await director.reload();
   const addSupplierForm = await openEdit(director, customerHalf.code);
+  await expect(addSupplierForm.getByTestId("edit-partner-role-supplier")).not.toBeChecked();
+  await expect(addSupplierForm.getByTestId("edit-partner-customer-payment-mode")).toHaveValue(
+    "prepaid",
+  );
   await addSupplierForm.getByTestId("edit-partner-role-supplier").check();
   await addSupplierForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
   const bothSaved = await saveRow(director, customerHalf.code, customerHalf.id);
@@ -218,7 +231,6 @@ test("28-32 partner master: one code, both roles, filters, per-field log, paymen
   const both = ((await bothSaved.json()) as { partner: PartnerBody }).partner;
   expect(both.customer?.paymentMode).toBe("prepaid");
   expect(both.supplier).toEqual({ kind: "material", paymentMode: "prepaid" });
-  await accountantContext.close();
   console.log(
     `both roles in two steps: ${customerHalf.code} customer by the Director, supplier added by the Director in a later save, one supplier log row`,
   );

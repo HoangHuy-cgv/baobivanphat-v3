@@ -79,7 +79,8 @@ async function seedCatalog(page: Page, stamp: number, colour: string, name: stri
   const bom = await api(page, "POST", `/api/catalog/products/${productId}/bom`, {
     lines: [{ materialId: material.material.id, quantity: "1" }],
   });
-  expect(bom.status).toBe(201);
+  expect(bom.status).toBe(200);
+  expect(bom.changed).toBe(1);
   return { productId };
 }
 
@@ -287,7 +288,8 @@ test("sales refusals: gates, tiers, cancel rights, screen rights", async ({ brow
   const bom = await api(director, "POST", `/api/catalog/products/${pouchId}/bom`, {
     lines: [{ materialId: (material.material as { id: string }).id, quantity: "1" }],
   });
-  expect(bom.status).toBe(201);
+  expect(bom.status).toBe(200);
+  expect(bom.changed).toBe(1);
 
   const mixedBase = await api(sales, "POST", "/api/sales/orders", {
     customerId,
@@ -354,8 +356,9 @@ test("sales refusals: gates, tiers, cancel rights, screen rights", async ({ brow
     reason: "sua",
     lines: [{ id: draft.lineId, productId: main.productId, quantity: 900 }],
   });
-  expect(accountantTier1.status).toBe(403);
-  console.log(`refusal: tier 1 by sales and accountant 403`);
+  expect(accountantTier1.status).toBe(400);
+  expect(accountantTier1.error).toBe("line_locked_by_child");
+  console.log("refusal: sales confirmed edit 403; accountant after purchase note 400 line_locked_by_child");
 
   const salesCancel = await api(sales, "POST", `/api/sales/orders/${draft.id}/cancel`);
   expect(salesCancel.status).toBe(403);
