@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import type { BomVersionRow } from "../../src/modules/catalog/model/bom.ts";
+import type { BomLineRow } from "../../src/modules/catalog/model/bom.ts";
 import type { MaterialRow } from "../../src/modules/catalog/model/material.ts";
 import type { ProductRow } from "../../src/modules/catalog/model/product.ts";
 import { establishSession, resetFixture } from "./fixture.ts";
@@ -34,12 +34,7 @@ async function openProductDrawer(page: Page, code: string): Promise<void> {
   await page.getByTestId("catalog-tab-product").click();
   await page.getByTestId("catalog-search").fill(code);
   await rowOf(page, code).click();
-  await expect(page.getByTestId("bom-version").first()).toBeVisible();
-}
-
-function versionBlock(page: Page, code: string, version: number): Locator {
-  void code;
-  return page.locator(`[data-testid="bom-version"][data-version="${version}"]`);
+  await expect(page.getByTestId("bom-lines")).toBeVisible();
 }
 
 async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
@@ -96,7 +91,7 @@ async function saveBom(
   page: Page,
   product: ProductRow,
   lines: { materialId: string; quantity: string }[],
-): Promise<{ status: number; version?: number; error?: string }> {
+): Promise<{ status: number; changed?: number; error?: string }> {
   const editor = page.getByTestId("bom-editor");
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index] as { materialId: string; quantity: string };
@@ -113,59 +108,29 @@ async function saveBom(
     editor.getByTestId("bom-save").click(),
   ]);
   const body = (await response.json().catch(() => ({}))) as {
-    version?: number;
+    changed?: number;
     error?: string;
   };
   return {
     status: response.status(),
-    ...(body.version === undefined ? {} : { version: body.version }),
+    ...(body.changed === undefined ? {} : { changed: body.changed }),
     ...(body.error === undefined ? {} : { error: body.error }),
   };
 }
 
-function listProducts(page: Page): Promise<ProductRow[]> {
-  return page.evaluate(async () => {
-    const response = await fetch("/api/catalog/products");
-    const body = (await response.json()) as { products?: ProductRow[] };
-    return body.products ?? [];
-  });
-}
-
-function listBom(page: Page, productId: string): Promise<BomVersionRow[]> {
+function listBom(page: Page, productId: string): Promise<BomLineRow[]> {
   return page.evaluate(async (id) => {
     const response = await fetch(`/api/catalog/products/${id}/bom`);
-    const body = (await response.json()) as { bom?: BomVersionRow[] };
+    const body = (await response.json()) as { bom?: BomLineRow[] };
     return body.bom ?? [];
   }, productId);
-}
-
-function patchBomVersion(
-  page: Page,
-  productId: string,
-  version: number,
-): Promise<{ status: number; error?: string }> {
-  return page.evaluate(
-    async ({ id, at }) => {
-      const response = await fetch(`/api/catalog/products/${id}/bom/${at}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ lines: [{ materialId: "changed", quantity: "9" }] }),
-      });
-      const body = (await response.json().catch(() => ({}))) as { error?: string };
-      return {
-        status: response.status,
-        ...(body.error === undefined ? {} : { error: body.error }),
-      };
-    },
-    { id: productId, at: version },
-  );
 }
 
 function postBomLines(
   page: Page,
   productId: string,
   lines: { materialId: string; quantity: string }[],
-): Promise<{ status: number; error?: string; version?: number }> {
+): Promise<{ status: number; error?: string; changed?: number }> {
   return page.evaluate(
     async ({ id, payload }) => {
       const response = await fetch(`/api/catalog/products/${id}/bom`, {
@@ -174,12 +139,12 @@ function postBomLines(
         body: JSON.stringify({ lines: payload }),
       });
       const body = (await response.json().catch(() => ({}))) as {
-        version?: number;
+        changed?: number;
         error?: string;
       };
       return {
         status: response.status,
-        ...(body.version === undefined ? {} : { version: body.version }),
+        ...(body.changed === undefined ? {} : { changed: body.changed }),
         ...(body.error === undefined ? {} : { error: body.error }),
       };
     },
@@ -187,17 +152,15 @@ function postBomLines(
   );
 }
 
-function linesOf(version: BomVersionRow): string[] {
-  return version.lines
-    .map((line) => `${line.code} ${line.quantityMicros}`)
-    .sort();
+function linesOf(lines: readonly BomLineRow[]): string[] {
+  return lines.map((line) => `${line.code} ${line.quantityMicros}`).sort();
 }
 
 test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("63a-63c BOM versions", async ({ browser, request }) => {
+test("63 current BOM: in-place edit and a repeated save", async ({ browser, request }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
 
@@ -240,134 +203,63 @@ test("63a-63c BOM versions", async ({ browser, request }) => {
   await expect(page.getByTestId("bom-editor")).toBeVisible();
   await expect(page.getByTestId("bom-editor")).toContainText("m/m");
 
+  const nextLines = [
+    { materialId: film.id, quantity: "1.6" },
+    { materialId: ink.id, quantity: "0.25" },
+    { materialId: glue.id, quantity: "0.125" },
+  ];
   const firstSave = await saveBom(page, product, [
     { materialId: film.id, quantity: "1.5" },
     { materialId: ink.id, quantity: "0.25" },
   ]);
-  expect(firstSave.status).toBe(201);
-  expect(firstSave.version).toBe(1);
+  expect(firstSave.status).toBe(200);
+  expect(firstSave.changed).toBe(2);
 
   await openProductDrawer(page, product.code);
-  await expect(versionBlock(page, product.code, 1)).toBeVisible();
-  await expect(versionBlock(page, product.code, 1)).toContainText(film.code);
-  await expect(versionBlock(page, product.code, 1)).toContainText(ink.code);
-  await expect(versionBlock(page, product.code, 1)).toContainText("1.5");
-  await expect(versionBlock(page, product.code, 1)).toContainText("0.25");
+  const firstList = page.getByTestId("bom-lines");
+  await expect(firstList).toContainText(film.code);
+  await expect(firstList).toContainText(ink.code);
+  await expect(firstList).toContainText("1.5");
+  await expect(firstList).toContainText("0.25");
+  await expect(page.getByTestId("bom-line")).toHaveCount(2);
 
   const afterFirst = await listBom(page, product.id);
-  expect(afterFirst).toHaveLength(1);
-  const versionOneBefore = afterFirst[0] as BomVersionRow;
-  expect(versionOneBefore.version).toBe(1);
-  expect(linesOf(versionOneBefore)).toEqual(
-    [`${film.code} 1500000`, `${ink.code} 250000`].sort(),
-  );
-  console.log(
-    `63a version 1 stored: ${versionOneBefore.lines
-      .map((line) => `${line.code} ${line.quantity}`)
-      .join(", ")}`,
-  );
+  expect(linesOf(afterFirst)).toEqual([`${film.code} 1500000`, `${ink.code} 250000`].sort());
 
-  const secondSave = await saveBom(page, product, [
-    { materialId: film.id, quantity: "1.6" },
-    { materialId: ink.id, quantity: "0.25" },
-    { materialId: glue.id, quantity: "0.125" },
-  ]);
-  expect(secondSave.status).toBe(201);
-  expect(secondSave.version).toBe(2);
+  const secondSave = await saveBom(page, product, nextLines);
+  expect(secondSave.status).toBe(200);
+  expect(secondSave.changed).toBeGreaterThan(0);
 
   await openProductDrawer(page, product.code);
-  await expect(versionBlock(page, product.code, 2)).toBeVisible();
-  await expect(versionBlock(page, product.code, 2)).toContainText(glue.code);
-  await expect(versionBlock(page, product.code, 1)).toContainText(film.code);
-  await expect(versionBlock(page, product.code, 1)).toContainText("1.5");
-  await expect(versionBlock(page, product.code, 1)).toContainText(ink.code);
-  await expect(versionBlock(page, product.code, 1)).toContainText("0.25");
-
-  const afterSecond = await listBom(page, product.id);
-  expect(afterSecond.map((version) => version.version)).toEqual([2, 1]);
-  const versionOneAfter = afterSecond.find((version) => version.version === 1) as BomVersionRow;
-  const versionTwo = afterSecond.find((version) => version.version === 2) as BomVersionRow;
-  expect(linesOf(versionOneAfter)).toEqual(linesOf(versionOneBefore));
-  expect(linesOf(versionTwo)).toEqual(
+  const editedList = page.getByTestId("bom-lines");
+  await expect(editedList).toContainText(glue.code);
+  await expect(editedList).toContainText("1.6");
+  await expect(editedList).not.toContainText("1.5");
+  await expect(page.getByTestId("bom-line")).toHaveCount(3);
+  const afterEdit = await listBom(page, product.id);
+  expect(linesOf(afterEdit)).toEqual(
     [`${film.code} 1600000`, `${ink.code} 250000`, `${glue.code} 125000`].sort(),
   );
-  console.log(
-    `63a version 1 after version 2: ${versionOneAfter.lines
-      .map((line) => `${line.code} ${line.quantity}`)
-      .join(", ")}`,
-  );
-  console.log(
-    `63a version 2 stored: ${versionTwo.lines
-      .map((line) => `${line.code} ${line.quantity}`)
-      .join(", ")}`,
-  );
+  await shot(page, "63a-success", editedList);
 
-  await shot(page, "63a-success", page.getByTestId("bom-versions"));
+  const repeated = await postBomLines(page, product.id, nextLines);
+  expect(repeated.status).toBe(200);
+  expect(repeated.changed).toBe(0);
+  expect(linesOf(await listBom(page, product.id))).toEqual(linesOf(afterEdit));
 
-  const beforeRefusal = (await listBom(page, product.id)).find(
-    (version) => version.version === 1,
-  ) as BomVersionRow;
-  const refused: { status: number; error?: string } = await patchBomVersion(
-    page,
-    product.id,
-    1,
-  );
-  expect(refused.status).toBe(409);
-  expect(refused.error).toBe("bom_version_locked");
-  await page.reload();
-  const afterRefusal = (await listBom(page, product.id)).find(
-    (version) => version.version === 1,
-  ) as BomVersionRow;
-  expect(linesOf(afterRefusal)).toEqual(linesOf(beforeRefusal));
-  expect(afterRefusal.lines.map((line) => line.quantity)).toEqual(
-    beforeRefusal.lines.map((line) => line.quantity),
-  );
-  const latest = await listProducts(page);
-  expect(latest.find((entry) => entry.id === product.id)?.bom[0]?.version).toBe(2);
-  await openProductDrawer(page, product.code);
-  await openProductDrawer(page, product.code);
-  await expect(versionBlock(page, product.code, 1)).toBeVisible();
-  await expect(versionBlock(page, product.code, 1)).toContainText("1.5");
-  await shot(page, "63b-refused", versionBlock(page, product.code, 1));
-  console.log(
-    "63b: a signed-in PATCH on stored version 1 answered 409 bom_version_locked; after reload version 1 still reads 1.5 and 0.25 and version 2 is still the latest",
-  );
-
-  const versionsBeforeRefusal = await listBom(page, product.id);
+  const beforeUnknown = await listBom(page, product.id);
   const unknownMaterial = await postBomLines(page, product.id, [
     { materialId: `missing-${stamp}`, quantity: "1" },
   ]);
   expect(unknownMaterial.status).toBe(400);
   expect(unknownMaterial.error).toBe("unknown_material");
   await page.reload();
-  const versionsAfterRefusal = await listBom(page, product.id);
-  expect(versionsAfterRefusal).toEqual(versionsBeforeRefusal);
-  expect(versionsAfterRefusal.map((version) => version.version)).toEqual([2, 1]);
+  expect(await listBom(page, product.id)).toEqual(beforeUnknown);
   await openProductDrawer(page, product.code);
-  await expect(versionBlock(page, product.code, 1)).toBeVisible();
-  await openProductDrawer(page, product.code);
-  await expect(versionBlock(page, product.code, 2)).toBeVisible();
-  await shot(page, "63c-refused", page.getByTestId("bom-versions"));
+  await expect(page.getByTestId("bom-lines")).not.toContainText("1.5");
+  await shot(page, "63c-refused", page.getByTestId("bom-lines"));
   console.log(
-    "63c: a signed-in POST naming an unstored material answered 400 unknown_material; versions 2 and 1 kept their lines and no third version appeared",
-  );
-
-  const thirdSave = await saveBom(page, product, [
-    { materialId: film.id, quantity: "1.6" },
-    { materialId: ink.id, quantity: "0.25" },
-    { materialId: glue.id, quantity: "0.125" },
-  ]);
-  expect(thirdSave.status).toBe(201);
-  expect(thirdSave.version).toBe(3);
-  await openProductDrawer(page, product.code);
-  await expect(versionBlock(page, product.code, 3)).toBeVisible();
-  await shot(
-    page,
-    "63c-version-not-spent",
-    versionBlock(page, product.code, 3),
-  );
-  console.log(
-    "63c: the next valid save stored version 3, so the refused request spent no version number",
+    "63: an in-place save replaced 1.5, a repeated save changed nothing, and an unknown material left the stored lines",
   );
 
   await resetFixture(request);

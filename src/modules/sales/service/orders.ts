@@ -260,7 +260,7 @@ async function parseCreateInput(
           parsed.map((line) => [
             line.product.id,
             {
-              hasBom: line.product.bomVersion !== null,
+              hasBom: line.product.hasBom,
               hasPrice: line.product.sellingPrice !== null,
               active: line.product.active,
             },
@@ -312,7 +312,7 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,
       specJson: line.product.specJson,
-      bomVersion: line.product.bomVersion,
+      bomVersion: null,
       createdAt: now,
       updatedAt: now,
     });

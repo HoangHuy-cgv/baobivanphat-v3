@@ -85,36 +85,18 @@
   color: var(--text-muted);
 }
 
-.bom-versions {
+.bom-lines {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.bom-version {
+  gap: 4px;
+  margin: 0;
   padding: 8px 10px;
+  list-style: none;
   border: 1px solid var(--border-hairline);
   border-radius: 8px;
 }
 
-.bom-version__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  font-size: var(--text-compact);
-  color: var(--text-muted);
-}
-
-.bom-version__lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin: 6px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bom-version__line {
+.bom-line {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;

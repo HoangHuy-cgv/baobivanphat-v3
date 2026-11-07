@@ -1,4 +1,4 @@
-import type { BomVersionRow } from "./bom.ts";
+import type { BomLineRow } from "./bom.ts";
 import { displayName } from "./name.ts";
 
 export const PRODUCT_GROUPS = [
@@ -88,7 +88,7 @@ export type ProductRow = ProductInput & {
   code: string;
   lanes: number | null;
   accessorySteps: AccessoryStep[];
-  bom: BomVersionRow[];
+  bom: readonly BomLineRow[];
 };
 
 export type FieldChange = {
@@ -124,7 +124,7 @@ export type ProductErrorCode =
   | "tag_not_allowed"
   | "stock_fields_need_tui_ngcs"
   | "lanes_mismatch"
-  | "lanes_not_whole"
+  | "invalid_lanes"
   | "duplicate_stock_product";
 
 export class ProductError extends Error {
@@ -253,15 +253,22 @@ function assertGroupRules(input: ProductInput): void {
   }
 }
 
-function assertLanes(raw: unknown, input: ProductInput): void {
-  if (input.webWidthMm !== null && input.finishedWidthMm !== null) {
-    if (input.webWidthMm % input.finishedWidthMm !== 0) {
-      throw new ProductError(
-        "lanes_not_whole",
-        `${input.webWidthMm} / ${input.finishedWidthMm} is not a whole number of lanes`,
-      );
-    }
+export function lanesOf(
+  input: Pick<ProductInput, "webWidthMm" | "finishedWidthMm">,
+): number | null {
+  if (input.webWidthMm === null || input.finishedWidthMm === null) return null;
+  const floor = Math.floor(input.webWidthMm / input.finishedWidthMm);
+  if (floor < 1) {
+    throw new ProductError(
+      "invalid_lanes",
+      `${input.webWidthMm} / ${input.finishedWidthMm} is fewer than 1 lane`,
+    );
   }
+  return floor;
+}
+
+function assertLanes(raw: unknown, input: ProductInput): void {
+  const derived = lanesOf(input);
   if (raw === null || typeof raw !== "object") return;
   const typed = optionalInt(
     (raw as Record<string, unknown>).lanes,
@@ -269,13 +276,9 @@ function assertLanes(raw: unknown, input: ProductInput): void {
     "lanes",
     1,
   );
-  if (typed === null || input.webWidthMm === null || input.finishedWidthMm === null) return;
-  const derived = input.webWidthMm / input.finishedWidthMm;
+  if (typed === null || derived === null) return;
   if (typed !== derived) {
-    throw new ProductError(
-      "lanes_mismatch",
-      `lanes is ${derived}, not the typed ${typed}`,
-    );
+    throw new ProductError("lanes_mismatch", `lanes is ${derived}, not the typed ${typed}`);
   }
 }
 
@@ -347,13 +350,6 @@ export function parseProductInput(raw: unknown): ProductInput {
   assertGroupRules(input);
   assertLanes(record, input);
   return input;
-}
-
-export function deriveLanes(
-  input: Pick<ProductInput, "webWidthMm" | "finishedWidthMm">,
-): number | null {
-  if (input.webWidthMm === null || input.finishedWidthMm === null) return null;
-  return input.webWidthMm / input.finishedWidthMm;
 }
 
 export function accessorySteps(

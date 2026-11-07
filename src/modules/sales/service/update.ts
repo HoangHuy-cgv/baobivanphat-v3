@@ -127,7 +127,7 @@ async function addLine(
     unitPrice: resolved.price,
     deliveryDate: line.deliveryDate,
     specJson: resolved.product.specJson,
-    bomVersion: resolved.product.bomVersion,
+    bomVersion: null,
     createdAt: now,
     updatedAt: now,
   });
@@ -191,7 +191,7 @@ async function editLine(
       unitPrice: resolved.price,
       deliveryDate: line.deliveryDate,
       specJson: context.tier1 ? stored.specJson : resolved.product.specJson,
-      bomVersion: context.tier1 ? stored.bomVersion : resolved.product.bomVersion,
+      bomVersion: stored.productId === resolved.product.id ? stored.bomVersion : null,
       updatedAt: new Date(),
     })
     .where(eq(salesOrderLine.id, stored.id));

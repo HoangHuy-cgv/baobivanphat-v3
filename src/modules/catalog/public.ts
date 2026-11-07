@@ -1,7 +1,7 @@
 export type { PartnerRow } from "./model/partner.ts";
 export type { MaterialRow } from "./model/material.ts";
 export type { ProductRow } from "./model/product.ts";
-export type { BomLineRow, BomVersionRow } from "./model/bom.ts";
+export type { BomLineRow } from "./model/bom.ts";
 export type { PrintToolRow } from "./model/print-tool.ts";
 export {
   createPartnerMaster,
@@ -21,7 +21,6 @@ export {
   listProductBom,
   listProductMaster,
   productHistory,
-  refuseProductBomVersion,
   saveProductBom,
   updateProductMaster,
 } from "./service/products.ts";

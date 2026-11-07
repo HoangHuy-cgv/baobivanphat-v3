@@ -415,8 +415,37 @@ test("49a-62 product master", async ({ browser, request }) => {
   });
   await expectRefused(page, "60", ngcsPrint, 400, "tui_ngcs_print_fixed");
 
-  const partialLanes = await submitCreate(page, {
-    name: `Cuộn lẻ làn ${stamp}`,
+  const floorLanes = await createSuccess(
+    page,
+    {
+      name: `Cuộn lẻ làn ${stamp}`,
+      productGroup: "laminated_roll",
+      printType: "rotogravure",
+      pouchStyle: "",
+      sealType: "",
+      closure: "",
+      features: [],
+      handleType: "none",
+      cutPitchMm: "",
+      webWidthMm: "700",
+      finishedWidthMm: "300",
+      lengthMm: "",
+      widthMm: "",
+      thicknessMic: "",
+      bottomGussetMm: "",
+      sideGussetMm: "",
+      sizeClass: "",
+      colour: "",
+      sellingPrice: "",
+    },
+    "61",
+  );
+  expect(floorLanes.lanes).toBe(2);
+  await page.getByTestId("catalog-search").fill(floorLanes.code);
+  await expect(rowOf(page, floorLanes.code).getByTestId("product-lanes")).toHaveText("2");
+
+  const narrowerLanes = await submitCreate(page, {
+    name: `Cuộn hẹp ${stamp}`,
     productGroup: "laminated_roll",
     printType: "rotogravure",
     pouchStyle: "",
@@ -425,8 +454,8 @@ test("49a-62 product master", async ({ browser, request }) => {
     features: [],
     handleType: "none",
     cutPitchMm: "",
-    webWidthMm: "700",
-    finishedWidthMm: "300",
+    webWidthMm: "300",
+    finishedWidthMm: "700",
     lengthMm: "",
     widthMm: "",
     thicknessMic: "",
@@ -436,7 +465,7 @@ test("49a-62 product master", async ({ browser, request }) => {
     colour: "",
     sellingPrice: "",
   });
-  await expectRefused(page, "61", partialLanes, 400, "lanes_not_whole");
+  await expectRefused(page, "61-narrow", narrowerLanes, 400, "invalid_lanes");
 
   const zeroPrice = await submitCreate(page, {
     name: `Cuộn giá 0 ${stamp}`,

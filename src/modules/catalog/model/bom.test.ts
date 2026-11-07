@@ -6,6 +6,8 @@ import {
   formatBomQuantity,
   parseBomLines,
   parseBomQuantity,
+  reconcileBom,
+  type StoredBomLine,
 } from "./bom.ts";
 
 function refusal(run: () => unknown): string | null {
@@ -83,5 +85,65 @@ describe("BOM lines", () => {
     expect(refusal(() => parseBomLines({ lines: [{ quantity: "1" }] }))).toBe(
       "invalid_bom_lines",
     );
+  });
+});
+
+const stored: readonly StoredBomLine[] = [
+  { id: "line-film", materialId: "film", quantityMicros: 1_500_000 },
+  { id: "line-ink", materialId: "ink", quantityMicros: 250_000 },
+];
+
+describe("reconcileBom", () => {
+  it("returns unchanged when the same lines are saved again", () => {
+    const next = parseBomLines({
+      lines: [
+        { materialId: "film", quantity: "1.5" },
+        { materialId: "ink", quantity: "0.25" },
+      ],
+    });
+    expect(reconcileBom(stored, next)).toEqual({ kind: "unchanged" });
+    expect(reconcileBom(stored, next)).toEqual({ kind: "unchanged" });
+  });
+
+  it("updates a stored id when the quantity changes", () => {
+    const next = parseBomLines({
+      lines: [
+        { materialId: "film", quantity: "1.6" },
+        { materialId: "ink", quantity: "0.25" },
+      ],
+    });
+    expect(reconcileBom(stored, next)).toEqual({
+      kind: "changed",
+      changes: [
+        {
+          kind: "update",
+          id: "line-film",
+          materialId: "film",
+          beforeMicros: 1_500_000,
+          quantityMicros: 1_600_000,
+        },
+      ],
+    });
+  });
+
+  it("inserts a new material and removes a stored id that the next set omits", () => {
+    const next = parseBomLines({
+      lines: [
+        { materialId: "film", quantity: "1.5" },
+        { materialId: "glue", quantity: "0.125" },
+      ],
+    });
+    expect(reconcileBom(stored, next)).toEqual({
+      kind: "changed",
+      changes: [
+        { kind: "insert", materialId: "glue", quantityMicros: 125_000 },
+        {
+          kind: "remove",
+          id: "line-ink",
+          materialId: "ink",
+          beforeMicros: 250_000,
+        },
+      ],
+    });
   });
 });

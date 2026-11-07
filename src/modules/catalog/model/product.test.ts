@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   ProductError,
   accessorySteps,
-  deriveLanes,
   isDuplicateStockProduct,
+  lanesOf,
   parseProductInput,
   productChanges,
   productSavePlan,
@@ -163,16 +163,40 @@ describe("parseProductInput", () => {
     expect(refusal(() => parseProductInput({ ...stockProduct, lanes: 3 }))).toBe("lanes_mismatch");
   });
 
-  it("refuses a width pair that is not a whole number of lanes", () => {
+  it("accepts a web of 700 and a finished width of 300 as two lanes", () => {
+    const parsed = parseProductInput({ ...stockProduct, webWidthMm: 700, finishedWidthMm: 300 });
+    expect(lanesOf(parsed)).toBe(2);
+    expect("lanes" in parsed).toBe(false);
+  });
+
+  it("keeps a client lanes of 2 off the parsed input when that is the floor", () => {
+    const parsed = parseProductInput({
+      ...stockProduct,
+      webWidthMm: 700,
+      finishedWidthMm: 300,
+      lanes: 2,
+    });
+    expect("lanes" in parsed).toBe(false);
+    expect(lanesOf(parsed)).toBe(2);
+  });
+
+  it("refuses a client lanes that is not the floor", () => {
     expect(
-      refusal(() => parseProductInput({ ...stockProduct, webWidthMm: 700, finishedWidthMm: 300 })),
-    ).toBe("lanes_not_whole");
+      refusal(() =>
+        parseProductInput({
+          ...stockProduct,
+          webWidthMm: 700,
+          finishedWidthMm: 300,
+          lanes: 3,
+        }),
+      ),
+    ).toBe("lanes_mismatch");
   });
 
   it("refuses a finished width larger than the web width", () => {
     expect(
       refusal(() => parseProductInput({ ...stockProduct, webWidthMm: 350, finishedWidthMm: 700 })),
-    ).toBe("lanes_not_whole");
+    ).toBe("invalid_lanes");
   });
 
   it("refuses a selling price of zero", () => {
@@ -226,14 +250,12 @@ describe("parseProductInput", () => {
 });
 
 describe("derivation", () => {
-  it("derives lanes from the two widths and stores no number", () => {
+  it("floors lanes from the two widths and stores no number", () => {
     const parsed = productInput();
-    expect(deriveLanes(parsed)).toBe(2);
+    expect(lanesOf(parsed)).toBe(2);
+    expect(lanesOf({ webWidthMm: 700, finishedWidthMm: 300 })).toBe(2);
+    expect(lanesOf({ webWidthMm: null, finishedWidthMm: null })).toBeNull();
     expect(Object.keys(parsed)).not.toContain("lanes");
-  });
-
-  it("returns the fractional ratio instead of hiding a refused pair", () => {
-    expect(deriveLanes({ webWidthMm: 700, finishedWidthMm: 300 })).toBeCloseTo(700 / 300);
   });
 
   it("derives accessory steps in spout, handle, tag order", () => {

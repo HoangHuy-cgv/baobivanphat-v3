@@ -154,10 +154,10 @@ function seed(): void {
       product(POUCH, "SP-00004", "Tui ghep", "tui ghep", "laminated_pouch", "rotogravure", "'three_side_seal', 'none', 'open'", "null, null", "5000"),
   );
   db.exec(
-    `insert into product_component (id, product_id, version, material_id, quantity_micros, created_at) values ` +
-      `('bom-1', '${PRICED}', 1, 'material-1', 1000000, 1), ` +
-      `('bom-2', '${UNPRICED}', 1, 'material-1', 1000000, 1), ` +
-      `('bom-3', '${POUCH}', 1, 'material-1', 1000000, 1)`,
+    `insert into product_component (id, product_id, material_id, quantity_micros, created_at) values ` +
+      `('bom-1', '${PRICED}', 'material-1', 1000000, 1), ` +
+      `('bom-2', '${UNPRICED}', 'material-1', 1000000, 1), ` +
+      `('bom-3', '${POUCH}', 'material-1', 1000000, 1)`,
   );
 }
 
@@ -213,7 +213,7 @@ describe("draft and confirm", () => {
     expect(response.order.state).toBe("sale");
     expect(response.order.orderTotal).toBe(10_152_000);
     expect(response.order.orderReceivable).toBe(10_152_000);
-    expect(response.order.lines[0].bomVersion).toBe(1);
+    expect(response.order.lines[0].bomVersion).toBeNull();
   });
 
   it("refuses a draft for an unknown customer and for another seller book", async () => {

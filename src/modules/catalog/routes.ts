@@ -21,7 +21,6 @@ import {
   listProductBom,
   listProductMaster,
   productHistory,
-  refuseProductBomVersion,
   saveProductBom,
   updateProductMaster,
 } from "./service/products.ts";
@@ -84,11 +83,6 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/catalog/products/:id/bom",
     handler: (c) => saveProductBom(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "PATCH",
-    path: "/api/catalog/products/:id/bom/:version",
-    handler: (c) => refuseProductBomVersion(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "version")),
   },
   { method: "GET", path: "/api/catalog/print-tools", handler: (c) => listPrintToolMaster(c.env, c.req.raw) },
   { method: "POST", path: "/api/catalog/print-tools", handler: (c) => createPrintToolMaster(c.env, c.req.raw) },

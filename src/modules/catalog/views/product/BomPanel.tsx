@@ -2,19 +2,22 @@ import { useState } from "react";
 import { Form } from "react-router";
 
 import type { MaterialRow } from "../../model/material.ts";
-import { bomUnits, type BomVersionRow } from "../../model/bom.ts";
+import { bomUnits, type BomLineRow } from "../../model/bom.ts";
 import type { ProductRow } from "../../model/product.ts";
 import { BOM_UNIT_LABEL, LABEL, TERM } from "../labels.ts";
 
 type BomDraft = { materialId: string; quantity: string };
 
-function latestBomDraft(versions: BomVersionRow[]): BomDraft[] {
-  const latest = versions[0];
-  if (!latest) return [{ materialId: "", quantity: "" }];
-  return latest.lines.map((line) => ({
+function bomDraft(lines: readonly BomLineRow[]): BomDraft[] {
+  if (lines.length === 0) return [{ materialId: "", quantity: "" }];
+  return lines.map((line) => ({
     materialId: line.materialId,
     quantity: line.quantity,
   }));
+}
+
+function bomSignature(lines: readonly BomLineRow[]): string {
+  return lines.map((line) => `${line.materialId}:${line.quantityMicros}`).join("|");
 }
 
 function bomUnitText(group: ProductRow["productGroup"]): string {
@@ -22,16 +25,7 @@ function bomUnitText(group: ProductRow["productGroup"]): string {
   return `${BOM_UNIT_LABEL[units.quantity]}/${BOM_UNIT_LABEL[units.per]}`;
 }
 
-function savedAtText(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("vi-VN", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    hour12: false,
-  });
-}
-
-function BomVersionList({ product }: { product: ProductRow }) {
+function BomLineList({ product }: { product: ProductRow }) {
   const unit = bomUnitText(product.productGroup);
   if (product.bom.length === 0) {
     return (
@@ -41,42 +35,23 @@ function BomVersionList({ product }: { product: ProductRow }) {
     );
   }
   return (
-    <div className="bom-versions" data-testid="bom-versions">
-      {product.bom.map((version) => (
-        <div
-          className="bom-version"
-          key={version.version}
-          data-testid="bom-version"
-          data-version={version.version}
+    <ul className="bom-lines" data-testid="bom-lines">
+      {product.bom.map((line) => (
+        <li
+          className="bom-line"
+          key={line.materialId}
+          data-testid="bom-line"
+          data-material-code={line.code}
+          data-quantity={line.quantity}
         >
-          <div className="bom-version__head">
-            <strong>
-              {TERM.bom_version} {version.version}
-            </strong>
-            <span>
-              {TERM.bom_saved_at}: {savedAtText(version.createdAt)}
-            </span>
-          </div>
-          <ul className="bom-version__lines">
-            {version.lines.map((line) => (
-              <li
-                className="bom-version__line"
-                key={line.materialId}
-                data-testid="bom-line"
-                data-material-code={line.code}
-                data-quantity={line.quantity}
-              >
-                <code className="code">{line.code}</code>
-                <span>{line.name}</span>
-                <span>
-                  {line.quantity} {unit}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
+          <code className="code">{line.code}</code>
+          <span>{line.name}</span>
+          <span>
+            {line.quantity} {unit}
+          </span>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -87,7 +62,7 @@ function BomEditor({
   product: ProductRow;
   materials: MaterialRow[];
 }) {
-  const [lines, setLines] = useState<BomDraft[]>(() => latestBomDraft(product.bom));
+  const [lines, setLines] = useState<BomDraft[]>(() => bomDraft(product.bom));
   const unit = bomUnitText(product.productGroup);
   const update = (index: number, patch: Partial<BomDraft>) =>
     setLines((current) =>
@@ -159,7 +134,7 @@ function BomEditor({
           {TERM.bom_add_line}
         </button>
         <button className="button button--primary" type="submit" data-testid="bom-save">
-          {TERM.bom_save_version}
+          {TERM.bom_save}
         </button>
       </div>
     </Form>
@@ -180,11 +155,11 @@ export function BomPanel({
       <h3 className="bom__title" style={{ marginBottom: "12px", fontSize: "15px", fontWeight: 600 }}>
         {TERM.bom}
       </h3>
-      <BomVersionList product={product} />
+      <BomLineList product={product} />
       {canEditProduct ? (
         <div style={{ marginTop: "16px" }}>
           <BomEditor
-            key={`${product.id}:${product.bom[0]?.version ?? 0}`}
+            key={`${product.id}:${bomSignature(product.bom)}`}
             product={product}
             materials={materials}
           />

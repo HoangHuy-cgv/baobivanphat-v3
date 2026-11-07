@@ -34,7 +34,7 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `product` | Sản phẩm | Something sold to a customer. Owns spec and BOM. | settled |
 | `product_spec` | Quy cách sản phẩm | The product's physical spec: group, style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths. The order line copies it at creation. | settled |
 | `bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
-| `product_component` | Dòng định mức | One material row inside one saved BOM version. Links a `material` row and stores the quantity per unit; the unit is derived from the product group and never stored on the row. | settled |
+| `product_component` | Dòng định mức | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row. | settled |
 | `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
 | `print_tool` | Trục in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. An offset plate is not a row here. | settled |
 | `employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |

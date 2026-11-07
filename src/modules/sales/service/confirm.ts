@@ -153,7 +153,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
     const saleable = new Map(
       bundle.lines.map((line) => {
         const product = products.get(line.productId);
-        return [line.productId, { hasBom: (product?.bomVersion ?? null) !== null, hasPrice: (product?.sellingPrice ?? null) !== null, active: product?.active ?? false }];
+        return [line.productId, { hasBom: product?.hasBom ?? false, hasPrice: (product?.sellingPrice ?? null) !== null, active: product?.active ?? false }];
       }),
     );
     const gate = confirmGate(

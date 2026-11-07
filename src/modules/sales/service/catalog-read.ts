@@ -17,7 +17,7 @@ export type CatalogProduct = {
   productGroup: ProductGroup;
   printType: PrintType;
   sellingPrice: number | null;
-  bomVersion: number | null;
+  hasBom: boolean;
   specJson: string;
   active: boolean;
 };
@@ -77,7 +77,7 @@ function toPartner(row: PartnerRow): CatalogPartner {
   };
 }
 
-function toProduct(row: ProductRow, versions: Map<string, number>): CatalogProduct {
+function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduct {
   return {
     id: row.id,
     code: row.code,
@@ -85,7 +85,7 @@ function toProduct(row: ProductRow, versions: Map<string, number>): CatalogProdu
     productGroup: row.product_group as ProductGroup,
     printType: row.print_type as PrintType,
     sellingPrice: row.selling_price,
-    bomVersion: versions.get(row.id) ?? null,
+    hasBom: withBom.has(row.id),
     specJson: JSON.stringify({
       productGroup: row.product_group,
       printType: row.print_type,
@@ -109,17 +109,17 @@ function toProduct(row: ProductRow, versions: Map<string, number>): CatalogProdu
   };
 }
 
-async function bomVersions(env: Env, productIds: string[]): Promise<Map<string, number>> {
-  const versions = new Map<string, number>();
-  if (productIds.length === 0) return versions;
+async function productsWithBom(env: Env, productIds: string[]): Promise<Set<string>> {
+  const withBom = new Set<string>();
+  if (productIds.length === 0) return withBom;
   const marks = productIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
-    `select product_id, max(version) as version from product_component where product_id in (${marks}) group by product_id`,
+    `select product_id from product_component where product_id in (${marks}) group by product_id`,
   )
     .bind(...productIds)
-    .all<{ product_id: string; version: number }>();
-  for (const row of result.results ?? []) versions.set(row.product_id, Number(row.version));
-  return versions;
+    .all<{ product_id: string }>();
+  for (const row of result.results ?? []) withBom.add(row.product_id);
+  return withBom;
 }
 
 export async function readCustomer(env: Env, customerId: string): Promise<CatalogPartner | null> {
@@ -142,7 +142,7 @@ export async function readProduct(env: Env, productId: string): Promise<CatalogP
     .bind(productId)
     .first<ProductRow>();
   if (!row) return null;
-  return toProduct(row, await bomVersions(env, [row.id]));
+  return toProduct(row, await productsWithBom(env, [row.id]));
 }
 
 export async function readProducts(env: Env, productIds: string[]): Promise<Map<string, CatalogProduct>> {
@@ -153,16 +153,16 @@ export async function readProducts(env: Env, productIds: string[]): Promise<Map<
     .bind(...productIds)
     .all<ProductRow>();
   const rows = result.results ?? [];
-  const versions = await bomVersions(env, rows.map((row) => row.id));
-  for (const row of rows) found.set(row.id, toProduct(row, versions));
+  const withBom = await productsWithBom(env, rows.map((row) => row.id));
+  for (const row of rows) found.set(row.id, toProduct(row, withBom));
   return found;
 }
 
 export async function listProducts(env: Env): Promise<CatalogProduct[]> {
   const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product order by code`).all<ProductRow>();
   const rows = result.results ?? [];
-  const versions = await bomVersions(env, rows.map((row) => row.id));
-  return rows.map((row) => toProduct(row, versions));
+  const withBom = await productsWithBom(env, rows.map((row) => row.id));
+  return rows.map((row) => toProduct(row, withBom));
 }
 
 export function routeOf(product: CatalogProduct, route: Route | null): Route | null {

@@ -27,19 +27,32 @@ export type BomLineRow = BomLineInput & {
   quantity: string;
 };
 
-export type BomVersionRow = {
-  version: number;
-  createdAt: string;
-  lines: BomLineRow[];
+export type StoredBomLine = {
+  id: string;
+  materialId: string;
+  quantityMicros: number;
 };
+
+export type BomLineChange =
+  | { kind: "insert"; materialId: string; quantityMicros: number }
+  | {
+      kind: "update";
+      id: string;
+      materialId: string;
+      beforeMicros: number;
+      quantityMicros: number;
+    }
+  | { kind: "remove"; id: string; materialId: string; beforeMicros: number };
+
+export type BomPlan =
+  | { kind: "unchanged" }
+  | { kind: "changed"; changes: readonly BomLineChange[] };
 
 export type BomErrorCode =
   | "invalid_bom_lines"
   | "invalid_bom_quantity"
   | "duplicate_bom_material"
-  | "unknown_material"
-  | "bom_version_locked"
-  | "bom_version_not_found";
+  | "unknown_material";
 
 export class BomError extends Error {
   readonly code: BomErrorCode;
@@ -100,7 +113,7 @@ export function parseBomLines(raw: unknown): BomLineInput[] {
   if (!Array.isArray(lines) || lines.length === 0 || lines.length > BOM_LINE_LIMIT) {
     throw new BomError(
       "invalid_bom_lines",
-      `a BOM version carries 1 to ${BOM_LINE_LIMIT} material lines`,
+      `a BOM carries 1 to ${BOM_LINE_LIMIT} material lines`,
     );
   }
   const parsed: BomLineInput[] = [];
@@ -108,7 +121,7 @@ export function parseBomLines(raw: unknown): BomLineInput[] {
   for (const entry of lines) {
     const materialId = materialIdOf(entry);
     if (seen.has(materialId)) {
-      throw new BomError("duplicate_bom_material", "a BOM version names each material once");
+      throw new BomError("duplicate_bom_material", "a BOM names each material once");
     }
     seen.add(materialId);
     parsed.push({
@@ -117,4 +130,40 @@ export function parseBomLines(raw: unknown): BomLineInput[] {
     });
   }
   return parsed;
+}
+
+export function reconcileBom(current: readonly StoredBomLine[], next: readonly BomLineInput[]): BomPlan {
+  const byMaterial = new Map(current.map((line) => [line.materialId, line]));
+  const nextMaterials = new Set(next.map((line) => line.materialId));
+  const changes: BomLineChange[] = [];
+  for (const line of next) {
+    const stored = byMaterial.get(line.materialId);
+    if (stored === undefined) {
+      changes.push({
+        kind: "insert",
+        materialId: line.materialId,
+        quantityMicros: line.quantityMicros,
+      });
+      continue;
+    }
+    if (stored.quantityMicros === line.quantityMicros) continue;
+    changes.push({
+      kind: "update",
+      id: stored.id,
+      materialId: line.materialId,
+      beforeMicros: stored.quantityMicros,
+      quantityMicros: line.quantityMicros,
+    });
+  }
+  for (const stored of current) {
+    if (nextMaterials.has(stored.materialId)) continue;
+    changes.push({
+      kind: "remove",
+      id: stored.id,
+      materialId: stored.materialId,
+      beforeMicros: stored.quantityMicros,
+    });
+  }
+  if (changes.length === 0) return { kind: "unchanged" };
+  return { kind: "changed", changes };
 }
