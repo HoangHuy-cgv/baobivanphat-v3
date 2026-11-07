@@ -130,20 +130,6 @@ export function isPrinted(lines: RoutedLine[]): boolean {
   return lines.some((line) => line.printType !== "no_print");
 }
 
-export const STALE_DRAFT_DAYS = 15;
-const DAY_MS = 86_400_000;
-
-// flow.md §1
-export function isStaleDraft(
-  state: OrderState,
-  firstSentAt: Date | null,
-  allPriced: boolean,
-  now: Date,
-): boolean {
-  if (state !== "draft" || firstSentAt === null || allPriced) return false;
-  return now.getTime() - firstSentAt.getTime() > STALE_DRAFT_DAYS * DAY_MS;
-}
-
 export type ChildQuantities = { received: number[]; produced: number[]; delivered: number[] };
 
 export type LineLedger = {
@@ -301,5 +287,4 @@ export type OrderView = {
   printed: boolean;
   full: boolean;
   completed: boolean;
-  stale: boolean;
 };

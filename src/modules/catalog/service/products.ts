@@ -259,9 +259,10 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
   if (!allowed(session, SPEC_ACTION)) return forbidden();
   try {
     const input = parseProductInput(await readJson(request));
-    const priceAllowed = allowed(session, PRICE_ACTION);
-    const priceRefused = input.sellingPrice !== null && !priceAllowed;
-    const toStore: ProductInput = priceAllowed ? input : { ...input, sellingPrice: null };
+    if (input.sellingPrice !== null && !allowed(session, PRICE_ACTION)) {
+      return forbidden();
+    }
+    const toStore: ProductInput = input;
     await assertNoStockDuplicate(env, toStore);
     const id = crypto.randomUUID();
     const allocated = await allocateCode(env, {
@@ -287,7 +288,6 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
       {
         product: row ? toRow(row, []) : null,
         changed: 0,
-        ...(priceRefused ? { priceRefused: true } : {}),
       },
       201,
     );

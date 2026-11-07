@@ -131,20 +131,25 @@ describe("partner create spends no DT code on a refusal", () => {
     env = opened.env;
   });
 
-  it("refuses a both-role create for every role and spends no code", async () => {
+  it("lets the Director create a both-role partner and refuses other roles with no code spent", async () => {
     const both = {
       ...supplier,
       roles: ["customer", "supplier"],
       customerPaymentMode: "postpaid",
       supplierPaymentMode: "postpaid",
     };
-    for (const role of ["director", "accountant", "sales"] as const) {
+    for (const role of ["accountant", "sales"] as const) {
       signIn(role);
       const refused = await createPartnerMaster(env, request({ ...both, name: `Hai vai ${role}` }));
       expect(refused.status).toBe(403);
       expect(await readError(refused)).toBe("no_permission");
     }
     expect(partnerCount(db)).toBe(0);
+
+    signIn("director");
+    const created = await createPartnerMaster(env, request({ ...both, name: "Tuệ Nhi" }));
+    expect(created.status).toBe(201);
+    expect(partnerCount(db)).toBe(1);
   });
 
   it("keeps the next code when a create answers 400 or 403", async () => {

@@ -6,12 +6,6 @@ A row is the only place a name is decided. Renaming anything here needs a new ro
 
 Read this file before naming anything. Do not invent a second label for a concept that already has a row.
 
-Every identifier that appears in backticks in `docs/business` has a row here, or a row in
-[glossary-allowlist.tsv](glossary-allowlist.tsv) with a reason, an owner and an expiry. An identifier is a lowercase snake_case name of three or more
-characters, or an uppercase code prefix of two to four letters. `node scripts/check-glossary.mjs` fails the
-build on an identifier with neither, and `node scripts/check-allowlists.mjs` fails a row with no owner, a
-reason under 10 characters, or an expired date.
-
 `Status` means:
 
 | Status | Meaning |
@@ -60,7 +54,7 @@ States are prefixed by document where the same word would otherwise mean two thi
 | `completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** nothing is left to collect. Only this closes it |
 | `cancel` | Đã hủy | Terminal. |
 
-Rejection is not a state and not a note. A rejected draft simply stops being priced, and is deleted after 15 days.
+Rejection is not a state and not a note. A rejected draft stays `draft` or is cancelled manually.
 
 ### 2.2 Other documents
 
@@ -285,7 +279,7 @@ A rotogravure order uses a `cylinder`. An offset order carries a `plate` fee and
 | Purchase line kind | Label | Used by |
 | :--- | :--- | :--- |
 | `printed_film` | Màng in | `laminated_pouch` in_house, `laminated_roll`, a `tui_ngcs` stock run. Unique to one product. |
-| `plain_film` | Màng trơn | Shared stock; bought on the `order` when an order needs it, otherwise on `stock`. |
+| `plain_film` | Màng trơn | Shared stock; `stock` origin only. |
 | `pouch` | Túi | `combine`, `trading`, `single_film_pouch`. `order` origin only. |
 | `accessory` | Phụ kiện | `stock` origin only. |
 

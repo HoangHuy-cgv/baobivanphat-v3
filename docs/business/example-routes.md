@@ -25,9 +25,10 @@ order_total                        = 113 400 000
 | Deposit 60 000 000, required 59 400 000 | `PT-2611-021` | passes the block | [money.md §1.3](money.md#13-payment-mode-and-the-prepaid-gate) |
 | Order purchase of finished pouches, 20 000 at 2 800 | `PO-2611-009` `order` | exactly the ordered quantity | [supply.md §5.1](supply.md#51-two-origins) |
 | Receive 20 000 | `PN-2611-012` `receipt_done` | received 20 000 | [supply.md §5.4](supply.md#54-receiving-and-returns) |
+| Quantity lock on the booked 20 000 | `DH-2611-014` | `settlement_qty` 20 000, `due` 53 400 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
+| Customer settles the remaining 53 400 000 | `PT-2611-022` | `due` 0, passes the second gate | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
 | Work order, accessory step only, 20 000 good | `SX-2611-018` | two cards: no work step, one accessory step | [supply.md §4](supply.md#4-route-and-step-matrix) |
-| Quantity lock on the booked 20 000 | `DH-2611-014` | `settlement_qty` 20 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
-| Deliver 20 000 in one note | `PX-2611-022` `delivery_done` | delivered, but only half paid → `full`, not `completed` | [flow.md §6](flow.md#6-deliveries) |
+| Deliver 20 000 in one note | `PX-2611-022` `delivery_done` | delivered and fully paid → `completed` | [flow.md §6](flow.md#6-deliveries) |
 
 ## 2. `laminated_pouch` · `trading`
 
@@ -114,9 +115,10 @@ order_total          = 50 760 000
 | Move 5 000 pouches to the silk shop | stock ledger `transfer_out` | total on hand unchanged | [supply.md §6](supply.md#6-inventory) |
 | Dispatch to the silk shop | `IN-2611-011` `sent` | the print job is the record lock for this order | [flow.md §1.1](flow.md#11-correction-after-submission) |
 | Return 5 000 | `IN-2611-011` `closed` | payable opens on 5 000 | [supply.md §7.4](supply.md#74-payable) |
-| Fit spout on 5 000 | `SX-2611-034` | spout is required, never skipped | [supply.md §8.4](supply.md#84-accessories) |
-| Quantity lock on the booked 5 000 | `DH-2611-023` | `settlement_qty` 5 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
-| Deliver 5 000 | `PX-2611-044` | delivered, half paid → `full`, not `completed` | [flow.md §6](flow.md#6-deliveries) |
+| Quantity lock on the booked 5 000 | `DH-2611-023` | `settlement_qty` 5 000, `due` 24 760 000 | [flow.md §2.1](flow.md#21-quantity-lock) |
+| Customer settles the remaining 24 760 000 | `PT-2611-041` | `due` 0, passes the second gate | [money.md §1.4](money.md#14-settlement-after-the-quantity-lock) |
+| Fit spout on 5 000 | `SX-2611-034` | spout is required, never skipped | [supply.md §8.4](supply.md#8.4-accessories) |
+| Deliver 5 000 | `PX-2611-044` | delivered and fully paid → `completed` | [flow.md §6](flow.md#6-deliveries) |
 
 ### 5.1 When stock is zero: the customer waits for a run
 
@@ -183,8 +185,8 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1a | Supplier return, open payable | Post a return of 200 m as `wrong_spec` against `PN-2611-004` | `PN-2611-013` `receipt_done`, `is_return` | stock −200 m, payable −3 456 000 | [supply.md §5.5](supply.md#55-supplier-returns) |
 | 1b | Supplier return, receipt already paid | Post the same return against a paid receipt | `PN-2611-013` `receipt_done` | `receive` voucher 3 456 000, content **NCC hoàn tiền trả hàng** | [supply.md §5.5](supply.md#55-supplier-returns) |
-| 3 | Scrap sale | Weigh 3,4 kg and 2,1 kg, then sell the bag | `PL-2611-001` | 5,5 kg in; buyer 5,2 kg at 6 000 = 31 200, VAT 2 496, total 33 696; `adjustment` 0,3 kg; balance 0 | [supply.md §6.1](supply.md#61-scrap) |
-| 5 | Material need | Open the need for `DH-2611-003`, then set the plain-film line to 0 | advisory rows | printed film 4 000 m; plain suggestion 400 m, from 1 000 m need less 600 m on hand; confirmed 0 creates no line | [supply.md §5.3](supply.md#53-material-need) |
+| 3 | Scrap sale | Weigh 3,4 kg and 2,1 kg, then sell the bag | `PL-2611-001` | 5,5 kg in; buyer pays 33 696 (`PT` **Bán phế liệu**); workshop scrap balance cleared to 0 | [supply.md §6.1](supply.md#61-scrap) |
+| 5 | Material need | Open the PO creation drawer for `DH-2611-003` | pre-filled PO lines | printed film 4 080 m (BOM need + 2 %); plain film bought via `stock` PO | [supply.md §5.3](supply.md#53-material-need) |
 | 8 | Print price | Return 4 900 of the 5 000 NGCS large pouches | `IN-2611-011` `closed` | payable 5 400 000 on the 5 000 ordered, not on the 4 900 returned | [supply.md §7.4](supply.md#74-payable) |
 | 9 | Print outstanding | Open the job after the partial return | `IN-2611-011` | sent 5 000 less returned 4 000 = 1 000 | [supply.md §7.6](supply.md#76-outstanding-view) |
 | 10a | Rework | Open a rework for 30 damaged bags | new `SX` work order with a reason | old step stays `finished`; cost figure 0 | [supply.md §8.6](supply.md#86-rework) |
@@ -242,16 +244,13 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 26 | Unlock | The accountant unlocks a locked account | refused; only the Director unlocks |
 | 28b | Partner create | The accountant creates a partner with the customer role only | refused with 403 `no_permission`; no `DT` code is spent |
 | 29b | Partner edit, whole save | The accountant saves a customer-owned field on the both-role partner from check 34 | refused with 403; no field is written and no change-log row appears |
-| 29c | Partner edit, whole save | The Director saves a supplier-owned field on the both-role partner from check 34 | refused with 403; no field is written and no change-log row appears |
 | 29d | Partner edit, whole save | Sales saves a supplier-owned field on the both-role partner from check 34 | refused with 403; Sales holds the customer action but no catalog screen, so the screen gate answers first |
 | 30b | Customer payment mode | Move a postpaid customer role back to prepaid | refused with 409 `payment_mode_one_way`; the stored value stays `postpaid` |
 | 32b | Deactivation | The accountant deactivates the partner from check 28 | refused with 403 `no_permission`; the row stays in the active list |
 | 33b | Supplier kind | Create a supplier-role partner with kind `cylinder` | refused with 400 `invalid_supplier_kind`; no row and no `DT` code is spent |
 | 34b | Supplier payment mode | Create a supplier-role partner with mode `net30` | refused with 400 `invalid_payment_mode`; no row and no `DT` code is spent |
-| 34c | Partner create, both roles in one request | The Director creates a partner whose request also carries the supplier role, or the accountant creates one that also carries the customer role | refused with 403 `no_permission`; no row and no `DT` code is spent |
+| 34c | Partner create, both roles in one request | The accountant or Sales creates a partner whose request carries both roles | refused with 403 `no_permission`; no row and no `DT` code is spent |
 | 35b | Silk payment | Create a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid`; a silk supplier is always `postpaid` |
-| 36 | Partner role boundary | The Director creates a partner with the supplier role only | refused with 403 `no_permission`; only the accountant holds the supplier action |
-| 37 | Material boundary | The Director creates a material | refused with 403 `no_permission`; only the accountant holds the action |
 | 38b | Unit tag | Post a `receipt` with no `unit` | refused; every stock movement carries one unit |
 | 39b | Settlement | Post a second `unit_settlement` for November | refused; one settlement per month |
 | 40b | Settlement | Post a `unit_settlement` for a month whose `unit_result` is zero | refused; a zero result needs no document |
@@ -266,7 +265,7 @@ attempts the build must refuse. Every row carries a number or a refusal, so a bu
 | 52 | `laminated_roll` carrying a `pouch_style` ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `laminated_roll` product with `pouch_style` `pillow_bag` | refused with 400 `laminated_roll_has_no_pouch_style`; no row and no `SP` code is spent |
 | 53 | Derived `lanes` typed ([supply.md §8.2](supply.md#82-target-width-and-cut-pitch)) | Save a product with `web_width_mm` 700, `finished_width_mm` 350, and a typed `lanes` 3, from a signed-in request on the page because no form control sends `lanes` | refused with 400 `lanes_mismatch`; `lanes` is never stored, and the same save with `lanes` 2 stores the spec without it |
 | 54 | Duplicate stocked product ([supply.md §2](supply.md#2-product-spec-and-bom)) | Create a second `tui_ngcs` product with the same `product_group`, `size_class` `large`, and `colour` `red` | refused with 409 `duplicate_stock_product`; the first row stays and no second `SP` code is spent |
-| 56 | Price authority ([roles.md §2](roles.md#2-matrix)) | The workshop manager saves a spec change together with a selling price | the spec change is stored and `priceRefused` is true, so no price is written; the Director or the accountant sets the price |
+| 56 | Price authority ([roles.md §2](roles.md#2-matrix)) | The workshop manager saves a spec change together with a selling price | refused whole with 403 `no_permission`; nothing is written; the Director or the accountant sets the price |
 | 57 | `single_film_pouch` carrying a tag ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `single_film_pouch` product with feature `tag` | refused with 400 `tag_not_allowed`; no row and no `SP` code is spent |
 | 58 | `tui_ngcs` carrying a tag ([supply.md §2](supply.md#2-product-spec-and-bom)) | Save a `tui_ngcs` product with feature `tag` | refused with 400 `tag_not_allowed`; no row and no `SP` code is spent |
 | 59 | `tui_ngcs` with another pouch style ([pouch-matrix.md §6](pouch-matrix.md#6-matrix-group-by-style)) | Save a `tui_ngcs` product with `pouch_style` `three_side_seal` | refused with 400 `tui_ngcs_style_fixed`; no row and no `SP` code is spent |

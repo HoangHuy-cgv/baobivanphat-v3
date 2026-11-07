@@ -323,13 +323,13 @@ describe("productSavePlan", () => {
     });
   });
 
-  it("keeps the spec change and refuses only the price for a workshop manager", () => {
+  it("refuses the whole save when a workshop manager tries to change the price", () => {
     const before = productInput();
     const after: ProductInput = { ...before, name: "Tên mới", sellingPrice: 9400 };
     expect(productSavePlan(before, after, { spec: true, price: false })).toEqual({
-      changes: [{ field: "name", before: "NGCS Đỏ Lớn", after: "Tên mới" }],
-      specRefused: false,
-      priceIgnored: true,
+      changes: [],
+      specRefused: true,
+      priceIgnored: false,
     });
   });
 

@@ -135,8 +135,13 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
   try {
     const input = parsePartnerInput(await readJson(request));
     const wanted = rolesOf(input);
-    if (wanted.length > 1) return forbidden();
     if (!holdsEveryRoleAction(wanted, actionsFor(session))) return forbidden();
+    if (
+      input.customer?.paymentMode === "postpaid" &&
+      !allowed(session, "set_customer_to_postpaid")
+    ) {
+      return forbidden();
+    }
     await assertSalesperson(env, input.customer?.salespersonId ?? null);
     const id = crypto.randomUUID();
     const allocated = await allocateCode(env, {
@@ -192,6 +197,13 @@ export async function updatePartnerMaster(
     const heldRoles = [...new Set([...rolesOf(before), ...rolesOf(input)])];
     if (!holdsAnyRoleAction(heldRoles, actions)) return forbidden();
     if (refusedChanges(changes, actions).length > 0) return forbidden();
+    if (
+      before.customer?.paymentMode !== "postpaid" &&
+      input.customer?.paymentMode === "postpaid" &&
+      !allowed(session, "set_customer_to_postpaid")
+    ) {
+      return forbidden();
+    }
     assertCustomerPaymentModeMove(
       before.customer?.paymentMode ?? null,
       input.customer?.paymentMode ?? null,

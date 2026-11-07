@@ -139,7 +139,6 @@ export async function viewOf(
     bundle.lines,
     bundle.locks,
     codes,
-    new Date(),
   );
 }
 
@@ -330,9 +329,7 @@ export async function listOrders(env: Env, request: Request): Promise<Response> 
     if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) continue;
     const bundle = await loadBundle(env, order.id);
     if (!bundle) continue;
-    const view = await viewOf(env, bundle);
-    if (view.stale) continue;
-    out.push(view);
+    out.push(await viewOf(env, bundle));
   }
   return json({ orders: out }, 200);
 }

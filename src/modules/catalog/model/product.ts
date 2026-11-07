@@ -415,11 +415,8 @@ export function productSavePlan(
   const changes = productChanges(before, after);
   const specChanges = changes.filter((change) => change.field !== "selling_price");
   const priceChanged = changes.some((change) => change.field === "selling_price");
-  if (specChanges.length > 0 && !actions.spec) {
+  if ((specChanges.length > 0 && !actions.spec) || (priceChanged && !actions.price)) {
     return { changes: [], specRefused: true, priceIgnored: false };
-  }
-  if (priceChanged && !actions.price) {
-    return { changes: specChanges, specRefused: false, priceIgnored: true };
   }
   return { changes, specRefused: false, priceIgnored: false };
 }

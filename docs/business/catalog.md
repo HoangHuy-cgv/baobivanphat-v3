@@ -38,19 +38,9 @@ shared.
 | supplier payment mode | `prepaid` or `postpaid`, stored on the supplier role. A `silk` supplier is always `postpaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. |
 | status | `active` or `inactive`. Stored once on the partner. A new partner is `active`. |
 
-A partner holds one role: a customer, or a supplier. The single exception is Tuệ Nhi, who buys
-film from us and sells us silk; that one record holds both roles, and both
-directions are postpaid. No single request creates both roles at once. A second role is added in
-a later save, never in the creation request.
+A partner holds one role (`customer` or `supplier`), except Tuệ Nhi which holds both roles (`postpaid` on both). Only the Director holds both role permissions and may create or edit a both-role partner directly in a single request.
 
-The two payment modes stay on their own roles, and receivables and payables never net. A partner that holds
-both roles stores `postpaid` on both. A save that carries both roles and any other mode is refused. Adding
-the second role therefore moves the first role to `postpaid`, and only an actor who holds the first role's
-action may do that: the accountant adds the supplier role to a `postpaid` customer, and a `prepaid` customer
-waits for the Director or Sales. The
-partner screen treats the supplier role as `material`. It does not offer `silk`, because the only silk shop
-is cơ sở in Thanh Tùng and that shop is already the one `silk` partner. [glossary.md §11](glossary.md#11-parties)
-owns those values.
+The two payment modes stay on their own roles, and receivables and payables never net. A partner that holds both roles stores `postpaid` on both; a save that carries both roles and any other mode is refused with `both_roles_need_postpaid`. Only the Director may move a customer from `prepaid` to `postpaid`. The partner screen treats the supplier role as `material`; the only `silk` supplier is cơ sở in Thanh Tùng ([glossary.md §11](glossary.md#11-parties)).
 
 1. **Create.** Validate the fields, then check that the actor holds the action for every role in the
    request. A request that carries a role the actor may not create is refused whole. Allocate the `DT` code,
@@ -89,7 +79,7 @@ Must reject:
 | Save a `full_name` longer than 200 characters | refused with 400 `invalid_full_name` |
 | Create a customer-only partner as the accountant | refused with 403 `no_permission`, and no code is spent |
 | Create a supplier-only partner as Sales | refused with 403 `no_permission`, and no code is spent |
-| Create a partner whose request carries both roles as the Director or the accountant | refused with 403 `no_permission`, and no `DT` code is spent |
+| Create a partner whose request carries both roles as the accountant or Sales | refused with 403 `no_permission`, and no `DT` code is spent |
 | Save a customer-owned field as the accountant | refused whole with 403; nothing is stored and no change-log row is written |
 | Save a supplier-owned field as Sales | refused whole with 403; nothing is stored and no change-log row is written |
 | Store a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid` |
@@ -162,9 +152,7 @@ The `catalog` screen is the only place a product is created or edited. The field
    control. A save that carries those fields ignores them.
 5. **Refusal.** A save the model refuses stores nothing and the screen shows the refusal code, as the partner
    screen does ([§1](#1-partner-master)). The list does not gain a row.
-6. **Price.** A save that carries a selling price while the actor holds no price action stores the spec and
-   refuses only the price. The screen says the price was refused and prints no error code for it. The price
-   action stays with [roles.md §2](roles.md#2-matrix).
+6. **Price.** A save that carries or changes a selling price while the actor holds no price action is refused whole with 403 `no_permission`, matching every other entity. The price action stays with [roles.md §2](roles.md#2-matrix) (Director and Accountant).
 7. **Access.** [roles.md §3](roles.md#3-screen-access) owns who opens the screen. A role without it sees the
    refusal page.
 8. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status

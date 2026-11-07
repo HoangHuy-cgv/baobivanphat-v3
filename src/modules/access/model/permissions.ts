@@ -48,7 +48,7 @@ export const ACTION_MATRIX = {
   },
   cancel_and_amend_confirmed_order: {
     label: "Cancel and amend a confirmed order",
-    allow: ["director", "workshop_manager"],
+    allow: ["director"],
     scoped: [],
   },
   set_customer_to_postpaid: {
@@ -125,11 +125,6 @@ export const ACTION_MATRIX = {
   draft_supplier_return: {
     label: "Draft a supplier return",
     allow: ["warehouse", "accountant"],
-    scoped: [],
-  },
-  confirm_supplier_defect: {
-    label: "Confirm a supplier defect",
-    allow: ["workshop_manager"],
     scoped: [],
   },
   post_supplier_return: {
@@ -295,8 +290,6 @@ export const APPROVAL_ACTIONS: readonly ActionCode[] = [
   "post_receipt",
   "post_supplier_return",
   "post_print_return",
-  "confirm_supplier_defect",
-  "post_unit_settlement",
   "record_quantity_lock",
   "confirm_delivery",
   "cancel_or_close_draft",

@@ -5,7 +5,6 @@ import {
   isLineFull,
   isPrinted,
   isSingleRoute,
-  isStaleDraft,
   lineGoods,
   lineLedger,
   needsBrand,
@@ -87,7 +86,6 @@ export function buildOrderView(
   lines: StoredLine[],
   locks: Map<string, number>,
   products: Map<string, string>,
-  now: Date,
 ): OrderView {
   const tool = {
     cylinderQuantity: order.cylinderQuantity,
@@ -146,7 +144,6 @@ export function buildOrderView(
     printed: isPrinted(routed),
     full: allFull,
     completed: isCompleted(allFull, receivable),
-    stale: isStaleDraft(order.state, order.firstSentAt, !lines.some((line) => line.unitPrice === null), now),
   };
 }
 

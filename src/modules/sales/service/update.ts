@@ -254,10 +254,6 @@ async function editDraft(
   body: Record<string, unknown>,
 ): Promise<Response> {
   if (!allowed(session, DRAFT_ACTION)) return forbidden();
-  if (session.role === "sales" && bundle.order.firstSentAt !== null) return forbidden();
-  if (bundle.order.purchaseNoted && (session.role === "sales" || session.role === "accountant")) {
-    return forbidden();
-  }
   const reason = textOf(body.reason);
   const edits: { field: string; before: string | null; after: string | null }[] = [];
   const patch: Partial<{ brand: string | null; customerId: string }> = {};
@@ -298,6 +294,9 @@ async function editTier1(
   body: Record<string, unknown>,
 ): Promise<Response> {
   if (!allowed(session, TIER1_ACTION)) return forbidden();
+  if (bundle.order.purchaseNoted) {
+    throw new SalesError("line_locked_by_child", "order is locked after the first order-driven purchase");
+  }
   const reason = textOf(body.reason);
   if (reason === null) throw new SalesError("missing_reason", "a tier 1 edit carries its reason");
   for (const key of TIER2_KEYS) {

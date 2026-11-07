@@ -16,10 +16,7 @@ Vocabulary is owned by `glossary.md`. Pouch construction is owned by `pouch-matr
 | `sale` | Đã chốt | The customer agreed, or the product was already in the catalog with a price. The product code exists. The receivable opens. |
 | `cancel` | Đã hủy | Terminal. |
 
-The explicit **Gửi báo giá** action records `sent_at`. The first send also records `first_sent_at`; a later resend updates `sent_at` and never moves `first_sent_at`. An export or a print records neither. Sending is not a state.
-There is no rejection note.
-
-A draft with no deposit leaves the list 15 days after it was first sent unless every goods line carries a unit price. A draft whose every line is priced stays, and resending does not restart the clock. The `DH` code is not reissued ([platform.md §1](platform.md#1-codes)).
+The explicit **Gửi báo giá** action records `sent_at` (and `first_sent_at` on the first send). Sending is not a state, and there is no automatic 15-day draft deletion job: dead drafts are closed manually via `cancel` (`draft → cancel`). The `DH` code is never reused ([platform.md §1](platform.md#1-codes)).
 
 A draft is created with lines and no product code. A line whose product already carries a selling price snapshots that price at creation; a line without one stays unpriced until the price is entered through the sales screen ([roles.md §2](roles.md#2-matrix)). An order created when every line is priced is created straight as `sale`.
 
@@ -55,29 +52,19 @@ is created as `draft`, and its product code `SP-#####` is created when the recor
 
 ### 1.1 Correction after submission
 
-A `sale` order is corrected in two tiers, learned from ERPNext.
+While an order is in `draft`, Sales, the accountant, the workshop manager, and the Director may edit it until it is confirmed to `sale`.
 
-**Tier 1, update items.** The Director and the workshop manager may change the quantity, unit price,
-or delivery date of a line, add a line, or remove a line that has not been received, produced, or
-delivered. Every such change is written to the change log with a reason. The accountant may not. The
-row shape is owned by [platform.md §2](platform.md#2-change-log).
+A `sale` order is corrected in two tiers, learned from ERPNext:
 
-**Tier 2, cancel and amend.** Anything outside tier 1 — the customer, the payment mode, the brand, the VAT
-rate, the product on a line — is changed by cancelling the order and amending it. Amend creates a new `DH`
-code linked to the cancelled one through `amended_from`. A cancelled order is never edited back to life.
+**Tier 1, update items.** Before the first order-driven purchase order, work order, or print job is opened, the Director and the workshop manager may change the quantity, unit price, or delivery date of a line, add a line, or remove a line that has not been received, produced, or delivered. Every such change is written to the change log with a reason. Once an order-driven purchase order, work order, or print job exists, the sales record is frozen (`line_locked_by_child`).
 
-Sales fills the draft and stops editing once it is sent for a price. A draft edit by Sales after the first send is refused. The Director, the workshop manager, and the accountant keep the draft action until the first order-driven purchase order, which freezes the record for Sales and the accountant.
-
-A line on an open print job cannot be edited or removed until it is taken off that job. `tui_ngcs` has no
-order-driven purchase order, so its print job is its only lock. `single_film_pouch` is usually already
-locked by its purchase order.
+**Tier 2, cancel and amend.** Anything outside tier 1 — the customer, the payment mode, the brand, the VAT rate, the product on a line — is changed by cancelling the order and amending it. Only the Director may cancel or cancel-and-amend a confirmed order. Amend creates a new `DH` code linked to the cancelled one through `amended_from`. A cancelled order is never edited back to life.
 
 Must reject:
 
 | Attempt | Result |
 | :--- | :--- |
-| Sales edits a draft after it was sent for a price | refused with 403 `no_permission` |
-| Sales or the accountant edits a sale after the first order-driven purchase order | refused with 403 `no_permission` |
+| Anyone updates items on a confirmed order after the first order-driven purchase order, work order, or print job | refused with 400 `line_locked_by_child` |
 | Anyone but the Director or the workshop manager updates items on a confirmed order | refused with 403 `no_permission` |
 | A tier 1 edit with no reason | refused with 400 `missing_reason` |
 | A tier 2 field changed by edit instead of cancel and amend | refused with 400 `needs_cancel_amend` |
@@ -278,16 +265,7 @@ The warehouse or Sales drafts a delivery with its photo; Sales or an accountant 
 
 1. Photo upload. A delivery note whose photo has not finished uploading is not saved. The draft stays open. The photo is capped at 5 MiB. The client retries three times. An interrupted upload does not resume.
 
-A customer return is the whole batch coming back. It is one `delivery` row per original row it reverses,
-carrying `is_return`, `return_against`, one of the three return reasons, one photo, and the quantity the
-warehouse counted. The counted quantity is informational only: it proves the goods came back and settles
-no amount, so a lower count than the delivered quantity changes nothing the customer gets back. The
-warehouse drafts the row and an accountant confirms it. Posting subtracts the whole delivered quantity
-of the row it reverses. The
-returned goods are waste: they enter no stock group, write no stock movement, and are never resold. A
-`tui_ngcs` comes back with the customer's brand printed on it by the silk step, so it cannot be sold to
-anyone else. Once the return rows post, the Director cancels the order ([§8](#8-cancel)), and the refund
-is on the whole delivered value.
+A customer return reverses the delivered batch. It is one `delivery` row per original row it reverses, carrying `is_return`, `return_against`, one of the three return reasons, and one photo. The warehouse or accountant drafts the row and an accountant confirms it. Posting subtracts the whole delivered quantity of the row it reverses. The returned goods are waste: they enter no stock group, write no stock movement, and are never resold. Once the return rows post, the Director cancels the order ([§8](#8-cancel)), and the refund is on the delivered value.
 
 ## 7. Money hooks
 
@@ -309,10 +287,7 @@ work orders, purchase orders, receipts. The Director authorises the whole action
 Cancelling a child is not paperwork: an open print job must be taken off the line, a running work order
 must be stopped and its issued material returned, an unreceived purchase order must be cancelled.
 
-If an order is cancelled while work is in progress, all downstream steps stop immediately. Material and
-conversion cost already incurred for completed WIP, plus print tool charges, are claimed against the
-customer deposit. Any allocated money above that total returns to the wallet. The accountant may pay the
-remainder out with a payment voucher.
+If an order is cancelled after a deposit, the accountant and the Director enter the agreed cancellation charge (if any) and return the remaining allocated goods portion to the customer's wallet. The accountant may pay the remainder out with a payment voucher approved by the Director.
 
 Cancelling a draft needs no reason and writes no note. Cancelling a confirmed order needs the Director;
 any other role is refused, and so is a cancel while live children remain. The refusal lists the open

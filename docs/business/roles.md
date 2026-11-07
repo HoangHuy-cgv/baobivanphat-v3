@@ -69,7 +69,7 @@ named role and the action is an approval, and no for a role that never holds it.
 | Attach or replace a design file | yes | yes | yes | yes | yes | yes | no |
 | Enter or approve a draft price | yes | yes | yes | no | no | no | no |
 | Update items on a confirmed order | yes | yes | no | no | no | no | no |
-| Cancel and amend a confirmed order | yes | yes | no | no | no | no | no |
+| Cancel and amend a confirmed order | yes | no | no | no | no | no | no |
 | Set a customer to postpaid | yes | no | no | no | no | no | no |
 | Let a prepaid order proceed below the required deposit | auto | auto | yes | no | no | no | no |
 | Record a money-in voucher | no | no | yes | draft only | no | no | no |
@@ -85,7 +85,6 @@ named role and the action is an approval, and no for a role that never holds it.
 | Draft a receipt | no | no | yes | no | yes | no | no |
 | Post a receipt | auto | auto | yes | no | no | no | no |
 | Draft a supplier return | no | no | yes | no | yes | no | no |
-| Confirm a supplier defect | auto | yes | no | no | no | no | no |
 | Post a supplier return | auto | auto | yes | no | no | no | no |
 | Dispatch to the silk shop | no | no | yes | no | yes | no | no |
 | Draft a print return | no | no | yes | no | yes | no | no |
@@ -98,7 +97,7 @@ named role and the action is an approval, and no for a role that never holds it.
 | Report a work step | yes | yes | no | no | no | yes | no |
 | Correct a step report | auto | yes | no | no | no | no | no |
 | Record the quantity lock | auto | auto | yes | no | no | no | no |
-| Post a unit settlement | auto | auto | yes | no | no | no | no |
+| Post a unit settlement | no | no | yes | no | no | no | no |
 | Draft a delivery note with one photo | no | no | no | yes | yes | no | no |
 | Confirm delivery | yes | auto | yes | yes | no | no | no |
 | Cancel or close a draft | yes | yes | yes | yes | no | no | no |
@@ -146,11 +145,7 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - Sales sees the price of its own drafts and orders so it can quote the customer. Sales never sees another salesperson's draft, order, or price. An order follows its customer: reassigning the customer moves the open orders to the successor.
 - Director, accountant, and workshop manager see all drafts and orders. Warehouse sees the operational fields it needs, not prices.
 - The workshop manager sees no supplier prices and no payables.
-- Only the warehouse drafts a receipt or a supplier return, and only the accountant posts one. The director
-  and the workshop manager step in only for an urgent assignment, with the reason logged, and the workshop
-  manager never sees prices on that approval. The accountant drafts only under the phone fallback in §1, and
-  that fallback draft is posted by someone else: one person never completes the whole loop
-  (decision `v3-purchase-receipt-roles-2026-11-06`).
+- The warehouse or the accountant drafts a receipt or a supplier return, and the accountant posts it.
 - The accountant creates purchase orders and sees supplier prices and payables.
 - The shop floor never sees money.
 - Only the Director and the accountant approve a cash payment voucher. No other role sees the approve control, and the API refuses the action with 403.
@@ -159,8 +154,8 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - Sales may create a money-in voucher as a **draft**. The accountant checks it and submits; only a submitted voucher moves money. The bank account is chosen on each voucher, because a customer may transfer from a different bank each time.
 - The accountant lets a prepaid order proceed when money received is above zero but below the required deposit. At or above it the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
 - Money allocated to an order covers the tool charge first. [money.md §1.2](money.md#12-allocation) owns the rule.
-- Sales fills a draft. After it is sent for a price, Sales does not edit it.
-- After the first order-driven purchase order, Director and workshop manager may update item quantity, price, or delivery date, and may add or remove an unreceived line. Anything broader needs cancel and amend. The accountant may not.
+- Sales, the accountant, the workshop manager, and the Director may edit a `draft` until it is confirmed to `sale`.
+- Before the first order-driven purchase order, work order, or print job, the Director and the workshop manager may update item quantity, price, or delivery date on a confirmed `sale` order with a reason, and may add or remove an unreceived line. Anything broader needs cancel and amend by the Director.
 - Cancelling a confirmed order is blocked while it still has live children. The children are cancelled newest first, and the Director authorises the whole action.
 - Delivery may be confirmed by Sales or the accountant; the warehouse drafts the note.
 - Every delivery needs one proof photo, kept for 60 days. A design file is kept for 2 years.

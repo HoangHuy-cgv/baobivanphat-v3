@@ -165,17 +165,16 @@ test("29-36 partner role authority: a save that touches a field the actor may no
     { customer: true, supplier: false },
     { kind: "material", paymentMode: "prepaid" },
   );
-  const refusedDirectorBoth = await createPartnerRequest(director, {
+  const directorBoth = await createPartnerRequest(director, {
     name: `Giám đốc tạo hai vai ${Date.now()}`,
     roles: ["customer", "supplier"],
     customerPaymentMode: "postpaid",
     supplierKind: "material",
     supplierPaymentMode: "postpaid",
   });
-  expect(refusedDirectorBoth.status).toBe(403);
-  expect(refusedDirectorBoth.error).toBe("no_permission");
+  expect(directorBoth.status).toBe(201);
   console.log(
-    `setup: ${twoStep.code} customer-only, ${customerOnly.code} customer-only, director both-role request ${refusedDirectorBoth.status}, no code spent`,
+    `setup: ${twoStep.code} customer-only, ${customerOnly.code} customer-only, director both-role request ${directorBoth.status}`,
   );
 
   const accountantContext = await browser.newContext();
@@ -311,7 +310,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   });
   expect(supplierOnly.status).toBe(201);
   expect(Number(supplierOnly.code?.replace(/^DT-/, ""))).toBe(
-    Number((customerOnly.code ?? "").replace(/^DT-/, "")) + 1,
+    Number((directorBoth.code ?? "").replace(/^DT-/, "")) + 1,
   );
   await accountant.reload();
   const supplierCode = supplierOnly.code;

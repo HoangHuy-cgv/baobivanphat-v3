@@ -79,9 +79,7 @@ no plate amount. Until `sales` exists the fee is not stored, and no `print_tool`
   measured on an order and a stock purchase has none ([supply.md §5.1](supply.md#51-two-origins)).
 - The bar is the **required deposit** for that order, never a flat half of the total.
 - The gate is read at the first spending step and again when a `receive` voucher arrives. A tier 1 edit after
-  that does not re-open it: a larger need is a debt question, and the lock answers it. A purchase made again
-  after a supplier return reads the gate fresh at that purchase: below the required deposit the accountant
-  decides and the decision is logged (decision `v3-rebuy-rereads-prepaid-gate-2026-11-06`).
+  that does not re-open it: a larger need is a debt question, and the lock answers it.
 - A money override never bypasses a missing design file.
 
 The required deposit is measured on the goods and the tool, both with VAT. The tool is the cylinder charge plus any plate fee on the order:
@@ -191,7 +189,7 @@ refund          = max(0, order_paid - delivered_total - tool_charge)
 - The goods portion allocated to the order returns to the wallet. If the cylinder was not produced, its portion returns too; if it was produced, the full cylinder charge stays and the customer keeps the cylinder. The plate fee is part of the same tool amount: it returns or stays with that charge, and there is no plate to hand over.
 - The wallet keeps the money. When the cancelled order is amended, the accountant allocates it to the new
   order; nothing moves by itself.
-- Material and conversion cost already spent on WIP is claimed against the deposit ([flow.md §8](flow.md#8-cancel)).
+- Any agreed cancellation charge is entered manually by the accountant and Director ([flow.md §8](flow.md#8-cancel)).
 
 ### 3.3 Refund method
 
@@ -203,9 +201,7 @@ No refund is posted without that approval. The account name on the voucher is a 
 A return is the whole batch coming back ([flow.md §6](flow.md#6-deliveries)). The return rows post
 first, then the Director cancels the order.
 
-- The goods portion returns to the wallet through §3.2, on the whole delivered value. The quantity the
-  warehouse counted is informational only: a lower count at the door is the company's write-off and never
-  reduces what the customer gets back.
+- The goods portion returns to the wallet through §3.2, on the whole delivered value.
 - When the delivery was unpaid, no wallet money returns, and the record follows §5 like any cancelled
   order.
 - A cylinder already charged stays charged, on the same rule as §3.2.
@@ -249,7 +245,7 @@ here, not in a separate module.
 
 - A `draft` opens no receivable. A prepaid `sale` opens one at the order total; a postpaid order opens one at delivery.
 - A prepaid deposit is a customer advance, not revenue.
-- Revenue is recognised on delivery, at the delivered value, with VAT shown separately. A return row reverses the whole delivered value of the batch, because the counted quantity is informational only and any shortfall is the company's write-off and never the customer's.
+- Revenue is recognised on delivery, at the delivered value, with VAT shown separately. A return row reverses the whole delivered value of the batch.
 - A sales record can still have a receivable when `full` is true. `full` never clears a balance. The order is `completed` only when it is `full` and the receivable is zero, and only then does it leave the tracking list.
 - A cancelled order leaves receivables. A paid order stays in history with a zero balance.
 - The invoice flag never changes the receivable, the prepaid block, or the quantity lock.
@@ -310,7 +306,7 @@ v3 stores the following now, so the books can be produced later without migratin
 | Taxable value and VAT amount per line, with the rate snapshot on the document | Sổ theo dõi thuế GTGT |
 | Customer or supplier on every money movement, with the document it settles | Sổ chi tiết thanh toán |
 | Item, quantity, unit cost, direction on every stock movement | Sổ chi tiết vật liệu, hàng hóa |
-| Invoice flag, plus symbol, number, and date when known | đối soát hóa đơn điện tử |
+| Invoice flag | đối soát hóa đơn điện tử |
 | No hard delete on a posted document | the books must be reproducible |
 
 Account mapping (131, 331, 111, 112, 1331, 33311, 511, 632, 152, 156) is not a v3 column. It lives in a

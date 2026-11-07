@@ -149,7 +149,7 @@ order, and the required deposit is measured per order
 
 | Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `laminated_pouch` | `in_house` · Tự sản xuất | `printed_film`, BOM need + 2 %; `plain_film` on the order when the order needs it, otherwise from stock | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
+| `laminated_pouch` | `in_house` · Tự sản xuất | `printed_film`, BOM need + 2 % (`plain_film` taken from shared stock) | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
 | `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec; at least one | a film purchase for this order; a cut card; a delivery above produced |
 | `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
 | `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
@@ -185,10 +185,7 @@ order, and the required deposit is measured per order
 
 The accountant creates both. The app never creates a purchase order by itself.
 
-An `order` purchase order buys exactly what its order needs, including `plain_film` when the order needs it:
-`single_film_pouch`, `laminated_pouch` and `laminated_roll` lines are always order-driven. Only `tui_ngcs`
-goes through the stock branch ([glossary.md §7](glossary.md#7-print-types-and-purchase-line-kinds)).
-Decisions `v3-order-po-buys-the-need-2026-11-06`, `v3-stock-po-never-approved-2026-11-06`.
+An `order` purchase order buys only `printed_film` (BOM need + 2 % waste allowance) or `pouch` (exact ordered quantity) for that sales order. `plain_film` is always bought into shared inventory on a `stock` purchase order.
 
 `printed_film` is required for `laminated_pouch` `in_house`, for `laminated_roll`, and for a `tui_ngcs`
 stock run, and it is unique to that product. `plain_film` is shared stock when the spec matches. `pouch`
@@ -227,24 +224,17 @@ order and a stock purchase has none.
 
 ### 5.3 Material need
 
-Once the order is confirmed, and for `laminated_pouch` once QLSX has selected the route, the app shows one
-advisory row per BOM layer. It never creates a purchase order. The accountant confirms a quantity, which
-may be lower, including zero; confirming above the suggestion, or at zero, needs a reason written to the
-change log. That confirmation creates the purchase order line.
+Once the order is confirmed, and for `laminated_pouch` once QLSX has selected the route, the purchase order creation drawer pre-fills the suggested material quantities from the BOM and available stock. The accountant edits the purchase order lines directly (or removes a line) and saves the purchase order; there is no separate material-need confirmation step.
 
 ```
-printed suggestion = BOM need of printed_film
+printed suggestion = BOM need of printed_film (+ 2 % waste allowance)
 plain suggestion   = max(0, BOM need of that plain_film spec - available stock of the same spec)
 ```
 
 - Stock of another product never reduces a `printed_film` suggestion.
-- `plain_film` available stock counts only when the spec matches. That stock is shared.
-- `laminated_pouch` `in_house` and `laminated_roll` use both lines.
+- `plain_film` available stock counts only when the spec matches. That stock is shared and replenished via a `stock` purchase order.
 - `combine`, `trading`, and `single_film_pouch` suggest `pouch` on an `order` purchase order.
 - `tui_ngcs` has no order suggestion. It is stock, and a shortage never blocks the sales record.
-- QLSX changes the need only by re-selecting the route, because the route decides what gets bought.
-- A confirmed quantity of zero creates no line. The app never skips a layer by itself.
-- Decision `v3-accountant-confirms-need-2026-11-06`.
 
 ### 5.4 Receiving and returns
 
@@ -279,9 +269,7 @@ uses. There is no second document type and no separate prefix.
 
 Who does what:
 
-- the warehouse drafts the return with the quantity, reason and photo;
-- QLSX confirms the defect as advice: the accountant may post without that confirmation when the reason is
-  recorded. When QLSX says the goods pass, the draft normally dies unless the director decides otherwise;
+- the warehouse or the accountant drafts the return with the quantity, reason, and photo;
 - an accountant posts it: stock falls at the original unit price and the open payable falls with it.
 
 Rules:
@@ -291,7 +279,6 @@ Rules:
 - if the receipt still has an open payable, the return reduces it and no money moves;
 - if the receipt is already paid, the supplier owes the value; the accountant records a `receive` voucher
   with the content **NCC hoàn tiền trả hàng**. v3 keeps no supplier credit balance and no debit note.
-- Decision `v3-supplier-return-advisory-2026-11-06`: the defect confirmation above is advice.
 
 ## 6. Inventory
 
@@ -313,31 +300,7 @@ Movement kinds are listed in [glossary.md §14](glossary.md#14-stock-movement-ki
 Scrap is a stocked item in kilograms, stock group `scrap` (Phế liệu), held in the workshop. Only the end-of-run
 weighing creates it (§8.8). It is never bought.
 
-The accountant sells it when the bag is full. A sale is a `scrap_sale` document, `PL-YYMM-NNN`:
-
-| Field | Rule |
-| :--- | :--- |
-| Buyer | a free name; no partner record, no wallet, no receivable |
-| Workshop kg | the sum of the weighing rows behind that bag |
-| Buyer kg | what the buyer's scale says; this is what is paid |
-| Variance | workshop kg minus buyer kg, posted as an `adjustment` with the reason **cân lại khi bán** |
-| Price | what the buyer pays, per buyer kilogram |
-| VAT | the document rate, as for any sale |
-| Stock | one `delivery` row for the buyer kg and one `adjustment` row for the variance |
-| Money | one `receive` voucher into the fund, content **Bán phế liệu** |
-| Invoice | the flag, as for any sale |
-
-Both weights are net of the bag. The buyer's scale decides the money; the workshop's number is never
-rewritten to match it. The difference is a real loss — moisture, dirt, film dust, the buyer's rounding — and
-it is shown on the document, not hidden in the stock.
-
-The bag leaves stock whole: the delivery takes `buyer_kg` and the adjustment takes `workshop_kg - buyer_kg`,
-so the scrap balance for that bag ends at **zero**. No remainder is left behind, because the next sale would
-count it twice. If the buyer weighs more than the workshop did, the adjustment is positive and is posted
-before the delivery, so a sale never exceeds what is on hand.
-
-There is no sales order, no route, no prepaid gate, and no design file. Scrap is valued at the expected sale
-price per kilogram; v3 uses that value in no amount and stores it for the accounting module only.
+The accountant sells it when the bag is full. A sale is a `scrap_sale` document, `PL-YYMM-NNN`, which clears the workshop scrap balance for that bag and records one `receive` voucher into the fund with the content **Bán phế liệu** for the amount paid by the buyer. There is no dual stock-variance adjustment row, no sales order, no route, no prepaid gate, and no design file.
 
 ## 7. Print jobs
 

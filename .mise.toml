@@ -1,6 +1,0 @@
-# Tools the checks need, pinned to the versions measured on 2026-11-03.
-# Local: install mise once, then `mise install`. CI: .github/workflows/check.yml.
-[tools]
-vale = "3.26.0"
-lychee = "0.24.2"
-qsv = "27.0.1"

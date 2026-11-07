@@ -588,25 +588,17 @@ test("49a-62 product master", async ({ browser, request }) => {
     ),
     page.getByTestId("save-product").click(),
   ]);
-  expect(priceResponse.status()).toBe(200);
-  const priceBody = (await priceResponse.json()) as {
-    priceRefused?: boolean;
-    changed?: number;
-    product?: ProductRow;
-  };
-  expect(priceBody.changed).toBeGreaterThan(0);
-  expect(priceBody.product?.name).toBe(editedName);
-  expect(priceBody.priceRefused).toBe(true);
-  expect(priceBody.product?.sellingPrice).toBeNull();
-  await expect(rowOf(page, firstCode)).toContainText(editedName);
-  await shot(page, "56-price-set", rowOf(page, firstCode));
+  expect(priceResponse.status()).toBe(403);
+  const priceBody = (await priceResponse.json()) as { error?: string };
+  expect(priceBody.error).toBe("no_permission");
+  await shot(page, "56-price-set", page.getByTestId("action-strip"));
   console.log(
-    `56: spec change stored as ${editedName}, the workshop manager holds no price action so the price stays empty`,
+    `56: workshop manager price change refused whole with 403 no_permission`,
   );
 
   await page.reload();
   const after = (await listProducts(page)).find((product) => product.id === firstId);
-  expect(after?.name).toBe(editedName);
+  expect(after?.name).toBe(stockValues.name);
   expect(after?.sellingPrice).toBeNull();
 
   await resetFixture(request);

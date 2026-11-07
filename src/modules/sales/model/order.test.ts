@@ -5,7 +5,6 @@ import {
   isCompleted,
   isLineFull,
   isSingleRoute,
-  isStaleDraft,
   lineLedger,
   needsBrand,
   newestFirst,
@@ -96,21 +95,6 @@ describe("sales routes and brands", () => {
         { productGroup: "laminated_pouch", printType: "rotogravure", route: "in_house" },
       ]),
     ).toBeNull();
-  });
-});
-
-describe("stale drafts", () => {
-  const sent = new Date("2026-10-01T00:00:00+07:00");
-
-  it("leaves the list 15 days after the first send while a line is unpriced", () => {
-    expect(isStaleDraft("draft", sent, false, new Date("2026-10-17T00:00:01+07:00"))).toBe(true);
-    expect(isStaleDraft("draft", sent, false, new Date("2026-10-16T00:00:00+07:00"))).toBe(false);
-  });
-
-  it("stays when every line is priced, and stays out of other states", () => {
-    expect(isStaleDraft("draft", sent, true, new Date("2026-12-01T00:00:00+07:00"))).toBe(false);
-    expect(isStaleDraft("sale", sent, false, new Date("2026-12-01T00:00:00+07:00"))).toBe(false);
-    expect(isStaleDraft("draft", null, false, new Date("2026-12-01T00:00:00+07:00"))).toBe(false);
   });
 });
 

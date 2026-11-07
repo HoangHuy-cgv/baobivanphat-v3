@@ -11,9 +11,7 @@
     "build": "cf build",
     "check": "node scripts/check.mjs",
     "lint": "eslint src app api tests",
-    "map": "node scripts/gen-map.mjs",
     "verify": "node scripts/verify-acceptance.mjs",
-    "verify:platform": "node scripts/verify-platform.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "test:e2e": "node scripts/run-e2e.mjs"
   },

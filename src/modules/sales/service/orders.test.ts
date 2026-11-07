@@ -380,10 +380,8 @@ describe("correction tiers", () => {
     return created.order;
   }
 
-  it("lets the director change two fields with two change rows, and refuses without a reason", async () => {
+  it("lets the director change two fields with two change rows before PO, and locks after PO", async () => {
     const order = await confirmed();
-    signIn("accountant");
-    await answered(await noteOrderPurchase(env, request(undefined), order.id));
     signIn("sales", SELLER);
     const salesEdit = await answered(
       await updateOrder(env, request({ lines: [{ id: order.lines[0].id, productId: PRICED, quantity: 900 }] }), order.id),
@@ -420,6 +418,22 @@ describe("correction tiers", () => {
     const history = await answered(await orderHistory(env, request(undefined), order.id));
     const lineRows = ((history as unknown as { lines: { history: unknown[] }[] }).lines).flatMap((entry) => entry.history);
     expect(lineRows.length).toBe(2);
+
+    signIn("accountant");
+    await answered(await noteOrderPurchase(env, request(undefined), order.id));
+    signIn("director");
+    const lockedAfterPo = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "sau khi co PO",
+          lines: [{ id: order.lines[0].id, productId: PRICED, quantity: 1300, unitPrice: 9500 }],
+        }),
+        order.id,
+      ),
+    );
+    expect(lockedAfterPo.status).toBe(400);
+    expect(lockedAfterPo.error).toBe("line_locked_by_child");
   });
 });
 
