@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import { listSalespeople } from "../../access/public.ts";
 import { allocateCode, type Env } from "../../platform/public.ts";
-import { salesOrder, salesOrderLine, salesQuantityLock } from "../schema.ts";
+import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
   confirmGate,
   parseOrderType,
@@ -42,18 +42,14 @@ import {
 const DRAFT_ACTION = "create_or_edit_draft" as const;
 
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { salesOrder, salesOrderLine, salesQuantityLock } });
+  return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
 }
 
 export function fail(error: SalesError): Response {
   if (error.code === "product_not_found" || error.code === "order_not_found") {
     return json({ error: error.code }, 404);
   }
-  if (
-    error.code === "reprint_lock_unresolved" ||
-    error.code === "live_children" ||
-    error.code === "quantity_lock_exists"
-  ) {
+  if (error.code === "reprint_lock_unresolved" || error.code === "live_children") {
     return json({ error: error.code }, 409);
   }
   return json({ error: error.code }, 400);
@@ -109,17 +105,12 @@ export async function loadBundle(env: Env, orderId: string) {
   const order = asOrder(found);
   const lineRows = await db.select().from(salesOrderLine).where(eq(salesOrderLine.orderId, orderId)).all();
   const lines = lineRows.map(asLine);
-  const lockRows = await db.select().from(salesQuantityLock).all();
-  const locks = new Map<string, number>();
-  for (const row of lockRows) {
-    if (lines.some((line) => line.id === row.lineId)) locks.set(row.lineId, row.quantity);
-  }
-  return { order, lines, locks };
+  return { order, lines };
 }
 
 export async function viewOf(
   env: Env,
-  bundle: { order: StoredOrder; lines: StoredLine[]; locks: Map<string, number> },
+  bundle: { order: StoredOrder; lines: StoredLine[] },
 ): Promise<OrderView> {
   const customers = await listCustomers(env);
   const customer = customers.find((entry) => entry.id === bundle.order.customerId);
@@ -137,7 +128,6 @@ export async function viewOf(
     },
     salesperson,
     bundle.lines,
-    bundle.locks,
     codes,
   );
 }

@@ -6,20 +6,12 @@ function HiddenId({ id }: { id: string }) {
   return <input type="hidden" name="id" value={id} />;
 }
 
-function lockStatus(order: OrderView): string {
-  const locked = order.lines.filter((line) => line.locked !== null).length;
-  if (order.lines.length === 0 || locked === 0) return "Chưa khóa số lượng";
-  if (locked < order.lines.length) return `Đã khóa ${locked}/${order.lines.length} dòng`;
-  return "Đã khóa số lượng";
-}
-
 export function OrderActions({ order, actions }: { order: OrderView; actions: string[] }) {
   const canCancelDraft = actions.includes("cancel_or_close_draft");
   const canCancelOrder = actions.includes("cancel_confirmed_order");
   const canDraft = actions.includes("create_or_edit_draft");
   return (
     <div className="drawer-footer drawer-footer--between" data-testid="sales-actions">
-      <span className="sales-hint" data-testid="sales-lock-status">{lockStatus(order)}</span>
       <div className="drawer-footer__actions">
         {order.state === "draft" && canDraft && (
           <>

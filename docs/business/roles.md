@@ -96,7 +96,6 @@ named role and the action is an approval, and no for a role that never holds it.
 | Complete a card held by someone else | yes | yes | no | no | no | no | no |
 | Report a work step | yes | yes | no | no | no | yes | no |
 | Correct a step report | auto | yes | no | no | no | no | no |
-| Record the quantity lock | auto | auto | yes | no | no | no | no |
 | Draft a delivery note with one photo | yes | no | yes | yes | yes | no | no |
 | Confirm delivery | yes | auto | yes | yes | no | no | no |
 | Cancel or close a draft | yes | yes | yes | yes | no | no | no |
@@ -149,7 +148,7 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - The shop floor never sees money.
 - Only the Director and the accountant approve a cash payment voucher. No other role sees the approve control, and the API refuses the action with 403.
 - The accountant creates cash refunds; the Director approves them.
-- The accountant records money-in vouchers, wallet allocations, supplier payments, and the quantity lock.
+- The accountant records money-in vouchers (`PT`) and supplier payments (`PC`) directly against orders and purchase documents.
 - Sales may create a money-in voucher as a **draft**. The accountant checks it and submits; only a submitted voucher moves money. The bank account is chosen on each voucher, because a customer may transfer from a different bank each time.
 - The accountant lets a prepaid order proceed when money received is above zero but below the required deposit. At or above it the app advances on its own; with nothing received nothing proceeds. Postpaid has no gate.
 - Money allocated to an order covers the tool charge first. [money.md §1.2](money.md#12-allocation) owns the rule.
@@ -162,7 +161,7 @@ screen's data with 403. The refusal changes no permission: the matrix and this t
 - The phone app is read-only while offline. A technician cannot report a quantity without a connection.
   The offline refusal reads exactly: Mất kết nối. Cần có mạng để lưu.
 - Three accountants share one role and one permission set. Work is split by assignment, not by role, and every posting records the actor in the change log.
-- The accountant owns the stock book: adjustments, scrap, stock purchases, and the quantity lock. The warehouse records the physical receipt, issue, and handover.
+- The accountant owns the stock book: adjustments, scrap, and stock purchases. The warehouse records the physical receipt, issue, and handover.
 
 ## 5. Sign-in and lockout
 

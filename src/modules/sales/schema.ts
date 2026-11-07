@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 export const salesOrder = sqliteTable(
   "sales_order",
@@ -81,23 +81,5 @@ export const salesOrderLine = sqliteTable(
       "sales_order_line_price_positive",
       sql`${table.unitPrice} is null or ${table.unitPrice} > 0`,
     ),
-  ],
-);
-
-export const salesQuantityLock = sqliteTable(
-  "sales_quantity_lock",
-  {
-    id: text("id").primaryKey(),
-    lineId: text("line_id")
-      .notNull()
-      .unique()
-      .references(() => salesOrderLine.id),
-    quantity: integer("quantity").notNull(),
-    actorId: text("actor_id").notNull(),
-    at: integer("at", { mode: "timestamp" }).notNull(),
-  },
-  (table) => [
-    uniqueIndex("sales_quantity_lock_line_unique").on(table.lineId),
-    check("sales_quantity_lock_positive", sql`${table.quantity} > 0`),
   ],
 );

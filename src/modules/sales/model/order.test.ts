@@ -99,37 +99,34 @@ describe("sales routes and brands", () => {
 });
 
 describe("line ledger", () => {
-  it("sums two receipts and two deliveries, none typed by hand", () => {
+  it("sums two receipts and two deliveries, none typed by hand, and uses produced as target", () => {
     const ledger = lineLedger(
       40_000,
       { received: [20_000, 20_000], produced: [40_400], delivered: [25_000, 15_400] },
-      null,
     );
     expect(ledger).toEqual({
       ordered: 40_000,
       received: 40_000,
       produced: 40_400,
       delivered: 40_400,
-      locked: null,
-      remaining: -400,
+      remaining: 0,
     });
   });
 
-  it("measures remaining against the lock once set", () => {
-    const ledger = lineLedger(40_000, { received: [], produced: [], delivered: [25_000] }, 40_400);
+  it("measures remaining against produced output once reported", () => {
+    const ledger = lineLedger(40_000, { received: [], produced: [40_400], delivered: [25_000] });
     expect(ledger.remaining).toBe(15_400);
     expect(isLineFull(ledger)).toBe(false);
     expect(isLineFull({ ...ledger, delivered: 40_400 })).toBe(true);
   });
 
   it("shows a white order at zero from empty children", () => {
-    const ledger = lineLedger(5_000, { received: [], produced: [], delivered: [] }, null);
+    const ledger = lineLedger(5_000, { received: [], produced: [], delivered: [] });
     expect(ledger).toEqual({
       ordered: 5_000,
       received: 0,
       produced: 0,
       delivered: 0,
-      locked: null,
       remaining: 5_000,
     });
   });

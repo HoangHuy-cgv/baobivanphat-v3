@@ -38,13 +38,10 @@ export type SalesErrorCode =
   | "missing_reason"
   | "needs_cancel_amend"
   | "live_children"
-  | "quantity_lock_exists"
-  | "invalid_lock_quantity"
   | "line_locked_by_child"
   | "invalid_order_type"
   | "invalid_tool_charge"
   | "empty_order"
-  | "lock_needs_sale"
   | "order_not_found"
   | "line_not_found"
   | "invalid_order_state";
@@ -137,7 +134,6 @@ export type LineLedger = {
   received: number;
   produced: number;
   delivered: number;
-  locked: number | null;
   remaining: number;
 };
 
@@ -146,16 +142,18 @@ function sum(values: number[]): number {
 }
 
 // flow.md §2
-export function lineLedger(ordered: number, children: ChildQuantities, locked: number | null): LineLedger {
+export function lineLedger(ordered: number, children: ChildQuantities): LineLedger {
   const received = sum(children.received);
   const produced = sum(children.produced);
   const delivered = sum(children.delivered);
-  return { ordered, received, produced, delivered, locked, remaining: (locked ?? ordered) - delivered };
+  const target = produced > 0 ? produced : ordered;
+  return { ordered, received, produced, delivered, remaining: target - delivered };
 }
 
 // glossary.md §2.1
 export function isLineFull(ledger: LineLedger): boolean {
-  return ledger.delivered >= (ledger.locked ?? ledger.ordered);
+  const target = ledger.produced > 0 ? ledger.produced : ledger.ordered;
+  return ledger.delivered >= target;
 }
 
 // glossary.md §2.1
@@ -251,8 +249,7 @@ export type OrderLineView = {
   unitPrice: number | null;
   deliveryDate: string | null;
   bomVersion: number | null;
-  locked: number | null;
-  ledger: { ordered: number; received: number; produced: number; delivered: number; locked: number | null; remaining: number };
+  ledger: { ordered: number; received: number; produced: number; delivered: number; remaining: number };
   lineFull: boolean;
 };
 

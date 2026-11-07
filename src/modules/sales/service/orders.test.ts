@@ -22,7 +22,7 @@ vi.mock("./session.ts", async () => {
 
 import { cancelConfirmed, cancelDraft } from "./cancel.ts";
 import { confirmOrder, enterPrice, sendOrder } from "./confirm.ts";
-import { attachDesignFile, lockQuantity, noteOrderPurchase, orderHistory } from "./extras.ts";
+import { attachDesignFile, noteOrderPurchase, orderHistory } from "./extras.ts";
 import { createOrder, getOrder, listOrders } from "./orders.ts";
 import { updateOrder } from "./update.ts";
 
@@ -468,7 +468,7 @@ describe("correction tiers", () => {
   });
 });
 
-describe("quantity lock and cancel", () => {
+describe("cancel", () => {
   async function confirmed(): Promise<any> {
     signIn("sales", SELLER);
     const created = await answered(
@@ -484,23 +484,6 @@ describe("quantity lock and cancel", () => {
     );
     return created.order;
   }
-
-  it("sets and updates the settled quantity on a line and moves the amount to the settlement total", async () => {
-    const order = await confirmed();
-    signIn("accountant");
-    const locked = await answered(await lockQuantity(env, request({ quantity: 900 }), order.lines[0].id));
-    expect(locked.status).toBe(201);
-    expect(locked.order.lines[0].ledger.locked).toBe(900);
-    expect(locked.order.lines[0].ledger.remaining).toBe(900);
-    expect(locked.order.orderTotal).toBe(10_152_000);
-    expect(locked.order.settlementTotal).toBe(9_136_800);
-    expect(locked.order.amountToCollect).toBe(9_136_800);
-    expect(locked.order.state).toBe("sale");
-    const updated = await answered(await lockQuantity(env, request({ quantity: 870 }), order.lines[0].id));
-    expect(updated.status).toBe(200);
-    expect(updated.order.lines[0].ledger.locked).toBe(870);
-    expect(updated.order.amountToCollect).toBe(8_832_240);
-  });
 
   it("cancels a draft, then cancels a clean sale, and lists live children", async () => {
     const draft = await draftOf([{ productId: UNPRICED, quantity: 10 }]);

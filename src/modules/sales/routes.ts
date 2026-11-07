@@ -5,7 +5,6 @@ import { cancelConfirmed, cancelDraft } from "./service/cancel.ts";
 import { confirmOrder, enterPrice, sendOrder } from "./service/confirm.ts";
 import {
   attachDesignFile,
-  lockQuantity,
   noteOrderPurchase,
   orderHistory,
   salesOptions,
@@ -68,10 +67,5 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/sales/orders/:id/note-purchase",
     handler: (c) => noteOrderPurchase(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "POST",
-    path: "/api/sales/lines/:lineId/lock",
-    handler: (c) => lockQuantity(c.env, c.req.raw, routeParam(c, "lineId")),
   },
 ];

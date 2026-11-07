@@ -58,9 +58,8 @@ export type StoredLine = {
   bomVersion: number | null;
 };
 
-function viewLine(line: StoredLine, locks: Map<string, number>, products: Map<string, string>): OrderLineView {
-  const locked = locks.get(line.id) ?? null;
-  const ledger = lineLedger(line.quantity, { received: [], produced: [], delivered: [] }, locked);
+function viewLine(line: StoredLine, products: Map<string, string>): OrderLineView {
+  const ledger = lineLedger(line.quantity, { received: [], produced: [], delivered: [] });
   return {
     id: line.id,
     productId: line.productId,
@@ -73,7 +72,6 @@ function viewLine(line: StoredLine, locks: Map<string, number>, products: Map<st
     unitPrice: line.unitPrice,
     deliveryDate: line.deliveryDate,
     bomVersion: line.bomVersion,
-    locked,
     ledger,
     lineFull: isLineFull(ledger),
   };
@@ -84,7 +82,6 @@ export function buildOrderView(
   customer: { id: string; code: string; name: string },
   salesperson: string | null,
   lines: StoredLine[],
-  locks: Map<string, number>,
   products: Map<string, string>,
 ): OrderView {
   const tool = {
@@ -103,15 +100,17 @@ export function buildOrderView(
   );
   const goods = priced.reduce((sum, line) => sum + lineGoods(line.quantity, line.unitPrice), 0);
   const total = orderTotal(goods, toolAmount);
+  const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
   const settled = settlementTotal(
-    lines.map((line) => ({ quantity: locks.get(line.id) ?? line.quantity, unitPrice: line.unitPrice ?? 0 })),
+    views.map((view) => ({
+      quantity: view.ledger.produced > 0 ? view.ledger.produced : view.quantity,
+      unitPrice: view.unitPrice ?? 0,
+    })),
     toolAmount,
   );
-  const lockedAny = lines.some((line) => locks.has(line.id));
-  const amountToCollect = lockedAny ? settled : total;
+  const amountToCollect = settled;
   const orderPaid = 0;
   const receivable = order.state === "sale" && order.paymentMode === "prepaid" ? Math.max(0, amountToCollect - orderPaid) : 0;
-  const views: OrderLineView[] = lines.map((line) => viewLine(line, locks, products));
   const allFull = views.length > 0 && views.every((line) => line.lineFull);
   return {
     id: order.id,

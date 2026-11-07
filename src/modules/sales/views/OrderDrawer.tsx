@@ -9,7 +9,6 @@ import {
   ROUTE_LABEL,
   STATE_LABEL,
 } from "./labels.ts";
-import { OrderLockSection } from "./OrderLockSection.tsx";
 
 function dateOf(value: string | null): string {
   if (value === null || value === "") return "—";
@@ -62,12 +61,6 @@ function LineCard({ line }: { line: OrderLineView }) {
           <dd data-testid="ledger-delivered">{line.ledger.delivered.toLocaleString("vi-VN")}</dd>
         </div>
         <div className="sales-facts__item">
-          <dt>Chốt</dt>
-          <dd data-testid="ledger-locked">
-            {line.ledger.locked === null ? "—" : line.ledger.locked.toLocaleString("vi-VN")}
-          </dd>
-        </div>
-        <div className="sales-facts__item">
           <dt>Còn lại</dt>
           <dd data-testid="ledger-remaining">{line.ledger.remaining.toLocaleString("vi-VN")}</dd>
         </div>
@@ -106,10 +99,8 @@ export function OrderDetail({
   history: ChangeRecord[] | undefined;
 }) {
   const canPrice = actions.includes("enter_or_approve_draft_price");
-  const canLock = actions.includes("record_quantity_lock");
   const priceOpen =
     order.state === "draft" && canPrice && order.lines.some((line) => line.unitPrice === null);
-  const lockOpen = order.state === "sale" && canLock && !order.missingPrice;
   return (
     <div className="drawer-view__body" data-testid="sales-drawer" data-order-code={order.code}>
       <section className="drawer-section" data-testid="sales-section-head">
@@ -207,7 +198,6 @@ export function OrderDetail({
           </div>
         </dl>
       </section>
-      {lockOpen ? <OrderLockSection key={order.id} order={order} /> : null}
       <section className="drawer-section" data-testid="sales-section-design">
         <h4 className="drawer-section__title">Tệp thiết kế</h4>
         <p className="sales-hint" data-testid="sales-detail-design">

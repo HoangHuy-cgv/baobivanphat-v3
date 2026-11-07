@@ -209,33 +209,7 @@ test("S1-S2-S8-S9 draft to sale, white ledger, quantity lock", async ({ browser,
   await expect(sales.getByTestId("sales-detail-state")).toContainText("Đã chốt");
   await shot(sales, "s2-after-confirm");
 
-  const accountant = await newPage(browser, ACCOUNTANT_PHONE);
-  await accountant.goto("/sales");
-  await accountant.getByTestId("sales-search").fill("An Nhien");
-  await accountant.locator(`[data-testid="sales-row"][data-order-code="${draft.code}"]`).click();
-  await expect(accountant.getByTestId("sales-drawer")).toBeVisible();
-  const lockForm = accountant.getByTestId(`sales-lock-form-${draft.lineId}`);
-  await lockForm.getByTestId("sales-lock-value").fill("900");
-  const [lockResponse] = await Promise.all([
-    accountant.waitForResponse(
-      (candidate) =>
-        new URL(candidate.url()).pathname === `/api/sales/lines/${draft.lineId}/lock` &&
-        candidate.request().method() === "POST",
-    ),
-    lockForm.getByTestId("sales-lock-submit").click(),
-  ]);
-  expect(lockResponse.status()).toBe(201);
-  const locked = (await lockResponse.json()) as {
-    order: { amountToCollect: number; settlementTotal: number; orderTotal: number };
-  };
-  expect(locked.order.settlementTotal).toBe(9_136_800);
-  expect(locked.order.amountToCollect).toBe(9_136_800);
-  expect(locked.order.orderTotal).toBe(10_152_000);
-  console.log(`S9 lock: 201, collect moved 10152000 to ${locked.order.amountToCollect}`);
-  await shot(accountant, "s9-after-lock");
-
   await sales.context().close();
-  await accountant.context().close();
 });
 
 test("sales refusals: gates, tiers, cancel rights, screen rights", async ({ browser, request }) => {

@@ -207,7 +207,7 @@ async function removeMissing(
   let removed = 0;
   for (const stored of context.bundle.lines) {
     if (context.seen.has(stored.id) || incoming.some((line) => line.id === stored.id)) continue;
-    const ledger = lineLedger(stored.quantity, { received: [], produced: [], delivered: [] }, null);
+    const ledger = lineLedger(stored.quantity, { received: [], produced: [], delivered: [] });
     if (ledger.received > 0 || ledger.produced > 0 || ledger.delivered > 0) {
       throw new SalesError("line_locked_by_child", `${stored.productName} already moved`);
     }

@@ -316,15 +316,13 @@ machine, not inside the report.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `amount_to_collect` | Tổng cần thanh toán | `order_total` before the settled quantity is entered, `settlement_total` after. |
+| `amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `produced > 0 ? produced : ordered` for each line (`order_total` before production reports). |
 | `order_paid` | Đã thu | Net money received on `PT` vouchers linked to this order (minus any `PC` customer refund linked to this order). |
 | `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. |
-| `order_total` | — | Goods plus tool, plus VAT. |
-| `settlement_total` | — | Recomputed on the settled quantity (`quantity_lock`). |
-| `quantity_lock` | Chốt số lượng | The accountant enters (and may update) the billable/deliverable quantity on a line after cut/production or before accessory/delivery. |
+| `order_total` | — | Booked goods (`ordered * unit_price`) plus tool, plus VAT. |
+| `settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 | `missing_price` | Thiếu giá | Derived flag: a goods line has no unit price. Never a column. |
-| `quantity_locked` | Đã chốt số lượng | Derived flag: the line has a settled quantity. Never a column. |
 
 Collection labels, read from the three amounts and never stored:
 
@@ -336,7 +334,7 @@ Collection labels, read from the three amounts and never stored:
 | Đã thu đủ | paid equals the amount to collect |
 | Hoàn tiền | money was refunded |
 
-`missing_price` (a goods line has no unit price) and `quantity_locked` are derived flags, never columns.
+`missing_price` (a goods line has no unit price) is a derived flag, never a column.
 
 Cash kinds: `receive` (Phiếu thu), `pay` (Phiếu chi). Never `receipt` and never `payment` — those two words belong to goods and to nothing else in v3.
 

@@ -160,8 +160,7 @@ order, and the required deposit is measured per order
   order and is never reopened; a step found missing later is a new work order.
 - `combine` always carries at least one accessory. A combine spec with none is a validation error, not a
   silent trading line.
-- Accessory steps run spout, then handle, then tag, after the quantity lock and on a `sales` work order
-  only. A `stock` work order never runs one.
+- Accessory steps run spout, then handle, then tag, on a `sales` work order once Gate 2 (`postpaid` or `order_receivable = 0`) is satisfied. A `stock` work order never runs one.
 - Splitting is not a step in any group. The order records the raw and finished widths, and the laminating
   operator splits in one pass; the app never tracks it.
 - Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
@@ -422,7 +421,7 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
 
 ### 8.4 Accessories
 
-- Accessories run after the quantity lock, on a `sales` work order. The workshop owns them.
+- Accessories run on a `sales` work order once Gate 2 (`postpaid` or `order_receivable = 0`) is satisfied. The workshop owns them.
 - There are three accessory steps and no others: `fit_spout` (Đóng vòi), `fit_handle` (Dập quai), `fit_tag`
   (Dán tem). A product runs only the steps its spec asks for, always in that order, and a step it does not
   ask for is never created.

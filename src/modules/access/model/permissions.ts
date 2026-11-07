@@ -172,11 +172,6 @@ export const ACTION_MATRIX = {
     allow: ["workshop_manager"],
     scoped: [],
   },
-  record_quantity_lock: {
-    label: "Record the quantity lock",
-    allow: ["accountant"],
-    scoped: [],
-  },
   draft_delivery_note_with_one_photo: {
     label: "Draft a delivery note with one photo",
     allow: ["director", "accountant", "sales", "warehouse"],
@@ -274,7 +269,6 @@ export const APPROVAL_ACTIONS: readonly ActionCode[] = [
   "post_receipt",
   "post_supplier_return",
   "post_print_return",
-  "record_quantity_lock",
   "confirm_delivery",
   "cancel_or_close_draft",
   "cancel_confirmed_order",

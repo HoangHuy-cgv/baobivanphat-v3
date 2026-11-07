@@ -40,7 +40,7 @@ order_total = round((goods + tool) * (1 + vat_rate))
 | `postpaid` | no gate. The order proceeds straight through |
 | `prepaid`, `order_paid = 0` (Gate 1) | **nothing proceeds.** No order purchase, no work order, no print dispatch |
 | `prepaid`, `order_paid > 0` | the UI displays `order_total`, `order_paid`, `order_receivable`, and the suggested `required_deposit`; the accountant and QLSX check the received deposit and proceed without a separate override button |
-| `prepaid`, before confirming delivery `PX` (Gate 2) | confirming `delivery_done` is refused while `order_receivable > 0` (`Còn phải thu > 0`) |
+| `prepaid`, before running accessories or confirming delivery `PX` (Gate 2) | accessory steps and confirming `delivery_done` are refused while `order_receivable > 0` (`Còn phải thu > 0`) |
 
 - Unit prices are ex-VAT. VAT applies to goods and tool at the same rate.
 - The unit price includes the printing. Silk, rotogravure, and offset never appear as a separate line.
@@ -50,17 +50,19 @@ order_total = round((goods + tool) * (1 + vat_rate))
   - `offset`: `(goods_vat + tool_vat) / 2`
   - `silk_screen`, `no_print`: `goods_vat / 2`
 
-### 1.3 Settlement after setting the settled quantity (`quantity_lock`)
+### 1.3 Automatic production-driven settlement
 
 ```
+settlement_qty   = line.produced > 0 ? line.produced : line.ordered
 goods            = sum(settlement_qty * line.unit_price)
 settlement_total = round((goods + tool) * (1 + vat_rate))
 due              = max(0, settlement_total - order_paid)
 ```
 
-- After the cut step (`cut`) or laminate step (`laminate`) reports output, the accountant enters the settled quantity (`Chốt số lượng`) on the line and sends the final settlement amount to the customer before fitting accessories or before delivery.
-- If the accessory step damages bags (e.g., 40,400 down to 40,370), the accountant updates the settled quantity on the line (`40,370`, logged in `change_log`), and `settlement_total` recomputes automatically.
-- Before confirming a delivery (`delivery_done`) on a `prepaid` order, `due` (`order_receivable`) must be `0`.
+- While `produced = 0` on a line, `settlement_qty = ordered` and `amount_to_collect = order_total`.
+- As soon as the main production step (`cut` or `laminate`) reports actual good output (`produced > 0`), `amount_to_collect` automatically updates to `settlement_total` and `due` (`order_receivable`) updates to `max(0, settlement_total - order_paid)` without any manual "quantity lock" button.
+- Before running an accessory step (`fit_spout`, `fit_handle`, `fit_tag`) or confirming a delivery (`delivery_done`) on a `prepaid` order, `due` (`order_receivable`) must be `0`.
+- If an accessory step damages bags (e.g., 40,400 down to 40,370), `produced` (the last finished step's good output) updates automatically to `40,370` and `settlement_total` recomputes immediately.
 - A postpaid order opens its receivable on delivery, on the delivered goods plus any new tool.
 
 ## 2. Supplier payables

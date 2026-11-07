@@ -82,12 +82,6 @@ export const salesIntents: SalesIntentTable = {
     historyBase: "/api/sales/orders",
     body: (form) => JSON.stringify({ key: String(form.get("key") ?? "") }),
   },
-  lock: {
-    intent: "lock",
-    method: "POST",
-    path: (id) => `/api/sales/lines/${id}/lock`,
-    body: (form) => JSON.stringify({ quantity: String(form.get("quantity") ?? "") }),
-  },
   "note-purchase": {
     intent: "note-purchase",
     method: "POST",

@@ -71,7 +71,7 @@ Must reject:
 
 ## 2. Line quantities
 
-Each goods line stores ordered, received, produced, delivered, locked, and remaining.
+Each goods line computes ordered, received, produced, delivered, and remaining automatically from child documents.
 
 | Quantity | Truth | Rule |
 | :--- | :--- | :--- |
@@ -79,19 +79,18 @@ Each goods line stores ordered, received, produced, delivered, locked, and remai
 | received | `receipt` rows in `receipt_done` | sum |
 | produced | last existing work step that reported | sum of good output |
 | delivered | `delivery` rows in `delivery_done` | sum, a return row counts negative |
-| locked | the accountant's settled quantity (`quantity_lock`) | one per line, updatable when output changes |
-| remaining | locked, or ordered when no lock | minus delivered |
+| remaining | `produced` (when `produced > 0`) or `ordered` | minus delivered |
 
 Only `receipt_done` adds received quantity. A `delivery_done` row adds delivered quantity, and one
 carrying `is_return` subtracts it. A document in `cancel` adds nothing.
 
-### 2.1 Settled quantity (`quantity_lock`)
+### 2.1 Three independent processes and automatic production-driven settlement
 
-The accountant enters the settled quantity (`Chốt số lượng`) on an order line to fix what will be billed and delivered:
+Following ERPNext principles, **Sales**, **Production / Inventory**, and **Payment** are three independent processes that never mutate each other's state directly; they coordinate via readiness conditions:
 
-1. After the cut step (`cut`) for a pouch line or laminate step (`laminate`) for a roll, the UI shows the actual `produced` quantity so the accountant can set the settled quantity and send the final settlement amount to the customer before the accessory step (`fit_spout` / `fit_handle` / `fit_tag`) or before delivery.
-2. For a line with no production step (`trading`, `combine`, `tui_ngcs`, `single_film_pouch`), the settled quantity defaults to the booked quantity.
-3. **Updatable**: If the accessory step damages bags (e.g. spout fitting damages 30 bags from 40,400 down to 40,370), the accountant updates the settled quantity on the line (`40,370`, logged in `change_log`), and `amount_to_collect` recomputes immediately without a separate short-delivery formula.
+1. **Before production reports**: While `produced = 0` on a line (or for routes with no work order: `trading`, `single_film_pouch`), the billable and deliverable target quantity is `ordered`, so `amount_to_collect = order_total`.
+2. **Automatic settlement from production (`produced > 0`)**: As soon as a work step reports actual good output (`produced`, e.g. `40,400` or `39,500` after `cut` or `laminate`), `produced` becomes the billable and deliverable target for that line (`settlement_qty = produced > 0 ? produced : ordered`). The system automatically recomputes `settlement_total`, `amount_to_collect`, and `order_receivable` (`Còn phải thu = amount_to_collect - order_paid`) without any manual "lock quantity" button.
+3. **Accessory step or rework updates**: If a later step (`fit_spout`, `fit_handle`, `fit_tag`) reports a lower good output (e.g. `40,370`), `produced` (the last reported step's good output) updates automatically and `amount_to_collect` recomputes immediately.
 
 ## 3. Receipts
 
@@ -248,9 +247,9 @@ A customer return reverses the delivered batch. It is one `delivery` row per ori
 Money is not a state. This file only states when a document touches money; `money.md` owns the amounts.
 
 - A prepaid `sale` opens the receivable at the order total. A postpaid order opens it at delivery.
-- Setting or updating the settled quantity (`quantity_lock`) switches the amount to collect from `order_total` to `settlement_total`.
+- When production reports `produced > 0` on a line, `amount_to_collect` automatically updates to `settlement_total` computed from `produced`.
 - **Gate 1 (Before work starts)**: A prepaid order with **nothing received (`order_paid = 0`)** proceeds nowhere: no order purchase, no work order, no print dispatch. Once `order_paid > 0`, the accountant and QLSX check the received deposit on the order and proceed without an extra override button.
-- **Gate 2 (Before delivery)**: Confirming a delivery (`delivery_done`) on a `prepaid` order requires `order_receivable = 0` (`Còn phải thu = 0`).
+- **Gate 2 (Before accessory step or delivery)**: Running an accessory step (`fit_spout`, `fit_handle`, `fit_tag`) or confirming a delivery (`delivery_done`) on a `prepaid` order requires `order_receivable = 0` (`Còn phải thu = 0`).
 - `delivery_done` recognises revenue at the delivered value.
 - `receipt_done` opens a supplier payable on the received quantity.
 
