@@ -48,7 +48,7 @@ order_total                        = 226 800 000
 | 16 | accountant | Receive the difference 108 960 000 on this order | `PT-2611-009` `posted`, kind `receive` | `order_paid` 228 960 000, `order_receivable` 0 (passes Gate 2) | [money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates) |
 | 17 | technician | Fit the spout | job card `fit_spout` `finished` | 40 400 | [supply.md §8.4](supply.md#84-accessories) |
 | 18 | sales | Deliver 25 000 with one photo | `PX-2611-006` `delivery_done` | delivered 25 000 | [flow.md §6](flow.md#6-deliveries) |
-| 19 | sales | Deliver 15 400 with one photo; the accountant confirms the 400 over the order | `PX-2611-011` `delivery_done` | delivered 40 400, paid in full → `completed` | [flow.md §6](flow.md#6-deliveries) |
+| 19 | sales | Deliver 15 400 with one photo | `PX-2611-011` `delivery_done` | delivered 40 400, paid in full → `completed` | [flow.md §6](flow.md#6-deliveries) |
 | 20 | app | Receivable | — | 0 | [money.md §1.1](money.md#11-order-payment-and-references-payment-entry-shape) |
 
 ## 3. What each run must reject
@@ -60,10 +60,9 @@ A build that accepts any of these is wrong.
 | Anyone updates items after step 6 | rejected (`line_locked_by_child`) |
 | Cancelling the order with live children | rejected, the children are listed first |
 | Submitting a work order with stock that cannot cover the issue | rejected, the order stays `draft` |
-| Cut reports 41 000 from 8 120 m finished | rejected, output cannot exceed input |
+| Accessory step (`fit_spout`) reports 41 000 above the 40 400 cut | rejected, accessory output cannot exceed previous step output |
 | Delivery of 48 500 bags | rejected, cannot exceed produced 40 400 |
 | Delivery with zero photos | rejected, `delivery_done` needs one |
-| Second receipt beyond 4 080 m on this line | rejected, over-receipt is blocked |
 | A stock movement that would make on-hand negative | rejected |
 | Allocating more than the voucher's `amount` on `cash_voucher_line` | rejected |
 | Total production waste above 2 % | flagged, above the allowance |

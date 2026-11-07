@@ -37,13 +37,9 @@ The BOM unit follows the product group:
 | `tui_ngcs` | `piece` per `piece` | stocked before the silk print |
 | `laminated_pouch` `in_house` | raw `meter` per `piece` | one bag consumes `(cut_pitch_mm / 1000) / lanes` raw metres of film |
 
-A BOM is versioned. The first save stores version 1, and every later save stores the next version. A saved
-version is never edited in place: the screen offers a new version, and a request that tries to change a stored
-version is refused with `bom_version_locked`. Each row links the `material` row a purchase line buys, so the
-material name is read from that row and never copied. The unit is derived from the group in the table above, so
-a save stores no unit and no material name.
+Each product maintains one current BOM (`product_component` rows). Editing the BOM updates the current lines in place and records changes in `change_log` (without spawning immutable `version 1, 2, 3...` rows or refusing edits with `bom_version_locked`). Each row links the `material` row a purchase line buys, so the material name is read from that row and never copied. The unit is derived from the group in the table above, so a save stores no unit and no material name.
 
-The order line copies the spec at creation. A later product edit never changes an existing order.
+Confirmed sales order lines and work orders snapshot the spec and BOM at creation, so a later product or BOM edit never changes an existing order. Only products that run manufacturing or accessory steps (`in_house`, `laminated_roll`, `tui_ngcs`, `combine`, or `trading` with `tag`) require a BOM; finished-goods trading items (`single_film_pouch`, `trading` without `tag`) do not require a BOM.
 
 Product code is `SP-#####`, global. The code and the name are labels. `pouch_style`, `seal_type`,
 `closure`, `features`, and `handle_type` are the truth. `has_spout` and `has_tag` are derived from them and
@@ -122,9 +118,7 @@ The order type is chosen when the order is created, and there are exactly three:
 and `reprint_edit`. The type is required for every printed order; an order with `no_print` has no type.
 
 - `new_print` and `reprint_edit` need a **new design file** before the purchase or the silk dispatch.
-- `reprint` reuses the latest design file already stored on that product. The reprint lock is the design
-  file of the most recent `completed` order for that product. An order with no completed-order history
-  for its product is a `new_print`; a `reprint` with no saved file and no prior completed order is refused.
+- `reprint` reuses the design file already attached on the order, or if none is attached yet, inherits the design file from the most recent `completed` order for that product (refusing with 409 `reprint_lock_unresolved` only when neither the order nor prior completed orders carry a design file).
 
 A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Any role may
 attach or replace it ([roles.md §2](roles.md#2-matrix)); the change log records who did. Design files are kept
@@ -175,34 +169,16 @@ order, and the required deposit is measured per order
 
 ## 5. Procurement
 
-### 5.1 Two origins
+### 5.1 Origins and flexibility
 
-| Origin | Code | Linked to an order | What it buys |
+| Origin | Code | Linked to an order | Typical items |
 | :--- | :--- | :--- | :--- |
-| Order | `order` | yes | `printed_film` or `pouch` for that sales order |
+| Order | `order` | yes (`sales_order_id` / `sales_order_line_id`) | `printed_film` (suggested `BOM need + 2 %`) or `pouch` (suggested `ordered` quantity) for that sales order |
 | Stock | `stock` | no | `plain_film`, `printed_film` for a stock run, accessories, packaging |
 
-The accountant creates both. The app never creates a purchase order by itself.
+The accountant creates purchase orders (`PO-YYMM-NNN`). The app never creates a purchase order by itself.
 
-An `order` purchase order buys only `printed_film` (BOM need + 2 % waste allowance) or `pouch` (exact ordered quantity) for that sales order. `plain_film` is always bought into shared inventory on a `stock` purchase order.
-
-`printed_film` is required for `laminated_pouch` `in_house`, for `laminated_roll`, and for a `tui_ngcs`
-stock run, and it is unique to that product. `plain_film` is shared stock when the spec matches. `pouch`
-is the order purchase for `combine`, `trading`, and `single_film_pouch`. A `single_film_pouch` order buys
-its plain pouches only because a customer ordered them; nothing is held for a future order. `tui_ngcs` has
-no order purchase: the factory makes that bag ahead of demand and keeps it in stock.
-
-An `order` purchase order buys exactly what the order needs and nothing more:
-
-| Line kind | Quantity |
-| :--- | :--- |
-| `pouch` (for `combine`, `trading`, and `single_film_pouch`) | exactly the ordered quantity |
-| `printed_film` (for `in_house` and `laminated_roll`) | the BOM need plus the 2 % waste allowance |
-
-A pouch bought on an order is never bought ahead. A finished pouch carries the customer's brand and cannot be
-sold to anyone else, and a plain one is bought only once a customer has ordered it, so both are bought to the
-need. Film is bought with the allowance because the run is planned to finish slightly above the order rather
-than below it. A `stock` purchase order may buy ahead, because its goods are shared.
+Following ERPNext's `Purchase Order` model, BOM quantities (`BOM need + 2 %` for `printed_film`, or `ordered` quantity for `pouch`) are pre-filled as **suggestions** when creating a PO from a sales order, and the accountant may adjust the ordered quantity to match supplier MOQ or roll lengths, and may combine items bought from the same supplier onto one purchase order (linking `sales_order_line_id` on lines bought for a specific order and leaving `sales_order_line_id` empty on lines bought for shared stock).
 
 Nothing has to happen in the app before a `stock` purchase order exists. The warehouse reports a shortage by
 phone or in the company Telegram group, and the accountant may also open one on their own when the stock
@@ -213,17 +189,15 @@ order and a stock purchase has none.
 ### 5.2 Shape
 
 - One purchase order goes to one supplier. One order has many lines.
-- Each line carries item, kind, quantity, unit, unit price, received quantity, and status.
+- Each line references either a `material` (`material_id` — film, chemicals, accessories, packaging) or a `product` (`product_id` — semi-finished or finished pouches for `combine`, `trading`, `single_film_pouch`, `tui_ngcs`), and may optionally link a `sales_order_id` / `sales_order_line_id` when buying for a specific customer order.
+- Each line carries item (`material_id` or `product_id`), kind, quantity, unit, unit price, received quantity, and status.
 - A different supplier means a different purchase order.
-- An inventory item must be linked on every material line. A line without an item cannot update stock and must not be saved.
-- Each receipt line links its purchase order line. The order's received quantity sums through the order line
-  stored on that purchase line; a receipt on a `stock` purchase touches stock only and never the order
-  (decision `v3-receipt-links-po-line-2026-11-06`; technical, not the operator word).
+- Each receipt line links its purchase order line. The order's received quantity sums through the order line stored on that purchase line; a receipt on a line without an order link touches shared stock only.
 - Status is computed from receipts: `ordered`, `partial_receipt`, `received`, `cancel`. It is never a second state machine.
 
 ### 5.3 Material need
 
-Once the order is confirmed, and for `laminated_pouch` once QLSX has selected the route, the purchase order creation drawer pre-fills the suggested material quantities from the BOM and available stock. The accountant edits the purchase order lines directly (or removes a line) and saves the purchase order; there is no separate material-need confirmation step.
+Once the order is confirmed, and for `laminated_pouch` once the route is set, the purchase order creation drawer pre-fills the suggested material/pouch quantities from the BOM and available stock. The accountant edits the purchase order lines directly (or removes a line) and saves the purchase order; there is no separate material-need confirmation step.
 
 ```
 printed suggestion = BOM need of printed_film (+ 2 % waste allowance)
@@ -231,23 +205,17 @@ plain suggestion   = max(0, BOM need of that plain_film spec - available stock o
 ```
 
 - Stock of another product never reduces a `printed_film` suggestion.
-- `plain_film` available stock counts only when the spec matches. That stock is shared and replenished via a `stock` purchase order.
-- `combine`, `trading`, and `single_film_pouch` suggest `pouch` on an `order` purchase order.
+- `plain_film` available stock counts only when the spec matches.
+- `combine`, `trading`, and `single_film_pouch` suggest `pouch` (`product_id`).
 - `tui_ngcs` has no order suggestion. It is stock, and a shortage never blocks the sales record.
 
 ### 5.4 Receiving and returns
 
-- Receiving is recorded per line. Partial receipt is allowed and keeps the line open. Over-receipt is blocked
-  absolutely: no tolerance and no tolerance branch.
-- Received quantity enters stock. With a `postpaid` supplier it opens the payable on that quantity; with a
-  `prepaid` supplier it opens none, and posting without a covering prepaid voucher is refused
-  ([money.md §2](money.md#2-supplier-payables)).
+- Receiving is recorded per line. Partial receipt is allowed and keeps the line open. Actual received quantity delivered by the supplier (including minor roll/film over-delivery variances) is recorded as received and billed on the actual received quantity.
+- Received quantity enters stock (`stock_ledger_entry` referencing `material_id` or `product_id`) and opens/updates the supplier payable on the received quantity (for both `prepaid` and `postpaid` suppliers, settled against `PC` cash vouchers; posting a receipt is never blocked waiting for a `PC` voucher).
 - A return to the supplier is recorded per line and follows §5.5.
-- Cancelling a purchase order that already has receipts: the accountant first posts a supplier return for the
-  received part, then the order moves to `cancel`. The posted receipts stay as history; the unreceived
-  remainder dies with the order.
-- Decisions `v3-prepaid-receipt-no-payable-2026-11-06`, `v3-cancel-po-returns-first-2026-11-06`,
-  `v3-posted-docs-immutable-2026-11-06`.
+- Cancelling a purchase order that already has receipts: the accountant first posts a supplier return for the received part, then the order moves to `cancel`. The posted receipts stay as history; the unreceived remainder dies with the order.
+- Decisions `v3-cancel-po-returns-first-2026-11-06`, `v3-posted-docs-immutable-2026-11-06`.
 
 ### 5.5 Supplier returns
 
@@ -275,22 +243,18 @@ Rules:
 
 - stock never goes negative, so a return above what is on hand is refused;
 - the order still needs its material, so the accountant buys again;
-- if the receipt still has an open payable, the return reduces it and no money moves;
-- if the receipt is already paid, the supplier owes the value; the accountant records a `receive` voucher
-  with the content **NCC hoàn tiền trả hàng**. v3 keeps no supplier credit balance and no debit note.
+- posting the return reduces the supplier's open payable; if the return exceeds the unpaid balance on that receipt, the credit either offsets future payables of the same supplier or is refunded by the supplier via a `PT` (`receive`) cash voucher (with no hard-coded note wording required).
 
 ## 6. Inventory
 
 | Item | Tracking |
 | :--- | :--- |
-| Film | Total metres. No roll-level tracking. |
-| Pouches | `piece` or `kg` by group |
-| Accessories | pieces per SKU |
-| Goods at the silk shop | still on hand, held in the silk-shop place. A transfer changes the place, never the total |
-| Print write-off | reduces stock by the written-off quantity |
+| Film & Materials (`material_id`) | Total metres, kg, or pieces per `material` row. No roll-level tracking. |
+| Pouches & Products (`product_id`) | `piece` or `kg` per `product` row (`tui_ngcs`, `single_film_pouch`, `combine`, `trading`). |
+| Accessories (`material_id`) | pieces per `material` row. |
+| Scrap (`material_id`) | kilograms on the `scrap` material row. |
 
-Stock is a ledger. `stock_balance` is derived from `stock_ledger_entry` and is never written by hand.
-Stock cannot go negative. Every manual adjustment leaves a ledger row with an actor.
+Stock is a single workshop ledger (`stock_ledger_entry`), referencing either `material_id` or `product_id`. `stock_balance` is derived from `stock_ledger_entry` and is never written by hand. Stock cannot go negative. Every manual adjustment leaves a ledger row with an actor.
 
 Movement kinds are listed in [glossary.md §14](glossary.md#14-stock-movement-kinds).
 
@@ -304,14 +268,13 @@ The accountant sells it when the bag is full by recording a stock adjustment (`a
 
 Silk screen is a service on goods the company already owns, done outside the factory by **cơ sở in Thanh
 Tùng**, the only silk shop. `laminated_pouch` and `laminated_roll` never use it: their print is rotogravure
-or offset, inside the purchase. It is tracked by a print job, not by a purchase order and not by an
-inventory batch.
+or offset, inside the purchase. It is tracked by a lightweight subcontracting print job (`print_job`), with no separate second warehouse location (`silk_shop` is not a stock place) and no hard box-count block.
 
 ### 7.1 Shape
 
 - Status: `job_draft`, `sent`, `partial`, `closed`, `cancel`.
 - One job belongs to the silk shop and may cover several orders and several lines.
-- A job never destroys stock on dispatch. Dispatch moves the goods from the workshop to the silk shop with `transfer_out`; a return moves them back with `transfer_in`. Total on hand is unchanged.
+- Dispatch and return are tracked directly on `print_job_line` (`sent_qty`, `returned_qty`, `damaged_qty`). There are no `transfer_out` / `transfer_in` stock movements and no separate silk-shop stock balance.
 - Only silk work uses a print job. Rotogravure and offset print are inside a purchase order.
 
 ### 7.2 Dispatch
@@ -320,33 +283,19 @@ inventory batch.
 - A job may cover less than the order quantity. The rest waits for the next job.
 - One order has at most one open print job.
 - The shop may have several open jobs. A job already sent never takes a new order.
-- Dispatch sets the job to `sent`. It does not change the sales state and does not create an outflow.
-- The warehouse records how many boxes it hands over. That number is the factory's half of any later dispute.
-- One box holds **500 pouches**. The warehouse enters boxes; the app stores and reports pouches. The box is a
-  packing view, never a second unit.
+- Dispatch sets the job to `sent` and records `sent_qty` per line.
 
 ### 7.3 Return
 
-- A job may return in several deliveries. Quantity is recorded per order line.
-- A mixed return is never split proportionally: the warehouse allocates it to each line before posting.
-- The warehouse drafts the return and an accountant confirms it. A draft keeps the goods at the silk shop.
-- **Pouches are not counted at the door.** The warehouse counts boxes and records the return at the quantity
-  sent. The pouch count is verified at the first accessory step where pouches pass the machine.
-- The return records how many boxes came back. The two box counts must match before the return posts: a
-  missing box is delivered by the silk shop, never written off. That settles whether the warehouse sent short
-  or the shop returned short. Nine boxes against ten is 500 pouches, not a rounding difference.
-- Kilograms are weighed at the door. A short return is written off with a reason: it reduces stock, creates no
-  payable, and does not change the sales state.
-- A partial return leaves the job at `partial`. The job closes when every line is returned or written off.
+- A job may return in one or several batches. Returned quantity (`returned_qty`) and any damaged/written-off quantity (`damaged_qty`) are recorded per order line.
+- The warehouse or accountant drafts the return and an accountant confirms it.
+- If goods are damaged or lost during printing (`damaged_qty > 0`), posting the return records a `print_writeoff` stock ledger movement for `damaged_qty` with a reason so workshop stock stays accurate.
+- A partial return leaves the job at `partial`. The job closes (`closed`) when every line is returned or written off (`returned_qty + damaged_qty = sent_qty`).
 
 ### 7.4 Payable
 
-- The silk shop is a supplier on `postpaid`. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop.
-- For pouches the payable opens on the quantity ordered for that line, because the shop bills what it printed
-  and nobody counts at the door. A shortfall found at the accessory step does not change it; the customer is
-  refunded instead ([money.md §3.1](money.md#31-short-delivery)).
-- For kilograms the payable opens on the weighed quantity.
-- Written-off kilograms create no payable.
+- The silk shop is a supplier on `postpaid`. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop via `PC` (`supplier_payment`) vouchers.
+- The print payable opens when the return is posted, on the good returned quantity (`returned_qty × print_unit_price + VAT`). Damaged/written-off quantity creates no payable.
 - A cancelled job removes its payable.
 
 ### 7.5 Print price
@@ -379,8 +328,7 @@ sent, returned, and remaining.
 ### 8.2 Target, width, and cut pitch
 
 A run has two widths. `web_width_mm` is the film the machine takes in; `finished_width_mm` is what the
-customer receives. `lanes` is how many finished webs come out of the raw web, `web_width_mm /
-finished_width_mm`. Vietnamese labels are in [glossary.md §3](glossary.md#3-product-groups-units-routes).
+customer receives. `lanes` is how many finished webs come out of the raw web: `Math.floor(web_width_mm / finished_width_mm) >= 1` (allowing a 10–20 mm parent-roll edge-trim margin when `web_width_mm` is slightly wider than an exact multiple of `finished_width_mm`; only `web_width_mm < finished_width_mm` is refused). Vietnamese labels are in [glossary.md §3](glossary.md#3-product-groups-units-routes).
 
 A 700 mm roll laminated down to 350 mm is two lanes: **4 000 raw metres become 8 000 finished metres**. The
 machine output is therefore always counted at the **finished width**, because that is what is sold and
@@ -400,7 +348,7 @@ waste            = theoretical_bags - good_bags
 ```
 
 `cut_pitch_mm` and `lanes` come from the product spec and are fixed after the first setup. The operator
-enters good output; the system computes waste. The operator never enters waste or input quantity.
+enters actual good output (`> 0`); the system uses `theoretical_bags` to display the step target and compute `waste` (and flags runs where waste exceeds the 2 % allowance, without blocking actual machine counts that slightly exceed the theoretical formula due to film stretch or roll splices). The operator never enters waste or input quantity.
 
 The waste allowance is **2 % of the run, counted across the whole production order**. Compensation
 between steps is allowed: one step may lose more than 2 % if another loses less, as long as the total
@@ -415,9 +363,8 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
 ### 8.3 Execution
 
 - A work order uses its row of §4 plus the accessory steps in the line spec. The spec never reorders steps.
-- The next step can use only the quantity the previous step reported.
+- Every BOM material (film and accessories) is checked and issued from stock (`issue`) when the work order / step executes; if stock is insufficient, the issue is refused until stock is available. There are no untracked SKUs.
 - A partial report does not finish a step. Marking the step done finishes it.
-- Output greater than input is blocked.
 
 ### 8.4 Accessories
 
@@ -427,25 +374,17 @@ QLSX may adjust a target to the usable quantity; the reason is recorded.
   ask for is never created.
 - `tui_ngcs` always runs `fit_spout`, runs `fit_handle` only when the spec has a handle, and **never** runs
   `fit_tag`: no NGCS product carries a tag, so a tag on one is a validation error, not a skip.
-- Accessories consume one piece per finished bag; a fractional bag rounds up.
-- Fitting consumes one piece per finished bag from the accessory SKU. If the SKU is tracked, the report is blocked when stock cannot cover it; an untracked SKU passes with no movement.
+- Accessories consume one piece per finished bag from the BOM accessory material (`material_id`), blocked when stock cannot cover it.
 - A `stock` work order never runs accessories.
 
 ### 8.5 Output and settlement
 
 Output is recorded per work order. The line output is the sum of its work orders, never the maximum and
-never the last one. Settlement is owned by [money.md §1.4](money.md#14-settlement-after-the-quantity-lock).
+never the last one. Settlement is owned by [money.md §1.3](money.md#13-automatic-production-driven-settlement).
 
 ### 8.6 Rework
 
-A rework is a new work order with a reason. It never reopens a finished step.
-
-The material for a rework is charged by cause, decided case by case:
-
-- fault in the customer's requirement: the customer pays, through the order
-- fault in production: the company pays, because the rework consumes more material and the cost of goods
-  rises by itself. No cost figure is recorded
-- the decision and its reason are stored on the rework, with the actor who made it
+A rework is a new work order linked to the order line with a reason in `note` to issue the additional material needed. It never reopens a finished step, and requires no separate fault-cause classification column on `work_order`.
 
 ### 8.7 Kanban
 

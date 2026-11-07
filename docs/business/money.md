@@ -28,13 +28,13 @@ order_receivable  = max(0, amount_to_collect - order_paid)
 ```
 
 - Cash and bank transfers use the same `cash_voucher` table. The account on the voucher (`sacom`, `acb`, `vietcom`, `cash`) is a note.
-- Money allocated to an order covers the **tool first**: the cylinder charge on the order's tool line, then the offset `plate` fee on the order. The remainder counts toward goods.
+- All payments allocated to an order reduce the order's total `order_receivable` (`amount_to_collect - order_paid`, where `amount_to_collect` covers goods + tool/plate + VAT as a single order total).
 
 ### 1.2 Payment mode and the two prepaid gates
 
 Payment mode is a field on the partner's customer role, `prepaid` or `postpaid`. Every order snapshots it at creation. There is no per-order override. Changing the customer mode affects new orders only.
 
-A new customer role starts `prepaid`. Only a Director may move a customer role from `prepaid` to `postpaid`. The move is one way: a save that sets a `postpaid` customer role back to `prepaid` is refused, and the stored mode does not change. The same partner keeps a separate supplier payment mode, which [§2](#2-supplier-payables) owns.
+A new customer role starts `prepaid`. Only a Director may change a customer role's payment mode between `prepaid` and `postpaid` (in either direction). The same partner keeps a separate, independent supplier payment mode, which [§2](#2-supplier-payables) owns.
 
 ```
 goods       = sum(line.quantity * line.unit_price)
@@ -72,7 +72,7 @@ due              = max(0, settlement_total - order_paid)
 - As soon as the main production step (`cut` or `laminate`) reports actual good output (`produced > 0`), `amount_to_collect` automatically updates to `settlement_total` and `due` (`order_receivable`) updates to `max(0, settlement_total - order_paid)` without any manual "quantity lock" button.
 - Before running an accessory step (`fit_spout`, `fit_handle`, `fit_tag`) or confirming a delivery (`delivery_done`) on a `prepaid` order, `due` (`order_receivable`) must be `0`.
 - If an accessory step damages bags (e.g., 40,400 down to 40,370), `produced` (the last finished step's good output) updates automatically to `40,370` and `settlement_total` recomputes immediately.
-- A postpaid order opens its receivable on delivery, on the delivered goods plus any new tool.
+- Both `prepaid` and `postpaid` orders compute `order_receivable = max(0, amount_to_collect - order_paid)` once confirmed (`sale`); `postpaid` differs only in that it passes Gate 1 and Gate 2 without blocking production or delivery.
 
 ## 2. Supplier payables
 
@@ -86,31 +86,24 @@ default is `prepaid`.
 
 Prepaid means the money is paid before the goods are received, either as a deposit or at the moment of
 receipt. Postpaid means the goods are received first and the payment happens later. The customer role stores
-its own value, so one partner is a `prepaid` customer and a `postpaid` supplier at the same time; the two
-values never overwrite each other.
+its own value, so one partner can hold any combination of `prepaid` and `postpaid` across its customer and supplier roles independently.
 
-- Only a supplier role on `postpaid` leaves the payable open. A supplier role that pays at receipt is `prepaid`.
-- A receipt from a `prepaid` supplier opens no payable. Posting it without a prepaid voucher that already covers it is refused; the voucher comes first.
+- Every posted receipt (`PN` `receipt_done`) opens a material payable on the actual received quantity. Posting a receipt is never blocked by whether a `PC` payment voucher has been entered yet; `prepaid` versus `postpaid` on the supplier role indicates the payment arrangement, and `PC` vouchers allocate against the PO or receipt before or after `PN` is posted.
 - A `silk` supplier role is always `postpaid`.
-- The one-way rule is a customer rule and does not apply to the supplier side; [§1.2](#12-payment-mode-and-the-two-prepaid-gates)
-  owns it.
-- A material payable opens when goods are received, on the received quantity.
-- A print payable opens on the returned quantity when the goods are weighed in kilograms, and on the ordered
-  quantity when they are counted in pouches, because nobody counts a pouch at the door ([supply.md §7.4](supply.md#74-payable)).
+- A material payable opens when goods are received, on the actual received quantity.
+- A print payable opens on the good returned quantity (`returned_qty`) when a print return posts ([supply.md §7.4](supply.md#74-payable)).
 - The amount is quantity × document unit price, plus VAT at the document snapshot rate. Supplier prices are ex-VAT.
-- The ordered quantity alone creates no payable. A written-off print quantity creates no payable.
-- A return to the supplier reduces received quantity, stock, and the open payable.
-- A return first consumes the receipt's open payable; only the remainder becomes a `receive` voucher with the content **NCC hoàn tiền trả hàng**. When the receipt is fully paid, the supplier owes the whole returned value. v3 keeps no supplier credit balance and no debit note, and one returned value is never recorded twice.
+- The ordered quantity alone creates no payable. A written-off print quantity (`damaged_qty`) creates no payable.
+- A return to the supplier (`PN` `is_return`) reduces received quantity, stock, and the supplier's open payable. If the return exceeds the unpaid balance on that receipt, the credit either offsets future payables of the same supplier or is refunded by the supplier via a `PT` (`receive`) cash voucher (with no hard-coded note wording required).
 - A cancelled purchase order or print job removes its payable. A received purchase order must be returned before it can be cancelled.
-- Rulings absorbed here: `v3-prepaid-receipt-no-payable-2026-11-06`, `v3-supplier-return-partial-paid-2026-11-06`.
-- One payment voucher belongs to one supplier and may cover many documents of that supplier. Each line allocates an amount to one document. The total never exceeds the open payable; partial payment is allowed.
+- One payment voucher (`PC-YYMM-NNN`) belongs to one supplier and may cover many documents (`purchase_order_id`, `receipt_id`, `print_job_id`) of that supplier via `cash_voucher_line`. Each line allocates an amount to one document. Partial payment and advance payment are allowed.
 
 ## 3. Refunds and overpayments
 
-- If `order_paid > amount_to_collect` (for example, after the settled quantity on a line is reduced due to accessory loss, or after an order is cancelled following a deposit), the excess (`order_paid - amount_to_collect`) is refunded via a `pay` cash voucher (`PC-YYMM-NNN`, category `customer_refund` / **Hoàn khách**) with a reference line linked to that order.
+- If `order_paid > amount_to_collect` (for example, after the settled quantity on a line is reduced due to accessory loss, after a customer return `PX` `is_return` reduces `delivered`, or after an order is cancelled following a deposit), the excess (`order_paid - amount_to_collect`) is refunded via a `pay` cash voucher (`PC-YYMM-NNN`, category `customer_refund` / **Hoàn khách**) with a reference line linked to that order.
 - When the accountant creates a `customer_refund` voucher (`PC-YYMM-NNN`), it starts in `draft` and requires the Director's approval to become `posted`. When the Director creates it directly, it is `posted` on creation.
 - On a cancelled order (`cancel`), if the cylinder was already produced, the cylinder charge stays and the customer keeps the cylinder; any agreed cancellation charge is entered manually and the remaining paid amount is refunded via `PC` (or re-allocated to the amended order).
-- On a customer return ([flow.md §6](flow.md#6-deliveries)), the return delivery rows (`is_return`) post first, then the Director cancels the order and any paid goods amount is refunded via `PC`. Returned goods are waste and never re-enter stock.
+- On a customer return ([flow.md §6](flow.md#6-deliveries)), the return delivery note (`PX` `is_return`, **Phiếu thu hồi hàng**) posts the returned quantity (partial or full), reducing `delivered` and creating an overpayment excess refunded via `PC` (`customer_refund`), without requiring cancellation of the original `sales_order` (unless the entire order is being cancelled). Returned goods are waste and never re-enter stock.
 
 ## 4. Money in and money out
 
@@ -141,14 +134,14 @@ used either; it is always `cash_voucher` kind `pay`.
 
 ## 5. Receivables and revenue
 
-| Mode | Receivable opens | Amount |
+| Mode | Receivable opens (`order_receivable`) | Gates |
 | :--- | :--- | :--- |
-| `prepaid` | at `sale`, revised automatically when `produced > 0` | order total, then settlement total − paid |
-| `postpaid` | at delivery | delivered goods + tool − paid |
+| `prepaid` | at `sale`, revised automatically when `produced > 0` (`amount_to_collect − order_paid`) | Gate 1 (`order_paid > 0`) & Gate 2 (`order_receivable = 0`) enforced |
+| `postpaid` | at `sale`, revised automatically when `produced > 0` (`amount_to_collect − order_paid`) | no gate (proceeds straight through production and delivery) |
 
-- A `draft` opens no receivable. A prepaid `sale` opens one at the order total; a postpaid order opens one at delivery.
+- A `draft` opens no receivable. Once confirmed (`sale`), both `prepaid` and `postpaid` orders show `amount_to_collect`, `order_paid`, and `order_receivable = max(0, amount_to_collect - order_paid)` consistently across screens and reports.
 - A prepaid deposit is a customer advance, not revenue.
-- Revenue is recognised on delivery, at the delivered value, with VAT shown separately. A return row reverses the whole delivered value of the batch.
+- Revenue is recognised on delivery, at the delivered value, with VAT shown separately. A return row (`PX` `is_return`) reverses the returned quantity and value.
 - A sales record can still have a receivable when `full` is true. `full` never clears a balance. The order is `completed` only when it is `full` and the receivable is zero, and only then does it leave the tracking list.
 - A cancelled order leaves receivables. A paid order stays in history with a zero balance.
 - The invoice flag never changes the receivable, the prepaid gates, or the settlement amount.

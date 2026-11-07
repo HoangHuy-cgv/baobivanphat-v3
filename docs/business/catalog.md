@@ -9,15 +9,12 @@ an action is owned by [roles.md §2](roles.md#2-matrix); a code is owned by
 ## 0. Name fields
 
 A name is stored as the operator typed it, with the ends trimmed and every run of inner spaces collapsed to
-one. Case is kept, so NGCS, PET K560 12mic, and Ds Cosmetic keep their spelling. A legal name is stored in
-capitals, because it prints on invoices and contracts.
+one. Case is kept as typed (preserving acronyms like `PE`, `HDPE`, `OPP`, `PA`, `MPET`, `TNHH`, `CP`, as well as mixed-case names like `NGCS`, `PET K560 12mic`, `Ds Cosmetic`); no field is forcibly converted to Title Case or UPPERCASE.
 
 Two rows of the same master may not share a name once case and spacing are ignored. The app stores a folded
 key beside every name, and a save whose key already exists is refused with 409 `duplicate_name`. A save that
 keeps the row's own name is not a duplicate. A print tool's product name is exempt, because two sets can print
 the same product. An employee name is exempt too, because the phone is what makes an employee unique.
-
-A text field that has no rule of its own defaults to title case, one capital letter at the start of each word.
 
 ## 1. Partner master
 
@@ -32,34 +29,31 @@ shared.
 | full name | Optional `full_name`, trimmed, at most 200 characters. An empty value is valid and is stored as no value. Used for formal document exports, contracts, and e-invoices. Fallback to name. |
 | tax code | Optional `tax_code`, trimmed and stored once on the partner. An empty value is valid and is stored as no value. v3 validates no format. |
 | role | One or both of `customer` and `supplier`. A partner holds at least one. |
-| customer payment mode | `prepaid` or `postpaid`, stored on the customer role. [money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates) owns the default and the one-way move. |
+| customer payment mode | `prepaid` or `postpaid`, stored on the customer role (default `prepaid`). Only the Director may change a customer's payment mode between `prepaid` and `postpaid` in either direction ([money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates)). |
 | assigned salesperson | Optional. Stored on the customer role. The employee who owns the account. A sales order belongs to the salesperson assigned to its customer when the order is read, so reassigning the customer moves its open orders to the successor. |
 | supplier kind | `material` or `silk`, stored on the supplier role and required for it. [glossary.md §11](glossary.md#11-parties) owns the values. |
 | supplier payment mode | `prepaid` or `postpaid`, stored on the supplier role. A `silk` supplier is always `postpaid`. [money.md §2](money.md#2-supplier-payables) owns the payable. |
 | status | `active` or `inactive`. Stored once on the partner. A new partner is `active`. |
 
-A partner holds one role (`customer` or `supplier`), except Tuệ Nhi which holds both roles (`postpaid` on both). Only the Director holds both role permissions and may create or edit a both-role partner directly in a single request.
+A partner may hold one role (`customer` or `supplier`) or both roles. Only the Director holds both role permissions and may create or edit a both-role partner directly in a single request.
 
-The two payment modes stay on their own roles, and receivables and payables never net. A partner that holds both roles stores `postpaid` on both; a save that carries both roles and any other mode is refused with `both_roles_need_postpaid`. Only the Director may move a customer from `prepaid` to `postpaid`. The partner screen treats the supplier role as `material`; the only `silk` supplier is cơ sở in Thanh Tùng ([glossary.md §11](glossary.md#11-parties)).
+The two payment modes (`customer_payment_mode` and `supplier_payment_mode`) are independent of each other, and receivables and payables never net. Only the Director may change a customer's payment mode (`prepaid` ↔ `postpaid`). The only `silk` supplier is cơ sở in Thanh Tùng ([glossary.md §11](glossary.md#11-parties)).
 
 1. **Create.** Validate the fields, then check that the actor holds the action for every role in the
    request. A request that carries a role the actor may not create is refused whole. Allocate the `DT` code,
    then store the row. The allocation is the last step before the write, as
    [platform.md §1](platform.md#1-codes) requires.
-2. **The customer role starts prepaid.** A new customer role is stored `prepaid`. A `silk` supplier role is
-   stored `postpaid`, and a save that asks for `prepaid` on it is refused.
+2. **Default modes.** A new customer role defaults to `prepaid` unless the Director sets `postpaid`. A `silk` supplier role is stored `postpaid`, and a save that asks for `prepaid` on it is refused.
 3. **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and
    the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing
    writes no row.
 4. **Authority follows the role.** A change to a customer-owned field, or the addition or removal of the
    customer role, needs the customer action. A change to a supplier-owned field, or the addition or removal
-   of the supplier role, needs the supplier action. The name and the `tax_code` are shared identity. A save
+   of the supplier role, needs the supplier action. Changing `customer_payment_mode` requires the Director. The name and the `tax_code` are shared identity. A save
    needs the action for at least one role the partner holds.
 5. **Refused whole.** A save that touches any field the actor may not change stores nothing: no field is
    written and the change log stays empty. The route answers 403.
-6. **One-way on the customer role.** A customer role that reached `postpaid` never moves back to `prepaid`;
-   the save is refused and the stored mode does not change. The supplier role carries no one-way rule.
-7. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
+6. **Deactivate.** Deactivation sets the status to `inactive` and writes one change-log row on the status
    field. The row is never deleted and leaves the active list. [roles.md §2](roles.md#2-matrix) owns who may
    deactivate it.
 
@@ -83,8 +77,6 @@ Must reject:
 | Save a customer-owned field as the accountant | refused whole with 403; nothing is stored and no change-log row is written |
 | Save a supplier-owned field as Sales | refused whole with 403; nothing is stored and no change-log row is written |
 | Store a `silk` supplier role on `prepaid` | refused with 400 `supplier_silk_needs_postpaid` |
-| Save both roles with a mode other than `postpaid` | refused with 400 `both_roles_need_postpaid` |
-| Move a `postpaid` customer role back to `prepaid` | refused with 409 `payment_mode_one_way`, and the stored mode stays `postpaid` |
 | Save a partner whose name matches another partner once case and spacing are ignored | refused with 409 `duplicate_name`, nothing is stored, and no change-log row is written |
 | Deactivate a partner as any role but the Director | refused with 403 `no_permission` |
 
@@ -179,18 +171,13 @@ Must reject:
 ## 4. Product BOM screen
 
 The `catalog` screen is the only place a BOM is saved. [supply.md §2](supply.md#2-product-spec-and-bom) owns
-the version rule and the derived unit; this section owns the screen only.
+the BOM structure and the derived unit; this section owns the screen only.
 
-1. **Drawer List.** Inside the product detail drawer, the BOM panel shows every saved version newest first, with its lines. A line shows the `material` code and name, the quantity, and the unit derived from the product group. No line carries a typed unit.
-2. **Save a version.** The editor inside the drawer starts from the latest version's lines. Saving posts the whole line set as a new version; the earlier version stays in the list with exactly the lines it had.
+1. **Drawer BOM Panel.** Inside the product detail drawer, the BOM panel shows the product's current BOM lines. Each line shows the `material` code and name, the quantity per unit, and the unit derived from the product group. No line carries a typed unit.
+2. **Edit BOM.** Saving updates the product's current BOM lines directly and records changes in `change_log` (without spawning immutable `version 1, 2, 3...` rows or refusing edits with `bom_version_locked`). Confirmed orders and work orders snapshot the BOM lines when created.
 3. **Link.** A line chooses a `material` row from the list. There is no material-name field and no second item
    table, because the row a purchase line buys is the same row.
-4. **Stored version.** No control changes a version already saved. A request that targets one is refused with
-   409 `bom_version_locked`, and the list does not change.
-5. **Refusal.** A save the model refuses stores nothing and shows the code as [§3](#3-product-screen) step 5.
-
-The BOM rows are 63a, 63b and 63c in [example-routes.md §7](example-routes.md#7-side-flow-acceptance); the
-product rows stay 49a and 50 to 62.
+4. **Refusal.** A save the model refuses stores nothing and shows the code as [§3](#3-product-screen) step 5.
 
 ## 5. Print tool master
 
@@ -205,16 +192,16 @@ from any other role is refused whole.
 
 | Field | Rule |
 | :--- | :--- |
-| code | The physical engraving code on the set (such as `G4010806`), entered by hand. Only letters and digits, at most 32 characters, stored in uppercase. Required, unique across cylinders regardless of case. Carried sets keep the code from the v1 export. Never edited. |
+| code | The physical engraving code on the set (such as `G4010806` or `G401-0806`), entered by hand. Letters, digits, hyphens (`-`), and underscores (`_`), at most 32 characters, stored in uppercase. Required, unique across cylinders regardless of case. Editable by Director, Workshop manager, or Accountant if mistyped (logged in `change_log`). |
 | product | The product name the set prints, carried from the v1 export. Required. Trimmed, not empty, at most 200 characters. |
 | customer | The partner that holds the customer role. Required when a set is created. A carried set may stay blank until the operator fills it. |
 | location | Required. One of the five codes in [glossary.md §12](glossary.md#12-locations): `vanphat`, `trang_tin`, `kien_tam`, `tue_nhi`, `at_customer`. |
 
 **Carried cylinders.** The legacy import reads the v1 export: the engraving code, the product name and the location. The customer stays blank because the v1 rows carry no customer link, and the operator fills it later.
-A row whose engraving code is missing, blank, duplicated, longer than 32 characters, or carries a character outside letters and digits stops that row from importing.
+A row whose engraving code is missing, blank, duplicated, longer than 32 characters, or carries a character outside `[A-Za-z0-9_-]` stops that row from importing.
 
 1. **Create.** Validate the code, the product name, the customer and the location. Store the code in uppercase after checking it against every stored code regardless of case, then store the row. No code is allocated.
-2. **Edit.** Every changed field writes one change-log row with the actor, the field, the value before, and the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes no row. A move is an edit of the location: the new value replaces the last one, and the row keeps no other place. The product name, the customer and the location may change; a carried row gains its customer here. The cylinder code cannot be changed: a request that carries a code is refused with `invalid_print_tool_code`.
+2. **Edit.** Every changed field (including `code`, `product`, `customer`, and `location`) writes one change-log row with the actor, the field, the value before, and the value after, as [platform.md §2](platform.md#2-change-log) requires. A save that changes nothing writes no row. A move is an edit of the location: the new value replaces the last one, and the row keeps no other place.
 3. **No stock document.** A cylinder never writes a `receipt`, a `delivery`, or a `stock_ledger_entry`.
 4. **No plate.** The screen has no plate control, and the row has no kind field.
 5. **No price.** The set carries no price and no paid flag; the charge lives on the sales order.
@@ -225,11 +212,10 @@ Must reject:
 | Attempt | Result |
 | :--- | :--- |
 | Save a cylinder with an empty code | refused with 400 `invalid_print_tool_code`. Nothing is stored and no change-log row is written |
-| Save a cylinder with a code outside letters and digits or longer than 32 characters | refused with 400 `invalid_print_tool_code`. Nothing is stored and no change-log row is written |
+| Save a cylinder with a code outside `[A-Za-z0-9_-]` or longer than 32 characters | refused with 400 `invalid_print_tool_code`. Nothing is stored and no change-log row is written |
 | Save a cylinder with a code already in use, regardless of case | refused with 400 `duplicate_print_tool_code`. Nothing is stored and no change-log row is written |
 | Save a cylinder with no product name | refused with 400 `invalid_print_tool_product`. Nothing is stored and no change-log row is written |
 | Create a cylinder with no customer | refused with 400 `invalid_print_tool_customer`. Nothing is stored and no change-log row is written |
-| Change the code of a stored cylinder | refused with 400 `invalid_print_tool_code`. Nothing is stored and no change-log row is written |
 | Save a location outside the five codes in [glossary.md §12](glossary.md#12-locations) | refused with 400 `invalid_print_tool_location`. Nothing is stored and no change-log row is written |
 | Post a `receipt`, a `delivery`, or a `stock_ledger_entry` for a `print_tool` | refused with 400 `print_tool_not_stock`. No stock row is written and the last location stays |
 | Save a print tool as Sales, the warehouse, or a technician | refused whole with 403 `no_permission`. Nothing is stored and no change-log row is written |

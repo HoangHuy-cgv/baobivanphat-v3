@@ -47,9 +47,9 @@ States are prefixed by document where the same word would otherwise mean two thi
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `draft` | Báo giá nháp | Quotation. Same record, no product code yet, a line may have no price. |
-| `sale` | Đã chốt | Customer agreed. Product code exists. Receivable opens. |
-| `full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the locked quantity, or the ordered quantity when no lock exists. Money may still be owed. |
+| `draft` | Báo giá nháp | Quotation. Same record, a line selects a catalog product and may have no unit price yet. |
+| `sale` | Đã chốt | Customer agreed. Receivable opens. |
+| `full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Money may still be owed. |
 | `completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** nothing is left to collect. Only this closes it |
 | `cancel` | Đã hủy | Terminal. |
 
@@ -165,9 +165,6 @@ The difference from a custom pouch, in one line: `tui_ngcs` is printed with the 
 
 `cái` is banned as a code. It survives only as a label word. No product group uses a roll unit.
 
-A box is not a unit. One box holds **500 pouches**; the app stores pieces and shows boxes only at the silk
-boundary.
-
 | Route code | Label | Meaning |
 | :--- | :--- | :--- |
 | `in_house` | Tự sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
@@ -180,7 +177,7 @@ boundary.
 | :--- | :--- | :--- |
 | `web_width_mm` | Khổ nguyên liệu | Width of the film the machine takes in; the parent roll. |
 | `finished_width_mm` | Khổ thành phẩm | Width the customer receives, fixed by the product spec. |
-| `lanes` | Số làn | Derived, never typed: `web_width_mm / finished_width_mm`. |
+| `lanes` | Số làn | Derived, never typed: `Math.floor(web_width_mm / finished_width_mm) >= 1`. |
 
 `Khổ nguyên liệu` and `Khổ thành phẩm` are printed as adjacent rows on Vietnamese slitting-machine
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
@@ -429,15 +426,12 @@ The v2 screen codes `orders` and `finance` are retired.
 | `issue` | Xuất kho | Material consumed by a work order |
 | `issue_return` | Nhập lại | Unused material returned from a work order |
 | `scrap_in` | Nhập phế liệu | Scrap weighed at the end of a run |
-| `transfer_out` | Chuyển đi | Goods moved to the silk shop, still on hand |
-| `transfer_in` | Chuyển về | Goods returned from the silk shop |
 | `delivery` | Xuất giao | A delivery posted with goods leaving; a return posts no movement |
 | `supplier_return` | Trả hàng NCC | Supplier return posted |
 | `adjustment` | Điều chỉnh | Manual count correction |
 | `print_writeoff` | Hủy khi in | Print job write-off |
 
-Stock has two places only: the workshop and the silk shop. A transfer moves quantity between them and
-leaves the total unchanged. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run.
+Stock is tracked in a single workshop ledger (`stock_ledger_entry`), referencing either `material_id` or `product_id`. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run.
 
 Stock groups:
 
@@ -457,7 +451,6 @@ what it holds.
 | :--- | :--- | :--- | :--- |
 | `master_code` | Mã danh mục | `PREFIX-NNNNN` | never |
 | `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly |
-| `wip_code` | Mã bán thành phẩm | `BTP-[MO]-[step]` | per work order |
 
 Who may issue a code, when a number is spent, and what a retry returns is
 [platform.md §1](platform.md#1-codes).
@@ -584,7 +577,6 @@ Phone button labels. Codes are English and labels Vietnamese, as for every scree
 | `phone_report` | Báo số lượng |
 | `phone_receipt` | Nhập kho |
 | `phone_delivery` | Giao hàng |
-| `phone_boxes` | Số thùng |
 
 A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the
 label of job card `paused` (§2.2) and the supplier return button shows the label of `supplier_return` (§14).
