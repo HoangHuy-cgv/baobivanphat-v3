@@ -1,424 +1,105 @@
-# Supply
+# Supply (Mua hàng, Tồn kho, Gia công In lụa & Sản xuất)
 
-Owns product groups, units, product spec, BOM, routes, procurement, receiving, inventory, print jobs,
-and production. Sales states and work steps live in `flow.md`. Money lives in `money.md`.
-Pouch construction lives in `catalog.md`.
+Tài liệu này đặc tả mô hình miền (Domain Model), quy trình cung ứng mua vật tư, theo dõi sổ kho, quản lý gia công in lụa ngoài tại cơ sở Thanh Tùng và tính toán công đoạn sản xuất tại xưởng.
 
-## 1. Product groups and units
+Cấu trúc tuân theo chuẩn Lauren Tan (`pstack`): **State Machine → Invariants & Formulas → Refusals → Verification**.
 
-| Group | Label | Unit | Stock | Print | Workshop |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `laminated_pouch` | Túi màng ghép | `piece` | no | rotogravure or offset at a supplier | by route |
-| `laminated_roll` | Cuộn màng ghép | `meter` | no | rotogravure or offset at a supplier | laminate, splitting inside it |
-| `single_film_pouch` | Túi màng đơn | `kg` | yes | silk job | none |
-| `tui_ngcs` | Túi NGCS | `piece` | yes | silk job | made on a stock run before the order; accessories on the order |
+---
 
-Units are invariant. Film is always metres. Accessories are counted per piece. `single_film_pouch` uses
-kilograms in the order, the purchase order, the print job, and stock. `cái` is never a code.
+## 1. Mua hàng & Nhận hàng (`purchase_order` — `PO` & `receipt` — `PN`)
 
-## 2. Product spec and BOM
+### 1.1 Đơn Mua hàng (`purchase_order` — `PO`)
 
-The product master owns two separate things.
+Kế toán lập đơn mua hàng gửi nhà cung cấp (`PO-YYMM-NNN`). Đơn mua hàng phục vụ 2 mục đích:
+1. `order`: Mua vật tư phục vụ trực tiếp cho một đơn bán hàng (`sales_order_id`, `sales_order_line_id`). Hệ thống gợi ý số lượng theo BOM + 2% hao hụt. Kế toán được phép điều chỉnh số lượng theo quy cách cuộn hoặc MOQ của nhà cung cấp.
+2. `stock`: Mua trữ kho dùng chung (`plain_film` màng mộc, hạt nhựa, phụ kiện nẹp/vòi/van, bao bì đóng gói).
 
-| Layer | Name | Owns |
-| :--- | :--- | :--- |
-| Quy cách sản phẩm | `product_spec` | Pouch style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths |
-| Định mức vật tư | `bom` | Material consumption per unit: film, ink, glue, spout, handle, tag, box, tape |
+**State Machine (Máy trạng thái tính toán)**:
+* `ordered`: Đã gửi đơn đặt hàng cho nhà cung cấp.
+* `partial_receipt`: Đã nhận một phần hàng hóa.
+* `received`: Đã nhập kho đủ số lượng đặt.
+* `cancel`: Hủy đơn (chỉ hủy khi chưa nhập kho hoặc sau khi đã làm thủ tục trả hàng nhà cung cấp).
 
-The BOM lists each material layer. It does not reserve stock. Cut pitch is a technical field of the
-spec, not a BOM line.
+### 1.2 Phiếu Nhập kho (`receipt` — `PN`)
 
-The BOM unit follows the product group:
+Thủ kho ghi nhận hàng hóa thực tế nhập cổng xưởng. Nhập kho ghi trực tiếp vào Sổ kho (`stock_ledger_entry`) và mở công nợ phải trả nhà cung cấp ngay lập tức, không chờ phiếu chi.
 
-| Group | BOM unit | Why |
-| :--- | :--- | :--- |
-| `single_film_pouch` | `kg` per `kg` | bought and sold by weight |
-| `laminated_roll` | raw `meter` per finished `meter` | one raw metre makes `lanes` finished metres, so the BOM is `1 / lanes` |
-| `tui_ngcs` | `piece` per `piece` | stocked before the silk print |
-| `laminated_pouch` `in_house` | raw `meter` per `piece` | one bag consumes `(cut_pitch_mm / 1000) / lanes` raw metres of film |
+**Quy tắc nhận hàng**:
+* Chấp nhận dung sai cuộn/màng thực tế do nhà cung cấp giao lệch nhẹ so với PO. Công nợ mở theo số lượng thực nhận.
+* **Hàng trả lại NCC (`is_return = true`)**:
+  * Khi phát hiện hàng lỗi (`wrong_spec`, `damaged`, `print_error`), Thủ kho lập phiếu trả hàng liên kết với phiếu nhập gốc (`return_against`).
+  * Ghi sổ kho xuất trả hàng, tự động giảm trừ công nợ phải trả nhà cung cấp. Nếu số tiền trả lại lớn hơn công nợ chưa trả, nhà cung cấp chuyển khoản hoàn lại qua Phiếu Thu `PT` hoặc cấn trừ đơn sau.
 
-Each product maintains one current BOM (`product_component` rows). Editing the BOM updates the current lines in place and records changes in `change_log` (without spawning immutable `version 1, 2, 3...` rows or refusing edits with `bom_version_locked`). Each row links the `material` row a purchase line buys, so the material name is read from that row and never copied. The unit is derived from the group in the table above, so a save stores no unit and no material name.
+---
 
-Confirmed sales order lines and work orders snapshot the spec and BOM at creation, so a later product or BOM edit never changes an existing order. Only products that run manufacturing or accessory steps (`in_house`, `laminated_roll`, `tui_ngcs`, `combine`, or `trading` with `tag`) require a BOM; finished-goods trading items (`single_film_pouch`, `trading` without `tag`) do not require a BOM.
+## 2. Quản lý Tồn kho (`stock_ledger_entry`)
 
-Product code is `SP-#####`, global. The code and the name are labels. `pouch_style`, `seal_type`,
-`closure`, `features`, and `handle_type` are the truth. `has_spout` and `has_tag` are derived from them and
-are never stored. Never parse a code or a name to infer an accessory.
+Xưởng sử dụng **một sổ kho duy nhất** (`stock_ledger_entry`) ghi nhận mọi biến động xuất nhập tồn:
+* Tham chiếu trực tiếp: `material_id` (vật tư màng, phụ kiện, hạt nhựa, phế liệu) hoặc `product_id` (túi bán thành phẩm, túi thành phẩm `tui_ngcs`, túi màng đơn).
+* **Bất biến số dư kho (Non-negative Invariant)**:
+  $$\text{Tồn kho tức thời } \ge 0$$
+  Hệ thống từ chối mọi giao dịch xuất kho làm tồn kho âm (`400 negative_stock`).
 
-| Field | Meaning |
+### Phế liệu xưởng (`scrap`)
+* Phế liệu màng nhựa được theo dõi bằng kg trong sổ kho dưới mã vật tư phế liệu.
+* Phát sinh sau khi thợ cân màng hỏng/phế phẩm cuối ca.
+* Khi bán phế liệu: Kế toán lập một dòng điều chỉnh xuất kho (`adjustment`) kèm một Phiếu Thu tiền mặt `PT` loại `scrap_sale`.
+
+---
+
+## 3. Gia công In lụa Ngoài tại Cơ sở Thanh Tùng (`print_job` — `IN`)
+
+Cơ sở Thanh Tùng là xưởng in lụa ngoài **duy nhất** thực hiện in ấn cho dòng túi màng đơn (`single_film_pouch`) và túi nước giặt có sẵn (`tui_ngcs`).
+
+### 3.1 Cấu trúc & State Machine
+
+Phiếu gia công in (`print_job` — `IN-YYMM-NNN`) theo dõi từng dòng đơn hàng xuất xưởng đi in:
+* Quản đốc/Thủ kho ghi nhận: `sent_qty` (số lượng túi xuất đi in), `returned_qty` (số lượng túi in đạt trả về), `damaged_qty` (số lượng túi bị in lem/hỏng).
+
+**State Machine (Máy trạng thái)**:
+
+| Trạng thái (`state`) | Ý nghĩa nghiệp vụ |
 | :--- | :--- |
-| `product_group` | Structural group |
-| `print_type` | `no_print`, `silk_screen`, `rotogravure`, `offset` |
-| `pouch_style` | Construction, from [catalog.md §6](catalog.md#6-pouch-spec-matrix). Empty for rolls |
-| `seal_type` | `back_center`, `back_offset`, `none` |
-| `closure` | `open`, `zipper`, `zipper_slider`, `adhesive_tape`, `spout` |
-| `features` | `tear_notch`, `hang_hole`, `fold_over_header`, `tag` |
-| `handle_type` | `none` or `fit_handle` |
-| `cut_pitch_mm` | Millimetres per bag, fixed after the first setup |
-| `web_width_mm` | Width of the film the machine takes in |
-| `finished_width_mm` | Width the customer receives |
-| `lanes` | Derived, never typed: `web_width_mm / finished_width_mm` |
-| `size_class` | `large`, `medium`, `small`; `tui_ngcs` only; selects the silk price |
-| `colour` | Colour of a stocked product; `tui_ngcs` only |
+| `job_draft` | Lập danh sách túi cần gửi đi in lụa. |
+| `sent` | Xuất túi khỏi xưởng giao sang cơ sở Thanh Tùng. |
+| `partial` | Thanh Tùng giao trả một phần hàng in. |
+| `closed` | Đã nhận đủ toàn bộ túi gửi đi ($\text{returned\_qty} + \text{damaged\_qty} == \text{sent\_qty}$). |
+| `cancel` | Hủy phiếu (khi túi chưa chuyển sang cơ sở in). |
 
-Length, width, and both gussets are millimetres. `thickness_mic` is micrometres, the one dimension in a
-different unit, because the film is ordered and measured that way
-([catalog.md §6](catalog.md#6-pouch-spec-matrix)).
+### 3.2 Bất biến Kinh tế & Giao hàng (Invariants)
 
-A product carried from the legacy export may open without a pouch style, without its dimensions, or without its
-thickness, because the old rows never recorded them. The carry stores what the old row holds and invents
-nothing. That product cannot be sold until its spec is complete: the first save from the screen asks for every
-field, and the order refuses it meanwhile, as it refuses a product with no BOM or no price
-([catalog.md §3](catalog.md#3-product-screen)).
+1. **Công nợ gia công in lụa**:
+   $$\text{Công nợ mở trên PN/IN} = \text{returned\_qty} \times \text{đơn giá in theo size} + \text{VAT}$$
+   *(Chỉ trả tiền công in cho các túi đạt tiêu chuẩn; túi hỏng không phát sinh công nợ).*
+2. **Xử lý túi in hỏng (`damaged_qty`)**:
+   * Vạn Phát ghi nhận số túi hỏng thành hao hụt sản xuất (`damaged_writeoff`) trên sổ kho.
+   * Xưởng Thanh Tùng không bị phạt trừ tiền vỏ túi vào tiền công in.
+3. **Chặn giao hàng khi in chưa xong**:
+   * Đơn bán hàng bị **chặn xuất kho giao hàng (PX)** nếu còn bất kỳ phiếu in lụa nào chưa hoàn tất (`sent_qty - returned_qty - damaged_qty > 0`).
 
-Size and colour are both attributes, so `Đỏ Lớn` and `Đen Lớn` are **two products**: two codes, two specs,
-two stock balances, two possible shortages. For a custom pouch the colour is part of the print, so there is
-no separate field and no stocked variant. Each size and colour pair gets its own `SP-#####`; the code and the
-name stay labels.
+---
 
-The stocked colours are the eight codes in [glossary.md §3](glossary.md#3-product-groups-units-routes). The
-colour is the base colour of the film, not a print. No `tui_ngcs` bag is printed by cylinder, so a bag whose
-name says **không in** is a plain bag in that base colour, and it still goes to silk with the customer's brand
-and details when an order asks for them.
+## 4. Công thức Sản xuất & Hao hụt tại Xưởng (Production Math)
 
-Accessory steps are **derived, never stored**: closure `spout` runs `fit_spout`, `handle_type` `fit_handle`
-runs `fit_handle`, feature `tag` runs `fit_tag`. That removes the `has_spout` and `has_tag` booleans from
-the product.
+### 4.1 Khổ màng & Số làn xẻ (`lanes`)
+$$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width\_mm}} \right\rfloor \ge 1$$
+*Cho phép biên mép thừa 10–20 mm khi khổ màng đầu vào lớn hơn bội số của khổ thành phẩm.*
 
-Work steps are not stored on the product. The work order stores the skip set at creation.
+### 4.2 Sản lượng Túi Lý thuyết & Hao hụt (Waste Formula)
+* **Số túi lý thuyết tạo ra từ cuộn màng**:
+  $$\text{theoretical\_bags} = \frac{\text{finished\_meter} \times 1000}{\text{cut\_pitch\_mm}}$$
+* **Hao hụt sản xuất thực tế**:
+  $$\text{waste\_bags} = \text{theoretical\_bags} - \text{good\_bags}$$
+* **Định mức hao hụt chuẩn**: Cho phép hao hụt tối đa **2% trên toàn bộ lệnh sản xuất**. Nếu vượt quá 2%, hệ thống gắn cờ cảnh báo (`waste_warning`) để Quản đốc kiểm tra, không chặn nhập sản lượng thực tế của máy.
 
-- Print runs when `print_type` is not `no_print`. Silk screen is a print job for `tui_ngcs` and `single_film_pouch`. Rotogravure and offset sit inside the purchase.
-- Accessory steps run when the spec asks for them and the group allows them.
-- `tui_ngcs` requires a spout. A missing spout is a validation error, not a silent skip.
-- `single_film_pouch` and `laminated_roll` have no accessory step on a work order. `single_film_pouch` never
-  carries a tag.
-- `single_film_pouch` has no work order. `trading` has one only when the spec carries a tag.
-- The group and the route choose the work steps. The spec cannot add a work step. A missing step found later is a new work order.
+---
 
-## 3. Printing and sourcing
+## 5. Danh mục Mã lỗi Từ chối (Refusal Cases Summary)
 
-Vạn Phát runs no rotogravure or offset press.
-
-| Method | Code | Source |
+| Mã lỗi HTTP | Tên lỗi | Nguyên nhân từ chối |
 | :--- | :--- | :--- |
-| Rotogravure | `rotogravure` | Supplier prints film or pouches; inside the purchase order |
-| Offset | `offset` | Supplier prints film or pouches; inside the purchase order |
-| Silk screen | `silk_screen` | External silk shop; a print job, not a purchase order |
-| No print | `no_print` | Plain pouches or unprinted film |
-
-The tool follows the method and is never chosen by hand. `rotogravure` uses a **cylinder**, stored as one
-`print_tool`, bought once per design in the customer's name. `offset` uses a **plate** fee and no
-`print_tool`. `silk_screen` and `no_print` use neither. A cylinder is bought outside the app, so v3 holds
-the customer's charge and the cylinder's last location and opens no cylinder purchase order. The printer
-makes the plate inside the print purchase, so it needs no supplier and no location. The fee is charged
-once, on the first order of a design, and it is stored on the sales order when `sales` exists
-([money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates)).
-
-The order type is chosen when the order is created, and there are exactly three: `new_print`, `reprint`,
-and `reprint_edit`. The type is required for every printed order; an order with `no_print` has no type.
-
-- `new_print` and `reprint_edit` need a **new design file** before the purchase or the silk dispatch.
-- `reprint` reuses the design file already attached on the order, or if none is attached yet, inherits the design file from the most recent `completed` order for that product (refusing with 409 `reprint_lock_unresolved` only when neither the order nor prior completed orders carry a design file).
-
-A printed order cannot be confirmed without its design file, and the accountant cannot waive it. Any role may
-attach or replace it ([roles.md §2](roles.md#2-matrix)); the change log records who did. Design files are kept
-for 2 years. Proof photos are kept for 60 days.
-
-`single_film_pouch` is bought as plain pouches against the order, received into stock, then sent to silk.
-`tui_ngcs` is already in stock: the warehouse issues it and sends it to silk. Rotogravure and offset arrive
-already printed on the purchase.
-
-## 4. Route and step matrix
-
-**One table, one home.** Every group and route appears once. Every product-flow diagram is drawn from a
-row here, so a diagram that adds a step this table does not list, or drops one it does, is wrong.
-
-Only `laminated_pouch` needs a route. QLSX selects it before the material need and before any purchase,
-and it locks immediately, because the route decides what gets bought. Every other group has a fixed branch.
-
-One sales order carries one route. A line resolves to the route it carries for `laminated_pouch`, or to
-the fixed branch of its group otherwise; lines with different resolved routes are not confirmed on one
-order, and the required deposit is measured per order
-([money.md §1.2](money.md#12-payment-mode-and-the-two-prepaid-gates)).
-
-| Group | Route | Order purchase | Print | Work steps | Accessory steps | Must reject |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `laminated_pouch` | `in_house` · Tự sản xuất | `printed_film`, BOM need + 2 % (`plain_film` taken from shared stock) | inside the purchase | `laminate` (splitting inside it), `cut` | per spec | a `pouch` purchase for this order; a run with no cut card |
-| `laminated_pouch` | `combine` · Kết hợp | `pouch`, semi-finished, exactly the ordered quantity | inside the purchase | none | per spec; at least one | a film purchase for this order; a cut card; a delivery above produced |
-| `laminated_pouch` | `trading` · Thương mại | `pouch`, finished, exactly the ordered quantity | inside the purchase | none; a `fit_tag` card when the spec carries a tag | tag if the spec has one; never a spout, never a handle | a spout or handle step; a delivery above received |
-| `laminated_roll` | fixed | `printed_film`, BOM need + 2 % | inside the purchase | `laminate`; the order records the finished width and splitting happens inside that step | none | a cut card; any accessory step; a delivery entered in `piece` |
-| `single_film_pouch` | fixed | `pouch`, plain, exactly the ordered quantity | silk job | none | none | a work order; a `stock` purchase of these pouches; a print job that moves stock on dispatch; a delivery while any silk job line for the order is still out |
-| `tui_ngcs` | fixed | none for the order; a `stock` purchase of printed film when out | silk job | none on the order; the stock run does `laminate`, `cut` | spout required; handle if the spec has one; never a tag | an order purchase; a delivery before the job returns; a sales work order with no spout step |
-
-- Skip means the step is not created. `no_print` skips print. The skip set is fixed before the first work
-  order and is never reopened; a step found missing later is a new work order.
-- `combine` always carries at least one accessory. A combine spec with none is a validation error, not a
-  silent trading line.
-- Accessory steps run spout, then handle, then tag, on a `sales` work order once Gate 2 (`postpaid` or `order_receivable = 0`) is satisfied. A `stock` work order never runs one.
-- Splitting is not a step in any group. The order records the raw and finished widths, and the laminating
-  operator splits in one pass; the app never tracks it.
-- Silk screen is a print job and waits until the pouches are in stock. Rotogravure and offset are inside
-  the purchase and carry no separate print line.
-- A delivery is refused while any silk job line for the order is still out, that is, sent minus returned
-  is still above zero on any of its lines.
-- A `tui_ngcs` line normally ships from stock. A shortage never blocks the sales record: the order is
-  confirmed, priced, and paid while stock is zero, and only the delivery waits. The warehouse reports the
-  shortage, and a stock run replenishes it.
-- An order purchase buys exactly the need. A pouch is bought only when a customer has ordered it, printed
-  or plain. `plain_film` is shared stock, and `tui_ngcs` is built ahead, because both serve many orders.
-
-## 5. Procurement
-
-### 5.1 Origins and flexibility
-
-| Origin | Code | Linked to an order | Typical items |
-| :--- | :--- | :--- | :--- |
-| Order | `order` | yes (`sales_order_id` / `sales_order_line_id`) | `printed_film` (suggested `BOM need + 2 %`) or `pouch` (suggested `ordered` quantity) for that sales order |
-| Stock | `stock` | no | `plain_film`, `printed_film` for a stock run, accessories, packaging |
-
-The accountant creates purchase orders (`PO-YYMM-NNN`). The app never creates a purchase order by itself.
-
-Following ERPNext's `Purchase Order` model, BOM quantities (`BOM need + 2 %` for `printed_film`, or `ordered` quantity for `pouch`) are pre-filled as **suggestions** when creating a PO from a sales order, and the accountant may adjust the ordered quantity to match supplier MOQ or roll lengths, and may combine items bought from the same supplier onto one purchase order (linking `sales_order_line_id` on lines bought for a specific order and leaving `sales_order_line_id` empty on lines bought for shared stock).
-
-Nothing has to happen in the app before a `stock` purchase order exists. The warehouse reports a shortage by
-phone or in the company Telegram group, and the accountant may also open one on their own when the stock
-report looks low. There is no shortage document, no reorder point and no approval step: the purchase order is
-the first record. A `stock` purchase order is never approved, for any amount; it is tracking only. A `stock` purchase also sits outside the prepaid gate, because that gate is measured on an
-order and a stock purchase has none.
-
-### 5.2 Shape
-
-- One purchase order goes to one supplier. One order has many lines.
-- Each line references either a `material` (`material_id` — film, chemicals, accessories, packaging) or a `product` (`product_id` — semi-finished or finished pouches for `combine`, `trading`, `single_film_pouch`, `tui_ngcs`), and may optionally link a `sales_order_id` / `sales_order_line_id` when buying for a specific customer order.
-- Each line carries item (`material_id` or `product_id`), kind, quantity, unit, unit price, received quantity, and status.
-- A different supplier means a different purchase order.
-- Each receipt line links its purchase order line. The order's received quantity sums through the order line stored on that purchase line; a receipt on a line without an order link touches shared stock only.
-- Status is computed from receipts: `ordered`, `partial_receipt`, `received`, `cancel`. It is never a second state machine.
-
-### 5.3 Material need
-
-Once the order is confirmed, and for `laminated_pouch` once the route is set, the purchase order creation drawer pre-fills the suggested material/pouch quantities from the BOM and available stock. The accountant edits the purchase order lines directly (or removes a line) and saves the purchase order; there is no separate material-need confirmation step.
-
-```
-printed suggestion = BOM need of printed_film (+ 2 % waste allowance)
-plain suggestion   = max(0, BOM need of that plain_film spec - available stock of the same spec)
-```
-
-- Stock of another product never reduces a `printed_film` suggestion.
-- `plain_film` available stock counts only when the spec matches.
-- `combine`, `trading`, and `single_film_pouch` suggest `pouch` (`product_id`).
-- `tui_ngcs` has no order suggestion. It is stock, and a shortage never blocks the sales record.
-
-### 5.4 Receiving and returns
-
-- Receiving is recorded per line. Partial receipt is allowed and keeps the line open. Actual received quantity delivered by the supplier (including minor roll/film over-delivery variances) is recorded as received and billed on the actual received quantity.
-- Received quantity enters stock (`stock_ledger_entry` referencing `material_id` or `product_id`) and opens/updates the supplier payable on the received quantity (for both `prepaid` and `postpaid` suppliers, settled against `PC` cash vouchers; posting a receipt is never blocked waiting for a `PC` voucher).
-- A return to the supplier is recorded per line and follows §5.5.
-- Cancelling a purchase order that already has receipts: the accountant first posts a supplier return for the received part, then the order moves to `cancel`. The posted receipts stay as history; the unreceived remainder dies with the order.
-- Decisions `v3-cancel-po-returns-first-2026-11-06`, `v3-posted-docs-immutable-2026-11-06`.
-
-### 5.5 Supplier returns
-
-Only stock already received can be returned. Goods rejected at the door are simply not received: the
-purchase order stays open and no return document exists.
-
-A return is a `receipt` with `is_return` and `return_against` on the original receipt, the same shape ERPNext
-uses. There is no second document type and no separate prefix.
-
-| Field | Rule |
-| :--- | :--- |
-| `is_return`, `return_against` | one return belongs to one original receipt |
-| Lines | item and returned quantity; the running total never exceeds what was received |
-| Price | read from the original receipt and never typed again |
-| Reason | `wrong_spec`, `damaged`, `print_error`, plus one photo |
-| Warehouse | the place the goods leave |
-| State | `receipt_draft`, `receipt_done`, `cancel` |
-
-Who does what:
-
-- the warehouse or the accountant drafts the return with the quantity, reason, and photo;
-- an accountant posts it: stock falls at the original unit price and the open payable falls with it.
-
-Rules:
-
-- stock never goes negative, so a return above what is on hand is refused;
-- the order still needs its material, so the accountant buys again;
-- posting the return reduces the supplier's open payable; if the return exceeds the unpaid balance on that receipt, the credit either offsets future payables of the same supplier or is refunded by the supplier via a `PT` (`receive`) cash voucher (with no hard-coded note wording required).
-
-## 6. Inventory
-
-| Item | Tracking |
-| :--- | :--- |
-| Film & Materials (`material_id`) | Total metres, kg, or pieces per `material` row. No roll-level tracking. |
-| Pouches & Products (`product_id`) | `piece` or `kg` per `product` row (`tui_ngcs`, `single_film_pouch`, `combine`, `trading`). |
-| Accessories (`material_id`) | pieces per `material` row. |
-| Scrap (`material_id`) | kilograms on the `scrap` material row. |
-
-Stock is a single workshop ledger (`stock_ledger_entry`), referencing either `material_id` or `product_id`. `stock_balance` is derived from `stock_ledger_entry` and is never written by hand. Stock cannot go negative. Every manual adjustment leaves a ledger row with an actor.
-
-Movement kinds are listed in [glossary.md §14](glossary.md#14-stock-movement-kinds).
-
-### 6.1 Scrap
-
-Scrap is a stocked item in kilograms, stock group `scrap` (Phế liệu), held in the workshop. Only the end-of-run weighing creates it (§8.8). It is never bought.
-
-The accountant sells it when the bag is full by recording a stock adjustment (`adjustment`) that clears the workshop scrap balance to zero and one `receive` cash voucher (`PT-YYMM-NNN`, category `scrap_sale` / **Bán phế liệu**) for the cash collected. There is no separate `PL` document type.
-
-## 7. Print jobs
-
-Silk screen is a service on goods the company already owns, done outside the factory by **cơ sở in Thanh
-Tùng**, the only silk shop. `laminated_pouch` and `laminated_roll` never use it: their print is rotogravure
-or offset, inside the purchase. It is tracked by a lightweight subcontracting print job (`print_job`), with no separate second warehouse location (`silk_shop` is not a stock place) and no hard box-count block.
-
-### 7.1 Shape
-
-- Status: `job_draft`, `sent`, `partial`, `closed`, `cancel`.
-- One job belongs to the silk shop and may cover several orders and several lines.
-- Dispatch and return are tracked directly on `print_job_line` (`sent_qty`, `returned_qty`, `damaged_qty`). There are no `transfer_out` / `transfer_in` stock movements and no separate silk-shop stock balance.
-- Only silk work uses a print job. Rotogravure and offset print are inside a purchase order.
-
-### 7.2 Dispatch
-
-- A `tui_ngcs` or `single_film_pouch` line may join a job when it has no open print job.
-- A job may cover less than the order quantity. The rest waits for the next job.
-- One order has at most one open print job.
-- The shop may have several open jobs. A job already sent never takes a new order.
-- Dispatch sets the job to `sent` and records `sent_qty` per line.
-
-### 7.3 Return
-
-- A job may return in one or several batches. Returned quantity (`returned_qty`) and any damaged/written-off quantity (`damaged_qty`) are recorded per order line.
-- The warehouse or accountant drafts the return and an accountant confirms it.
-- If goods are damaged or lost during printing (`damaged_qty > 0`), posting the return records a `print_writeoff` stock ledger movement for `damaged_qty` with a reason so workshop stock stays accurate.
-- A partial return leaves the job at `partial`. The job closes (`closed`) when every line is returned or written off (`returned_qty + damaged_qty = sent_qty`).
-
-### 7.4 Payable
-
-- The silk shop is a supplier on `postpaid`. v3 keeps no monthly statement document; the accountant settles against the open payables of that shop via `PC` (`supplier_payment`) vouchers.
-- The print payable opens when the return is posted, on the good returned quantity (`returned_qty × print_unit_price + VAT`). Damaged/written-off quantity creates no payable.
-- A cancelled job removes its payable.
-
-### 7.5 Print price
-
-The silk print price is **per size**, ex-VAT, because there is one shop. The official list has three NGCS
-sizes: large at 1 000, medium at 900, small at 800 per bag. The list prices by size only and carries no
-colour dimension. The price is the service only, because the bags are already the company's.
-
-Rotogravure and offset are **not** priced this way and have no separate print line:
-
-- a purchased printed film price already includes the printing
-- a purchased pouch price already includes the printing
-
-Adding a print line on top of those two would charge the factory twice for one service.
-
-### 7.6 Outstanding view
-
-Lines with `sent_qty - returned_qty > 0`, grouped by job, showing order, type, product,
-sent, returned, and remaining.
-
-## 8. Production
-
-### 8.1 Unit of work
-
-- A `sales` work order covers one order line. QLSX sets the run size from the need and the material in stock; a supplier's delivery batches do not decide it. A line may carry several work orders.
-- A `stock` work order covers a replenishment run and is not linked to any sales order.
-- QLSX creates every work order by hand. A receipt never creates one.
-- Spout, handle, and tag are steps on that work order, not three extra work orders.
-
-### 8.2 Target, width, and cut pitch
-
-A run has two widths. `web_width_mm` is the film the machine takes in; `finished_width_mm` is what the
-customer receives. `lanes` is how many finished webs come out of the raw web: `Math.floor(web_width_mm / finished_width_mm) >= 1` (allowing a 10–20 mm parent-roll edge-trim margin when `web_width_mm` is slightly wider than an exact multiple of `finished_width_mm`; only `web_width_mm < finished_width_mm` is refused). Vietnamese labels are in [glossary.md §3](glossary.md#3-product-groups-units-routes).
-
-A 700 mm roll laminated down to 350 mm is two lanes: **4 000 raw metres become 8 000 finished metres**. The
-machine output is therefore always counted at the **finished width**, because that is what is sold and
-delivered; the raw metres are only what went in.
-
-`laminate` uses metres, `cut` and the accessory steps use pieces.
-
-- `laminate`: target is the input film metres at the raw width. The operator reports the metres out at the
-  finished width, which is the metres in times `lanes`, less the loss. Splitting happens inside this step;
-  there is no separate card for it.
-- `cut`: target is the theoretical bag count from the finished metres actually reported.
-- accessories: target is the bag count from the previous step.
-
-```
-theoretical_bags = finished_meter * 1000 / cut_pitch_mm
-waste            = theoretical_bags - good_bags
-```
-
-`cut_pitch_mm` and `lanes` come from the product spec and are fixed after the first setup. The operator
-enters actual good output (`> 0`); the system uses `theoretical_bags` to display the step target and compute `waste` (and flags runs where waste exceeds the 2 % allowance, without blocking actual machine counts that slightly exceed the theoretical formula due to film stretch or roll splices). The operator never enters waste or input quantity.
-
-The waste allowance is **2 % of the run, counted across the whole production order**. Compensation
-between steps is allowed: one step may lose more than 2 % if another loses less, as long as the total
-stays within 2 %. A per-step 2 % figure is a reference for the floor, not a limit that blocks a report.
-
-What went in and what came out is **waste**, computed. What the technician weighs and sets aside is **scrap**, a
-stock item. The two are not the same number and are never forced to agree; §8.8 separates them. A run whose
-total waste exceeds 2 % is flagged, not blocked.
-
-QLSX may adjust a target to the usable quantity; the reason is recorded.
-
-### 8.3 Execution
-
-- A work order uses its row of §4 plus the accessory steps in the line spec. The spec never reorders steps.
-- Every BOM material (film and accessories) is checked and issued from stock (`issue`) when the work order / step executes; if stock is insufficient, the issue is refused until stock is available. There are no untracked SKUs.
-- A partial report does not finish a step. Marking the step done finishes it.
-
-### 8.4 Accessories
-
-- Accessories run on a `sales` work order once Gate 2 (`postpaid` or `order_receivable = 0`) is satisfied. The workshop owns them.
-- There are three accessory steps and no others: `fit_spout` (Đóng vòi), `fit_handle` (Dập quai), `fit_tag`
-  (Dán tem). A product runs only the steps its spec asks for, always in that order, and a step it does not
-  ask for is never created.
-- `tui_ngcs` always runs `fit_spout`, runs `fit_handle` only when the spec has a handle, and **never** runs
-  `fit_tag`: no NGCS product carries a tag, so a tag on one is a validation error, not a skip.
-- Accessories consume one piece per finished bag from the BOM accessory material (`material_id`), blocked when stock cannot cover it.
-- A `stock` work order never runs accessories.
-
-### 8.5 Output and settlement
-
-Output is recorded per work order. The line output is the sum of its work orders, never the maximum and
-never the last one. Settlement is owned by [money.md §1.3](money.md#13-automatic-production-driven-settlement).
-
-### 8.6 Rework
-
-A rework is a new work order linked to the order line with a reason in `note` to issue the additional material needed. It never reopens a finished step, and requires no separate fault-cause classification column on `work_order`.
-
-### 8.7 Kanban
-
-Columns are the steps that were not skipped. One card is one job card.
-
-v2's card carried order code, customer, product, step, and unit. v3 adds the step target and the
-quantity ready, because a technician reporting from a phone needs both on screen before typing a number.
-
-The card never shows money. A technician claims a card on a phone and reports good quantity; the scrap of that
-machine is weighed when the run ends. The workshop manager may correct a report and the correction is logged.
-
-### 8.8 Waste and scrap
-
-Two numbers come out of the same report and they are not the same thing.
-
-| | Waste — Hao hụt | Scrap — Phế liệu |
-| :--- | :--- | :--- |
-| What it is | the quantity that did not become good output | the material the technician weighed and set aside |
-| Unit | the step's unit: metres or pieces | kilograms |
-| How it is known | computed: theoretical − good | weighed and typed by the technician |
-| What it does | feeds the 2 % report | one `scrap_in` row, a stocked item |
-
-```
-waste = theoretical - good     # computed, never entered
-scrap = weighed_kg             # entered with the report, may be zero
-```
-
-- The technician reports good output.
-- Scrap is weighed when a run ends on that machine. A run that crosses midnight is weighed at the end of the
-  day and continues on the next row. One `scrap_in` row per weighing, into the workshop, on the `scrap` item.
-- The row carries the step, the work order, the time and the actor.
-- A weighing may add scrap while the step reported no waste, and a step may report waste while the bag gets
-  nothing. Neither implies the other.
-- The scrap bag holds the bad bags and the edge trim; the waste figure counts only the bags that could have
-  been made. Different things, in different units.
-- Scrap changes no amount the customer pays and is never deducted from a receivable.
-- Selling scrap is §6.1.
+| `400` | `negative_stock` | Thao tác xuất kho làm tồn kho âm. |
+| `400` | `silk_job_pending` | Xuất giao hàng PX khi túi vẫn đang ở xưởng in Thanh Tùng. |
+| `400` | `invalid_lanes` | Khổ màng vào nhỏ hơn khổ thành phẩm (`web_width < finished_width`). |
+| `400` | `invalid_return_qty` | Số lượng xuất trả nhà cung cấp lớn hơn số lượng đã nhận trên PN. |
+| `400` | `insufficient_raw_material` | Khởi động lệnh sản xuất khi tồn kho màng hoặc phụ kiện trong BOM không đủ. |
