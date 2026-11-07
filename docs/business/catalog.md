@@ -1,87 +1,85 @@
-# Catalog (Danh mục Chủ: Đối tác, Hàng hóa, BOM & Trục in)
+# Catalog Specification (Partners, Products, Materials, BOM & Tooling)
 
-Tài liệu này đặc tả mô hình miền (Domain Model), quy tắc dữ liệu danh mục chủ mà toàn bộ ứng dụng trỏ vào.
-
-Cấu trúc tuân theo chuẩn Lauren Tan (`pstack`): **Data Shapes → Invariants & Business Rules → Refusals → Verification**.
+Defines master records, naming invariants, single active BOM, tooling, and pouch specification matrices.
 
 ---
 
-## 1. Đối tác (`partner` — `DT-NNNNN`)
+## 1. Partner Master (`partner` — `DT-NNNNN`)
 
-Mỗi đối tác là một thực thể duy nhất trong hệ thống, có thể mang vai trò khách hàng (`customer`), nhà cung cấp (`supplier`), hoặc cả hai (`both`).
+One row per party, holding role `customer`, role `supplier`, or `both`.
 
-### 1.1 Cấu trúc Dữ liệu Header
+### 1.1 Schema & Invariants
 
-| Trường dữ liệu | Bắt buộc | Quy tắc & Ý nghĩa |
+| Field | Required | Invariant & Semantic Meaning |
 | :--- | :--- | :--- |
-| `code` | Có | Định dạng `DT-NNNNN` (5 chữ số). Sinh tự động, không bao giờ sửa. |
-| `name` | Có | Tên gọi ngắn nội bộ, tối đa 200 ký tự. Duy nhất sau khi chuẩn hóa khoảng trắng và chữ hoa/thường. |
-| `full_name` | Không | Tên pháp nhân đầy đủ dùng trên hóa đơn, hợp đồng (fallback về `name`). |
-| `tax_code` | Không | Mã số thuế doanh nghiệp. |
-| `role` | Có | Một hoặc cả hai: `customer`, `supplier`. |
-| `customer_payment_mode` | Nếu là khách | `prepaid` (mặc định) hoặc `postpaid`. **Chỉ Giám đốc (`director`) được phép đổi chế độ thanh toán giữa prepaid và postpaid**. |
-| `assigned_salesperson` | Không | Nhân viên kinh doanh phụ trách khách hàng. |
-| `supplier_kind` | Nếu là NCC | `material` (vật tư màng/hạt/phụ kiện) hoặc `silk` (gia công in lụa Thanh Tùng). |
-| `supplier_payment_mode` | Nếu là NCC | `prepaid` hoặc `postpaid` (`silk` luôn là `postpaid`). |
-| `status` | Có | `active` (đang hoạt động) hoặc `inactive` (vô hiệu hóa). Không xóa cứng dòng. |
+| `code` | Yes | Unique ID: `DT-NNNNN` (5 digits). System-allocated, immutable. |
+| `name` | Yes | Short trading name, max 200 chars. Unique after folding whitespace and case. |
+| `full_name` | No | Legal corporate entity name for invoices and contracts. Fallback to `name`. |
+| `tax_code` | No | Corporate tax identification number. |
+| `role` | Yes | Bitmask or set: `customer`, `supplier`, or `both`. |
+| `customer_payment_mode` | Customer | `prepaid` (default) or `postpaid`. **Director authority exclusively required to switch mode**. |
+| `assigned_salesperson` | Customer | Employee ID of the commercial account owner. |
+| `supplier_kind` | Supplier | `material` (raw film/resin/parts) or `silk` (Thanh Tung silk shop). |
+| `supplier_payment_mode` | Supplier | `prepaid` or `postpaid` (`silk` is always `postpaid`). |
+| `status` | Yes | `active` or `inactive`. Deactivation preserves row history; hard deletes forbidden. |
 
-### 1.2 Quy tắc Bất biến Đối tác (Partner Invariants)
-1. **Độc lập hai chiều công nợ**: `customer_payment_mode` và `supplier_payment_mode` hoạt động độc lập; công nợ phải thu và công nợ phải trả không bao giờ tự động bù trừ.
-2. **Linh hoạt phân quyền**: Giám đốc có quyền tạo hoặc chuyển đổi một đối tác thành cả hai vai trò (`both`) trong 1 thao tác.
-3. **Lưu vết thay đổi**: Mọi thay đổi trường dữ liệu đều tự động ghi một dòng vào `change_log`.
-
----
-
-## 2. Hàng hóa (`product` — `SP-NNNNN`) & Vật tư (`material` — `NVL-NNNNN`)
-
-### 2.1 Quy tắc Nhập Tên & Chuẩn hóa
-* **Giữ nguyên định dạng chữ (Case-preservation)**: Giữ nguyên cách gõ của người dùng để bảo toàn các từ viết tắt chuyên ngành (`PE`, `HDPE`, `OPP`, `PA`, `MPET`, `TNHH`, `CP`) và tên thương hiệu (`Ds Cosmetic`, `PET K560 12mic`). Tuyệt đối không tự động ép về Title Case.
-* **Chống trùng lặp tên**: Hệ thống lưu trường `folded_key` (tên đã xóa khoảng trắng thừa và chuyển về chữ thường). Nếu lưu một tên có `folded_key` đã tồn tại -> Từ chối với `409 duplicate_name`.
-
-### 2.2 Định mức Vật tư Đơn nhất (`bom`)
-* **1 BOM hiện hành duy nhất**: Mỗi sản phẩm duy trì một định mức BOM hiện hành duy nhất (`product_component`).
-* **Sửa trực tiếp có lưu vết**: Khi thay đổi công thức màng hoặc phụ kiện, hệ thống cập nhật trực tiếp BOM và ghi lịch sử vào `change_log` (không tạo ra các phiên bản immutable rườm rà `v1, v2, v3`).
-* **Snapshot trên đơn hàng**: Khi Đơn bán hàng (`sales_order`) hoặc Lệnh sản xuất (`work_order`) được chốt, hệ thống snapshot nguyên vẹn BOM tại thời điểm đó vào chứng từ, đảm bảo việc sửa BOM sau này không làm sai lệch đơn hàng cũ.
-* **Điều kiện bắt buộc BOM**: Chỉ các sản phẩm có gia công tại xưởng (`in_house`, `laminated_roll`, `tui_ngcs`, `combine`, hoặc `trading` có `tag`) mới bắt buộc có BOM khi chốt đơn. Hàng thương mại mua đi bán lại không cần BOM.
+### 1.2 Operational Rules
+1. **Decoupled Balances**: Customer receivables and supplier payables operate independently and never auto-net.
+2. **Director Role Switch**: Director may create or toggle both roles (`both`) in a single atomic transaction.
+3. **Audit Trail**: Every field modification writes a before/after entry to `change_log`.
 
 ---
 
-## 3. Trục in Ống đồng (`print_tool` — `TRUC-NNNNN`)
+## 2. Products (`product` — `SP-NNNNN`) & Materials (`material` — `NVL-NNNNN`)
 
-Trục in ống đồng phục vụ cho công nghệ in ống đồng (`rotogravure`) của các dòng túi ghép màng và cuộn ghép màng.
+### 2.1 Name Invariants & Casing
+* **Case-Preservation**: User casing is stored exactly as typed to preserve technical abbreviations (`PE`, `HDPE`, `OPP`, `PA`, `MPET`, `TNHH`, `CP`) and mixed-case brands (`PET K560 12mic`). Automatic title-casing is banned.
+* **Uniqueness via Folded Key**: Case and extra whitespace are collapsed to a folded key. Clashing names refuse with `409 duplicate_name`.
 
-### 3.1 Cấu trúc Dữ liệu
-* `code`: Định dạng `TRUC-NNNNN` hoặc mã ký hiệu trục in chấp nhận ký tự `[A-Z0-9_-]`. Có thể điều chỉnh lại mã nếu gõ nhầm.
-* `product_name`: Tên sản phẩm/mẫu mã in trên trục (cho phép trùng nhau vì nhiều bộ trục có thể in cùng một sản phẩm).
-* `customer_id`: Khách hàng sở hữu thiết kế trục in.
-* `circumference_mm`: Chu vi trục in (bước in).
-* `colors_count`: Số màu in (số cây trục trong bộ).
-* `current_location`: Vị trí lưu kho trục hiện tại (tại xưởng Vạn Phát hoặc tại các nhà cung cấp in màng đối tác).
-
-### 3.2 Quy tắc Kinh tế Trục in
-* Tiền trục in là chi phí cứng khách hàng phải thanh toán 100% trước khi đặt hàng khắc trục.
-* Trục in thuộc sở hữu của khách hàng, xưởng chỉ giữ hộ hoặc điều chuyển giữa các nhà cung cấp màng in.
+### 2.2 Single Active BOM Architecture (`bom`)
+* **Single Editable BOM**: Each product maintains one current active BOM (`product_component`).
+* **In-Place Modification**: Component changes update current lines directly and log to `change_log`. Immutable multi-versioning (`v1, v2, v3`) is deleted.
+* **Order Snapshot**: Sales orders and work orders snapshot the active BOM at confirmation time, isolating existing production runs from subsequent catalog edits.
+* **Mandatory BOM Scope**: Required at order confirmation only for products requiring manufacturing or accessories (`in_house`, `laminated_roll`, `tui_ngcs`, `combine`, or `trading` with `tag`). Finished-goods trading items do not require a BOM.
 
 ---
 
-## 4. Ma trận Quy cách Túi (Pouch Spec Matrix)
+## 3. Tooling Master (`print_tool` — `TRUC-NNNNN`)
 
-| Kiểu túi (`pouch_style`) | Kiểu hàn lưng (`seal_type`) | Khóa miệng (`closure`) | Phụ kiện / Tiện ích (`features`) |
+Rotogravure printing cylinders owned by customers.
+
+### 3.1 Schema
+* `code`: String matching `[A-Z0-9_-]`. Editable if mistyped.
+* `product_name`: Target printed product. Multiple cylinders may print the same product name.
+* `customer_id`: Owning customer.
+* `circumference_mm`: Cylinder circumference (printing pitch).
+* `colors_count`: Number of color cylinders in set.
+* `current_location`: Location code of the cylinder (in-house or supplier plant).
+
+### 3.2 Invariants
+* Cylinder engraving fee is a hard cost: 100% must be paid before cylinder order confirmation.
+* Tooling records do not interact with warehouse stock ledgers.
+
+---
+
+## 4. Pouch Specification Matrix
+
+| Pouch Style (`pouch_style`) | Seal Type (`seal_type`) | Closure (`closure`) | Features (`features`) |
 | :--- | :--- | :--- | :--- |
-| `three_side_seal` (3 biên) | `none` | `open`, `zipper`, `spout` | `tear_notch`, `hang_hole`, `tag` |
-| `stand_up_pouch` (Đáy đứng) | `none` | `open`, `zipper`, `spout` | `tear_notch`, `hang_hole`, `tag` |
-| `side_gusset` (Xếp hông) | `back_center`, `back_offset` | `open`, `spout` | `tear_notch`, `handle` |
-| `four_side_seal` (4 biên) | `none` | `open` | `tear_notch`, `tag` |
-| `flat_bottom` (Đáy bằng) | `none` | `open`, `zipper`, `slider` | `tear_notch`, `handle`, `tag` |
+| `three_side_seal` | `none` | `open`, `zipper`, `spout` | `tear_notch`, `hang_hole`, `tag` |
+| `stand_up_pouch` | `none` | `open`, `zipper`, `spout` | `tear_notch`, `hang_hole`, `tag` |
+| `side_gusset` | `back_center`, `back_offset` | `open`, `spout` | `tear_notch`, `handle` |
+| `four_side_seal` | `none` | `open` | `tear_notch`, `tag` |
+| `flat_bottom` | `none` | `open`, `zipper`, `slider` | `tear_notch`, `handle`, `tag` |
 
 ---
 
-## 5. Danh mục Mã lỗi Từ chối (Refusal Cases Summary)
+## 5. Refusal Cases Summary
 
-| Mã lỗi HTTP | Tên lỗi | Nguyên nhân từ chối |
+| HTTP Code | Error Key | Refusal Condition |
 | :--- | :--- | :--- |
-| `409` | `duplicate_name` | Tên đối tác, sản phẩm hoặc vật tư đã tồn tại trong hệ thống. |
-| `400` | `invalid_partner_role` | Tạo đối tác không có vai trò nào (`customer` hoặc `supplier`). |
-| `403` | `no_permission_postpaid` | Nhân viên không phải Giám đốc cố tình cấp chế độ trả sau `postpaid` cho khách. |
-| `400` | `missing_bom` | Chốt đơn hàng sản xuất nhưng sản phẩm chưa được thiết lập BOM. |
-| `400` | `invalid_tool_code` | Mã trục in chứa ký tự không hợp lệ ngoài `[A-Z0-9_-]`. |
+| `409` | `duplicate_name` | Name clashes with existing row after folding case and spacing. |
+| `400` | `invalid_partner_role` | Attempting to create a partner with zero roles. |
+| `403` | `no_permission_postpaid` | Non-Director attempting to assign `postpaid` mode to customer. |
+| `400` | `missing_bom` | Manufactured product line lacks an active BOM. |
+| `400` | `invalid_tool_code` | Cylinder code contains characters outside `[A-Z0-9_-]`. |

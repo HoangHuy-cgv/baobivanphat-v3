@@ -647,3 +647,42 @@ Optional descriptive fields on the `material` master, owned by
 `accessory` (Phụ kiện) and `scrap` (Phế liệu) are `material_group` values through their existing
 rows in §7 and §17; `meter` (m), `kg` (kg), and `piece` (cái) are `material_unit` values through
 their existing rows in §3.
+
+## 25. System refusal codes and Vietnamese UI messages
+
+Every business rejection maps one English code to one Vietnamese refusal message shown in UI toast/banner.
+
+| Code | Vietnamese UI Label / Error Message | Meaning |
+| :--- | :--- | :--- |
+| `invalid_customer` | Khách hàng không hợp lệ hoặc đã ngừng hoạt động | Customer does not exist or status is inactive |
+| `empty_order` | Đơn hàng phải có ít nhất 1 dòng sản phẩm | Order has no lines |
+| `line_missing_price` | Dòng hàng chưa có đơn giá | Order line lacks unit price |
+| `product_not_saleable` | Sản phẩm sản xuất chưa có định mức BOM | Manufactured product lacks active BOM |
+| `missing_brand` | Thiếu thông tin thương hiệu in ấn | Line requires brand info |
+| `missing_route` | Thiếu tuyến gia công cho túi ghép | Laminated pouch missing route |
+| `mixed_route` | Đơn hàng không được trộn nhiều tuyến khác nhau | Order contains multiple different routes |
+| `missing_design_file` | Đơn hàng in mới chưa có file thiết kế | Printed order lacks design file |
+| `reprint_lock_unresolved` | Đơn in lại không tìm thấy file thiết kế cũ | Cannot resolve historical design file |
+| `print_tool_unpaid` | Bắt buộc thanh toán 100% tiền trục in trước khi làm trục | 100% cylinder cost must be paid before order |
+| `gate1_prepaid_unpaid` | Khách trả trước chưa thanh toán đủ tiền cọc Gate 1 | Gate 1 requires deposit before PO/SX |
+| `gate2_receivable_unpaid` | Khách trả trước còn công nợ chưa thanh toán | Gate 2 requires 0 receivable before delivery |
+| `line_locked_by_child` | Dòng đơn hàng đã phát sinh lệnh SX hoặc PO con | Line locked because child documents exist |
+| `negative_stock` | Tồn kho không đủ để xuất | Stock balance cannot go negative |
+| `silk_job_pending` | Túi vẫn đang ở xưởng in lụa, chưa thể giao | Delivery blocked while silk print job is out |
+| `invalid_lanes` | Khổ màng vào nhỏ hơn khổ thành phẩm | Input web width narrower than finished width |
+| `invalid_return_qty` | Số lượng xuất trả vượt quá số lượng đã nhận | Return quantity exceeds receipt |
+| `insufficient_raw_material` | Không đủ vật tư trong kho để khởi động lệnh | BOM materials missing in warehouse |
+| `duplicate_name` | Tên đã tồn tại trong hệ thống | Name folded key clashes |
+| `invalid_partner_role` | Đối tác phải có ít nhất 1 vai trò | Partner requires customer or supplier role |
+| `no_permission_postpaid` | Chỉ Giám đốc mới có quyền đổi sang trả sau | Only Director changes customer payment mode |
+| `missing_bom` | Sản phẩm chưa được thiết lập BOM | Product missing BOM |
+| `invalid_tool_code` | Mã trục in chỉ chấp nhận [A-Z0-9_-] | Tool code contains illegal characters |
+| `no_permission` | Bạn không có quyền thực hiện hành động này | User lacks action permission |
+| `second_role` | Mỗi nhân viên chỉ được giữ đúng 1 vai trò | User cannot hold multiple roles |
+| `duplicate_phone` | Số điện thoại đã được đăng ký | Phone number taken |
+| `director_not_assignable` | Không thể gán vai trò Giám đốc từ màn hình | Director chair cannot be assigned |
+| `invalid_voucher_amount` | Số tiền chứng từ phải lớn hơn 0 | Voucher amount must be positive |
+| `allocation_exceeds_amount` | Tổng tiền phân bổ vượt quá số tiền của phiếu | Sum of allocations exceeds voucher amount |
+| `no_permission_refund` | Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc | Only Director approves refund PC |
+| `invalid_voucher_state` | Không thể sửa hoặc phân bổ trên phiếu đã hủy | Voucher is in cancel state |
+
