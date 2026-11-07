@@ -59,13 +59,6 @@ Turn a rule broken twice into a check, never a longer sentence.
 | **F4** Put no database instance and no SQL in `views/`. | `node scripts/check-boundaries.mjs` |
 | **F5** Use no `@ts-ignore`, `@ts-expect-error`, or `eslint-disable`. | eslint, `tsc` |
 
-### Not enforced yet
-
-- **S4** Write a module's tables only from that module's `service/`.
-- **S6** Keep one business rule in one home in `docs/business/`.
-- **S8** Put a helper in the module owning its concept.
-- **F6** Never store a derived value twice; derive balances from ledgers.
-
 ## 4. Documentation Mapping
 
 | Kind | Canonical Home |

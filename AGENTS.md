@@ -46,7 +46,7 @@ Take prohibitions from the workspace `AGENTS.md` §5; take the code-level wordin
 1. **Tier 1**: Self-verify UI, single-module logic, local fixes, and doc updates that mutate no ledger; spawn no second verifier; prove with exit code `0` and the passing count from the targeted command.
 2. **Tier 2**: For anything writing `money/` or `inventory/`, or the last gate before `main`, run the full gate and give one fresh-context, read-only verifier the diff and the evidence once; prove `pnpm check` passes, refusal on invalid input (`Must reject` / 403), and `git diff` shows no test deleted or weakened.
 
-Run `pnpm test:e2e` as part of the gate, never as an optional extra.
+Run `pnpm test:e2e` as its own gate before every merge; never optional. The CI `browser` job is that gate.
 
 Make the verifier a reader, not a second builder: let it re-run nothing and own no check.
 
