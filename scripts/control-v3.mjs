@@ -54,7 +54,7 @@ Commands
   doctor     Probe the app and browser, print one JSON report. Exit 0 when usable.
   open       Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
   snapshot   Navigate to <route>, optionally click a [data-testid] control, and write
-             a PNG screenshot plus a JSON ARIA snapshot under .opencode/runs/control-v3/.
+             a PNG screenshot plus a JSON ARIA snapshot under test-results/evidence/control-v3/.
 
 Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
@@ -231,6 +231,15 @@ async function screenName(page) {
   return title === "" ? "unknown" : title;
 }
 
+async function settle(page) {
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(async () => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const running = document.getAnimations().map((animation) => animation.finished.catch(() => undefined));
+    await Promise.race([Promise.all(running), new Promise((resolve) => setTimeout(resolve, 2000))]);
+  });
+}
+
 async function withScreen(target, options, run) {
   const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
@@ -252,6 +261,7 @@ async function withScreen(target, options, run) {
       const trigger = page.getByTestId(options.click).first();
       await trigger.waitFor({ state: "visible", timeout: 10000 });
       await trigger.click();
+      await settle(page);
     }
     const landed = { url: page.url(), screen: await screenName(page) };
     return await run(page, landed);
