@@ -4,6 +4,7 @@ const baseURL = process.env.VERIFY_BASE_URL ?? "http://localhost:5173";
 
 export default defineConfig({
   testDir: "tests/e2e",
+  outputDir: ".audit/playwright",
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
