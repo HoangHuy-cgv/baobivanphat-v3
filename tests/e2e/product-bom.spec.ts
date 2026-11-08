@@ -38,13 +38,12 @@ async function openProductDrawer(page: Page, code: string): Promise<void> {
 }
 
 async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
+  const drawer = page.getByTestId("create-material");
   await page.keyboard.press("Escape");
-  if (!(await page.getByTestId("create-material").isVisible())) {
-    await page.getByTestId("open-create-material").click();
-  }
-  await expect(page.getByTestId("create-material")).toBeVisible();
-  const form = page.getByTestId("create-material");
-  await form.locator('input[name="name"]').fill(name);
+  await expect(drawer).toBeHidden();
+  await page.getByTestId("open-create-material").click();
+  await expect(drawer).toBeVisible();
+  await drawer.locator('input[name="name"]').fill(name);
   const [response] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
@@ -56,6 +55,7 @@ async function createMaterial(page: Page, name: string): Promise<MaterialRow> {
   expect(response.status()).toBe(201);
   const body = (await response.json()) as { material?: MaterialRow; error?: string };
   expect(body.material).toBeTruthy();
+  await expect(drawer).toBeHidden();
   return body.material as MaterialRow;
 }
 
