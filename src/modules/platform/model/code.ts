@@ -8,13 +8,21 @@ export type CodeRequest =
   | { kind: "master"; prefix: MasterPrefix }
   | { kind: "document"; prefix: DocumentPrefix };
 
-export type ResolvedSeries = {
-  kind: CodeRequest["kind"];
-  prefix: string;
-  key: string;
-  yearMonth: string | null;
-  limit: number;
-};
+export type ResolvedSeries =
+  | {
+      kind: "master";
+      prefix: MasterPrefix;
+      key: string;
+      yearMonth: null;
+      limit: number;
+    }
+  | {
+      kind: "document";
+      prefix: DocumentPrefix;
+      key: string;
+      yearMonth: string;
+      limit: number;
+    };
 
 export type CodeErrorCode =
   | "invalid_request"
@@ -89,14 +97,16 @@ export function resolveSeries(request: CodeRequest, at: Date): ResolvedSeries {
 }
 
 export function formatCode(series: ResolvedSeries, value: number): string {
-  if (!Number.isInteger(value) || value < 1 || value > series.limit) {
-    throw new CodeError(
-      "invalid_number",
-      `${series.key} takes 1 to ${series.limit}, not ${String(value)}`,
-    );
-  }
+  assertCodeValue(series.key, series.limit, value);
   if (series.kind === "master") {
     return `${series.prefix}-${String(value).padStart(5, "0")}`;
   }
   return `${series.prefix}-${series.yearMonth}-${String(value).padStart(3, "0")}`;
+}
+
+export function assertCodeValue(series: string, limit: number, value: number): number {
+  if (!Number.isInteger(value) || value < 1 || value > limit) {
+    throw new CodeError("invalid_number", `${series} takes 1 to ${limit}, not ${String(value)}`);
+  }
+  return value;
 }

@@ -66,7 +66,7 @@ export function EmployeePanel({
                     </span>
                   </td>
                   <td>{employee.phone}</td>
-                  <td>{ROLE_LABEL[employee.role] ?? employee.role}</td>
+                  <td>{ROLE_LABEL[employee.role]}</td>
                   <td>
                     <span
                       className={`status-badge status-badge--${employee.isLocked ? "locked" : employee.status !== "active" ? "inactive" : "active"}`}

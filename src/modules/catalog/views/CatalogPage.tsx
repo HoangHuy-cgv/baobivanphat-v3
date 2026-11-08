@@ -8,7 +8,14 @@ import {
   type EmployeeWithLockout,
   type Me,
 } from "../../access/public.ts";
-import { ChangeLog } from "../../platform/public.ts";
+import {
+  ChangeLog,
+  listOf,
+  obj,
+  readJson,
+  text,
+} from "../../platform/public.ts";
+import { decodeMaterialRow, decodePartnerRow, decodePrintToolRow, decodeProductRow } from "./decode.ts";
 import type { MaterialRow } from "../model/material.ts";
 import type { PartnerRow } from "../model/partner.ts";
 import type { PrintToolRow } from "../model/print-tool.ts";
@@ -29,6 +36,22 @@ import { ProductToolbar } from "./product/Toolbar.tsx";
 import "./catalog.css";
 
 export { catalogAction } from "./catalog-action.ts";
+
+const decodeSalesperson = obj<{ id: string; name: string }>({
+  id: text,
+  name: text,
+});
+
+const decodePartnerBody = obj({
+  partners: listOf(decodePartnerRow),
+  salespeople: listOf(decodeSalesperson),
+});
+
+const decodeMaterialBody = obj({ materials: listOf(decodeMaterialRow) });
+
+const decodeProductBody = obj({ products: listOf(decodeProductRow) });
+
+const decodePrintToolBody = obj({ printTools: listOf(decodePrintToolRow) });
 
 export type CatalogData =
   | {
@@ -60,13 +83,10 @@ export async function catalogLoader(): Promise<CatalogData> {
       loadList("/api/catalog/print-tools"),
       loadEmployees(),
     ]);
-  const partnerBody = (await partnerResponse.json()) as {
-    partners: PartnerRow[];
-    salespeople: { id: string; name: string }[];
-  };
-  const materialBody = (await materialResponse.json()) as { materials: MaterialRow[] };
-  const productBody = (await productResponse.json()) as { products: ProductRow[] };
-  const printToolBody = (await printToolResponse.json()) as { printTools: PrintToolRow[] };
+  const partnerBody = await readJson(partnerResponse, decodePartnerBody);
+  const materialBody = await readJson(materialResponse, decodeMaterialBody);
+  const productBody = await readJson(productResponse, decodeProductBody);
+  const printToolBody = await readJson(printToolResponse, decodePrintToolBody);
 
   return {
     screen: "ok",

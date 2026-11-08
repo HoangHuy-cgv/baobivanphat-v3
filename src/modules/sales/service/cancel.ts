@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { newestFirst, SalesError, type LiveChild } from "../model/order.ts";
-import { readCustomer } from "./catalog-read.ts";
+import { readCustomer } from "../../catalog/public.ts";
 import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import { recordFields } from "./order-view.ts";
 import {
@@ -22,18 +22,23 @@ const CANCEL_ACTION = "cancel_confirmed_order" as const;
 
 type Bundle = NonNullable<Awaited<ReturnType<typeof loadBundle>>>;
 
+type ScopedBundle =
+  | { kind: "missing" }
+  | { kind: "outside"; bundle: Bundle }
+  | { kind: "ok"; bundle: Bundle };
+
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { salesOrder } });
 }
 
-async function scopedBundle(env: Env, session: SalesSession, orderId: string) {
+async function scopedBundle(env: Env, session: SalesSession, orderId: string): Promise<ScopedBundle> {
   const bundle = await loadBundle(env, orderId);
-  if (!bundle) return { bundle: null as never, outside: false };
+  if (!bundle) return { kind: "missing" };
   const customer = await readCustomer(env, bundle.order.customerId);
   if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
-    return { bundle, outside: true };
+    return { kind: "outside", bundle };
   }
-  return { bundle, outside: false };
+  return { kind: "ok", bundle };
 }
 
 // flow.md §8
@@ -52,9 +57,10 @@ export async function cancelDraft(env: Env, request: Request, orderId: string): 
   if (!mayOpen(session.role)) return forbidden();
   if (!allowed(session, CLOSE_ACTION)) return forbidden();
   try {
-    const { bundle, outside } = await scopedBundle(env, session, orderId);
-    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    if (outside) return forbidden();
+    const scoped = await scopedBundle(env, session, orderId);
+    if (scoped.kind === "missing") return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    if (scoped.kind === "outside") return forbidden();
+    const bundle = scoped.bundle;
     if (bundle.order.state !== "draft") {
       return fail(new SalesError("invalid_order_state", "only a draft closes this way"));
     }
@@ -80,9 +86,10 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
   if (!mayOpen(session.role)) return forbidden();
   if (!allowed(session, CANCEL_ACTION)) return forbidden();
   try {
-    const { bundle, outside } = await scopedBundle(env, session, orderId);
-    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    if (outside) return forbidden();
+    const scoped = await scopedBundle(env, session, orderId);
+    if (scoped.kind === "missing") return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    if (scoped.kind === "outside") return forbidden();
+    const bundle = scoped.bundle;
     if (bundle.order.state !== "sale") {
       return fail(new SalesError("invalid_order_state", "only a confirmed order cancels this way"));
     }

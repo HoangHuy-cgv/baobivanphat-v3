@@ -6,14 +6,16 @@ import { allocateCode, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
   confirmGate,
+  parseOrderState,
   parseOrderType,
+  parsePaymentMode,
+  parsePrintType,
+  parseProductGroup,
   parseQuantity,
   parseRoute,
   parseUnitPrice,
   SalesError,
   type OrderType,
-  type ProductGroup,
-  type PrintType,
   type Route,
   type SalesErrorCode,
 } from "../model/order.ts";
@@ -22,7 +24,7 @@ import {
   readCustomer,
   readProducts,
   type CatalogProduct,
-} from "./catalog-read.ts";
+} from "../../catalog/public.ts";
 import {
   buildOrderView,
   type StoredLine,
@@ -65,11 +67,11 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
     code: row.code,
     customerId: row.customerId,
     brand: row.brand,
-    paymentMode: row.paymentMode === "postpaid" ? "postpaid" : "prepaid",
+    paymentMode: parsePaymentMode(row.paymentMode),
     vatRate: row.vatRate,
-    orderType: row.orderType as OrderType | null,
+    orderType: row.orderType === null ? null : parseOrderType(row.orderType),
     designFileKey: row.designFileKey,
-    state: row.state as StoredOrder["state"],
+    state: parseOrderState(row.state),
     createdAt: row.createdAt,
     purchaseNoted: row.purchaseNoted ?? false,
     cylinderQuantity: row.cylinderQuantity,
@@ -85,9 +87,9 @@ function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
     orderId: row.orderId,
     productId: row.productId,
     productName: row.productName,
-    productGroup: row.productGroup as ProductGroup,
-    printType: row.printType as PrintType,
-    route: row.route as Route | null,
+    productGroup: parseProductGroup(row.productGroup),
+    printType: parsePrintType(row.printType),
+    route: row.route === null ? null : parseRoute(row.route),
     quantity: row.quantity,
     unitPrice: row.unitPrice,
     deliveryDate: row.deliveryDate,
@@ -162,6 +164,13 @@ function parseToolAmount(value: unknown): number {
   return amount;
 }
 
+function productIdOf(line: unknown): string {
+  if (typeof line !== "object" || line === null) return "";
+  if (!("productId" in line)) return "";
+  const productId: unknown = line.productId;
+  return typeof productId === "string" ? productId : "";
+}
+
 function parseLineInput(
   raw: unknown,
   products: Map<string, CatalogProduct>,
@@ -227,7 +236,7 @@ async function parseCreateInput(
   }
   const rawLines = Array.isArray(raw.lines) ? raw.lines : [];
   if (rawLines.length === 0) throw new SalesError("empty_order", "an order carries at least one line");
-  const ids = [...new Set(rawLines.map((line) => (line as Record<string, unknown>).productId as string))];
+  const ids = [...new Set(rawLines.map(productIdOf))];
   const products = await readProducts(env, ids);
   const parsed = rawLines.map((line) => parseLineInput(line, products, session.role));
   const brand = textOrNull(raw.brand);
@@ -309,7 +318,7 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
       quantity: line.quantity,
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,
-      specJson: line.product.specJson,
+      specJson: JSON.stringify(line.product.spec),
       bomVersion: null,
       createdAt: now,
       updatedAt: now,

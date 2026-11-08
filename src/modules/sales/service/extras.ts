@@ -4,7 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { listChanges, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError } from "../model/order.ts";
-import { listCustomers, listProducts, readCustomer } from "./catalog-read.ts";
+import { listCustomers, listProducts, readCustomer } from "../../catalog/public.ts";
 import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import { recordFields } from "./order-view.ts";
 import {

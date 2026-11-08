@@ -11,6 +11,8 @@ import {
   user,
 } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
+import { parseRoleCode } from "../model/roles.ts";
+import { parseEmployeeStatus, type EmployeeStatus } from "../model/employee.ts";
 import { ASSIGNABLE_ROLES, type Role } from "../model/roles.ts";
 import { employee } from "../schema.ts";
 
@@ -27,7 +29,7 @@ export type EmployeeRow = {
   shortName: string;
   phone: string;
   role: Role;
-  status: string;
+  status: EmployeeStatus;
 };
 
 function json(body: unknown, status: number): Response {
@@ -61,7 +63,7 @@ async function actorRole(
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!row) return null;
-  return { actor, role: row.role };
+  return { actor, role: parseRoleCode(row.role) };
 }
 
 function toRow(row: typeof employee.$inferSelect): EmployeeRow {
@@ -71,8 +73,8 @@ function toRow(row: typeof employee.$inferSelect): EmployeeRow {
     name: row.name,
     shortName: row.shortName,
     phone: row.phone,
-    role: row.role,
-    status: row.status,
+    role: parseRoleCode(row.role),
+    status: parseEmployeeStatus(row.status),
   };
 }
 

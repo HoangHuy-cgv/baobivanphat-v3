@@ -6,9 +6,10 @@ import {
   screenIsOpen,
   type Me,
 } from "../../access/public.ts";
-import { Drawer, Pagination, SearchField, useTablePage, type ChangeRecord } from "../../platform/public.ts";
+import { Drawer, Pagination, SearchField, useTablePage, readJson, type ChangeRecord } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import { SALES_ERROR_LABEL, CHILD_LABEL, STATE_LABEL } from "./labels.ts";
+import { decodeOptionsBody, decodeOrdersBody, decodeOrderHistory } from "./sales-decode.ts";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderDetail } from "./OrderDrawer.tsx";
@@ -41,11 +42,8 @@ export async function salesLoader(): Promise<SalesData> {
     loadList("/api/sales/orders"),
     loadList("/api/sales/options"),
   ]);
-  const orderBody = (await orderResponse.json()) as { orders: OrderView[] };
-  const optionBody = (await optionResponse.json()) as {
-    customers: OptionCustomer[];
-    products: OptionProduct[];
-  };
+  const orderBody = await readJson(orderResponse, decodeOrdersBody);
+  const optionBody = await readJson(optionResponse, decodeOptionsBody);
   return {
     screen: "ok",
     orders: orderBody.orders,
@@ -72,6 +70,7 @@ export default function SalesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [history, setHistory] = useState<{ orderId: string; records: ChangeRecord[] } | null>(null);
+  const [historyFailed, setHistoryFailed] = useState(false);
 
   if (data.screen === "refused") {
     return <ScreenRefusal screen="sales" />;
@@ -79,20 +78,14 @@ export default function SalesPage() {
 
   async function handleSelect(order: OrderView) {
     setSelectedId(order.id);
+    setHistoryFailed(false);
     const names = new Map(order.lines.map((line) => [line.id, line.productName]));
     try {
       const response = await fetch(`/api/sales/orders/${order.id}/history`, { credentials: "include" });
-      if (!response.ok) {
-        setHistory(null);
-        return;
-      }
-      const body = (await response.json()) as {
-        history?: ChangeRecord[];
-        lines?: { lineId: string; history: ChangeRecord[] }[];
-      };
+      const body = await readJson(response, decodeOrderHistory);
       const records = [
-        ...(body.history ?? []),
-        ...(body.lines ?? []).flatMap((entry) =>
+        ...body.history,
+        ...body.lines.flatMap((entry) =>
           entry.history.map((row) => ({
             ...row,
             field: `${names.get(entry.lineId) ?? "Dòng hàng"} · ${row.field}`,
@@ -102,6 +95,7 @@ export default function SalesPage() {
       setHistory({ orderId: order.id, records });
     } catch {
       setHistory(null);
+      setHistoryFailed(true);
     }
   }
 
@@ -125,6 +119,7 @@ export default function SalesPage() {
       onSelect={handleSelect}
       onClose={handleClose}
       history={history}
+      historyFailed={historyFailed}
       query={query}
       onQuery={setQuery}
     />
@@ -144,6 +139,7 @@ function SalesBody({
   selectedId,
   onSelect,
   onClose,
+  historyFailed,
   history,
   query,
   onQuery,
@@ -161,6 +157,7 @@ function SalesBody({
   onSelect: (order: OrderView) => void;
   onClose: () => void;
   history: { orderId: string; records: ChangeRecord[] } | null;
+  historyFailed: boolean;
   query: string;
   onQuery: (query: string) => void;
 }) {
@@ -268,7 +265,12 @@ function SalesBody({
       <Drawer isOpen={selected !== null} title={title} onClose={onClose}>
         {selected !== null && (
           <div className="drawer-view">
-            <OrderDetail order={selected} actions={me?.actions ?? []} history={feed} />
+            <OrderDetail
+              order={selected}
+              actions={me?.actions ?? []}
+              history={feed}
+              historyFailed={historyFailed}
+            />
             <OrderActions order={selected} actions={me?.actions ?? []} />
           </div>
         )}

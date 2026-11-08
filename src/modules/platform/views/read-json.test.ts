@@ -1,0 +1,24 @@
+import { describe, expect, it } from "vitest";
+
+import { DecodeError, obj, text } from "../model/decode.ts";
+import { ResponseError, readJson } from "./read-json.ts";
+
+const decodeCode = obj<{ code: string }>({ code: text });
+
+describe("readJson", () => {
+  it("returns the decoded payload for a 2xx json response", async () => {
+    const response = new Response(JSON.stringify({ code: "DH-2611-001" }), { status: 200 });
+    await expect(readJson(response, decodeCode)).resolves.toEqual({ code: "DH-2611-001" });
+  });
+
+  it("refuses a failed request instead of returning an empty value", async () => {
+    const response = new Response(JSON.stringify({ code: "x" }), { status: 500 });
+    await expect(readJson(response, decodeCode)).rejects.toThrow(ResponseError);
+    await expect(readJson(response.clone(), decodeCode)).rejects.toThrow("status 500");
+  });
+
+  it("refuses a body that does not match the declared shape", async () => {
+    const response = new Response(JSON.stringify({ code: 7 }), { status: 200 });
+    await expect(readJson(response, decodeCode)).rejects.toThrow(DecodeError);
+  });
+});

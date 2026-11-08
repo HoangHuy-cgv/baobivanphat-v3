@@ -2,7 +2,7 @@ import { desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
-import { isLocked } from "../model/lockout.ts";
+import { isLocked, parseOutcome } from "../model/lockout.ts";
 import { employee, signInAttempt } from "../schema.ts";
 
 const RECENT_ATTEMPT_LIMIT = 6;
@@ -18,5 +18,5 @@ export async function isPhoneLocked(env: Env, phone: string): Promise<boolean> {
     .where(eq(signInAttempt.phone, phone))
     .orderBy(desc(signInAttempt.id))
     .limit(RECENT_ATTEMPT_LIMIT);
-  return isLocked(recent.map((row) => row.outcome));
+  return isLocked(recent.map((row) => parseOutcome(row.outcome)));
 }

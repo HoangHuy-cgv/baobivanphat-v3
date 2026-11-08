@@ -1,8 +1,11 @@
 import {
+  assertCodeValue,
   CodeError,
   formatCode,
+  MASTER_LIMIT,
   resolveSeries,
   type CodeRequest,
+  type MasterPrefix,
 } from "../model/code.ts";
 import type { Env } from "./auth.ts";
 
@@ -25,13 +28,15 @@ const RESERVE_VALUE =
 
 export async function reserveSeriesValues(
   env: Env,
-  input: { series: string; values: number[]; requester: string; at?: Date },
+  input: { series: MasterPrefix; values: number[]; requester: string; at?: Date },
 ): Promise<void> {
   const at = input.at ?? new Date();
   const allocatedAt = Math.floor(at.getTime() / 1000);
   for (const value of input.values) {
+    const reserved = assertCodeValue(input.series, MASTER_LIMIT, value);
+    const requestId = requireRequestId(`${input.requester}:${String(reserved)}`);
     await env.DB.prepare(RESERVE_VALUE)
-      .bind(input.series, `${input.requester}:${value}`, value, allocatedAt)
+      .bind(input.series, requestId, reserved, allocatedAt)
       .run();
   }
 }

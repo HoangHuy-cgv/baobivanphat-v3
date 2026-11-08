@@ -10,6 +10,12 @@ export const ROLE_CODES = [
 
 export type Role = (typeof ROLE_CODES)[number];
 
+export function parseRoleCode(value: unknown): Role {
+  const found = ROLE_CODES.find((role) => role === value);
+  if (found === undefined) throw new Error(`${String(value)} is not a role`);
+  return found;
+}
+
 export const ASSIGNABLE_ROLES: readonly Role[] = [
   "workshop_manager",
   "accountant",

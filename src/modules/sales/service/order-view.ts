@@ -1,4 +1,4 @@
-import type { Actor, Env } from "../../platform/public.ts";
+import type { Actor, ChangeEntity, Env } from "../../platform/public.ts";
 import { recordChange } from "../../platform/public.ts";
 import {
   isCompleted,
@@ -100,10 +100,7 @@ export function buildOrderView(
   const total = orderTotal(goods, toolAmount);
   const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
   const settled = settlementTotal(
-    views.map((view) => ({
-      quantity: view.ledger.produced > 0 ? view.ledger.produced : view.quantity,
-      unitPrice: view.unitPrice ?? 0,
-    })),
+    priced.map((line) => ({ quantity: line.quantity, unitPrice: line.unitPrice })),
     toolAmount,
   );
   const amountToCollect = settled;
@@ -149,7 +146,7 @@ export function vatRate(): number {
 export function recordFields(
   env: Env,
   actor: Actor,
-  entity: string,
+  entity: ChangeEntity,
   entityId: string,
   changes: { field: string; before: string | null; after: string | null }[],
   reason?: string | null,

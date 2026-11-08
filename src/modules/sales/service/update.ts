@@ -11,7 +11,7 @@ import {
   SalesError,
   type Route,
 } from "../model/order.ts";
-import { readCustomer, readProducts, type CatalogProduct } from "./catalog-read.ts";
+import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
 import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import { recordFields } from "./order-view.ts";
 import {
@@ -115,7 +115,7 @@ async function addLine(
     quantity: line.quantity,
     unitPrice: resolved.price,
     deliveryDate: line.deliveryDate,
-    specJson: resolved.product.specJson,
+    specJson: JSON.stringify(resolved.product.spec),
     bomVersion: null,
     createdAt: now,
     updatedAt: now,
@@ -175,7 +175,7 @@ async function editLine(
       quantity: line.quantity,
       unitPrice: resolved.price,
       deliveryDate: line.deliveryDate,
-      specJson: resolved.product.specJson,
+      specJson: JSON.stringify(resolved.product.spec),
       bomVersion: stored.productId === resolved.product.id ? stored.bomVersion : null,
       updatedAt: new Date(),
     })

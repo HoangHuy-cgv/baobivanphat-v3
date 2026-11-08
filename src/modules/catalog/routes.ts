@@ -1,6 +1,6 @@
 import { passwordGuard, seedEmployees } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
-import { hasImportMarker, routeParam } from "../platform/public.ts";
+import { count, hasImportMarker, obj, routeParam } from "../platform/public.ts";
 import { createMaterialMaster, listMaterialMaster, materialHistory, updateMaterialMaster } from "./service/material.ts";
 import {
   createPartnerMaster,
@@ -31,6 +31,8 @@ import {
 } from "./service/reset.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/catalog/*", handler: passwordGuard }];
+
+const decodeSeedResult = obj({ created: count });
 
 export const routes: ApiRoute[] = [
   { method: "GET", path: "/api/catalog/partners", handler: (c) => listPartnerMaster(c.env, c.req.raw) },
@@ -109,7 +111,7 @@ export const routes: ApiRoute[] = [
       const printToolsCleared = await resetPrintToolMaster(c.env);
       const printToolsSeeded = await seedPrintToolBaseline(c.env);
       const seeded = await seedEmployees(c.env, c.req.raw);
-      const body = (await seeded.json()) as { created: number };
+      const body = decodeSeedResult(await seeded.json());
       return c.json(
         { created: body.created, productsCleared, printToolsCleared, printToolsSeeded },
         200,

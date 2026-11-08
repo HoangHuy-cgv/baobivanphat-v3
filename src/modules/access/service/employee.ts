@@ -5,6 +5,7 @@ import type { Env } from "../../platform/public.ts";
 import { readSession } from "../../platform/public.ts";
 import { ACTION_MATRIX, can, type ActionCode } from "../model/permissions.ts";
 import {
+  parseRoleCode,
   ROLE_LABEL,
   SCREEN_ACCESS,
   SCREEN_CODES,
@@ -12,7 +13,7 @@ import {
 } from "../model/roles.ts";
 import { maySeeEmployees } from "./employee-master.ts";
 import { employee } from "../schema.ts";
-import type { EmployeeWithLockout } from "../model/employee.ts";
+import { parseEmployeeStatus, type EmployeeWithLockout } from "../model/employee.ts";
 import { isPhoneLocked } from "./attempt.ts";
 
 export type EmployeeRef = { id: string; name: string; shortName: string; role: Role };
@@ -44,18 +45,19 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!row) return unauthorized();
+  const role = parseRoleCode(row.role);
   const screens = SCREEN_CODES.filter((screen) =>
-    (SCREEN_ACCESS[screen] as readonly Role[]).includes(row.role),
+    (SCREEN_ACCESS[screen] as readonly Role[]).includes(role),
   );
   const actions = (Object.keys(ACTION_MATRIX) as ActionCode[]).filter(
-    (action) => can(row.role, action) === "allow",
+    (action) => can(role, action) === "allow",
   );
   return json(
     {
       employee: {
         short_name: row.shortName,
-        role: row.role,
-        roleLabel: ROLE_LABEL[row.role],
+        role,
+        roleLabel: ROLE_LABEL[role],
       },
       screens,
       actions,
@@ -75,7 +77,8 @@ export async function readEmployee(env: Env, userId: string): Promise<EmployeeRe
     .from(employee)
     .where(eq(employee.userId, userId))
     .get();
-  return row ?? null;
+  if (row === undefined) return null;
+  return { ...row, role: parseRoleCode(row.role) };
 }
 
 export async function listSalespeople(env: Env): Promise<{ id: string; name: string }[]> {
@@ -106,7 +109,7 @@ export async function checkAction(env: Env, request: Request): Promise<Response>
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!row) return unauthorized();
-  if (can(row.role, action as ActionCode) === "allow") {
+  if (can(parseRoleCode(row.role), action as ActionCode) === "allow") {
     return json({ ok: true, action }, 200);
   }
   return json({ error: "no_permission", action }, 403);
@@ -129,6 +132,8 @@ export async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLo
   return Promise.all(
     rows.map(async (row) => ({
       ...row,
+      status: parseEmployeeStatus(row.status),
+      role: parseRoleCode(row.role),
       isLocked: await isPhoneLocked(env, row.phone),
     })),
   );
@@ -144,7 +149,7 @@ export async function listEmployees(env: Env, request: Request): Promise<Respons
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!actorRow) return unauthorized();
-  if (!maySeeEmployees(actorRow.role)) {
+  if (!maySeeEmployees(parseRoleCode(actorRow.role))) {
     return json({ error: "no_permission", action: UNLOCK_ACTION }, 403);
   }
   const employees = await listEmployeesWithLockout(env);

@@ -7,6 +7,7 @@ export const LABEL = {
   password: "Mật khẩu",
   wrong_credentials: "Sai số điện thoại hoặc mật khẩu",
   account_locked: "Tài khoản đã bị khoá",
+  inactive_employee: "Tài khoản đã ngưng hoạt động",
   no_permission: "Không có quyền",
   change_password: "Đổi mật khẩu",
   current_password: "Mật khẩu hiện tại",

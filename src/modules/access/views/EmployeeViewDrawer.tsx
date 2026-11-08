@@ -36,7 +36,7 @@ export function EmployeeViewDrawer({ employee }: { employee: EmployeeWithLockout
           </div>
           <div className="property-item">
             <dt>{EMPLOYEE_LABEL.role}</dt>
-            <dd>{ROLE_LABEL[employee.role] ?? employee.role}</dd>
+            <dd>{ROLE_LABEL[employee.role]}</dd>
           </div>
         </dl>
       </div>

@@ -1,33 +1,32 @@
 import { Form, Link, NavLink, Outlet, redirect, useLoaderData } from "react-router";
 
-import type { ActionCode } from "../model/permissions.ts";
-import type { Role, ScreenCode } from "../model/roles.ts";
+import { maybe, obj, readJson } from "../../platform/public.ts";
+
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import { SCREEN_PATH } from "./screens.ts";
 import "./screens.css";
 
-export type Me = {
-  employee: { short_name: string; role: Role; roleLabel: string };
-  screens: ScreenCode[];
-  actions: ActionCode[];
-};
+import { decodeMe, type Me } from "./me.ts";
+
+export type { Me } from "./me.ts";
+
+const decodeDevSession = obj<{ me?: Me }>({ me: maybe(decodeMe) });
 
 export async function shellLoader() {
   let response = await fetch("/api/access/me", { credentials: "include" });
   if (response.status === 401) {
     const opened = await fetch("/api/dev/session", { method: "POST", credentials: "include" });
     if (opened.ok) {
-      const body = (await opened.json()) as { me?: Me };
-      if (body.me) return body.me;
+      const body = await readJson(opened, decodeDevSession);
+      if (body.me !== undefined) return body.me;
       response = await fetch("/api/access/me", { credentials: "include" });
     }
   }
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
   if (!response.ok) throw new Response(null, { status: response.status });
-  const me: Me = await response.json();
-  return me;
+  return readJson(response, decodeMe);
 }
 
 export async function signOutAction() {

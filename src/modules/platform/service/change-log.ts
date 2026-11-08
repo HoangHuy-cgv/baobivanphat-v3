@@ -1,5 +1,5 @@
 import type { Actor } from "../model/actor.ts";
-import { assertChangeEntry, isEdit, type ChangeEntry } from "../model/change-log.ts";
+import { assertChangeEntry, isEdit, type ChangeEntry, type ChangeEntity } from "../model/change-log.ts";
 import type { Env } from "./auth.ts";
 
 const INSERT_CHANGE =
@@ -22,7 +22,7 @@ export type ChangeRecord = {
 
 export async function listChanges(
   env: Env,
-  entity: string,
+  entity: ChangeEntity,
   entityId: string,
   limit = 20,
 ): Promise<ChangeRecord[]> {

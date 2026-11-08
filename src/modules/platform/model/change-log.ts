@@ -1,5 +1,17 @@
+export const CHANGE_ENTITIES = [
+  "employee",
+  "material",
+  "partner",
+  "print_tool",
+  "product",
+  "sales_order",
+  "sales_order_line",
+] as const;
+
+export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];
+
 export type ChangeEntry = {
-  entity: string;
+  entity: ChangeEntity;
   entityId: string;
   field: string;
   before: string | null;
@@ -34,12 +46,19 @@ function optionalText(value: unknown, label: string): string | null {
   return value;
 }
 
+function parseEntity(value: unknown): ChangeEntity {
+  if (typeof value === "string" && (CHANGE_ENTITIES as readonly string[]).includes(value)) {
+    return value as ChangeEntity;
+  }
+  throw new ChangeLogError("empty_entity", `${String(value)} is not a logged entity`);
+}
+
 export function assertChangeEntry(entry: ChangeEntry): Required<ChangeEntry> {
   if (entry === null || typeof entry !== "object") {
     throw new ChangeLogError("empty_entity", "a change row is an object");
   }
   return {
-    entity: required(entry.entity, "empty_entity", "entity"),
+    entity: parseEntity(entry.entity),
     entityId: required(entry.entityId, "empty_entity_id", "entity id"),
     field: required(entry.field, "empty_field", "field"),
     before: optionalText(entry.before, "the value before"),

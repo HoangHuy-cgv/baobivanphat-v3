@@ -1,0 +1,253 @@
+import { count, listOf, nullable, obj, oneOf, text } from "../../platform/public.ts";
+import type { Env } from "../../platform/public.ts";
+
+import type { PaymentMode } from "../model/partner.ts";
+import { PARTNER_STATUSES, PAYMENT_MODES } from "../model/partner.ts";
+import type {
+  Closure,
+  Colour,
+  Feature,
+  HandleType,
+  PrintType,
+  ProductGroup,
+  ProductSpec,
+  PouchStyle,
+  SealType,
+  SizeClass,
+} from "../model/product.ts";
+import {
+  CLOSURES,
+  COLOURS,
+  FEATURES,
+  HANDLE_TYPES,
+  POUCH_STYLES,
+  PRINT_TYPES,
+  PRODUCT_GROUPS,
+  SEAL_TYPES,
+  SIZE_CLASSES,
+} from "../model/product.ts";
+
+export type CatalogPartner = {
+  id: string;
+  code: string;
+  name: string;
+  paymentMode: PaymentMode;
+  salespersonId: string | null;
+  active: boolean;
+};
+
+export type CatalogProduct = {
+  id: string;
+  code: string;
+  name: string;
+  productGroup: ProductGroup;
+  printType: PrintType;
+  sellingPrice: number | null;
+  hasBom: boolean;
+  hasTag: boolean;
+  spec: ProductSpec;
+  active: boolean;
+};
+
+type PartnerRow = {
+  id: string;
+  code: string;
+  name: string;
+  is_customer: number;
+  customer_payment_mode: PaymentMode | null;
+  salesperson_id: string | null;
+  status: string;
+};
+
+type ProductRow = {
+  id: string;
+  code: string;
+  name: string;
+  product_group: ProductGroup;
+  print_type: PrintType;
+  pouch_style: PouchStyle | null;
+  seal_type: SealType | null;
+  closure: Closure | null;
+  features: string;
+  handle_type: HandleType;
+  cut_pitch_mm: number | null;
+  web_width_mm: number | null;
+  finished_width_mm: number | null;
+  length_mm: number | null;
+  width_mm: number | null;
+  thickness_mic: number | null;
+  bottom_gusset_mm: number | null;
+  side_gusset_mm: number | null;
+  size_class: SizeClass | null;
+  colour: Colour | null;
+  selling_price: number | null;
+  status: string | null;
+};
+
+const PARTNER_COLUMNS =
+  "id, code, name, is_customer, customer_payment_mode, salesperson_id, status";
+
+const PRODUCT_COLUMNS =
+  "id, code, name, product_group, print_type, pouch_style, seal_type, closure, " +
+  "features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, " +
+  "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, " +
+  "selling_price, status";
+
+const decodePartnerRow = obj<PartnerRow>({
+  id: text,
+  code: text,
+  name: text,
+  is_customer: count,
+  customer_payment_mode: nullable(oneOf(PAYMENT_MODES)),
+  salesperson_id: nullable(text),
+  status: oneOf(PARTNER_STATUSES),
+});
+
+const decodeProductRow = obj<ProductRow>({
+  id: text,
+  code: text,
+  name: text,
+  product_group: oneOf(PRODUCT_GROUPS),
+  print_type: oneOf(PRINT_TYPES),
+  pouch_style: nullable(oneOf(POUCH_STYLES)),
+  seal_type: nullable(oneOf(SEAL_TYPES)),
+  closure: nullable(oneOf(CLOSURES)),
+  features: text,
+  handle_type: oneOf(HANDLE_TYPES),
+  cut_pitch_mm: nullable(count),
+  web_width_mm: nullable(count),
+  finished_width_mm: nullable(count),
+  length_mm: nullable(count),
+  width_mm: nullable(count),
+  thickness_mic: nullable(count),
+  bottom_gusset_mm: nullable(count),
+  side_gusset_mm: nullable(count),
+  size_class: nullable(oneOf(SIZE_CLASSES)),
+  colour: nullable(oneOf(COLOURS)),
+  selling_price: nullable(count),
+  status: nullable(oneOf(PARTNER_STATUSES)),
+});
+
+const decodeFeatures = listOf(oneOf(FEATURES));
+
+function parseFeatures(value: string): Feature[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new Error(`a product features column is not JSON: ${value}`);
+  }
+  return decodeFeatures(parsed);
+}
+
+function toPartner(row: PartnerRow): CatalogPartner {
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    paymentMode: row.customer_payment_mode ?? "prepaid",
+    salespersonId: row.salesperson_id,
+    active: row.status === "active" && row.is_customer === 1,
+  };
+}
+
+function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduct {
+  const features = parseFeatures(row.features);
+  const spec: ProductSpec = {
+    productGroup: row.product_group,
+    printType: row.print_type,
+    pouchStyle: row.pouch_style,
+    sealType: row.seal_type,
+    closure: row.closure,
+    features,
+    handleType: row.handle_type,
+    cutPitchMm: row.cut_pitch_mm,
+    webWidthMm: row.web_width_mm,
+    finishedWidthMm: row.finished_width_mm,
+    lengthMm: row.length_mm,
+    widthMm: row.width_mm,
+    thicknessMic: row.thickness_mic,
+    bottomGussetMm: row.bottom_gusset_mm,
+    sideGussetMm: row.side_gusset_mm,
+    sizeClass: row.size_class,
+    colour: row.colour,
+  };
+  return {
+    id: row.id,
+    code: row.code,
+    name: row.name,
+    productGroup: row.product_group,
+    printType: row.print_type,
+    sellingPrice: row.selling_price,
+    hasBom: withBom.has(row.id),
+    hasTag: features.includes("tag"),
+    spec,
+    active: (row.status ?? "active") === "active",
+  };
+}
+
+async function productsWithBom(env: Env, productIds: string[]): Promise<Set<string>> {
+  const withBom = new Set<string>();
+  if (productIds.length === 0) return withBom;
+  const marks = productIds.map(() => "?").join(",");
+  const result = await env.DB.prepare(
+    `select product_id from product_component where product_id in (${marks}) group by product_id`,
+  )
+    .bind(...productIds)
+    .all<{ product_id: string }>();
+  for (const row of result.results ?? []) {
+    if (typeof row.product_id === "string") withBom.add(row.product_id);
+  }
+  return withBom;
+}
+
+export async function readCustomer(env: Env, customerId: string): Promise<CatalogPartner | null> {
+  const raw = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
+    .bind(customerId)
+    .first<Record<string, unknown>>();
+  if (raw === null) return null;
+  const row = decodePartnerRow(raw);
+  if (row.is_customer !== 1) return null;
+  return toPartner(row);
+}
+
+export async function listCustomers(env: Env): Promise<CatalogPartner[]> {
+  const result = await env.DB.prepare(
+    `select ${PARTNER_COLUMNS} from partner where is_customer = 1 order by code`,
+  ).all<Record<string, unknown>>();
+  return (result.results ?? []).map((row) => toPartner(decodePartnerRow(row)));
+}
+
+export async function readProduct(env: Env, productId: string): Promise<CatalogProduct | null> {
+  const raw = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product where id = ?`)
+    .bind(productId)
+    .first<Record<string, unknown>>();
+  if (raw === null) return null;
+  const row = decodeProductRow(raw);
+  return toProduct(row, await productsWithBom(env, [row.id]));
+}
+
+export async function readProducts(
+  env: Env,
+  productIds: string[],
+): Promise<Map<string, CatalogProduct>> {
+  const found = new Map<string, CatalogProduct>();
+  if (productIds.length === 0) return found;
+  const marks = productIds.map(() => "?").join(",");
+  const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product where id in (${marks})`)
+    .bind(...productIds)
+    .all<Record<string, unknown>>();
+  const rows = (result.results ?? []).map((row) => decodeProductRow(row));
+  const withBom = await productsWithBom(env, rows.map((row) => row.id));
+  for (const row of rows) found.set(row.id, toProduct(row, withBom));
+  return found;
+}
+
+export async function listProducts(env: Env): Promise<CatalogProduct[]> {
+  const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product order by code`).all<
+    Record<string, unknown>
+  >();
+  const rows = (result.results ?? []).map((row) => decodeProductRow(row));
+  const withBom = await productsWithBom(env, rows.map((row) => row.id));
+  return rows.map((row) => toProduct(row, withBom));
+}

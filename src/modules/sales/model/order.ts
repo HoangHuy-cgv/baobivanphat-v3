@@ -223,6 +223,15 @@ export function parseUnitPrice(value: unknown): number | null {
   return price;
 }
 
+export const PAYMENT_MODES = ["prepaid", "postpaid"] as const;
+export type PaymentMode = (typeof PAYMENT_MODES)[number];
+
+export function parsePaymentMode(value: unknown): PaymentMode {
+  const found = PAYMENT_MODES.find((mode) => mode === value);
+  if (found === undefined) throw new Error(`${String(value)} is not a payment mode`);
+  return found;
+}
+
 export function parseRoute(value: unknown): Route | null {
   if (value === null || value === undefined || value === "") return null;
   if (typeof value !== "string" || !(ROUTES as readonly string[]).includes(value)) {
@@ -239,7 +248,36 @@ export function parseOrderType(value: unknown): OrderType | null {
   return value as OrderType;
 }
 
-export type LiveChildKind = "delivery" | "print_job_line" | "work_order" | "purchase_order" | "receipt";
+export function parseOrderState(value: unknown): OrderState {
+  for (const state of ORDER_STATES) {
+    if (value === state) return state;
+  }
+  throw new SalesError("invalid_order_state", `${String(value)} is not a draft, sale, or cancel state`);
+}
+
+export function parseProductGroup(value: unknown): ProductGroup {
+  for (const group of PRODUCT_GROUPS) {
+    if (value === group) return group;
+  }
+  throw new SalesError("product_not_found", `${String(value)} is no known product group`);
+}
+
+export function parsePrintType(value: unknown): PrintType {
+  for (const printType of PRINT_TYPES) {
+    if (value === printType) return printType;
+  }
+  throw new SalesError("product_not_found", `${String(value)} is no known print type`);
+}
+
+export const LIVE_CHILD_KINDS = [
+  "delivery",
+  "print_job_line",
+  "work_order",
+  "purchase_order",
+  "receipt",
+] as const;
+
+export type LiveChildKind = (typeof LIVE_CHILD_KINDS)[number];
 
 export type LiveChild = { kind: LiveChildKind; id: string | null; code: string | null; at: number };
 

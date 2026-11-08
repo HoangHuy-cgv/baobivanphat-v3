@@ -53,6 +53,7 @@ describe("catalog route data functions", () => {
       id: "p1",
       code: "DT-00001",
       name: "Đối tác thử",
+      fullName: null,
       taxCode: null,
       status: "active",
       customer: { paymentMode: "prepaid", salespersonId: null },
@@ -66,6 +67,7 @@ describe("catalog route data functions", () => {
       }
       if (path === "/api/catalog/products") return json({ products: [] });
       if (path === "/api/catalog/print-tools") return json({ printTools: [] });
+      if (path === "/api/access/employees") return json({ employees: [] });
       return json({ materials: [] });
     });
     await expect(catalogLoader()).resolves.toEqual({

@@ -25,6 +25,14 @@ export {
   updateProductMaster,
 } from "./service/products.ts";
 export { resetPrintToolMaster, resetProductMaster } from "./service/reset.ts";
+export type { CatalogPartner, CatalogProduct } from "./service/catalog-read.ts";
+export {
+  listCustomers,
+  listProducts,
+  readCustomer,
+  readProduct,
+  readProducts,
+} from "./service/catalog-read.ts";
 export {
   createPrintToolMaster,
   listPrintToolMaster,

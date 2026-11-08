@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import type { Env } from "../../platform/public.ts";
 import { readSession } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
+import { parseRoleCode } from "../model/roles.ts";
 import { employee, signInAttempt } from "../schema.ts";
 import { accessDb, isPhoneLocked } from "./attempt.ts";
 
@@ -18,7 +19,8 @@ function json(body: unknown, status: number): Response {
 function readPhone(input: unknown): string | null {
   if (input === null || typeof input !== "object") return null;
   if (!("phone" in input) || typeof input.phone !== "string") return null;
-  return input.phone;
+  const phone = input.phone.trim();
+  return phone === "" ? null : phone;
 }
 
 export async function unlockAccount(env: Env, request: Request): Promise<Response> {
@@ -31,7 +33,7 @@ export async function unlockAccount(env: Env, request: Request): Promise<Respons
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!actorRow) return json({ error: "unauthorized" }, 401);
-  if (can(actorRow.role, UNLOCK_ACTION) !== "allow") {
+  if (can(parseRoleCode(actorRow.role), UNLOCK_ACTION) !== "allow") {
     return json({ error: "no_permission", action: UNLOCK_ACTION }, 403);
   }
   let parsed: unknown = null;

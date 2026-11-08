@@ -1,7 +1,11 @@
 import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-router";
 
+import { maybe, obj, text } from "../../platform/public.ts";
+
 import { LABEL } from "./labels.ts";
 import "./screens.css";
+
+const decodeCode = obj<{ code?: string }>({ code: maybe(text) });
 
 export type ChangePasswordActionData = {
   error: "password_mismatch" | "current_password_wrong" | "change_password_failed";
@@ -24,7 +28,8 @@ export async function changePasswordAction({ request }: ActionFunctionArgs) {
   if (response.status === 401) return redirect("/sign-in");
   if (response.ok) return redirect("/");
   if (response.status === 400) {
-    const payload = (await response.json().catch(() => ({}))) as { code?: string };
+    const raw: unknown = await response.json().catch(() => ({}));
+    const payload = decodeCode(raw);
     if (payload.code === "INVALID_PASSWORD") {
       return { error: "current_password_wrong" } satisfies ChangePasswordActionData;
     }

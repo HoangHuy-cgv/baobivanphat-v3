@@ -93,10 +93,12 @@ export function OrderDetail({
   order,
   actions,
   history,
+  historyFailed = false,
 }: {
   order: OrderView;
   actions: string[];
   history: ChangeRecord[] | undefined;
+  historyFailed?: boolean;
 }) {
   const canPrice = actions.includes("enter_or_approve_draft_price");
   const priceOpen =
@@ -214,7 +216,11 @@ export function OrderDetail({
       </section>
       <section className="drawer-section" data-testid="sales-section-history">
         <h4 className="drawer-section__title">Lịch sử</h4>
-        {history === undefined || history.length === 0 ? (
+        {historyFailed ? (
+          <p className="sales-hint" role="alert">
+            Không tải được lịch sử
+          </p>
+        ) : history === undefined || history.length === 0 ? (
           <p className="sales-hint">Chưa có thay đổi</p>
         ) : (
           <ChangeLog history={history} />

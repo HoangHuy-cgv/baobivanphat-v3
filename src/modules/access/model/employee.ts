@@ -1,5 +1,14 @@
 import type { Role } from "./roles.ts";
 
+export const EMPLOYEE_STATUSES = ["active", "inactive"] as const;
+
+export type EmployeeStatus = (typeof EMPLOYEE_STATUSES)[number];
+
+export function parseEmployeeStatus(value: unknown): EmployeeStatus {
+  if (value === "active" || value === "inactive") return value;
+  throw new Error(`an employee status is active or inactive, not ${String(value)}`);
+}
+
 export type EmployeeWithLockout = {
   id: string;
   code: string;
@@ -7,6 +16,6 @@ export type EmployeeWithLockout = {
   shortName: string;
   phone: string;
   role: Role;
-  status: string;
+  status: EmployeeStatus;
   isLocked: boolean;
 };

@@ -1,9 +1,15 @@
 import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-router";
 
+import { maybe, obj, text } from "../../platform/public.ts";
+
 import { LABEL } from "./labels.ts";
 import "./screens.css";
 
-export type SignInActionData = { error: "wrong_credentials" | "account_locked" };
+const decodeErrorBody = obj<{ error?: string }>({ error: maybe(text) });
+
+export type SignInActionData = {
+  error: "wrong_credentials" | "account_locked" | "inactive_employee";
+};
 
 export async function signInAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
@@ -17,9 +23,11 @@ export async function signInAction({ request }: ActionFunctionArgs) {
     }),
   });
   if (response.ok) return redirect("/");
-  const payload: { error?: string } = await response.json();
-  const error = payload.error === "account_locked" ? "account_locked" : "wrong_credentials";
-  return { error } satisfies SignInActionData;
+  const raw: unknown = await response.json();
+  const { error } = decodeErrorBody(raw);
+  if (error === "account_locked") return { error } satisfies SignInActionData;
+  if (error === "inactive_employee") return { error } satisfies SignInActionData;
+  return { error: "wrong_credentials" } satisfies SignInActionData;
 }
 
 export default function SignInPage() {

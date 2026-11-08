@@ -7,9 +7,8 @@ import {
   confirmGate,
   parseUnitPrice,
   SalesError,
-  type OrderType,
 } from "../model/order.ts";
-import { readCustomer, readProducts } from "./catalog-read.ts";
+import { readCustomer, readProducts } from "../../catalog/public.ts";
 import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import { recordFields } from "./order-view.ts";
 import {
@@ -28,6 +27,11 @@ const PRICE_ACTION = "enter_or_approve_draft_price" as const;
 
 type Bundle = NonNullable<Awaited<ReturnType<typeof loadBundle>>>;
 
+type ScopedBundle =
+  | { kind: "missing" }
+  | { kind: "outside"; bundle: Bundle }
+  | { kind: "ok"; bundle: Bundle };
+
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
 }
@@ -41,14 +45,14 @@ async function scopedBundle(
   env: Env,
   session: SalesSession,
   orderId: string,
-): Promise<{ bundle: Bundle; forbidden: boolean }> {
+): Promise<ScopedBundle> {
   const bundle = await loadBundle(env, orderId);
-  if (!bundle) return { bundle: null as never, forbidden: false };
+  if (!bundle) return { kind: "missing" };
   const customer = await readCustomer(env, bundle.order.customerId);
   if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
-    return { bundle, forbidden: true };
+    return { kind: "outside", bundle };
   }
-  return { bundle, forbidden: false };
+  return { kind: "ok", bundle };
 }
 
 export async function enterPrice(env: Env, request: Request, orderId: string): Promise<Response> {
@@ -57,9 +61,10 @@ export async function enterPrice(env: Env, request: Request, orderId: string): P
   if (!mayOpen(session.role)) return forbidden();
   if (!allowed(session, PRICE_ACTION)) return forbidden();
   try {
-    const { bundle, forbidden: outside } = await scopedBundle(env, session, orderId);
-    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    if (outside) return forbidden();
+    const scoped = await scopedBundle(env, session, orderId);
+    if (scoped.kind === "missing") return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    if (scoped.kind === "outside") return forbidden();
+    const bundle = scoped.bundle;
     if (bundle.order.state !== "draft") {
       return fail(new SalesError("invalid_order_state", "only a draft line takes a requested price"));
     }
@@ -113,9 +118,10 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
   if (!mayOpen(session.role)) return forbidden();
   if (!allowed(session, DRAFT_ACTION)) return forbidden();
   try {
-    const { bundle, forbidden: outside } = await scopedBundle(env, session, orderId);
-    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    if (outside) return forbidden();
+    const scoped = await scopedBundle(env, session, orderId);
+    if (scoped.kind === "missing") return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    if (scoped.kind === "outside") return forbidden();
+    const bundle = scoped.bundle;
     if (bundle.order.state !== "draft") {
       return fail(new SalesError("invalid_order_state", "only a draft is confirmed"));
     }
@@ -142,7 +148,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
       {
         brand: bundle.order.brand,
         designFileKey: bundle.order.designFileKey,
-        orderType: bundle.order.orderType as OrderType | null,
+        orderType: bundle.order.orderType,
         lockFileKey:
           bundle.order.orderType === "reprint"
             ? await findReprintLock(env, bundle.lines.map((line) => line.productId))

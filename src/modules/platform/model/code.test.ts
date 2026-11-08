@@ -6,6 +6,7 @@ import {
   DOCUMENT_PREFIXES,
   MASTER_LIMIT,
   MASTER_PREFIXES,
+  assertCodeValue,
   formatCode,
   resolveSeries,
   yearMonthAt,
@@ -71,5 +72,16 @@ describe("code series", () => {
     expect(() => formatCode(master("SP"), 100_000)).toThrow(CodeError);
     expect(() => formatCode(document("DH", new Date()), 1_000)).toThrow(CodeError);
     expect(() => formatCode(document("DH", new Date()), 2.5)).toThrow(CodeError);
+  });
+
+  it("guards a reserved value with the same rule the formatter uses", () => {
+    expect(assertCodeValue("NV", MASTER_LIMIT, 7)).toBe(7);
+    expect(() => assertCodeValue("NV", MASTER_LIMIT, 0)).toThrow("NV takes 1 to 99999, not 0");
+    expect(() => assertCodeValue("NV", MASTER_LIMIT, 100_000)).toThrow(CodeError);
+    expect(() => assertCodeValue("NV", MASTER_LIMIT, 2.5)).toThrow(CodeError);
+  });
+
+  it("never renders a document code with a missing month", () => {
+    expect(formatCode(document("DH", new Date("2026-11-15T03:00:00Z")), 1)).toBe("DH-2611-001");
   });
 });

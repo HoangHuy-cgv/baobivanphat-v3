@@ -1,7 +1,7 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
-import type { ChangeRecord } from "../../platform/public.ts";
-import type { OrderView } from "../model/order.ts";
+import { readJson, type ChangeRecord } from "../../platform/public.ts";
+import { decodeActionReply, decodeOrderHistory } from "./sales-decode.ts";
 import { salesIntents } from "./sales-intent.ts";
 
 export type SalesActionData = {
@@ -12,17 +12,10 @@ export type SalesActionData = {
   history?: ChangeRecord[];
 };
 
-type ActionReply = {
-  error?: string;
-  order?: OrderView | null;
-  children?: { kind: string; id: string | null; code: string | null }[];
-};
-
 async function readHistory(path: string): Promise<ChangeRecord[]> {
   const response = await fetch(path, { credentials: "include" });
-  if (!response.ok) return [];
-  const body = (await response.json()) as { history?: ChangeRecord[] };
-  return body.history ?? [];
+  const body = await readJson(response, decodeOrderHistory);
+  return body.history;
 }
 
 export async function salesAction({ request }: ActionFunctionArgs): Promise<SalesActionData | Response> {
@@ -38,7 +31,11 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body,
   });
-  const result = (await response.json().catch(() => null)) as ActionReply | null;
+  const payload: unknown = await response.json().catch(() => null);
+  if (!response.ok && payload === null) {
+    throw new Error(`the order action failed with status ${String(response.status)} and no readable body`);
+  }
+  const result = payload === null ? null : decodeActionReply(payload);
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");
