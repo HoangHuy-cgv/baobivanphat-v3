@@ -1,112 +1,113 @@
 # Repository Agent Policy — Bao Bi Van Phat v3
 
-Single source of truth for repository operational contracts, domain rigor, and verification standards.
-UI component details and design tokens are specified in [`docs/tech/module-spec.md`](docs/tech/module-spec.md).
+Every rule a machine can check lives in a command. This file carries only what a machine cannot judge: blast-radius triage, delegation authority, reporting honesty, and the module shape. Run `pnpm check` before claiming anything is done.
+
+UI component details and design tokens live in [`docs/tech/module-spec.md`](docs/tech/module-spec.md).
 
 ---
 
-## 1. Operating Paradigm: Direct Autonomous Execution
+## 1. Verification loops
 
-Grounded in Lauren Tan's verified `pstack` execution model (`cursor/plugins/pstack`):
+| Command | What it runs | Proves |
+| :--- | :--- | :--- |
+| `pnpm sweep` | `scripts/discipline-sweep.mjs` | the 12 mechanical discipline rules below |
+| `pnpm check` | sweep, `cf workers types`, `tsc --noEmit`, `eslint`, `vitest` | the inner loop; CI runs it on every PR and on `main` |
+| `pnpm test` | `vitest run` | unit tests alone, for a targeted rerun |
+| `pnpm test:e2e` | `scripts/run-e2e.mjs` + Playwright on a real dev server | the outer loop: a user flow in a browser |
 
-1. **Direct Ownership**:
-   * The agent assigned to a task directly owns the execution: understands the requirement, plans the smallest atomic change, modifies the files, and proves correctness.
-   * Do not invent artificial layers or refuse to write code. Reversible changes must proceed autonomously.
-2. **Inner & Outer Verification Loops ("Loops You Can Trust")**:
-   * **Inner Loop (Fast Feedback)**: Compile-time types (`cf workers types` + `tsc --noEmit`), lint boundary checks (`eslint`), and pure domain unit tests (`vitest`). Runs in seconds via `pnpm check`.
-   * **Outer Loop (Behavioral Proof)**: Browser automation and visual evidence via Playwright (`pnpm test:e2e`).
+Only exit code `0` is acceptance. `pnpm check` runs the sweep first, so a discipline violation fails the same gate that typechecks the code.
 
----
-
-## 2. Core Engineering Disciplines
-
-1. **Subtract Before You Add (`subtract-before-you-add`)**:
-   * Scale target: Factory production (5–10 staff, 1–10 orders/day). Over-engineering is banned.
-   * Prune dead code, obsolete shims, and speculative wrappers before writing new logic.
-2. **Model the Domain First (`model-the-domain`)**:
-   * Encode business rules in pure algebraic data types and finite state machines in `src/modules/<name>/model/` (ZERO DB/HTTP I/O).
-   * Make invalid states unrepresentable using discriminated tagged unions (`{ state: 'draft' } | { state: 'sale' } | { state: 'cancel' }`). Multiple independent boolean flags are forbidden.
-3. **Boundary Discipline ("Parse, don't validate")**:
-   * Narrow external inputs (HTTP payloads, query parameters, D1 rows) once at system boundaries (`routes.ts`).
-   * Trust TypeScript types internally inside `service/` and `model/`. Never use `as` type assertions to bypass the compiler.
-4. **Fix Root Causes (`fix-root-causes`)**:
-   * When fixing a defect, write a failing unit test in `model/` or `service/` reproducing the symptom before applying the fix.
-   * Never patch symptoms defensively in `views/` using optional chaining (`?.`) or fallback defaults (`|| ''`) to mask malformed backend domain state.
-5. **Attack the Premise (`attack-the-premise`)**:
-   * When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes.
-   * Stop immediately. Write the premise down and test it directly before writing another speculative fix.
-6. **Test Behavior, Not Implementation (`test-behavior-not-implementation`)**:
-   * Verify domain invariants, refusal codes, and user outcomes rather than internal mock wiring.
-7. **Empirical Proof Before Claims (`prove-it-works`)**:
-   * Verification precedes completion claims. Only exit code `0` confirms completion.
+**Delivery.** A green gate is not a delivery. Commit the unit that passed, one intent per commit, with a message that states why. Do not wait to be asked. Working trails stay in `.audit/` and out of git.
 
 ---
 
-## 3. Module Architecture & Invariants
+## 2. Enforcement map
 
-Every feature lives under `src/modules/<name>/` with strict internal isolation:
+Tier order matters. A constraint belongs at the highest tier that can hold it; prose is the last resort, never the first.
+
+| Tier | Constraint | Enforced by | Failure signal |
+| :--- | :--- | :--- | :--- |
+| **1 Architecture** | A module mounts itself through `import.meta.glob` (`api/index.ts`, `app/main.tsx`); one module is the single writer of a table; `public.ts` is the only cross-module door | the mount code and `schema.ts` ownership | review finding |
+| **2 Lint/CLI** | Cross-module imports stay on `../<module>/public.ts` | `eslint` `no-restricted-imports` | exit 1 |
+| **2 Lint/CLI** | Views import no `drizzle-orm`, `service/`, or `schema.ts` | `eslint` `no-restricted-imports` | exit 1 |
+| **2 Lint/CLI** | No `process.env` in browser or worker code | `eslint` `no-restricted-properties` | exit 1 |
+| **2 Lint/CLI** | No `as` on external data: `as unknown`, `as never`, `as unknown as`, `as` on `.json()` or a D1 row field, naked `as string` in `service/` | `pnpm sweep` rules `cast-*` | exit 1 |
+| **2 Lint/CLI** | `model/` cannot widen a validated code prefix to `string`, or a lifecycle `status` / audit `entity` to `string` | `pnpm sweep` rules `model-loose-*` | exit 1 |
+| **2 Lint/CLI** | `model/` cannot import `public.ts` or a `.tsx` (it drags React and `kit.css` into worker and Playwright chains) | `pnpm sweep` rule `model-imports-ui-barrel` | exit 1 |
+| **2 Lint/CLI** | An HTTP failure cannot collapse into `[]`, and a view cannot invent `0` for a domain number | `pnpm sweep` rules `mask-empty-on-error`, `view-nullish-money` | exit 1 |
+| **2 Lint/CLI** | Domain exhaustiveness, Cloudflare bindings, `strict` | `cf workers types` + `tsc --noEmit` | exit 1 |
+| **3 Tests** | State transitions, money invariants, refusal codes | `vitest` in `model/` and `service/` | exit 1 |
+| **3 Tests** | A user flow end to end | Playwright in `tests/e2e/` | exit 1 |
+| **4 Judgment** | Fix now or note a follow-up | §3.1, this file | escalation |
+| **4 Judgment** | Who may claim what | §3.2, this file | evidence rejected |
+| **4 Judgment** | What a handover must disclose | §3.3, this file | handover returned |
+
+If a constraint in this table can be bypassed with a comment, the mechanism is wrong. Fix the mechanism, not the prose (`encode-lessons-in-structure`).
+
+The sweep is a gate, not a proof. It matches 12 text patterns, so a missing parse call, a non-exhaustive switch, or a screen that hides a refusal passes it. The re-audit, not the gate, is what closes a finding.
+
+---
+
+## 3. Judgment calls
+
+### 3.1 Blast-radius triage: fix now or note
+
+Fix in the same change, no exception:
+
+- the kernel or a shared parse path (`platform/model/decode.ts`, `platform/views/read-json.ts`, a module `decode.ts`),
+- auth, permission, or lockout logic, where a fail-open compromises the whole system,
+- any fault that turns a failure into success or empty (`[]`, `?? 0`, a default that reads as "no data"),
+- money, order state, or a value a CHECK constraint depends on.
+
+Write a follow-up note instead when the fix is a one-way door on data this run cannot inspect:
+
+- a `schema.ts` migration or CHECK constraint against production rows,
+- dropping a column, a table, or a document type.
+
+Example already on the books: `access.employee.status` has a domain union and a read-time parse, but no CHECK. Adding one is a migration against data nobody inspected, so it stays a note. The note names the file, the exact change, and the trigger that makes it safe.
+
+Never leave a residual implicit, and never soften a rule to make the gate green.
+
+### 3.2 Main agent vs subagent authority
+
+- The main agent owns the brief, writes the done predicate, splits the work, and arbitrates. It accepts evidence; it does not re-derive every line it can delegate.
+- A subagent runs its own check with the CLI lever (`pnpm sweep`, `pnpm test`, the narrower command that proves its slice) and returns the command, the exit code, and the artifact path. A claim without a rerunnable command is not evidence.
+- The main agent accepts only evidence it can rerun itself. On a miss, send the unit back with the failing command, not a prose description.
+
+A pass on someone else's word is how a green board hides a red system.
+
+### 3.3 Reporting honesty (zero glazing)
+
+Every handover states three things:
+
+1. What changed, with the command, the exit code, and the artifact that proves it.
+2. **Deliberately not done (Điều cố ý không làm).** The scope that was skipped and why: a one-way door, an untouchable production table, a design bakeoff that would be over-engineering, a surface the harness cannot drive.
+3. **Limits of the verification gate (Giới hạn của cổng kiểm chứng).** What the gates cannot see. `pnpm sweep` matches text, Playwright covers the flows it has a spec for, and a unit test covers the invariant someone thought to write.
+
+A green gate is the floor, not the finish line.
+
+---
+
+## 4. Module shape
 
 ```
 src/modules/<name>/
-  routes.ts     HTTP boundary (input validation & route handlers; auto-mounted in api/index.ts)
-  entry.tsx     Browser route table (auto-mounted in app/main.tsx)
-  schema.ts     Drizzle D1 table definitions owned by this module (single writer per table)
-  model/        Pure algebraic domain types, state machines, math formulas (ZERO DB/HTTP I/O)
-  service/      Database reads/writes, transactional consistency, and storage calls
-  views/        React screens (List + RecordDrawer using platform UI kit; no DB/service imports)
-  public.ts     Explicit cross-module contract (the ONLY file other modules may import)
+  routes.ts   HTTP boundary (parse input, call the service, return the refusal)
+  entry.tsx   browser route table
+  schema.ts   Drizzle tables this module owns and is the only writer of
+  model/      pure domain: tagged unions, state machines, money math (zero DB/HTTP I/O)
+  service/    DB reads/writes, transaction boundaries, storage calls
+  views/      React screens; no DB or service import
+  public.ts   the explicit cross-module contract (the only file another module may import)
 ```
 
-1. **Encapsulation & Single Writer**:
-   * Exactly one module owns and writes to a given D1 table (`schema.ts`).
-   * Other modules interact exclusively through `../<module>/public.ts`. Direct cross-module imports of internal tables or services are blocked mechanically by ESLint.
-2. **No Legacy Shims (`migrate-callers-then-delete-legacy-apis`)**:
-   * Never leave old and new patterns side-by-side or create temporary compatibility shims.
-   * Migrate all callers and delete legacy code/tables/documents in the same atomic change.
+`model/` is where impossible states stop existing. A lifecycle is one tagged union, not several booleans that can disagree. Every value crossing into the system is parsed once, at the boundary that owns it; inside the system the compiler is trusted.
 
 ---
 
-## 4. 4-Tier Enforcement Pyramid (`encode-lessons-in-structure`)
+## 5. Repository standards
 
-Enforce all constraints as high up this structural pyramid as possible rather than relying on prose warnings:
-
-| Level | Enforced Rule | Mechanism |
-| :--- | :--- | :--- |
-| **Tier 1 (Architecture)** | Zero central merge conflicts for routes/views | `import.meta.glob("../src/modules/*/routes.ts")` in `api/index.ts` & `entry.tsx` in `app/main.tsx` |
-| **Tier 2 (Lint)** | Cross-module encapsulation (`../<module>/public.ts` only) | `no-restricted-imports` in `eslint.config.js` (`src/modules/**/*.{ts,tsx}`) |
-| **Tier 2 (Lint)** | Browser views isolated from DB/service (`drizzle-orm`, `schema.ts`) | `no-restricted-imports` in `eslint.config.js` (`src/modules/*/views/**/*.{ts,tsx}`) |
-| **Tier 2 (Lint)** | No `process.env` in browser/worker runtime | `no-restricted-properties` in `eslint.config.js` |
-| **Tier 2 (Types)** | Compile-time domain exhaustiveness & Cloudflare bindings | `cf workers types` + `tsc --noEmit` (`strict: true`) |
-| **Tier 3 (Tests)** | Domain state transitions, math invariants, and refusal codes | `vitest` unit tests in `src/modules/*/model/` and `service/` |
-| **Tier 4 (Harness)** | End-to-end user browser workflows | Playwright (`pnpm test:e2e`) |
-
----
-
-## 5. Verification & Definition of Done
-
-1. **Required Command**: Run `pnpm check` (`cf workers types`, `tsc --noEmit`, `eslint`, `vitest`) after every code change.
-2. **Unit Tests**: Run `pnpm test` (`vitest run`) for targeted test suite execution.
-3. **End-to-End**: Run `pnpm test:e2e` whenever browser workflows or user interactions are modified.
-4. **Acceptance Criteria**: Only exit code `0` confirms completion. Never claim completion without executing verification.
-5. **Feature Map Contract**:
-   * Every shipped flow must have a corresponding file under `docs/features/` using the standard 4-section format:
-     1. `Sub-features`
-     2. `How to get to it (user POV)`
-     3. `Driving it with Playwright`
-     4. `Gotchas`
-   * UI proof artifacts (screenshots) are saved deterministically to `test-results/evidence/`.
-
----
-
-## 6. Operating Boundaries & Repository Standards
-
-1. **Policy Inheritance**:
-   * Universal governance, autonomy rules (`never-block-on-the-human`), evidence standards, and hard safety guardrails strictly inherit from [Workspace Policy](../../../AGENTS.md). Never redefine, duplicate, or contradict workspace-level policies.
-2. **Repository Language Standards**:
-   * Database columns, code identifiers, API routes, and technical documentation are 100% English.
-   * User-facing UI labels, error toasts, and button texts are strictly Vietnamese, mapped via [`docs/business/glossary.md`](docs/business/glossary.md).
-3. **Doc-First Resolution Targets**:
-   * When discovering context, search repo-specific documents in this priority:
-     1. [`docs/business/`](docs/business/) (core domain flows, money, supply, roles).
-     2. [`docs/decisions.tsv`](docs/decisions.tsv) (chronological architecture and business decision log).
-     3. [`docs/tech/stack.md`](docs/tech/stack.md) & [`docs/tech/module-spec.md`](docs/tech/module-spec.md) (runtime bounds and component UI contracts).
+1. **Policy inheritance.** Universal governance, autonomy rules, and hard safety guardrails inherit from the workspace policy at [`../../../AGENTS.md`](../../../AGENTS.md). Do not restate, weaken, or contradict them here.
+2. **Language.** Code identifiers, DB columns, API routes, and documentation are English. User-facing labels, toasts, and button text are Vietnamese, mapped in [`docs/business/glossary.md`](docs/business/glossary.md).
+3. **Context order.** Resolve a question from `docs/business/` first, then [`docs/decisions.tsv`](docs/decisions.tsv), then [`docs/tech/stack.md`](docs/tech/stack.md) and [`docs/tech/module-spec.md`](docs/tech/module-spec.md), then the source.
+4. **Feature map.** Every shipped flow gets a file under `docs/features/` with four sections: `Sub-features`, `How to get to it (user POV)`, `Driving it with Playwright`, `Gotchas`. Screenshot evidence lands in `test-results/evidence/`.

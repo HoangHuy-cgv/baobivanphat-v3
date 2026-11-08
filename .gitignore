@@ -12,3 +12,6 @@ node_modules/
 .import.env
 test-results/
 playwright-report/
+
+# Working trails: plans, decision logs, verification output.
+.audit/
