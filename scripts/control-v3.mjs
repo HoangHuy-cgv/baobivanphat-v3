@@ -3,7 +3,7 @@ import net from "node:net";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const runDir = path.join(root, ".opencode", "runs", "control-v3");
+const runDir = path.join(root, "test-results", "evidence", "control-v3");
 const DEFAULT_PHONE = "0901000003";
 const baseUrl = (
   process.env.CONTROL_BASE_URL ??

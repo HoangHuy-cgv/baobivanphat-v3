@@ -27,7 +27,7 @@ Preconditions:
 - **Open partner drawer.** Navigate to `/catalog` and click `+ Thêm đối tác`. Run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner`. The `Thêm đối tác` drawer opens with `Tên đối tác`, `Tên pháp lý đầy đủ`, `Mã số thuế`, role checkboxes, and payment mode fields.
 - **Create, filter, edit, payment mode, and deactivate.** Exercise the full partner lifecycle and verify that a dual-role partner appears under both `Khách hàng` and `Nhà cung cấp` filters and logs every changed field. A Director round trip `Trả trước` → `Trả sau` → `Trả trước` leaves two `customer_payment_mode` rows, one in each direction. An Accountant save that adds the supplier role and switches that customer to `Trả sau` together is refused with `403` `no_permission` and leaves the customer `Trả trước` with no supplier role. Run `pnpm test:e2e tests/e2e/partner-master.spec.ts`.
 - **Verify role authority refusals.** Confirm that Accountant is refused when creating a customer-only or dual-role partner, that forbidden edits write nothing and spend no `DT` code, and that only Director can deactivate. Run `pnpm test:e2e tests/e2e/partner-authority.spec.ts`.
-- **Proof.** Reopen a created partner row in the drawer and expand `Lịch sử sửa` (`change-log`), or inspect the captured PNG and ARIA JSON under `.opencode/runs/control-v3/`.
+- **Proof.** Reopen a created partner row in the drawer and expand `Lịch sử sửa` (`change-log`), or inspect the captured PNG and ARIA JSON under `test-results/evidence/control-v3/`.
 
 ## Gotchas
 

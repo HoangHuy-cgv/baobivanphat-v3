@@ -9,7 +9,7 @@ auth cookie.
 ```
 app/            Vite + React + TypeScript, built to static files
 api/            one Worker entry, routes under /api/*
-src/modules/    the modules in [src/modules/AGENTS.md §2](../../src/modules/AGENTS.md#2-module-layout-ui-first--thin-crud)
+src/modules/    the modules in [docs/tech/module-spec.md §2](module-spec.md#2-directory-layout--discovery)
 ```
 
 The Worker serves the built SPA through Static Assets and handles `/api/*`. Static Assets are free and do

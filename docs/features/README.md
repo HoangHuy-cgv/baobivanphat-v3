@@ -22,7 +22,7 @@ This directory is the maintained source for verifying the user-facing behavior o
 ## Proof and skip reporting
 
 - Capture the user action and the resulting state, not only the final screen.
-- UI proof includes an ARIA snapshot (`.json`) and a screenshot (`.png`) under `.opencode/runs/` with the screen identity visible.
+- UI proof includes screenshot (`.png`) and ARIA snapshot (`.json`) artifacts under `test-results/evidence/` with the screen identity visible.
 - Mutation proof includes a read-only second view of the stored value (reopening the record drawer or checking the list row and change log).
 - Report an unreachable path with the attempted command and the unmet precondition.
 - Do not report a skipped entry point as verified through a different path.

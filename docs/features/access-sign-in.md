@@ -26,7 +26,7 @@ Preconditions:
 - **First sign-in password change.** Sign in with a fresh temporary password and complete `/change-password`. Run `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`. Before changing the password, `/api/access/me` refuses with `must_change_password`; after submitting `Đổi mật khẩu`, the employee lands on their home screen.
 - **Lockout after five failures and Director unlock.** Submit five wrong passwords, verify the sixth attempt with the right password is refused with `Tài khoản đã bị khoá`, then unlock as Director on `/catalog` tab `Nhân viên`. Run `pnpm test:e2e tests/e2e/sign-in-lockout.spec.ts`. The locked badge disappears, `Đã mở khoá` appears, and the employee signs in with their password.
 - **Screen entitlement refusal.** Open `/catalog` as Warehouse (`0901000001`). Run `pnpm test:e2e tests/e2e/catalog-screen-access.spec.ts`. The page renders `screen-refusal` (`Không có quyền`) with `Về trang chủ` (`screen-refusal-back`) and zero catalog rows.
-- **Proof.** Capture the sign-in screen and employee unlock tab. Run `node scripts/control-v3.mjs snapshot /sign-in --phone none` and `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-employee`. Both PNG and ARIA JSON artifacts are written under `.opencode/runs/control-v3/`.
+- **Proof.** Capture the sign-in screen and employee unlock tab. Run `node scripts/control-v3.mjs snapshot /sign-in --phone none` and `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-employee`. Both PNG and ARIA JSON artifacts are written under `test-results/evidence/control-v3/`.
 
 ## Gotchas
 

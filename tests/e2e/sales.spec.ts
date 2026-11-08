@@ -1,4 +1,4 @@
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -14,7 +14,10 @@ const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
 const WAREHOUSE_PHONE = "0901000001";
-const RUN_DIR = path.resolve(import.meta.dirname, "../../.opencode/runs/2026-11-06-sales");
+const RUN_DIR = path.resolve(import.meta.dirname, "../../test-results/evidence/sales");
+if (!existsSync(RUN_DIR)) {
+  mkdirSync(RUN_DIR, { recursive: true });
+}
 
 async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`) });

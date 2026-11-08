@@ -25,7 +25,7 @@ Preconditions:
 - **Open product tab and create drawer.** Navigate to `/catalog` and switch to `Sản phẩm`. Run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product`. The product list table renders with `STT`, `Tên sản phẩm`, `Nhóm`, `Kiểu túi`, `Kiểu in`, and `Giá bán`.
 - **Create products and verify pouch-matrix refusals.** Run one product creation per group and verify checks 49a and 50 to 62 (missing spout on `tui_ngcs`, missing side gusset on `quad_seal`, `laminated_roll` with a pouch style, case 61 web 700 mm and finished 300 mm stores lanes 2 and spends the next `SP` code, a narrower pair returns `invalid_lanes`, duplicate stocked product, price authority refusal, zero selling price). Refusals add no product. The next successful creates stay consecutive after that lanes save. Run `pnpm test:e2e tests/e2e/product-master.spec.ts`.
 - **Edit the current BOM.** Save two material lines, change one quantity and add a third material, confirm the drawer shows only the new lines, save that body again and confirm `changed` is 0, and confirm an unknown material returns `unknown_material` without changing the stored lines. Run `pnpm test:e2e tests/e2e/product-bom.spec.ts`.
-- **Proof.** Inspect the screenshots under `.opencode/runs/2026-11-04-c3-phase-2/` and `.opencode/runs/2026-11-04-c4-bom/` or capture a fresh snapshot with `control-v3`.
+- **Proof.** Capture a fresh snapshot with `control-v3` under `test-results/evidence/control-v3/` or run the Playwright test suite.
 
 ## Gotchas
 

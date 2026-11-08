@@ -98,9 +98,9 @@ export function requiredDeposit(
   if (printType === null) return null;
   const goodsVat = withVat(goods);
   const toolVat = withVat(tool);
-  if (printType === "rotogravure") return goodsVat / 2 + toolVat;
-  if (printType === "offset") return (goodsVat + toolVat) / 2;
-  return goodsVat / 2;
+  if (printType === "rotogravure") return Math.round(goodsVat / 2) + toolVat;
+  if (printType === "offset") return Math.round((goodsVat + toolVat) / 2);
+  return Math.round(goodsVat / 2);
 }
 
 export function orderPrintType(lines: RoutedLine[]): PrintType | null {
@@ -146,7 +146,7 @@ export function lineLedger(ordered: number, children: ChildQuantities): LineLedg
   const produced = sum(children.produced);
   const delivered = sum(children.delivered);
   const target = produced > 0 ? produced : ordered;
-  return { ordered, received, produced, delivered, remaining: target - delivered };
+  return { ordered, received, produced, delivered, remaining: Math.max(0, target - delivered) };
 }
 
 // glossary.md §2.1

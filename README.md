@@ -19,7 +19,7 @@ Status 2026-11-05: **`platform`, `access` and `catalog` landed**. Stack chosen: 
 
 ## First read, in this order
 
-1. `src/modules/AGENTS.md` - code shape: modules, imports, writers, checks. It owns no business rule.
+1. `AGENTS.md` & `docs/tech/module-spec.md` - code shape: modules, imports, writers, checks, and UI spec. It owns no business rule.
 2. `docs/business/glossary.md` — one code, one label, for every concept.
 3. `docs/business/pouch-matrix.md` — a pouch is five fields, not one.
 4. `docs/business/flow.md` — the sales order is the root; everything hangs off it.

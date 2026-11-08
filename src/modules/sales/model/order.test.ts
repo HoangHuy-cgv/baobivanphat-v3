@@ -54,6 +54,13 @@ describe("sales money", () => {
     expect(withVat(1)).toBe(1);
     expect(withVat(10)).toBe(11);
   });
+
+  it("rounds required deposit to whole dong for odd VAT totals", () => {
+    // withVat(105) = Math.round(105 * 1.08) = 113. 113 / 2 = 56.5 -> rounded to 57
+    expect(requiredDeposit("silk_screen", 105, 0)).toBe(57);
+    expect(requiredDeposit("offset", 105, 0)).toBe(57);
+    expect(requiredDeposit("rotogravure", 105, 0)).toBe(57);
+  });
 });
 
 describe("sales routes and brands", () => {
@@ -118,6 +125,12 @@ describe("line ledger", () => {
     expect(ledger.remaining).toBe(15_400);
     expect(isLineFull(ledger)).toBe(false);
     expect(isLineFull({ ...ledger, delivered: 40_400 })).toBe(true);
+  });
+
+  it("clamps remaining to zero on over-delivery", () => {
+    const ledger = lineLedger(40_000, { received: [], produced: [40_400], delivered: [42_000] });
+    expect(ledger.remaining).toBe(0);
+    expect(isLineFull(ledger)).toBe(true);
   });
 
   it("shows a white order at zero from empty children", () => {
