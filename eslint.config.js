@@ -61,6 +61,7 @@ export default [
           patterns: [
             {
               group: [
+                "../../*/{model,service,views,schema}*",
                 "*/platform/model*",
                 "*/platform/service*",
                 "*/platform/views*",
@@ -130,7 +131,18 @@ export default [
           ],
           patterns: [
             {
-              group: ["*/service/*", "../service/*", "./service/*", "*/schema", "../schema", "./schema"],
+              group: [
+                "**/service/*",
+                "**/service",
+                "**/schema/*",
+                "**/schema",
+                "*/service/*",
+                "../service/*",
+                "./service/*",
+                "*/schema",
+                "../schema",
+                "./schema",
+              ],
               message:
                 "Browser views cannot import server service/ or schema.ts directly. Fetch via HTTP routes ('../routes.ts') or import pure types/helpers from '../model/' or '../public.ts'.",
             },
