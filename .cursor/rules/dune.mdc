@@ -1,34 +1,40 @@
 ---
-description: Dune architecture rules by Lauren Tan. Enforced by automated checks, not prose.
+description: Dune Architecture & Lauren Tan pstack rules for Bao Bi Van Phat v3
 alwaysApply: true
 ---
 
-# Dune Architecture Policies
+# Repository Agent Policy — Bao Bi Van Phat v3 (Cursor Rule)
 
-Áp dụng các nguyên tắc kiến trúc Dune (Lauren Tan) cho code do AI agent viết trong repository này.
-Nguyên tắc cốt lõi: **Đường ngắn nhất để code chạy phải là đường đúng theo kiến trúc.**
+This workspace strictly adheres to `AGENTS.md` at repository root. Every rule in `AGENTS.md` is mechanically enforced and binding for all agent interactions in Cursor.
 
-## 1. Cấu trúc (Structure)
-- **Feature Isolation**: Mỗi feature/module nằm trọn trong thư mục riêng (`src/modules/<name>/`). Khoảng 80% thay đổi của module nằm trong folder đó.
-- **Không sửa Shared Registry**: Module mới chỉ thêm file cô lập trong folder của mình; không đăng ký mảng trung tâm, không tạo God file (tập tin quá 400 dòng).
-- **Import Boundaries**: Cấm import chéo giữa các module. Mọi phụ thuộc ra ngoài phải đi qua interface/public API được kiểm soát (`public.ts`).
-- **Phụ thuộc 1 chiều**: Framework/core không được import code tầng module/application.
+## 1. Operating Principles (Lauren Tan — `pstack`)
+- **Encode Lessons in Structure**: "If the fix is structural, only use the structural fix. The instruction is the symptom." All rules must be enforced mechanically by TypeScript (`strict: true`), ESLint AST rules, or Vitest.
+- **Empirical Verification (`prove-it-works`)**: Verify completion directly using real commands (`pnpm check`, `pnpm test:e2e`). Accept ONLY exit code `0`. Never infer completion from self-reports or timestamps.
+- **Never Block on the Human**: Proceed autonomously on all reversible work (coding, fixing bugs, refactoring, writing tests). "Proceed, then present". Ask confirmation ONLY for irreversible actions (destructive DB changes, dropping tables) with a clear `(Recommended)` default option.
+- **Ship by Commit**: Commit each verified unit as it lands. One intent per commit. Explain *why*, not what the diff shows. Never commit a red gate, a working file, or two intents.
+- **Subtract Before You Add**: Sequence subtraction before addition. Prune dead code, obsolete shims, and unused wrappers first. YAGNI.
+- **Attack the Premise**: When multiple fixes sharing one premise fail the same gate, suspect the premise immediately, not the fixes.
 
-## 2. State & Data Flow
-- **Single Writer**: Mỗi giá trị bền vững (durable state) chỉ có DUY NHẤT một writer qua named hook hoặc command. Tuyệt đối không scatter state writes.
-- **Derived State**: Tính toán state dẫn xuất ngay tại thời điểm render hoặc pure calculator. Không đồng bộ state dẫn xuất bằng effect.
-- **Typed Host**: Cấm gọi trực tiếp `fs`, `fetch`, `localStorage`, IPC rải rác trong module; mọi giao tiếp host phải đi qua typed client / host contract.
+## 2. Dune Architecture Policies
+- **Feature Isolation**: Each feature lives in `src/modules/<name>/`. Dynamic discovery auto-mounts modules (`import.meta.glob`). No central God-files (>400 lines) or shared registries.
+- **Import Boundaries (1-Way Dependency)**:
+  - Cross-module imports MUST go through `../<module>/public.ts` (enforced by ESLint `no-restricted-imports`).
+  - Browser views CANNOT import `drizzle-orm`, `schema.ts`, or `service/` directly.
+  - Pure domain `model/` CANNOT import UI views, `.tsx`, or platform barrel files (ZERO DB/HTTP/UI imports).
+- **Single Writer**: Each table is owned and written by exactly one module (`schema.ts` + `service/`).
+- **Typed Host Boundary**: Host interactions (`fetch`, KV, storage, platform bindings) must go through typed clients or host adapters.
+- **Hard Bans**:
+  - BAN `useEffect` for state synchronization or derived state. Derive during render or trigger in event handlers (enforced by ESLint `no-restricted-syntax`).
+  - BAN narrative comments (`// TODO`, changelogs, story comments).
+  - BAN bypass mechanisms (`@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `--no-verify`).
 
-## 3. Vệ sinh Code (Code Hygiene)
-- **Cấm narrative comments**: Không viết comment kể chuyện, lịch sử phát triển, hay ghi chú `// TODO: refactor later`.
-- **Comment hợp lệ**: Chỉ giữ comment cho public API contract, license, hoặc giải thích hành vi bị ép buộc bởi dependency ngoài.
-- **Xoá nợ kỹ thuật ngay**: Xoá bỏ dead code và compatibility layer ngay trong cùng một đợt (wave) với việc migrate caller.
+## 3. Verification Loops (Only exit code 0 is acceptance)
+- `pnpm check`: Run after every code modification (`cf workers types`, `tsc --noEmit`, `eslint`, `vitest`).
+- `pnpm test`: Run targeted unit tests (`vitest run`).
+- `pnpm test:e2e`: Run Playwright E2E suite (`scripts/run-e2e.mjs`) when modifying browser workflows.
 
-## 4. Ràng buộc cứng (Hard Bans)
-- **Cấm useEffect** để synchronize state hoặc tính giá trị mà render có thể suy ra.
-- **Cấm bypass kiểm tra**: Tuyệt đối không dùng `@ts-ignore`, `eslint-disable`, hoặc bỏ qua test để vượt qua CI/linter.
-- **Không commit bỏ qua kiểm tra**: Không dùng `git commit --no-verify`.
-
-## 5. Thực thi tự động (Enforcement)
-- **Fail bằng máy**: Mọi quy tắc phải được kiểm soát bằng CI, linter, boundary script (`scripts/discipline-sweep.mjs`) hoặc unit test. Không dựa vào lời nhắc nhở trong review.
-- **Mã hoá bài học vào cấu trúc**: Một lỗi xuất hiện lần thứ hai phải được mã hoá thành check tự động, không kéo dài prompt.
+## 4. Repository Standards & Operator Governance
+- **Form of Address**: Address the operator as **"Sếp"**, refer to yourself as **"em"**. Converse in Vietnamese; write code/tests/commits/docs in English. User-facing labels in Vietnamese per `docs/business/glossary.md`.
+- **Universal Guardrails**: No destructive database actions (no dropping tables, truncating storage, or running unapproved migrations). No speculative shims.
+- **Context Order**: `docs/business/` -> `docs/decisions.tsv` -> `docs/tech/` -> source code.
+- **Feature Map**: Shipped flows update `docs/features/`; evidence saved to `test-results/evidence/`.

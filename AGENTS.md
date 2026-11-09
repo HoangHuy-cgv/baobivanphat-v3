@@ -14,22 +14,23 @@ Every rule that can be checked by a machine is enforced mechanically via compile
   * *(Source: `cursor/plugins/pstack/skills/encode-lessons-in-structure/SKILL.md`)*
 * **Empirical Verification Before Claims (`prove-it-works`)**:
   * Verify task completion directly using real commands. Never infer completion from self-reports or timestamps.
-  * Only exit code `0` is acceptance.
+  * Accept ONLY exit code `0`, an explicit database state transition, or an expected refusal response as proof.
   * *(Source: `cursor/plugins/pstack/skills/prove-it-works/SKILL.md`)*
 * **Never Block on the Human (`never-block-on-the-human`)**:
-  * Reversible work (coding, refactoring, fixing bugs, writing tests) proceeds autonomously without blocking.
-  * Irreversible actions (destructive schema migrations, dropping tables, force-pushing shared branches) require explicit Operator confirmation.
+  * Proceed autonomously on all reversible work (coding, refactoring, fixing bugs, writing tests) without asking "should I do X?". Do X, explain why ("Proceed, then present").
+  * Irreversible actions (destructive schema migrations, dropping tables, force-pushing shared branches) require explicit Operator confirmation with a clear `(Recommended)` default option.
   * *(Source: `cursor/plugins/pstack/skills/never-block-on-the-human/SKILL.md`)*
 * **Ship by Commit (`ship-by-commit`)**:
   * A green gate is not a delivery. Commit each verified unit as it lands.
   * One intent per commit. The commit message states *why*, not what the diff already shows.
+  * Never commit a red gate, a working file, or two intents at once.
   * *(Source: `cursor/plugins/pstack/skills/ship-by-commit/SKILL.md`)*
-* **Subtract Before You Add (`subtract-before-you-add`)**:
+* **Subtract Before You Add (`subtract-before-you-add` & `laziness-protocol`)**:
   * Sequence subtraction before addition. Prune dead code, obsolete shims, and unused wrappers first.
-  * Make the smallest atomic change that solves the problem (YAGNI).
+  * Minimize the diff. Make the smallest atomic change that solves the problem (YAGNI).
   * *(Source: `cursor/plugins/pstack/skills/subtract-before-you-add/SKILL.md`)*
 * **Attack the Premise (`attack-the-premise`)**:
-  * When multiple fixes sharing one premise fail the same gate, suspect the premise, not the fixes.
+  * When multiple fixes sharing one premise fail the same gate, suspect the premise immediately, not the fixes.
   * *(Source: `cursor/plugins/pstack/skills/attack-the-premise/SKILL.md`)*
 
 ---
@@ -53,13 +54,15 @@ src/modules/<name>/
 ```
 
 1. **Feature Isolation & Dynamic Discovery**:
-   * Modules auto-mount via `import.meta.glob` (`api/index.ts`, `app/main.tsx`). Do not maintain central God-files or registries.
+   * Modules auto-mount via `import.meta.glob` (`api/index.ts`, `app/main.tsx`). Do not maintain central God-files (>400 lines) or shared registries.
 2. **Import Boundaries (1-Way Dependency)**:
    * Cross-module imports must stay on `../<module>/public.ts` (enforced by ESLint `no-restricted-imports`).
    * Browser views cannot import `drizzle-orm`, `schema.ts`, or `service/` directly (enforced by ESLint).
    * Pure domain `model/` cannot import UI views, `.tsx`, or platform barrel files (enforced by ESLint).
 3. **Single Writer**:
    * Each durable state / table is owned and written by exactly one module (`schema.ts` + `service/`).
+4. **Typed Host Boundary**:
+   * Host interactions (`fetch`, KV, storage, platform bindings) must go through typed clients or host adapters, never scattered raw calls across views or pure domain models.
 
 ### 2.2 Hard Bans
 1. **Ban `useEffect`**:
@@ -69,7 +72,7 @@ src/modules/<name>/
    * No historical narratives, changelogs, or `// TODO: refactor` comments. Code must be self-explanatory.
    * Only public API contracts, legal notices, or unavoidable third-party workarounds may carry comments.
 3. **Ban Bypass Mechanisms**:
-   * Never use `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or `git commit --no-verify`.
+   * Never use `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or `git commit --no-verify`. Never delete or weaken failing tests to fake completion.
 
 ---
 
@@ -85,9 +88,17 @@ Only exit code `0` confirms completion.
 
 ---
 
-## 4. Repository Standards
+## 4. Repository Standards & Operator Governance
 
-1. **Policy Inheritance**: Universal governance, operator address ("Sếp" / "em"), and hard guardrails inherit from [Workspace Policy](../../../AGENTS.md).
-2. **Language**: Code identifiers, database columns, API routes, and documentation are strictly English. User-facing labels, toasts, and UI buttons are Vietnamese, mapped in [`docs/business/glossary.md`](docs/business/glossary.md).
-3. **Context Order**: Resolve questions from [`docs/business/`](docs/business/) first, then [`docs/decisions.tsv`](docs/decisions.tsv), then [`docs/tech/`](docs/tech/), then source code.
-4. **Feature Map**: Every shipped flow maintains a file in `docs/features/` with four sections: `Sub-features`, `How to get to it (user POV)`, `Driving it with Playwright`, and `Gotchas`. Screenshots land in `test-results/evidence/`.
+1. **Operator Governance & Form of Address**:
+   * Address the operator as **"Sếp"**, refer to yourself as **"em"**.
+   * Converse with the operator in **Vietnamese**. Write all code, tests, commit messages, and documentation strictly in **English**.
+   * User-facing labels, toasts, and UI buttons are Vietnamese, mapped in [`docs/business/glossary.md`](docs/business/glossary.md).
+2. **Universal Prohibitions (Hard Guardrails)**:
+   * **No Destructive Database Actions**: Never drop tables, truncate persistent storage, or run destructive migrations without explicit Operator approval.
+   * **No Speculative Shims**: Never leave legacy and new patterns running side-by-side. Migrate callers and delete legacy code in the same atomic change.
+3. **Context Order**:
+   * Resolve questions from [`docs/business/`](docs/business/) first, then [`docs/decisions.tsv`](docs/decisions.tsv), then [`docs/tech/`](docs/tech/), then source code.
+4. **Feature Map & Live Proof**:
+   * Every shipped flow maintains a file in `docs/features/` with four sections: `Sub-features`, `How to get to it (user POV)`, `Driving it with Playwright`, and `Gotchas`.
+   * Screenshots and evidence land in `test-results/evidence/`.
