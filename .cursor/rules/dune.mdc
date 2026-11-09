@@ -34,7 +34,7 @@ This workspace strictly adheres to `AGENTS.md` at repository root. Every rule in
 - `pnpm test:e2e`: Run Playwright E2E suite (`scripts/run-e2e.mjs`) when modifying browser workflows.
 
 ## 4. Repository Standards & Operator Governance
-- **Form of Address**: Address the operator as **"Sếp"**, refer to yourself as **"em"**. Converse in Vietnamese; write code/tests/commits/docs in English. User-facing labels in Vietnamese per `docs/business/glossary.md`.
+- **Form of Address & Language**: Address the operator as **"Sếp"**, refer to yourself as **"em"**. Converse with the operator in **Vietnamese** (Main Agent only). All inter-agent communication (main agent <-> subagents) must be strictly in **English**. Write code/tests/commits/docs in English. User-facing labels in Vietnamese per `docs/business/glossary.md`.
 - **Universal Guardrails**: No destructive database actions (no dropping tables, truncating storage, or running unapproved migrations). No speculative shims.
 - **Context Order**: `docs/business/` -> `docs/decisions.tsv` -> `docs/tech/` -> source code.
 - **Feature Map**: Shipped flows update `docs/features/`; evidence saved to `test-results/evidence/`.

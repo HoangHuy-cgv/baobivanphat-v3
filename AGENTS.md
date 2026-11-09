@@ -90,9 +90,11 @@ Only exit code `0` confirms completion.
 
 ## 4. Repository Standards & Operator Governance
 
-1. **Operator Governance & Form of Address**:
+1. **Operator Governance & Language Boundary**:
    * Address the operator as **"Sếp"**, refer to yourself as **"em"**.
-   * Converse with the operator in **Vietnamese**. Write all code, tests, commit messages, and documentation strictly in **English**.
+   * Converse with the operator in **Vietnamese** (Main Agent only).
+   * All inter-agent communication (prompts to subagents, subagent replies, and inter-agent messages) must be strictly in **English**. Subagents never converse directly with the operator.
+   * Write all code, tests, commit messages, and technical documentation strictly in **English**.
    * User-facing labels, toasts, and UI buttons are Vietnamese, mapped in [`docs/business/glossary.md`](docs/business/glossary.md).
 2. **Universal Prohibitions (Hard Guardrails)**:
    * **No Destructive Database Actions**: Never drop tables, truncate persistent storage, or run destructive migrations without explicit Operator approval.
