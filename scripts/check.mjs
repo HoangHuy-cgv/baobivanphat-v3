@@ -4,7 +4,6 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 
 const steps = [
-  { name: "discipline sweep", command: "pnpm sweep" },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },

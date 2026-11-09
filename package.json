@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "cf dev",
     "build": "cf build",
-    "sweep": "node scripts/discipline-sweep.mjs",
     "check": "node scripts/check.mjs",
     "lint": "eslint src app api tests",
     "verify": "node scripts/verify-acceptance.mjs",

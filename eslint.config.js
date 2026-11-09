@@ -26,6 +26,14 @@ export default [
     },
     rules: {
       "react-hooks/rules-of-hooks": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.name='useEffect']",
+          message:
+            "useEffect is banned in Dune. Derive state during render or in pure calculators; trigger side effects in event handlers. (Lauren Tan, Talk 21/09/2026)",
+        },
+      ],
       "no-restricted-properties": [
         "error",
         {
@@ -125,6 +133,24 @@ export default [
               group: ["*/service/*", "../service/*", "./service/*", "*/schema", "../schema", "./schema"],
               message:
                 "Browser views cannot import server service/ or schema.ts directly. Fetch via HTTP routes ('../routes.ts') or import pure types/helpers from '../model/' or '../public.ts'.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/modules/*/model/**/*.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["*/views/*", "*/public*", "../public*", "./public*", "*.tsx"],
+              message:
+                "Pure domain model/ cannot import UI views, .tsx, or public barrels (Dune 1-way dependency).",
             },
           ],
         },
