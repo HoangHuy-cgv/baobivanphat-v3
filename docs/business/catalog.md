@@ -18,7 +18,7 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 | `tax_code` | No | Corporate tax identification number. |
 | `role` | Yes | Bitmask or set: `customer`, `supplier`, or `both`. |
 | `customer_payment_mode` | Customer | `prepaid` (default) or `postpaid`. **Director authority exclusively required to switch mode**. |
-| `assigned_salesperson` | Customer | Employee ID of the commercial account owner. |
+| `assigned_salesperson` | Customer | Employee ID of the commercial account owner (`sales` views/edits own customers and locks this field to self). |
 | `supplier_kind` | Supplier | `material` (raw film/resin/parts) or `silk` (Thanh Tung silk shop). |
 | `supplier_payment_mode` | Supplier | `prepaid` or `postpaid` (`silk` is always `postpaid`). |
 | `status` | Yes | `active` or `inactive`. Deactivation preserves row history; hard deletes forbidden. |
@@ -26,7 +26,8 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 ### 1.2 Operational Rules
 1. **Decoupled Balances**: Customer receivables and supplier payables operate independently and never auto-net.
 2. **Director Role Switch**: Director may create or toggle both roles (`both`) in a single atomic transaction.
-3. **Audit Trail**: Every field modification writes a before/after entry to `change_log`.
+3. **Role-Scoped Partial Edits (`C2`)**: `sales` views/edits `customer` fields on own customers + shared identity; `accountant` views/edits `supplier` fields + shared identity. Client omits unowned fields; server preserves unowned columns on dual-role partners and refuses `403 no_permission` if an unowned field is submitted.
+4. **Audit Trail**: Every field modification writes a before/after entry to `change_log` (supplier-section `change_log` rows are stripped for `sales`).
 
 ---
 
@@ -39,26 +40,24 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 ### 2.2 Single Active BOM Architecture (`bom`)
 * **Single Editable BOM**: Each product maintains one current active BOM (`product_component`).
 * **In-Place Modification**: Component changes update current lines directly and log to `change_log`. Immutable multi-versioning (`v1, v2, v3`) is deleted.
-* **Order Snapshot**: Sales orders and work orders snapshot the active BOM at confirmation time, isolating existing production runs from subsequent catalog edits.
-* **Mandatory BOM Scope**: Required at order confirmation only for products requiring manufacturing or accessories (`in_house`, `laminated_roll`, `tui_ngcs`, `combine`, or `trading` with `tag`). Finished-goods trading items do not require a BOM.
+* **Order Snapshot**: Sales orders and work orders snapshot the active BOM at confirmation/kickoff time, isolating existing production runs from subsequent catalog edits.
+* **Mandatory BOM Scope**: Required at `Chốt đơn` (`confirmGate`) for fixed-group items needing manufacturing/accessories (`laminated_roll`, `tui_ngcs`; `single_film_pouch` needs none). For `laminated_pouch` (`route: null` at `Chốt đơn`), BOM is enforced when QLSX or Director picks `Tuyến` (`in_house`, `combine`, or `trading` with `tag`) via `POST /api/sales/orders/:id/route` (`400 product_not_saleable`).
 
 ---
 
-## 3. Tooling Master (`print_tool` — `TRUC-NNNNN`)
+## 3. Tooling Master (`print_tool`)
 
 Rotogravure printing cylinders owned by customers.
 
 ### 3.1 Schema
-* `code`: String matching `[A-Z0-9_-]`. Editable if mistyped.
-* `product_name`: Target printed product. Multiple cylinders may print the same product name.
-* `customer_id`: Owning customer.
-* `circumference_mm`: Cylinder circumference (printing pitch).
-* `colors_count`: Number of color cylinders in set.
-* `current_location`: Location code of the cylinder (in-house or supplier plant).
+* `code`: Physical cylinder engraving code (`Mã khắc trục`, matching `[A-Z0-9_-]`, unique). Editable if mistyped; shown directly on lists.
+* `product_name`: Target printed product. Multiple cylinders may share a product name.
+* `customer_id`: Owning customer (`null` allowed for carried-over sets pending assignment).
+* `current_location`: One of the 5 locations (`Kho Vạn Phát`, `Trang Tín`, `Kiến Tâm`, `Tuệ Nhi`, `Khách đang giữ`).
 
 ### 3.2 Invariants
-* Cylinder engraving fee is a hard cost: 100% must be paid before cylinder order confirmation.
-* Tooling records do not interact with warehouse stock ledgers.
+* Cylinder engraving fee (`Số trục × Đơn giá trục`) requires 100% customer payment before cylinder procurement (`Gate 1` `print_tool_unpaid`).
+* Tooling records never interact with warehouse stock ledgers (`TRUC-NNNNN`, circumference, and color-count fields were removed by `v3-print-tool-real-fit-2026-11-05`).
 
 ---
 

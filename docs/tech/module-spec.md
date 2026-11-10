@@ -25,7 +25,7 @@ src/modules/<name>/
 
 ## 3. UI List + Drawer Contract
 
-All layout rules, responsive breakpoints (`>= 768px` desktop and `390px` phone), design tokens, the seven shared UI kit primitives, and screen-by-screen list/drawer specifications are owned by [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md).
+All layout rules, responsive breakpoints (`>= 1024px` desktop and `390px` standalone floor phone views), design tokens, shared UI kit primitives, and screen-by-screen list/drawer specifications are owned by [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md).
 
 Implementation delivery stages, the six mandatory UI states, and the three Definition of Done gates are owned by [docs/designs/frontend-feature-map.md](../designs/frontend-feature-map.md).
 

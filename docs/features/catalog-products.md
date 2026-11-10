@@ -31,4 +31,4 @@ Preconditions:
 
 - `lanes` (`Số làn`) is `Math.floor(web_width_mm / finished_width_mm)` when both widths are set, and at least 1. `has_spout` and `has_tag` come from `closure` and `features`. None of the three is typed by hand.
 - `tui_ngcs` is fixed to `stand_up_pouch`, `silk_screen`, and `closure = spout`, and allows at most one active product per `(size_class, colour)` pair.
-- A manufactured product needs a current BOM before a sales order can confirm it. That check stays in the sales module.
+- Fixed-group manufactured products (`laminated_roll`, `tui_ngcs`) need a current BOM at `Chốt đơn` (`confirmGate`); `laminated_pouch` checks active BOM (`400 product_not_saleable`) when `workshop_manager`/`director` picks `in_house`, `combine`, or `trading` with tag in `POST /route` after Stage 3 ships.

@@ -33,4 +33,4 @@ Preconditions:
 
 - Partner names are normalized by case and spacing; creating a second partner whose name differs only by case or extra spaces is refused with `duplicate_name`.
 - A `silk` supplier role (`Cơ sở in lụa`) is always `Trả sau` (`postpaid`); attempting to save it as `Trả trước` is refused.
-- Sales holds customer create/edit authority at the API level for order workflows but does not have access to the `/catalog` screen (`screen-refusal`).
+- `sales` owns customer create/edit on own customers (`salesperson_id === me.id`) and shared identity, and opens strictly the `/catalog` `Đối tác` tab (`customer`-role only) once Stage 2 `UI-CATALOG` ships (pre-Stage-2 `/catalog` redirects `sales` via `screen-refusal`).

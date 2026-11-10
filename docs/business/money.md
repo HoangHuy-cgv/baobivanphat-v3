@@ -16,8 +16,8 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | :--- | :--- | :--- |
 | `code` | `string` | Unique document ID: `PT-YYMM-NNN` (Money-in) or `PC-YYMM-NNN` (Money-out). Never edited or reused. |
 | `kind` | `enum` | Direction: `receive` (Cash in) or `pay` (Cash out). |
-| `category` | `enum` | Purpose: `customer_receipt`, `customer_advance`, `customer_refund`, `supplier_payment`, `operational_expense`, `salary`, `scrap_sale`, `other`. |
-| `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier payments). |
+| `category` | `enum` | Purpose: `customer_receipt`, `customer_refund`, `supplier_payment`, `operations`, `salary`, `logistics`, `scrap_sale`, `other`. |
+| `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier categories; replaced by `employee_id` when `category = 'salary'`). |
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
@@ -27,7 +27,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 ### 1.2 Allocation Lines (`cash_voucher_line`)
 
 * `cash_voucher_id`: Parent voucher foreign key.
-* `reference_type`: Target document type (`sales_order`, `purchase_order`, `receipt`, `print_job`).
+* `reference_type`: Target document type (`sales_order`, `purchase_order`, `receipt`, `print_job`, or `cash_voucher` for `Hoàn khách` refunding an unallocated `PT`).
 * `reference_id`: Target document ID.
 * `allocated_amount`: Amount allocated to this target ($\text{allocated\_amount} > 0$).
 
@@ -35,8 +35,8 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 $$\sum \text{allocated\_amount} \le \text{amount}$$
 
 **Unallocated Advance (`unallocated_amount`)**:
-$$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount}$$
-*Unallocated funds remain directly on the `PT` voucher (`category = 'customer_advance'`) for future order allocation. No separate `wallet` table exists.*
+$$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount} - \sum \text{posted\_refund\_lines\_targeting\_pt}$$
+*Unallocated funds remain directly on the `PT` voucher (`category = 'customer_receipt'`) for future order allocation (`Accountant`/`Director` only). No separate `wallet` table exists.*
 
 ---
 
@@ -60,7 +60,7 @@ $$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount}$$
 | :--- | :--- | :--- | :--- |
 | `draft` | `APPROVE_VOUCHER` | `posted` | Accountant (for Sales PT); Director (for refund PC). |
 | `draft` | `CANCEL_DRAFT` | `cancel` | Creator, Accountant, or Director. |
-| `posted` | `CANCEL_POSTED` | `cancel` | Accountant or Director only; writes reason to `change_log`. |
+| `posted` | `CANCEL_POSTED` | `cancel` | `Accountant` or `Director` only; writes reason to `change_log`. Permanently forbidden on `blowing_machine` vouchers in settled months and on `50/50` settlement vouchers. |
 
 *Correction is by cancellation (`state = cancel`), never reversal vouchers or negative amounts.*
 
@@ -86,12 +86,11 @@ $$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount}$$
 
 ---
 
-## 4. Cancelled Order Deposit Handling
+## 4. Cancelled Order Deposit & Overpayment Handling
 
-When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`):
-1. **Unlink Allocations**: `cash_voucher_line` references to the cancelled order are deleted.
-2. **Default Action**: The freed amount reverts to `unallocated_amount` on the original `PT` voucher, available to offset subsequent orders from that customer.
-3. **Refund Action**: If cash/bank return is requested, Accountant creates a `PC` (`customer_refund`) voucher for Director approval. Once posted, the refund nets against the unallocated advance.
+When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) or short output/customer return creates overpayment (`order_paid > amount_to_collect`, `Cần hoàn khách`):
+1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` cancellation/re-allocation), leaving freed amounts on `unallocated_amount` to offset another order from that customer.
+2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`draft -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`.
 
 ---
 
@@ -102,7 +101,7 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`):
   $$\text{payable\_amount} = \text{returned\_qty} \times \text{unit\_price}$$
   *(Billed strictly on good pouches returned to the factory).*
 * **Defective Pouches (`damaged_qty`)**:
-  * Written off as factory waste (`damaged_writeoff`) in the stock ledger.
+  * Written off as factory waste (`print_writeoff`) in the stock ledger.
   * No penalty deduction is made against Thanh Tung's payable balance.
 * **Payment**: Settled via `PC` (`supplier_payment`) vouchers referencing completed `print_job` records.
 
@@ -110,12 +109,12 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`):
 
 ## 6. Blowing Machine Dimension (`unit = blowing_machine`)
 
-ERPNext Accounting Dimension tracking for 50/50 technician profit-share calculation:
-* Every cash inflow (`PT`) from film blowing services and cash outflow (`PC`) for resin, electricity, or machine repair tags `unit = blowing_machine`.
-* Monthly net profit:
-  $$\text{Blowing Net Profit} = \sum \text{PT (blowing\_machine)} - \sum \text{PC (blowing\_machine)}$$
-* Positive profit distributes 50% to operators via `PC` (`salary`) voucher.
-* Avoids complex internal accounting accounts (TK 136/336).
+ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split between `Vạn Phát` and `Tuệ Nhi`:
+* Operating cash inflows (`PT`) and outflows (`PC`) for the blowing unit carry `unit = blowing_machine` and share Vạn Phát's bank/cash accounts (no separate bank accounts or `TK 136/336`).
+* Monthly operating result (`Kết quả tháng`, summing `state === 'posted'` operating vouchers excluding settlement transfers):
+  $$\text{Kết quả tháng} = \sum \text{PT (operating)} - \sum \text{PC (operating)}$$
+  * `Quỹ Máy thổi` tracks cumulative net cash across **all** `posted` `blowing_machine` `PT`/`PC` vouchers including settlement transfers.
+* **Month-End 50/50 Settlement (`Chia 50/50 kết quả tháng`)**: Triggered by `Director` or `Accountant` once `settled_month < currentMonth` (`Asia/Ho_Chi_Minh`) and no `draft` `blowing_machine` vouchers exist in `settled_month`. Generates `PC` (`other`) on profit or `PT` (`other`) on loss split 50/50 between `Vạn Phát` and `Tuệ Nhi` (odd `1đ` assigned to `Vạn Phát`; `0 đ` shares create zero vouchers; `0 đ` months settle with zero vouchers). Settled months lock permanently against creating, posting, editing, or cancelling `blowing_machine` vouchers, and settlement vouchers themselves are unconditionally immutable.
 
 ---
 

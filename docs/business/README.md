@@ -11,12 +11,12 @@ Operational truth and domain boundary map for Bao bi Van Phat packaging factory.
 * **Reference Architecture**: Aligned with **ERPNext v16** core DocTypes (Sales Order, Work Order, Delivery Note, Purchase Order, Purchase Receipt, Payment Entry).
 * **7 Concrete Roles**:
   1. `director`: Executive authority. Commercial/financial overrides, customer payment mode switches (`prepaid` <-> `postpaid`), cash refund approval, cancellation of in-flight orders, P&L inspection.
-  2. `accountant`: Financial ledger & inventory purchasing. Creates/posts `PT` and `PC` cash vouchers, customer/supplier balances, `PO` purchase orders, `PN` receipts, partners, and catalog items.
-  3. `sales`: Commercial frontend. Manages assigned customers, drafts quotations (`draft`), attaches design files, tracks order confirmation (`sale`).
-  4. `workshop_manager`: Factory floor coordinator. Routes production, issues `SX` work orders, dispatches/receives silk screen subcontracting (`IN`), inspects floor progress.
-  5. `technician`: Machine operator (phone layout). Operates blowing or cutting machines, claims job cards, reports good output and scrap.
-  6. `worker`: Floor helper (phone layout). Operates cutting/accessory machines, views personal account (`me`), receives salary via `PC` `salary` vouchers.
-  7. `warehouse`: Inventory keeper (phone layout). Physical counts for `PN` receipts, `PX` delivery notes, records silk dispatch/return quantities.
+  2. `accountant`: Financial ledger & supply chain. Creates/posts `PT` and `PC` cash vouchers, `Máy thổi` 50/50 month-end settlement, `PO` purchase orders, `IN` Thanh Tùng silk dispatch/returns, `PN`/`PX`/`Phiếu trả hàng` posting, pre-child confirmed `sale` edits, and partner supplier/catalog items.
+  3. `sales`: Commercial frontend. Manages own customers (`Đối tác`), drafts quotations (`draft`), confirms orders (`sale`), drafts `PT` (`Nháp`), views `PX` read-only.
+  4. `workshop_manager`: Factory floor coordinator (`Manufacturing User`). Sets `Tuyến` (`laminated_pouch`), issues `SX` work orders, manages `Bước làm` cards, and maintains catalog products/BOM/tools/employees; does not edit order prices or touch `IN`.
+  5. `technician`: Machine operator (standalone phone `/floor/job`). Operates blowing, laminating, cutting, or accessory machines, claims `Bước làm` cards, reports good output and scrap.
+  6. `worker`: Floor helper (standalone phone `/me`). Operates floor equipment, views personal salary payouts (`/me`), receives salary via `PC` `salary` vouchers.
+  7. `warehouse`: Inventory keeper (standalone phone `/floor/inventory`). Physical counts and proof photos saved strictly as `receipt_draft`, `Phiếu trả hàng` draft, and `delivery_draft` for Accountant/Director approval; zero `IN` access.
 
 ---
 
@@ -26,19 +26,19 @@ Factory operates internal equipment (PE/HDPE blowing machines, cutting lines, sp
 
 | Group (`product_group`) | Vietnamese Name | Sourcing & Production Flow |
 | :--- | :--- | :--- |
-| `single_film_pouch` | Túi màng đơn | Blown & cut in-house (PE/HDPE) -> Sent to Thanh Tung for silk print -> Returned for delivery. Purchased/produced strictly per sales order. |
-| `tui_ngcs` | Túi nước giặt có sẵn | Stocked finished goods. Plain printed film purchased and cut into 8 stock colors x 3 sizes. Customer order issues from stock -> Sent to Thanh Tung for silk brand print -> Accessories fitted -> Delivered. |
-| `laminated_pouch` | Túi màng ghép | Rotogravure printed film purchased externally via customer's cylinder -> Cut into pouches in-house -> Zipper/accessories fitted -> Delivered. |
-| `laminated_roll` | Cuộn màng ghép | Rotogravure printed film purchased externally -> Slit to specified web width in-house -> Delivered as continuous rolls. |
+| `single_film_pouch` | Túi màng đơn | Purchased/produced per order -> Sent to Thanh Tung for silk print (`IN`) -> Delivered (`PX`). |
+| `tui_ngcs` | Túi nước giặt có sẵn | Stocked finished goods (`stock_pouch`). Issued from stock -> Sent to Thanh Tung for silk brand print (`IN`) -> Accessories fitted (`SX`) -> Delivered (`PX`). |
+| `laminated_pouch` | Túi màng ghép | Route chosen (`Tự sản xuất | Kết hợp | Thương mại`) by QLSX/Director after Gate 1 -> Printed film/semi-finished bags bought via customer cylinder (`PO`) -> Cut/accessories in-house (`SX`) -> Delivered (`PX`). |
+| `laminated_roll` | Cuộn màng ghép | Rotogravure printed film purchased externally (`PO`) -> Slit to specified web width in-house (`SX`) -> Delivered as continuous rolls (`PX`). |
 
 ---
 
 ## 3. External Subcontracting Realities
 
 1. **Cơ sở in Thanh Tùng (`silk_supplier`)**:
-   * **Sole** silk screen printing partner. Always `postpaid`.
+   * **Sole** silk screen printing partner. Always `postpaid`. Managed on Desktop `/inventory` exclusively by `accountant` and `director`.
    * Payable = $\text{returned\_qty} \times \text{unit\_price}$.
-   * Defective bags ($\text{damaged\_qty}$) are recorded as factory manufacturing waste ($\text{damaged\_writeoff}$); Thanh Tung is not penalized or back-charged for raw pouch costs.
+   * Defective bags ($\text{damaged\_qty}$) are recorded as factory manufacturing waste (`print_writeoff`); Thanh Tung is not penalized or back-charged for raw pouch costs.
 2. **Cylinder Engraving Shops (`rotogravure`)**:
    * External toolmakers engraving rotogravure printing cylinders (`print_tool`).
    * **Hard Gate**: 100% of cylinder engraving cost MUST be paid by the customer before cylinder purchase/ordering proceeds, regardless of order payment mode.
@@ -58,25 +58,27 @@ Factory operates internal equipment (PE/HDPE blowing machines, cutting lines, sp
   │  - Prepaid: Requires order_paid >= 50% pouch value AND 100% cylinder cost.
   │  - Postpaid: Bypasses Gate 1 immediately.
   ▼
-[4. Sourcing & Production]
-  │  - PO suggested from BOM (+ 2% waste) or stock issued.
-  │  - Work orders (SX) issued to cutting/accessories; or Silk print jobs (IN) sent to Thanh Tung.
+[4. Route Selection (laminated_pouch) & Sourcing / Production]
+  │  - QLSX or Director picks Tuyến (in_house | combine | trading) before PO/SX.
+  │  - Accountant creates PO (BOM + 2% on printed_film) and/or Thanh Tung silk print (IN).
+  │  - QLSX issues work orders (SX) for in-house slitting/cutting/accessories.
   ▼
 [5. Real Output Settlement]
   │  - Actual machine output or silk return updates settled_qty automatically:
   │    settled_qty = produced_qty > 0 ? produced_qty : ordered_qty.
-  │  - amount_to_collect and order_receivable recompute dynamically.
+  │  - amount_to_collect and order_receivable recompute dynamically (order_paid > amount_to_collect surfaces Cần hoàn khách).
   ▼
-[6. Gate 2: Delivery Gate]
-  │  - Prepaid: Requires order_receivable == 0 (fully paid).
+[6. Gate 2: Delivery & Accessory Gate]
+  │  - Prepaid: Requires order_receivable == 0 before accessory steps or PX confirmation.
   │  - Postpaid: Bypasses Gate 2 immediately.
   ▼
 [7. Delivery (PX)]
-  │  - Warehouse posts PX with delivery proof photo -> Stock deducted -> Goods leave.
+  │  - Order reaches Chờ giao only after finished output from required IN/SX passes.
+  │  - Warehouse drafts delivery (delivery_draft + photo); Accountant or Director confirms PX (delivery_done) -> Stock deducted.
   ▼
 [8. Settlement & Dimension P&L]
      - Accountant allocates PT cash vouchers to clear order_receivable.
-     - Monthly P&L calculated for unit = blowing_machine for 50/50 technician split.
+     - Monthly operating P&L calculated for unit = blowing_machine; settled 50/50 between Vạn Phát and Tuệ Nhi (odd 1đ to Vạn Phát), locking the settled month permanently.
 ```
 
 ---
