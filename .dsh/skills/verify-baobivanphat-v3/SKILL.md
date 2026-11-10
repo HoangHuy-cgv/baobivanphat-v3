@@ -110,11 +110,12 @@ What counts as proof:
 - the real user path — the form, the click, the keyboard — not a direct API call that skips the screen;
 - the action and the resulting state: the drawer that opened, the row that changed, not only the final screen;
 - a mutation's second, read-only view of the stored value: reopen the row or drawer, or read the list row plus `Lịch sử sửa`;
-- the command, its exit code, and the artifact path in the handover.
+- the command, its exit code, and the artifact path in the handover;
+- every entry point the feature map lists — one convenient entry point is not coverage when the map names others.
 
 `pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`: it seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It is not read-only — only run it against an instance whose state you own.
 
-What none of this sees: `pnpm sweep` matches 12 text patterns, Playwright covers only the specs that exist, `control-v3` renders at 1280x720 desktop only, and nothing here drives a phone, a printer, or a Cloudflare deploy.
+What none of this sees: `pnpm check` proves types, lint and unit tests only, Playwright covers only the specs that exist, `control-v3` renders at 1280x720 desktop only, and nothing here drives a phone, a printer, or a Cloudflare deploy.
 
 ## Cleanup
 
@@ -135,4 +136,4 @@ What none of this sees: `pnpm sweep` matches 12 text patterns, Playwright covers
 
 ## Feature map
 
-`features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. The prose recipe for each flow lives in `docs/features/` — that directory is the repo's maintained map (AGENTS.md §5.4) and the only copy; keep it current instead of forking it here.
+`features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. The prose recipe for each flow lives in `docs/features/` — that directory is the repo's maintained map (AGENTS.md §4) and the only copy; keep it current instead of forking it here.

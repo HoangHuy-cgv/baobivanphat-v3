@@ -1,0 +1,8 @@
+# Paths the docs may name while the file does not exist.
+#
+# One row per path: path | why it is missing | the row that closes it.
+# check-docs.mjs skips these, and fails when one of them starts existing, so a row cannot outlive
+# its reason. A path that is not listed here fails the check.
+
+docs/business/example-routes.md | deleted; spec titles still cite its section 7 row numbers | docs/BACKLOG.md
+docs/designs/ui-list-drawer-contract.md | named by decision v3-list-drawer-contract-2026-11-06, not written | docs/BACKLOG.md

@@ -1,106 +1,91 @@
-# Repository Agent Policy — Bao Bi Van Phat v3
+# Bao Bì Vạn Phát v3 agent policy
 
-Operational contracts, architectural rules, and verification standards for Bao Bi Van Phat v3.
-Grounded strictly in Lauren Tan's verified engineering principles (`cursor/plugins/pstack`) and the Dune Framework.
-Every rule that can be checked by a machine is enforced mechanically via compiler, ESLint, or tests.
+One policy file, read by every agent runtime (Cursor, DSH, CLI). A runtime adapter such as
+`.cursor/rules/dune.mdc` may say where this file is; it restates no rule. One text, several doors.
 
----
+This file states only what **this repository** requires. Agent style comes from the runtime's own
+plugin: pstack and every other installed skill. Load a skill by name and let it speak. Nothing from a
+skill is copied here, and no path inside a plugin cache is cited. Those paths move between versions,
+and a citation that rots teaches the agent to invent the rule.
 
-## 1. Operating Principles (Lauren Tan — `pstack`)
-
-* **Encode Lessons in Structure (`encode-lessons-in-structure`)**:
-  * "If the fix is structural, only use the structural fix. The instruction is the symptom."
-  * Rules must be enforced mechanically by TypeScript (`strict: true`), ESLint AST rules, or Vitest. Prose instructions are the last resort.
-  * *(Source: `cursor/plugins/pstack/skills/encode-lessons-in-structure/SKILL.md`)*
-* **Empirical Verification Before Claims (`prove-it-works`)**:
-  * Verify task completion directly using real commands. Never infer completion from self-reports or timestamps.
-  * Accept ONLY exit code `0`, an explicit database state transition, or an expected refusal response as proof.
-  * *(Source: `cursor/plugins/pstack/skills/prove-it-works/SKILL.md`)*
-* **Never Block on the Human (`never-block-on-the-human`)**:
-  * Proceed autonomously on all reversible work (coding, refactoring, fixing bugs, writing tests) without asking "should I do X?". Do X, explain why ("Proceed, then present").
-  * Irreversible actions (destructive schema migrations, dropping tables, force-pushing shared branches) require explicit Operator confirmation with a clear `(Recommended)` default option.
-  * *(Source: `cursor/plugins/pstack/skills/never-block-on-the-human/SKILL.md`)*
-* **Ship by Commit (`ship-by-commit`)**:
-  * A green gate is not a delivery. Commit each verified unit as it lands.
-  * One intent per commit. The commit message states *why*, not what the diff already shows.
-  * Never commit a red gate, a working file, or two intents at once.
-  * *(Source: `cursor/plugins/pstack/skills/ship-by-commit/SKILL.md`)*
-* **Subtract Before You Add (`subtract-before-you-add` & `laziness-protocol`)**:
-  * Sequence subtraction before addition. Prune dead code, obsolete shims, and unused wrappers first.
-  * Minimize the diff. Make the smallest atomic change that solves the problem (YAGNI).
-  * *(Source: `cursor/plugins/pstack/skills/subtract-before-you-add/SKILL.md`)*
-* **Attack the Premise (`attack-the-premise`)**:
-  * When multiple fixes sharing one premise fail the same gate, suspect the premise immediately, not the fixes.
-  * *(Source: `cursor/plugins/pstack/skills/attack-the-premise/SKILL.md`)*
+Every rule names the file and line that checks it. A rule no machine checks is a wish: either it gets
+a check in the same change, or it moves to §3 where it is counted rather than trusted.
 
 ---
 
-## 2. Dune Architecture Policies
+## 1. Working agreement
 
-Architectural rules derived from Lauren Tan's public Dune specifications *(Sources: Talk "2,500 PRs last month", 21/09/2026; Workshop Maven, 12/08/2026)*:
+- **Language.** Address the operator as **"Sếp"**, in Vietnamese, and call yourself **"em"**.
+  Code, tests, commit messages, documents, and every inter-agent message are English. User-facing
+  labels are Vietnamese and come from `docs/business/glossary.md`.
+- **Read order.** `docs/business/` → `docs/decisions.tsv` → `docs/tech/` → source. A business rule
+  no document owns is refused, not invented in code.
+- **Autonomy.** Do reversible work without asking. Ask only for irreversible: destructive DDL,
+  truncating storage, force-pushing a shared branch, wiping a state directory.
+- **Done.** A change is done when `pnpm check` exits 0 **and**, for anything a user touches,
+  `pnpm test:e2e` or `scripts/control-v3.mjs` produced evidence under `test-results/evidence/`.
+  A self-report, a timestamp, or a green unit test alone is not done.
+- **One intent per commit**, after the gate is green, never over a working file.
+- **Probe before trusting.** `node scripts/control-v3.mjs doctor` before driving any instance; an
+  instance nobody health-checked can be the wrong one.
+- **`pnpm dev` on 5173 is read-only.** Its state directory carries real imported data: never seed
+  it, never wipe it.
 
-### 2.1 Structure & Module Shape
-Each feature lives isolated in `src/modules/<name>/`. Dynamic discovery mounts modules automatically without central registries:
+## 2. Rules a machine checks
 
-```
-src/modules/<name>/
-  routes.ts   HTTP boundary (parse input, invoke service, return refusals; auto-mounted in api/index.ts)
-  entry.tsx   Browser route table (auto-mounted in app/main.tsx)
-  schema.ts   Drizzle tables owned by this module (single writer)
-  model/      Pure domain: tagged unions, state machines, math formulas (ZERO DB/HTTP/UI imports)
-  service/    Database operations, transaction boundaries, storage calls
-  views/      React screens; no DB (drizzle-orm) or service imports
-  public.ts   Explicit cross-module contract (the ONLY file other modules may import)
-```
+Module shape is owned by `docs/tech/module-spec.md`; this table says only where each rule bites.
 
-1. **Feature Isolation & Dynamic Discovery**:
-   * Modules auto-mount via `import.meta.glob` (`api/index.ts`, `app/main.tsx`). Do not maintain central God-files (>400 lines) or shared registries.
-2. **Import Boundaries (1-Way Dependency)**:
-   * Cross-module imports must stay on `../<module>/public.ts` (enforced by ESLint `no-restricted-imports`).
-   * Browser views cannot import `drizzle-orm`, `schema.ts`, or `service/` directly (enforced by ESLint).
-   * Pure domain `model/` cannot import UI views, `.tsx`, or platform barrel files (enforced by ESLint).
-3. **Single Writer**:
-   * Each durable state / table is owned and written by exactly one module (`schema.ts` + `service/`).
-4. **Typed Host Boundary**:
-   * Host interactions (`fetch`, KV, storage, platform bindings) must go through typed clients or host adapters, never scattered raw calls across views or pure domain models.
+The table is a **repeat detector, not an index**. It exists so a rule with nothing enforcing it is
+visible as such. When the operator corrects the same mistake twice, fix it at the highest level that
+works: architecture, then types or a lint whose message names the fix, then a test, and a doc line
+last because nothing fails when an agent skips one. Add or repair the row in the same change. Delete
+a row once the mistake can no longer happen.
 
-### 2.2 Hard Bans
-1. **Ban `useEffect`**:
-   * Banned for state synchronization and derived state. Derive state during render or pure calculators; trigger side effects in user event handlers.
-   * Enforced mechanically by ESLint `no-restricted-syntax`.
-2. **Ban Narrative Comments**:
-   * No historical narratives, changelogs, or `// TODO: refactor` comments. Code must be self-explanatory.
-   * Only public API contracts, legal notices, or unavoidable third-party workarounds may carry comments.
-3. **Ban Bypass Mechanisms**:
-   * Never use `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, or `git commit --no-verify`. Never delete or weaken failing tests to fake completion.
+| Rule | Checked at |
+| :--- | :--- |
+| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:29-36` |
+| Browser code never reads `process.env` | `eslint.config.js:37-45` |
+| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:58-115` |
+| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:119-153` |
+| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:155-171` |
+| TypeScript stays strict, with no unchecked index access | `tsconfig.json:8-9` |
+| Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8`, `app/main.tsx:17-24` |
+| A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:80-92`, `roles.test.ts` |
+| A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
+| Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
 
----
+## 3. Rules nothing enforces yet
 
-## 3. Verification Loops
+These are judgment calls with no check. Nothing fails when an agent skips one, so they are listed
+here to be *counted*, not trusted: a rule in this list that gets corrected a second time is a
+repeat, and the fix is a check in the same change, not a louder sentence. Remove a rule from this
+list once the mistake it prevents can no longer be made.
 
-| Command | What it runs | When to run |
-| :--- | :--- | :--- |
-| `pnpm check` | `cf workers types`, `tsc --noEmit`, `eslint`, `vitest` | Inner loop: run after every change before claiming done |
-| `pnpm test` | `vitest run` | Targeted unit test run |
-| `pnpm test:e2e` | Playwright E2E suite via `scripts/run-e2e.mjs` | Outer loop: run when modifying browser workflows or user interactions |
+- `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `git commit --no-verify`.
+- Narrative comments: changelog notes, `// TODO: refactor`, story comments.
+- Deleting or weakening a failing test to make a gate pass.
+- Keeping a legacy path and its replacement alive side by side.
+- Dropping tables, truncating storage, or running a destructive migration without approval.
+- Raw host calls scattered through views or models instead of one typed client: `fetch`, KV, storage,
+  platform bindings.
+- A shared or root file growing past 400 lines: that work belongs in a module.
+- Presenting a plan, a document, or a passing unit test as proof that a user-facing change works.
 
-Only exit code `0` confirms completion.
+## 4. Where things live
 
----
+| Path | Owns |
+| :--- | :--- |
+| `docs/business/` | The rule itself: glossary, roles, flow, money, supply, catalog |
+| `docs/decisions.tsv` | Why a rule exists, dated, with the answer that settled it |
+| `docs/tech/` | Code shape: module spec, stack, runtime limits |
+| `docs/features/` | The verification map: one file per shipped flow. Every mapped feature gets driven on each maintain pass |
+| `docs/designs/` | Screen contracts and the open screen questions |
+| `.dsh/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
+| `test-results/evidence/` | Proof artifacts; they survive teardown |
 
-## 4. Repository Standards & Operator Governance
+## 5. Rules about this file
 
-1. **Operator Governance & Language Boundary**:
-   * Address the operator as **"Sếp"**, refer to yourself as **"em"**.
-   * Converse with the operator in **Vietnamese** (Main Agent only).
-   * All inter-agent communication (prompts to subagents, subagent replies, and inter-agent messages) must be strictly in **English**. Subagents never converse directly with the operator.
-   * Write all code, tests, commit messages, and technical documentation strictly in **English**.
-   * User-facing labels, toasts, and UI buttons are Vietnamese, mapped in [`docs/business/glossary.md`](docs/business/glossary.md).
-2. **Universal Prohibitions (Hard Guardrails)**:
-   * **No Destructive Database Actions**: Never drop tables, truncate persistent storage, or run destructive migrations without explicit Operator approval.
-   * **No Speculative Shims**: Never leave legacy and new patterns running side-by-side. Migrate callers and delete legacy code in the same atomic change.
-3. **Context Order**:
-   * Resolve questions from [`docs/business/`](docs/business/) first, then [`docs/decisions.tsv`](docs/decisions.tsv), then [`docs/tech/`](docs/tech/), then source code.
-4. **Feature Map & Live Proof**:
-   * Every shipped flow maintains a file in `docs/features/` with four sections: `Sub-features`, `How to get to it (user POV)`, `Driving it with Playwright`, and `Gotchas`.
-   * Screenshots and evidence land in `test-results/evidence/`.
+1. One policy file. An adapter may point at it; it may never restate a rule.
+2. A rule that comes from an installed skill is named, not paraphrased, and never cited by path.
+3. Every row in §2 carries a `file:line`. A row without one moves to §3 or gets a check.
+4. A rule added here and the check that enforces it land in the same change.

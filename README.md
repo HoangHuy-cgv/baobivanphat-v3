@@ -20,18 +20,15 @@ Status 2026-11-05: **`platform`, `access` and `catalog` landed**. Stack chosen: 
 ## First read, in this order
 
 1. `AGENTS.md` & `docs/tech/module-spec.md` - code shape: modules, imports, writers, checks, and UI spec. It owns no business rule.
-2. `docs/business/glossary.md` — one code, one label, for every concept.
-3. `docs/business/pouch-matrix.md` — a pouch is five fields, not one.
-4. `docs/business/flow.md` — the sales order is the root; everything hangs off it.
-5. `docs/business/supply.md` — buying, stock, printing, production.
-6. `docs/business/money.md` — three amounts, one wallet, FIFO, refunds, accounting readiness.
-7. `docs/business/roles.md` — six roles, one role per person who uses the app.
-8. `docs/business/example-order.md` — one order, step by step, with what a build must reject.
-9. `docs/business/example-routes.md` — the numbers behind the other five flows and the side-flow checks.
-10. `docs/FEATURES.md` - what gets built, in what order, with what proof.
-11. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
-12. `docs/decisions.tsv` - why each rule exists, dated.
-13. `docs/migration/v2-to-v3.md` - only when reading v2 data or v2 code.
+2. `docs/business/glossary.md` - one code, one label, for every concept.
+3. `docs/business/flow.md` - the sales order is the root; everything hangs off it.
+4. `docs/business/supply.md` - buying, stock, printing, production.
+5. `docs/business/money.md` - cash vouchers, the two prepaid gates, refunds, accounting readiness.
+6. `docs/business/roles.md` - seven roles, one role per person who uses the app.
+7. `docs/business/catalog.md` - partners, products and materials, tooling, and the pouch matrix in section 4.
+8. `docs/FEATURES.md` - what gets built, in what order, with what proof.
+9. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
+10. `docs/decisions.tsv` - why each rule exists, dated.
 
 ## What to read
 
@@ -39,5 +36,4 @@ Start with `AGENTS.md` for how to work. The list above is the order for a first 
 
 ## What is still open
 
-`docs/BACKLOG.md` owns open work. No business question is open; answered rules are in
-`docs/decisions.tsv`.
+`docs/BACKLOG.md` owns open work, one row per item with the count that makes it open. No business question is open; answered rules are in `docs/decisions.tsv`.

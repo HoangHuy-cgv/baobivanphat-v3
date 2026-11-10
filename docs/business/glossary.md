@@ -94,16 +94,16 @@ Rejection is not a state and not a note. A rejected draft stays `draft` or is ca
 `full` means the goods went out. `completed` means the goods went out and the money came in.
 
 `priority` is a flag on a job card, not a state. It puts the card at the front of its step queue; only the
-workshop manager, the accountant and the Director may set it ([flow.md §4.4](flow.md#44-execution)).
+workshop manager, the accountant and the Director may set it ([flow.md §4.4](flow.md)).
 
 Work-order states follow decision `v3-no-reservation-issue-at-submit-2026-11-01` and replace v2's `mo_draft / confirmed / progress`.
 
 A supplier return is not a separate document: it is a `receipt` with `is_return` and `return_against`, so it
-uses the receipt states ([supply.md §5.5](supply.md#55-supplier-returns)).
+uses the receipt states ([supply.md §5.5](supply.md)).
 
 ## 22. Accounting unit
 
-Rules live in [money.md §11](money.md#11-accounting-unit-the-blowing-machine-unit). The six rows below carry the operator approved labels.
+Rules live in [money.md §11](money.md). The six rows below carry the operator approved labels.
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
@@ -136,7 +136,7 @@ A cash voucher is one document with a `kind`. There is no separate "phiếu thu 
 ### 2.4 Return reasons
 
 A return carries one reason and one photo, whichever side it comes from
-([supply.md §5.5](supply.md#55-supplier-returns), [flow.md §6](flow.md#6-deliveries)).
+([supply.md §5.5](supply.md), [flow.md §6](flow.md)).
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
@@ -184,7 +184,7 @@ specifications, and converters use "chia khổ thành phẩm" for the slitting o
 mẹ** and **cuộn con**. The app uses **Số làn** because the same field also counts bag lanes across a web.
 
 Stocked colours, for `tui_ngcs` only, from the v2 to v3 migration map
-([supply.md §2](supply.md#2-product-spec-and-bom)):
+([supply.md §2](supply.md)):
 
 | Code | Label |
 | :--- | :--- |
@@ -309,7 +309,7 @@ its own code and its own SKU. `tui_ngcs` takes a spout always, a handle only whe
 a tag.
 
 The technician enters good output; the system computes waste from the finished metres and the cut pitch
-([supply.md §8.2](supply.md#82-target-width-and-cut-pitch)). Scrap is weighed at the end of a run on that
+([supply.md §8.2](supply.md)). Scrap is weighed at the end of a run on that
 machine, not inside the report.
 
 ## 10. Money
@@ -402,7 +402,7 @@ Cylinder locations, last known only, no stock document. An offset plate has no l
 | `technician` | Kỹ thuật |
 | `worker` | Công nhân |
 
-Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md#1-roles-and-rank).
+Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 
 | Screen code | Label |
 | :--- | :--- |
@@ -414,7 +414,7 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md#1
 | `inventory` | Kho |
 | `money` | Tài chính |
 
-Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access).
+Which role opens which screen is owned by [roles.md §3](roles.md).
 
 The v2 screen codes `orders` and `finance` are retired.
 
@@ -626,13 +626,13 @@ The report label is Báo số lượng. Báo số tốt is not used.
 | `unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
 | `unlock_not_locked` | Tài khoản không bị khoá | The result when the row holds no lock by the time the unlock lands, so nothing is written. |
 
-The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the unlock by
-[roles.md §5](roles.md#5-sign-in-and-lockout).
+The screen refusal is owned by [roles.md §3](roles.md) and the unlock by
+[roles.md §5](roles.md).
 
 ## 24. Material groups and units
 
 Optional descriptive fields on the `material` master, owned by
-[catalog.md §2](catalog.md#2-material-master). Every field accepts an empty value, stored as no value.
+[catalog.md §2](catalog.md). Every field accepts an empty value, stored as no value.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |

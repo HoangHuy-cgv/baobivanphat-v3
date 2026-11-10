@@ -37,7 +37,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | API router | Hono |
 | Package manager | pnpm 12.16.1, pinned in `package.json` |
 | Deploy | `cf` CLI |
-| Browser acceptance | Playwright Test, one spec per numbered row in [example-routes.md §7](../business/example-routes.md#7-side-flow-acceptance) |
+| Browser acceptance | Playwright Test, one spec per numbered acceptance row. The numbering came from `example-routes.md` section 7, which no longer exists; see `docs/BACKLOG.md` |
 
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit, or self-hosted VPS/Docker/Postgres/Redis. Add one only with a decision row that names the need.
 
@@ -170,7 +170,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 
 ## 8. Open
 
-- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#3-verification).
+- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#1-working-agreement).
 - Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server. `cf d1 migrations apply`
   needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
   (measured 2026-11-03). The row is in [decisions.tsv](../decisions.tsv).

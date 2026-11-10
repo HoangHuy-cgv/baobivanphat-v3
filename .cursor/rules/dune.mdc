@@ -1,40 +1,16 @@
 ---
-description: Dune Architecture & Lauren Tan pstack rules for Bao Bi Van Phat v3
+description: Points at the repository policy in AGENTS.md
 alwaysApply: true
 ---
 
-# Repository Agent Policy — Bao Bi Van Phat v3 (Cursor Rule)
+The policy for this repository is `AGENTS.md` at the repository root. Read it before acting. It is
+the only policy file, and every other runtime (DSH, CLI) reads that same file, so consistency comes
+from there and not from a copy here.
 
-This workspace strictly adheres to `AGENTS.md` at repository root. Every rule in `AGENTS.md` is mechanically enforced and binding for all agent interactions in Cursor.
+Do not restate a rule in this file. To change a rule, change `AGENTS.md` together with the check
+that enforces it.
 
-## 1. Operating Principles (Lauren Tan — `pstack`)
-- **Encode Lessons in Structure**: "If the fix is structural, only use the structural fix. The instruction is the symptom." All rules must be enforced mechanically by TypeScript (`strict: true`), ESLint AST rules, or Vitest.
-- **Empirical Verification (`prove-it-works`)**: Verify completion directly using real commands (`pnpm check`, `pnpm test:e2e`). Accept ONLY exit code `0`. Never infer completion from self-reports or timestamps.
-- **Never Block on the Human**: Proceed autonomously on all reversible work (coding, fixing bugs, refactoring, writing tests). "Proceed, then present". Ask confirmation ONLY for irreversible actions (destructive DB changes, dropping tables) with a clear `(Recommended)` default option.
-- **Ship by Commit**: Commit each verified unit as it lands. One intent per commit. Explain *why*, not what the diff shows. Never commit a red gate, a working file, or two intents.
-- **Subtract Before You Add**: Sequence subtraction before addition. Prune dead code, obsolete shims, and unused wrappers first. YAGNI.
-- **Attack the Premise**: When multiple fixes sharing one premise fail the same gate, suspect the premise immediately, not the fixes.
-
-## 2. Dune Architecture Policies
-- **Feature Isolation**: Each feature lives in `src/modules/<name>/`. Dynamic discovery auto-mounts modules (`import.meta.glob`). No central God-files (>400 lines) or shared registries.
-- **Import Boundaries (1-Way Dependency)**:
-  - Cross-module imports MUST go through `../<module>/public.ts` (enforced by ESLint `no-restricted-imports`).
-  - Browser views CANNOT import `drizzle-orm`, `schema.ts`, or `service/` directly.
-  - Pure domain `model/` CANNOT import UI views, `.tsx`, or platform barrel files (ZERO DB/HTTP/UI imports).
-- **Single Writer**: Each table is owned and written by exactly one module (`schema.ts` + `service/`).
-- **Typed Host Boundary**: Host interactions (`fetch`, KV, storage, platform bindings) must go through typed clients or host adapters.
-- **Hard Bans**:
-  - BAN `useEffect` for state synchronization or derived state. Derive during render or trigger in event handlers (enforced by ESLint `no-restricted-syntax`).
-  - BAN narrative comments (`// TODO`, changelogs, story comments).
-  - BAN bypass mechanisms (`@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `--no-verify`).
-
-## 3. Verification Loops (Only exit code 0 is acceptance)
-- `pnpm check`: Run after every code modification (`cf workers types`, `tsc --noEmit`, `eslint`, `vitest`).
-- `pnpm test`: Run targeted unit tests (`vitest run`).
-- `pnpm test:e2e`: Run Playwright E2E suite (`scripts/run-e2e.mjs`) when modifying browser workflows.
-
-## 4. Repository Standards & Operator Governance
-- **Form of Address & Language**: Address the operator as **"Sếp"**, refer to yourself as **"em"**. Converse with the operator in **Vietnamese** (Main Agent only). All inter-agent communication (main agent <-> subagents) must be strictly in **English**. Write code/tests/commits/docs in English. User-facing labels in Vietnamese per `docs/business/glossary.md`.
-- **Universal Guardrails**: No destructive database actions (no dropping tables, truncating storage, or running unapproved migrations). No speculative shims.
-- **Context Order**: `docs/business/` -> `docs/decisions.tsv` -> `docs/tech/` -> source code.
-- **Feature Map**: Shipped flows update `docs/features/`; evidence saved to `test-results/evidence/`.
+Agent style comes from the runtime's installed skills — pstack (`/poteto-mode`, `/how`, `/why`,
+`/architect`, `/swarm`, `/technical-writing`) and the project skill
+`verify-baobivanphat-v3`. Load them by name. Never copy a skill's text, and never cite a path
+inside a plugin cache.
