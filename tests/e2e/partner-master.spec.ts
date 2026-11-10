@@ -75,7 +75,7 @@ function rowOf(page: Page, code: string) {
   return page.locator(`[data-testid="partner-row"][data-partner-code="${code}"]`);
 }
 
-test("28-32 partner master: one code, both roles, filters, per-field log, payment mode, concurrency", async ({
+test("C1 partner master: one code, both roles, filters, per-field log, payment mode, concurrency", async ({
   browser,
   request,
 }) => {

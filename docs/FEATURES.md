@@ -129,7 +129,7 @@ rules.
 
 ## Build order
 
-All six screens ship. Build them in this order; none is optional.
+All seven screens ship (`me`, `catalog`, `sales`, `purchase`, `production`, `inventory`, `money`). Build them in this order; none is optional (see [docs/designs/frontend-feature-map.md](designs/frontend-feature-map.md) for the UI rebuild sequence).
 
 1. `platform` + `access` — nothing works without sign-in and codes
 2. `catalog` — master data, including the pouch matrix

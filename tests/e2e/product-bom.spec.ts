@@ -160,7 +160,7 @@ test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("63 current BOM: in-place edit and a repeated save", async ({ browser, request }) => {
+test("C4 current BOM: in-place edit and a repeated save", async ({ browser, request }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
 

@@ -6,7 +6,7 @@ const ACCOUNTANT_PHONE = "0901000002";
 const ACCOUNTANT_NAME = "Nguyễn Thị Lan";
 const DIRECTOR_PHONE = "0901000003";
 
-test("35-37 material master: create, item id, edit log, and the accountant boundary", async ({
+test("C5 material master: create, item id, edit log, and the accountant boundary", async ({
   browser,
   request,
 }) => {

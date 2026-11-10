@@ -29,6 +29,6 @@ Preconditions:
 
 ## Gotchas
 
-- Cylinder engraving codes (`G4010806`) are the only codes shown directly on a list table; `DT`, `SP`, `NVL`, and `NV` codes appear inside the detail drawer.
+- Cylinder engraving codes (`G4010806`) are the only codes shown directly on a list table; `DT`, `SP`, `NVL`, and `NV` codes stay off list tables and out of primary drawer property grids (relegated to subtle header/collapsed metadata per [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md)).
 - Print tools are customer property, never inventory items: receipts, deliveries, and stock ledger movements against a print tool are always refused.
 - An offset `plate` (`Khuôn in`) is a fee on the sales order and is refused on the print tool master.

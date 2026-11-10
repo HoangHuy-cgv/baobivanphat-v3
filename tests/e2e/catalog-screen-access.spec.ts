@@ -22,7 +22,7 @@ async function signInAndChangePassword(page: Page, phone: string): Promise<void>
   await expect(page).toHaveURL("/");
 }
 
-test("47 screen refusal: the warehouse opens the catalog route and reads no catalog data", async ({
+test("A3 screen refusal: the warehouse opens the catalog route and reads no catalog data", async ({
   browser,
   request,
 }) => {
@@ -58,7 +58,7 @@ test("47 screen refusal: the warehouse opens the catalog route and reads no cata
   await context.close();
 });
 
-test("48 unlock control: the director unlocks from the catalog screen and the accountant is refused", async ({
+test("A1 unlock control: the director unlocks from the catalog screen and the accountant is refused", async ({
   browser,
   request,
 }) => {

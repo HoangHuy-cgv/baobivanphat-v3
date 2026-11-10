@@ -142,7 +142,7 @@ async function createThroughForm(
   return body.partner;
 }
 
-test("29-36 partner role authority: a save that touches a field the actor may not change is refused whole", async ({
+test("C2 partner role authority: a save that touches a field the actor may not change is refused whole", async ({
   browser,
   request,
 }) => {
@@ -392,7 +392,7 @@ test("29-36 partner role authority: a save that touches a field the actor may no
   await salesContext.close();
 });
 
-test("29-36 partner role authority: reverse two-step, the accountant creates a supplier and the Director adds the customer role", async ({
+test("C2 partner role authority: reverse two-step, the accountant creates a supplier and the Director adds the customer role", async ({
   browser,
   request,
 }) => {

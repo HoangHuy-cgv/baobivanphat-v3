@@ -79,7 +79,7 @@ list once the mistake it prevents can no longer be made.
 | `docs/decisions.tsv` | Why a rule exists, dated, with the answer that settled it |
 | `docs/tech/` | Code shape: module spec, stack, runtime limits |
 | `docs/features/` | The verification map: one file per shipped flow. Every mapped feature gets driven on each maintain pass |
-| `docs/designs/` | Screen contracts and the open screen questions |
+| `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `.dsh/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
 | `test-results/evidence/` | Proof artifacts; they survive teardown |
 

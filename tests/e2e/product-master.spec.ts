@@ -228,7 +228,7 @@ test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("49a-62 product master", async ({ browser, request }) => {
+test("C3 product master", async ({ browser, request }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
 

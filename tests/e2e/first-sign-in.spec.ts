@@ -7,7 +7,7 @@ const TEMP_PASSWORD = "VanPhat!2026";
 const NEW_PASSWORD = "VanPhat!2026-doi";
 const HOME_NAME = "Lan";
 
-test("27 first sign-in: refuse access until the temporary password is changed", async ({
+test("A1 first sign-in: refuse access until the temporary password is changed", async ({
   page,
   request,
 }) => {

@@ -37,7 +37,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | API router | Hono |
 | Package manager | pnpm 12.16.1, pinned in `package.json` |
 | Deploy | `cf` CLI |
-| Browser acceptance | Playwright Test, one spec per numbered acceptance row. The numbering came from `example-routes.md` section 7, which no longer exists; see `docs/BACKLOG.md` |
+| Browser acceptance | Playwright Test (`tests/e2e/`), aligned with feature IDs in `docs/FEATURES.md`, user recipes in `docs/features/`, and UI stages in `docs/designs/frontend-feature-map.md` |
 
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit, or self-hosted VPS/Docker/Postgres/Redis. Add one only with a decision row that names the need.
 

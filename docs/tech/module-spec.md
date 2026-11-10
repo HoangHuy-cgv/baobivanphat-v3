@@ -25,19 +25,8 @@ src/modules/<name>/
 
 ## 3. UI List + Drawer Contract
 
-### List Table Conventions
-* **Structure**: One fitted table (`useFitPagination`, `overflow-y: hidden`).
-* **Column Sequence**: `STT` (56px) → Short-name identity → Borderless `status-badge` → Money columns (`Tổng cần thanh toán`, `Đã thu`, `Còn phải thu` right-aligned in `đ`).
-* **Labeling**: Hide internal system codes (`DT`, `NVL`, `SP`, `DH`) from list rows (except cylinder engraving codes on the Print Tool list).
-* **Primary Action**: Single `+ Thêm <thực thể>` button on the top toolbar.
+All layout rules, responsive breakpoints (`>= 768px` desktop and `390px` phone), design tokens, the seven shared UI kit primitives, and screen-by-screen list/drawer specifications are owned by [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md).
 
-### RecordDrawer (`src/modules/platform/public.ts`)
-* **Mounting**: Mount `RecordDrawer` with three in-place modes: `view`, `create`, `edit`.
-* **Header**: Displays entity short-name and close `×` button (`Escape` / backdrop click).
-* **Body**: Property rows, optional money strip, sub-tables, and collapsible `<details>` audit history (`Lịch sử sửa (n)`).
-* **Footer**: Right-aligned with at most one `button--primary` and a `button--ghost` cancel.
+Implementation delivery stages, the six mandatory UI states, and the three Definition of Done gates are owned by [docs/designs/frontend-feature-map.md](../designs/frontend-feature-map.md).
 
-### Typography & Layout Tokens
-* **Font**: `"Be Vietnam Pro"` (`--font`) at `--text-base`.
-* **Tokens**: Follow `src/modules/access/views/theme.css` (`--drawer-width: 520px`).
-* **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs.
+* **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs and `scripts/control-v3.mjs`.

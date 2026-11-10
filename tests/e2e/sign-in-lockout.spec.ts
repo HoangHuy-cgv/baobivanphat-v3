@@ -14,7 +14,7 @@ async function submitSignIn(page: import("@playwright/test").Page, password: str
   return response.status();
 }
 
-test("23 lockout: the sign-in page refuses the correct password after five wrong ones", async ({ page, request }) => {
+test("A1 lockout: the sign-in page refuses the correct password after five wrong ones", async ({ page, request }) => {
   await resetFixture(request);
 
   await page.goto("/sign-in");
