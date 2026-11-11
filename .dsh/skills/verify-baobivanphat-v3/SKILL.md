@@ -11,7 +11,7 @@ Read `features/README.md` for the map, then the feature's recipe in `docs/featur
 
 ## Launch
 
-The app the operator opens is `http://localhost:5173`. If nothing answers there, start `pnpm dev` and wait. Do not pass a port. Do not set `CONTROL_BASE_URL`, `E2E_BASE_URL`, `DB_BASE_URL`, or `CF_STATE_DIR` in order to look at a screen. Do not seed. Do not wipe `.cloudflare/state`.
+The app the operator opens is `http://localhost:5173`. If nothing answers there, start `pnpm dev` and wait. Port, seeding, and state rules are owned by `AGENTS.md` §1 and apply to every drive below.
 
 ```powershell
 pnpm dev
@@ -24,7 +24,7 @@ Readiness: `GET /api/access/me` answers `401` when the worker is up and you are 
 
 ### Flow proof: `pnpm test:e2e`
 
-This is the only command that may bind a port other than 5173. It refuses 5173, wipes and recreates `.cloudflare/state-e2e`, applies every `drizzle/*.sql` migration, runs Playwright, then kills the server it started. Do not start that server yourself and do not leave it running. Arguments after `pnpm test:e2e` go straight to `playwright test`.
+It wipes and recreates `.cloudflare/state-e2e`, applies every `drizzle/*.sql` migration, runs Playwright, then kills the server it started. Do not start that server yourself and do not leave it running. Arguments after `pnpm test:e2e` go straight to `playwright test`.
 
 ```powershell
 pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-S8-S9"
@@ -32,7 +32,7 @@ pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-S8-S9"
 
 Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare/state-e2e`, then `db:migrate on DB-baobivanphat-v3: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
 
-`pnpm verify` seeds and changes passwords, so it also refuses 5173. It is not how you look at the app.
+`pnpm verify` seeds and changes passwords; it is not how you look at the app.
 
 ## Doctor
 
@@ -54,7 +54,7 @@ Two first-party harnesses. Use the spec when a spec exists for the flow; use `co
 
 ### Playwright specs (`tests/e2e/`)
 
-Twelve spec files covering auth, catalog masters, quotations (`Xin giá`), and sales orders (`Đơn hàng`). `tests/e2e/fixture.ts` exports `resetFixture(request)` (POST `/api/dev/seed` with the key from `.dev.vars`) and `establishSession(page, phone)`.
+Spec files under `tests/e2e/` cover auth, catalog masters, quotations (`Xin giá`), and sales orders (`Đơn hàng`). `tests/e2e/fixture.ts` exports `resetFixture(request)` (POST `/api/dev/seed` with the key from `.dev.vars`) and `establishSession(page, phone)`.
 
 `establishSession` calls `POST /api/dev/session`, which mints a session without a password. That is a bypass, not a sign-in: prove sign-in, lockout, and first-password-change through `/sign-in` with the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do. `POST /api/dev/session` answers `404 not_dev` outside `pnpm dev`.
 
@@ -72,7 +72,7 @@ node scripts/control-v3.mjs open /sign-in --phone none --dry-run
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for the resulting animations and network to go quiet before the artifact is written. Without that wait a drawer capture catches the slide-in mid-frame.
 - `--dry-run` prints the plan without launching Chromium or writing files.
 
-Fixture employees (temporary password `VanPhat!2026` until changed): `0901000001` Warehouse, `0901000002` Accountant, `0901000003` Director, `0901000004` Sales, `0901000005` Workshop manager. Route aliases: `sign-in`, `catalog`, `sales`, `money`, `purchase`, `production`, `inventory`, `me`.
+Fixture employees, their temporary password, and route aliases: [references/fixtures.md](references/fixtures.md).
 
 Two behaviours of the dev build decide what a probe means:
 
@@ -108,13 +108,8 @@ What none of this sees: `pnpm check` proves types, lint and unit tests only, Pla
 
 ## Helpers
 
-| Helper | Invocation | What it does |
-| :--- | :--- | :--- |
-| `scripts/control-v3.mjs` | `node scripts/control-v3.mjs doctor\|open\|snapshot` | Probe, sign in as a phone, capture PNG + ARIA evidence |
-| `scripts/run-e2e.mjs` | `pnpm test:e2e [spec] [-g <title>]` | Boot an isolated server, migrate, run Playwright, tear down |
-| `scripts/db-migrate.mjs` | `node scripts/db-migrate.mjs` | Apply `drizzle/*.sql` to `DB_BASE_URL` through the local D1 explorer |
-| `scripts/verify-acceptance.mjs` | `pnpm verify` | HTTP acceptance pass; mutates the instance it runs against |
-| `tests/e2e/fixture.ts` | imported by specs | `resetFixture`, `establishSession` |
+Signatures and behaviour of the five helpers: [references/helpers.md](references/helpers.md). Read it
+when a flag or an exit code matters; the commands above are all a routine proof needs.
 
 ## Feature map
 
