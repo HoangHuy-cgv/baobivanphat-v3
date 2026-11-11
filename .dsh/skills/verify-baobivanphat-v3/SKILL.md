@@ -54,7 +54,7 @@ Two first-party harnesses. Use the spec when a spec exists for the flow; use `co
 
 ### Playwright specs (`tests/e2e/`)
 
-Eleven spec files. `tests/e2e/fixture.ts` exports `resetFixture(request)` (POST `/api/dev/seed` with the key from `.dev.vars`) and `establishSession(page, phone)`.
+Twelve spec files covering auth, catalog masters, quotations (`Xin giá`), and sales orders (`Đơn hàng`). `tests/e2e/fixture.ts` exports `resetFixture(request)` (POST `/api/dev/seed` with the key from `.dev.vars`) and `establishSession(page, phone)`.
 
 `establishSession` calls `POST /api/dev/session`, which mints a session without a password. That is a bypass, not a sign-in: prove sign-in, lockout, and first-password-change through `/sign-in` with the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do. `POST /api/dev/session` answers `404 not_dev` outside `pnpm dev`.
 
@@ -79,7 +79,7 @@ Two behaviours of the dev build decide what a probe means:
 - `app/main.tsx` calls `POST /api/dev/session` on every page load except `/sign-in`. A plain load of `/` is already signed in as `0901000003`; pass `--phone` explicitly whenever role matters.
 - Role refusals are real screens (`screen-refusal`, `Không có quyền`), so a refusal can look like a working screen. Assert the heading, not just that the page rendered.
 
-Stable handles: `data-testid` attributes (`open-create-order`, `sales-row`, `sales-confirm`, `catalog-tab-employee`, `sign-in-phone`, `employee-unlock`), Vietnamese accessible names, route paths. Never CSS classes, DOM position, or coordinates.
+Stable handles: `data-testid` attributes (`quote-create-open`, `sales-create-open`, `sales-confirm`, `catalog-tab-employee`, `sign-in-phone`, `employee-unlock`), Vietnamese accessible names, route paths. Never CSS classes, DOM position, or coordinates.
 
 A fresh seed has 5 employees and 3 print tools and nothing else. Catalog journeys must create their customer, product, or material first; a sales-order journey needs an active customer and a product before the drawer has anything to select.
 
@@ -117,5 +117,7 @@ What none of this sees: `pnpm check` proves types, lint and unit tests only, Pla
 | `tests/e2e/fixture.ts` | imported by specs | `resetFixture`, `establishSession` |
 
 ## Feature map
+
+Read [features/README.md](features/README.md) first for the map index, then open the matching User-POV feature recipe under `docs/features/` before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
 
 `features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. The prose recipe for each flow lives in `docs/features/` — that directory is the repo's maintained map (AGENTS.md §4) and the only copy; keep it current instead of forking it here.

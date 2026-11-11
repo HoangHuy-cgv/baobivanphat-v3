@@ -1,34 +1,35 @@
-# Sales order lifecycle
+# Sales order lifecycle (`Đơn hàng`)
 
-Sales (`Đơn hàng` / `/sales`) handles real commercial orders (`DH-YYMM-NNN`) for already-cataloged, priced products: creating drafts (`Bắt đầu luôn là Nháp`), enforcing Gate 1 `PT` deposits (`money` module) for `prepaid` customers (`Chờ cọc`), confirming to `Đã chốt` (`sale`), switching `Tuyến` (`workshop_manager`/`director`), tracking deliverables & receivables (`postpaid` stays in `Đang xử lý` until paid in full), pre-child edits (`accountant`/`director` with `Lý do sửa`), and cancellations.
+Sales orders (`/sales`) manage live customer orders for priced catalog products from draft creation through receipt voucher collection (`PT`), confirmation (`Chốt đơn`), route selection on laminated pouches, pre-child edits, and cancellation.
 
 ## Sub-features
 
-- `sales-draft-create` creates an order that always lands in `draft` (never auto-confirming), enforces same-`productGroup` and same-`printType` line cohesion (`mixed_product_group`, `mixed_print_type`), filters custom-owned SKUs (`laminated_pouch`, `laminated_roll`) to the selected customer (`invalid_customer_product`), requires `Thương hiệu` on bulk groups (`missing_brand`), supports up to 6 decimals on `kg`/`m` via `quantity_micros`, and keeps tooling inputs (`Trục in` / `Khuôn in`) visible inside `.order-lines` (`sales` sees read-only tooling).
-- `sales-gate1-pt-and-confirm` tracks `PT` deposits (`sales` drafts, `accountant`/`director` approves `Ghi sổ`), enforces `100%` rotogravure `Trục in` before `50%` total deposit (`print_tool_unpaid` before `gate1_prepaid_unpaid`) on `prepaid` customers while allowing `postpaid` orders to confirm directly (`Chốt đơn`) and carry open `order_receivable`.
-- `sales-workspace-and-route` loads `Bước tiếp theo` (`Lập phiếu thu`, `Phân bổ tiền ứng trước`, 3-button `Tuyến` switcher for `laminated_pouch` editable by `workshop_manager`/`director`) and `Chứng từ liên quan` (`PT` drafts with inline `Ghi sổ` / `Hủy phiếu`, `Đã xuất hóa đơn` toggle, and source `BG-YYMM-NNN` link).
-- `sales-confirmed-edit-and-locks` blocks `workshop_manager` from creating, editing, or cancelling `Đơn hàng` (`403 no_permission`), locks `Khách hàng` on paid drafts and `sale` orders, enforces `amount_below_paid`, requires `Lý do sửa` on `sale` edits before live children exist, auto-resolves/attaches `reprint` design files, and refuses confirmed cancellation when children exist (`409 live_children` newest-first).
+- `sales-draft-create` opens a `540px` creation drawer matching the signed-off order template (`Khách hàng` + `Thương hiệu`, 4 group chips locking after line 1, conditional 3 print-order chips, product picker, 4-column lines sheet with decimal `kg`/`m` or integer `túi` and applicable `Trục in`/`Khuôn in` row, 3:4 sample design frame beside 5 money rows, `Ghi chú`), saving every new order as draft.
+- `sales-receipt-and-confirm` keeps the view drawer clean without unsolicited reminder banners, lets Sales draft a receipt (`Nháp`) or Accountant/Director record/post receipts directly via a minimal inline control (**4 account chips `Tiền mặt | Sacombank | ACB | Vietcombank`, amount input, and `Lập phiếu thu` button**), and lets authorized roles click `Chốt đơn` (surfacing a clear Vietnamese refusal only if required deposit or order checks fail).
+- `sales-route-switch` lets Workshop Manager and Director switch the 3-button `Tuyến` (`Tự sản xuất | Kết hợp | Thương mại`) on confirmed laminated-pouch orders before purchasing or production begins, while blocking Workshop Manager from creating, editing, or cancelling orders.
+- `sales-edit-history-and-cancel` locks `Khách hàng` once paid or confirmed, requires `Lý do sửa` on confirmed pre-child edits (`Kế toán`/`Giám đốc`), toggles `Đã xuất hóa đơn` and manages linked vouchers inside `<details> Chứng từ liên quan`, and enforces Director-only cancellation on confirmed orders (blocking when live child records exist).
 
 ## How to get to it (user POV)
 
-- Open `/sales`. The sidebar label is `Đơn hàng`.
-- Tabs are `Đang xử lý` (`sales-tab-open`), `Hoàn thành` (`sales-tab-done`), and `Đã hủy` (`sales-tab-cancel`). Columns are `Ngày`, `Khách hàng`, `Thương hiệu`, `Số lượng`, `Trạng thái` (`Chờ cọc | Nháp | Đã chốt | Đã giao đủ | Hoàn thành | Đã hủy`), `Tổng cần thanh toán`, `Đã thu`, and `Còn phải thu`.
-- Choose `Tạo đơn hàng` (`sales-create-open`) to open the `540px` creation drawer.
-- Click any order row (`sales-row-DH-YYMM-NNN`) to open its view drawer with `.order-lines` + tooling row, portrait design frame (`no_print` omits it), money breakdown, open `Bước tiếp theo` panel (`sales-next-step`), `<details> Chứng từ liên quan`, `Trục in & Quy cách`, and `Lịch sử sửa`.
+- Open `Đơn hàng` (`/sales`) from the sidebar.
+- Switch tabs `Đang xử lý` (`sales-tab-open`), `Hoàn thành` (`sales-tab-done`), and `Đã hủy` (`sales-tab-cancel`); post-delivery orders with open receivables remain in `Đang xử lý` until paid in full.
+- Choose `Tạo đơn hàng` (`sales-create-open`) to open the `540px` create drawer.
+- Click any row (`Ngày | Khách hàng | Thương hiệu | Số lượng | Trạng thái | Tổng cần thanh toán | Đã thu | Còn phải thu`) to open the `540px` view drawer with `In`, borderless product lines + tooling row, 3:4 design thumbnail (zoomable) beside the 5 money lines, inline receipt or `Tuyến` action, collapsed `<details>` (`Chứng từ liên quan`, `Trục in & Quy cách`, `Lịch sử sửa`), and footer actions (`Hủy đơn`, `Sửa`, `Chốt đơn`).
 
 ## Driving it with Playwright & control-v3
 
 Preconditions:
 
 - App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Seeded employees (`0901000003` Director, `0901000004` Sales, `0901000002` Accountant, `0901000005` Workshop Manager, `0901000001` Warehouse) exist.
+- Signed in as Director (`0901000003`), Accountant (`0901000002`), Sales (`0901000004`), Workshop Manager (`0901000005`), or Warehouse (`0901000001`).
 
-- **Prepaid Gate 1 PT workflow (`Chờ cọc -> Nháp -> Đã chốt`).** Create a `prepaid` `tui_ngcs` draft as Sales (`0901000004`), verify `Chờ cọc` pill and Gate 1 confirm refusal, draft a `PT` (`sales-open-record-pt`) keeping `orderPaid = 0`, approve `Ghi sổ` as Accountant (`0901000002`), and confirm `Chốt đơn` (`sales-confirm`) moving to `Đã chốt`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`.
-- **Rotogravure cylinder Gate 1, QLSX route switch, workshop commercial lock & customer ownership.** Verify `print_tool_unpaid` vs `gate1_prepaid_unpaid`, QLSX (`0901000005`) missing `sales-create-open`/`sales-edit-start`/`sales-cancel-start` while switching `Tuyến` via `sales-route-combine`, Accountant toggling `Đã xuất hóa đơn`, `invalid_customer_product` on cross-customer custom SKU, and Warehouse `screen-refusal`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "S3 Rotogravure"`.
-- **Proof.** Check PNG + ARIA artifacts under `test-results/evidence/sales/` (`s1-prepaid-cho-coc-view`, `s2-confirmed-order`, `s3-workshop-route-selector`).
+- **Open list and create drawer.** Open `/sales` and click `Tạo đơn hàng`. Run `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open`. Confirm zero `STT` column and confirm the drawer follows the signed-off template.
+- **Draft creation, inline receipt collection, approval, and confirm.** Create a prepaid draft as Sales (`0901000004`), attempt `Chốt đơn` prematurely (refused), create a draft `PT` (`Tiền mặt` / `Sacombank` / `ACB` / `Vietcombank`), approve `Ghi sổ` as Accountant (`0901000002`), then click `Chốt đơn` and verify `Đã chốt` plus updated `Đã thu` and `Còn phải thu`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`.
+- **Cylinder deposit order, Workshop Manager route switch, invoice flag, and refusals.** Confirm a rotogravure cylinder order, verify Workshop Manager sees no create/edit/cancel buttons while switching `Tuyến` (`Kết hợp`), toggle `Đã xuất hóa đơn` as Accountant, confirm cross-customer custom product refusal, and confirm Warehouse sees `Không có quyền`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "S3 Rotogravure"`.
+- **Proof.** Inspect PNG + ARIA captures under `test-results/evidence/sales/` and reopen the updated order drawer to confirm persisted `Đã thu`, `Còn phải thu`, `Tuyến`, and `Lịch sử sửa`.
 
 ## Gotchas
 
-- `Đơn hàng` refuses catalog SKUs where `sellingPrice === null` (`line_missing_price`); quote those on `/quotations` (`Xin giá`) first.
-- Every new order lands in `draft` regardless of whether its catalog SKU already has a price.
-- `postpaid` orders stay in `Đang xử lý` (`Đã giao đủ`) until `order_receivable === 0`, even after delivery is 100% full.
+- Orders with unprinted specifications omit the design image frame and print-order type buttons cleanly.
+- Unpriced catalog items must go through `Xin giá` before they appear in `Đơn hàng`.
+- **Open alignment gap pending next code fix:** The current `/sales` view drawer (`SalesFrame.tsx`, `OrderWorkspacePanel.tsx`) still shows unsolicited yellow reminder banners on unpaid drafts (`sales-gate-banner`), renders a `BƯỚC TIẾP THEO` explainer section opening a sub-view with an account `<select>` instead of inline 4 account chips + amount input + `Lập phiếu thu`, and includes minor text deviations (`Tiền hàng` instead of `Tổng tiền` and an inline helper link inside the create lines box).

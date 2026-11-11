@@ -1,34 +1,35 @@
-# Sales quotations (Xin giá)
+# Sales quotations (`Xin giá`)
 
-Sales quotations (`Xin giá` / `/quotations`, code `BG-YYMM-NNN`) hold inquiries for uncataloged custom specs or existing unpriced catalog SKUs before any product is minted with a commercial `SP-NNNNN` code or ordered on `Đơn hàng` (`/sales`).
+Sales quotations (`Xin giá` at `/quotations`, positioned directly above `Đơn hàng`) let sales staff, accountants, and the Director request pricing on custom packaging specs or unpriced catalog items, let the Workshop Manager or Director quote unit prices, MOQ, and tooling fees, and convert accepted quotes into catalog products and draft orders without cluttering live `Đơn hàng`.
 
 ## Sub-features
 
-- `quote-create-and-lock` creates a `Chờ tính giá` (`pending_price`) request across one or more lines sharing one `productGroup` and one `printType`, locking group and print chips after line 1, supporting up to 6 decimals on `kg`/`m` via `quantity_micros` and integers on `túi`, capturing `Đã có trục | Chưa có trục` + `Số màu` on `rotogravure`, and restricting `tui_ngcs` strictly to existing unpriced catalog SKUs.
-- `quote-workshop-pricing` lets `workshop_manager` and `director` enter per-line `Đơn giá` + `MOQ`, optional cylinder unit prices (`Chưa có trục` `rotogravure`), or `Phí khuôn in` (`offset`), stamping `Đã có giá` (`priced`) with a 15-day Vietnam-timezone expiry (`expires_at`), or `Từ chối` (`rejected`) with a required reason (`sales` receives `403` on pricing).
-- `quote-moq-and-conversion` lets `sales` (own customer book), `accountant`, and `director` convert an unexpired `Đã có giá` quotation (`Chuyển thành đơn hàng`), enforcing `quantity >= MOQ` per line (`below_moq`) and `Thương hiệu` on bulk groups, atomically creating/pricing customer-owned catalog `Product` (`SP-NNNNN`) records, and opening a `draft` `Đơn hàng` (`DH-YYMM-NNN`) carrying first-order `Trục in` (`new_print`) or one-time `offset` `Khuôn in` (`pending_plate_fee`).
-- `quote-expiry-decline-and-cancel` transitions expired quotes to `Hết hạn` (`expired`), lets `sales`/`accountant`/`director` mark customer-declined quotes `Từ chối` or cancel unconverted quotes `Đã hủy`, isolates `sales` to own customers (`403`), and refuses `warehouse`.
+- `quote-create-and-spec` creates a `Chờ tính giá` request across one or more items sharing a single packaging group and print method, locking group chips after the first line and capturing full user-visible technical specs (**Nhóm hàng, Kiểu túi, Kích thước, Chất liệu / Cấu trúc màng, Phụ kiện, Kiểu in, Trạng thái trục & Số màu, Ảnh mẫu, Ghi chú**) or selecting existing unpriced catalog products.
+- `quote-workshop-pricing` lets Workshop Manager or Director enter per-item `Đơn giá`, `MOQ`, cylinder unit price (`In trục` when `Chưa có trục`), or plate fee (`In offset`), moving the request to `Đã có giá` with a 15-day validity window, or rejecting with a reason.
+- `quote-convert-to-order` lets Sales (own customers), Accountant, or Director convert an unexpired `Đã có giá` quote (`Chuyển thành đơn hàng`), checking `Số lượng >= MOQ` per item and `Thương hiệu` when required, creating customer-owned products in `Danh mục` and opening a draft `Đơn hàng`.
+- `quote-history-and-scope` isolates rejected, expired, and cancelled requests under `Lịch sử` and limits Sales users strictly to their own customer book while refusing Warehouse (`Kho`).
 
 ## How to get to it (user POV)
 
-- Open `/quotations`. The sidebar label `Xin giá` sits directly above `Đơn hàng`.
-- Tabs are `Chờ tính giá` (`quote-tab-pending`), `Đã có giá` (`quote-tab-priced`), and `Lịch sử` (`quote-tab-history`). Columns are `Ngày`, `Khách hàng`, `Nhóm hàng`, `Kiểu in`, `Số dòng`, `Hạn xin giá`, and `Trạng thái`.
-- Choose `Tạo xin giá` (`quote-create-open`) to open the `540px` creation drawer (`quote-form-submit`).
-- Click any quotation row (`quote-row-BG-YYMM-NNN`) to open its view drawer with spec details, `Báo giá xưởng` (`quote-workshop-price-form`), `Chuyển thành đơn hàng` (`quote-convert-form`), and `Lịch sử sửa`.
+- Open `Xin giá` (`/quotations`) from the sidebar right above `Đơn hàng`.
+- Switch between `Chờ tính giá` (`quote-tab-pending`), `Đã có giá` (`quote-tab-priced`), and `Lịch sử` (`quote-tab-history`).
+- Choose `Tạo xin giá` (`quote-create-open`) to open the `540px` creation drawer matching the standard form template.
+- Click any row in the 7-column list (`Ngày | Khách hàng | Nhóm hàng | Kiểu in | Số dòng | Hạn xin giá | Trạng thái`) to open the `540px` view drawer for pricing, rejection, editing, cancellation, conversion, `In`, and `Lịch sử sửa`.
 
 ## Driving it with Playwright & control-v3
 
 Preconditions:
 
 - App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Seeded employees (`0901000003` Director, `0901000004` Sales, `0901000005` Workshop Manager, `0901000002` Accountant, `0901000001` Warehouse) exist.
+- Signed in as Sales (`0901000004`), Workshop Manager (`0901000005`), Accountant (`0901000002`), Director (`0901000003`), or Warehouse (`0901000001`).
 
-- **Create multi-line request, verify lock & workshop pricing, enforce MOQ, and convert to draft DH.** Create a 2-line `laminated_roll` `rotogravure` `Chưa có trục` request as Sales (`0901000004`), price all lines + cylinder unit price as Workshop Manager (`0901000005`), verify below-MOQ conversion refusal, then convert at `>= MOQ` and open `/sales?open=<orderId>` (`Chờ cọc` + `Trục in` row). Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`.
-- **Verify offset one-time plate fee carry, rejection reason, and role boundaries.** Convert an `offset` quotation carrying `plateFee`, verify `pending_plate_fee` clears on `Confirm`, reject a pending quotation with reason as Workshop Manager, verify `accountant` read access, and verify `warehouse` hits `screen-refusal` at `/quotations`. Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q2 Offset"`.
-- **Proof.** Check PNG + ARIA artifacts in `test-results/evidence/quotations/` (`q1-sales-pending-list`, `q2-workshop-pricing-drawer`, `q3-sales-priced-convert-drawer`, `q4-converted-order-view`).
+- **Open quotations workspace and inspect sidebar order.** Open `/quotations` as Sales (`0901000004`). Confirm `Xin giá` sits right above `Đơn hàng` and no `STT` column renders. Run `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open`.
+- **Create, workshop price, enforce MOQ, and convert.** As Sales, create a multi-line request, verify group chips lock after line 1 and decimals work on `kg`/`m`; as Workshop Manager, open the pending row, review complete product specs, enter `Đơn giá`, `MOQ`, and cylinder price (`Lưu xin giá`); as Sales, confirm below-MOQ conversion refuses, then convert at `>= MOQ` and open the new draft `Đơn hàng`. Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`.
+- **Offset fee carry, rejection, cancellation, and refusals.** Verify one-time offset plate fee conversion, Workshop Manager rejection with reason, and Warehouse refusal (`Không có quyền`). Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q2 Offset"`.
+- **Proof.** Capture list, workshop pricing drawer, conversion drawer, and converted order PNG + ARIA artifacts under `test-results/evidence/quotations/`, and reopen both the converted quotation in `Lịch sử` and created product in `Danh mục`.
 
 ## Gotchas
 
-- `tui_ngcs` excludes ad-hoc new specs on `/quotations`; only unpriced `tui_ngcs` SKUs created in Catalog can be quoted.
-- Attempting to include an already-priced SKU (`selling_price !== null`) in `Xin giá` is refused (`invalid_spec`); priced SKUs go straight to `Đơn hàng`.
-- Converting an unexpired `Đã có giá` quotation checks `duplicate_name` against active catalog names before minting any `SP-NNNNN` or `DH-YYMM-NNN` code.
+- Ready-to-order stock bags (`Túi NGCS`) cannot invent brand-new specs in `Xin giá`; users pick existing unpriced catalog SKUs only. Already-priced products belong directly on `Đơn hàng`.
+- Duplicate product names matching active catalog products are refused when saving or converting.
+- **Open alignment gap pending next code fix:** The current `/quotations` create and view drawers still miss the `Chất liệu` (cấu trúc màng) input/display and render a custom metadata grid (`Mã xin giá / Nhóm hàng...`) + card headings (`BÁO GIÁ XƯỞNG`, `CHUYỂN THÀNH ĐƠN HÀNG`) plus abbreviated spec summaries instead of strictly matching the signed-off drawer template with complete `Kiểu túi`, `Kích thước`, `Chất liệu`, and `Phụ kiện` details.

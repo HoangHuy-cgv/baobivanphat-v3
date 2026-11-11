@@ -1,34 +1,34 @@
 # Sign in, lockout, and account unlock
 
-Sign in lets an employee enter the app with a phone number and password, forces a password change on first sign-in, locks the account after five wrong passwords, and lets the Director unlock a locked account from the employee catalog.
+Sign in lets an employee access the app using a phone number and password, requires replacing a temporary password on first sign-in, locks an account after five failed attempts, and lets the Director unlock locked employees from the employee list.
 
 ## Sub-features
 
-- `signin-first-change` blocks navigation on a newly hired or seeded employee until the temporary password is changed.
-- `signin-lockout` locks the account on the fifth consecutive wrong password and refuses even the right password on the sixth attempt.
-- `signin-unlock` lets the Director unlock a locked employee in one click on the employee tab.
-- `screen-entitlement` shows the refusal screen (`Không có quyền`) when a role navigates to a screen outside its entitlement.
+- `signin-first-change` redirects newly seeded or newly hired employees to replace their temporary password before viewing any screen.
+- `signin-lockout` locks an account after five wrong passwords in a row and rejects further sign-ins until unlocked.
+- `signin-unlock` lets the Director unlock a locked employee in one click on the `Nhân viên` tab.
+- `screen-entitlement` displays the refusal view (`Không có quyền`) with a `Về trang chủ` link when an employee opens a route outside their role.
 
 ## How to get to it (user POV)
 
-- Open `/sign-in` in the browser to enter `Số điện thoại` and `Mật khẩu`, then choose `Đăng nhập`.
+- Open `/sign-in`, enter `Số điện thoại` and `Mật khẩu`, then choose `Đăng nhập`.
 - When prompted with `Bạn phải đổi mật khẩu trước khi tiếp tục` at `/change-password`, fill `Mật khẩu hiện tại`, `Mật khẩu mới`, and `Xác nhận mật khẩu mới`, then choose `Đổi mật khẩu`.
-- As Director (`0901000003`), open `/catalog`, choose tab `Nhân viên` (`catalog-tab-employee`), and choose `Mở khoá tài khoản` (`employee-unlock`) on a locked row.
+- As Director (`0901000003`), open `Danh mục` (`/catalog`), choose tab `Nhân viên`, and choose `Mở khoá tài khoản` on a locked row.
 
 ## Driving it with Playwright & control-v3
 
 Preconditions:
 
 - App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Seeded employees exist (`0901000001` Warehouse, `0901000002` Accountant, `0901000003` Director).
+- Seeded employees exist (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc).
 
-- **Open sign-in screen.** Navigate anonymously to `/sign-in`. Run `node scripts/control-v3.mjs open /sign-in --phone none`. The `Đăng nhập` form appears with `Số điện thoại` (`sign-in-phone`) and `Mật khẩu` (`sign-in-password`).
-- **First sign-in password change.** Sign in with a fresh temporary password and complete `/change-password`. Run `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`. Before changing the password, `/api/access/me` refuses with `must_change_password`; after submitting `Đổi mật khẩu`, the employee lands on their home screen.
-- **Lockout after five failures and Director unlock.** Submit five wrong passwords, verify the sixth attempt with the right password is refused with `Tài khoản đã bị khoá`, then unlock as Director on `/catalog` tab `Nhân viên`. Run `pnpm test:e2e tests/e2e/sign-in-lockout.spec.ts`. The locked badge disappears, `Đã mở khoá` appears, and the employee signs in with their password.
-- **Screen entitlement refusal.** Open `/catalog` as Warehouse (`0901000001`). Run `pnpm test:e2e tests/e2e/catalog-screen-access.spec.ts`. The page renders `screen-refusal` (`Không có quyền`) with `Về trang chủ` (`screen-refusal-back`) and zero catalog rows.
-- **Proof.** Capture the sign-in screen and employee unlock tab. Run `node scripts/control-v3.mjs snapshot /sign-in --phone none` and `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-employee`. Both PNG and ARIA JSON artifacts are written under `test-results/evidence/control-v3/`.
+- **Open sign-in screen.** Navigate anonymously to `/sign-in`. Run `node scripts/control-v3.mjs open /sign-in --phone none`. The `Đăng nhập` form renders `Số điện thoại` (`sign-in-phone`) and `Mật khẩu` (`sign-in-password`).
+- **First sign-in password change.** Sign in with the temporary password, attempt navigation before changing password (blocked), submit the new password on `/change-password`, and land on `/`. Run `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`.
+- **Lockout and Director unlock.** Submit five wrong passwords, confirm the sixth attempt with the valid password refuses with `Tài khoản đã bị khoá`, then unlock as Director on `/catalog` tab `Nhân viên`. Run `pnpm test:e2e tests/e2e/sign-in-lockout.spec.ts`. The locked badge clears, `Đã mở khoá` appears, and the employee signs in again.
+- **Screen entitlement refusal.** Open `/catalog` as Kho (`0901000001`). Run `pnpm test:e2e tests/e2e/catalog-screen-access.spec.ts`. The page displays `Không có quyền` (`screen-refusal`) and `Về trang chủ` (`screen-refusal-back`) without showing catalog rows.
+- **Proof.** Capture the anonymous sign-in form and the employee tab. Run `node scripts/control-v3.mjs snapshot /sign-in --phone none` and `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-employee`.
 
 ## Gotchas
 
-- In `pnpm dev`, `app/main.tsx` auto-opens a dev session unless the URL is `/sign-in`. Pass `--phone none` on `/sign-in` when inspecting the unauthenticated form with `control-v3`.
-- Only the Director sees `Mở khoá tài khoản` (`employee-unlock`); Accountant and Workshop Manager can view and hire employees on the `Nhân viên` tab but cannot unlock accounts.
+- The local dev server automatically signs in as Director on non-`/sign-in` URLs when no cookie is present; always pass `--phone none` to inspect `/sign-in` or `--phone <number>` when testing another role.
+- Only the Director sees the `Mở khoá tài khoản` action (`employee-unlock`); Kế toán and Quản lý sản xuất can view and hire employees but cannot unlock locked accounts.

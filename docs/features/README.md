@@ -1,48 +1,44 @@
-# Bao Bi Van Phat v3 verification map
+# Bao Bi Van Phat v3 feature map
 
-This directory is the maintained source for verifying the user-facing behavior of shipped screens in Bao Bi Van Phat v3. Read this index before driving the app, then use the matching feature file as the recipe.
-
-`docs/FEATURES.md` is the project-wide acceptance backlog (including modules not yet built). This directory (`docs/features/`) is the live verification feature map for shipped user-facing flows, following Lauren Tan's `pstack` feature-map contract.
+This directory holds the user-facing verification feature map for Bao Bi Van Phat v3. An agent reads this index before driving the live app so it exercises real screens from the user's point of view without guessing routes, labels, or proof rules.
 
 ## Baseline preconditions
 
-- Start the app at `http://localhost:5173` with `pnpm dev` and apply local D1 migrations (`pnpm db:migrate`).
-- Seed the baseline employees (`0901000001` Warehouse, `0901000002` Accountant, `0901000003` Director, `0901000004` Sales) and baseline print tools via `POST /api/dev/seed` (automated by `pnpm test:e2e`).
-- Run `node scripts/control-v3.mjs doctor` and require `reachable: true`, `browser.available: true`, and `usable: true`.
-- Never drive an instance without health-checking it first.
+- Start the app on `http://localhost:5173` with `pnpm dev` and ensure `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, and `usable: true`.
+- Never drive or seed an unverified instance; use `pnpm test:e2e` for isolated clean runs against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
+- Never seed or wipe the operator's `5173` runtime state.
 
 ## Driving conventions
 
-- Start every recipe from the baseline seeded state unless its preconditions say otherwise.
-- Prefer ARIA roles, accessible Vietnamese labels, and stable `data-testid` / `data-*-code` attributes over CSS classes or DOM positions.
-- Run full end-to-end verification specs with `pnpm test:e2e <spec-file>`.
-- Run interactive screen probes and capture ARIA + PNG snapshots with `node scripts/control-v3.mjs open <route>` and `node scripts/control-v3.mjs snapshot <route>`.
-- Restore seeded data after a mutation. Do not remove proof artifacts during cleanup.
+- Start every recipe from the stated preconditions and navigate through real menus, tabs, buttons, and inputs.
+- Prefer accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles over visual coordinates or CSS classes.
+- Run scripted browser journeys with `pnpm test:e2e <spec-file>` and inspect single screens or states with `node scripts/control-v3.mjs open|snapshot <route>`.
+- Pass `--phone <phone>` whenever behavior depends on user role, and `--phone none` on public screens.
+- Preserve all proof artifacts across cleanup.
 
 ## Proof and skip reporting
 
-- Capture the user action and the resulting state, not only the final screen.
-- UI proof includes screenshot (`.png`) and ARIA snapshot (`.json`) artifacts under `test-results/evidence/` with the screen identity visible.
-- Mutation proof includes a read-only second view of the stored value (reopening the record drawer or checking the list row and change log).
-- Report an unreachable path with the attempted command and the unmet precondition.
-- Do not report a skipped entry point as verified through a different path.
+- Capture both the user action and the resulting saved state (not just the last static frame).
+- UI proof pairs PNG screenshots and ARIA snapshots under `test-results/evidence/` showing clear screen identity and values.
+- Any create or edit proof must verify the persisted value in a second read-only view (reopened drawer, list row, and `Lịch sử sửa`).
+- Report skipped or unreachable paths honestly with the exact blocker and missing prerequisite.
 
 ## Feature entry contract
 
-Each feature file starts with an H1 title and one paragraph describing the user-visible behavior. It then uses exactly four H2 sections in this order:
+Each feature file starts with an H1 title and one short paragraph describing user-visible behavior, followed by exactly four H2 sections in this order:
 
-1. `Sub-features` lists short IDs with one line for each behavior.
-2. `How to get to it (user POV)` lists every user entry point.
-3. `Driving it with Playwright & control-v3` starts with `Preconditions:` and uses labeled bullets that pair each user action with an exact command or stable handle and observable result.
-4. `Gotchas` lists traps that can waste or invalidate a verification run.
+1. `Sub-features` — one short bullet (`<id>` + one sentence) per observable behavior.
+2. `How to get to it (user POV)` — every menu item, URL, tab, button, and drawer entry point a user uses.
+3. `Driving it with Playwright & control-v3` — starts with `Preconditions:` followed by labeled action bullets pairing user input, exact command, and observable result, ending with `Proof`.
+4. `Gotchas` — real behavioral traps or known open gaps between the approved template and current screen.
 
-Keep implementation details out of the map. Name only user paths, stable handles, required state, commands, and observable proof.
+Keep implementation internals out of every feature file: no database schemas, column names, HTTP endpoints, React/CSS component names, or engineering stage checklists.
 
 ## Features
 
-- [Sign in, lockout, and account unlock](./access-sign-in.md) covers phone sign-in, mandatory first-sign-in password change, 5-attempt lockout, and Director unlock.
-- [Partner master and role authority](./catalog-partners.md) covers creating and editing customers and suppliers, role filters, payment mode in either direction, and role refusals.
-- [Product spec and current BOM](./catalog-products.md) covers creating products across all four product groups, pouch matrix validation refusals, the floor lane formula, and one current BOM.
-- [Materials, print tools, and employees](./catalog-materials-and-tools.md) covers material master fields, cylinder engraving code tracking, and employee hiring/offboarding.
-- [Sales quotations (`Xin giá`)](./sales-quotations.md) covers multi-line custom & unpriced requests, QLSX pricing & MOQ, 15-day expiry, and conversion into catalog `Product` + `draft` `Đơn hàng`.
-- [Sales order lifecycle](./sales-order-create.md) covers creating `draft` catalog orders, Gate 1 `PT` deposits, confirming to `Đã chốt`, `Tuyến` switching, confirmed edits with a reason before child documents, and cancellation refusals.
+- [Sign in, lockout, and account unlock](./access-sign-in.md) covers phone sign-in, first-login password change, lockout after failed tries, Director unlock, and screen entitlement refusals.
+- [Partner master and role authority](./catalog-partners.md) covers creating and editing customers, suppliers, and dual-role partners, role filtering, payment mode switching, and role-scoped visibility.
+- [Product spec and current BOM](./catalog-products.md) covers creating products across the four packaging groups, specification compatibility refusals, lane checks, and maintaining the active material BOM.
+- [Materials, print tools, and employees](./catalog-materials-and-tools.md) covers material master entries, customer cylinder tracking by engraving code and location, and employee hiring and offboarding.
+- [Sales quotations (`Xin giá`)](./sales-quotations.md) covers requesting pricing for custom or unpriced packaging, workshop unit price and MOQ quoting, rejection/cancellation, and converting priced quotes into orders.
+- [Sales order lifecycle (`Đơn hàng`)](./sales-order-create.md) covers creating draft catalog orders, collecting receipt vouchers (`PT`), confirming orders, choosing routes for laminated pouches, editing before execution, and cancelling orders.
