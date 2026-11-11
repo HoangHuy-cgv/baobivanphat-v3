@@ -65,7 +65,7 @@ function toView(row: typeof blowingMonthClose.$inferSelect): BlowingCloseView {
   };
 }
 
-async function readCloseRow(
+export async function readCloseRow(
   env: Env,
   month: string,
 ): Promise<typeof blowingMonthClose.$inferSelect | null> {

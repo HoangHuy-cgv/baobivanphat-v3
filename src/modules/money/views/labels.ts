@@ -105,6 +105,8 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   draft_voucher_exists: "Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ",
   month_not_closed: "Tháng này chưa kết sổ",
   invalid_close_amount: "Doanh thu và chi phí phải là số nguyên không âm",
+  payout_exceeds_share: "Số tiền vượt quá phần còn lại của chủ sở hữu",
+  invalid_owner: "Chủ sở hữu không hợp lệ",
   no_permission: "Bạn không có quyền thực hiện hành động này",
   unauthorized: "Phiên đăng nhập đã hết hạn",
 };

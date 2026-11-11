@@ -190,6 +190,8 @@ export const MONEY_ERROR_CODES = [
   "draft_voucher_exists",
   "month_not_closed",
   "invalid_close_amount",
+  "payout_exceeds_share",
+  "invalid_owner",
 ] as const;
 export type MoneyErrorCode = (typeof MONEY_ERROR_CODES)[number];
 

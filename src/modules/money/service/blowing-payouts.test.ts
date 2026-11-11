@@ -1,0 +1,419 @@
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Role } from "../../access/public.ts";
+import type { Actor, Env } from "../../platform/public.ts";
+
+const holders = vi.hoisted(() => ({
+  session: null as { actor: Actor; role: Role; employeeId: string } | null,
+}));
+
+vi.mock("./session.ts", async () => {
+  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  return {
+    ...actual,
+    sessionFor: async () => holders.session,
+  };
+});
+
+import { blowingBoard } from "./blowing.ts";
+import { closeBlowingMonth } from "./blowing-close.ts";
+import { createBlowingPayout } from "./blowing-payout.ts";
+import { createCashPaymentVoucher } from "./vouchers.ts";
+
+const root = path.resolve(import.meta.dirname, "../../../..");
+
+const TUE_NHI = "partner-tue-nhi";
+
+const NOW = new Date("2026-11-11T03:00:00.000Z");
+const SEPT = new Date("2026-09-15T03:00:00.000Z");
+
+function signIn(role: Role, employeeId = `employee-${role}`): void {
+  holders.session = {
+    actor: { userId: `user-${role}`, phone: null, name: role },
+    role,
+    employeeId,
+  };
+}
+
+function envFor(db: DatabaseSync): Env {
+  return {
+    DB: {
+      prepare(sql: string) {
+        const statement = db.prepare(sql);
+        const columns = statement.columns().map((column) => column.name);
+        const bound = (...values: never[]) => ({
+          async first<T>(): Promise<T | null> {
+            return (statement.get(...values) as T | undefined) ?? null;
+          },
+          async run() {
+            const info = statement.run(...values);
+            return {
+              success: true,
+              meta: {
+                last_row_id: Number(info.lastInsertRowid),
+                changes: Number(info.changes),
+              },
+            };
+          },
+          async all<T>() {
+            return { results: statement.all(...values) as T[] };
+          },
+          async raw() {
+            const rows = statement.all(...values) as Record<string, unknown>[];
+            return rows.map((row) => columns.map((name) => row[name]));
+          },
+        });
+        const unbound = bound();
+        return {
+          bind: (...params: unknown[]) => bound(...(params as never[])),
+          first: unbound.first,
+          all: unbound.all,
+          run: unbound.run,
+        };
+      },
+    },
+    BETTER_AUTH_URL: "http://localhost",
+    BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
+  } as unknown as Env;
+}
+
+function applyMigrations(db: DatabaseSync): void {
+  const directory = path.join(root, "drizzle");
+  const files = readdirSync(directory)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  for (const name of files) {
+    const sql = readFileSync(path.join(directory, name), "utf8");
+    for (const statement of sql.split("--> statement-breakpoint")) {
+      const trimmed = statement.trim();
+      if (trimmed !== "") db.exec(trimmed);
+    }
+  }
+}
+
+function postClose(body: unknown): Request {
+  return new Request("http://local/api/money/blowing/close", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function payoutReq(body: unknown): Request {
+  return new Request("http://local/api/money/blowing/payouts", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+function paymentReq(body: unknown): Request {
+  return new Request("http://local/api/money/payments", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+async function readBody(response: Response) {
+  const data = (await response.json().catch(() => ({}))) as {
+    error?: string;
+    close?: { result: number };
+    voucher?: { id: string; code: string; state: string };
+  };
+  return { status: response.status, ...data };
+}
+
+type SettlementRow = {
+  kind: string;
+  partner_id: string | null;
+  amount: number;
+};
+
+function voucherCount(db: DatabaseSync): number {
+  const row = db.prepare("select count(*) as total from cash_voucher").get() as {
+    total: number;
+  };
+  return Number(row.total);
+}
+
+function settlementRows(db: DatabaseSync): SettlementRow[] {
+  return db
+    .prepare("select kind, partner_id, amount from cash_voucher where settlement_month = '2026-09'")
+    .all() as SettlementRow[];
+}
+
+function remainingFor(rows: SettlementRow[], share: number, partnerId: string | null): number {
+  let paid = 0;
+  let contributed = 0;
+  for (const row of rows) {
+    if (row.partner_id !== partnerId) continue;
+    if (row.kind === "pay") paid += Number(row.amount);
+    else contributed += Number(row.amount);
+  }
+  return share - paid + contributed;
+}
+
+describe("blowing payouts", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), "v3-money-payout-"));
+    db = new DatabaseSync(path.join(directory, "money.sqlite"));
+    applyMigrations(db);
+    db.exec("pragma foreign_keys = on");
+    env = envFor(db);
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+        `('${TUE_NHI}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 1, 'prepaid', null, 0, 'active', 1, 1)`,
+    );
+  });
+
+  it("10. profit 90.000.000 pays 2.500.000 each with PC rows and the close untouched", async () => {
+    signIn("accountant");
+    const closed = await readBody(
+      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+    );
+    expect(closed.status).toBe(201);
+    const fundBefore = (await blowingBoard(env)).fund;
+
+    const first = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 2_500_000, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(first.status).toBe(201);
+    expect(first.voucher?.code.startsWith("PC-")).toBe(true);
+    const second = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "tue_nhi", amount: 2_500_000, account: "cash", partnerId: TUE_NHI }),
+        NOW,
+      ),
+    );
+    expect(second.status).toBe(201);
+    expect(second.voucher?.code.startsWith("PC-")).toBe(true);
+
+    const rows = settlementRows(db);
+    expect(rows).toHaveLength(2);
+    for (const row of rows) {
+      expect(row.kind).toBe("pay");
+    }
+    const stored = db
+      .prepare(
+        "select kind, category, unit, settlement_month, note, partner_id, amount from cash_voucher order by rowid",
+      )
+      .all() as {
+      kind: string;
+      category: string;
+      unit: string;
+      settlement_month: string | null;
+      note: string | null;
+      partner_id: string | null;
+      amount: number;
+    }[];
+    expect(stored).toHaveLength(2);
+    for (const row of stored) {
+      expect(row).toMatchObject({
+        kind: "pay",
+        category: "other",
+        unit: "blowing_machine",
+        settlement_month: "2026-09",
+        note: "Rút lãi tháng 2026-09",
+      });
+    }
+    expect(stored.find((row) => row.partner_id === null)?.amount).toBe(2_500_000);
+    expect(
+      stored.find((row) => row.partner_id === TUE_NHI)?.amount,
+    ).toBe(2_500_000);
+
+    expect((await blowingBoard(env)).fund).toBe(fundBefore - 5_000_000);
+    expect(remainingFor(rows, 45_000_000, null)).toBe(42_500_000);
+    expect(remainingFor(rows, 45_000_000, TUE_NHI)).toBe(42_500_000);
+
+    const close = db.prepare("select result from blowing_month_close where month = '2026-09'").get() as {
+      result: number;
+    };
+    expect(Number(close.result)).toBe(90_000_000);
+  });
+
+  it("11. loss 80.000.000 collects 40.000.000 each with PT rows and the fund back to zero", async () => {
+    signIn("accountant");
+    const cost = await readBody(
+      await createCashPaymentVoucher(
+        env,
+        paymentReq({ category: "other", unit: "blowing_machine", account: "cash", amount: 80_000_000 }),
+        SEPT,
+      ),
+    );
+    expect(cost.status).toBe(201);
+    expect((await blowingBoard(env)).fund).toBe(-80_000_000);
+
+    const closed = await readBody(
+      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 0, cost: 80_000_000 }), NOW),
+    );
+    expect(closed.status).toBe(201);
+
+    const first = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 40_000_000, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(first.status).toBe(201);
+    expect(first.voucher?.code.startsWith("PT-")).toBe(true);
+    const second = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "tue_nhi", amount: 40_000_000, account: "cash", partnerId: TUE_NHI }),
+        NOW,
+      ),
+    );
+    expect(second.status).toBe(201);
+    expect(second.voucher?.code.startsWith("PT-")).toBe(true);
+
+    const stored = db
+      .prepare(
+        "select kind, category, unit, settlement_month, note, partner_id, amount from cash_voucher " +
+          "where settlement_month = '2026-09' order by rowid",
+      )
+      .all() as {
+      kind: string;
+      category: string;
+      unit: string;
+      settlement_month: string | null;
+      note: string | null;
+      partner_id: string | null;
+      amount: number;
+    }[];
+    expect(stored).toHaveLength(2);
+    for (const row of stored) {
+      expect(row).toMatchObject({
+        kind: "receive",
+        category: "other",
+        unit: "blowing_machine",
+        settlement_month: "2026-09",
+        note: "Nộp bù lỗ tháng 2026-09",
+      });
+    }
+    expect(stored.find((row) => row.partner_id === null)?.amount).toBe(40_000_000);
+    expect(stored.find((row) => row.partner_id === TUE_NHI)?.amount).toBe(40_000_000);
+
+    expect((await blowingBoard(env)).fund).toBe(0);
+
+    const close = db.prepare("select result from blowing_month_close where month = '2026-09'").get() as {
+      result: number;
+    };
+    expect(Number(close.result)).toBe(-80_000_000);
+  });
+
+  it("12. a payout above the remaining share refuses payout_exceeds_share and writes no voucher", async () => {
+    signIn("accountant");
+    const closed = await readBody(
+      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+    );
+    expect(closed.status).toBe(201);
+
+    const refused = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 45_000_001, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("payout_exceeds_share");
+    expect(voucherCount(db)).toBe(0);
+  });
+
+  it("13. partial payouts accumulate and the last may equal the remainder", async () => {
+    signIn("accountant");
+    const closed = await readBody(
+      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+    );
+    expect(closed.status).toBe(201);
+
+    const first = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 30_000_000, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(first.status).toBe(201);
+    const second = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 15_000_000, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(second.status).toBe(201);
+    expect(remainingFor(settlementRows(db), 45_000_000, null)).toBe(0);
+
+    const refused = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 1, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("payout_exceeds_share");
+    expect(voucherCount(db)).toBe(2);
+  });
+
+  it("14. a payout in a month with no close refuses month_not_closed", async () => {
+    signIn("accountant");
+    const refused = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 1_000_000, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("month_not_closed");
+    expect(voucherCount(db)).toBe(0);
+  });
+
+  it("15. sales and warehouse refuse with no_permission and no voucher is written", async () => {
+    signIn("accountant");
+    const closed = await readBody(
+      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: 90_000_000, cost: 0 }), NOW),
+    );
+    expect(closed.status).toBe(201);
+
+    signIn("sales");
+    const salesRefused = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "van_phat", amount: 1_000_000, account: "cash" }),
+        NOW,
+      ),
+    );
+    expect(salesRefused.status).toBe(403);
+    expect(salesRefused.error).toBe("no_permission");
+
+    signIn("warehouse");
+    const warehouseRefused = await readBody(
+      await createBlowingPayout(
+        env,
+        payoutReq({ month: "2026-09", owner: "tue_nhi", amount: 1_000_000, account: "cash", partnerId: TUE_NHI }),
+        NOW,
+      ),
+    );
+    expect(warehouseRefused.status).toBe(403);
+    expect(warehouseRefused.error).toBe("no_permission");
+    expect(voucherCount(db)).toBe(0);
+  });
+});

@@ -734,6 +734,8 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `draft_voucher_exists` | Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ | A `draft` `blowing_machine` voucher exists in the month being closed |
 | `month_not_closed` | Tháng này chưa kết sổ | A close read or a payout names a month with no close row |
 | `invalid_close_amount` | Doanh thu và chi phí phải là số nguyên không âm | Close revenue or cost is not a non-negative integer |
+| `payout_exceeds_share` | Số tiền vượt quá phần còn lại của chủ sở hữu | Payout or contribution is above the owner's remaining share |
+| `invalid_owner` | Chủ sở hữu không hợp lệ | Owner is not `van_phat` or `tue_nhi` |
 | `invalid_account` | Tài khoản không hợp lệ | Account is not one of cash, sacom, acb, vietcom |
 | `invalid_unit` | Đơn vị không hợp lệ | Accounting unit is not van_phat or blowing_machine |
 | `invalid_category` | Phân loại phiếu không hợp lệ cho loại phiếu này | Category is not in the registry for this kind |

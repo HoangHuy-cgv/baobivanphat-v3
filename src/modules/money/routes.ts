@@ -3,6 +3,7 @@ import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { moneyBoard } from "./service/board.ts";
 import { closeBlowingMonth, readBlowingClose } from "./service/blowing-close.ts";
+import { createBlowingPayout } from "./service/blowing-payout.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./service/refunds.ts";
 import { cancelTransfer, createTransfer, listTransfers } from "./service/transfers.ts";
 import {
@@ -94,6 +95,11 @@ export const routes: ApiRoute[] = [
     method: "GET",
     path: "/api/money/blowing/close",
     handler: (c) => readBlowingClose(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/money/blowing/payouts",
+    handler: (c) => createBlowingPayout(c.env, c.req.raw),
   },
   {
     method: "POST",
