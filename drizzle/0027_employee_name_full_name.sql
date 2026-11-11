@@ -15,7 +15,7 @@ CREATE TABLE `__new_employee` (
 	FOREIGN KEY (`user_id`) REFERENCES `user`(`id`) ON UPDATE no action ON DELETE no action
 );
 --> statement-breakpoint
-INSERT INTO `__new_employee`("id", "code", "name", "full_name", "phone", "role", "user_id", "status", "created_at", "email", "station", "must_change_password") SELECT "id", "code", "short_name", "name", "phone", "role", "user_id", "status", "created_at", "email", "station", "must_change_password" FROM `employee`;--> statement-breakpoint
+INSERT INTO `__new_employee`("id", "code", "name", "full_name", "phone", "role", "user_id", "status", "created_at", "email", "station", "must_change_password") SELECT "id", "code", CASE WHEN trim("short_name") = '' THEN "name" ELSE "short_name" END, "name", "phone", "role", "user_id", "status", "created_at", "email", "station", "must_change_password" FROM `employee`;--> statement-breakpoint
 DROP TABLE `employee`;--> statement-breakpoint
 ALTER TABLE `__new_employee` RENAME TO `employee`;--> statement-breakpoint
 CREATE UNIQUE INDEX `employee_code_unique` ON `employee` (`code`);--> statement-breakpoint
