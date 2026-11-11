@@ -24,7 +24,7 @@
 
 A frontend stage is **DONE** only when all three gates pass on the real working tree:
 
-1. **Gate 1: Static & Unit Gate.** `pnpm check` exits `0` (`check-docs.mjs`, `cf workers types`, `tsc --noEmit`, `eslint`, `vitest run`).
+1. **Gate 1: Static & Unit Gate.** `pnpm check` exits `0` (`check-feature-map.mjs`, `check-dev-port.mjs`, `cf workers types`, `tsc --noEmit`, `eslint`, `vitest run`).
 2. **Gate 2: Behavioral E2E Gate.** `pnpm test:e2e` passes for the stage's spec, proving UI input -> persisted DB state -> reopened read-only drawer/list verification + `Lịch sử sửa` + explicit permission/validation refusals.
 3. **Gate 3: Visual Evidence Gate.** Fresh PNG + ARIA JSON captures under `test-results/evidence/<feature>/` at `1920×1080` (and `390×844` for floor micro-pages) matching the approved drawer template with zero text overlap, zero unsolicited explainer clutter, and zero untranslated labels.
 
@@ -34,7 +34,7 @@ A frontend stage is **DONE** only when all three gates pass on the real working 
 
 | Stage | ID | Scope & Files | Done Predicate |
 | :--- | :--- | :--- | :--- |
-| **0** | `UI-CONTRACT` | Lock `docs/designs/ui-list-drawer-contract.md`, settle `docs/designs/screen-interview.md`, sync `docs/business/*`, `docs/FEATURES.md`, `docs/BACKLOG.md`, and `docs/decisions.tsv`; keep `docs/.missing-paths` empty. | `pnpm check` exits `0`; `docs/.missing-paths` is empty; zero contradictions across specs. |
+| **0** | `UI-CONTRACT` | Lock `docs/designs/ui-list-drawer-contract.md`, settle `docs/designs/screen-interview.md`, sync `docs/business/*`, `docs/FEATURES.md`, `docs/BACKLOG.md`, and `docs/decisions.tsv`. | `pnpm check` exits `0`; zero contradictions across specs. |
 | **1** | `UI-SHELL-KIT` | Desktop-first shared UI kit (`PageShell`, `Toolbar`, `FittedTable`, `Drawer` `540px`, `Pagination`, frameless inputs, `fit-page.ts`) + `ShellLayout` (`200px` sidebar, dead-nav hiding) + `scripts/control-v3.mjs`. | `pnpm check` exits `0`; all E2E specs pass; clean `1920×1080` captures with zero horizontal overflow. |
 | **2** | `UI-CATALOG` | Catalog UI + scoping (`customer_id` custom product owner, `pending_plate_fee`, `partner.brands_json`, `sales` scoped strictly to own `Đối tác` `customer`-role only without `Vật tư`/`Sản phẩm`/`Trục in` tabs, inline BOM on `ProductViewDrawer`, Vietnamese `Số làn`). | `pnpm check` exits `0`; all catalog E2E specs pass; PNG evidence captured across tabs. |
 | **3** | `UI-SALES` | Ship `/quotations` (`Xin giá`) + minimal `money` `PT` receipt vouchers + rebuild `/sales` (`Đơn hàng`): `Xin giá` form/view drawer following template with complete technical specs (**kiểu túi, kích thước, chất liệu/cấu trúc màng, phụ kiện**); `Đơn hàng` 3 tabs, 8 date-first columns, `540px` view/create drawer faithful to `scratch/order-frame/` (**no Gate reminder banner**, inline **4 account chips + amount input + `Lập phiếu thu`** without narrative text, tooling row inside `.order-lines`, 5-row money block beside 3:4 image, 3-button `Tuyến`, `workshop_manager` edit lock). | `pnpm check` exits `0`; `quotations.spec.ts` & `sales.spec.ts` pass; visual PNGs match signed-off mẫu with full spec visibility and minimal inline receipt control; Feature Map synced under `docs/features/`. |
