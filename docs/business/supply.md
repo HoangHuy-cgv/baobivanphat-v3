@@ -29,6 +29,8 @@ Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director ve
 
 Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 * References either `material_id` (raw film, chemicals, accessories, packaging, scrap) or `product_id` (semi-finished pouches, finished pouches).
+* Finished converting output from `SX` (`laminate` on `laminated_roll`, terminal `cut` on `laminated_pouch` `in_house` or `tui_ngcs` `stock` run) posts positive `product_id` stock via `production_in` (`Nhập từ sản xuất`). Accessory-only `SX` (`combine`, `trading` with tag, `tui_ngcs` `sales`) never increments `product_id` stock (`combine` already enters via `PN` `receipt`).
+* Quantity precision follows `quantity_micros` (`1_000_000` scale, up to 6 decimals): integer multiples only for `piece` lines (`PX`, `tui_ngcs`, `laminated_pouch` finished goods & `cut`/accessory cards); positive decimals allowed for `meter` (`printed_film` `PO`/`PN`, `laminated_roll`, `laminate` cards) and `kg` (`single_film_pouch`, `scrap`).
 * **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`).
@@ -39,19 +41,19 @@ Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 
 ---
 
-## 3. Subcontracted Silk Screen Subcontracting (`print_job` — `IN`)
+## 3. Subcontracted Silk Screen Printing (`print_job` — `IN`)
 
-Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/inventory`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access).
+Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/inventory`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` `IN` jobs and ready-to-deliver orders.
 
 ### 3.1 Lifecycle & State Machine
 
-Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`):
+Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`, matching each order line's UOM: integer `piece` for `tui_ngcs`, decimals allowed in `kg` for `single_film_pouch`):
 
 ```
                    ┌──────────────┐   CANCEL    ┌──────────────┐
                    │  job_draft   ├────────────>│    cancel    │
                    └──────┬───────┘             └──────────────┘
-                          │ DISPATCH (sent_qty; checks Gate 1 & stock >= sent_qty)
+                          │ DISPATCH (sent_qty; checks sale, Gate 1 & available stock)
                           ▼                            ▲
                    ┌──────────────┐   CANCEL (0 ret/dmg)
                    │     sent     ├────────────────────┘
@@ -71,8 +73,8 @@ Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`):
 ### 3.2 Economic & Operational Invariants
 
 1. **Payable Balance**:
-   $$\text{Payable} = \text{returned\_qty} \times \text{unit\_price} + \text{VAT}$$
-   *(Payable opens strictly on acceptable pouches returned to factory).*
+   $$\text{Payable} = \text{returned\_qty} \times \text{unit\_price}$$
+   *(Ex-VAT; payable opens strictly on acceptable output returned to factory).*
 2. **Defective Pouches (`damaged_qty`)**:
    * Recorded as factory manufacturing write-off (`print_writeoff`) in the stock ledger.
    * Thanh Tung is not back-charged for raw pouch costs.
@@ -85,7 +87,7 @@ Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`):
 
 ### 4.1 Web Slitting & Lanes (`lanes`)
 $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width\_mm}} \right\rfloor \ge 1$$
-*Accommodates a 10–20 mm parent-roll edge trim margin. Refuses only when $\text{web\_width} < \text{finished\_width}$.*
+*Accommodates a 10–20 mm parent-roll edge trim margin. Refuses only when $\text{web\_width} < \text{finished\_width}$. For `laminated_roll`, slitting happens inside the single `laminate` step (recording parent `web_width_mm` and customer `finished_width_mm`); no separate slitting step exists.*
 
 ### 4.2 Theoretical Bag Output & Waste Formula
 * **Theoretical Yield**:
@@ -103,5 +105,7 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | `400` | `negative_stock` | Movement would drive stock balance below zero. |
 | `400` | `silk_job_pending` | Attempting to deliver goods while silk print job is outstanding. |
 | `400` | `invalid_lanes` | Input web width is narrower than finished web width. |
-| `400` | `invalid_return_qty` | Returned quantity exceeds original receipt quantity. |
+| `400` | `invalid_return_qty` | Returned quantity exceeds original receipt, delivered, or sent allowance. |
 | `400` | `insufficient_raw_material` | Material issue attempted with insufficient stock. |
+| `400` | `po_has_posted_receipts` | Attempting to cancel `PO` while `receipt_done` `PN` exists. |
+| `400` | `print_job_has_returns` | Attempting to cancel `sent` `IN` after returns or write-offs were recorded. |

@@ -1,6 +1,6 @@
 # Money Specification (Cash Vouchers & Financial Invariants)
 
-Defines the financial domain model, cash vouchers (`cash_voucher` — `PT` / `PC`), payment allocation lines, ERPNext Payment Entry mapping, prepaid gates, and blowing machine accounting dimensions.
+Defines the financial domain model, cash vouchers (`cash_voucher` — `PT` / `PC`), payment allocation lines, ERPNext Payment Entry mapping, prepaid gates (including cylinder & offset plate deposit rules), and blowing machine accounting dimensions.
 
 ---
 
@@ -17,9 +17,10 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | `code` | `string` | Unique document ID: `PT-YYMM-NNN` (Money-in) or `PC-YYMM-NNN` (Money-out). Never edited or reused. |
 | `kind` | `enum` | Direction: `receive` (Cash in) or `pay` (Cash out). |
 | `category` | `enum` | Purpose: `customer_receipt`, `customer_refund`, `supplier_payment`, `operations`, `salary`, `logistics`, `scrap_sale`, `other`. |
-| `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier categories; replaced by `employee_id` when `category = 'salary'`). |
+| `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier categories; null for `salary`). |
+| `employee_id` | `uuid` | Optional foreign key to `employee` (mandatory when `category = 'salary'`; null otherwise). |
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
-| `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team). |
+| `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team — resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
 | `state` | `enum` | State: `draft` \| `posted` \| `cancel`. |
 | `note` | `string` | Narrative explanation of transaction. |
@@ -27,9 +28,11 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 ### 1.2 Allocation Lines (`cash_voucher_line`)
 
 * `cash_voucher_id`: Parent voucher foreign key.
-* `reference_type`: Target document type (`sales_order`, `purchase_order`, `receipt`, `print_job`, or `cash_voucher` for `Hoàn khách` refunding an unallocated `PT`).
+* `reference_type`: Target document type (`sales_order` in `draft` or `sale`, `purchase_order`, `receipt`, `print_job`, or `cash_voucher` for `Hoàn khách` refunding an unallocated `PT`).
 * `reference_id`: Target document ID.
 * `allocated_amount`: Amount allocated to this target ($\text{allocated\_amount} > 0$).
+
+> **Deposit Allocation & Staging**: Because `prepaid` sales orders start in `draft` and require Gate 1 before `draft -> sale` (`Chốt đơn`), minimal `cash_voucher` (`PT` receipt) & `cash_voucher_line` allocation tables live in `src/modules/money/` starting in Stage 3 (`UI-SALES` reads/allocates deposits via the `money` module `public.ts` barrel; Stage 5 builds `/money` UI + `PC` + `Máy thổi`). `order_paid` sums strictly **`state === 'posted'`** `PT` allocations (never unapproved `draft` `PT`s), and `APPROVE_VOUCHER` refuses any `PT` line targeting a `cancel`led order or mismatched `partner_id`. Unconverted `Xin giá` (`quotation`) records never accept `PT` allocations.
 
 **Allocation Invariant**:
 $$\sum \text{allocated\_amount} \le \text{amount}$$
@@ -58,38 +61,48 @@ $$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount} - \
 
 | From | Action / Event | To | Required Authority |
 | :--- | :--- | :--- | :--- |
-| `draft` | `APPROVE_VOUCHER` | `posted` | Accountant (for Sales PT); Director (for refund PC). |
-| `draft` | `CANCEL_DRAFT` | `cancel` | Creator, Accountant, or Director. |
+| `draft` | `APPROVE_VOUCHER` | `posted` | Accountant (for Sales PT); Director (for refund PC or Sales PT). Refuses cancelled orders. |
+| `draft` | `CANCEL_DRAFT` | `cancel` | Creator (`sales` on own `Đơn hàng` draft), Accountant, or Director. |
 | `posted` | `CANCEL_POSTED` | `cancel` | `Accountant` or `Director` only; writes reason to `change_log`. Permanently forbidden on `blowing_machine` vouchers in settled months and on `50/50` settlement vouchers. |
 
-*Correction is by cancellation (`state = cancel`), never reversal vouchers or negative amounts.*
+*Correction on posted vouchers is by cancellation (`state = cancel`) or explicit `cash_voucher_line` unlink/re-allocation on `posted` `PT` (`Accountant`/`Director` only, freeing allocated funds back to `unallocated_amount`, logged in `change_log`); never negative vouchers or hard deletes.*
 
 ---
 
-## 3. Commercial Payment Gates & Cylinders
+## 3. Commercial Payment Gates, Cylinders & Offset Plates
 
-### 3.1 100% Cylinder Prepayment Invariant
-* Printing cylinders (`print_tool`) are outsourced, customized, irreversible tooling assets.
-* **Invariant**: For any order introducing a new cylinder design (`new_print`), **100% of cylinder cost MUST be paid** (either via explicit line allocation or total payment) before cylinder procurement can be confirmed.
+### 3.1 Tooling Billing & Display Rules
 
-### 3.2 Gate 1: Work / Procurement Start
-* `prepaid` Customer: Blocked unless:
-  $$\text{order\_paid} \ge 50\% \times \text{pouch\_value} + 100\% \times \text{cylinder\_cost}$$
-  Failure refuses with `400 gate1_prepaid_unpaid` or `400 print_tool_unpaid`.
-* `postpaid` Customer: Bypasses Gate 1 unconditionally.
+* **Visibility inside `Đơn hàng` & `Tổng cần thanh toán`**: Tooling costs (`Trục in` for `rotogravure` `new_print`; `Khuôn in` for first converted `offset` order) render as explicit rows inside the order item table (with no production/delivery bars) and flow directly into:
+  $$\text{Tổng tiền} = \sum \text{round}(\text{qty} \times \text{unit\_price}) + \text{Tiền trục/khuôn}$$
+  $$\text{VAT 8\%} = \text{round}\big(\text{Tổng tiền} \times 0.08\big)$$
+  $$\text{Tổng cần thanh toán} = \text{Tổng tiền} + \text{VAT 8\%}$$
+  So accounting (`Kế toán`) always sees the exact full collectible amount without separate hidden charges.
+* **Rotogravure Cylinders (`print_tool` — `Trục in`)**: Charged ONLY when `print_type === 'rotogravure'` and `order_type === 'new_print'` (converted from `Xin giá` `Chưa có trục` or entered by `accountant`/`director`). `reprint` and `reprint_edit` always add zero cylinder cost (`0`).
+* **Offset Plates (`plate` — `Khuôn in`)**: Charged ONCE as a lump-sum fee on the **first `offset` order** converted from `Xin giá` (preserved via `product.pending_plate_fee` until confirmed to `sale`, preventing cancel-and-reorder fee bypass); subsequent direct orders on `Đơn hàng` carry `plate_fee = 0`.
+* **`silk_screen` & `no_print`**: Always `0` tool cost.
+
+### 3.2 Gate 1: Order Submit & Work / Procurement Start
+
+* `prepaid` Customer: Order remains in `draft` (blocked from `Submit` / `PO` / `IN` / `SX`) until `posted` `PT` allocations satisfy:
+  $$\text{order\_paid} \ge \begin{cases} \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) + \text{cylVat} & \text{if } \text{print\_type} = \text{rotogravure} \\ \text{round}\big(\text{round}((\text{goods} + \text{plate}) \times 1.08) \times 0.5\big) & \text{if } \text{print\_type} = \text{offset} \\ \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) & \text{if } \text{silk\_screen} \lor \text{no\_print} \end{cases}$$
+  where $\text{cylVat} = \text{round}(\text{cylinder} \times 1.08)$.
+  **Refusal Precedence**: If `print_type === 'rotogravure' && cylVat > 0 && order_paid < cylVat`, refuse with `400 print_tool_unpaid`; otherwise if `order_paid < requiredDeposit`, refuse with `400 gate1_prepaid_unpaid`.
+* `postpaid` Customer: Bypasses Gate 1 unconditionally at `Submit` (`Chốt đơn`), and opens `order_receivable = amount_to_collect` upon entering `sale`.
 
 ### 3.3 Gate 2: Delivery Gate
+
 * `prepaid` Customer: Blocked unless:
   $$\text{order\_receivable} == 0$$
-  Failure refuses with `400 gate2_receivable_unpaid`.
-* `postpaid` Customer: Bypasses Gate 2 unconditionally.
+  *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`.
+* `postpaid` Customer: Bypasses Gate 2 unconditionally (stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`).
 
 ---
 
 ## 4. Cancelled Order Deposit & Overpayment Handling
 
 When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) or short output/customer return creates overpayment (`order_paid > amount_to_collect`, `Cần hoàn khách`):
-1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` cancellation/re-allocation), leaving freed amounts on `unallocated_amount` to offset another order from that customer.
+1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` line unlink/cancellation), leaving freed amounts on `unallocated_amount` to offset another order from that customer.
 2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`draft -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`.
 
 ---
@@ -99,7 +112,7 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 * Silk print supplier Thanh Tung is `postpaid`.
 * **Payable Amount**:
   $$\text{payable\_amount} = \text{returned\_qty} \times \text{unit\_price}$$
-  *(Billed strictly on good pouches returned to the factory).*
+  *(Ex-VAT; billed strictly on good output returned to the factory).*
 * **Defective Pouches (`damaged_qty`)**:
   * Written off as factory waste (`print_writeoff`) in the stock ledger.
   * No penalty deduction is made against Thanh Tung's payable balance.
@@ -109,8 +122,8 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 
 ## 6. Blowing Machine Dimension (`unit = blowing_machine`)
 
-ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split between `Vạn Phát` and `Tuệ Nhi`:
-* Operating cash inflows (`PT`) and outflows (`PC`) for the blowing unit carry `unit = blowing_machine` and share Vạn Phát's bank/cash accounts (no separate bank accounts or `TK 136/336`).
+ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split between `Vạn Phát` and `Tuệ Nhi` (`Tuệ Nhi` is the 50/50 operating partner on the blowing machine):
+* Operating cash inflows (`PT`) and outflows (`PC`) for the blowing unit carry `unit = blowing_machine` and share Vạn Phát's bank/cash accounts (no separate bank accounts or statutory inter-unit debt ledger accounts `TK 136/336`).
 * Monthly operating result (`Kết quả tháng`, summing `state === 'posted'` operating vouchers excluding settlement transfers):
   $$\text{Kết quả tháng} = \sum \text{PT (operating)} - \sum \text{PC (operating)}$$
   * `Quỹ Máy thổi` tracks cumulative net cash across **all** `posted` `blowing_machine` `PT`/`PC` vouchers including settlement transfers.
@@ -124,8 +137,10 @@ ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split betwee
 | :--- | :--- | :--- |
 | `400` | `invalid_voucher_amount` | Voucher amount $\le 0$. |
 | `400` | `allocation_exceeds_amount` | Sum of line allocations exceeds voucher amount. |
+| `400` | `over_refund_exceeds_credit` | Customer refund exceeds available overpaid/unallocated balance. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
-| `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without 50% pouch deposit on prepaid account. |
+| `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
 | `400` | `gate2_receivable_unpaid` | Gate 2 triggered with remaining balance on prepaid account. |
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
+| `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice. |
