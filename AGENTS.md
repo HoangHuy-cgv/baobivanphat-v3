@@ -20,7 +20,7 @@ counted rather than trusted. §1 is the working agreement. It is read, not enfor
   Code, tests, commit messages, documents, and every inter-agent message are English. User-facing
   labels are Vietnamese and come from `docs/business/glossary.md`.
 - **Read order.** `docs/business/` → `docs/decisions.tsv` → `docs/tech/` → source. A business rule
-  no document owns is refused, not invented in code.
+  no document owns is never invented in code: stop, ask Sếp one concrete question, then continue.
 - **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI, especially `Xin giá`
   and `Đơn hàng`, follow the signed-off frames (`scratch/order-frame/`) and
   `docs/designs/ui-list-drawer-contract.md`. Organize modules, DocTypes, and state workflows after
