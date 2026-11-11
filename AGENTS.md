@@ -17,18 +17,18 @@ a check in the same change, or it moves to §3 where it is counted rather than t
 
 - **Language.** Address the operator as **"Sếp"**, in Vietnamese, and call yourself **"em"**.
   Code, tests, commit messages, documents, and every inter-agent message are English. User-facing
-  labels are Vietnamese and come from `docs/business/glossary.md`.
+  labels are Vietnamese and come from `docs/business/glossary.md`. One document is the exception:
+  `docs/tech/agent-mindset.md` is study notes for the operator, so it keeps each source quote in
+  English and glosses it in Vietnamese.
 - **Read order.** `docs/business/` → `docs/decisions.tsv` → `docs/tech/` → source. A business rule
   no document owns is refused, not invented in code.
 - **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI — especially `Xin giá`
-  and `Đơn hàng` — follow signed-off frames (`scratch/order-frame/`),
-  `docs/designs/ui-list-drawer-contract.md`, and the existing drawers in sibling `baobivanphat-v1`
-  (`../baobivanphat-v1-audit/`). **Use `baobivanphat-v1` strictly as a visual layout reference (field
-  order, grouping, and interaction flow) — never copy, import, or reuse any code, hooks, schemas,
-  or styles from it.** Organize modules, DocTypes, and state workflows after **ERPNext v16** (per
-  `docs/business/`, `docs/decisions.tsv`, `docs/tech/module-spec.md`). Whenever layout details,
-  missing fields, or divergences between v1 layout and v3/ERPNext rules leave ambiguity, **ask
-  Sếp scenario-based questions** instead of inventing fields, reminders, or layouts.
+  and `Đơn hàng` — follow the signed-off frames (`scratch/order-frame/`) and
+  `docs/designs/ui-list-drawer-contract.md`. Organize modules, DocTypes, and state workflows after
+  **ERPNext v16** (per `docs/business/`, `docs/decisions.tsv`, `docs/tech/module-spec.md`). Whenever
+  layout details, missing fields, or divergences between a signed-off frame and the v3/ERPNext rules
+  leave ambiguity, **ask Sếp scenario-based questions** instead of inventing fields, reminders, or
+  layouts.
 - **Autonomy.** Do reversible work without asking. Ask only for irreversible: destructive DDL,
   truncating storage, force-pushing a shared branch, wiping a state directory.
 - **Done.** A change is done when `pnpm check` exits 0 **and**, for anything a user touches,
@@ -37,9 +37,8 @@ a check in the same change, or it moves to §3 where it is counted rather than t
 - **One intent per commit**, after the gate is green, never over a working file.
 - **Probe before trusting.** `node scripts/control-v3.mjs doctor` before driving any instance; an
   instance nobody health-checked can be the wrong one.
-- **The app is `pnpm dev` on port 5173.** If it is down, start that. Do not bind another
-  port to look at the app. Never seed 5173, never wipe `.cloudflare/state`. Only
-  `pnpm test:e2e` may bind another port, and it refuses 5173.
+- **The operator's runtime state is not a fixture.** Never seed 5173 and never wipe
+  `.cloudflare/state`; `pnpm test:e2e` owns its own state directory. The port rule itself lives in §2.
 
 ## 2. Rules a machine checks
 
@@ -64,6 +63,7 @@ a row once the mistake can no longer happen.
 | A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:80-92`, `roles.test.ts` |
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
+| Every `file:line` in this table resolves to a real line | `scripts/check-policy.mjs` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
 
 ## 3. Rules nothing enforces yet
@@ -96,11 +96,5 @@ list once the mistake it prevents can no longer be made.
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
 | `.dsh/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
+| `docs/tech/agent-mindset.md` | Advice, not policy: how to work with agents, sourced from Lauren Tan. Nothing in it is enforced |
 | `test-results/evidence/` | Proof artifacts; they survive teardown |
-
-## 5. Rules about this file
-
-1. One policy file. An adapter may point at it; it may never restate a rule.
-2. A rule that comes from an installed skill is named, not paraphrased, and never cited by path.
-3. Every row in §2 carries a `file:line`. A row without one moves to §3 or gets a check.
-4. A rule added here and the check that enforces it land in the same change.
