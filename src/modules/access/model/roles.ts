@@ -60,7 +60,7 @@ export type ScreenCode = (typeof SCREEN_CODES)[number];
 export const SCREEN_LABEL: Record<ScreenCode, string> = {
   me: "Công và lương",
   catalog: "Danh mục",
-  sales: "Bán hàng",
+  sales: "Đơn hàng",
   purchase: "Mua hàng",
   production: "Sản xuất",
   inventory: "Kho",

@@ -52,14 +52,8 @@ export default function ShellLayout() {
           <nav className="nav">
             {me.screens.map((screen) => {
               const path = SCREEN_PATH[screen];
-              return path === undefined ? (
-                <span key={screen} className="nav__item nav__item--off" data-screen={screen} aria-disabled="true">
-                  <span className="nav__icon">
-                    <ScreenIcon screen={screen} />
-                  </span>
-                  <span className="nav__label">{SCREEN_LABEL[screen]}</span>
-                </span>
-              ) : (
+              if (path === undefined) return null;
+              return (
                 <NavLink
                   key={screen}
                   to={path}
@@ -76,9 +70,9 @@ export default function ShellLayout() {
           </nav>
         </div>
         <div className="sidebar__footer">
-          <span className="sidebar__name" title={me.employee.short_name}>
+          <Link className="sidebar__name" to="/me" title={SCREEN_LABEL.me}>
             {me.employee.short_name}
-          </span>
+          </Link>
           <Form method="post" action="/">
             <button
               className="sidebar__sign-out"

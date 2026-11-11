@@ -13,7 +13,7 @@ Sales (`Đơn hàng` / `/sales`) lets `sales` (own book), `accountant`, and `dir
 ## How to get to it (user POV)
 
 - Tabs are `Đang xử lý` (`sales-tab-open`), `Hoàn thành` (`sales-tab-done`), and `Đã hủy` (`sales-tab-cancel`). Columns are `Ngày`, `Khách hàng`, `Nhãn hàng`, `Số lượng`, `Trạng thái`, `Tổng cần thanh toán`, `Đã thu`, and `Còn phải thu`.
-- Open `/sales` (`Đơn hàng` after Stage 3; currently `Bán hàng` in pre-Stage-3 UI).
+- Open `/sales`. The sidebar label is `Đơn hàng`.
 - Choose `Tạo đơn hàng` (`open-create-order`) on the toolbar to open the create drawer (`create-order`).
 - Choose any order row (`sales-row`) to open the `540px` drawer (`sales-drawer`). The header is the customer, the state pill, a print icon (`In`), and `Đóng`. The body is the line table, then a portrait design frame (`sales-detail-design`, click opens `sales-design-zoom`) beside the money lines, then `<details>` for `Chứng từ liên quan`, `Trục in và quy cách`, and `Lịch sử sửa`. The footer holds `Hủy đơn` on the left and `Sửa` (`sales-edit`) plus `Chốt đơn` (`sales-confirm`) on the right.
 
