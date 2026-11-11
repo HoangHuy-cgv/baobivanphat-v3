@@ -48,13 +48,22 @@ Usage
   node scripts/control-v3.mjs doctor
   node scripts/control-v3.mjs open <route> [--phone <phone>] [--dry-run]
   node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--dry-run]
+  node scripts/control-v3.mjs maintain [--dry-run]
   node scripts/control-v3.mjs --help
 
 Commands
-  doctor     Probe the app and browser, print one JSON report. Exit 0 when usable.
-  open       Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
-  snapshot   Navigate to <route>, optionally click a [data-testid] control, and write
-             a PNG screenshot plus a JSON ARIA snapshot under test-results/evidence/control-v3/.
+  doctor       Probe the app and browser, print one JSON report. Exit 0 when usable.
+  open         Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
+  snapshot     Navigate to <route>, optionally click a [data-testid] control, and write
+               a PNG screenshot plus a JSON ARIA snapshot under test-results/evidence/control-v3/.
+  console      Navigate to <route> and print the console messages and page errors it logged.
+               Exit 1 when the page logged an error: a correct screenshot is not a correct screen.
+  network-log  Navigate to <route> and print every request that failed or answered 400 or worse.
+               Exit 1 when there is one.
+  maintain     Open every route in turn and report the screen each one lands on. Exit 1 when a
+               route logs a page error or lands on no recognisable screen.
 
 Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
@@ -215,20 +224,20 @@ async function signIn(context, phone) {
   );
 }
 
-async function screenName(page) {
+async function screenIdentity(page) {
   const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
   const heading = page.locator("main h1").first();
   if ((await heading.count()) > 0) {
     const name = clean(await heading.innerText());
-    if (name !== "") return name;
+    if (name !== "") return { name, source: "heading" };
   }
   const current = page.locator('nav a[aria-current="page"]').first();
   if ((await current.count()) > 0) {
     const name = clean(await current.innerText());
-    if (name !== "") return name;
+    if (name !== "") return { name, source: "nav" };
   }
   const title = clean(await page.title());
-  return title === "" ? "unknown" : title;
+  return { name: title === "" ? "unknown" : title, source: "title" };
 }
 
 async function settle(page) {
@@ -237,6 +246,38 @@ async function settle(page) {
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     const running = document.getAnimations().map((animation) => animation.finished.catch(() => undefined));
     await Promise.race([Promise.all(running), new Promise((resolve) => setTimeout(resolve, 2000))]);
+  });
+}
+
+function attachCollectors(page, sink) {
+  page.on("console", (message) => {
+    sink.console.push({
+      type: message.type(),
+      text: message.text(),
+      location: message.location(),
+    });
+  });
+  page.on("pageerror", (error) => {
+    const stack = typeof error.stack === "string" ? error.stack.split("\n").slice(0, 3).join("\n") : "";
+    sink.pageErrors.push({ message: error.message, stack });
+  });
+  page.on("requestfailed", (request) => {
+    sink.requests.push({
+      method: request.method(),
+      url: request.url(),
+      status: null,
+      failure: request.failure()?.errorText ?? "failed",
+    });
+  });
+  page.on("response", (response) => {
+    const status = response.status();
+    if (status < 400) return;
+    sink.requests.push({
+      method: response.request().method(),
+      url: response.url(),
+      status,
+      failure: null,
+    });
   });
 }
 
@@ -257,6 +298,8 @@ async function withScreen(target, options, run) {
     });
     await signIn(context, options.phone);
     const page = await context.newPage();
+    const sink = { console: [], pageErrors: [], requests: [] };
+    attachCollectors(page, sink);
     const url = new URL(target.entryPath, baseUrl).href;
     await page.goto(url, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
@@ -266,8 +309,9 @@ async function withScreen(target, options, run) {
       await trigger.click();
       await settle(page);
     }
-    const landed = { url: page.url(), screen: await screenName(page) };
-    return await run(page, landed);
+    const identity = await screenIdentity(page);
+    const landed = { url: page.url(), screen: identity.name, screenSource: identity.source };
+    return await run(page, landed, sink);
   } finally {
     await browser.close();
   }
@@ -328,8 +372,123 @@ async function runSnapshot(rest) {
   );
 }
 
+async function runConsole(rest) {
+  const { flags, options, positionals } = parseArgs(rest, "console");
+  if (flags.has("help")) return printHelp();
+  const target = resolveTarget(positionals[0]);
+  if (flags.has("dry-run")) {
+    console.log(
+      JSON.stringify(
+        plan(target, options, ["collect console messages", "collect page errors"]),
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  const report = await withScreen(target, options, async (_page, landed, sink) => ({
+    route: target.entryPath,
+    url: landed.url,
+    screen: landed.screen,
+    messages: sink.console,
+    pageErrors: sink.pageErrors,
+  }));
+  console.log(JSON.stringify(report, null, 2));
+  const errors = report.messages.filter((message) => message.type === "error").length;
+  if (errors > 0 || report.pageErrors.length > 0) {
+    fail(
+      `${target.entryPath} logged ${errors} console error(s) and ${report.pageErrors.length} page error(s) — a correct screenshot is not a correct screen`,
+    );
+  }
+}
+
+async function runNetworkLog(rest) {
+  const { flags, options, positionals } = parseArgs(rest, "network-log");
+  if (flags.has("help")) return printHelp();
+  const target = resolveTarget(positionals[0]);
+  if (flags.has("dry-run")) {
+    console.log(
+      JSON.stringify(plan(target, options, ["collect failed and 4xx/5xx requests"]), null, 2),
+    );
+    return;
+  }
+  const report = await withScreen(target, options, async (_page, landed, sink) => ({
+    route: target.entryPath,
+    url: landed.url,
+    screen: landed.screen,
+    requests: sink.requests,
+  }));
+  console.log(JSON.stringify(report, null, 2));
+  if (report.requests.length > 0) {
+    fail(
+      `${target.entryPath} made ${report.requests.length} request(s) that failed or answered 400 or worse`,
+    );
+  }
+}
+
+const MAINTAIN_ROUTES = [
+  { route: "/", phone: DEFAULT_PHONE },
+  { route: "/sign-in", phone: "none" },
+  { route: "/catalog", phone: DEFAULT_PHONE },
+  { route: "/quotations", phone: DEFAULT_PHONE },
+  { route: "/sales", phone: DEFAULT_PHONE },
+  { route: "/inventory", phone: DEFAULT_PHONE },
+  { route: "/production", phone: DEFAULT_PHONE },
+  { route: "/money", phone: DEFAULT_PHONE },
+  { route: "/me", phone: DEFAULT_PHONE },
+];
+
+async function runMaintain(rest) {
+  const { flags } = parseArgs(rest, "maintain");
+  if (flags.has("help")) return printHelp();
+  if (flags.has("dry-run")) {
+    console.log(JSON.stringify({ dryRun: true, routes: MAINTAIN_ROUTES }, null, 2));
+    return;
+  }
+  const reached = await reach();
+  if (!reached.reachable) throw new ControlError(unreachableMessage());
+  const results = [];
+  for (const entry of MAINTAIN_ROUTES) {
+    const target = resolveTarget(entry.route);
+    const landed = await withScreen(target, { phone: entry.phone, click: null }, async (
+      _page,
+      result,
+      sink,
+    ) => ({
+      route: target.entryPath,
+      phone: entry.phone,
+      url: result.url,
+      screen: result.screen,
+      screenSource: result.screenSource,
+      pageErrors: sink.pageErrors.length,
+      consoleErrors: sink.console.filter((message) => message.type === "error").length,
+    }));
+    results.push(landed);
+  }
+  const errors = results.reduce((total, result) => total + result.pageErrors, 0);
+  console.log(JSON.stringify({ routes: results, pageErrors: errors }, null, 2));
+  const broken = results.filter(
+    (result) =>
+      result.pageErrors > 0 || result.screenSource === "title" || result.screen === "unknown",
+  );
+  if (broken.length > 0) {
+    fail(
+      `${broken.length} route(s) landed on no screen or logged an error: ${broken
+        .map((result) => result.route)
+        .join(", ")} — a title fallback means the route refused or its loader failed`,
+    );
+  }
+}
+
 const [command, ...rest] = process.argv.slice(2);
-const commands = { doctor: runDoctor, open: runOpen, snapshot: runSnapshot };
+const commands = {
+  doctor: runDoctor,
+  open: runOpen,
+  snapshot: runSnapshot,
+  console: runConsole,
+  "network-log": runNetworkLog,
+  maintain: runMaintain,
+};
 
 if (command === undefined || command === "--help" || command === "-h") {
   printHelp();

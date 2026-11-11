@@ -71,6 +71,8 @@ node scripts/control-v3.mjs open /sign-in --phone none --dry-run
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for the resulting animations and network to go quiet before the artifact is written. Without that wait a drawer capture catches the slide-in mid-frame.
 - `--dry-run` prints the plan without launching Chromium or writing files.
+- `console <route>` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
+- `network-log <route>` prints every request that failed or answered `400` or worse, and exits `1` on any.
 
 Fixture employees, their temporary password, and route aliases: [references/fixtures.md](references/fixtures.md).
 
@@ -82,6 +84,12 @@ Two behaviours of the dev build decide what a probe means:
 Stable handles: `data-testid` attributes (`quote-create-open`, `sales-create-open`, `sales-confirm`, `catalog-tab-employee`, `sign-in-phone`, `employee-unlock`), Vietnamese accessible names, route paths. Never CSS classes, DOM position, or coordinates.
 
 A fresh seed has 5 employees and 3 print tools and nothing else. Catalog journeys must create their customer, product, or material first; a sales-order journey needs an active customer and a product before the drawer has anything to select.
+
+## Maintain
+
+`node scripts/control-v3.mjs maintain` opens every route and prints the screen each one lands on. Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`.
+
+Run it before a driving session, and again after a module lands. It is the daily pass the map cannot do on its own.
 
 ## Evidence
 
