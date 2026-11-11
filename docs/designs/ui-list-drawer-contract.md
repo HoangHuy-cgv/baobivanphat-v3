@@ -1,4 +1,4 @@
-# UI List, Drawer & Screen Contract
+# UI list, drawer & screen contract
 
 Single source of truth for frontend layout, design tokens, shared UI primitives, and screen-by-screen behaviour in Bao Bì Vạn Phát v3.
 No UI screen, table, floor view, or drawer may invent columns, tabs, or chrome outside this contract.
@@ -7,31 +7,31 @@ All domain terms, states, and refusal copy follow [glossary.md](../business/glos
 
 ---
 
-## 1. Design Philosophy & Operating Model
+## 1. Design philosophy & operating model
 
 Internal operations tool for **5–10 office desktop users (`90%` of screen interactions)** processing **1–10 orders/day**, paired with **2 standalone Telegram-linked floor micro-pages (`390×844`)** for `warehouse` and `technician`, plus `/me` for all 7 roles (standalone phone view for `warehouse`, `technician`, and `worker`; opened via the Desktop Sidebar footer for office roles).
 
-* **Desktop-First, Separated `Xin giá` → `Đơn hàng` Hub:** Office staff start unpriced/uncataloged requests (strictly `single_film_pouch`, `laminated_pouch`, `laminated_roll` — `tui_ngcs` ALWAYS enters `Đơn hàng` directly with inventory & catalog pricing) in **`Xin giá`** (`/quotations`, positioned directly above `Đơn hàng` in the sidebar, matching `baobivanphat-v1` quotation drawer layout) where `workshop_manager` or `director` prices specs (uniform price + MOQ for shared custom variants, per-size price for `single_film_pouch`) and converts accepted quotes (`make_sales_order`) into Catalog `Product` (`SP-NNNNN` carrying customer brand in name & `material_spec`) + `Đơn hàng` (`DH-YYMM-NNN`). Confirmed commercial work operates from **`Đơn hàng`** (`/sales`, strictly for already-cataloged, priced products), showing inline `4`-account receipt chips + amount input + `Lập phiếu thu` (with zero idle Gate reminder copy), and collapsing completed history + `Đã xuất hóa đơn` into `<details> Chứng từ liên quan (n)`. Fixed-route groups (`single_film_pouch`, `laminated_roll`, `tui_ngcs`) follow their fixed flow; **only `laminated_pouch` (`Túi màng ghép`) requires choosing `Tuyến`** via a 3-button selector (`Tự sản xuất | Kết hợp | Thương mại`) by `workshop_manager` (`QLSX`) or `director`, unset (`null`) at `draft`/`Chốt đơn` (set after `Gate 1`) and mandatory before `PO` or `SX`. Document printing (`In`) is `@media print`, distinct from silk dispatch (`IN`).
+* **Desktop-First, Separated `Xin giá` → `Đơn hàng` Hub:** Office staff start unpriced/uncataloged requests (strictly `single_film_pouch`, `laminated_pouch`, `laminated_roll`: `tui_ngcs` ALWAYS enters `Đơn hàng` directly with inventory & catalog pricing) in **`Xin giá`** (`/quotations`, positioned directly above `Đơn hàng` in the sidebar, matching `baobivanphat-v1` quotation drawer layout) where `workshop_manager` or `director` prices specs (uniform price + MOQ for shared custom variants, per-size price for `single_film_pouch`) and converts accepted quotes (`make_sales_order`) into Catalog `Product` (`SP-NNNNN` carrying customer brand in name & `material_spec`) + `Đơn hàng` (`DH-YYMM-NNN`). Confirmed commercial work operates from **`Đơn hàng`** (`/sales`, strictly for already-cataloged, priced products), showing inline `4`-account receipt chips + amount input + `Lập phiếu thu` (with zero idle Gate reminder copy), and collapsing completed history + `Đã xuất hóa đơn` into `<details> Chứng từ liên quan (n)`. Fixed-route groups (`single_film_pouch`, `laminated_roll`, `tui_ngcs`) follow their fixed flow; **only `laminated_pouch` (`Túi màng ghép`) requires choosing `Tuyến`** via a 3-button selector (`Tự sản xuất | Kết hợp | Thương mại`) by `workshop_manager` (`QLSX`) or `director`, unset (`null`) at `draft`/`Chốt đơn` (set after `Gate 1`) and mandatory before `PO` or `SX`. Document printing (`In`) is `@media print`, distinct from silk dispatch (`IN`).
 * **Standalone Telegram-Link Floor Views:** `warehouse` and `technician` receive one-way Telegram forum-topic notifications with direct links (`v3-notification-telegram-only-2026-11-03`). Clicking a link opens a single-purpose `390px` web micro-page with no desktop sidebar, zero commercial pricing/receivables, and `>= 48px` tap targets. Desktop admin screens (`Danh mục`, `Xin giá`, `Đơn hàng`, `Kho & Mua hàng`, `Sản xuất`, `Tài chính`) do **not** convert into mobile card lists or carry a mobile slide-over sidebar.
 * **Reference Synthesis (Plain CSS only):**
   * `satnaing/shadcn-admin`: Fixed left desktop sidebar + 3-tier list hierarchy (`Toolbar -> Table -> Pagination`) + `Header / Scrollable Body / Pinned Footer` drawer.
   * `twentyhq/twenty`: Strict 3-part Side Panel flex column (`height: 100%; overflow: hidden`) and wrapping Left/Right `Toolbar` header.
   * `makeplane/plane`: Peek Overview Drawer (`540px` desktop) with terse conditional warning banner placed directly under the header only when blocked.
 
-### 1.1 Problem Statement
+### 1.1 Problem statement
 
 Legacy screens split order work across disconnected `Bán hàng`, `Mua hàng`, and `Kho` pages, wasted horizontal space with a `240px` sidebar and `STT` index columns, cramped numeric spec pairs inside boxed `.guideline-input` wrappers on a `520px` drawer, and exposed greyed-out links for unshipped routes without clear phone workflows for `warehouse` and `technician`. This contract consolidates desktop workflows around `Đơn hàng` and `Kho & Mua hàng` while locking exact column/drawer whitelists and phone micro-pages.
 
-### 1.2 Goals & Non-Goals
+### 1.2 Goals & non-goals
 
 * **Goals:** Deliver one consistent list-and-drawer interaction model, zero horizontal overflow on target viewports (`1920×1080` Desktop and `390×844` Phone), strict column/field whitelists, and explicit role/gate isolation across Stages 1–7.
 * **Non-Goals (Explicitly Excluded):**
   * No attendance / timekeeping (`chấm công`) module or `days worked` counters (no attendance schema exists in v3).
-  * No R2 design-file upload pipeline in Stages 1–3 (`v3-sales-drawer-image-deferred-2026-11-06`, updated by `v3-order-centric-desktop-first-2026-11-10` — placeholder design thumbnail + zoom lightbox only until the upload ticket ships).
+  * No R2 design-file upload pipeline in Stages 1–3 (`v3-sales-drawer-image-deferred-2026-11-06`, updated by `v3-order-centric-desktop-first-2026-11-10`; only the placeholder design thumbnail and zoom lightbox ship until the upload ticket lands).
   * No offline write queue or background sync on floor phones (`v3-phone-offline-readonly-2026-11-02`).
   * No statutory books, double-entry ledger UI, or special `rework` document type (rework uses a standard new `SX` with reason in `Ghi chú`, aligned with ERPNext `Work Order` and [FEATURES.md](../FEATURES.md)).
 
-### 1.3 Alternatives Considered
+### 1.3 Alternatives considered
 
 | Option Rejected | Trade-Off & Concrete Rejection Rationale | Record |
 | :--- | :--- | :--- |
@@ -45,7 +45,7 @@ Legacy screens split order work across disconnected `Bán hàng`, `Mua hàng`, a
 
 ---
 
-## 2. Design Tokens & Responsive Breakpoints
+## 2. Design tokens & responsive breakpoints
 
 Existing visual palette and base font tokens live in [theme.css](../../src/modules/access/views/theme.css) (VP Warm Dark). Stage 1 kit geometry, spacing, z-index, semantic washes, and input-size tokens (`--text-input-lg`, `--warning-wash`, `--warning-border`, `--info-wash`, `--info-border`, `--sidebar-w`, `--drawer-w`, `--control-h`, `--tap-min`, `--space-*`, `--z-*`) live in `kit.css` (`src/modules/platform/views/kit.css`).
 
@@ -66,9 +66,9 @@ Existing visual palette and base font tokens live in [theme.css](../../src/modul
 
 ---
 
-## 3. Shell Navigation & Shared UI Kit Primitives
+## 3. Shell navigation & shared UI kit primitives
 
-### 3.1 Shell Navigation, Dead-Nav Hide Rule & Cross-Cutting Chrome
+### 3.1 Shell navigation, dead-nav hide rule & cross-cutting chrome
 
 * **Dead-Nav Hide Rule:** Sidebar renders **only routes that are mounted and working** (`v3-dead-nav-hidden-2026-11-10`), hiding unshipped routes instead of rendering disabled links. Primary Desktop nav holds at most 6 hubs (`Danh mục | Xin giá | Đơn hàng | Kho & Mua hàng | Sản xuất | Tài chính`) with `Xin giá` positioned directly above `Đơn hàng`. `Công và lương` (`/me`) opens on Desktop by clicking the signed-in employee's `short_name` in the Sidebar footer. Below `1024px`, `.sidebar` collapses into a compact horizontal top navigation bar (no slide-over sidebar sheet).
 * **Standalone Phone Utility Header:** `/floor/inventory`, `/floor/job`, `/floor/job/:id`, and standalone `/me` (`warehouse`, `technician`, `worker`) render a single compact `48px` top utility bar showing employee `short_name` (links to `/me`), `Đổi mật khẩu` (`/change-password`), and `Đăng xuất`, with no desktop sidebar.
@@ -79,13 +79,13 @@ Existing visual palette and base font tokens live in [theme.css](../../src/modul
   * **`ScreenRefusal` (`403`):** Direct navigation to an unauthorized route renders `<div className="page">` inside `ShellLayout` with `Không có quyền` and `Về trang chủ` (`/`).
 * **Document Print (`@media print`):** Clicking `In` inside a drawer header hides `.page`, `.sidebar`, interactive buttons, backdrop dimming, and `body::before` / `body::after` overlays (without hiding `.drawer-panel`), resets `html, body, #root, .shell, .shell__main, .drawer-backdrop, .drawer-panel, .drawer-view__body` to `position: static; width: auto; height: auto; overflow: visible` so multi-line sheets print cleanly across pages, overrides CSS surface/ink variables (`background: #ffffff`, `--text: #111827`, `--text-body: #111827`, `--text-muted: #4b5563`, `--border-subtle: #d1d5db`), and displays a print-only header with formal customer/supplier `full_name` (falling back to `name` per `v3-partner-full-name-2026-11-05`) and voucher/order/dispatch lines.
 
-### 3.2 Platform UI Primitives (`src/modules/platform/views/`)
+### 3.2 Platform UI primitives (`src/modules/platform/views/`)
 
 Feature views (`src/modules/*/views/`) compose only these shared primitives (replacing legacy `.catalog-*` / boxed inputs during Stages 1–6):
 
 1. **`PageShell`, `Toolbar` & Buttons:**
    * `PageShell` renders `<div className="page">` inside `ShellLayout`'s single `<main className="shell__main">` (preventing nested `<main>` landmarks).
-   * `Toolbar` renders status/entity tabs on the left, one search field, optional compact filter (`Đang dùng | Đã ngưng`, `Vai trò`, period, or `Đơn vị`), and at most one primary button on the right (`Thêm <đối tượng>` on masters; `Tạo <chứng từ>` on transactions, `Tạo xin giá` on `Xin giá`, `Lập phiếu thu` for cash-in vouchers, or specific domain actions `Xuất bán phế liệu` / `Chia 50/50 kết quả tháng` — **no `+` prefix**; when a view exposes a secondary toolbar action alongside a primary CTA, the secondary action uses `.button--secondary` and wraps cleanly on compact desktop).
+   * `Toolbar` renders status/entity tabs on the left, one search field, optional compact filter (`Đang dùng | Đã ngưng`, `Vai trò`, period, or `Đơn vị`), and at most one primary button on the right (`Thêm <đối tượng>` on masters; `Tạo <chứng từ>` on transactions, `Tạo xin giá` on `Xin giá`, `Lập phiếu thu` for cash-in vouchers, or specific domain actions `Xuất bán phế liệu` / `Chia 50/50 kết quả tháng`; **no `+` prefix**; when a view exposes a secondary toolbar action alongside a primary CTA, the secondary action uses `.button--secondary` and wraps cleanly on compact desktop).
    * Button variants: `.button--primary` (primary submit/next step), `.button--ghost` (cancel/edit), `.button--secondary` (secondary row/toolbar action), and `.button--danger` (single destructive left-footer action).
 2. **`FittedTable` & `Pagination` (Desktop):**
    * **No `STT` column and no `dòng phụ`:** Tables open with a domain-meaningful column (`Ngày` on transaction lists; entity short name or engraving code on masters). Variable-length text cells (`Khách hàng`, `Thương hiệu`, `Sản phẩm / Vật tư`, `Ghi chú`) apply `white-space: nowrap; overflow: hidden; text-overflow: ellipsis` with sensible `max-width`.
@@ -107,22 +107,22 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
 
 ---
 
-## 4. Drawer Modes (`view`, `create`, `edit`)
+## 4. Drawer modes (`view`, `create`, `edit`)
 
-### 4.1 `view` Drawer
+### 4.1 `view` drawer
 
 * **Header:** One line. Record title (short name or partner/product title) + `StatusPill` + optional `In` print icon + `24px` borderless `×`. No subtitle line under the title. Machine codes stay off the drawer face.
-* **Conditional Alert (`AlertStrip`):** Placed immediately below the header **only** when a submitted action fails or overpayment requires `Cần hoàn khách` — zero unsolicited idle Gate warnings.
+* **Conditional Alert (`AlertStrip`):** Placed immediately below the header **only** when a submitted action fails or overpayment requires `Cần hoàn khách`: zero unsolicited idle Gate warnings.
 * **Body (Clean Borderless Blocks, No Uppercase Section Headings, No Linear Stepper):**
   * **Master & Non-Order Documents (`Đối tác`, `Sản phẩm`, `Vật tư`, `Trục in`, `Nhân viên`, `Phiếu xin giá`, `PO`, `PN`, `PX`, `IN`, `SX`, `PT`, `PC`):** `PropertyGrid` / borderless Cockpit metadata + document-specific `.drawer-lines-table` / BOM table / `cash_voucher_line` allocations / child `Bước làm` cards.
   * **On `Đơn hàng`:**
     1. Borderless 4-column `.drawer-lines-table` (`Tên sản phẩm | Số lượng | Đơn giá | Thành tiền`). `Số lượng` displays active billing qty (`settled_qty` once converting/IN settles, alongside `Đặt X` in the inline ledger summary when settled qty differs; unit inside cell, allowing up to 6 decimals on `kg`/`m`, integer on `túi`) so `Số lượng × Đơn giá = Thành tiền` always reconciles visibly. No `ĐVT` column. Ledger counts (`Nhận · SX · Giao · Còn`) share the product cell on that same line only when non-zero. Bulk orders (`tui_ngcs`, `single_film_pouch`) show `Sản phẩm · Thương hiệu`; printed lines support per-line `design_file_key`. Applicable tooling (`Trục in` for `rotogravure` `new_print`; `Khuôn in` for first converted `offset` order) renders as an explicit row at the bottom of `.drawer-lines-table` (never carrying stage bars) so `Tổng tiền` matches the sum of rows visibly.
     2. `.summary-split`: the sample image on the left (`no_print` omits the image) spans five money rows on the right: `Tổng tiền`, `VAT 8%`, `Tổng cần thanh toán`, `Đã thu`, `Còn phải thu`. The image is the order-level design placeholder (`design_file_key`) and opens the zoom lightbox. `Tổng tiền` sums rounded item `Thành tiền` plus tool row before VAT. The VAT row shows the fixed rate, currently 8% (`v3-vat-fixed-8-2026-11-02`). `Cần hoàn khách` appears under the five rows only when `order_paid > amount_to_collect`.
     3. **Minimal inline action controls:** Inline `Lập phiếu thu` strip when payable remains (`4` account chips `Tiền mặt | Sacombank | ACB | Vietcombank` + amount input + `Lập phiếu thu` button, zero explanatory paragraphs), inline 3-button `Tuyến` selector when applicable, and active workflow buttons (`Chốt đơn`, `PO/IN/SX/PX` triggers). No `Bước tiếp theo` prose or sub-view form for standard PT receipts.
-* **Collapsed Groups (`<details>` closed by default):** Applicable secondary/historical sections per record (`Chứng từ liên quan (n)` on `Đơn hàng` — including pending `draft` `PT`s with inline `Ghi sổ` for `accountant`/`director` or `Hủy phiếu` for creator/`sales`, historical children, and `Đã xuất hóa đơn`, `Trục in & Quy cách`, `Thông tin bổ sung`, `Lịch sử sửa (n)`).
+* **Collapsed Groups (`<details>` closed by default):** Applicable secondary/historical sections per record (`Chứng từ liên quan (n)` on `Đơn hàng`, including pending `draft` `PT`s with inline `Ghi sổ` for `accountant`/`director` or `Hủy phiếu` for creator/`sales`, historical children, and `Đã xuất hóa đơn`, `Trục in & Quy cách`, `Thông tin bổ sung`, `Lịch sử sửa (n)`).
 * **Footer:** Left holds at most one destructive button (`Hủy đơn`, `Hủy phiếu`, `Hủy đơn mua hàng`, `Hủy lệnh`, `Ngưng dùng`) for authorized roles. Right holds `Sửa` (`button--ghost`, where editable) + at most one primary next-step button (`Chốt đơn`, `Chuyển thành đơn hàng`, `Ghi sổ`, `Nhập kho`, `Xác nhận giao`, `Gửi in`, `Duyệt / Xuất vật tư`).
 
-### 4.2 `create` Drawer
+### 4.2 `create` drawer
 
 * **Header:** `Thêm <đối tượng>`, `Tạo <chứng từ>`, `Tạo xin giá`, or domain action title (`Điều chỉnh kiểm kê`, `Xuất bán phế liệu`, `Chia 50/50 kết quả tháng`) + `24px` `×` (`Quay lại` on secondary child/allocate views).
 * **AlertStrip:** Shown directly below header only on validation/permission refusal.
@@ -133,19 +133,19 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
 * **Collapsed Groups (`<details>` closed by default):** Optional/low-frequency fields (`Thông tin bổ sung`: `Tên pháp lý đầy đủ`, `Mã số thuế`, notes).
 * **Footer:** `Hủy` (`button--ghost`) + `Lưu` (`button--primary`), locked while pending.
 
-### 4.3 `edit` Drawer
+### 4.3 `edit` drawer
 
 * **Header:** Switches in place inside the open drawer (`Sửa <đối tượng / chứng từ>` + `×`).
 * **AlertStrip:** Shown directly below header on refusal (`400 line_locked_by_child`, `409 duplicate_name`, `403 no_permission`).
 * **Body:** Reuses the same frameless `.field-open` and `.form-grid-2` structure as `create`, plus document-specific edit guards:
-  * **Editable:** Masters (`Đối tác`, `Sản phẩm` + inline BOM, `Vật tư`, `Trục in`, `Nhân viên`), `pending_price` quotations (`Xin giá`, `sales`/`accountant`/`director` for specs; `workshop_manager`/`director` pricing), `draft` (`Chờ cọc`) sales orders (`sales`, `accountant`, `director` — never `workshop_manager`), confirmed `sale` orders before any child `PO`/`SX`/`IN`/`PX` exists (`sales_order` `edit` restricted to `accountant`/`director`, always locks `Khách hàng`, requires `Lý do sửa` directly above footer, and refuses edits dropping `amount_to_collect < order_paid`), `ordered` `PO` before any receipt, `draft` `SX` / `PT` / `PC`, `job_draft` `IN`, `receipt_draft` `PN`, and `delivery_draft` `PX`.
+  * **Editable:** Masters (`Đối tác`, `Sản phẩm` + inline BOM, `Vật tư`, `Trục in`, `Nhân viên`), `pending_price` quotations (`Xin giá`, `sales`/`accountant`/`director` for specs; `workshop_manager`/`director` pricing), `draft` (`Chờ cọc`) sales orders (`sales`, `accountant`, `director`, never `workshop_manager`), confirmed `sale` orders before any child `PO`/`SX`/`IN`/`PX` exists (`sales_order` `edit` restricted to `accountant`/`director`, always locks `Khách hàng`, requires `Lý do sửa` directly above footer, and refuses edits dropping `amount_to_collect < order_paid`), `ordered` `PO` before any receipt, `draft` `SX` / `PT` / `PC`, `job_draft` `IN`, `receipt_draft` `PN`, and `delivery_draft` `PX`.
   * **Immutable (No `edit` mode):** `converted`/`rejected`/`expired`/`cancel` quotations, `partial_receipt`/`received` `PO`, `receipt_done` `PN`, `delivery_done` `PX`, `posted` `PT`/`PC`, `ready`/`in_progress`/`done` `SX`, `sent`/`partial`/`closed` `IN`, and `cancel` records (corrections use `Phiếu trả hàng` / `Phiếu thu hồi hàng` `is_return` from `receipt_done` `PN` / `delivery_done` `PX`, or cancelling `posted` `PT`/`PC` with reason).
 * **Collapsed Groups (`<details>` closed by default):** Matches `create` (`Thông tin bổ sung`) and carries `Lịch sử sửa (n)` where applicable.
 * **Footer:** `Hủy` (`button--ghost`, returns to `view`) + `Lưu` (`button--primary`, locked while pending).
 
 ---
 
-## 5. Complete Screen, Tab & Drawer Contracts
+## 5. Complete screen, tab & drawer contracts
 
 | Route | Section | Sidebar Label | Shell | Authorized Roles | Default Sizing Mode |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -161,7 +161,7 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
 | `/floor/inventory` | `§5.2` | *(Floor Micro-Page)* | Standalone (`390×844`) | `warehouse` | Mobile card list (`>= 48px` targets) |
 | `/floor/job`, `/floor/job/:id` | `§5.3` | *(Floor Micro-Page)* | Standalone (`390×844`) | `technician` *(plus `workshop_manager`/`director` via Telegram link)* | Single-column assigned queue / step card (`>= 48px` targets) |
 
-### 5.0 `/` — Role Landing Workspace
+### 5.0 `/`: role landing workspace
 
 * **Job:** Route each role to its primary daily workspace and highlight pending office approvals in one compact landing strip.
 * **Roles & Access:** All 7 roles (`director`, `accountant`, `sales`, `workshop_manager` on Desktop; `warehouse`, `technician`, `worker` redirected directly to phone standalone routes).
@@ -169,7 +169,7 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
 * **Phone Floor (`warehouse`, `technician`, `worker`):** Routes directly to `/floor/inventory`, `/floor/job` (or Telegram deep link `/floor/job/:id`), or `/me` with zero intermediate homepage.
 * **Backend Dependencies (Stage 7):** `GET /api/access/pending` returning role-scoped pending-approval counts for the desktop `/` strip.
 
-### 5.0b `/quotations` — `Xin giá` (Requests for Price & Conversion to Product + `Đơn hàng`)
+### 5.0B `/quotations`: `Xin giá` (requests for price & conversion to product + `Đơn hàng`)
 
 * **Job:** Dedicated inquiry hub positioned right above `Đơn hàng` for **uncataloged custom specs (or existing unpriced catalog SKUs with `selling_price === null`) across `single_film_pouch`, `laminated_pouch`, and `laminated_roll`**. `tui_ngcs` always carries inventory + price list and creates `Đơn hàng` directly (`tui_ngcs` never enters `Xin giá`). Follows `baobivanphat-v1` drawer layout on ERPNext `Quotation -> make_sales_order`.
 * **Roles & Access:**
@@ -178,9 +178,9 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
   * `workshop_manager`: Enters selling unit prices, `MOQ`, cylinder unit price (`rotogravure`), and `offset` `Khuôn in` (`pending_price -> priced`), or rejects (`rejected`) with reason; never creates/edits commercial lines on `Đơn hàng`.
   * `director`: Full access across specs, pricing, rejection, cancellation, and conversion.
 * **Tabs (`3`):**
-  1. `Chờ tính giá` *(default, `.table-wrap--scroll` — `pending_price`)*
-  2. `Đã có giá` *(`useFitPagination` — `priced`)*
-  3. `Lịch sử` *(`useFitPagination` — `converted | rejected | expired | cancel`)*
+  1. `Chờ tính giá` *(default, `.table-wrap--scroll`: `pending_price`)*
+  2. `Đã có giá` *(`useFitPagination`: `priced`)*
+  3. `Lịch sử` *(`useFitPagination`: `converted | rejected | expired | cancel`)*
 * **Table Columns (`7`, no `STT`, `DD/MM/YYYY`, machine codes hidden):**
   `Ngày | Khách hàng | Nhóm hàng | Kiểu in | Số dòng | Hạn xin giá | Trạng thái` (`Chờ tính giá | Đã có giá | Đã chuyển đơn | Từ chối | Hết hạn | Đã hủy`).
 * **Toolbar Actions:** Search (`Tìm khách hàng, thương hiệu, sản phẩm, mã`), `Tạo xin giá` (`sales`, `accountant`, `director`).
@@ -197,32 +197,32 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
       * **`pending_price` (`workshop_manager` / `director`):** In-drawer pricing form: for custom groups (`laminated_pouch`, `laminated_roll`), **1 uniform `Giá chưa VAT` + 1 `SL tối thiểu (MOQ)`** applying across all print variants of that spec (per-line rows for `single_film_pouch` if distinct sizes); dynamically shows `Trục chưa VAT` + `SL trục` (default from `color_count`) when `rotogravure` & `Chưa có trục`, or `Phí khuôn in` when `offset`, and hides tooling otherwise. Footer holds `✓ Duyệt giá` and `Từ chối` (toggles inline `Lý do từ chối` + `Xác nhận từ chối / Quay lại`). Creator/`sales` (own)/`accountant`/`director` keep `Sửa` and `Hủy phiếu`.
       * **`priced` / `converted`:** **5-row `PriceBreakdown`** (`SL × Đơn giá`, `Tổng tiền hàng`, `Phí trục / Khuôn in` if > 0, `Thuế VAT (8%)`, divider + `Tổng cộng`). For `sales`/`accountant`/`director` on `priced`, clicking `Chuyển thành đơn` in footer opens a clean **`Chuyển thành đơn hàng`** step panel (`QuotationConvertDrawer`: summary rows + `Thương hiệu` when bulk + line order quantities `>= MOQ` -> `✓ Xác nhận chuyển đơn`, atomically minting/pricing `SP-NNNNN` with `material_spec` + draft `Đơn hàng` `DH-YYMM-NNN`).
 
-### 5.1 `/sales` — `Đơn hàng` (Desktop Office Centerpiece)
+### 5.1 `/sales`: `Đơn hàng` (desktop office centerpiece)
 
-* **Job:** Central operational hub for **already-cataloged, priced products** when customers place real orders (`sales_order` — `DH-YYMM-NNN`): deposit collection (`draft`), Gate 1 submission (`Đã chốt`), route selection (`laminated_pouch`), procurement/silk kickoff, production kickoff, and delivery status.
+* **Job:** Central operational hub for **already-cataloged, priced products** when customers place real orders (`sales_order`: `DH-YYMM-NNN`): deposit collection (`draft`), Gate 1 submission (`Đã chốt`), route selection (`laminated_pouch`), procurement/silk kickoff, production kickoff, and delivery status.
 * **Roles & Access:**
   * `director`: Full access across all orders, `Chốt đơn`, `Tuyến`, child docs, `PX` confirmation (`Xác nhận giao`), confirmed pre-child edit, and confirmed cancellation.
   * `accountant`: Creates/edits catalog orders, confirms `Chốt đơn`, edits confirmed `sale` orders before live child docs (with reason), creates/posts/unlinks `PT`, creates `PO`/`IN`, and confirms `PX` (`Xác nhận giao`); cannot select `Tuyến`, create `SX`, or cancel confirmed `sale` orders.
   * `sales`: Sees own customer book only; creates/edits `draft` selecting priced catalog products only (never sets prices on custom products; may adjust `tui_ngcs` `Đơn giá >= selling_price` per `decisions.tsv:181`, refusing `< selling_price` with `400 invalid_unit_price`), confirms `Chốt đơn` once Gate 1 clears, cancels unpaid `draft`, drafts `PT` (`Nháp`) and cancels own unposted `draft` `PT` inside `Đơn hàng`, and opens linked `PX` **read-only** (proof photo + actual delivered qty, **no** `Xác nhận giao` button); cannot edit/cancel confirmed `sale` orders or view supplier prices.
   * `workshop_manager`: Sees commercial progress/Gate status, selects or switches `Tuyến` on `laminated_pouch` (via the 3-button control `/route` anytime before live `PO`/`SX` exists), and triggers `SX`; **does NOT create, edit, or cancel `draft` or `sale` `Đơn hàng` lines/prices (`403 no_permission`, matching ERPNext `Manufacturing User`), and cannot view supplier prices**.
 * **Tabs (`3`):**
-  1. `Đang xử lý` *(default — `draft`, `sale`, and `full` orders with `order_receivable > 0` for **both `prepaid` and `postpaid`**)*
+  1. `Đang xử lý` *(default, `draft`, `sale`, and `full` orders with `order_receivable > 0` for **both `prepaid` and `postpaid`**)*
   2. `Hoàn thành` *(`full && order_receivable === 0`; if short output/return leaves `order_paid > amount_to_collect`, `MoneySummary` and `/money` keep surfacing `Cần hoàn khách: X đ` until refunded/reallocated)*
   3. `Đã hủy` *(`cancel`)*
 * **Table Columns (`8`, no `STT`, no customer subtitle, `DD/MM/YYYY`, unit suffix on `Số lượng`):**
   `Ngày | Khách hàng | Thương hiệu | Số lượng | Trạng thái | Tổng cần thanh toán | Đã thu | Còn phải thu`
   *(In `Thương hiệu` column: bulk groups render `Thương hiệu`; customer-owned custom orders render primary product short name with `(+N)` when multi-line. `draft` `StatusPill` shows `Chờ cọc` when `prepaid` Gate 1 deposit is due, and `Nháp` on `postpaid` or once deposit clears.)*
-* **Toolbar Actions:** Search (`Tìm khách hàng, thương hiệu, sản phẩm, mã` — matches hidden `DH` code), `Tạo đơn hàng` (`sales`, `accountant`, `director`).
+* **Toolbar Actions:** Search (`Tìm khách hàng, thương hiệu, sản phẩm, mã`: matches hidden `DH` code), `Tạo đơn hàng` (`sales`, `accountant`, `director`).
 * **Sizing Mode:** `.table-wrap--scroll` on `Đang xử lý`; `useFitPagination` on `Hoàn thành` and `Đã hủy`.
 * **Drawer (`540px`):**
   * `view`:
     * Header, one line (`Khách hàng` + `StatusPill`: `Chờ cọc | Nháp | Đã chốt | Đã giao đủ | Hoàn thành | Đã hủy` + `In` + `×`). No subtitle.
     * Conditional `AlertStrip` strictly when an action fails or `refundDue > 0` (`Cần hoàn khách` warning when `order_paid > amount_to_collect`). Zero idle Gate 1 / tool deposit alert banners.
-    * `.drawer-lines-table` (`Tên sản phẩm | Số lượng | Đơn giá | Thành tiền`, showing `settled_qty` with unit suffix — decimals allowed on `kg`/`m`, integer on `túi` — + inline `Đặt X · Nhận · SX · Giao · Còn` strictly when non-zero, showing `Sản phẩm · Thương hiệu` cleanly on bulk orders and optional per-line `design_file_key`) **plus an explicit tooling row (`Trục in` on `rotogravure` `new_print`; `Khuôn in` on first converted `offset` order, no stage bars)** so accountants see every payable component inside the table total.
+    * `.drawer-lines-table` (`Tên sản phẩm | Số lượng | Đơn giá | Thành tiền`, showing `settled_qty` with unit suffix, decimals allowed on `kg`/`m` and integer on `túi`, plus inline `Đặt X · Nhận · SX · Giao · Còn` strictly when non-zero, showing `Sản phẩm · Thương hiệu` cleanly on bulk orders and optional per-line `design_file_key`) **plus an explicit tooling row (`Trục in` on `rotogravure` `new_print`; `Khuôn in` on first converted `offset` order, no stage bars)** so accountants see every payable component inside the table total.
     * `.summary-split`: the image spans `Tổng tiền`, `VAT 8%`, `Tổng cần thanh toán`, `Đã thu`, `Còn phải thu` (`no_print` omits the design frame). `Cần hoàn khách` sits under those five only when overpaid.
     * **Minimal inline actions** (zero narrative `Bước tiếp theo` explanations):
-      * **Inline Receipt Strip (whenever collectible balance remains — Gate 1 deposit on `draft` `prepaid` or `order_receivable > 0`, for authorized `sales`/`accountant`/`director`):** **4 account chips (`Tiền mặt | Sacombank | ACB | Vietcombank`) + inline numeric `Số tiền thu` input + `Lập phiếu thu` submit button**, plus `Phân bổ tiền ứng trước (n)` trigger if customer holds unallocated credit (`accountant`/`director`). (`sales` submits `Nháp`, `accountant`/`director` posts immediately.)
-      * **`sale` — `laminated_pouch`:** 3-button `Tuyến` selector (`Tự sản xuất | Kết hợp | Thương mại`) editable by `workshop_manager`/`director` until live `PO`/`SX` exists.
+      * **Inline Receipt Strip (whenever collectible balance remains: Gate 1 deposit on `draft` `prepaid` or `order_receivable > 0`, for authorized `sales`/`accountant`/`director`).** **4 account chips (`Tiền mặt | Sacombank | ACB | Vietcombank`) + inline numeric `Số tiền thu` input + `Lập phiếu thu` submit button**, plus `Phân bổ tiền ứng trước (n)` trigger if customer holds unallocated credit (`accountant`/`director`). (`sales` submits `Nháp`, `accountant`/`director` posts immediately.)
+      * **`sale`: `laminated_pouch`.** 3-button `Tuyến` selector (`Tự sản xuất | Kết hợp | Thương mại`) editable by `workshop_manager`/`director` until live `PO`/`SX` exists.
       * **Active Downstream Execution (`Gate 1` passed, non-null `Tuyến` if `laminated_pouch`):** Direct triggers for `PO`, `IN`, `SX`, and `PX` (`deliverable_qty > 0 && !silk_job_pending && gate2_passed`).
       * **Settled / Paid:** Shows only collapsed `<details>` history when completed.
     * Collapsed `<details> Chứng từ liên quan (n)`: Pending `draft` `PT`s (inline `Ghi sổ` / `Hủy phiếu`) + completed/historical child records (`PT`, `PO`, `PN`, `IN`, `SX`, `PX`, prices redacted for `sales`/`workshop_manager`; clicking any row opens an in-place redacted `view` sub-view with `Quay lại`) + `Đã xuất hóa đơn` (`invoiced`) flag toggle (`accountant`/`director` only) + source `Xin giá` link if converted (`BG-YYMM-NNN`).
@@ -231,7 +231,7 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
   * `create` / `edit` *(never entered by `workshop_manager`)* follows the v1 `OrderCreateDrawer` stack on the `540px` panel. New orders ALWAYS save as `draft`. One row holds `Khách hàng` wide (`always locked` once `order_paid > 0` or `sale`) and `Thương hiệu` narrow (required on bulk groups, empty on custom groups). Then four group buttons (**once line 1 is added, other group chips lock until lines are cleared**), conditional three type buttons (`Tái bản | Tái bản chỉnh sửa | In mới`, hidden on `no_print`), customer-filtered & group/print-matched priced catalog product picker (`customer_id === selectedCustomer` or shared bulk item) plus `Thêm`, one-line grid `Tên hàng | Số lượng | Đơn giá | Thành tiền` (supporting `quantity_micros` decimals on `kg`/`m`, integer on `túi`, plus optional `Trục in`/`Khuôn in` row below goods), sample image (`no_print` hides image & `Tệp thiết kế`) spanning `Tổng tiền | VAT 8% | Tổng cần thanh toán | Đã thu | Còn phải thu`, then `Ghi chú`. Tooling inputs follow print & order type automatically: `rotogravure` `new_print` displays `Số trục | Đơn giá trục` (pre-filled from `Xin giá` conversion, read-only for `sales`, editable only by `director`/`accountant`); `reprint` / `reprint_edit` hide cylinder inputs (`0`); first converted `offset` order displays `Khuôn in` (`0` on direct reorders); `silk_screen` & `no_print` hide all tooling inputs. On `reprint`, `design_file_key` auto-resolves from history (`(customer_id, product_id)` + brand on bulk) or allows direct attachment if no prior v3 history exists. Draft edits when `order_paid > 0` refuse dropping `amount_to_collect < order_paid`. Confirmed `sale` `edit` (`accountant`/`director` before live child docs) locks `Khách hàng` and requires `Lý do sửa` (refusing edits dropping `amount_to_collect < order_paid` or mutating `design_file_key` after live children exist).
 * **Backend Dependencies (Stages 3–6):** `/api/sales/quotations/*` (`Xin giá` CRUD, pricing, rejection, `convert` -> `Product` + `Sales Order`), minimal `src/modules/money/` `PT` deposit schema/routes via its `public.ts` barrel in Stage 3, `GET /api/sales/orders/:id/workspace` (role-redacted linked `PT`, `PO`, `PN`, `IN`, `SX`, `PX` summaries + deterministic `nextStep`), `POST /api/sales/orders/:id/route` (set/switch `Tuyến` before live `PO`/`SX`; enforces `requiresBom` `400 product_not_saleable` + `combine`/`trading` constraints), `POST /api/sales/orders/:id/invoiced` (`accountant`/`director` toggle), customer-scoped redacted child `view` & `PX` confirm payloads, and inline child creation payloads.
 
-### 5.2 `/inventory` — `Kho & Mua hàng` (Unified Stock, Buying & Silk Subcontracting)
+### 5.2 `/inventory`: `Kho & Mua hàng` (unified stock, buying & silk subcontracting)
 
 * **Job:** Consolidate physical goods receipt/delivery approval (`PN`/`PX`/`Phiếu trả hàng` posted by `accountant`/`director`), stock ledger (`Tồn kho`), supplier purchasing (`PO`), and Thanh Tùng silk subcontracting (`IN` executed exclusively by `accountant` and `director`).
 * **Roles & Access:**
@@ -239,12 +239,12 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
   * **Phone Standalone (`/floor/inventory`, no Desktop Sidebar):** `warehouse` (strictly physical counting/photo capture saving drafts only; zero `IN` access; zero supplier/customer prices or receivables).
 * **Desktop Tabs (`5`), Columns, Toolbar Actions & Sizing Modes:**
   1. `Chờ nhận & Giao` *(default, `.table-wrap--scroll`)*: Open `PO` lines awaiting `PN` + `sale` orders eligible for `PX` (`!full && !silk_job_pending && gate2Passed && deliverableQty > 0`, where `deliverableQty` requires `deliverableStockAvailable > 0`, `in_returned_good_qty > delivered_qty` when `print_type === 'silk_screen'`, and `produced_qty - delivered_qty > 0` when workshop `SX` applies so `PX` never bypasses `IN` or `SX`). Columns: `Ngày | Phân loại | Đối tác | Sản phẩm / Vật tư | Còn chờ | Trạng thái`. Toolbar: Search + type filter (`Tất cả | Chờ nhận | Chờ giao`). Clicking a `Chờ nhận` (`PO`) row opens its `PO` drawer (with `Tạo phiếu nhận hàng`); clicking a `Chờ giao` (`sale`) row opens `PX` create/draft drawer.
-  2. `Tồn kho & Sổ kho` *(`useFitPagination`, `watch` includes `Tồn kho | Sổ kho` toggle)*: Toolbar: Search, `Đơn vị` filter (`Tất cả | Vạn Phát | Máy thổi`), `Nhóm` filter (`Tất cả | Nguyên vật liệu | Túi tồn | Phụ kiện | Phế liệu`), period filter (`Hôm nay | Tuần | Tháng | Năm` — active only in `Sổ kho` mode), sub-view toggle (`Tồn kho | Sổ kho`), secondary button `Điều chỉnh kiểm kê` (`.button--secondary`), and primary CTA `Xuất bán phế liệu` (`.button--primary`, wrapping cleanly on compact desktop).
+  2. `Tồn kho & Sổ kho` *(`useFitPagination`, `watch` includes `Tồn kho | Sổ kho` toggle)*: Toolbar: Search, `Đơn vị` filter (`Tất cả | Vạn Phát | Máy thổi`), `Nhóm` filter (`Tất cả | Nguyên vật liệu | Túi tồn | Phụ kiện | Phế liệu`), period filter (`Hôm nay | Tuần | Tháng | Năm`, active only in `Sổ kho` mode), sub-view toggle (`Tồn kho | Sổ kho`), secondary button `Điều chỉnh kiểm kê` (`.button--secondary`), and primary CTA `Xuất bán phế liệu` (`.button--primary`, wrapping cleanly on compact desktop).
      * `Tồn kho` columns: `Tên hàng | Nhóm | Đơn vị tính | Đơn vị | Tồn kho` (`Đơn vị tính` renders `material_unit`: `m/kg/cái/cuộn` for materials, and `product_group` unit `túi / cái` for `stock_pouch`/`tui_ngcs` `product_id` rows; `Đơn vị` = `van_phat | blowing_machine`).
      * `Sổ kho` columns: `Ngày | Loại biến động | Tên hàng | Số lượng | Đơn vị | Ghi chú`.
   3. `Đơn mua hàng` *(`useFitPagination`)*: Columns: `Ngày | Nhà cung cấp | Nguồn | Sản phẩm / Vật tư | Tổng tiền | Trạng thái` (`Đã đặt | Nhận một phần | Đã nhận đủ | Đã hủy`). Toolbar: Search + `Tạo đơn mua hàng`.
   4. `Phiếu nhận & Giao hàng` *(`useFitPagination`)*: Columns: `Ngày | Loại chứng từ | Đối tác | Đơn vị | Trạng thái` (`Nháp phiếu nhận | Đã nhập | Nháp phiếu giao | Đã giao | Đã hủy`). Toolbar: Search + `Loại chứng từ` filter (`Tất cả | Phiếu nhận hàng | Phiếu trả hàng | Phiếu giao hàng | Phiếu thu hồi hàng`) + `Trạng thái` filter (`Tất cả | Nháp | Đã hoàn tất | Đã hủy`, supporting `?status=draft` deep links from `/`).
-  5. `Phiếu gửi in` *(`useFitPagination` — Thanh Tùng silk subcontracting, Stage 4 `/inventory`)*: Columns: `Ngày | Khách hàng / Sản phẩm | Số lượng gửi | Đã trả tốt | Hư hỏng | Trạng thái` (`Nháp phiếu in | Đã gửi | Nhận một phần | Đã đóng | Đã hủy`; multi-order rows format single-line `"<Khách hàng / Sản phẩm đầu> (+N)"`). Toolbar: Search + `Tạo phiếu gửi in`.
+  5. `Phiếu gửi in` *(`useFitPagination`: Thanh Tùng silk subcontracting, Stage 4 `/inventory`)*: Columns: `Ngày | Khách hàng / Sản phẩm | Số lượng gửi | Đã trả tốt | Hư hỏng | Trạng thái` (`Nháp phiếu in | Đã gửi | Nhận một phần | Đã đóng | Đã hủy`; multi-order rows format single-line `"<Khách hàng / Sản phẩm đầu> (+N)"`). Toolbar: Search + `Tạo phiếu gửi in`.
 * **Desktop Drawers (`540px`):**
   * `PO` (`view`/`create`/`edit` while `ordered` without receipts; locked once `partial_receipt`/`received`): `PropertyGrid` (`PO-YYMM-NNN`, `Đơn vị`: `Vạn Phát | Máy thổi`, `Nhà cung cấp`, `Nguồn`: `Theo đơn | Nhập kho`), lines (`Nguồn: Theo đơn` enforces `sale` + `Gate 1` [`gate1_prepaid_unpaid` / `print_tool_unpaid`] + `missing_route`; pre-fills `BOM + 2%` only on `printed_film` and exact ordered qty on `pouch`, editable for MOQ; `Nguồn: Nhập kho` has no `Gate 1`), `Đã xuất hóa đơn` (`invoiced`) flag, linked `PN` list, `Tạo phiếu nhận hàng`, `Hủy đơn mua hàng` (blocked while `receipt_done` `PN` exists until `Phiếu trả hàng` returns received qty per `v3-cancel-po-returns-first-2026-11-06`), `<details> Lịch sử sửa (n)`.
   * `PN` (`view`/`create`/`edit` while `receipt_draft`; `receipt_done` immutable): `Đơn vị` (inherited read-only from parent `PO` or `return_against` `PN`), actual received qty per line (accepting supplier roll variance), `Nhập kho` (`receipt_draft -> receipt_done`, `accountant`/`director` only), `Hủy phiếu` (`receipt_draft -> cancel`), or from `receipt_done` `PN` click `Tạo phiếu trả hàng` (`is_return = true`, `return_against`, `Lý do trả` from [glossary.md §2.5](../business/glossary.md#25-return-reasons), photo `<= 5 MiB`), `<details> Lịch sử sửa (n)`.
@@ -252,27 +252,27 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
   * `Điều chỉnh kiểm kê` & `Xuất bán phế liệu` (`create`): `Điều chỉnh kiểm kê` takes `Đơn vị`, `Tên hàng`, counted `Tồn thực tế` (deriving signed `adjustment` delta automatically), and `Ghi chú`; `Xuất bán phế liệu` displays current `scrap_balance` (requires `scrap_balance > 0`), takes `Đơn vị` (`Vạn Phát | Máy thổi`), `Tài khoản`, `Số tiền`, and executes atomic `adjustment` zeroing scrap + `PT` (`Bán phế liệu`).
   * `IN` (`view`/`create`/`edit` while `job_draft`; `sent`/`partial`/`closed`/`cancel` non-editable; `accountant`/`director` only): Multi-order line picker (`tui_ngcs` and `single_film_pouch` with `print_type === 'silk_screen'` only; `laminated_pouch`/`laminated_roll`/`no_print` excluded), `Đơn giá in`, `Gửi in` (`job_draft -> sent`, enforcing `Gate 1` and `stock_available >= sent_qty` -> `400 negative_stock`), `In` (A5 dispatch slip), incremental per-delivery `returned_qty` & `damaged_qty` recording (`returned_qty + damaged_qty <= sent_qty` -> `400 invalid_return_qty`; `damaged_qty` posts `print_writeoff` / factory waste; payable opens strictly on good `returned_qty` per `v3-silk-print-damage-borne-by-factory-2026-11-07` in [decisions.tsv](../decisions.tsv)), `Hủy phiếu` (`job_draft -> cancel`, or `sent -> cancel` when `returned_qty === 0 && damaged_qty === 0`), `<details> Lịch sử sửa (n)`.
 * **Standalone Phone Micro-Page (`/floor/inventory`, `390×844`, `warehouse` only):**
-  * **Tabs (`2`):** `Chờ nhận & Giao` (default — pending `PO` awaiting `PN` count, ready `sale` orders with `!full && !silk_job_pending && gate2Passed && deliverableQty > 0` matching Desktop readiness rules for `PX` physical count, plus recent 7-day / lookup-filtered `receipt_done` `PN`s eligible for `Phiếu trả hàng` draft so historical `PN`s never bloat the feed) | `Tồn kho` (read-only balances).
+  * **Tabs (`2`):** `Chờ nhận & Giao` (default, pending `PO` awaiting `PN` count, ready `sale` orders with `!full && !silk_job_pending && gate2Passed && deliverableQty > 0` matching Desktop readiness rules for `PX` physical count, plus recent 7-day / lookup-filtered `receipt_done` `PN`s eligible for `Phiếu trả hàng` draft so historical `PN`s never bloat the feed) | `Tồn kho` (read-only balances).
   * **1-Tap Card Claim & Count:** `warehouse` saves strictly as `Nháp phiếu nhận` (`receipt_draft`), `Nháp phiếu giao` (`delivery_draft` with required `<= 5 MiB` proof photo using 3-retry upload; draft stays open if upload fails), or `Phiếu trả hàng` draft (`receipt_draft` with `is_return`, `Lý do trả`, required `<= 5 MiB` photo using 3-retry upload; draft stays open on failure). All drafts await `accountant`/`director` approval on Desktop. Offline saves refuse with `"Mất kết nối. Cần có mạng để lưu."`. Zero prices shown, zero `IN` actions.
 * **Backend Dependencies (Stage 4):** Unified `/api/inventory/*` endpoints for `PO`, `PN`, `PX`, `IN` (`job_draft -> sent -> partial -> closed`), `unit`-filtered stock/ledger, and atomic scrap sale.
 
-### 5.3 `/production` — `Sản xuất` (Workshop Board & Work Orders)
+### 5.3 `/production`: `Sản xuất` (workshop board & work orders)
 
 * **Job:** Coordinate in-house converting (`SX` for `Lệnh cho đơn` and `Lệnh bổ sung tồn` for `tui_ngcs`), schedule `Bước làm` cards, and monitor `> 2%` waste warnings.
 * **Roles & Access:**
   * **Desktop (`/production`):** `workshop_manager`, `director`.
   * **Phone Standalone (`/floor/job`, `/floor/job/:id`, no Desktop Sidebar):** `technician` (zero prices).
 * **Desktop Tabs (`2`), Columns, Toolbar Actions & Sizing Modes:**
-  1. `Bảng việc` *(default)*: Toolbar: Search, Kanban / `Danh sách` toggle, `Bước làm` step / `priority` filter. Kanban (`overflow-x: auto` across 5 columns on `1024px–1279px`) groups by `Bước làm` states (`Chờ nhận | Đã nhận | Đang làm | Tạm dừng | Xong` — `Xong` bounded to a recent window; cards `<= 3` lines showing Product + Customer, `Bước làm` + `priority` badge + Target qty, Warning if paused or waste `> 2%`); `Danh sách` (`.table-wrap--scroll`) columns: `Ngày | Sản phẩm | Khách hàng | Bước làm | Mục tiêu | Đã báo | Trạng thái`. Clicking any card/row opens its parent `SX` drawer.
+  1. `Bảng việc` *(default)*: Toolbar: Search, Kanban / `Danh sách` toggle, `Bước làm` step / `priority` filter. Kanban (`overflow-x: auto` across 5 columns on `1024px–1279px`) groups by `Bước làm` states (`Chờ nhận | Đã nhận | Đang làm | Tạm dừng | Xong`, where `Xong` is bounded to a recent window; cards `<= 3` lines showing Product + Customer, `Bước làm` + `priority` badge + Target qty, Warning if paused or waste `> 2%`); `Danh sách` (`.table-wrap--scroll`) columns: `Ngày | Sản phẩm | Khách hàng | Bước làm | Mục tiêu | Đã báo | Trạng thái`. Clicking any card/row opens its parent `SX` drawer.
   2. `Lệnh sản xuất` *(`useFitPagination`)*: `Ngày | Nguồn | Sản phẩm | Khách hàng | Số lượng | Trạng thái` (`Nháp lệnh | Sẵn sàng | Đang làm | Xong | Đã hủy`). Toolbar: Search + `Tạo lệnh sản xuất`.
 * **Desktop Drawer (`540px`, `SX` `view`/`create`/`edit` while `draft`; parent `SX` fields non-editable once `ready`/`in_progress`/`done`/`cancel`, while child `Bước làm` controls stay interactive in `view`):**
-  * Fields: `Sản phẩm`, `Nguồn` (`Lệnh cho đơn | Lệnh bổ sung tồn`), conditional `Đơn hàng / Dòng hàng` (when `Nguồn === Lệnh cho đơn`, enforcing `missing_route` & `Gate 1`), `Số lượng` (`run_qty`), `Đơn vị` (`Vạn Phát`), conditional slitting widths (`Khổ nguyên liệu (mm)`, `Khổ thành phẩm (mm)`, derived `Số làn` — shown **only** when the order includes a `laminate` step, omitted on accessory-only `SX`), editable BOM issue lines in `draft` + stock preview (`Không đủ vật tư trong kho để khởi động lệnh` blocker if short), `Ghi chú` (used also when creating a standard rework `SX`, where `workshop_manager` trims replacement BOM issue lines in `draft` and adjusts any overstated prior output via `correct_step_report` so summed `produced_qty` from each `SX`'s terminal `Bước làm` in the product's finished unit never double-bills; [FEATURES.md](../FEATURES.md)), child `Bước làm` cards (with `priority` toggle and `workshop_manager`/`director` step edit/`correct_step_report`/complete action per `M10` in [FEATURES.md](../FEATURES.md), enforcing `Gate 2` across **all** accessory-step actions: `Nhận thẻ`, `Báo số lượng`, `Hoàn thành bước`, and desktop step completion), `Duyệt / Xuất vật tư` (`draft -> ready`), `Hủy lệnh` (`draft -> cancel`, or `ready -> cancel` with atomic `issue_return` when zero `Bước làm` output has been recorded, per [flow.md §3.2](../business/flow.md)), `<details> Lịch sử sửa (n)`.
+  * Fields: `Sản phẩm`, `Nguồn` (`Lệnh cho đơn | Lệnh bổ sung tồn`), conditional `Đơn hàng / Dòng hàng` (when `Nguồn === Lệnh cho đơn`, enforcing `missing_route` & `Gate 1`), `Số lượng` (`run_qty`), `Đơn vị` (`Vạn Phát`), conditional slitting widths (`Khổ nguyên liệu (mm)`, `Khổ thành phẩm (mm)`, derived `Số làn`, shown **only** when the order includes a `laminate` step, omitted on accessory-only `SX`), editable BOM issue lines in `draft` + stock preview (`Không đủ vật tư trong kho để khởi động lệnh` blocker if short), `Ghi chú` (used also when creating a standard rework `SX`, where `workshop_manager` trims replacement BOM issue lines in `draft` and adjusts any overstated prior output via `correct_step_report` so summed `produced_qty` from each `SX`'s terminal `Bước làm` in the product's finished unit never double-bills; [FEATURES.md](../FEATURES.md)), child `Bước làm` cards (with `priority` toggle and `workshop_manager`/`director` step edit/`correct_step_report`/complete action per `M10` in [FEATURES.md](../FEATURES.md), enforcing `Gate 2` across **all** accessory-step actions: `Nhận thẻ`, `Báo số lượng`, `Hoàn thành bước`, and desktop step completion), `Duyệt / Xuất vật tư` (`draft -> ready`), `Hủy lệnh` (`draft -> cancel`, or `ready -> cancel` with atomic `issue_return` when zero `Bước làm` output has been recorded, per [flow.md §3.2](../business/flow.md)), `<details> Lịch sử sửa (n)`.
 * **Standalone Phone Micro-Page (`/floor/job` queue & `/floor/job/:id` card deep link, `390×844`, `0` tabs):**
   * `/floor/job` lists only `Bước làm` assigned to or claimable by the signed-in `technician`; `/floor/job/:id` opens the specific step card from Telegram (showing a read-only claimed banner if already held by another technician, and visibly locking accessory steps `Đóng vòi` / `Dập quai` / `Dán tem` when `Gate 2` is unpaid).
   * `>= 48px` touch buttons: `Nhận thẻ`, `Tạm dừng` (with reason), `Tiếp tục`, `Báo số lượng` (displays the step's unit `m` vs `túi/cái`; partial progress keeps card `Đang làm`, vs `Hoàn thành bước` finishing the card and auto-opening the next step; optional `Phế liệu kg` allowed on `Hoàn thành bước` or end-of-shift on `Tạm dừng`/`Báo số lượng` for runs crossing midnight per `decisions.tsv:44`). Offline saves fail clearly with `"Mất kết nối. Cần có mạng để lưu."`.
 * **Backend Dependencies (Stage 6):** `/api/production/*` endpoints for `SX`, `Bước làm` state transitions, and technician card scoping.
 
-### 5.4 `/money` — `Tài chính` (Cash Ledger, Receivables/Payables & Blowing Machine)
+### 5.4 `/money`: `Tài chính` (cash ledger, receivables/payables & blowing machine)
 
 * **Job:** Manage cross-order receipts (`PT` multi-order `postpaid` settlements, unallocated advances, `Bán phế liệu`), payments (`PC` to suppliers, Thanh Tùng, salary, operations), Director approval on `Hoàn khách`, and monthly `Máy thổi` P&L & virtual fund.
 * **Roles & Access (Desktop):** `accountant`, `director`.
@@ -287,7 +287,7 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
   * `Chia 50/50 kết quả tháng` (`create` confirmation drawer on Tab 4, `director`/`accountant` only): Enforces one unique `(unit, settled_month)` settlement marker, rejects `settled_month >= currentMonth` (`Asia/Ho_Chi_Minh`) and refuses while unposted `draft` `blowing_machine` vouchers exist in `settled_month`; select `Tài khoản`; generates `PC` (`Khác`) on profit or `PT` (`Khác`) on loss for `Vạn Phát` & `Tuệ Nhi` (odd `1đ` to `Vạn Phát`, tagged `blowing_machine` + settlement marker). Skips creating `0 đ` vouchers (creates vouchers only when share `> 0`; `0 đ` month settles with zero vouchers), makes settlement-tagged vouchers unconditionally immutable (`Hủy phiếu` always forbidden regardless of voucher date), and permanently locks the settled month against creating, posting (`draft -> posted`), editing, or cancelling (`Hủy phiếu` `posted -> cancel`) any `blowing_machine` voucher dated in that month.
 * **Backend Dependencies (Stage 5):** `/api/money/*` endpoints for `PT`/`PC`, `cash_voucher_line` allocation on `posted` `PT` + `customer_refund` deduction, `employee_id` on `PC salary`, and `Máy thổi` monthly settlement.
 
-### 5.5 `/catalog` — `Danh mục` (Master Data)
+### 5.5 `/catalog`: `Danh mục` (master data)
 
 * **Job:** Maintain clean master data once so `Đơn hàng`, `Kho & Mua hàng`, and `Sản xuất` only pick clean records.
 * **Roles & Access (Desktop):** `director`, `workshop_manager`, `accountant`, and `sales` (Stage 2 updates `SCREEN_ACCESS.catalog` in [roles.ts](../../src/modules/access/model/roles.ts) so `sales` opens **only** the `Đối tác` tab showing own `customer`-role partners `salesperson_id === me.id` and `Khách:` terms; `sales` retains active-`products` `GET /api/catalog/products` read access for `Đơn hàng` line selection, while `/catalog` tabs `Sản phẩm`, `Vật tư`, `Trục in`, `Nhân viên`, `materials`/`employees` reads, other reps' or supplier-only partners/`NCC:` terms, and catalog-management mutations return `403`).
@@ -305,7 +305,7 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
   * `Nhân viên`: `Tên ngắn`, `Số điện thoại`, `Vai trò` (`6` assignable roles per `ASSIGNABLE_ROLES` in `roles.ts`; `director_not_assignable`), `Ngưng dùng` toggle (`director` rows cannot be edited or deactivated by `workshop_manager`/`accountant`), `<details> Lịch sử sửa (n)`.
 * **Backend Dependencies (Stage 2):** Existing `/api/catalog/*` and `/api/access/*` endpoints plus `sales` tab/field scoping.
 
-### 5.6 `/me` — `Công và lương` (Personal Salary Payouts)
+### 5.6 `/me`: `Công và lương` (personal salary payouts)
 
 * **Job:** Read-only personal check of `Phiếu chi` (`Lương`) entries paid (`state === 'posted'`) to the signed-in employee.
 * **Roles & Access:** All 7 roles (Desktop inside `ShellLayout` via Sidebar footer `short_name`; Phone standalone `390×844` utility shell for `warehouse`, `technician`, and `worker`). `0` tabs.
@@ -314,12 +314,12 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
   * Phone (`< 1024px`, `390×844`): Compact 2-line mobile rows inside the fitted `overflow-y: auto` wrapper (line 1: `Ngày · Tài khoản` left + `Số tiền` `.num-tabular` right; line 2: single-line truncated `Ghi chú` full width) so columns never cramp on `390px`; tapping a row expands the full `Ghi chú` inline without hover tooltips, keeping `pageSize` locked/expansion-immune while expanded so reading does not trigger mid-tap re-pagination.
 * **Toolbar Actions:** None (`0` search/filter/create controls).
 * **Drawer:** None (`read-only`).
-* **Layout:** Single hero card (`Kỳ hiện tại` — current calendar month in `Asia/Ho_Chi_Minh`, total `Lương` received) above the `Phiếu chi` (`Lương`) list.
+* **Layout:** Single hero card (`Kỳ hiện tại`: current calendar month in `Asia/Ho_Chi_Minh`, total `Lương` received) above the `Phiếu chi` (`Lương`) list.
 * **Backend Dependencies (Stage 7):** `GET /api/me/salary` (`PC` `salary` with `state === 'posted'` filtered by signed-in `employee_id`).
 
 ---
 
-## 6. Risks, Limits & Mitigations
+## 6. Risks, limits & mitigations
 
 * **Pagination & Row-Height Ceilings (`fit-page.ts`):** `useFitPagination` targets `MIN_ROWS = 8`..`MAX_ROWS = 30` (falling back to `Math.max(1, fitted)` when rendered rows exceed available height) and skips wrapped rows `>= 80px`. Mitigation: Keep table cells single-line (`white-space: nowrap; text-overflow: ellipsis` with `max-width` on text columns), wrap `FittedTable` in `overflow-x: auto` across both `fitted` and `sticky` modes for `1024px–1279px` & `390px`, reserve `.table-wrap--scroll` for low-volume active queues (`Đang xử lý`, `Chờ nhận & Giao`, `Bảng việc`), add server-side `?page=&limit=` pagination + default active period windows (`Sổ kho`) across unbounded history tabs (`Phiếu thu`, `Phiếu chi`, `Phiếu nhận & Giao hàng`, `Đơn mua hàng`, `Lệnh sản xuất`, `Phiếu gửi in`, `Hoàn thành`, `Đã hủy`), and in Stage 1 `fit-page.ts` reset shrunk `pageSize` back toward `estimate` on resize/`watch` while locking `/me` `pageSize` during row note expansion (`overflow-y: auto`).
 * **Role, Mutation & Price Redaction Integrity:** `Xin giá` and `Đơn hàng` serve commercial (`sales`), manufacturing (`workshop_manager`), accounting (`accountant`), and executive (`director`) roles from distinct workflows, while `/floor/*` serves `warehouse` and `technician`. Mitigation: Server enforces `403 no_permission` on any `workshop_manager` `sales_order` create/edit/price mutation (`workshop_manager` prices `Xin giá` via `quotation` routes and selects `Tuyến` exclusively through `POST /api/sales/orders/:id/route` before `PO`/`SX`); server strips supplier prices, payables, and `unit_price`/`amount`/`payable` `change_log` `before`/`after` entries across `/api/sales/orders/:id/workspace` and `PO`/`PN`/`IN` child sub-views (`sales`/`workshop_manager`) as well as supplier-section `change_log` entries on `Đối tác` (`sales`); keep `sales` strictly read-only on `PX` sub-views (no `Xác nhận giao`, no `PX` draft) and isolated to `salesperson_id === me.id` on `Đối tác`/`Xin giá`/`Đơn hàng`; restrict `Phân bổ tiền ứng trước` and `IN` strictly to `accountant`/`director`; strip all money fields server-side on `/floor/*` payloads.

@@ -1,10 +1,10 @@
-# Frontend Delivery Plan & Staged DoD
+# Frontend delivery plan & staged dod
 
 > **Lưu ý phân biệt tài liệu:** Đây là **kế hoạch bàn giao kỹ thuật theo Stage 0–7 & quy tắc code UI cho lập trình viên** (tên tệp được giữ để không làm gãy tham chiếu hiện có). **Feature Map đúng chuẩn `pstack` (User POV, không chứa chi tiết kỹ thuật/DB)** nằm tại [docs/features/README.md](../features/README.md) và [features/README.md](../../.dsh/skills/verify-baobivanphat-v3/features/README.md). Mọi thay đổi giao diện đều phải bám đúng hợp đồng mẫu tại [ui-list-drawer-contract.md](ui-list-drawer-contract.md) và ảnh mẫu đã duyệt trong `scratch/order-frame/`.
 
 ---
 
-## 1. Senior Frontend Rules for Agent Execution
+## 1. Senior frontend rules for agent execution
 
 1. **Prototype before React & strictly follow the signed-off sample:** Never invent new card blocks, uppercase subheaders, secondary metadata tables, or multi-step sub-views when rebuilding drawers. Follow the `540px` signed-off layout (`scratch/order-frame/` + catalog/v1 reference drawers).
 2. **Strict Column & Field Whitelist:** Render only the tabs, columns, technical specs, and drawer blocks specified in `docs/designs/ui-list-drawer-contract.md` and confirmed domain rules.
@@ -12,7 +12,7 @@
    - **Happy path** (create/edit updates visible list without manual reload)
    - **Empty state** (meaningful Vietnamese message when zero rows match)
    - **Pending state** (primary submit buttons lock while a request is in flight)
-   - **Refusal / Error state** (HTTP `400`/`403`/`409`/`423` errors render mapped Vietnamese copy from `docs/business/glossary.md` §25 strictly when an action fails — never hang unsolicited Gate reminder banners in idle view)
+   - **Refusal / Error state** (HTTP `400`/`403`/`409`/`423` errors render mapped Vietnamese copy from `docs/business/glossary.md` §25 strictly when an action fails. Never hang unsolicited Gate reminder banners in idle view.)
    - **Role & Gate state** (unauthorized actions hidden/refused cleanly; `ScreenRefusal` on forbidden URLs; Gate validation runs silently on submit and surfaces refusal copy only when clicked prematurely)
    - **Viewport fit** (zero horizontal overflow and zero page-level vertical scroll on `1920×1080` Desktop; zero horizontal overflow and `>= 48px` tap targets on `390×844` floor micro-pages `/floor/inventory`, `/floor/job/:id`, `/me`)
 4. **Module Hygiene:** Keep `views/` free of `drizzle-orm`, `schema.ts`, `service/`, raw `process.env`, unparsed `response.json()` `as` casts (use `readJson`), and derived-state `useEffect` (`AGENTS.md` §2).
@@ -20,17 +20,17 @@
 
 ---
 
-## 2. Universal Definition of Done (All 3 Gates Required)
+## 2. Universal definition of done (all 3 gates required)
 
 A frontend stage is **DONE** only when all three gates pass on the real working tree:
 
-1. **Gate 1 — Static & Unit Gate:** `pnpm check` exits `0` (`check-docs.mjs`, `cf workers types`, `tsc --noEmit`, `eslint`, `vitest run`).
-2. **Gate 2 — Behavioral E2E Gate:** `pnpm test:e2e` passes for the stage's spec, proving UI input -> persisted DB state -> reopened read-only drawer/list verification + `Lịch sử sửa` + explicit permission/validation refusals.
-3. **Gate 3 — Visual Evidence Gate:** Fresh PNG + ARIA JSON captures under `test-results/evidence/<feature>/` at `1920×1080` (and `390×844` for floor micro-pages) matching the approved drawer template with zero text overlap, zero unsolicited explainer clutter, and zero untranslated labels.
+1. **Gate 1: Static & Unit Gate.** `pnpm check` exits `0` (`check-docs.mjs`, `cf workers types`, `tsc --noEmit`, `eslint`, `vitest run`).
+2. **Gate 2: Behavioral E2E Gate.** `pnpm test:e2e` passes for the stage's spec, proving UI input -> persisted DB state -> reopened read-only drawer/list verification + `Lịch sử sửa` + explicit permission/validation refusals.
+3. **Gate 3: Visual Evidence Gate.** Fresh PNG + ARIA JSON captures under `test-results/evidence/<feature>/` at `1920×1080` (and `390×844` for floor micro-pages) matching the approved drawer template with zero text overlap, zero unsolicited explainer clutter, and zero untranslated labels.
 
 ---
 
-## 3. Staged Execution Map (Vertical Slices)
+## 3. Staged execution map (vertical slices)
 
 | Stage | ID | Scope & Files | Done Predicate |
 | :--- | :--- | :--- | :--- |
@@ -45,7 +45,7 @@ A frontend stage is **DONE** only when all three gates pass on the real working 
 
 ---
 
-## 4. Feature Verification Index Sync
+## 4. Feature verification index sync
 
 Whenever a stage ships or a screen layout/behavior changes:
 1. Update the corresponding **pure User-POV** recipe in `docs/features/` (no code/DB/stage details).

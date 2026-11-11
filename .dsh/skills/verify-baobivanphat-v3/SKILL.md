@@ -1,9 +1,9 @@
 ---
 name: verify-baobivanphat-v3
-description: "Launch, health-check, and drive the Bao Bi Van Phat v3 app (React on Cloudflare Workers via Vite) to prove a user-facing flow end to end with screenshots and ARIA evidence. Use when you must prove a change works in the real app, reproduce a UI or refusal bug, or answer what a screen actually does."
+description: "Launch, health-check, and drive the Bao Bì Vạn Phát v3 app (React on Cloudflare Workers via Vite) to prove a user-facing flow end to end with screenshots and ARIA evidence. Use when you must prove a change works in the real app, reproduce a UI or refusal bug, or answer what a screen actually does."
 ---
 
-# Verify Bao Bi Van Phat v3
+# Verify Bao Bì Vạn Phát v3
 
 Office web app for a flexible-packaging factory: orders, buying, stock, production, delivery, money. Vietnamese labels, English codes. The surface a user touches is the browser UI at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`. This skill drives the browser. A database-level question is answered by the screen that shows it, not by querying D1 directly.
 

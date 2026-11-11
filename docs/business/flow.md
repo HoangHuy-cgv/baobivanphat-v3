@@ -1,14 +1,14 @@
-# Order Flow Specification (Quotation, Sales, Production & Delivery)
+# Order flow specification (quotation, sales, production & delivery)
 
-Defines the domain model, state machines, invariants, and refusal conditions for Quotations (`quotation` — `BG`, screen `Xin giá`), Sales Orders (`sales_order` — `DH`, screen `Đơn hàng`), Work Orders (`work_order` — `SX`), and Delivery Notes (`delivery` — `PX`).
+Defines the domain model, state machines, invariants, and refusal conditions for Quotations (`quotation`: `BG`, screen `Xin giá`), Sales Orders (`sales_order`: `DH`, screen `Đơn hàng`), Work Orders (`work_order`: `SX`), and Delivery Notes (`delivery`: `PX`).
 
 ---
 
-## 1. Quotation (`quotation` — `BG` / `Xin giá`)
+## 1. Quotation (`quotation`: `BG` / `Xin giá`)
 
 Independent request-for-price workflow strictly for **uncataloged custom specs (not yet in `/catalog`) OR existing unpriced catalog SKUs (`selling_price === null`) across `single_film_pouch`, `laminated_pouch`, and `laminated_roll`**. Stocked `tui_ngcs` ALWAYS holds catalog inventory + price list and creates `Đơn hàng` directly (`tui_ngcs` is **refused** on `Xin giá` with `400 mixed_product_group`). Follows ERPNext `Quotation` -> `make_sales_order`.
 
-### 1.1 Shape & Rules
+### 1.1 Shape & rules
 
 * **Code**: `BG-YYMM-NNN` (allocated via `allocateCode`, never reused).
 * **Customer (`customer_id`)**: MUST be active and hold role `customer` (`400 invalid_customer`; `sales` restricted to `salesperson_id === me.id`).
@@ -17,7 +17,7 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
   * **Custom groups (`laminated_pouch`, `laminated_roll`)**: A single quotation represents **one identical physical specification** (`pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`, `material_spec`). Multiple lines exist strictly for print-design variants sharing that exact physical spec (`400 invalid_spec` if lines differ physically) and share **one uniform quoted `unit_price` and `MOQ`**. `Thương hiệu` is required at quotation creation and **every newly minted custom `product_name` must contain that `Thương hiệu`** (`400 invalid_spec` / `missing_brand` otherwise); converted `Product` rows bind `product.customer_id = quotation.customer_id`.
   * **Bulk group (`single_film_pouch`)**: Requires one quote-level `Thương hiệu` (`400 missing_brand`; different brands split into separate quotes). Lines under that shared brand **may carry different sizes/pouch specs**, each priced with its own `unit_price` and `MOQ`; converted `Product` rows keep `product.customer_id = null`.
 * **Existing SKU vs New Product Line**:
-  * Either selects an existing unpriced catalog `product_id` (`selling_price === null`, inheriting its name & spec; only for eligible `Xin giá` groups — never `tui_ngcs`),
+  * Either selects an existing unpriced catalog `product_id` (`selling_price === null`, inheriting its name & spec; only for eligible `Xin giá` groups, never `tui_ngcs`),
   * OR captures new uncataloged `product_name` (`1..200` chars, unique folded `name_key` checked immediately on quote creation/update against existing `product` rows -> `409 duplicate_name`) plus full physical `spec_json` including `material_spec` (validated against `catalog.md §4`).
 * **Print & Tool Capture**:
   * `rotogravure`: Header stores `has_cylinder` (`Đã có trục | Chưa có trục`) and `color_count` (`Số màu`, integer $\ge 1$ mandatory when `Chưa có trục`). On pricing, when `Chưa có trục`, QLSX/Director enters `cylinder_unit_price` and `cylinder_quantity` defaults from `color_count` (`Trục in = cylinder_quantity × cylinder_unit_price`). When `Đã có trục`, `cylinder_quantity = 0`.
@@ -26,7 +26,7 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
 * **Quantity & Precision (`quantity_micros`, scale `1_000_000`)**: `quantity_micros` and quoted `moq_micros` require whole multiples of `1_000_000` for `piece` (`laminated_pouch`, `tui_ngcs`) and allow up to 6 decimals for `kg` (`single_film_pouch`) and `meter` (`laminated_roll`).
 * **Schema Anchor (`quotation` & `quotation_line`)**: Header carries `id`, `code`, `customer_id`, `brand`, `product_group`, `print_type`, `has_cylinder`, `color_count`, `cylinder_quantity`, `cylinder_unit_price`, `plate_fee`, `design_file_key`, `note`, `state`, `rejection_reason`, `priced_at`, `expires_at`, `created_by`, `created_at`, `updated_at`. Line carries `id`, `quotation_id`, `product_id` (nullable), `product_name`, `quantity_micros`, `moq_micros`, `unit_price`, `spec_json`.
 
-### 1.2 State Machine & Conversion
+### 1.2 State machine & conversion
 
 ```
                  ┌───────────────┐  REJECT / CANCEL  ┌──────────────────────────┐
@@ -68,15 +68,15 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
 
 ---
 
-## 2. Sales Order (`sales_order` — `DH` / `Đơn hàng`)
+## 2. Sales order (`sales_order`: `DH` / `Đơn hàng`)
 
 Root commercial order exclusively for **already-cataloged, already-priced products** when the customer places a real order. Never holds unpriced inquiries or declined quotes. Owns receivable balances, child work orders (`SX`), purchase orders (`PO`), and silk print jobs (`IN`). **Creation ALWAYS lands in `draft`** (`state = 'draft'`; never auto-confirms straight to `sale`).
 
-### 2.1 State Machine
+### 2.1 State machine
 
 ```
                   ┌───────────────┐
-                  │     draft     │ (Chờ cọc / Chờ chốt — blocked from PO/IN/SX)
+                  │     draft     │ (Chờ cọc / Chờ chốt, blocked from PO/IN/SX)
                   └───┬───────┬───┘
        CONFIRM_ORDER  │       │  CANCEL_DRAFT
   (passes Gate 1 +    ▼       ▼
@@ -101,7 +101,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 | `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`). Keeps `product.pending_plate_fee` intact if cancelled before `sale`. |
 | `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). |
 
-### 2.2 Multi-Line Scope, Tooling & Confirm Gate Invariants
+### 2.2 Multi-line scope, tooling & confirm gate invariants
 
 1. **Active Customer**: Partner holds role `customer` and `status === 'active'` (`400 invalid_customer`).
 2. **Non-Empty & Priced Catalog Lines**: $\ge 1$ line (`400 empty_order`). Every product is `active`, priced (`unit_price > 0`, `400 line_missing_price`). On `draft`, `sales` inherits catalog `selling_price` and may only adjust `tui_ngcs` at or above list (`400 invalid_unit_price` below list); `accountant` and `director` preserve quoted/catalog prices cleanly unless explicitly overriding.
@@ -115,7 +115,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 6. **Tooling & Order Type (`order_type`) Rules**:
    * `no_print`: No `order_type`, no `design_file_key`, and zero cylinder/plate fee.
    * `silk_screen`: Requires `order_type` + `design_file_key`; zero cylinder or plate charge.
-   * `rotogravure`: Requires `order_type`. **Cylinder fee (`Số trục × Đơn giá trục`) applies ONLY on `new_print`** (transferred from `Xin giá` `Chưa có trục` or entered by `director`/`accountant` — `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` always carry `0` cylinder charge and refuse nonzero values with `400 invalid_tool_charge`).
+   * `rotogravure`: Requires `order_type`. **Cylinder fee (`Số trục × Đơn giá trục`) applies ONLY on `new_print`** (transferred from `Xin giá` `Chưa có trục` or entered by `director`/`accountant`, and `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` always carry `0` cylinder charge and refuse nonzero values with `400 invalid_tool_charge`).
    * `offset`: **Plate fee (`Khuôn in`) applies ONLY once on the first order** converted from `Xin giá` (enforced via `product.pending_plate_fee > 0` until confirmed `sale`; direct reorders carry `0` plate fee and refuse nonzero manual `plateFee` with `400 invalid_tool_charge`).
 7. **Design File (`design_file_key` header + per-line variant)**:
    * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
@@ -124,13 +124,13 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    * `postpaid`: Bypasses Gate 1 unconditionally at `CONFIRM_ORDER`.
 
-### 2.3 Order Modification Rules
+### 2.3 Order modification rules
 
 1. **In `draft`**: `sales` (own customers), `accountant`, and `director` edit allowed fields and lines. Whenever `order_paid > 0` on `draft`, `customer_id` is locked and edits dropping `amount_to_collect < order_paid` are refused (`400 amount_below_paid`). **`workshop_manager` NEVER creates, edits, or cancels `Đơn hàng` (`403 no_permission`)**.
 2. **In `sale` (Before Live Child Documents Exist)**: Only `director` and `accountant` may edit commercial fields/quantities (`customer_id` ALWAYS locked; requires `Lý do sửa` in `change_log`; refuses dropping `amount_to_collect < order_paid`; skips group/print/customer validation failures). `workshop_manager` only sets/switches `Tuyến` via `/route` before any **live** `PO` or `SX` exists (cancelled child docs do not permanently lock).
 3. **In `sale` (After Live Child Documents Exist)**: All child-locked lines, core commercial fields, and `design_file_key` replacements are immutable (`400 line_locked_by_child`). To change, Director cancels live child docs newest-first, then cancels the order.
 
-### 2.4 Mathematical Invariants & Completion Rules
+### 2.4 Mathematical invariants & completion rules
 
 * **Line Amount (`line_amount`)**: Rounded per line so displayed line amounts equal `Tổng tiền` reliably:
   $$\text{line\_amount} = \text{round}(\text{qty} \times \text{unit\_price})$$
@@ -152,7 +152,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 
 ---
 
-## 3. Work Order (`work_order` — `SX`)
+## 3. Work order (`work_order`: `SX`)
 
 Represents workshop processing for one confirmed `sales` order line (`Gate 1` & `Tuyến` passed) or stock replenishment run.
 
@@ -161,7 +161,7 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 * `sales`: Driven by a `sales_order_line_id`. Issues BOM & dispatches machine steps -> Terminal converting output (`laminate` on `laminated_roll`; `cut` on `in_house`) posts `production_in` -> Delivers finished output.
 * `stock`: Driven by stock replenishment (exclusive to `tui_ngcs`). Plain printed film laminated/cut into blank pouches posting `production_in` back into warehouse stock.
 
-### 3.2 State Machine
+### 3.2 State machine
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
@@ -175,13 +175,13 @@ Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues
 
 ---
 
-## 4. Delivery Note (`delivery` — `PX`)
+## 4. Delivery note (`delivery`: `PX`)
 
 Deducts finished stock from warehouse and delivers finished goods to the customer.
 
-### 4.1 Eligibility & State Machine
+### 4.1 Eligibility & state machine
 
-* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, `gate2Passed`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies — never dispatching un-worked raw stock before required `IN`/`SX`).
+* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, `gate2Passed`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
@@ -189,14 +189,14 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `delivery_done` | `Đã giao` (`Xác nhận giao`); strictly Accountant/Director confirms departure; requires `<= 5 MiB` proof photo; deducts stock & updates delivered ledger. Immutable once posted. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 
-### 4.2 Returns Handling (`is_return = true` — `Phiếu thu hồi hàng`)
+### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 
 * Defective or rejected goods are returned via a `PX` with `is_return = true` (`return_qty <= delivered - prior_returns`) pointing to `return_against` on a `delivery_done` `PX`, requiring `Lý do trả` and `<= 5 MiB` photo.
 * Re-enters warehouse stock, reduces `net_delivered` count on sales order, and reduces receivable / opens `Cần hoàn khách` without cancelling the original sales order.
 
 ---
 
-## 5. Refusal Cases Summary
+## 5. Refusal cases summary
 
 | HTTP Code | Error Key | Refusal Condition |
 | :--- | :--- | :--- |

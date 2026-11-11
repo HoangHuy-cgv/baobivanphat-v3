@@ -1,14 +1,14 @@
-# Module Architecture & UI Specifications
+# Module architecture & UI specifications
 
 Technical specification for `src/modules/*` components, view conventions, and UI contracts in Bao Bì Vạn Phát v3.
 
-## 1. Cloudflare Runtime Context
+## 1. Cloudflare runtime context
 
 * **Runtime**: Single Cloudflare Worker serving React SPA + `/api/*` Hono routes (`cloudflare.config.ts`).
 * **Database & Storage**: Cloudflare D1 (SQLite via Drizzle ORM) + Cloudflare R2 (`baobivanphat-v3-media`).
 * **Auth**: `better-auth` phone sign-in.
 
-## 2. Directory Layout & Discovery
+## 2. Directory layout & discovery
 
 Auto-discovery in `api/index.ts` and `app/main.tsx` dynamically mounts `routes.ts` and `entry.tsx`:
 
@@ -23,7 +23,7 @@ src/modules/<name>/
   public.ts     Explicit cross-module contract (the ONLY file other modules may import)
 ```
 
-## 3. UI List + Drawer Contract
+## 3. UI list + drawer contract
 
 All layout rules, responsive breakpoints (`>= 1024px` desktop and `390px` standalone floor phone views), design tokens, shared UI kit primitives, and screen-by-screen list/drawer specifications are owned by [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md).
 

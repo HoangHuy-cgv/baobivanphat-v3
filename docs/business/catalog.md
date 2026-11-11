@@ -1,14 +1,14 @@
-# Catalog Specification (Partners, Products, Materials, BOM & Tooling)
+# Catalog specification (partners, products, materials, BOM & tooling)
 
 Defines master records, naming invariants, single active BOM, tooling, and pouch specification matrices.
 
 ---
 
-## 1. Partner Master (`partner` — `DT-NNNNN`)
+## 1. Partner master (`partner`: `DT-NNNNN`)
 
 One row per party, holding role `customer`, role `supplier`, or `both`.
 
-### 1.1 Schema & Invariants
+### 1.1 Schema & invariants
 
 | Field | Required | Invariant & Semantic Meaning |
 | :--- | :--- | :--- |
@@ -23,7 +23,7 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 | `supplier_payment_mode` | Supplier | `prepaid` or `postpaid` (`silk` is always `postpaid`). |
 | `status` | Yes | `active` or `inactive`. Deactivation preserves row history; hard deletes forbidden. |
 
-### 1.2 Operational Rules
+### 1.2 Operational rules
 1. **Decoupled Balances**: Customer receivables and supplier payables operate independently and never auto-net.
 2. **Director Role Switch**: Director may create or toggle both roles (`both`) in a single atomic transaction.
 3. **Role-Scoped Partial Edits (`C2`)**: `sales` views/edits `customer` fields on own customers + shared identity; `accountant` views/edits `supplier` fields + shared identity. Client omits unowned fields; server preserves unowned columns on dual-role partners and refuses `403 no_permission` if an unowned field is submitted.
@@ -31,9 +31,9 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 
 ---
 
-## 2. Products (`product` — `SP-NNNNN`) & Materials (`material` — `NVL-NNNNN`)
+## 2. Products (`product`: `SP-NNNNN`) & materials (`material`: `NVL-NNNNN`)
 
-### 2.1 Customer Ownership (`customer_id`), Material Structure (`material_spec`), First-Order Tool Lock, Status & Name Invariants
+### 2.1 Customer ownership (`customer_id`), material structure (`material_spec`), first-order tool lock, status & name invariants
 * **Customer Scope (`PartySpecificItem`)**: Custom packaging products (`laminated_pouch`, `laminated_roll`) belong strictly to **one owning customer** (`product.customer_id` FK to `partner`; populated automatically on `Xin giá` conversion or set when creating/editing in `/catalog`; bulk items `tui_ngcs` & `single_film_pouch` must keep `customer_id = null`). Order pickers filter to `product.customer_id === selectedCustomerId` OR shared bulk items. Legacy imported custom rows (`customer_id = null`) remain editable in `/catalog` so an operator can assign their owning customer (`customer_id` locks once referenced on any `sales_order`), and confirming a custom item without `customer_id` auto-binds or refuses until assigned per `flow.md §2.2`.
 * **Material Structure (`material_spec`)**: Free-text/normalized layer string (max 200 chars, e.g. `PET / MPET / PE Sữa` for laminated items from 4-layer selection `PET|OPP / AL|MPET / PA / PE Sữa|PE Trong|CPP|MCPP`, or `HD`, `PP`, `PE Sữa`, `PE Trong`, `OPP` for single film), captured on `Xin giá` / catalog and carried into `product` (`SP-NNNNN`) upon conversion.
 * **Custom Brand Naming**: Newly minted custom SKUs (`laminated_pouch`, `laminated_roll`) belong exclusively to one customer and must contain the customer `Thương hiệu` inside `product.name`.
@@ -42,7 +42,7 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 * **Case-Preservation**: User casing is stored exactly as typed to preserve technical abbreviations (`PE`, `HDPE`, `OPP`, `PA`, `MPET`, `TNHH`, `CP`) and mixed-case brands (`PET K560 12mic`). Automatic title-casing is banned.
 * **Uniqueness via Folded Key**: Case and extra whitespace are collapsed to a folded key. Clashing names refuse with `409 duplicate_name`.
 
-### 2.2 Single Active BOM Architecture (`bom`)
+### 2.2 Single active BOM architecture (`bom`)
 * **Single Editable BOM**: Each product maintains one current active BOM (`product_component`, storing decimal quantities per finished unit in `quantity_micros` scale `1_000_000`).
 * **In-Place Modification**: Component changes update current lines directly and log to `change_log`. Immutable multi-versioning (`v1, v2, v3`) is deleted.
 * **Order Snapshot**: Sales orders and work orders snapshot the active BOM at confirmation/kickoff time, isolating existing production runs from subsequent catalog edits.
@@ -50,7 +50,7 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 
 ---
 
-## 3. Tooling Master (`print_tool`)
+## 3. Tooling master (`print_tool`)
 
 Rotogravure printing cylinders owned by customers. (Offset `Khuôn in` is never registered here.)
 
@@ -66,7 +66,7 @@ Rotogravure printing cylinders owned by customers. (Offset `Khuôn in` is never 
 
 ---
 
-## 4. Pouch Specification Matrix (Synced with `product.ts` & `schema.ts`)
+## 4. Pouch specification matrix (synced with `product.ts` & `schema.ts`)
 
 | Pouch Style (`pouch_style`) | Seal Type (`seal_type`) | Closure (`closure`) | Features (`features`) | Handle (`handle_type`) |
 | :--- | :--- | :--- | :--- | :--- |
@@ -84,7 +84,7 @@ Rotogravure printing cylinders owned by customers. (Offset `Khuôn in` is never 
 
 ---
 
-## 5. Refusal Cases Summary
+## 5. Refusal cases summary
 
 | HTTP Code | Error Key | Refusal Condition |
 | :--- | :--- | :--- |

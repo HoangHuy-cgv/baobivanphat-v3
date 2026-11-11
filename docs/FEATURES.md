@@ -1,4 +1,4 @@
-# v3 features
+# V3 features
 
 One row per feature. `Goal` is why it exists. `Done when` is the end state a stranger can check.
 `See what` is the artifact a technician must return. `Doc` is the file that owns the rule.
@@ -7,7 +7,7 @@ No row is implemented before its `Doc` section exists. No row is closed without 
 
 The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4](business/catalog.md) own route/spec compatibility.
 
-## catalog
+## Catalog
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -19,7 +19,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | C6 | Employee master | One person, at most one role | Hired with a name, a phone, and one assignable role, never the Director's chair; a role move and an offboard each write one change-log row; an inactive employee cannot sign in | Hire, role move, and offboard by the Director, the workshop manager, or the accountant, the refused second role, and the refused sign-in after offboard | [roles.md §1](business/roles.md) |
 | C7 | Print tool master | Customer property with a last-known place | Five locations from [glossary.md §12](business/glossary.md); code supports `[A-Z0-9_-]` and is editable; no stock document; every edit is logged | Print tool row after create/edit, and the refused stock document | [glossary.md §12](business/glossary.md), [catalog.md §3](business/catalog.md) |
 
-## quotations (`Xin giá`)
+## Quotations (`Xin giá`)
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -28,7 +28,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | Q3 | Convert quote to Product + Sales Order | `make_sales_order` bridges accepted quotes cleanly into catalog & `Đơn hàng` | `CONVERT_TO_ORDER` checks `qty >= moq` & active customer, creates customer-owned `Product` (`SP-NNNNN`) + `Draft` (`Chờ cọc`) `Đơn hàng` carrying one-time cylinder/plate fee, and marks quote `converted` | Catalog shows new `SP` scoped to customer; `Đơn hàng` lists converted `DH` in `Chờ cọc`; below-MOQ refuses `400` | [flow.md §1.2](../docs/business/flow.md), [catalog.md §2](../docs/business/catalog.md) |
 | Q4 | Quote history isolation | Keep declined and expired quotes out of `Đơn hàng` | Rejected, expired (15-day), and cancelled requests remain in `Xin giá` history tabs without creating `DH` codes | `Đơn hàng` remains free of unbought quotes | [flow.md §1.2](../docs/business/flow.md) |
 
-## sales (`Đơn hàng`)
+## Sales (`Đơn hàng`)
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -42,7 +42,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | S9 | Automatic production settlement | The commercial basis switches from ordered to actual produced output automatically | `produced > 0` updates `amount_to_collect` to `settlement_total` automatically without a manual lock button | Order before/after production report | [flow.md §2.4](../docs/business/flow.md), [money.md §3](../docs/business/money.md) |
 | S10 | Spec snapshot on the line | A later product edit never moves an existing order | The line snapshots the spec and BOM it was created with; a later product or BOM edit changes no existing line | Two orders, old and new spec | [catalog.md §2.2](../docs/business/catalog.md) |
 
-## purchase
+## Purchase
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -53,7 +53,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts on `/floor/inventory` or Accountant creates; Accountant or Director posts (`receipt_done`) so stock and payable both drop | Return posted, both numbers move | [supply.md §1.2](business/supply.md), [money.md §2](business/money.md) |
 | P6 | Computed PO status | Status follows receipts, never an edit | 1 of 2 received shows `partial_receipt`; `PO` cancel blocked while `receipt_done` `PN` exists | Purchase order with one partial receipt | [supply.md §1.1](business/supply.md) |
 
-## print
+## Print
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -64,7 +64,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | R5 | Outstanding view | See what is still at the shop | Tab 5 `Phiếu gửi in` shows sent/returned/damaged and status (`job_draft`..`closed`/`cancel`) | Screen with open/closed jobs | [supply.md §3.1](business/supply.md) |
 | R6 | Print payable | The shop is paid from its open payables, ex-VAT, with no monthly statement | Payable opens on good `returned_qty` when return posts | Payable after return | [supply.md §3.2](business/supply.md), [money.md §5](business/money.md) |
 
-## production
+## Production
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -79,7 +79,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | M9 | Rework | A finished step is never reopened | Rework is a standard new work order (`SX`) with reason in `Ghi chú`, trimmed BOM issues, and `correct_step_report` on overstated steps so summed `produced_qty` never double-bills | New work order linked to the line | [flow.md §3.2](business/flow.md) |
 | M10 | Claim and notify | Technicians pick up work on a phone | Technician opens Telegram link `/floor/job/:id`, claims/pauses/resumes/reports/completes card; QLSX or Director can edit/complete any card | Phone screenshot of claimed & paused cards | [flow.md §3.2](business/flow.md), [roles.md §2](business/roles.md) |
 
-## delivery
+## Delivery
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -88,7 +88,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | D3 | Many deliveries | One order ships in parts | Several delivery notes per order (`Phiếu thu hồi hàng` `is_return` reduces net delivered cleanly) | 3 notes, ledger sums them | [flow.md §4.2](business/flow.md) |
 | D4 | Overpayment refund | Customer is not charged for bags that never came | Excess `order_paid - amount_to_collect` (`Cần hoàn khách`) refunded via Director-approved `PC` (`customer_refund`) or `PT` cancel/re-allocation | Refund voucher created and approved | [money.md §4](business/money.md) |
 
-## inventory
+## Inventory
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -98,7 +98,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | I4 | Print tool location | Know where the customer's tool is | Location change recorded; only last location kept | Print tool row after a move | [glossary.md §12](business/glossary.md) |
 | I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing; selling scrap clears `scrap_balance > 0` via atomic `adjustment` + `PT` (`scrap_sale`) | Ledger rows, then zero balance after sale | [supply.md §2](business/supply.md) |
 
-## money
+## Money
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -112,13 +112,13 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | Y8 | Invoice flag | Track, do not issue | Flag toggles on order and purchase order (`accountant`/`director` only); no number, no date, no PDF | Toggled flag on order and purchase order | [glossary.md §10](business/glossary.md) |
 | Y9 | Accounting-ready data | No migration when the accounting module arrives | Every field in `money.md §1` is stored (`employee_id` included for `salary`) and survives a round trip | Export of one month matching stored voucher fields | [money.md §1](business/money.md) |
 
-## unit
+## Unit
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | U1 | Accounting unit (`van_phat` / `blowing_machine`) | Blowing machine tracks own operating revenue/cost & `Quỹ Máy thổi`, sharing cash accounts | Monthly operating P&L settles **50/50 between `Vạn Phát` and `Tuệ Nhi`** (`PC`/`PT` `other`, odd `1đ` to `Vạn Phát`, skipping `0 đ` vouchers) by Director/Accountant once month ends, locking settled months permanently | Unit totals + 50/50 settlement + settled-month lock | [money.md §6](business/money.md) |
 
-## access
+## Access
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -127,7 +127,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/me`, and 2 standalone phone views (`/floor/inventory`, `/floor/job`) gated per [roles.md §3](business/roles.md) | Roles see entitled links & `403` refusal page on forbidden URLs | [roles.md §3](business/roles.md) |
 | A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | Cross-read denied (`403`) | [roles.md §2](business/roles.md) |
 
-## platform
+## Platform
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |

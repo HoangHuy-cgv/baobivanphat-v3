@@ -4,7 +4,7 @@ This file is the decision.
 One repository, one Worker, one deploy. The SPA and `/api/*` share an origin, so there is no CORS and one
 auth cookie.
 
-## 1. Four-Layer Architecture (100% Cloudflare Free Tier)
+## 1. Four-layer architecture (100% Cloudflare free tier)
 
 ```
 app/            Vite + React + TypeScript, built to static files

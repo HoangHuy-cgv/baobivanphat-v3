@@ -1,10 +1,10 @@
-# Factory Operating Model & Domain Architecture
+# Factory operating model & domain architecture
 
 Operational truth and domain boundary map for Bao bi Van Phat packaging factory. All schemas, validations, and agent decisions MUST conform to this operational reality. Zero speculative abstractions.
 
 ---
 
-## 1. Operating Scale & Core Constraints
+## 1. Operating scale & core constraints
 
 * **Throughput**: 5–10 staff, processing **1–10 sales orders/day**.
 * **Methodology**: Musk Minimalism (question & subtract before adding) + Lauren Tan (`pstack`: State machines, type-driven invariants, prove-it-works).
@@ -20,7 +20,7 @@ Operational truth and domain boundary map for Bao bi Van Phat packaging factory.
 
 ---
 
-## 2. Manufacturing Capabilities & 4 Product Lines
+## 2. Manufacturing capabilities & 4 product lines
 
 Factory operates internal equipment (PE/HDPE blowing machines, cutting lines, spout/handle fitters; `Máy thổi` operates its own resin/operating P&L split 50/50 monthly with `Tuệ Nhi` while customer orders fulfill under `Vạn Phát`) and external subcontracting (`Cơ sở in Thanh Tùng` silk print, `Trang Tín`/`Kiến Tâm`/`Tuệ Nhi` external gravure/lamination partners):
 
@@ -35,7 +35,7 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
 
 ---
 
-## 3. External Subcontracting Realities
+## 3. External subcontracting realities
 
 1. **Cơ sở in Thanh Tùng (`silk_supplier`)**:
    * **Sole** silk screen printing partner. Always `postpaid`. Managed on Desktop `/inventory` exclusively by `accountant` and `director`.
@@ -48,17 +48,17 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
 
 ---
 
-## 4. End-to-End Lifecycle (`Xin giá` → `Đơn hàng`)
+## 4. End-to-end lifecycle (`Xin giá` → `Đơn hàng`)
 
 ```
-[1. Request for Price: Xin giá (quotation — BG-YYMM-NNN)]
+[1. Request for Price: Xin giá (quotation, BG-YYMM-NNN)]
   │  Strictly for new/uncataloged/unpriced items (same group + same print_type per quote).
   │  - Sales/Accountant/Director submits spec + design + (if rotogravure: Đã có trục / Chưa có trục + Số màu).
   │  - QLSX or Director enters unit_price, MOQ, and cylinder/plate quote -> Đã có giá.
   │  - Rejected / expired unconverted quotes stay in Xin giá history.
   │  - Customer buys (qty >= MOQ) -> Convert creates catalog Product(s) (SP-NNNNN) + Draft Đơn hàng (DH-YYMM-NNN).
   ▼
-[2. Sales Order Draft & Gate 1: Đơn hàng (sales_order — DH-YYMM-NNN, Draft / Chờ cọc)]
+[2. Sales Order Draft & Gate 1: Đơn hàng (sales_order, DH-YYMM-NNN, Draft / Chờ cọc)]
   │  Only cataloged & priced products (multi-line strictly same product_group + print_type + customer scope).
   │  - Draft collects PT deposit (prepaid) or passes Gate 1 immediately (postpaid).
   │  - Confirm / Submit (draft -> sale) requires:
@@ -92,7 +92,7 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
 
 ---
 
-## 5. Domain Specification Index
+## 5. Domain specification index
 
 Every domain specification is modeled as a state machine with mathematical invariants, explicit refusal cases, and test hooks:
 

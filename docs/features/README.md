@@ -1,6 +1,6 @@
-# Bao Bi Van Phat v3 feature map
+# Bao bi van phat v3 feature map
 
-This directory is the user-facing verification map for Bao Bi Van Phat v3. An agent reads the index before it drives the live app. The map carries each screen's route and label, so the agent does not guess.
+This directory is the user-facing verification map for Bao Bì Vạn Phát v3. An agent reads the index before it drives the live app. The map carries each screen's route and label, so the agent does not guess.
 
 ## Baseline preconditions
 

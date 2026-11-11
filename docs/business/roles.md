@@ -1,10 +1,10 @@
-# Roles & Permissions Specification
+# Roles & permissions specification
 
 Defines user personas, access boundaries, explicit action permissions matrix, and mobile floor operational constraints.
 
 ---
 
-## 1. Concrete Personas & Devices
+## 1. Concrete personas & devices
 
 Factory operates without generic `admin` superusers. The Director holds top authority.
 
@@ -20,7 +20,7 @@ Factory operates without generic `admin` superusers. The Director holds top auth
 
 ---
 
-## 2. Explicit Action Matrix
+## 2. Explicit action matrix
 
 Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`yes`, `scoped`, `no`). Numeric rank-ladder auto-inheritance is banned.
 
@@ -64,16 +64,16 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 
 ---
 
-## 3. Screen Access & Mobile Floor Constraints
+## 3. Screen access & mobile floor constraints
 
 Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Kho & Mua hàng` (`/inventory`: `director`, `accountant`), `Sản xuất` (`/production`: `director`, `workshop_manager`), `Tài chính` (`/money`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
 
-### 3.1 Single Role Invariant
+### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
 * Login phone number is unique across employees (`409 duplicate_phone`).
 * The Director chair is immutable and cannot be reassigned via employee master (`400 director_not_assignable`).
 
-### 3.2 Mobile Floor Constraints
+### 3.2 Mobile floor constraints
 * Floor roles (`warehouse`, `technician`, `worker`) route directly to dedicated standalone phone views (`390×844`, no desktop sidebar):
   * `warehouse` (`/floor/inventory`): Physical inventory scan/count and proof photo drafts (`receipt_draft`, `Phiếu trả hàng` draft, `delivery_draft`) awaiting Accountant/Director approval. Zero `IN` actions, zero prices.
   * `technician` (`/floor/job`, `/floor/job/:id`): Assigned `Bước làm` cards, good output & end-of-run scrap reporting. Zero prices (`workshop_manager` and `director` can manage cards either on Desktop `/production` or when opening a Telegram `/floor/job/:id` link).
@@ -82,7 +82,7 @@ Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `direct
 
 ---
 
-## 4. Refusal Cases Summary
+## 4. Refusal cases summary
 
 | HTTP Code | Error Key | Refusal Condition |
 | :--- | :--- | :--- |

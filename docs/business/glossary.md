@@ -1,4 +1,4 @@
-# v3 glossary
+# V3 glossary
 
 One concept, one English code, one Vietnamese label. Backend and agent text use the code. The UI shows the label.
 
@@ -236,7 +236,7 @@ The pouch is five fields, not one. Full matrix and compatibility rules: `docs/bu
 | `t_shirt_bag` | Túi quai thỏ | settled |
 | `die_cut_handle` | Túi hột xoài | settled |
 
-`tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group — see `catalog.md`.
+`tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group. See `catalog.md`.
 
 ## 6. Seal, closure, features
 
@@ -340,7 +340,7 @@ Collection labels, read from the three amounts and never stored:
 | Đã thu đủ | paid equals the amount to collect |
 | Hoàn tiền | money was refunded |
 
-Cash kinds: `receive` (Phiếu thu), `pay` (Phiếu chi). Never `receipt` and never `payment` — those two words belong to goods and to nothing else in v3.
+Cash kinds: `receive` (Phiếu thu), `pay` (Phiếu chi). Never `receipt` and never `payment`: those two words belong to goods and to nothing else in v3.
 
 Voucher prefixes: `PT` for money in, `PC` for money out.
 
@@ -451,7 +451,7 @@ Stock groups:
 Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
 what it holds.
 
-## 15. Codes and Change Log
+## 15. Codes and change log
 
 | Code | Label | Pattern | Reset |
 | :--- | :--- | :--- | :--- |
@@ -673,7 +673,7 @@ Optional descriptive fields on the `material` master, owned by
 rows in §7 and §17; `meter` (m), `kg` (kg), and `piece` (cái) are `material_unit` values through
 their existing rows in §3.
 
-## 25. System refusal codes and Vietnamese UI messages
+## 25. System refusal codes and vietnamese UI messages
 
 Every business rejection maps one English code to one Vietnamese refusal message shown in UI `AlertStrip`/banner.
 

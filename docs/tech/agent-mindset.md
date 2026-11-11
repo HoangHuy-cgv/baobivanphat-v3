@@ -40,9 +40,9 @@ chạy được.
 | "an easily searchable map of all the features ... how to get to it from a user's perspective" | map trước khi lái app | `docs/features/README.md` |
 | "your codebase is the ultimate form of memory" | tài liệu là bản duy nhất, không fork | `AGENTS.md` §1 **Read order** |
 
-## 3. Chín lời khuyên. Học, rồi tự chọn có theo hay không
+## 3. Chín lời khuyên. học, rồi tự chọn có theo hay không
 
-### 1. Specify intent, not implementation. Đặc tả ý, đừng đặc tả cách
+### 1. Specify intent, not implementation. đặc tả ý, đừng đặc tả cách
 
 > "most harnesses that have plan modes tend to over-specify implementation details and under-specify
 > everything else."
@@ -53,7 +53,7 @@ nào.
 Áp vào đây: một prompt frontend nêu màn hình, đường đi của người dùng, và bằng chứng. Nó không nêu
 tên component.
 
-### 2. Write the README first. Viết README trước, khi có người khác dùng
+### 2. Write the README first. viết README trước, khi có người khác dùng
 
 > "start with crafting your readme first ... describing the APIs to a hypothetical user, and work
 > backwards to the implementation and architecture."
@@ -62,7 +62,7 @@ Nghĩa: viết chỗ gọi trước, viết thân hàm sau.
 
 Áp vào đây: cho một module dùng chung, viết call site trước khi viết implementation.
 
-### 3. Don't overcook an abstract plan. Đừng nấu kế hoạch trừu tượng
+### 3. Don't overcook an abstract plan. đừng nấu kế hoạch trừu tượng
 
 > "Don't overcook your plans when they're still abstract: let the agent answer open questions on its
 > own through prototyping and verifying its own work."
@@ -72,7 +72,7 @@ lời.
 
 Áp vào đây: gặp câu hỏi mở, dựng 2 hoặc 3 biến thể, chụp ảnh, chọn. Không viết thêm trang kế hoạch.
 
-### 4. Keep the procedure short, load reference on demand. Quy trình ngắn, tra cứu thì tải sau
+### 4. Keep the procedure short, load reference on demand. quy trình ngắn, tra cứu thì tải sau
 
 > "Playbooks aren't skills, but reference files ... conditionally loaded (for token efficiency)."
 
@@ -80,7 +80,7 @@ Nghĩa: thân skill giữ thứ tự thao tác. Bảng tra cứu nằm một lin
 
 Áp vào đây: vừa làm. `SKILL.md` còn quy trình, bảng helpers sang `references/`.
 
-### 5. Treat the verification skill as infrastructure. Coi verification là hạ tầng
+### 5. Treat the verification skill as infrastructure. coi verification là hạ tầng
 
 > "I think of it more like critical infrastructure rather than 'just' a skill."
 
@@ -90,7 +90,7 @@ Nghĩa: nó cần người bảo trì, một lượt chạy hằng ngày, và m�
 Áp vào đây: `pnpm check` là lượt hằng ngày. Feature map chưa có lượt nào như vậy, và đó là lỗ hổng
 vừa vá.
 
-### 6. Give tools, not paragraphs. Cho công cụ, không cho đoạn văn
+### 6. Give tools, not paragraphs. cho công cụ, không cho đoạn văn
 
 > "we prefer to give agents tools rather than just markdown."
 
@@ -101,7 +101,7 @@ phải làm gì thay vào đó. `--help` đầy đủ. Output đọc được b�
 Áp vào đây: `control-v3.mjs` mới có doctor, open, snapshot. Chưa có `--help`, chưa có exit code
 phân biệt.
 
-### 7. Volume is a vanity metric until quality holds. Số lượng chỉ có nghĩa khi chất lượng giữ
+### 7. Volume is a vanity metric until quality holds. số lượng chỉ có nghĩa khi chất lượng giữ
 
 > "Before agents, no one cared, and rightfully so ... It was simply a vanity metric. But I've
 > discovered ... volume does matter, especially when you are able to maintain or even increase the
@@ -111,7 +111,7 @@ Nghĩa: đếm PR chỉ là tín hiệu khi nó đi kèm một cái cổng.
 
 Áp vào đây: đừng so số flow đã ship. So số flow có spec chạy được.
 
-### 8. Ask the agent to explain it in its own words. Bắt agent nói lại bằng lời nó
+### 8. Ask the agent to explain it in its own words. bắt agent nói lại bằng lời nó
 
 > "Instead of telling the agent exactly what I want, I try to draw it out of the agent instead - in
 > its own words."
@@ -121,7 +121,7 @@ Nghĩa: cô ấy dùng indirect prompt, `/teach`, `/how`, và `/why` để chín
 Áp vào đây: trước khi duyệt một design, hỏi nó giải thích lại bằng lời của nó. Không nói lại được
 nghĩa là chưa hiểu, và chưa duyệt.
 
-### 9. Choose a stack you can debug. Chọn stack mà mình gỡ lỗi được
+### 9. Choose a stack you can debug. chọn stack mà mình gỡ lỗi được
 
 > "I would unironically suggest building your own rich debugging tools, or even choosing a different
 > tech stack, in order to have unfair advantages."
