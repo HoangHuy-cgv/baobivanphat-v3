@@ -4,11 +4,17 @@ import { drizzle } from "drizzle-orm/d1";
 import { listEmployeeNames, readEmployee } from "../../access/public.ts";
 import {
   listPartners,
+  partnerLegalName,
   readCustomer,
   readPartner,
 } from "../../catalog/public.ts";
-import { allocateCode, recordChange, type Actor, type Env } from "../../platform/public.ts";
-import { filterLedger, type LedgerFilter } from "../model/board.ts";
+import { allocateCode, listChanges, recordChange, type Actor, type Env } from "../../platform/public.ts";
+import {
+  TIME_SPAN_IDS,
+  filterLedger,
+  type LedgerFilter,
+  type TimeSpan,
+} from "../model/board.ts";
 import { paginate, parsePageQuery, type PageQuery } from "../model/page.ts";
 import {
   ACCOUNTS,
@@ -27,6 +33,7 @@ import {
   type OrderVoucherSummary,
   type UnallocatedReceiptSummary,
   type VoucherCategory,
+  type VoucherHistoryEntry,
   type VoucherKind,
   type VoucherLineInput,
   type VoucherState,
@@ -127,6 +134,17 @@ export async function buildVoucherView(
       };
     }),
   );
+  const history: VoucherHistoryEntry[] = (
+    await listChanges(env, "cash_voucher", row.id, 50)
+  ).map((entry) => ({
+    actorId: entry.actorId,
+    actorName: entry.actorName,
+    field: entry.field,
+    before: entry.before,
+    after: entry.after,
+    reason: entry.reason ?? null,
+    at: entry.at,
+  }));
   return {
     id: row.id,
     code: row.code,
@@ -135,6 +153,7 @@ export async function buildVoucherView(
     partnerId: row.partnerId,
     partnerCode: partner?.code ?? null,
     partnerName: partner?.name ?? null,
+    partnerLegalName: partner === null ? null : partnerLegalName(partner),
     employeeId: row.employeeId,
     employeeName: employee?.name ?? null,
     account: parseAccount(row.account),
@@ -151,6 +170,7 @@ export async function buildVoucherView(
     postedAt: row.postedAt ? row.postedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
     lines: lineViews,
+    history,
   };
 }
 
@@ -367,6 +387,9 @@ export async function updateDraftVoucher(
     if (current.state !== "draft") {
       throw new MoneyError("voucher_not_editable", "only a draft voucher can be edited");
     }
+    if (current.settlementMonth !== null) {
+      throw new MoneyError("settled_month_locked", "settlement voucher is locked");
+    }
     const action = current.kind === "receive" ? "record_money_in_voucher" : "record_payment_voucher";
     if (permissionLevel(session, action) !== "allow") return forbidden();
 
@@ -531,9 +554,11 @@ export async function listVoucherPage(
   state: LedgerFilter,
   query: string,
   page: PageQuery,
+  span: TimeSpan = "all",
+  now: Date = new Date(),
 ): Promise<VoucherPage> {
   const rows = await listCashVouchers(env);
-  return paginate(filterLedger(rows, kind, state, query), page);
+  return paginate(filterLedger(rows, kind, state, query, span, now), page);
 }
 
 export async function listVouchersRoute(env: Env, request: Request): Promise<Response> {
@@ -556,7 +581,14 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
     }
     const page = parsePageQuery(url.searchParams);
     const query = url.searchParams.get("q")?.trim() ?? "";
-    return json(await listVoucherPage(env, rawKind, state, query, page), 200);
+    const rawSpan = url.searchParams.get("span") ?? "all";
+    if (!(TIME_SPAN_IDS as readonly string[]).includes(rawSpan)) {
+      throw new MoneyError("invalid_span", `${rawSpan} is not a time span`);
+    }
+    return json(
+      await listVoucherPage(env, rawKind, state, query, page, rawSpan as TimeSpan),
+      200,
+    );
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
     throw error;

@@ -1,4 +1,5 @@
 export type { PartnerRow } from "./model/partner.ts";
+export { partnerLegalName } from "./model/partner.ts";
 export type { MaterialRow } from "./model/material.ts";
 export type { ProductInput, ProductRow, ProductSpec } from "./model/product.ts";
 export {

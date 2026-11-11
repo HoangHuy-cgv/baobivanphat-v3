@@ -194,6 +194,7 @@ ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split betwee
 | `400` | `invalid_kind` | A ledger filter names a kind other than `receive` or `pay`. |
 | `400` | `voucher_not_editable` | Edit attempted on a posted or cancelled voucher. |
 | `400` | `invalid_page` | Page or limit is outside the accepted range. |
+| `400` | `invalid_span` | A ledger filter names a time span other than `today`, `week`, `month`, or `all`. |
 | `400` | `invalid_reference` | An allocation line names a reference type the money desk cannot resolve. |
 | `400` | `invalid_allocation` | Allocation is malformed or points at a different partner. |
 | `400` | `invalid_partner` | Partner is missing, inactive, or the wrong role for the category. |

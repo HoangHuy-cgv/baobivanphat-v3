@@ -733,6 +733,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `invalid_kind` | Loại phiếu không hợp lệ | Ledger filter kind is not receive or pay |
 | `voucher_not_editable` | Chỉ sửa được phiếu nháp | Edit attempted on a posted or cancelled voucher |
 | `invalid_page` | Số trang hoặc số dòng không hợp lệ | Page or limit is outside the accepted range |
+| `invalid_span` | Khoảng thời gian không hợp lệ | Ledger time span is not today, week, month, or all |
 | `invalid_reference` | Chứng từ tham chiếu không hợp lệ | Allocation reference type cannot be resolved |
 | `invalid_allocation` | Phân bổ không hợp lệ | Allocation is malformed or names another partner |
 | `invalid_partner` | Đối tác không hợp lệ | Partner is missing, inactive, or the wrong role |

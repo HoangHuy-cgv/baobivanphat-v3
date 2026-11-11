@@ -183,6 +183,7 @@ export const MONEY_ERROR_CODES = [
   "invalid_kind",
   "voucher_not_editable",
   "invalid_page",
+  "invalid_span",
   "invalid_reference",
 ] as const;
 export type MoneyErrorCode = (typeof MONEY_ERROR_CODES)[number];
@@ -232,6 +233,16 @@ export type VoucherLineView = VoucherLineInput & {
   referenceCode: string | null;
 };
 
+export type VoucherHistoryEntry = {
+  actorId: string;
+  actorName: string | null;
+  field: string;
+  before: string | null;
+  after: string | null;
+  reason: string | null;
+  at: number;
+};
+
 export type VoucherView = {
   id: string;
   code: string;
@@ -240,6 +251,7 @@ export type VoucherView = {
   partnerId: string | null;
   partnerCode: string | null;
   partnerName: string | null;
+  partnerLegalName: string | null;
   employeeId: string | null;
   employeeName: string | null;
   account: FinancialAccount;
@@ -256,6 +268,7 @@ export type VoucherView = {
   postedAt: string | null;
   createdAt: string;
   lines: VoucherLineView[];
+  history: VoucherHistoryEntry[];
 };
 
 export type VoucherDetail = VoucherView;

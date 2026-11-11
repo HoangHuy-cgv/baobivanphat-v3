@@ -47,11 +47,13 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
 | `POST` | `/api/money/vouchers/:id/cancel` | `cancel_draft_voucher` for draft, `submit_money_in_voucher` for posted | `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/vouchers/:id/allocate` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/voucher-lines/:lineId/unlink` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
-| `GET` | `/api/money/ledger?kind=&state=&q=&page=&limit=` | `record_payment_voucher` | `Page<VoucherRow>`; kind required (`receive` or `pay`), state `all|draft|posted|cancel` |
+| `GET` | `/api/money/ledger?kind=&state=&q=&span=&page=&limit=` | `record_payment_voucher` | `Page<VoucherRow>`; kind required (`receive` or `pay`), state `all|draft|posted|cancel`, span `today|week|month|all` |
 | `GET` | `/api/money/refund-targets?partnerId=` | `create_cash_refund` | `{ targets: RefundTarget[] }` |
 | `GET` | `/api/money/transfers` | `record_cash_transfer` | `{ transfers: TransferView[] }` |
 | `POST` | `/api/money/transfers` | `record_cash_transfer` | `{ transfer: TransferView }`, `201` |
 | `POST` | `/api/money/transfers/:id/cancel` | `record_cash_transfer` | `{ transfer: TransferView }` |
+
+The ledger query filters by time before paginating, so `total`, `pages`, and the page itself all describe the same filtered set. `span` defaults to `all`; `today` starts at the ICT (UTC+7) midnight of the request day, `week` is a rolling 7×24h window, `month` starts at the ICT month start, and `all` applies no bound. A value outside those four refuses with `invalid_span`.
 
 ## 4. Shapes
 
@@ -62,6 +64,7 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
   id: string; code: string; kind: "receive" | "pay";
   category: VoucherCategory; state: "draft" | "posted" | "cancel";
   partnerId: string | null; partnerCode: string | null; partnerName: string | null;
+  partnerLegalName: string | null;
   employeeId: string | null; employeeName: string | null;
   account: "cash" | "sacom" | "acb" | "vietcom";
   unit: "van_phat" | "blowing_machine";
@@ -76,10 +79,17 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
     referenceCode: string | null; // DH-..., PT-..., PN-..., TR-...
     allocatedAmount: number;
   }[];
+  history: {
+    actorId: string; actorName: string | null;
+    field: string; before: string | null; after: string | null;
+    reason: string | null; at: number; // epoch seconds
+  }[];
 }
 ```
 
 `referenceCode` is the display label; the stored link is the UUID. A missing target yields `null`, never a fabricated code.
+
+`partnerLegalName` is the name a printed voucher shows: `partner.full_name` when it holds one, otherwise `partner.name`; `null` when the voucher carries no partner. `history` is the `change_log` trail of this voucher, newest first and capped at 50 entries. Each entry names the field that changed, the before and after text, the reason when one was required, and the actor and epoch second recorded with it.
 
 ### `VoucherRow` (board and ledger)
 
@@ -104,6 +114,8 @@ The summary row used by the ledger table and the KPIs: `id`, `code`, `kind`, `ca
 ## 5. Draft edit rules
 
 `PATCH /api/money/vouchers/:id` changes `amount`, `account`, `unit`, `note`, and, for a `customer_receipt`, replaces `allocations` when supplied. `category`, `partnerId`, and `employeeId` are immutable on edit; a wrong partner means cancel and recreate. A `customer_refund` draft keeps its single refund target; changing `amount` updates that line and must stay at or below the target credit. Every changed field writes one `change_log` row. A posted or cancelled voucher refuses with `voucher_not_editable`.
+
+A voucher whose `settlementMonth` is set is the month-end `Chia 50/50` settlement document of a `blowing_machine` month ([money.md §6](../business/money.md)); it is a permanent record, so it refuses the edit with `settled_month_locked` even while it is still a draft. Posting, cancelling, and unlinking an allocation line already refuse for the same reason.
 
 ## 6. Page measurement and reset
 

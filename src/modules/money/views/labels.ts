@@ -98,6 +98,7 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   invalid_kind: "Loại phiếu không hợp lệ",
   voucher_not_editable: "Chỉ sửa được phiếu nháp",
   invalid_page: "Số trang hoặc số dòng không hợp lệ",
+  invalid_span: "Khoảng thời gian không hợp lệ",
   invalid_reference: "Chứng từ tham chiếu không hợp lệ",
   no_permission: "Bạn không có quyền thực hiện hành động này",
   unauthorized: "Phiên đăng nhập đã hết hạn",

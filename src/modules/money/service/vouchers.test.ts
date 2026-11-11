@@ -32,6 +32,7 @@ import {
   listOrderVouchers,
   listUnallocatedCustomerReceipts,
   listVoucherPage,
+  listVouchersRoute,
   readPaidAmountsForOrders,
   unlinkVoucherLine,
   updateDraftVoucher,
@@ -131,9 +132,17 @@ async function readJson(response: Response) {
       category: string;
       partnerId: string | null;
       partnerName: string | null;
+      partnerLegalName: string | null;
       amount: number;
       allocatedAmount: number;
       unallocatedAmount: number;
+      history: {
+        actorId: string;
+        field: string;
+        before: string | null;
+        after: string | null;
+        reason: string | null;
+      }[];
       lines: {
         id: string;
         referenceId: string;
@@ -443,6 +452,139 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(page.total).toBe(3);
     expect(page.rows).toHaveLength(2);
     expect(page.pages).toBe(2);
+  });
+
+  it("carries the partner legal name and the change history on the detail", async () => {
+    db.exec(`update partner set full_name = 'Công ty TNHH Khách A' where id = '${CUSTOMER}'`);
+    signIn("accountant");
+    const receipt = await readJson(
+      await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount: 5_000_000 })),
+    );
+    const detail = await readJson(await getVoucher(env, req(undefined, "GET"), receipt.voucher!.id));
+    expect(detail.voucher?.partnerLegalName).toBe("Công ty TNHH Khách A");
+
+    const scrap = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ category: "scrap_sale", account: "cash", amount: 1_000_000 }),
+      ),
+    );
+    const scrapDetail = await readJson(await getVoucher(env, req(undefined, "GET"), scrap.voucher!.id));
+    expect(scrapDetail.voucher?.partnerLegalName).toBeNull();
+
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      ),
+    );
+    signIn("accountant");
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({ amount: 6_000_000, note: "khach hen tra sau" }),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+
+    const after = await readJson(await getVoucher(env, req(undefined, "GET"), drafted.voucher!.id));
+    const history = after.voucher!.history;
+    expect(history.map((entry) => entry.field)).toEqual(["note", "amount", "state"]);
+    expect(history.find((entry) => entry.field === "amount")).toMatchObject({
+      actorId: "user-accountant",
+      before: "5000000",
+      after: "6000000",
+      reason: null,
+    });
+  });
+
+  it("filters the ledger by time span before paginating", async () => {
+    signIn("accountant");
+    for (const amount of [1_000_000, 2_000_000, 3_000_000, 4_000_000]) {
+      const created = await readJson(
+        await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount })),
+      );
+      expect(created.status).toBe(201);
+    }
+    const stamps: [number, string][] = [
+      [1_000_000, "2026-11-11T05:00:00Z"],
+      [2_000_000, "2026-11-11T05:00:00Z"],
+      [3_000_000, "2026-11-08T05:00:00Z"],
+      [4_000_000, "2026-10-01T05:00:00Z"],
+    ];
+    for (const [amount, iso] of stamps) {
+      db.exec(
+        `update cash_voucher set created_at = ${Math.floor(Date.parse(iso) / 1000)} where amount = ${amount}`,
+      );
+    }
+    const now = new Date("2026-11-11T05:00:00Z");
+    const firstPage = parsePageQuery(new URLSearchParams("page=1&limit=20"));
+    const totals: Record<string, number> = {};
+    for (const span of ["today", "week", "month", "all"] as const) {
+      const page = await listVoucherPage(env, "receive", "all", "", firstPage, span, now);
+      totals[span] = page.total;
+    }
+    expect(totals).toEqual({ today: 2, week: 3, month: 3, all: 4 });
+
+    const weekPage1 = await listVoucherPage(
+      env,
+      "receive",
+      "all",
+      "",
+      parsePageQuery(new URLSearchParams("page=1&limit=2")),
+      "week",
+      now,
+    );
+    expect(weekPage1.total).toBe(3);
+    expect(weekPage1.rows).toHaveLength(2);
+    expect(weekPage1.pages).toBe(2);
+
+    const weekPage2 = await listVoucherPage(
+      env,
+      "receive",
+      "all",
+      "",
+      parsePageQuery(new URLSearchParams("page=2&limit=2")),
+      "week",
+      now,
+    );
+    expect(weekPage2.rows).toHaveLength(1);
+  });
+
+  it("refuses an unknown ledger span on the route", async () => {
+    signIn("accountant");
+    const refused = await readJson(
+      await listVouchersRoute(
+        env,
+        new Request("http://local/api/money/ledger?kind=receive&span=year", { method: "GET" }),
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("invalid_span");
+  });
+
+  it("refuses editing a draft that belongs to a settled month", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      ),
+    );
+    db.exec(`update cash_voucher set settlement_month = '2026-11'`);
+
+    signIn("accountant");
+    const refused = await readJson(
+      await updateDraftVoucher(env, req({ amount: 9_000_000 }), drafted.voucher!.id),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("settled_month_locked");
+    const stored = db
+      .prepare("select amount from cash_voucher where id = ?")
+      .get(drafted.voucher!.id) as { amount: number };
+    expect(Number(stored.amount)).toBe(5_000_000);
   });
 
   it("lists an overpaid order and an unallocated receipt as refund targets", async () => {

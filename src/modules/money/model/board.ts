@@ -203,11 +203,14 @@ export function filterLedger(
   kind: VoucherKind,
   state: LedgerFilter,
   query: string,
+  span: TimeSpan = "all",
+  now: Date = new Date(),
 ): readonly LedgerRow[] {
   const needle = needleOf(query);
   return rows.filter((row) => {
     if (row.kind !== kind) return false;
     if (state !== "all" && row.state !== state) return false;
+    if (!inSpan(row.createdAt, span, now)) return false;
     if (needle === "") return true;
     return includesNeedle(needle, [row.code, row.partnerName, row.employeeName, row.note]);
   });
