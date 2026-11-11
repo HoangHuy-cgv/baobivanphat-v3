@@ -65,6 +65,7 @@ a row once the mistake can no longer happen.
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
 | Every `file:line` in this table resolves to a real line | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
+| No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable`; no TODO or FIXME marker | `eslint.config.js:17-38`, `eslint.config.js:56-60` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
 
 ## 3. Rules nothing enforces yet
@@ -74,8 +75,8 @@ here to be *counted*, not trusted: a rule in this list that gets corrected a sec
 repeat, and the fix is a check in the same change, not a louder sentence. Remove a rule from this
 list once the mistake it prevents can no longer be made.
 
-- `@ts-ignore`, `@ts-expect-error`, `eslint-disable`, `git commit --no-verify`.
-- Narrative comments: changelog notes, `// TODO: refactor`, story comments.
+- `git commit --no-verify`.
+- Narrative comments: changelog notes and story comments.
 - Deleting or weakening a failing test to make a gate pass.
 - Keeping a legacy path and its replacement alive side by side.
 - Copying hooks, schemas, component code, or CSS from `baobivanphat-v1` instead of using it strictly for layout reference and organizing architecture after ERPNext.
