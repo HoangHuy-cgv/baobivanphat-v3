@@ -8,9 +8,9 @@ plugin: pstack and every other installed skill. Load a skill by name and let it 
 skill is copied here, and no path inside a plugin cache is cited. Those paths move between versions,
 and a citation that rots teaches the agent to invent the rule.
 
-Every row in §2 names the file and line that checks it. A requirement no machine checks is a wish: it
-lands in §3, where it is counted rather than trusted. §1 is the working agreement. It is read, not
-enforced.
+Every row in §2 names the file and line that checks it, and `scripts/check-policy.mjs` fails when
+that citation stops resolving. A requirement no machine checks is a wish: it lands in §3, where it is
+counted rather than trusted. §1 is the working agreement. It is read, not enforced.
 
 ---
 
@@ -31,8 +31,9 @@ enforced.
 - **Autonomy.** Do reversible work without asking. Ask only for irreversible: destructive DDL,
   truncating storage, force-pushing a shared branch, wiping a state directory.
 - **Done.** A change is done when `pnpm check` exits 0 **and**, for anything a user touches,
-  `pnpm test:e2e` or `scripts/control-v3.mjs` produced evidence under `test-results/evidence/`.
-  A self-report, a timestamp, or a green unit test alone is not done.
+  `pnpm test:e2e` or `scripts/control-v3.mjs` produced evidence under `test-results/evidence/`, and
+  the reply shows that evidence as images, one Vietnamese line each: which screen, what it shows,
+  and what still does not work. A self-report, a timestamp, or a green unit test alone is not done.
 - **One intent per commit**, after the gate is green, never over a working file.
 - **Probe before trusting.** `node scripts/control-v3.mjs doctor` before driving any instance; an
   instance nobody health-checked can be the wrong one.
@@ -61,7 +62,11 @@ a row once the mistake can no longer happen.
 | Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8`, `app/main.tsx:17-24` |
 | A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:80-92`, `roles.test.ts` |
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
+| Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
+| Every `file:line` in this table resolves to a real line | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
+| No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:17-38`, `eslint.config.js:56-59` |
+| A shared or root file stays under 400 lines; work beyond that belongs in a module | `scripts/check-size.mjs` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
 
 ## 3. Rules nothing enforces yet
