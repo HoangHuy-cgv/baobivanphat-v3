@@ -27,21 +27,16 @@ counted rather than trusted. §1 is the working agreement. It is read, not enfor
   **ERPNext v16** (per `docs/business/`, `docs/decisions.tsv`, `docs/tech/module-spec.md`). Layout
   detail, missing fields, and divergences from a signed-off frame are business questions, not
   design freedom: use the ask rule below.
-- **Ask for the rule, decide the technique.** Stop and ask Sếp when two written sources disagree
-  about a business rule, or when the context is thin and a number he will read changes. Ask as a
-  scenario: both citations with file and line, the person at the desk, the amount, the day, and two
-  or three answers with what each costs. One question at a time. A detail only one source covers is
-  not a question — follow that source and keep going. Everything technical is the agent's own call:
-  module shape, state, queries, component split, naming, which branch to take, decided against
-  ERPNext v16 and `docs/tech/module-spec.md`. Handing a technical question to the operator is a
-  defect, not diligence. Where the simple path and the true behaviour disagree, take the complex
-  branch and say why; a rule that caps complexity caps correctness.
+- **Ask for the rule, decide the technique.** Ask Sếp when two sources disagree on a business rule,
+  or when thin context changes a number he will read: quote both, name the person, the amount, the
+  day, offer two answers with their cost, one question at a time. Everything technical is the
+  agent's call, against ERPNext v16 and `docs/tech/module-spec.md`; a technical question sent to him
+  is a defect. Take the complex branch when the behaviour needs it, and say why.
 - **Autonomy.** Ask only when a change leaves this repository: a shared branch another runtime is
   working on, a paid service, or somebody else's data. Everything inside this repo is yours to move.
-- **Build-phase data is test data.** Every row in this repository's database is disposable. Seed
-  it, mutate it, reset it, drop a table, wipe `.cloudflare/state`, and drive the app at
-  `http://localhost:5173` through the browser to create the transactions a screen needs in order to
-  be proven. None of that needs permission.
+- **Build-phase data is test data.** Every row is disposable: seed, mutate, reset, drop, wipe
+  `.cloudflare/state`, and drive `http://localhost:5173` to create whatever a screen needs proving.
+  No permission needed.
 - **Done.** A change is done when `pnpm check` exits 0 **and**, for anything a user touches,
   `pnpm test:e2e` or `scripts/control-v3.mjs` produced evidence under `test-results/evidence/`, and
   the reply shows that evidence as images, one Vietnamese line each: which screen, what it shows,
