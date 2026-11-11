@@ -22,8 +22,8 @@ a check in the same change, or it moves to §3 where it is counted rather than t
   English and glosses it in Vietnamese.
 - **Read order.** `docs/business/` → `docs/decisions.tsv` → `docs/tech/` → source. A business rule
   no document owns is refused, not invented in code.
-- **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI — especially `Xin giá`
-  and `Đơn hàng` — follow the signed-off frames (`scratch/order-frame/`) and
+- **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI, especially `Xin giá`
+  and `Đơn hàng`, follow the signed-off frames (`scratch/order-frame/`) and
   `docs/designs/ui-list-drawer-contract.md`. Organize modules, DocTypes, and state workflows after
   **ERPNext v16** (per `docs/business/`, `docs/decisions.tsv`, `docs/tech/module-spec.md`). Whenever
   layout details, missing fields, or divergences between a signed-off frame and the v3/ERPNext rules
@@ -64,6 +64,7 @@ a row once the mistake can no longer happen.
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
 | Every `file:line` in this table resolves to a real line | `scripts/check-policy.mjs` |
+| Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
 
 ## 3. Rules nothing enforces yet
@@ -92,7 +93,7 @@ list once the mistake it prevents can no longer be made.
 | `docs/business/` | The rule itself: glossary, roles, flow, money, supply, catalog |
 | `docs/decisions.tsv` | Why a rule exists, dated, with the answer that settled it |
 | `docs/tech/` | Code shape: module spec, stack, runtime limits |
-| `docs/features/` | The verification map: one file per shipped flow. Every mapped feature gets driven on each maintain pass |
+| `docs/features/` | The verification map: one file per shipped flow, linked from its README |
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
 | `.dsh/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
