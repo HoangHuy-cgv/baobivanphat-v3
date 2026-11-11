@@ -100,6 +100,11 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   invalid_page: "Số trang hoặc số dòng không hợp lệ",
   invalid_span: "Khoảng thời gian không hợp lệ",
   invalid_reference: "Chứng từ tham chiếu không hợp lệ",
+  invalid_month: "Tháng kết sổ không hợp lệ hoặc không trước tháng hiện tại",
+  already_settled: "Tháng này đã kết sổ",
+  draft_voucher_exists: "Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ",
+  month_not_closed: "Tháng này chưa kết sổ",
+  invalid_close_amount: "Doanh thu và chi phí phải là số nguyên không âm",
   no_permission: "Bạn không có quyền thực hiện hành động này",
   unauthorized: "Phiên đăng nhập đã hết hạn",
 };

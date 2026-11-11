@@ -729,6 +729,11 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `no_permission_refund` | Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc | Only Director approves refund PC |
 | `invalid_voucher_state` | Trạng thái phiếu không cho phép thao tác này | Voucher state does not allow the action |
 | `settled_month_locked` | Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại | Settled `blowing_machine` month and settlement vouchers are permanently locked |
+| `invalid_month` | Tháng kết sổ không hợp lệ hoặc không trước tháng hiện tại | `month` is not `YYYY-MM`, or not earlier than the current ICT month |
+| `already_settled` | Tháng này đã kết sổ | A close row already exists for the month |
+| `draft_voucher_exists` | Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ | A `draft` `blowing_machine` voucher exists in the month being closed |
+| `month_not_closed` | Tháng này chưa kết sổ | A close read or a payout names a month with no close row |
+| `invalid_close_amount` | Doanh thu và chi phí phải là số nguyên không âm | Close revenue or cost is not a non-negative integer |
 | `invalid_account` | Tài khoản không hợp lệ | Account is not one of cash, sacom, acb, vietcom |
 | `invalid_unit` | Đơn vị không hợp lệ | Accounting unit is not van_phat or blowing_machine |
 | `invalid_category` | Phân loại phiếu không hợp lệ cho loại phiếu này | Category is not in the registry for this kind |

@@ -185,6 +185,11 @@ export const MONEY_ERROR_CODES = [
   "invalid_page",
   "invalid_span",
   "invalid_reference",
+  "invalid_month",
+  "already_settled",
+  "draft_voucher_exists",
+  "month_not_closed",
+  "invalid_close_amount",
 ] as const;
 export type MoneyErrorCode = (typeof MONEY_ERROR_CODES)[number];
 

@@ -76,6 +76,32 @@ export const cashTransfer = sqliteTable(
   ],
 );
 
+export const blowingMonthClose = sqliteTable(
+  "blowing_month_close",
+  {
+    month: text("month").primaryKey(),
+    revenue: integer("revenue").notNull(),
+    cost: integer("cost").notNull(),
+    result: integer("result").notNull(),
+    vpShare: integer("vp_share").notNull(),
+    tnShare: integer("tn_share").notNull(),
+    closedBy: text("closed_by").notNull(),
+    closedAt: integer("closed_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    check("blowing_month_close_revenue_non_negative", sql`${table.revenue} >= 0`),
+    check("blowing_month_close_cost_non_negative", sql`${table.cost} >= 0`),
+    check(
+      "blowing_month_close_result_matches",
+      sql`${table.result} = ${table.revenue} - ${table.cost}`,
+    ),
+    check(
+      "blowing_month_close_shares_match",
+      sql`${table.vpShare} + ${table.tnShare} = ${table.result}`,
+    ),
+  ],
+);
+
 export const cashVoucherLine = sqliteTable(
   "cash_voucher_line",
   {

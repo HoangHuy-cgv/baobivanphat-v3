@@ -17,6 +17,7 @@ import { cashVoucher, cashVoucherLine } from "../schema.ts";
 import { refundedAgainst } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 import { buildVoucherView, listUnallocatedCustomerReceipts, moneyFail } from "./vouchers.ts";
+import { assertBlowingMonthOpen } from "./blowing-close.ts";
 
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { cashVoucher, cashVoucherLine } });
@@ -131,7 +132,11 @@ export async function listRefundTargetsRoute(env: Env, request: Request): Promis
  * `Hoàn khách`: money goes back to a customer who overpaid. It is drafted for the
  * accountant and only the Director may post it.
  */
-export async function createCashRefund(env: Env, request: Request): Promise<Response> {
+export async function createCashRefund(
+  env: Env,
+  request: Request,
+  now: Date = new Date(),
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (permissionLevel(session, "create_cash_refund") === "deny") return forbidden();
@@ -151,6 +156,7 @@ export async function createCashRefund(env: Env, request: Request): Promise<Resp
     const account = parseAccount(raw.account);
     const unit = parseAccountingUnit(raw.unit);
     const note = textOrNull(raw.note);
+    await assertBlowingMonthOpen(env, unit, now);
     const target = await resolveTarget(env, raw, customer.id);
     if (amount > target.credit) {
       throw new MoneyError(
@@ -165,7 +171,6 @@ export async function createCashRefund(env: Env, request: Request): Promise<Resp
       request: { kind: "document", prefix: "PC" },
       requestId: `cash-voucher:${id}`,
     });
-    const now = new Date();
     const db = dbFor(env);
     await db.insert(cashVoucher).values({
       id,

@@ -17,6 +17,7 @@ import {
   sessionFor,
   unauthorized,
 } from "./session.ts";
+import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import { moneyFail } from "./vouchers.ts";
 
 function dbFor(env: Env) {
@@ -42,7 +43,11 @@ function toView(row: typeof cashTransfer.$inferSelect): TransferView {
   };
 }
 
-export async function createTransfer(env: Env, request: Request): Promise<Response> {
+export async function createTransfer(
+  env: Env,
+  request: Request,
+  now: Date = new Date(),
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (permissionLevel(session, "record_cash_transfer") === "deny") return forbidden();
@@ -53,12 +58,12 @@ export async function createTransfer(env: Env, request: Request): Promise<Respon
       throw new MoneyError("invalid_counter_account", "a transfer names both accounts");
     }
     const input = parseTransferInput(raw);
+    await assertBlowingMonthOpen(env, input.unit, now);
     const id = crypto.randomUUID();
     const allocated = await allocateCode(env, {
       request: { kind: "document", prefix: "TR" },
       requestId: `cash-transfer:${id}`,
     });
-    const now = new Date();
     const db = dbFor(env);
     await db.insert(cashTransfer).values({
       id,
@@ -109,6 +114,7 @@ export async function cancelTransfer(
   env: Env,
   request: Request,
   transferId: string,
+  now: Date = new Date(),
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -121,6 +127,7 @@ export async function cancelTransfer(
     if (current.state === "cancel") {
       throw new MoneyError("invalid_voucher_state", "transfer is already cancelled");
     }
+    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (reason === null) {
@@ -128,7 +135,7 @@ export async function cancelTransfer(
     }
     await db
       .update(cashTransfer)
-      .set({ state: "cancel", updatedAt: new Date() })
+      .set({ state: "cancel", updatedAt: now })
       .where(eq(cashTransfer.id, current.id));
     await recordChange(env, session.actor, {
       entity: "cash_transfer",

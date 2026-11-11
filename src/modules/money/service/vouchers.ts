@@ -40,6 +40,7 @@ import {
   type VoucherView,
 } from "../model/voucher.ts";
 import { cashVoucher, cashVoucherLine } from "../schema.ts";
+import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 
@@ -237,7 +238,11 @@ async function assertOrderTargetsValid(
   }
 }
 
-export async function createCashReceiptVoucher(env: Env, request: Request): Promise<Response> {
+export async function createCashReceiptVoucher(
+  env: Env,
+  request: Request,
+  now: Date = new Date(),
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
 
@@ -282,6 +287,7 @@ export async function createCashReceiptVoucher(env: Env, request: Request): Prom
     if (session.role === "sales" && unit !== "van_phat") {
       return forbidden();
     }
+    await assertBlowingMonthOpen(env, unit, now);
     const note = textOrNull(raw.note);
 
     let allocations: VoucherLineInput[] = [];
@@ -306,7 +312,6 @@ export async function createCashReceiptVoucher(env: Env, request: Request): Prom
       request: { kind: "document", prefix: "PT" },
       requestId: `cash-voucher:${id}`,
     });
-    const now = new Date();
     const db = dbFor(env);
     await db.insert(cashVoucher).values({
       id,
@@ -376,6 +381,7 @@ export async function updateDraftVoucher(
   env: Env,
   request: Request,
   voucherId: string,
+  now: Date = new Date(),
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -390,6 +396,7 @@ export async function updateDraftVoucher(
     if (current.settlementMonth !== null) {
       throw new MoneyError("settled_month_locked", "settlement voucher is locked");
     }
+    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
     const action = current.kind === "receive" ? "record_money_in_voucher" : "record_payment_voucher";
     if (permissionLevel(session, action) !== "allow") return forbidden();
 
@@ -406,7 +413,9 @@ export async function updateDraftVoucher(
       ? parseAccountingUnit(raw.unit)
       : parseAccountingUnit(current.unit);
     const note = Object.hasOwn(raw, "note") ? textOrNull(raw.note) : current.note;
-    const now = new Date();
+    if (unit === "blowing_machine" && current.unit !== "blowing_machine") {
+      await assertBlowingMonthOpen(env, unit, current.createdAt);
+    }
 
     let lines = await db
       .select()
@@ -599,6 +608,7 @@ export async function approveVoucher(
   env: Env,
   request: Request,
   voucherId: string,
+  now: Date = new Date(),
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -617,6 +627,7 @@ export async function approveVoucher(
     if (current.settlementMonth !== null) {
       throw new MoneyError("settled_month_locked", "settlement voucher is locked");
     }
+    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
     if (current.category === "customer_refund") {
       const lines = await db
         .select()
@@ -657,7 +668,6 @@ export async function approveVoucher(
         })),
       );
     }
-    const now = new Date();
     await db
       .update(cashVoucher)
       .set({ state: "posted", postedBy: session.employeeId, postedAt: now, updatedAt: now })
@@ -682,6 +692,7 @@ export async function cancelVoucher(
   env: Env,
   request: Request,
   voucherId: string,
+  now: Date = new Date(),
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -696,6 +707,7 @@ export async function cancelVoucher(
     if (current.settlementMonth !== null) {
       throw new MoneyError("settled_month_locked", "settlement voucher cannot be cancelled");
     }
+    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
 
     const body = (await readJson(request)) as Record<string, unknown> | null;
     const reason = body !== null && typeof body === "object" ? textOrNull(body.reason) : null;
@@ -719,7 +731,6 @@ export async function cancelVoucher(
       }
     }
 
-    const now = new Date();
     await db
       .update(cashVoucher)
       .set({ state: "cancel", updatedAt: now })
@@ -828,6 +839,7 @@ export async function unlinkVoucherLine(
     if (voucher.settlementMonth !== null) {
       throw new MoneyError("settled_month_locked", "cannot unlink a settlement voucher");
     }
+    await assertBlowingMonthOpen(env, parseAccountingUnit(voucher.unit), voucher.createdAt);
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (voucher.state === "posted" && reason === null) {
@@ -1067,7 +1079,11 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
     });
 }
 
-export async function createCashPaymentVoucher(env: Env, request: Request): Promise<Response> {
+export async function createCashPaymentVoucher(
+  env: Env,
+  request: Request,
+  now: Date = new Date(),
+): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
 
@@ -1085,6 +1101,7 @@ export async function createCashPaymentVoucher(env: Env, request: Request): Prom
     const account = parseAccount(raw.account);
     const unit = parseAccountingUnit(raw.unit);
     const note = textOrNull(raw.note);
+    await assertBlowingMonthOpen(env, unit, now);
     const partnerId = typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
     const employeeId = typeof raw.employeeId === "string" ? raw.employeeId.trim() : "";
 
@@ -1130,7 +1147,6 @@ export async function createCashPaymentVoucher(env: Env, request: Request): Prom
       request: { kind: "document", prefix: "PC" },
       requestId: `cash-voucher:${id}`,
     });
-    const now = new Date();
     const db = dbFor(env);
     await db.insert(cashVoucher).values({
       id,

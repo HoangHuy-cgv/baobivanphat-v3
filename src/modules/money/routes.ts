@@ -2,6 +2,7 @@ import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { moneyBoard } from "./service/board.ts";
+import { closeBlowingMonth, readBlowingClose } from "./service/blowing-close.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./service/refunds.ts";
 import { cancelTransfer, createTransfer, listTransfers } from "./service/transfers.ts";
 import {
@@ -84,6 +85,16 @@ export const routes: ApiRoute[] = [
   },
 
   { method: "GET", path: "/api/money/transfers", handler: (c) => listTransfers(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/money/blowing/close",
+    handler: (c) => closeBlowingMonth(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/money/blowing/close",
+    handler: (c) => readBlowingClose(c.env, c.req.raw),
+  },
   {
     method: "POST",
     path: "/api/money/transfers",

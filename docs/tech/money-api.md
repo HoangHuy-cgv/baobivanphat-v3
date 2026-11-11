@@ -10,7 +10,7 @@ Every handler answers JSON. A refusal is `{ "error": "<code>" }`; the code is on
 | :--- | :--- |
 | `401` | `unauthorized` |
 | `403` | `no_permission`, `no_permission_refund` |
-| `404` | `voucher_not_found`, `order_not_found` |
+| `404` | `voucher_not_found`, `order_not_found`, `month_not_closed` (close read only) |
 | `400` | every other code in [glossary §25](../business/glossary.md) |
 
 The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vietnamese label for every code, with a generic Vietnamese fallback for an unknown code. A unit test iterates the exported code list, so adding a code without a label fails the gate.
@@ -43,6 +43,8 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
 | `POST` | `/api/money/vouchers` | `record_money_in_voucher` / `record_scrap_sale` | `{ voucher: VoucherDetail }`, `201` |
 | `POST` | `/api/money/payments` | `record_supplier_payment` / `record_payment_voucher` | `{ voucher: VoucherDetail }`, `201` |
 | `POST` | `/api/money/refunds` | `create_cash_refund` | `{ voucher: VoucherDetail }`, `201` |
+| `POST` | `/api/money/blowing/close` | `record_payment_voucher` | `{ month, revenue, cost }` → `{ close }`, `201` |
+| `GET` | `/api/money/blowing/close?month=` | `record_payment_voucher` | `{ close }`, or `404` `month_not_closed` |
 | `POST` | `/api/money/vouchers/:id/approve` | `submit_money_in_voucher`; `approve_cash_refund` for `customer_refund` | `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/vouchers/:id/cancel` | `cancel_draft_voucher` for draft, `submit_money_in_voucher` for posted | `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/vouchers/:id/allocate` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
@@ -117,7 +119,7 @@ The summary row used by the ledger table and the KPIs: `id`, `code`, `kind`, `ca
 
 A voucher whose `settlementMonth` is set is the month-end `Chia 50/50` settlement document of a `blowing_machine` month ([money.md §6](../business/money.md)); it is a permanent record, so it refuses the edit with `settled_month_locked` even while it is still a draft. Posting, cancelling, and unlinking an allocation line already refuse for the same reason.
 
-The close and payout contract for the blowing month is designed in [blowing-settlement.md](blowing-settlement.md). Only the voucher-level lock exists today; the close table, the close route, and the payout route are planned.
+The close is implemented: [blowing-settlement.md](blowing-settlement.md) owns it, `POST /api/money/blowing/close` stores one `blowing_month_close` row, creates no voucher, and locks the month against creating, posting, editing, cancelling, or unlinking a `blowing_machine` document dated in it. The payout route is still planned.
 
 ## 6. Page measurement and reset
 
