@@ -20,6 +20,15 @@ a check in the same change, or it moves to §3 where it is counted rather than t
   labels are Vietnamese and come from `docs/business/glossary.md`.
 - **Read order.** `docs/business/` → `docs/decisions.tsv` → `docs/tech/` → source. A business rule
   no document owns is refused, not invented in code.
+- **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI — especially `Xin giá`
+  and `Đơn hàng` — follow signed-off frames (`scratch/order-frame/`),
+  `docs/designs/ui-list-drawer-contract.md`, and the existing drawers in sibling `baobivanphat-v1`
+  (`../baobivanphat-v1-audit/`). **Use `baobivanphat-v1` strictly as a visual layout reference (field
+  order, grouping, and interaction flow) — never copy, import, or reuse any code, hooks, schemas,
+  or styles from it.** Organize modules, DocTypes, and state workflows after **ERPNext v16** (per
+  `docs/business/`, `docs/decisions.tsv`, `docs/tech/module-spec.md`). Whenever layout details,
+  missing fields, or divergences between v1 layout and v3/ERPNext rules leave ambiguity, **ask
+  Sếp scenario-based questions** instead of inventing fields, reminders, or layouts.
 - **Autonomy.** Do reversible work without asking. Ask only for irreversible: destructive DDL,
   truncating storage, force-pushing a shared branch, wiping a state directory.
 - **Done.** A change is done when `pnpm check` exits 0 **and**, for anything a user touches,
@@ -44,11 +53,12 @@ a row once the mistake can no longer happen.
 
 | Rule | Checked at |
 | :--- | :--- |
-| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:29-36` |
-| Browser code never reads `process.env` | `eslint.config.js:37-45` |
-| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:58-115` |
-| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:119-153` |
-| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:155-171` |
+| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:31-35` |
+| Code and tests never import `baobivanphat-v1` or copy v1 `@/app/*` aliases | `eslint.config.js:36-45`, `eslint.config.js:187-192` |
+| Browser code never reads `process.env` | `eslint.config.js:47-55` |
+| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:68-125` |
+| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:129-163` |
+| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:165-181` |
 | TypeScript stays strict, with no unchecked index access | `tsconfig.json:8-9` |
 | Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8`, `app/main.tsx:17-24` |
 | A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:80-92`, `roles.test.ts` |
@@ -67,6 +77,8 @@ list once the mistake it prevents can no longer be made.
 - Narrative comments: changelog notes, `// TODO: refactor`, story comments.
 - Deleting or weakening a failing test to make a gate pass.
 - Keeping a legacy path and its replacement alive side by side.
+- Copying hooks, schemas, component code, or CSS from `baobivanphat-v1` instead of using it strictly for layout reference and organizing architecture after ERPNext.
+- Inventing drawer UI layouts, fields, or reminder copy when `baobivanphat-v1` layout / `docs/business/` leaves missing details instead of asking Sếp scenario-based questions.
 - Dropping tables, truncating storage, or running a destructive migration without approval.
 - Raw host calls scattered through views or models instead of one typed client: `fetch`, KV, storage,
   platform bindings.
@@ -82,6 +94,7 @@ list once the mistake it prevents can no longer be made.
 | `docs/tech/` | Code shape: module spec, stack, runtime limits |
 | `docs/features/` | The verification map: one file per shipped flow. Every mapped feature gets driven on each maintain pass |
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
+| `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
 | `.dsh/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
 | `test-results/evidence/` | Proof artifacts; they survive teardown |
 

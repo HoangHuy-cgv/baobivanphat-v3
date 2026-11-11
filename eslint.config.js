@@ -33,6 +33,16 @@ export default [
           message:
             "useEffect is banned in Dune. Derive state during render or in pure calculators; trigger side effects in event handlers. (Lauren Tan, Talk 21/09/2026)",
         },
+        {
+          selector: "ImportDeclaration[source.value=/baobivanphat-v1|^@\\/app\\//]",
+          message:
+            "Never import or copy baobivanphat-v1 code or '@/app/*' aliases. Reference v1 strictly for UI layout; organize architecture after ERPNext.",
+        },
+        {
+          selector: "ImportExpression[source.value=/baobivanphat-v1|^@\\/app\\//]",
+          message:
+            "Never dynamically import baobivanphat-v1 code or '@/app/*' aliases. Reference v1 strictly for UI layout; organize architecture after ERPNext.",
+        },
       ],
       "no-restricted-properties": [
         "error",
@@ -174,6 +184,12 @@ export default [
     languageOptions,
     rules: {
       "no-debugger": "error",
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: ["*baobivanphat-v1*", "@/app/**"],
+        },
+      ],
     },
   },
 ];
