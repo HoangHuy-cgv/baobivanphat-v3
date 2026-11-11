@@ -103,6 +103,8 @@ What counts as proof:
 - the command, its exit code, and the artifact path in the handover;
 - every entry point the feature map lists. One convenient entry point is not coverage when the map names others.
 
+The handover to the operator names five things: the command, its exit code, the artifact path, the screens it covered, and what it did not cover. Those five are what a reviewer reads instead of re-running the app.
+
 `pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`. It seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It writes to the instance it runs against, so run it only on one whose state you own.
 
 What none of this sees: `pnpm check` proves types, lint and unit tests only. Playwright covers only the specs that exist. `control-v3` renders at 1920x1080 desktop only. Nothing here drives a phone, a printer, or a Cloudflare deploy.
