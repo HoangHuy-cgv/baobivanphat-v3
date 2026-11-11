@@ -28,7 +28,7 @@ export function EmployeeViewDrawer({ employee }: { employee: EmployeeWithLockout
           </div>
           <div className="property-item">
             <dt>Tên pháp lý</dt>
-            <dd className="property-item__name">{employee.name}</dd>
+            <dd className="property-item__name">{employee.fullName ?? "—"}</dd>
           </div>
           <div className="property-item">
             <dt>{EMPLOYEE_LABEL.phone_number}</dt>

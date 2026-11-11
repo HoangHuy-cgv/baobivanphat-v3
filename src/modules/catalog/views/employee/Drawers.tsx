@@ -18,8 +18,8 @@ export function EmployeeCreateForm({ onCancel }: { onCancel: () => void }) {
           <input name="name" required maxLength={200} data-testid="create-employee-name" />
         </label>
         <label className="field">
-          <span>{EMPLOYEE_LABEL.employee_short_name}</span>
-          <input name="shortName" maxLength={200} data-testid="create-employee-short-name" />
+          <span>{EMPLOYEE_LABEL.employee_full_name}</span>
+          <input name="fullName" maxLength={200} data-testid="create-employee-full-name" />
         </label>
         <label className="field">
           <span>{EMPLOYEE_LABEL.phone_number}</span>

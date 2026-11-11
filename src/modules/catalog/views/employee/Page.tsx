@@ -6,7 +6,7 @@ import { EmployeeManageDrawer, EmployeeRoleForm } from "./Drawers.tsx";
 
 function filterEmployees(employees: EmployeeWithLockout[], query: string): EmployeeWithLockout[] {
   return employees.filter((employee) =>
-    matchesQuery(query, [employee.name, employee.shortName, employee.phone]),
+    matchesQuery(query, [employee.name, employee.fullName, employee.phone]),
   );
 }
 
@@ -52,7 +52,7 @@ export function EmployeePage({
 
       <Drawer
         isOpen={drawer !== null}
-        title={drawer === null ? "" : drawer.employee.shortName || drawer.employee.name}
+        title={drawer === null ? "" : drawer.employee.name}
         onClose={() => setDrawer(null)}
       >
         {drawer?.mode === "edit" && view ? (

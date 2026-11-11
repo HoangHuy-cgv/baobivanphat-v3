@@ -110,8 +110,8 @@ function insertEmployee(
     `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-${row.id}', '${row.name}', '${row.id}@x.invalid', 0, 0, 0)`,
   );
   db.exec(
-    "insert into employee (id, code, name, short_name, phone, role, must_change_password, user_id, status, created_at) values (" +
-      `'${row.id}', '${row.code}', '${row.name}', '', '${row.phone}', '${row.role}', 0, 'user-${row.id}', '${row.status ?? "active"}', 0)`,
+    "insert into employee (id, code, name, phone, role, must_change_password, user_id, status, created_at) values (" +
+      `'${row.id}', '${row.code}', '${row.name}', '${row.phone}', '${row.role}', 0, 'user-${row.id}', '${row.status ?? "active"}', 0)`,
   );
 }
 

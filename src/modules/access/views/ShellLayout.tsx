@@ -71,7 +71,7 @@ export default function ShellLayout() {
         </div>
         <div className="sidebar__footer">
           <Link className="sidebar__name" to="/me" title={SCREEN_LABEL.me}>
-            {me.employee.short_name}
+            {me.employee.name}
           </Link>
           <Form method="post" action="/">
             <button

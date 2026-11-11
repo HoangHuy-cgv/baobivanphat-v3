@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { establishSession, resetFixture } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
-const ACCOUNTANT_NAME = "Nguyễn Thị Lan";
+const ACCOUNTANT_NAME = "Lan";
 const DIRECTOR_PHONE = "0901000003";
 
 test("C5 material master: create, item id, edit log, and the accountant boundary", async ({
@@ -66,7 +66,7 @@ test("C5 material master: create, item id, edit log, and the accountant boundary
   ).toHaveValue(editedName);
   await expect(accountant.locator('[data-testid="change-log-row"]')).toHaveCount(1);
   const materialLog = accountant.locator('[data-testid="change-log-row"]').first();
-  await expect(materialLog).toContainText(ACCOUNTANT_NAME);
+  await expect(materialLog.locator("span").first()).toHaveText(ACCOUNTANT_NAME);
   await expect(materialLog.locator("code")).toHaveText("name");
   await expect(materialLog).toContainText(materialName);
   await expect(materialLog).toContainText(editedName);

@@ -11,7 +11,7 @@ export default function HomePage() {
   return (
     <main className="page">
       <header className="page__header">
-        <h1 className="page__title">{me.employee.short_name}</h1>
+        <h1 className="page__title">{me.employee.name}</h1>
         <p className="page__role">{me.employee.roleLabel}</p>
       </header>
       <div className="cards">

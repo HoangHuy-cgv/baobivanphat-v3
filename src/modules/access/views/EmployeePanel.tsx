@@ -61,9 +61,7 @@ export function EmployeePanel({
                     {startIndex + index + 1}
                   </td>
                   <td>
-                    <span className="partner-table__name">
-                      {employee.shortName || employee.name}
-                    </span>
+                    <span className="partner-table__name">{employee.name}</span>
                   </td>
                   <td>{employee.phone}</td>
                   <td>{ROLE_LABEL[employee.role]}</td>

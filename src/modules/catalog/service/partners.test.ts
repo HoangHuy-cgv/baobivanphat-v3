@@ -237,7 +237,7 @@ describe("partner create spends no DT code on a refusal", () => {
 function seedSalesperson(db: DatabaseSync, id: string, code: string, phone: string, name: string): void {
   db.exec(
     `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-${id}', '${name}', '${id}@x.invalid', 0, 0, 0);` +
-      `insert into employee (id, code, name, short_name, phone, role, must_change_password, user_id, status, created_at) values ('${id}', '${code}', '${name}', '${name}', '${phone}', 'sales', 0, 'user-${id}', 'active', 0);`,
+      `insert into employee (id, code, name, full_name, phone, role, must_change_password, user_id, status, created_at) values ('${id}', '${code}', '${name}', '${name}', '${phone}', 'sales', 0, 'user-${id}', 'active', 0);`,
   );
 }
 

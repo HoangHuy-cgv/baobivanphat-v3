@@ -16,7 +16,7 @@ import { employee } from "../schema.ts";
 import { parseEmployeeStatus, type EmployeeWithLockout } from "../model/employee.ts";
 import { isPhoneLocked } from "./attempt.ts";
 
-export type EmployeeRef = { id: string; name: string; shortName: string; role: Role };
+export type EmployeeRef = { id: string; name: string; role: Role };
 
 
 const UNLOCK_ACTION: ActionCode = "unlock_locked_account";
@@ -55,7 +55,7 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
   return json(
     {
       employee: {
-        short_name: row.shortName,
+        name: row.name,
         role,
         roleLabel: ROLE_LABEL[role],
       },
@@ -71,7 +71,6 @@ export async function readEmployee(env: Env, userId: string): Promise<EmployeeRe
     .select({
       id: employee.id,
       name: employee.name,
-      shortName: employee.shortName,
       role: employee.role,
     })
     .from(employee)
@@ -125,7 +124,7 @@ export async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLo
       id: employee.id,
       code: employee.code,
       name: employee.name,
-      shortName: employee.shortName,
+      fullName: employee.fullName,
       phone: employee.phone,
       role: employee.role,
       status: employee.status,

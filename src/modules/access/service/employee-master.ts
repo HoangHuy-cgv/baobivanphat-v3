@@ -26,7 +26,7 @@ export type EmployeeRow = {
   id: string;
   code: string;
   name: string;
-  shortName: string;
+  fullName: string | null;
   phone: string;
   role: Role;
   status: EmployeeStatus;
@@ -71,7 +71,7 @@ function toRow(row: typeof employee.$inferSelect): EmployeeRow {
     id: row.id,
     code: row.code,
     name: row.name,
-    shortName: row.shortName,
+    fullName: row.fullName,
     phone: row.phone,
     role: parseRoleCode(row.role),
     status: parseEmployeeStatus(row.status),
@@ -150,10 +150,11 @@ export async function createEmployeeMaster(env: Env, request: Request): Promise<
   if (phone === null) return json({ error: "invalid_employee_phone" }, 400);
   const parsedRole = parseRole(input);
   if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
+  const fullRaw = readText(input, "fullName");
+  const fullValue = fullRaw === null ? "" : fullRaw.trim().replace(/\s+/g, " ");
+  if (fullValue.length > 200) return json({ error: "invalid_employee_name" }, 400);
+  const fullName = fullValue === "" ? null : fullValue;
   if (await phoneTaken(env, phone, null)) return json({ error: "duplicate_phone" }, 409);
-  const shortRaw = readText(input, "shortName");
-  const shortName = shortRaw === null ? "" : shortRaw.trim().replace(/\s+/g, " ");
-  if (shortName.length > 200) return json({ error: "invalid_employee_name" }, 400);
   const id = crypto.randomUUID();
   const { userId } = await createCredentialUser(env, {
     name,
@@ -170,7 +171,7 @@ export async function createEmployeeMaster(env: Env, request: Request): Promise<
     id,
     code: allocated.code,
     name,
-    shortName,
+    fullName,
     phone,
     role: parsedRole.role,
     status: "active",

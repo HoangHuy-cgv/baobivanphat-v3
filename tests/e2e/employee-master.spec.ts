@@ -38,6 +38,9 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
   const hireName = `Thợ thử ${Date.now()}`;
   const hirePhone = `0902${String(Date.now()).slice(-6)}`;
   await accountant.getByTestId("open-create-employee").click();
+  await accountant.getByTestId("create-employee").screenshot({
+    path: "test-results/evidence/catalog-employee/create-name-fields.png",
+  });
   await accountant.getByTestId("create-employee-name").fill(hireName);
   await accountant.getByTestId("create-employee-phone").fill(hirePhone);
   await accountant.getByTestId("create-employee-role").selectOption("worker");

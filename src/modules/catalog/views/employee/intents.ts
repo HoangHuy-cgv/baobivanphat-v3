@@ -3,7 +3,7 @@ import type { CatalogIntentTable } from "../catalog-intent.ts";
 function employeePayload(form: FormData): string {
   return JSON.stringify({
     name: String(form.get("name") ?? ""),
-    shortName: String(form.get("shortName") ?? ""),
+    fullName: String(form.get("fullName") ?? ""),
     phone: String(form.get("phone") ?? ""),
     role: String(form.get("role") ?? ""),
   });

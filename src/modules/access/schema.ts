@@ -8,7 +8,7 @@ export const employee = sqliteTable("employee", {
   id: text("id").primaryKey(),
   code: text("code").notNull().unique(),
   name: text("name").notNull(),
-  shortName: text("short_name").notNull().default(""),
+  fullName: text("full_name"),
   email: text("email"),
   phone: text("phone").notNull().unique(),
   role: text("role").$type<Role>().notNull(),

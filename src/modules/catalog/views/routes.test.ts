@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { catalogAction, catalogLoader } from "./CatalogPage.tsx";
 
 const me = {
-  employee: { short_name: "Bảo", role: "director", roleLabel: "Giám đốc" },
+  employee: { name: "Bảo", role: "director", roleLabel: "Giám đốc" },
   screens: ["catalog"],
   actions: ["unlock_locked_account"],
 };
@@ -88,7 +88,7 @@ describe("catalog route data functions", () => {
       const path = new URL(request.url).pathname;
       if (path === "/api/access/me") {
         return json({
-          employee: { short_name: "Sale", role: "sales", roleLabel: "Kinh doanh" },
+          employee: { name: "Sale", role: "sales", roleLabel: "Kinh doanh" },
           screens: ["me", "catalog", "quotations", "sales"],
           actions: [],
         });

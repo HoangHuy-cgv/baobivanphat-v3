@@ -13,7 +13,7 @@ export type EmployeeWithLockout = {
   id: string;
   code: string;
   name: string;
-  shortName: string;
+  fullName: string | null;
   phone: string;
   role: Role;
   status: EmployeeStatus;

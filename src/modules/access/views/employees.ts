@@ -1,4 +1,4 @@
-import { flag, listOf, obj, oneOf, readJson, text } from "../../platform/public.ts";
+import { flag, listOf, nullable, obj, oneOf, readJson, text } from "../../platform/public.ts";
 
 import { EMPLOYEE_STATUSES, type EmployeeWithLockout } from "../model/employee.ts";
 import { ROLE_CODES } from "../model/roles.ts";
@@ -9,7 +9,7 @@ const decodeEmployee = obj<EmployeeWithLockout>({
   id: text,
   code: text,
   name: text,
-  shortName: text,
+  fullName: nullable(text),
   phone: text,
   role: oneOf(ROLE_CODES),
   status: oneOf(EMPLOYEE_STATUSES),
