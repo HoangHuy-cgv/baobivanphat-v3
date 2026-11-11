@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>Đơn hàng frame shots</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --canvas: #110f0d;
+      --card: #161412;
+      --section: #1a1714;
+      --text: #f5f5f5;
+      --muted: #a3a3a3;
+      --faint: #737373;
+      --brand: #ec1c24;
+      --primary: #2563eb;
+      --border: rgba(255, 255, 255, 0.08);
+      --strong: rgba(255, 255, 255, 0.16);
+      --warn: #fbbf24;
+      --ok: #34d399;
+      --font: "Be Vietnam Pro", "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; background: var(--canvas); color: var(--text); font-family: var(--font); }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    button, input, select { font-family: inherit; color: inherit; }
+    .switch { display: flex; gap: 8px; align-items: center; padding: 8px 12px; background: #000; border-bottom: 1px solid var(--border); flex: none; }
+    .switch a { color: var(--muted); text-decoration: none; font-size: 13px; padding: 4px 8px; border-radius: 6px; }
+    .switch a.on { color: white; background: var(--primary); }
+    body.shot .switch { display: none; }
+    .app { flex: 1; min-height: 0; display: flex; }
+    .side { background: #0e0c0b; border-right: 1px solid var(--border); display: flex; flex-direction: column; flex: none; }
+    .mark { color: var(--brand); font-weight: 700; letter-spacing: 0.04em; padding: 18px 16px 12px; font-size: 14px; }
+    .nav { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
+    .nav a, .nav span { display: block; padding: 8px 10px; border-radius: 8px; color: var(--muted); text-decoration: none; font-size: 14px; }
+    .nav a.on { background: rgba(255,255,255,0.08); color: white; font-weight: 600; }
+    .nav span.off { color: #5c5854; }
+    .who { margin-top: auto; padding: 14px 16px; border-top: 1px solid var(--border); font-size: 14px; }
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding: 16px 20px 12px; position: relative; }
+    .main.drawer-open { padding-right: 540px; }
+    .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+    .tabs { display: flex; gap: 18px; }
+    .tabs b { font-weight: 600; border-bottom: 2px solid var(--primary); padding-bottom: 6px; }
+    .tabs span { color: var(--muted); font-size: 14px; }
+    .actions { display: flex; gap: 10px; align-items: center; }
+    .search { height: 36px; width: 220px; background: transparent; border: 1px solid var(--strong); border-radius: 6px; padding: 0 10px; color: var(--faint); font-size: 13px; }
+    .go { height: 36px; border: 0; border-radius: 6px; background: var(--primary); color: white; padding: 0 14px; font-weight: 600; font-size: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { text-align: left; color: var(--faint); font-weight: 500; padding: 8px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    tr.pick td { background: rgba(37, 99, 235, 0.12); }
+    .pill { color: var(--ok); font-weight: 600; }
+    .pill.warn { color: var(--warn); }
+    .pill.mute { color: var(--faint); }
+    .veil { position: absolute; inset: 0; background: rgba(0,0,0,0.65); display: flex; justify-content: flex-end; }
+    .main.drawer-open .veil { background: transparent; }
+    .drawer { height: 100%; background: var(--section); box-shadow: -28px 0 56px rgba(0,0,0,0.7); display: flex; flex-direction: column; }
+    .dh { display: flex; align-items: flex-start; gap: 10px; padding: 14px 16px 10px; border-bottom: 1px solid var(--border); }
+    .dh h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .sub { color: var(--muted); font-size: 12px; margin-top: 4px; }
+    .x, .print { margin-left: auto; background: transparent; border: 0; color: var(--muted); font-size: 14px; }
+    .print { margin-left: 0; }
+    .body { padding: 12px 16px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+    .alert { background: rgba(251, 191, 36, 0.12); color: var(--warn); border-radius: 6px; padding: 8px 10px; font-size: 13px; }
+    .lines { width: 100%; font-size: 12px; }
+    .lines th, .lines td { padding: 6px 4px; }
+    .choices { display: flex; gap: 8px; flex-wrap: wrap; }
+    .choices button { height: 36px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--strong); background: transparent; font-size: 16px; }
+    .choices button.on { background: var(--primary); border-color: var(--primary); color: white; }
+    .choices.four { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .choices.three { display: grid; grid-template-columns: repeat(3, 1fr); }
+    .choices.four button, .choices.three button { width: 100%; padding: 0 4px; font-size: 13px; }
+    .pair { display: flex; gap: 8px; }
+    .pair .wide { flex: 3; }
+    .pair .narrow { flex: 1; }
+    .grow { flex: 1; min-width: 0; }
+    .gridhead, .gridline { display: grid; grid-template-columns: minmax(0, 1fr) 92px 64px 88px 24px; gap: 6px; align-items: center; font-size: 12px; }
+    .gridhead { color: var(--faint); padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+    .gridline { padding: 6px 0; border-bottom: 1px solid var(--border); }
+    .note { min-height: 64px; border: 1px solid var(--strong); border-radius: 8px; background: transparent; color: var(--text); padding: 8px 10px; font-size: 14px; resize: none; }
+    .split { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: stretch; }
+    .thumb { width: 96px; height: auto; align-self: stretch; border-radius: 6px; background: #2a2622; color: var(--faint); font-size: 11px; display: flex; align-items: center; justify-content: center; text-align: center; }
+    .money { flex: 1; font-size: 13px; }
+    .money div { display: flex; justify-content: space-between; padding: 3px 0; }
+    .money strong { font-size: 15px; }
+    .next { border: 1px solid var(--strong); border-radius: 8px; padding: 10px 12px; }
+    .next p { margin: 0 0 8px; font-size: 12px; color: var(--muted); }
+    details { border-top: 1px solid var(--border); padding: 8px 0; color: var(--muted); font-size: 13px; }
+    .foot { margin-top: auto; display: flex; justify-content: space-between; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border); }
+    .ghost { background: transparent; border: 1px solid var(--strong); color: var(--text); border-radius: 6px; height: 34px; padding: 0 12px; }
+    .danger { background: transparent; border: 0; color: #f87171; }
+    label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+    .open { background: transparent; border: 0; border-bottom: 1px solid var(--strong); height: 36px; font-size: 16px; padding: 0; }
+    .box { background: transparent; border: 1px solid var(--strong); border-radius: 8px; height: 36px; font-size: 14px; padding: 0 10px; color: var(--text); min-width: 0; }
+    .box::placeholder, .note::placeholder { color: var(--faint); }
+    .box { background: var(--canvas); border: 1px solid var(--strong); border-radius: 6px; height: 34px; font-size: 14px; padding: 0 8px; }
+    .grid { display: flex; flex-direction: column; gap: 12px; }
+    .rail { width: 300px; flex: none; border-right: 1px solid var(--border); padding: 16px 12px; }
+    .rail h3 { margin: 0 0 10px; font-size: 13px; color: var(--faint); font-weight: 500; }
+    .card { padding: 8px; border-radius: 8px; margin-bottom: 6px; }
+    .card.on { background: rgba(37, 99, 235, 0.16); }
+    .card b { display: block; font-size: 14px; }
+    .card span { color: var(--muted); font-size: 12px; }
+    .pane { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--section); }
+  </style>
+</head>
+<body>
+  <nav class="switch" id="switch"></nav>
+  <div class="app" id="app"></div>
+  <script>
+    const q = new URLSearchParams(location.search);
+    const variant = q.get("v") || "a";
+    const state = q.get("s") || "list";
+    if (q.get("shot") === "1") document.body.classList.add("shot");
+
+    const rows = [
+      ["10/11/2026", "Kiến Tâm", "Cà phê 250g", "10.000 túi", "Đã chốt", "48.600.000", "0", "48.600.000"],
+      ["08/11/2026", "Tuệ Nhi", "Nhãn chai 1L", "5.000 túi", "Đã giao đủ", "22.000.000", "22.000.000", "0"],
+      ["02/11/2026", "Kho Vạn Phát", "Túi bánh 500g", "2.000 túi", "Báo giá nháp", "8.400.000", "0", "8.400.000"],
+      ["28/10/2026", "Kiến Tâm", "Màng ghép 1kg", "1.200 kg", "Đã hủy", "0", "0", "0"],
+    ];
+
+    const links = ["a", "b", "c"].flatMap((v) =>
+      ["list", "view", "create"].map((s) => {
+        const names = { a: "A Hợp đồng", b: "B Đang chạy", c: "C Chia đôi" };
+        const states = { list: "Danh sách", view: "Drawer xem", create: "Drawer tạo" };
+        const on = v === variant && s === state ? " on" : "";
+        return `<a class="${on}" href="?v=${v}&s=${s}">${names[v]} · ${states[s]}</a>`;
+      }),
+    );
+    document.getElementById("switch").innerHTML = links.join("");
+
+    function side(kind) {
+      const wide = kind === "b" ? "240px" : "200px";
+      const sales = kind === "b" ? "Bán hàng" : "Đơn hàng";
+      const dead = kind === "b"
+        ? `<span class="off">Mua hàng</span><span class="off">Sản xuất</span><a href="#">Kho</a><span class="off">Tài chính</span>`
+        : `<a href="#">Kho</a>`;
+      return `<aside class="side" style="width:${wide}">
+        <div class="mark">VẠN PHÁT</div>
+        <nav class="nav">
+          <a href="#">Danh mục</a>
+          <a class="on" href="#">${sales}</a>
+          ${dead}
+        </nav>
+        <div class="who">Bảo</div>
+      </aside>`;
+    }
+
+    function pill(label) {
+      const cls = label === "Đã chốt" || label === "Đã giao đủ" ? "pill" : label === "Báo giá nháp" ? "pill warn" : "pill mute";
+      return `<span class="${cls}">${label}</span>`;
+    }
+
+    function table(kind) {
+      const head = kind === "b"
+        ? ["STT", "Khách hàng", "Nhãn hàng", "Trạng thái", "Tổng cần thanh toán", "Còn phải thu"]
+        : ["Ngày", "Khách hàng", "Nhãn hàng", "Số lượng", "Trạng thái", "Tổng cần thanh toán", "Đã thu", "Còn phải thu"];
+      const body = rows.map((row, index) => {
+        const cells = kind === "b"
+          ? [index + 1, row[1], row[2], pill(row[4]), row[5], row[7]]
+          : [row[0], row[1], row[2], row[3], pill(row[4]), row[5], row[6], row[7]];
+        const pick = state !== "list" && index === 0 ? " class='pick'" : "";
+        return `<tr${pick}>${cells.map((cell, i) => {
+          const num = kind === "b" ? i >= 4 : i >= 5;
+          return `<td class="${num ? "num" : ""}">${cell}</td>`;
+        }).join("")}</tr>`;
+      }).join("");
+      const heads = head.map((name, i) => {
+        const num = kind === "b" ? i >= 4 : i >= 5;
+        return `<th class="${num ? "num" : ""}">${name}</th>`;
+      }).join("");
+      return `<table><thead><tr>${heads}</tr></thead><tbody>${body}</tbody></table>`;
+    }
+
+    function bar(kind) {
+      const tabs = kind === "b"
+        ? ["Tất cả", "Báo giá nháp", "Đã chốt", "Đã hủy"]
+        : ["Đang xử lý", "Hoàn thành", "Đã hủy"];
+      const search = kind === "b" ? "Tìm khách hàng, mã đơn" : "Tìm khách hàng, nhãn, mã";
+      const button = kind === "b" ? "+ Thêm đơn hàng" : "Tạo đơn hàng";
+      return `<div class="bar">
+        <div class="tabs">${tabs.map((tab, i) => i === 0 ? `<b>${tab}</b>` : `<span>${tab}</span>`).join("")}</div>
+        <div class="actions"><input class="search" value="${search}" readonly /><button class="go">${button}</button></div>
+      </div>`;
+    }
+
+    function viewContract(width) {
+      return `<div class="drawer" style="width:${width}">
+        <div class="dh">
+          <h2>Kiến Tâm</h2>
+          ${pill("Đã chốt")}
+          <button class="print">In</button>
+          <button class="x">×</button>
+        </div>
+        <div class="body">
+          <div class="alert">Khách trả trước chưa thanh toán đủ tiền cọc Gate 1</div>
+          <table class="lines"><thead><tr><th>Tên sản phẩm</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr></thead>
+            <tbody><tr><td>Cà phê 250g</td><td class="num">10.000 túi</td><td class="num">4.500</td><td class="num">45.000.000</td></tr></tbody></table>
+          <div class="split">
+            <div class="thumb">Ảnh thiết kế</div>
+            <div class="money">
+              <div><span>Tổng tiền</span><span>45.000.000 đ</span></div>
+              <div><span>VAT 8%</span><span>3.600.000 đ</span></div>
+              <div><span>Tổng cần thanh toán</span><span>48.600.000 đ</span></div>
+              <div><span>Đã thu</span><span>0 đ</span></div>
+              <div><span>Còn phải thu</span><strong>48.600.000 đ</strong></div>
+            </div>
+          </div>
+          <div class="next"><button class="go">Lập phiếu thu</button></div>
+          <details><summary>Chứng từ liên quan (0)</summary></details>
+          <details><summary>Trục in và quy cách</summary></details>
+          <details><summary>Lịch sử sửa (0)</summary></details>
+        </div>
+        <div class="foot"><button class="danger">Hủy đơn</button><span></span></div>
+      </div>`;
+    }
+
+    function createContract(width) {
+      const chip = (label, on) => `<button type="button" class="${on ? "on" : ""}">${label}</button>`;
+      return `<div class="drawer" style="width:${width}">
+        <div class="dh"><h2>Tạo đơn hàng</h2><button class="x">×</button></div>
+        <div class="body grid">
+          <div class="pair">
+            <input class="box wide" value="Kiến Tâm" readonly />
+            <input class="box narrow" value="Cà phê" readonly />
+          </div>
+          <div class="choices four">
+            ${chip("Túi NGCS", false)}${chip("Túi màng đơn", false)}${chip("Túi màng ghép", true)}${chip("Cuộn màng ghép", false)}
+          </div>
+          <div class="choices three">
+            ${chip("Tái bản", false)}${chip("Chỉnh sửa", false)}${chip("In mới", true)}
+          </div>
+          <div class="pair">
+            <input class="box grow" placeholder="Chọn sản phẩm từ catalog..." readonly />
+            <button class="ghost" type="button">Thêm</button>
+          </div>
+          <div class="gridhead"><span>Tên hàng</span><span class="num">Số lượng</span><span class="num">Đơn giá</span><span class="num">Thành tiền</span><span></span></div>
+          <div class="gridline"><span>Cà phê 250g</span><span class="num">10.000 túi</span><span class="num">4.500</span><span class="num">45.000.000</span><button class="x" type="button">×</button></div>
+          <div class="split">
+            <div class="thumb">Ảnh mẫu</div>
+            <div class="money">
+              <div><span>Tổng tiền</span><span>45.000.000 đ</span></div>
+              <div><span>VAT 8%</span><span>3.600.000 đ</span></div>
+              <div><span>Tổng cần thanh toán</span><span>48.600.000 đ</span></div>
+              <div><span>Đã thu</span><span>0 đ</span></div>
+              <div><span>Còn phải thu</span><strong>48.600.000 đ</strong></div>
+            </div>
+          </div>
+          <textarea class="note" placeholder="Ghi chú..." readonly></textarea>
+        </div>
+        <div class="foot"><button class="ghost">Hủy bỏ</button><button class="go">Lưu đơn hàng</button></div>
+      </div>`;
+    }
+
+    function viewCurrent() {
+      return `<div class="drawer" style="width:520px">
+        <div class="dh"><div><h2>Kiến Tâm · Cà phê 250g · Đã chốt</h2><div class="sub">DH-2611-014</div></div><button class="x">×</button></div>
+        <div class="body">
+          <div class="money">
+            <div><span>Tổng cần thanh toán</span><span>48.500.000</span></div>
+            <div><span>Đã thu</span><span>0</span></div>
+            <div><span>Còn phải thu</span><strong>48.500.000</strong></div>
+          </div>
+          <div>Cà phê 250g · 10.000 túi · Đơn giá 4.500</div>
+          <label>Đơn giá<input class="box" placeholder="Đơn giá" readonly /></label>
+          <label>Tệp thiết kế<input class="box" placeholder="Mã tệp thiết kế" readonly /></label>
+          <div class="hint">Lịch sử sửa</div>
+        </div>
+        <div class="foot"><button class="danger">Hủy đơn</button><span></span></div>
+      </div>`;
+    }
+
+    function createCurrent() {
+      return `<div class="drawer" style="width:520px">
+        <div class="dh"><h2>Thêm đơn hàng</h2><button class="x">×</button></div>
+        <div class="body grid">
+          <label>Khách hàng<select class="box"><option>—</option></select></label>
+          <label>Nhãn hàng<input class="box" readonly /></label>
+          <label>Kiểu in<select class="box"><option>Không in</option><option>In mới</option></select></label>
+          <div style="border:1px solid var(--border);border-radius:8px;padding:10px" class="grid">
+            <b style="font-size:13px">Dòng 1</b>
+            <select class="box"><option>—</option></select>
+            <input class="box" placeholder="Số lượng" readonly />
+            <input class="box" placeholder="Đơn giá (trống nếu xin giá)" readonly />
+            <select class="box"><option>—</option><option>Tự sản xuất</option><option>Kết hợp</option><option>Thương mại</option></select>
+          </div>
+          <button class="ghost">Thêm dòng</button>
+        </div>
+        <div class="foot"><span></span><button class="go">Lưu</button></div>
+      </div>`;
+    }
+
+    function frame(kind, inner, open) {
+      return `${side(kind)}<main class="main${open ? " drawer-open" : ""}">${bar(kind)}${table(kind)}${inner}</main>`;
+    }
+
+    let html = "";
+    if (variant === "b") {
+      const overlay = state === "view" ? viewCurrent() : state === "create" ? createCurrent() : "";
+      html = frame("b", overlay ? `<div class="veil">${overlay}</div>` : "");
+    } else if (variant === "c" && state !== "list") {
+      const panel = state === "view" ? viewContract("100%") : createContract("100%");
+      html = `${side("a")}<section class="rail"><h3>Đang xử lý</h3>
+        <div class="card on"><b>10/11 Kiến Tâm</b></div>
+        <div class="card"><b>08/11 Tuệ Nhi</b></div>
+        <div class="card"><b>02/11 Kho Vạn Phát</b></div>
+      </section><section class="pane">${panel}</section>`;
+    } else {
+      const overlay = state === "view" ? viewContract("540px") : state === "create" ? createContract("540px") : "";
+      html = frame("a", overlay ? `<div class="veil">${overlay}</div>` : "", Boolean(overlay));
+    }
+    document.getElementById("app").innerHTML = html;
+  </script>
+</body>
+</html>
