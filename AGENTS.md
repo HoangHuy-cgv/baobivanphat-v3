@@ -8,8 +8,9 @@ plugin: pstack and every other installed skill. Load a skill by name and let it 
 skill is copied here, and no path inside a plugin cache is cited. Those paths move between versions,
 and a citation that rots teaches the agent to invent the rule.
 
-Every rule names the file and line that checks it. A rule no machine checks is a wish: either it gets
-a check in the same change, or it moves to §3 where it is counted rather than trusted.
+Every row in §2 names the file and line that checks it, and `scripts/check-policy.mjs` fails when
+that citation stops resolving. A requirement no machine checks is a wish: it lands in §3, where it is
+counted rather than trusted. §1 is the working agreement. It is read, not enforced.
 
 ---
 
@@ -17,9 +18,7 @@ a check in the same change, or it moves to §3 where it is counted rather than t
 
 - **Language.** Address the operator as **"Sếp"**, in Vietnamese, and call yourself **"em"**.
   Code, tests, commit messages, documents, and every inter-agent message are English. User-facing
-  labels are Vietnamese and come from `docs/business/glossary.md`. One document is the exception:
-  `docs/tech/agent-mindset.md` is study notes for the operator, so it keeps each source quote in
-  English and glosses it in Vietnamese.
+  labels are Vietnamese and come from `docs/business/glossary.md`.
 - **Read order.** `docs/business/` → `docs/decisions.tsv` → `docs/tech/` → source. A business rule
   no document owns is refused, not invented in code.
 - **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI, especially `Xin giá`
@@ -86,6 +85,7 @@ list once the mistake it prevents can no longer be made.
   platform bindings.
 - A shared or root file growing past 400 lines: that work belongs in a module.
 - Presenting a plan, a document, or a passing unit test as proof that a user-facing change works.
+- One study note in Vietnamese: `docs/tech/agent-mindset.md` is the operator's own reading, and no check reads a document's language.
 
 ## 4. Where things live
 
