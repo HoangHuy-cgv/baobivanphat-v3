@@ -6,19 +6,19 @@ Defines the domain model, state machines, invariants, and refusal conditions for
 
 ## 1. Quotation (`quotation` — `BG` / `Xin giá`)
 
-Independent request-for-price workflow strictly for **uncataloged custom specs (not yet in `/catalog`) OR existing catalog products whose `selling_price === null`**. Follows ERPNext `Quotation` -> `make_sales_order`.
+Independent request-for-price workflow strictly for **uncataloged custom specs (not yet in `/catalog`) OR existing unpriced catalog SKUs (`selling_price === null`) across `single_film_pouch`, `laminated_pouch`, and `laminated_roll`**. Stocked `tui_ngcs` ALWAYS holds catalog inventory + price list and creates `Đơn hàng` directly (`tui_ngcs` is **refused** on `Xin giá` with `400 mixed_product_group`). Follows ERPNext `Quotation` -> `make_sales_order`.
 
 ### 1.1 Shape & Rules
 
 * **Code**: `BG-YYMM-NNN` (allocated via `allocateCode`, never reused).
 * **Customer (`customer_id`)**: MUST be active and hold role `customer` (`400 invalid_customer`; `sales` restricted to `salesperson_id === me.id`).
-* **Multi-line Cohesion (`quotation_line`)**: May hold $\ge 1$ lines strictly sharing **one `product_group`** (`400 mixed_product_group`) and **one `print_type`** (`400 mixed_print_type`). Once line 1 is added in UI, other group chips lock until lines are cleared.
+* **Custom Spec Cohesion vs Bulk Brand Cohesion (`quotation_line`)**:
+  * Every quote holds $\ge 1$ lines strictly sharing **one `product_group`** (`400 mixed_product_group`, excluding `tui_ngcs`) and **one `print_type`** (`400 mixed_print_type`). Once line 1 is added in UI, other group chips lock until lines are cleared.
+  * **Custom groups (`laminated_pouch`, `laminated_roll`)**: A single quotation represents **one identical physical specification** (`pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`, `material_spec`). Multiple lines exist strictly for print-design variants sharing that exact physical spec (`400 invalid_spec` if lines differ physically) and share **one uniform quoted `unit_price` and `MOQ`**. `Thương hiệu` is required at quotation creation and **every newly minted custom `product_name` must contain that `Thương hiệu`** (`400 invalid_spec` / `missing_brand` otherwise); converted `Product` rows bind `product.customer_id = quotation.customer_id`.
+  * **Bulk group (`single_film_pouch`)**: Requires one quote-level `Thương hiệu` (`400 missing_brand`; different brands split into separate quotes). Lines under that shared brand **may carry different sizes/pouch specs**, each priced with its own `unit_price` and `MOQ`; converted `Product` rows keep `product.customer_id = null`.
 * **Existing SKU vs New Product Line**:
-  * Either selects an existing unpriced catalog `product_id` (`selling_price === null`, inheriting its name & spec; mandatory if `tui_ngcs` is ever quoted so no duplicate stock SKU is minted),
-  * OR captures new uncataloged `product_name` (`1..200` chars, unique folded `name_key` checked immediately on quote creation/update against existing `product` rows -> `409 duplicate_name`) plus full physical `spec_json` (validated against `catalog.md §4`).
-* **Bulk vs Custom Ownership**:
-  * Custom groups (`laminated_pouch`, `laminated_roll`): converted catalog `Product` rows belong strictly to `quotation.customer_id`; `brand` stays empty (already in product name).
-  * Bulk groups (`tui_ngcs`, `single_film_pouch`): converted new products keep `customer_id = null`; single quote-level `Thương hiệu` (`brand`) is optional at draft creation and mandatory at `CONVERT_TO_ORDER`.
+  * Either selects an existing unpriced catalog `product_id` (`selling_price === null`, inheriting its name & spec; only for eligible `Xin giá` groups — never `tui_ngcs`),
+  * OR captures new uncataloged `product_name` (`1..200` chars, unique folded `name_key` checked immediately on quote creation/update against existing `product` rows -> `409 duplicate_name`) plus full physical `spec_json` including `material_spec` (validated against `catalog.md §4`).
 * **Print & Tool Capture**:
   * `rotogravure`: Header stores `has_cylinder` (`Đã có trục | Chưa có trục`) and `color_count` (`Số màu`, integer $\ge 1$ mandatory when `Chưa có trục`). On pricing, when `Chưa có trục`, QLSX/Director enters `cylinder_unit_price` and `cylinder_quantity` defaults from `color_count` (`Trục in = cylinder_quantity × cylinder_unit_price`). When `Đã có trục`, `cylinder_quantity = 0`.
   * `offset`: QLSX/Director enters optional one-time lump-sum `plate_fee` (`Khuôn in`).
@@ -57,8 +57,8 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
   * Authorized for `director`, `accountant`, and `sales` (own customer).
   * Enforces `state === 'priced'` and `!isExpired` (`400 quotation_not_convertible`), active customer (`400 invalid_customer`), `brand` when bulk (`400 missing_brand`), and requested order quantity per line $\ge$ quoted `moq` (`400 below_moq`).
   * Atomically:
-    1. If `line.product_id` is null, creates active catalog `Product` (`SP-NNNNN`, `selling_price = line.unit_price`, `customer_id = quotation.customer_id` for `laminated_pouch`/`laminated_roll` or `null` for `single_film_pouch`, plus `pending_plate_fee = quotation.plate_fee` if `offset` and > 0). If `line.product_id` references an existing unpriced catalog row, sets its `selling_price = line.unit_price` (and `pending_plate_fee` if `offset`).
-    2. Creates one `sales_order` (`DH-YYMM-NNN`) in `draft` linked via `quotation_id`.
+    1. If `line.product_id` is null, creates active catalog `Product` (`SP-NNNNN`, `selling_price = line.unit_price`, carrying `material_spec`, `customer_id = quotation.customer_id` with customer `Thương hiệu` in `name` for `laminated_pouch`/`laminated_roll` or `customer_id = null` for `single_film_pouch`, plus `pending_plate_fee = quotation.plate_fee` if `offset` and > 0). If `line.product_id` references an existing unpriced catalog row, sets its `selling_price = line.unit_price` (and `pending_plate_fee` if `offset`).
+    2. Creates one `sales_order` (`DH-YYMM-NNN`) in `draft` linked via `quotation_id` (`sales_order.brand = null` on custom groups since brand sits in `product.name`; `sales_order.brand = quotation.brand` on `single_film_pouch`).
     3. Transfers tooling & initial `order_type`:
        * `rotogravure` + `Chưa có trục` -> `order_type = 'new_print'`, `cylinder_quantity`, `cylinder_unit_price`.
        * `rotogravure` + `Đã có trục` -> `order_type = 'reprint'`, `0` cylinder fee.
@@ -105,19 +105,20 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 
 1. **Active Customer**: Partner holds role `customer` and `status === 'active'` (`400 invalid_customer`).
 2. **Non-Empty & Priced Catalog Lines**: $\ge 1$ line (`400 empty_order`). Every product is `active`, priced (`unit_price > 0`, `400 line_missing_price`). On `draft`, `sales` inherits catalog `selling_price` and may only adjust `tui_ngcs` at or above list (`400 invalid_unit_price` below list); `accountant` and `director` preserve quoted/catalog prices cleanly unless explicitly overriding.
-3. **Single Group, Single Print Type & Customer Product Scope**:
+3. **Single Group, Single Print Type, Spec/Brand Cohesion & Customer Scope**:
    * All lines MUST share **one `product_group`** (`400 mixed_product_group`) and **one `print_type`** (`400 mixed_print_type`). Enforced on BOTH `draft` save/update AND `CONFIRM_ORDER`.
-   * Custom products (`laminated_pouch`, `laminated_roll`) belong exclusively to their owning customer (`400 invalid_customer_product` if `product.customer_id !== null && product.customer_id !== order.customer_id`; legacy carried rows with `customer_id === null` are assignable in `/catalog` or bind on first confirmed order if matching).
+   * **Custom orders (`laminated_pouch`, `laminated_roll`)**: Belong exclusively to their owning customer (`400 invalid_customer_product` if `product.customer_id !== null && product.customer_id !== order.customer_id`). Multi-line custom orders MUST share **one identical physical spec** (`material_spec`, `pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`), differing only across print-design SKUs (`400 invalid_spec` when different physical custom sizes/specs mix).
+   * **Bulk orders (`tui_ngcs`, `single_film_pouch`)**: Lines may mix different sizes/colours under **one shared order-level `Thương hiệu`** (separate brand = separate order). Order views label `Sản phẩm · Thương hiệu` cleanly so customers' bulk orders remain distinguishable.
    * Order-level `route` (`Tuyến`): applies to `laminated_pouch` ONLY, stays `null` on `draft` and at `Chốt đơn`, and is set/switched after `Chốt đơn` via `POST /api/sales/orders/:id/route` before live `PO`/`SX` (`400 missing_route` if `PO`/`SX` attempted without `route`; `/route` enforces active BOM `400 product_not_saleable` for `in_house`/`combine`/`trading+tag`, `>= 1` accessory on `combine`, and forbids `spout`/`handle` on `trading`). Stocked `tui_ngcs` enforces active BOM at `Chốt đơn` (`400 product_not_saleable`); `laminated_roll` enforces active BOM before `PO`/`SX` kickoff; `single_film_pouch` needs no BOM.
 4. **UOM Quantity Rule (`quantity_micros` scale `1_000_000`)**: `piece` lines (`laminated_pouch`, `tui_ngcs`) enforce positive whole integers (`micros % 1_000_000 === 0`); `kg` (`single_film_pouch`) and `meter` (`laminated_roll`) allow positive decimals (`400 invalid_quantity`).
-5. **Thương hiệu (`brand`)**: Bulk groups (`tui_ngcs`, `single_film_pouch`) MUST specify single order-level `Thương hiệu` (`400 missing_brand`). Custom groups leave `brand` empty.
+5. **Thương hiệu (`brand`)**: Bulk groups (`tui_ngcs`, `single_film_pouch`) MUST specify single order-level `Thương hiệu` (`400 missing_brand`). Custom groups leave `brand` empty on `Đơn hàng` because their customer `Thương hiệu` already lives in `product.name`.
 6. **Tooling & Order Type (`order_type`) Rules**:
    * `no_print`: No `order_type`, no `design_file_key`, and zero cylinder/plate fee.
    * `silk_screen`: Requires `order_type` + `design_file_key`; zero cylinder or plate charge.
    * `rotogravure`: Requires `order_type`. **Cylinder fee (`Số trục × Đơn giá trục`) applies ONLY on `new_print`** (transferred from `Xin giá` `Chưa có trục` or entered by `director`/`accountant` — `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` always carry `0` cylinder charge and refuse nonzero values with `400 invalid_tool_charge`).
    * `offset`: **Plate fee (`Khuôn in`) applies ONLY once on the first order** converted from `Xin giá` (enforced via `product.pending_plate_fee > 0` until confirmed `sale`; direct reorders carry `0` plate fee and refuse nonzero manual `plateFee` with `400 invalid_tool_charge`).
-7. **Design File**:
-   * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`).
+7. **Design File (`design_file_key` header + per-line variant)**:
+   * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
    * `reprint`: Auto-resolves `design_file_key` from the latest `sale`/`completed` order matching `(customer_id, product_id)` (plus `brand` for bulk stock items). If no prior design exists in v3 history (e.g., carried v1 customers), user may attach/enter `design_file_key` directly on the order; still empty at Confirm refuses with `400 missing_design_file`.
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
@@ -214,8 +215,9 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `400` | `invalid_tool_charge` | Unauthorized or mismatched cylinder/plate fee on direct/reprint order. |
 | `400` | `mixed_product_group` | Lines mix multiple `product_group` values in one quote/order. |
 | `400` | `mixed_print_type` | Lines mix incompatible `print_type` values in one quote/order. |
+| `400` | `mixed_spec` | Custom `laminated_pouch`/`laminated_roll` lines mix differing physical specs in one quote/order. |
 | `400` | `product_not_saleable` | Inactive product, missing `tui_ngcs` BOM at confirm, or missing custom BOM at `/route` / `PO` / `SX`. |
-| `400` | `missing_brand` | `tui_ngcs` or `single_film_pouch` line lacks `Thương hiệu` (`brand`). |
+| `400` | `missing_brand` | Bulk order/quote or custom product name lacks `Thương hiệu` (`brand`). |
 | `400` | `missing_route` | Laminated pouch lacks `Tuyến` before `PO`/`SX`, or `combine`/`trading` rule violated. |
 | `400` | `missing_design_file` | Printed order missing `design_file_key` at Confirm (including `reprint` without fallback). |
 | `400` | `amount_below_paid` | Edit drops `amount_to_collect` below collected `order_paid`. |

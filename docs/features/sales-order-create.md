@@ -32,4 +32,5 @@ Preconditions:
 
 - Orders with unprinted specifications omit the design image frame and print-order type buttons cleanly.
 - Unpriced catalog items must go through `Xin giá` before they appear in `Đơn hàng`.
-- **Open alignment gap pending next code fix:** The current `/sales` view drawer (`SalesFrame.tsx`, `OrderWorkspacePanel.tsx`) still shows unsolicited yellow reminder banners on unpaid drafts (`sales-gate-banner`), renders a `BƯỚC TIẾP THEO` explainer section opening a sub-view with an account `<select>` instead of inline 4 account chips + amount input + `Lập phiếu thu`, and includes minor text deviations (`Tiền hàng` instead of `Tổng tiền` and an inline helper link inside the create lines box).
+- Custom `Túi màng ghép` and `Cuộn màng ghép` orders accept multiple print-design lines only when they share one identical physical specification and allow per-line design file paths; mass-market `Túi NGCS` and `Túi màng đơn` orders share one `Thương hiệu` and display `Sản phẩm · Thương hiệu` cleanly per row.
+- No unsolicited Gate reminder banners or explanatory receipt instructions are shown on unpaid drafts: Accountant and Director pick one of the 4 inline account chips (`Tiền mặt | Sacombank | ACB | Vietcombank`), enter the amount, and submit `Lập phiếu thu` directly.

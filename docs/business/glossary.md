@@ -693,6 +693,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `invalid_tool_charge` | Phí trục hoặc khuôn in không hợp lệ cho loại đơn này | Cylinder/plate fee invalid for current `print_type` / `order_type` |
 | `mixed_product_group` | Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm | Lines mix incompatible `product_group` values |
 | `mixed_print_type` | Một đơn hàng hoặc phiếu xin giá chỉ dùng duy nhất một kiểu in | Lines mix incompatible `print_type` values |
+| `mixed_spec` | Hàng đặt riêng trong cùng phiếu phải cùng một quy cách (chỉ khác mẫu in) | Custom `laminated_pouch`/`laminated_roll` lines mix incompatible physical specs |
 | `product_not_saleable` | Sản phẩm sản xuất chưa có định mức BOM | Manufactured product lacks active BOM (at confirm for `tui_ngcs` or `/route`/`PO`/`SX` for custom items) |
 | `missing_brand` | Thiếu thông tin thương hiệu in ấn | Stock bulk line requires `Thương hiệu` |
 | `missing_route` | Thiếu tuyến gia công cho túi ghép | Laminated pouch missing `Tuyến` before `PO`/`SX`, or invalid `combine`/`trading` rule |
