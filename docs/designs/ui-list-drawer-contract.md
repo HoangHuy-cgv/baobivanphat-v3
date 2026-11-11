@@ -27,7 +27,7 @@ Legacy screens split order work across disconnected `Bán hàng`, `Mua hàng`, a
 * **Goals:** Deliver one consistent list-and-drawer interaction model, zero horizontal overflow on target viewports (`1920×1080` Desktop and `390×844` Phone), strict column/field whitelists, and explicit role/gate isolation across Stages 1–7.
 * **Non-Goals (Explicitly Excluded):**
   * No attendance / timekeeping (`chấm công`) module or `days worked` counters (no attendance schema exists in v3).
-  * No R2 design-file upload pipeline in Stages 1–3 (`v3-sales-drawer-image-deferred-2026-11-06`, updated by `v3-order-centric-desktop-first-2026-11-10`; only the placeholder design thumbnail and zoom lightbox ship until the upload ticket lands).
+  * No R2 design-file upload pipeline in Stages 1–3 (`v3-order-centric-desktop-first-2026-11-10`; only the placeholder design thumbnail and zoom lightbox ship until the upload ticket lands).
   * No offline write queue or background sync on floor phones (`v3-phone-offline-readonly-2026-11-02`).
   * No statutory books, double-entry ledger UI, or special `rework` document type (rework uses a standard new `SX` with reason in `Ghi chú`, aligned with ERPNext `Work Order` and [FEATURES.md](../FEATURES.md)).
 
