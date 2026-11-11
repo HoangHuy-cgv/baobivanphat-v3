@@ -1,0 +1,88 @@
+const ROUTE_ALIASES = {
+  "sign-in": "/sign-in",
+  catalog: "/catalog",
+  sales: "/sales",
+  "sales-order-create": "/sales",
+  money: "/money",
+  purchase: "/purchase",
+  production: "/production",
+  inventory: "/inventory",
+  me: "/me",
+};
+
+export const DEFAULT_PHONE = "0901000003";
+
+export class ControlError extends Error {}
+
+export function resolveTarget(target) {
+  if (!target) {
+    throw new ControlError(
+      'a route path or screen name is required (e.g. "/sales", "/catalog", "/sign-in")',
+    );
+  }
+  const entryPath = target.startsWith("/") ? target : (ROUTE_ALIASES[target] ?? `/${target}`);
+  const slug = target.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "-") || "home";
+  return { slug, entryPath };
+}
+
+export function printHelp(stream = process.stdout) {
+  stream.write(`control-v3: drive the running app through the repo's Playwright install.
+
+Usage
+  node scripts/control-v3.mjs doctor
+  node scripts/control-v3.mjs open <route> [--phone <phone>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--dry-run]
+  node scripts/control-v3.mjs maintain [--dry-run]
+  node scripts/control-v3.mjs --help
+
+Commands
+  doctor       Probe the app and browser, print one JSON report. Exit 0 when usable.
+  open         Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
+  snapshot     Navigate to <route>, optionally click a [data-testid] control, and write
+               a PNG screenshot plus a JSON ARIA snapshot under test-results/evidence/control-v3/.
+  console      Navigate to <route> and print the console messages and page errors it logged.
+               Exit 1 when the page logged an error, because a correct screenshot is not a correct screen.
+  network-log  Navigate to <route> and print every request that failed or answered 400 or worse.
+               Exit 1 when there is one.
+  maintain     Open every route in turn and report the screen each one lands on. Exit 1 when a
+               route logs a page error or lands on no recognisable screen.
+
+Options
+  --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
+                    pass "none" for anonymous /sign-in checks).
+  --click <testid>  Click [data-testid="<testid>"] before capturing a snapshot.
+  --dry-run         Print the execution plan in JSON without launching Chromium or writing files.
+  -h, --help        Show help.
+`);
+}
+
+export function parseArgs(rest, command) {
+  const flags = new Set();
+  const options = { phone: DEFAULT_PHONE, click: null };
+  const positionals = [];
+  for (let i = 0; i < rest.length; i += 1) {
+    const arg = rest[i];
+    if (arg === "--dry-run") flags.add("dry-run");
+    else if (arg === "--help" || arg === "-h") flags.add("help");
+    else if (arg === "--phone") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--phone requires a phone number or 'none'");
+      options.phone = next;
+      i += 1;
+    } else if (arg === "--click") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--click requires a data-testid value");
+      options.click = next;
+      i += 1;
+    } else if (arg.startsWith("-")) {
+      throw new ControlError(
+        `unknown option "${arg}" — run "node scripts/control-v3.mjs ${command} --help"`,
+      );
+    } else {
+      positionals.push(arg);
+    }
+  }
+  return { flags, options, positionals };
+}

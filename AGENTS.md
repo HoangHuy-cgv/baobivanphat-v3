@@ -65,6 +65,7 @@ a row once the mistake can no longer happen.
 | Every `file:line` in this table resolves to a real line | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable`; no TODO or FIXME marker | `eslint.config.js:17-38`, `eslint.config.js:56-60` |
+| A shared or root file stays under 400 lines; work beyond that belongs in a module | `scripts/check-size.mjs` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
 
 ## 3. Rules nothing enforces yet
@@ -83,7 +84,6 @@ list once the mistake it prevents can no longer be made.
 - Dropping tables, truncating storage, or running a destructive migration without approval.
 - Raw host calls scattered through views or models instead of one typed client: `fetch`, KV, storage,
   platform bindings.
-- A shared or root file growing past 400 lines: that work belongs in a module.
 - Presenting a plan, a document, or a passing unit test as proof that a user-facing change works.
 - One study note in Vietnamese: `docs/tech/agent-mindset.md` is the operator's own reading, and no check reads a document's language.
 
