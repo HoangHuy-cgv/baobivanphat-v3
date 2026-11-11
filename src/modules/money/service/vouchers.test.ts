@@ -1,0 +1,294 @@
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { Role } from "../../access/public.ts";
+import type { Actor, Env } from "../../platform/public.ts";
+
+const holders = vi.hoisted(() => ({
+  session: null as { actor: Actor; role: Role; employeeId: string } | null,
+}));
+
+vi.mock("./session.ts", async () => {
+  const actual = await vi.importActual<typeof import("./session.ts")>("./session.ts");
+  return {
+    ...actual,
+    sessionFor: async () => holders.session,
+  };
+});
+
+import {
+  allocateVoucherToOrder,
+  approveVoucher,
+  cancelVoucher,
+  createCashReceiptVoucher,
+  listOrderVouchers,
+  listUnallocatedCustomerReceipts,
+  readPaidAmountsForOrders,
+  unlinkVoucherLine,
+} from "./vouchers.ts";
+
+const root = path.resolve(import.meta.dirname, "../../../..");
+
+const SELLER = "employee-sales";
+const OTHER_SELLER = "employee-sales-2";
+const CUSTOMER = "customer-1";
+const OTHER_CUSTOMER = "customer-2";
+const ORDER_1 = "order-1";
+const ORDER_2 = "order-2";
+const ORDER_CANCEL = "order-cancel";
+
+function signIn(role: Role, employeeId = `employee-${role}`): void {
+  holders.session = {
+    actor: { userId: `user-${role}`, phone: null, name: role },
+    role,
+    employeeId,
+  };
+}
+
+function envFor(db: DatabaseSync): Env {
+  return {
+    DB: {
+      prepare(sql: string) {
+        const statement = db.prepare(sql);
+        const columns = statement.columns().map((column) => column.name);
+        const bound = (...values: never[]) => ({
+          async first<T>(): Promise<T | null> {
+            return (statement.get(...values) as T | undefined) ?? null;
+          },
+          async run() {
+            const info = statement.run(...values);
+            return {
+              success: true,
+              meta: {
+                last_row_id: Number(info.lastInsertRowid),
+                changes: Number(info.changes),
+              },
+            };
+          },
+          async all<T>() {
+            return { results: statement.all(...values) as T[] };
+          },
+          async raw() {
+            const rows = statement.all(...values) as Record<string, unknown>[];
+            return rows.map((row) => columns.map((name) => row[name]));
+          },
+        });
+        const unbound = bound();
+        return {
+          bind: (...params: unknown[]) => bound(...(params as never[])),
+          first: unbound.first,
+          all: unbound.all,
+          run: unbound.run,
+        };
+      },
+    },
+    BETTER_AUTH_URL: "http://localhost",
+    BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
+  } as unknown as Env;
+}
+
+function applyMigrations(db: DatabaseSync): void {
+  const directory = path.join(root, "drizzle");
+  const files = readdirSync(directory)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  for (const name of files) {
+    const sql = readFileSync(path.join(directory, name), "utf8");
+    for (const statement of sql.split("--> statement-breakpoint")) {
+      const trimmed = statement.trim();
+      if (trimmed !== "") db.exec(trimmed);
+    }
+  }
+}
+
+function req(body?: unknown, method = "POST"): Request {
+  return new Request("http://local/api/money/vouchers", {
+    method,
+    headers: { "content-type": "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+}
+
+async function readJson(response: Response) {
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: response.status, ...(data as object) } as {
+    status: number;
+    error?: string;
+    voucher?: {
+      id: string;
+      code: string;
+      state: string;
+      amount: number;
+      allocatedAmount: number;
+      unallocatedAmount: number;
+      lines: { id: string; referenceId: string; allocatedAmount: number }[];
+    };
+  };
+}
+
+describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    const directory = mkdtempSync(path.join(os.tmpdir(), "v3-money-"));
+    db = new DatabaseSync(path.join(directory, "money.sqlite"));
+    applyMigrations(db);
+    db.exec("pragma foreign_keys = on");
+    env = envFor(db);
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+        `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1), ` +
+        `('${OTHER_CUSTOMER}', 'DT-00002', 'Khach B', 'khach b', 1, 'prepaid', '${OTHER_SELLER}', 0, 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
+        `('${ORDER_1}', 'DH-2611-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1), ` +
+        `('${ORDER_2}', 'DH-2611-002', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1), ` +
+        `('${ORDER_CANCEL}', 'DH-2611-003', '${CUSTOMER}', 'prepaid', 8, 'cancel', 1, 1)`,
+    );
+  });
+
+  it("lets sales draft a PT receipt on own order without counting as paid until accountant approves", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "sacom", amount: 5_000_000 }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+    expect(drafted.voucher?.code).toMatch(/^PT-\d{4}-\d{3}$/);
+    expect(drafted.voucher?.state).toBe("draft");
+
+    // Draft PT does NOT count toward orderPaid
+    const paidDraft = await readPaidAmountsForOrders(env, [ORDER_1]);
+    expect(paidDraft.get(ORDER_1) ?? 0).toBe(0);
+    expect((await listOrderVouchers(env, ORDER_1)).length).toBe(1);
+
+    // Sales cannot approve own draft PT
+    const salesApprove = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    expect(salesApprove.status).toBe(403);
+
+    // Accountant approves draft -> posted, updating orderPaid
+    signIn("accountant");
+    const approved = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    expect(approved.status).toBe(200);
+    expect(approved.voucher?.state).toBe("posted");
+    const paidAfter = await readPaidAmountsForOrders(env, [ORDER_1]);
+    expect(paidAfter.get(ORDER_1)).toBe(5_000_000);
+  });
+
+  it("lets sales cancel only own draft PT and blocks sales from cancelling posted PT", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 2_000_000 }),
+      ),
+    );
+    const otherSalesCancel = (() => {
+      signIn("sales", OTHER_SELLER);
+      return cancelVoucher(env, req(), drafted.voucher!.id);
+    })();
+    expect((await readJson(await otherSalesCancel)).status).toBe(403);
+
+    signIn("sales", SELLER);
+    const cancelled = await readJson(await cancelVoucher(env, req(), drafted.voucher!.id));
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.voucher?.state).toBe("cancel");
+  });
+
+  it("refuses approving a draft PT whose target order was subsequently cancelled", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "acb", amount: 1_000_000 }),
+      ),
+    );
+    db.exec(`update sales_order set state = 'cancel' where id = '${ORDER_1}'`);
+
+    signIn("accountant");
+    const approved = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    expect(approved.status).toBe(400);
+    expect(approved.error).toBe("invalid_order_state");
+  });
+
+  it("allows accountant to unlink and reallocate unallocated advance between customer orders", async () => {
+    signIn("accountant");
+    const posted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          account: "vietcom",
+          amount: 10_000_000,
+          allocations: [
+            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 6_000_000 },
+          ],
+        }),
+      ),
+    );
+    expect(posted.status).toBe(201);
+    expect(posted.voucher?.state).toBe("posted");
+    expect(posted.voucher?.unallocatedAmount).toBe(4_000_000);
+    expect((await listUnallocatedCustomerReceipts(env, CUSTOMER)).length).toBe(1);
+
+    // Allocate remaining 4M advance to ORDER_2
+    const allocated = await readJson(
+      await allocateVoucherToOrder(
+        env,
+        req({ orderId: ORDER_2, allocatedAmount: 4_000_000 }),
+        posted.voucher!.id,
+      ),
+    );
+    expect(allocated.status).toBe(200);
+    expect(allocated.voucher?.unallocatedAmount).toBe(0);
+
+    // Unlink ORDER_1 line requires reason on posted voucher
+    const line1 = allocated.voucher!.lines.find((line) => line.referenceId === ORDER_1)!;
+    const noReason = await readJson(await unlinkVoucherLine(env, req({}), line1.id));
+    expect(noReason.status).toBe(400);
+    expect(noReason.error).toBe("missing_reason");
+
+    const unlinked = await readJson(
+      await unlinkVoucherLine(env, req({ reason: "chuyen sang don khac" }), line1.id),
+    );
+    expect(unlinked.status).toBe(200);
+    expect(unlinked.voucher?.unallocatedAmount).toBe(6_000_000);
+    const paid = await readPaidAmountsForOrders(env, [ORDER_1, ORDER_2]);
+    expect(paid.get(ORDER_1) ?? 0).toBe(0);
+    expect(paid.get(ORDER_2)).toBe(4_000_000);
+  });
+
+  it("blocks workshop_manager and out-of-book sales from money routes", async () => {
+    signIn("workshop_manager");
+    expect(
+      (
+        await readJson(
+          await createCashReceiptVoucher(
+            env,
+            req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 1_000_000 }),
+          ),
+        )
+      ).status,
+    ).toBe(403);
+
+    signIn("sales", SELLER);
+    expect(
+      (
+        await readJson(
+          await createCashReceiptVoucher(
+            env,
+            req({ partnerId: OTHER_CUSTOMER, orderId: ORDER_1, account: "cash", amount: 1_000_000 }),
+          ),
+        )
+      ).status,
+    ).toBe(403);
+  });
+});

@@ -4,8 +4,12 @@ export const CHANGE_ENTITIES = [
   "partner",
   "print_tool",
   "product",
+  "quotation",
+  "quotation_line",
   "sales_order",
   "sales_order_line",
+  "cash_voucher",
+  "cash_voucher_line",
 ] as const;
 
 export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];

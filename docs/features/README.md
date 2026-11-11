@@ -44,4 +44,5 @@ Keep implementation details out of the map. Name only user paths, stable handles
 - [Partner master and role authority](./catalog-partners.md) covers creating and editing customers and suppliers, role filters, payment mode in either direction, and role refusals.
 - [Product spec and current BOM](./catalog-products.md) covers creating products across all four product groups, pouch matrix validation refusals, the floor lane formula, and one current BOM.
 - [Materials, print tools, and employees](./catalog-materials-and-tools.md) covers material master fields, cylinder engraving code tracking, and employee hiring/offboarding.
-- [Sales order lifecycle](./sales-order-create.md) covers creating a draft order, pricing, confirming to `Đã chốt`, confirmed edits with a reason before a child document, and cancellation refusals.
+- [Sales quotations (`Xin giá`)](./sales-quotations.md) covers multi-line custom & unpriced requests, QLSX pricing & MOQ, 15-day expiry, and conversion into catalog `Product` + `draft` `Đơn hàng`.
+- [Sales order lifecycle](./sales-order-create.md) covers creating `draft` catalog orders, Gate 1 `PT` deposits, confirming to `Đã chốt`, `Tuyến` switching, confirmed edits with a reason before child documents, and cancellation refusals.

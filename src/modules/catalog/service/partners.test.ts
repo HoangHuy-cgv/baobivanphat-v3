@@ -9,7 +9,7 @@ import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
-  session: null as { actor: Actor; role: Role } | null,
+  session: null as { actor: Actor; role: Role; employeeId: string } | null,
 }));
 
 vi.mock("./session.ts", async () => {
@@ -20,14 +20,20 @@ vi.mock("./session.ts", async () => {
   };
 });
 
-import { createPartnerMaster } from "./partners.ts";
+import {
+  createPartnerMaster,
+  listPartnerMaster,
+  partnerHistory,
+  updatePartnerMaster,
+} from "./partners.ts";
 
 const root = path.resolve(import.meta.dirname, "../../../..");
 
-function signIn(role: Role): void {
+function signIn(role: Role, employeeId = `employee-${role}`): void {
   holders.session = {
-    actor: { userId: `user-${role}`, phone: null, name: role },
+    actor: { userId: `user-${employeeId}`, phone: null, name: role },
     role,
+    employeeId,
   };
 }
 
@@ -225,5 +231,155 @@ describe("partner create spends no DT code on a refusal", () => {
 
     const stored = db.prepare("select name_key from partner").get() as { name_key: string };
     expect(stored.name_key).toBe("công ty an phát");
+  });
+});
+
+function seedSalesperson(db: DatabaseSync, id: string, code: string, phone: string, name: string): void {
+  db.exec(
+    `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-${id}', '${name}', '${id}@x.invalid', 0, 0, 0);` +
+      `insert into employee (id, code, name, short_name, phone, role, must_change_password, user_id, status, created_at) values ('${id}', '${code}', '${name}', '${name}', '${phone}', 'sales', 0, 'user-${id}', 'active', 0);`,
+  );
+}
+
+describe("sales partner scoping and partial PATCH preservation", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    holders.session = null;
+    const opened = openDatabase();
+    db = opened.db;
+    env = opened.env;
+    seedSalesperson(db, "seller-1", "NV-001", "0901000001", "Ban hang 1");
+    seedSalesperson(db, "seller-2", "NV-002", "0901000002", "Ban hang 2");
+  });
+
+  it("scopes sales list to own customers, redacts supplier fields, and preserves omitted supplier role on partial PATCH", async () => {
+    signIn("director");
+    const createdOwnRes = await createPartnerMaster(
+      env,
+      request({
+        name: "Cong ty Hai Vai",
+        brands: ["Thuong hieu A"],
+        roles: ["customer", "supplier"],
+        customerPaymentMode: "prepaid",
+        salespersonId: "seller-1",
+        supplierKind: "material",
+        supplierPaymentMode: "postpaid",
+      }),
+    );
+    expect(createdOwnRes.status).toBe(201);
+    const createdOwn = (await createdOwnRes.json()) as { partner: { id: string } };
+
+    const createdOtherRes = await createPartnerMaster(
+      env,
+      request({
+        name: "Khach Seller 2",
+        roles: ["customer"],
+        customerPaymentMode: "prepaid",
+        salespersonId: "seller-2",
+      }),
+    );
+    expect(createdOtherRes.status).toBe(201);
+    const createdOther = (await createdOtherRes.json()) as { partner: { id: string } };
+
+    signIn("accountant");
+    const dirSupplierEdit = await updatePartnerMaster(
+      env,
+      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Cong ty Hai Vai",
+          brands: ["Thuong hieu A"],
+          roles: ["customer", "supplier"],
+          customerPaymentMode: "prepaid",
+          salespersonId: "seller-1",
+          supplierKind: "silk",
+          supplierPaymentMode: "postpaid",
+        }),
+      }),
+      createdOwn.partner.id,
+    );
+    expect(dirSupplierEdit.status).toBe(200);
+
+    signIn("sales", "seller-1");
+    const listedRes = await listPartnerMaster(env, new Request("http://local/api/catalog/partners"));
+    expect(listedRes.status).toBe(200);
+    const listed = (await listedRes.json()) as {
+      partners: { id: string; brands: string[]; supplier: unknown }[];
+      salespeople: { id: string }[];
+    };
+    expect(listed.partners.map((row) => row.id)).toEqual([createdOwn.partner.id]);
+    expect(listed.partners[0]?.supplier).toBeNull();
+    expect(listed.partners[0]?.brands).toEqual(["Thuong hieu A"]);
+    expect(listed.salespeople.map((person) => person.id)).toEqual(["seller-1"]);
+
+    const partialPatch = await updatePartnerMaster(
+      env,
+      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Cong ty Hai Vai Moi",
+          brands: ["Thuong hieu A", "Thuong hieu B"],
+          roles: ["customer"],
+          customerPaymentMode: "prepaid",
+          salespersonId: "seller-1",
+        }),
+      }),
+      createdOwn.partner.id,
+    );
+    expect(partialPatch.status).toBe(200);
+    const patchedBody = (await partialPatch.json()) as {
+      partner: { name: string; brands: string[]; supplier: unknown };
+    };
+    expect(patchedBody.partner.name).toBe("Cong ty Hai Vai Moi");
+    expect(patchedBody.partner.brands).toEqual(["Thuong hieu A", "Thuong hieu B"]);
+    expect(patchedBody.partner.supplier).toBeNull();
+
+    const stored = db
+      .prepare("select is_supplier, supplier_kind, supplier_payment_mode from partner where id = ?")
+      .get(createdOwn.partner.id) as {
+      is_supplier: number;
+      supplier_kind: string | null;
+      supplier_payment_mode: string | null;
+    };
+    expect(stored.is_supplier).toBe(1);
+    expect(stored.supplier_kind).toBe("silk");
+    expect(stored.supplier_payment_mode).toBe("postpaid");
+
+    const salesHistoryRes = await partnerHistory(
+      env,
+      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}/history`),
+      createdOwn.partner.id,
+    );
+    expect(salesHistoryRes.status).toBe(200);
+    const salesHistory = (await salesHistoryRes.json()) as { history: { field: string }[] };
+    expect(salesHistory.history.map((entry) => entry.field)).toContain("brands");
+    expect(salesHistory.history.some((entry) => entry.field.startsWith("supplier"))).toBe(false);
+
+    const otherHistory = await partnerHistory(
+      env,
+      new Request(`http://local/api/catalog/partners/${createdOther.partner.id}/history`),
+      createdOther.partner.id,
+    );
+    expect(otherHistory.status).toBe(403);
+
+    const reassignRefused = await updatePartnerMaster(
+      env,
+      new Request(`http://local/api/catalog/partners/${createdOwn.partner.id}`, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: "Cong ty Hai Vai Moi",
+          roles: ["customer"],
+          customerPaymentMode: "prepaid",
+          salespersonId: "seller-2",
+        }),
+      }),
+      createdOwn.partner.id,
+    );
+    expect(reassignRefused.status).toBe(403);
   });
 });

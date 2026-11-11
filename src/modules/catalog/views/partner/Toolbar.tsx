@@ -9,12 +9,18 @@ export function PartnerToolbar({
   query,
   onQuery,
   canCreate,
+  canEditCustomer = true,
+  canEditSupplier = true,
+  isSales = false,
   salespeople,
 }: {
   actionData: CatalogActionData | undefined;
   query: string;
   onQuery: (query: string) => void;
   canCreate: boolean;
+  canEditCustomer?: boolean;
+  canEditSupplier?: boolean;
+  isSales?: boolean;
   salespeople: { id: string; name: string }[];
 }) {
   const { open, openCreate, closeCreate } = useCreateDrawer(actionData);
@@ -42,6 +48,9 @@ export function PartnerToolbar({
           intent="create_partner"
           partner={null}
           salespeople={salespeople}
+          canEditCustomer={canEditCustomer}
+          canEditSupplier={canEditSupplier}
+          isSales={isSales}
           onCancel={closeCreate}
         />
       </Drawer>

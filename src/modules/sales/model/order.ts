@@ -1,5 +1,7 @@
 export const VAT_RATE = 8;
 
+export const QUANTITY_MICROS_SCALE = 1_000_000;
+
 export const ORDER_STATES = ["draft", "sale", "cancel"] as const;
 export type OrderState = (typeof ORDER_STATES)[number];
 
@@ -21,9 +23,11 @@ export const ROUTES = ["in_house", "combine", "trading"] as const;
 export type Route = (typeof ROUTES)[number];
 
 export const STOCK_BULK_GROUPS: readonly ProductGroup[] = ["tui_ngcs", "single_film_pouch"];
+export const CUSTOM_OWNED_GROUPS: readonly ProductGroup[] = ["laminated_pouch", "laminated_roll"];
 
 export type SalesErrorCode =
   | "invalid_customer"
+  | "invalid_customer_product"
   | "invalid_quantity"
   | "invalid_unit_price"
   | "invalid_route"
@@ -31,11 +35,15 @@ export type SalesErrorCode =
   | "product_not_saleable"
   | "line_missing_price"
   | "missing_brand"
+  | "mixed_product_group"
+  | "mixed_print_type"
   | "mixed_route"
   | "missing_route"
   | "missing_design_file"
-  | "reprint_lock_unresolved"
   | "missing_reason"
+  | "amount_below_paid"
+  | "print_tool_unpaid"
+  | "gate1_prepaid_unpaid"
   | "live_children"
   | "line_locked_by_child"
   | "invalid_order_type"
@@ -55,7 +63,11 @@ export class SalesError extends Error {
   }
 }
 
-export type PricedLine = { quantity: number; unitPrice: number | null };
+export type PricedLine = {
+  quantity: number;
+  quantityMicros?: number;
+  unitPrice: number | null;
+};
 
 export type ToolCharge = { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
 
@@ -65,31 +77,77 @@ export type RoutedLine = {
   route: Route | null;
 };
 
+export function allowsDecimalQuantity(group: ProductGroup): boolean {
+  return group === "laminated_roll" || group === "single_film_pouch";
+}
+
+export function microsToQuantity(micros: number): number {
+  return micros / QUANTITY_MICROS_SCALE;
+}
+
+export function parseQuantityMicros(value: unknown, productGroup: ProductGroup): number {
+  const num = typeof value === "string" ? Number(value.trim()) : (value as number);
+  if (typeof num !== "number" || !Number.isFinite(num) || num <= 0) {
+    throw new SalesError("invalid_quantity", "quantity must be a finite number above zero");
+  }
+  const scaled = num * QUANTITY_MICROS_SCALE;
+  const micros = Math.round(scaled);
+  if (micros <= 0 || Math.abs(scaled - micros) > 1e-4) {
+    throw new SalesError("invalid_quantity", "quantity supports at most 6 decimal places above zero");
+  }
+  if (!allowsDecimalQuantity(productGroup) && micros % QUANTITY_MICROS_SCALE !== 0) {
+    throw new SalesError("invalid_quantity", `${productGroup} requires a whole-integer piece quantity`);
+  }
+  return micros;
+}
+
+export function formatMicrosQuantity(micros: number): string {
+  const whole = Math.floor(micros / QUANTITY_MICROS_SCALE);
+  const rem = micros % QUANTITY_MICROS_SCALE;
+  if (rem === 0) return String(whole);
+  return `${whole}.${String(rem).padStart(6, "0").replace(/0+$/, "")}`;
+}
+
+export function parseQuantity(value: unknown, productGroup: ProductGroup = "tui_ngcs"): number {
+  return microsToQuantity(parseQuantityMicros(value, productGroup));
+}
+
+// Per-line rounding guarantees displayed rows sum identically to Tổng tiền.
+export function lineGoodsFromMicros(quantityMicros: number, unitPrice: number): number {
+  return Math.round((quantityMicros * unitPrice) / QUANTITY_MICROS_SCALE);
+}
+
 export function lineGoods(quantity: number, unitPrice: number): number {
-  return quantity * unitPrice;
+  return Math.round(quantity * unitPrice);
 }
 
 export function toolTotal(tool: ToolCharge): number {
   return tool.cylinderQuantity * tool.cylinderUnitPrice + tool.plateFee;
 }
 
-// money.md §1.3
 export function withVat(exVat: number): number {
   return Math.round(exVat * (1 + VAT_RATE / 100));
 }
 
-// money.md §1.3
 export function orderTotal(goods: number, tool: number): number {
   return withVat(goods + tool);
 }
 
-// money.md §1.4
-export function settlementTotal(lines: { quantity: number; unitPrice: number }[], tool: number): number {
-  const goods = lines.reduce((sum, line) => sum + lineGoods(line.quantity, line.unitPrice), 0);
+export function settlementTotal(
+  lines: { quantity: number; quantityMicros?: number; unitPrice: number }[],
+  tool: number,
+): number {
+  const goods = lines.reduce(
+    (sum, line) =>
+      sum +
+      (line.quantityMicros !== undefined
+        ? lineGoodsFromMicros(line.quantityMicros, line.unitPrice)
+        : lineGoods(line.quantity, line.unitPrice)),
+    0,
+  );
   return orderTotal(goods, tool);
 }
 
-// money.md §1.3
 export function requiredDeposit(
   printType: PrintType | null,
   goods: number,
@@ -97,18 +155,44 @@ export function requiredDeposit(
 ): number | null {
   if (printType === null) return null;
   const goodsVat = withVat(goods);
-  const toolVat = withVat(tool);
-  if (printType === "rotogravure") return Math.round(goodsVat / 2) + toolVat;
-  if (printType === "offset") return Math.round((goodsVat + toolVat) / 2);
+  if (printType === "rotogravure") {
+    const cylVat = withVat(tool);
+    return Math.round(goodsVat / 2) + cylVat;
+  }
+  if (printType === "offset") {
+    return Math.round(withVat(goods + tool) / 2);
+  }
   return Math.round(goodsVat / 2);
 }
 
-export function orderPrintType(lines: RoutedLine[]): PrintType | null {
+export function gate1Refusal(
+  paymentMode: PaymentMode,
+  printType: PrintType | null,
+  goods: number,
+  tool: number,
+  paid: number,
+): SalesErrorCode | null {
+  if (paymentMode === "postpaid") return null;
+  const deposit = requiredDeposit(printType, goods, tool);
+  if (deposit === null) return null;
+  if (printType === "rotogravure" && tool > 0) {
+    const cylVat = withVat(tool);
+    if (paid < cylVat) return "print_tool_unpaid";
+  }
+  if (paid < deposit) return "gate1_prepaid_unpaid";
+  return null;
+}
+
+export function orderProductGroup(lines: Pick<RoutedLine, "productGroup">[]): ProductGroup | null {
+  const groups = [...new Set(lines.map((line) => line.productGroup))];
+  return groups.length === 1 ? (groups[0] as ProductGroup) : null;
+}
+
+export function orderPrintType(lines: Pick<RoutedLine, "printType">[]): PrintType | null {
   const kinds = [...new Set(lines.map((line) => line.printType))];
   return kinds.length === 1 ? (kinds[0] as PrintType) : null;
 }
 
-// supply.md §4
 export function resolveRoute(line: RoutedLine): string {
   return line.productGroup === "laminated_pouch" ? (line.route ?? "") : line.productGroup;
 }
@@ -118,21 +202,67 @@ export function isSingleRoute(lines: RoutedLine[]): boolean {
   return resolved.every((route) => route !== "" && route === resolved[0]);
 }
 
-export function needsBrand(lines: RoutedLine[]): boolean {
+export function needsBrand(lines: Pick<RoutedLine, "productGroup">[]): boolean {
   return lines.some((line) => (STOCK_BULK_GROUPS as readonly string[]).includes(line.productGroup));
 }
 
-export function isPrinted(lines: RoutedLine[]): boolean {
+export function isPrinted(lines: Pick<RoutedLine, "printType">[]): boolean {
   return lines.some((line) => line.printType !== "no_print");
 }
 
-export type ChildQuantities = { received: number[]; produced: number[]; delivered: number[] };
+export function validateToolCharge(
+  printType: PrintType,
+  orderType: OrderType | null,
+  tool: ToolCharge,
+  allowOffsetPlateFee: boolean,
+): SalesErrorCode | null {
+  if (printType === "no_print") {
+    if (orderType !== null) return "invalid_order_type";
+    if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0 || tool.plateFee !== 0) {
+      return "invalid_tool_charge";
+    }
+    return null;
+  }
+  if (orderType === null) return "invalid_order_type";
+  if (printType === "silk_screen") {
+    if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0 || tool.plateFee !== 0) {
+      return "invalid_tool_charge";
+    }
+    return null;
+  }
+  if (printType === "rotogravure") {
+    if (tool.plateFee !== 0) return "invalid_tool_charge";
+    if (orderType !== "new_print") {
+      if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0) return "invalid_tool_charge";
+      return null;
+    }
+    if (tool.cylinderQuantity < 0 || tool.cylinderUnitPrice < 0) return "invalid_tool_charge";
+    if (tool.cylinderQuantity === 0 && tool.cylinderUnitPrice > 0) return "invalid_tool_charge";
+    return null;
+  }
+  // offset
+  if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0 || tool.plateFee < 0) {
+    return "invalid_tool_charge";
+  }
+  if (tool.plateFee > 0 && (!allowOffsetPlateFee || orderType !== "new_print")) {
+    return "invalid_tool_charge";
+  }
+  return null;
+}
+
+export type ChildQuantities = {
+  received: number[];
+  produced: number[];
+  delivered: number[];
+  openWorkOrders?: number;
+};
 
 export type LineLedger = {
   ordered: number;
   received: number;
   produced: number;
   delivered: number;
+  settled: number;
   remaining: number;
 };
 
@@ -140,22 +270,28 @@ function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
-// flow.md §2
+// flow.md §2.4: Settled quantity waits until open SX closes to prevent partial-run over/under-billing.
 export function lineLedger(ordered: number, children: ChildQuantities): LineLedger {
   const received = sum(children.received);
   const produced = sum(children.produced);
   const delivered = sum(children.delivered);
-  const target = produced > 0 ? produced : ordered;
-  return { ordered, received, produced, delivered, remaining: Math.max(0, target - delivered) };
+  const openSx = children.openWorkOrders ?? 0;
+  const settled =
+    openSx === 0 && produced > 0 ? produced : Math.max(ordered, produced);
+  return {
+    ordered,
+    received,
+    produced,
+    delivered,
+    settled,
+    remaining: Math.max(0, settled - delivered),
+  };
 }
 
-// glossary.md §2.1
-export function isLineFull(ledger: LineLedger): boolean {
-  const target = ledger.produced > 0 ? ledger.produced : ledger.ordered;
-  return ledger.delivered >= target;
+export function isLineFull(ledger: Pick<LineLedger, "delivered" | "settled">): boolean {
+  return ledger.delivered >= ledger.settled;
 }
 
-// glossary.md §2.1
 export function isCompleted(allFull: boolean, receivable: number): boolean {
   return allFull && receivable <= 0;
 }
@@ -164,13 +300,19 @@ export type SaleProduct = {
   hasBom: boolean;
   active: boolean;
   hasTag: boolean;
+  customerId: string | null;
+  pendingPlateFee: number;
 };
 
 export type ConfirmContext = {
+  customerId: string;
+  paymentMode: PaymentMode;
   brand: string | null;
   designFileKey: string | null;
   orderType: OrderType | null;
   lockFileKey: string | null;
+  tool: ToolCharge;
+  orderPaid: number;
   products: Map<string, SaleProduct>;
 };
 
@@ -181,37 +323,62 @@ export function requiresBom(line: RoutedLine, product: Pick<SaleProduct, "hasTag
   return line.route === "trading" && product.hasTag;
 }
 
-// flow.md §1
-export function confirmGate(
-  lines: (RoutedLine & PricedLine & { productId: string })[],
-  context: ConfirmContext,
+export function validateOrderCohesion(
+  lines: (RoutedLine & { productId: string })[],
+  customerId: string,
+  products: Map<string, Pick<SaleProduct, "active" | "customerId">>,
 ): SalesErrorCode | null {
-  if (lines.some((line) => line.unitPrice === null || line.unitPrice <= 0)) return "line_missing_price";
+  if (lines.length === 0) return "empty_order";
+  if (orderProductGroup(lines) === null) return "mixed_product_group";
+  if (orderPrintType(lines) === null) return "mixed_print_type";
   for (const line of lines) {
-    const product = context.products.get(line.productId);
-    if (product === undefined || !product.active) return "product_not_saleable";
-    if (requiresBom(line, product) && !product.hasBom) return "product_not_saleable";
-  }
-  if (needsBrand(lines) && (context.brand ?? "").trim() === "") return "missing_brand";
-  if (
-    lines.some((line) => line.productGroup === "laminated_pouch" && line.route === null)
-  ) {
-    return "missing_route";
-  }
-  if (!isSingleRoute(lines)) return "mixed_route";
-  if (isPrinted(lines) && (context.designFileKey ?? "").trim() === "") return "missing_design_file";
-  if (context.orderType === "reprint" && (context.lockFileKey ?? "").trim() === "") {
-    return "reprint_lock_unresolved";
+    const product = products.get(line.productId);
+    if (!product || !product.active) return "product_not_saleable";
+    if (
+      (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.productGroup) &&
+      product.customerId !== null &&
+      product.customerId !== customerId
+    ) {
+      return "invalid_customer_product";
+    }
   }
   return null;
 }
 
-export function parseQuantity(value: unknown): number {
-  const quantity = typeof value === "string" ? Number(value) : (value as number);
-  if (!Number.isInteger(quantity) || quantity <= 0) {
-    throw new SalesError("invalid_quantity", "a line quantity is a whole number above zero");
+// flow.md §2.2
+export function confirmGate(
+  lines: (RoutedLine & PricedLine & { productId: string })[],
+  context: ConfirmContext,
+): SalesErrorCode | null {
+  const cohesion = validateOrderCohesion(lines, context.customerId, context.products);
+  if (cohesion) return cohesion;
+  if (lines.some((line) => line.unitPrice === null || line.unitPrice <= 0)) return "line_missing_price";
+  let allowOffsetPlateFee = false;
+  for (const line of lines) {
+    const product = context.products.get(line.productId);
+    if (product === undefined || !product.active) return "product_not_saleable";
+    if (line.productGroup === "tui_ngcs" && !product.hasBom) return "product_not_saleable";
+    if (product.pendingPlateFee > 0) allowOffsetPlateFee = true;
   }
-  return quantity;
+  if (needsBrand(lines) && (context.brand ?? "").trim() === "") return "missing_brand";
+  const printType = orderPrintType(lines);
+  if (printType === null) return "mixed_print_type";
+  const toolError = validateToolCharge(printType, context.orderType, context.tool, allowOffsetPlateFee);
+  if (toolError) return toolError;
+  if (isPrinted(lines)) {
+    const resolvedDesign = (context.designFileKey ?? "").trim() || (context.lockFileKey ?? "").trim();
+    if (resolvedDesign === "") return "missing_design_file";
+  }
+  const goods = lines.reduce(
+    (sum, line) =>
+      sum +
+      (line.quantityMicros !== undefined
+        ? lineGoodsFromMicros(line.quantityMicros, line.unitPrice ?? 0)
+        : lineGoods(line.quantity, line.unitPrice ?? 0)),
+    0,
+  );
+  const tool = toolTotal(context.tool);
+  return gate1Refusal(context.paymentMode, printType, goods, tool, context.orderPaid);
 }
 
 export function parseUnitPrice(value: unknown): number | null {
@@ -281,7 +448,6 @@ export type LiveChildKind = (typeof LIVE_CHILD_KINDS)[number];
 
 export type LiveChild = { kind: LiveChildKind; id: string | null; code: string | null; at: number };
 
-// flow.md §8
 export function newestFirst(children: LiveChild[]): LiveChild[] {
   return [...children].sort((left, right) => right.at - left.at);
 }
@@ -295,26 +461,43 @@ export type OrderLineView = {
   printType: PrintType;
   route: Route | null;
   quantity: number;
+  quantityMicros: number;
   unitPrice: number | null;
+  lineAmount: number;
   deliveryDate: string | null;
   bomVersion: number | null;
-  ledger: { ordered: number; received: number; produced: number; delivered: number; remaining: number };
+  ledger: {
+    ordered: number;
+    received: number;
+    produced: number;
+    delivered: number;
+    settled: number;
+    remaining: number;
+  };
   lineFull: boolean;
 };
 
 export type OrderView = {
   id: string;
   code: string;
+  quotationId: string | null;
+  quotationCode: string | null;
   customer: { id: string; code: string; name: string };
   salesperson: string | null;
   brand: string | null;
   paymentMode: "prepaid" | "postpaid";
   vatRate: number;
+  productGroup: ProductGroup | null;
+  printType: PrintType | null;
+  route: Route | null;
   orderType: OrderType | null;
   designFileKey: string | null;
   state: OrderState;
   createdAt: string;
   purchaseNoted: boolean;
+  invoiced: boolean;
+  note: string | null;
+  hasPendingPlateFee: boolean;
   tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
   lines: OrderLineView[];
   goods: number;
@@ -324,6 +507,7 @@ export type OrderView = {
   amountToCollect: number;
   orderPaid: number;
   orderReceivable: number;
+  refundDue: number;
   requiredDeposit: number | null;
   missingPrice: boolean;
   singleRoute: boolean;

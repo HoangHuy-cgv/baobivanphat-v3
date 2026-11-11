@@ -1,56 +1,119 @@
+import { useState } from "react";
 import { Form } from "react-router";
 
 import type { OrderView } from "../model/order.ts";
-import { canEditOrder } from "./frame.ts";
-
-function HiddenId({ id }: { id: string }) {
-  return <input type="hidden" name="id" value={id} />;
-}
+import { viewActions } from "./frame.ts";
 
 export function OrderActions({
   order,
   actions,
+  pending,
   onEdit,
 }: {
   order: OrderView;
   actions: readonly string[];
+  pending: boolean;
   onEdit: () => void;
 }) {
-  const canCancelDraft = actions.includes("cancel_or_close_draft");
-  const canCancelOrder = actions.includes("cancel_confirmed_order");
-  const canDraft = actions.includes("create_or_edit_draft");
-  const canEdit = canEditOrder(order, actions);
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState("");
+  const can = viewActions(order, actions);
+
   return (
-    <div className="drawer-footer drawer-footer--between" data-testid="sales-actions">
-      <div className="drawer-footer__actions">
-        {order.state === "draft" && canCancelDraft && (
+    <div className="drawer-footer drawer-footer--between">
+      <div>
+        {can.cancelDraft ? (
           <Form method="post">
-            <HiddenId id={order.id} />
             <input type="hidden" name="intent" value="cancel-draft" />
-            <button type="submit" data-testid="sales-cancel-draft" className="button button--danger">Hủy nháp</button>
+            <input type="hidden" name="id" value={order.id} />
+            <input type="hidden" name="orderId" value={order.id} />
+            <button
+              type="submit"
+              data-testid="sales-cancel-draft"
+              className="button button--danger"
+              disabled={pending}
+            >
+              Hủy đơn
+            </button>
           </Form>
-        )}
-        {order.state === "sale" && canCancelOrder && (
-          <Form method="post">
-            <HiddenId id={order.id} />
+        ) : null}
+
+        {can.cancelConfirmed && !cancelling ? (
+          <button
+            type="button"
+            data-testid="sales-cancel-start"
+            className="button button--danger"
+            onClick={() => setCancelling(true)}
+            disabled={pending}
+          >
+            Hủy đơn
+          </button>
+        ) : null}
+
+        {can.cancelConfirmed && cancelling ? (
+          <Form method="post" className="sales-inline-form">
             <input type="hidden" name="intent" value="cancel" />
-            <button type="submit" data-testid="sales-cancel" className="button button--danger">Hủy đơn</button>
+            <input type="hidden" name="id" value={order.id} />
+            <input type="hidden" name="orderId" value={order.id} />
+            <input
+              type="text"
+              name="reason"
+              aria-label="Lý do hủy đơn"
+              placeholder="Lý do hủy đơn"
+              className="field__input"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
+            />
+            <button
+              type="submit"
+              data-testid="sales-cancel-confirm"
+              className="button button--danger"
+              disabled={pending}
+            >
+              Xác nhận hủy
+            </button>
+            <button
+              type="button"
+              className="button button--ghost"
+              onClick={() => {
+                setCancelling(false);
+                setReason("");
+              }}
+              disabled={pending}
+            >
+              Đóng
+            </button>
           </Form>
-        )}
+        ) : null}
       </div>
+
       <div className="drawer-footer__actions">
-        {canEdit && (
-          <button type="button" data-testid="sales-edit" className="button button--ghost" onClick={onEdit}>
+        {can.edit ? (
+          <button
+            type="button"
+            data-testid="sales-edit-start"
+            className="button"
+            onClick={onEdit}
+            disabled={pending}
+          >
             Sửa
           </button>
-        )}
-        {order.state === "draft" && canDraft && (
+        ) : null}
+        {can.confirm ? (
           <Form method="post">
-            <HiddenId id={order.id} />
             <input type="hidden" name="intent" value="confirm" />
-            <button type="submit" data-testid="sales-confirm" className="button button--primary">Chốt đơn</button>
+            <input type="hidden" name="id" value={order.id} />
+            <input type="hidden" name="orderId" value={order.id} />
+            <button
+              type="submit"
+              data-testid="sales-confirm"
+              className="button button--primary"
+              disabled={pending}
+            >
+              Chốt đơn
+            </button>
           </Form>
-        )}
+        ) : null}
       </div>
     </div>
   );

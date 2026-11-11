@@ -31,6 +31,7 @@ export const partner = sqliteTable(
     isSupplier: integer("is_supplier", { mode: "boolean" }).notNull(),
     supplierKind: text("supplier_kind").$type<SupplierKind>(),
     supplierPaymentMode: text("supplier_payment_mode").$type<PaymentMode>(),
+    brandsJson: text("brands_json", { mode: "json" }).$type<string[]>().notNull().default([]),
     status: text("status").$type<PartnerStatus>().notNull().default("active"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
@@ -82,6 +83,7 @@ export const material = sqliteTable(
     materialGroup: text("material_group").$type<MaterialGroup>(),
     materialSpec: text("material_spec"),
     materialUnit: text("material_unit").$type<MaterialUnit>(),
+    status: text("status").$type<PartnerStatus>().notNull().default("active"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
@@ -128,11 +130,15 @@ export const product = sqliteTable(
     sizeClass: text("size_class").$type<SizeClass>(),
     colour: text("colour").$type<Colour>(),
     sellingPrice: integer("selling_price"),
+    customerId: text("customer_id"),
+    pendingPlateFee: integer("pending_plate_fee").notNull().default(0),
+    status: text("status").$type<PartnerStatus>().notNull().default("active"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
   (table) => [
     index("product_group_colour").on(table.productGroup, table.colour),
+    index("product_customer").on(table.customerId),
     uniqueIndex("product_name_key_unique").on(table.nameKey),
     uniqueIndex("product_stock_unique")
       .on(table.productGroup, table.sizeClass, table.colour)
@@ -220,6 +226,10 @@ export const product = sqliteTable(
     check(
       "product_selling_price",
       sql`${table.sellingPrice} is null or ${table.sellingPrice} > 0`,
+    ),
+    check(
+      "product_pending_plate_fee",
+      sql`${table.pendingPlateFee} >= 0`,
     ),
   ],
 );

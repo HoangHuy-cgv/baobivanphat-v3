@@ -9,6 +9,7 @@ import {
   partnerChanges,
   partnerLegalName,
   refusedChanges,
+  resolvePartnerPatchRaw,
   rolesOf,
   statusChange,
   type PartnerSnapshot,
@@ -43,6 +44,7 @@ const before: PartnerSnapshot = {
   name: "Công ty An Phát",
   fullName: null,
   taxCode: null,
+  brands: [],
   customer: { paymentMode: "prepaid", salespersonId: null },
   supplier: null,
 };
@@ -53,6 +55,7 @@ describe("parsePartnerInput", () => {
       name: "Công ty An Phát",
       fullName: null,
       taxCode: null,
+      brands: [],
       customer: { paymentMode: "prepaid", salespersonId: null },
       supplier: null,
     });
@@ -65,6 +68,7 @@ describe("parsePartnerInput", () => {
       name: "Công ty An Phát",
       fullName: null,
       taxCode: null,
+      brands: [],
       customer: { paymentMode: "postpaid", salespersonId: "employee-1" },
       supplier: { paymentMode: "postpaid", kind: "material" },
     });
@@ -125,6 +129,7 @@ describe("parsePartnerInput", () => {
       name: "Công ty An Phát",
       fullName: null,
       taxCode: null,
+      brands: [],
       customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
       supplier: { paymentMode: "postpaid", kind: "material" },
     });
@@ -210,6 +215,7 @@ describe("partnerChanges", () => {
         name: "An Phát mới",
         fullName: null,
         taxCode: null,
+        brands: [],
         customer: { paymentMode: "postpaid", salespersonId: null },
         supplier: null,
       }),
@@ -225,6 +231,7 @@ describe("partnerChanges", () => {
         name: before.name,
         fullName: null,
         taxCode: "0312345678",
+        brands: [],
         customer: before.customer,
         supplier: null,
       }),
@@ -238,6 +245,7 @@ describe("partnerChanges", () => {
           name: "Công ty An Phát",
           fullName: null,
           taxCode: null,
+          brands: [],
           customer: { paymentMode: "prepaid", salespersonId: null },
           supplier: { paymentMode: "postpaid", kind: "material" },
         },
@@ -245,6 +253,7 @@ describe("partnerChanges", () => {
           name: "Công ty An Phát",
           fullName: null,
           taxCode: null,
+          brands: [],
           customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
           supplier: { paymentMode: "prepaid", kind: "silk" },
         },
@@ -262,6 +271,7 @@ describe("partnerChanges", () => {
         name: before.name,
         fullName: null,
         taxCode: null,
+        brands: [],
         customer: before.customer,
         supplier: { paymentMode: "prepaid", kind: "material" },
       }),
@@ -275,6 +285,7 @@ describe("partnerChanges", () => {
           name: before.name,
           fullName: null,
           taxCode: null,
+          brands: [],
           customer: before.customer,
           supplier: { paymentMode: "postpaid", kind: "silk" },
         },
@@ -282,11 +293,59 @@ describe("partnerChanges", () => {
           name: before.name,
           fullName: null,
           taxCode: null,
+          brands: [],
           customer: before.customer,
           supplier: null,
         },
       ),
     ).toEqual([{ field: "supplier", before: "supplier", after: null }]);
+  });
+
+  it("normalizes suggested brands and tracks brand changes under customer ownership", () => {
+    const parsed = parsePartnerInput({ ...customerOnly, brands: ["  Brand  A ", "brand a", "Brand B"] });
+    expect(parsed.brands).toEqual(["Brand A", "Brand B"]);
+    expect(fieldOwner("brands")).toBe("customer");
+    expect(
+      partnerChanges(before, { ...before, brands: ["Brand A", "Brand B"] }),
+    ).toEqual([{ field: "brands", before: null, after: "Brand A, Brand B" }]);
+  });
+
+  it("preserves omitted unowned role on partial PATCH while letting director drop roles", () => {
+    const dual: PartnerSnapshot = {
+      name: "Hai Vai",
+      fullName: null,
+      taxCode: null,
+      brands: ["Vạn Phát"],
+      customer: { paymentMode: "postpaid", salespersonId: "e-1" },
+      supplier: { kind: "material", paymentMode: "postpaid" },
+    };
+    const salesPatch = parsePartnerInput(
+      resolvePartnerPatchRaw(
+        { name: "Hai Vai Mới", roles: ["customer"], customerPaymentMode: "postpaid", salespersonId: "e-1", brands: ["Vạn Phát", "Thương Hiệu X"] },
+        dual,
+        { customer: true, supplier: false },
+      ),
+    );
+    expect(salesPatch.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+
+    const accountantPatch = parsePartnerInput(
+      resolvePartnerPatchRaw(
+        { name: "Hai Vai Mới", roles: ["supplier"], supplierKind: "silk", supplierPaymentMode: "postpaid" },
+        dual,
+        { customer: false, supplier: true },
+      ),
+    );
+    expect(accountantPatch.customer).toEqual({ paymentMode: "postpaid", salespersonId: "e-1" });
+    expect(accountantPatch.brands).toEqual(["Vạn Phát"]);
+
+    const directorDrop = parsePartnerInput(
+      resolvePartnerPatchRaw(
+        { name: "Hai Vai Mới", roles: ["customer"], customerPaymentMode: "postpaid", salespersonId: "e-1" },
+        dual,
+        { customer: true, supplier: true },
+      ),
+    );
+    expect(directorDrop.supplier).toBeNull();
   });
 
   it("writes the full name when changed", () => {

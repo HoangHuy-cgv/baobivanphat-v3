@@ -55,6 +55,7 @@ describe("catalog route data functions", () => {
       name: "Đối tác thử",
       fullName: null,
       taxCode: null,
+      brands: [],
       status: "active",
       customer: { paymentMode: "prepaid", salespersonId: null },
       supplier: null,
@@ -79,6 +80,27 @@ describe("catalog route data functions", () => {
       printTools: [],
       employees: [],
     });
+    vi.unstubAllGlobals();
+  });
+
+  it("loads only own partners for sales without requesting materials, products, print tools, or employees", async () => {
+    const calls = stubFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/access/me") {
+        return json({
+          employee: { short_name: "Sale", role: "sales", roleLabel: "Kinh doanh" },
+          screens: ["me", "catalog", "quotations", "sales"],
+          actions: [],
+        });
+      }
+      if (path === "/api/catalog/partners") {
+        return json({ partners: [], salespeople: [] });
+      }
+      return json({ error: "no_permission" }, 403);
+    });
+    const loaded = await catalogLoader();
+    expect(loaded.screen).toBe("ok");
+    expect(calls.map((c) => pathOf(c))).toEqual(["/api/access/me", "/api/catalog/partners"]);
     vi.unstubAllGlobals();
   });
 
@@ -210,6 +232,7 @@ describe("catalog route data functions", () => {
       sideGussetMm: "",
       sizeClass: "large",
       colour: "red",
+      customerId: "",
       sellingPrice: "9400",
     });
     expect(result).toEqual({

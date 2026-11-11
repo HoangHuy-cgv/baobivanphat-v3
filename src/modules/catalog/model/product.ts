@@ -89,15 +89,18 @@ export type ProductInput = {
   sizeClass: SizeClass | null;
   colour: Colour | null;
   sellingPrice: number | null;
+  customerId: string | null;
+  pendingPlateFee: number;
 };
 
-export type ProductSpec = Omit<ProductInput, "name" | "sellingPrice">;
+export type ProductSpec = Omit<ProductInput, "name" | "sellingPrice" | "customerId" | "pendingPlateFee">;
 
 export type ProductRow = ProductInput & {
   id: string;
   code: string;
   lanes: number | null;
   accessorySteps: AccessoryStep[];
+  status: "active" | "inactive";
   bom: readonly BomLineRow[];
 };
 
@@ -135,7 +138,9 @@ export type ProductErrorCode =
   | "stock_fields_need_tui_ngcs"
   | "lanes_mismatch"
   | "invalid_lanes"
-  | "duplicate_stock_product";
+  | "duplicate_stock_product"
+  | "invalid_customer_product"
+  | "invalid_customer";
 
 export class ProductError extends Error {
   readonly code: ProductErrorCode;
@@ -261,6 +266,21 @@ function assertGroupRules(input: ProductInput): void {
       "only a tui_ngcs product carries a size class and a colour",
     );
   }
+  if (input.productGroup === "single_film_pouch" && input.customerId !== null) {
+    throw new ProductError(
+      "invalid_customer_product",
+      "a single_film_pouch bulk product cannot belong to one customer",
+    );
+  }
+}
+
+export function assertCustomerScopeForProduct(input: Pick<ProductInput, "productGroup" | "customerId">): void {
+  if ((input.productGroup === "tui_ngcs" || input.productGroup === "single_film_pouch") && input.customerId !== null) {
+    throw new ProductError(
+      "invalid_customer_product",
+      "bulk stock groups cannot carry a customer owner",
+    );
+  }
 }
 
 export function lanesOf(
@@ -354,8 +374,21 @@ export function parseProductInput(raw: unknown): ProductInput {
       "selling price",
       1,
     ),
+    customerId: optionalText(record.customerId),
+    pendingPlateFee: optionalInt(
+      record.pendingPlateFee,
+      "invalid_selling_price",
+      "pending plate fee",
+      0,
+    ) ?? 0,
   };
 
+  if (input.productGroup === "tui_ngcs" && input.customerId !== null) {
+    throw new ProductError(
+      "invalid_customer_product",
+      "a tui_ngcs stock product cannot belong to one customer",
+    );
+  }
   requireDimensions(input);
   assertGroupRules(input);
   assertLanes(record, input);
@@ -402,6 +435,8 @@ export function productChanges(before: ProductInput, after: ProductInput): Field
   push("size_class", before.sizeClass, after.sizeClass);
   push("colour", before.colour, after.colour);
   push("selling_price", before.sellingPrice, after.sellingPrice);
+  push("customer_id", before.customerId, after.customerId);
+  push("pending_plate_fee", before.pendingPlateFee, after.pendingPlateFee);
   return changes;
 }
 

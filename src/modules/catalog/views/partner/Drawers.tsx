@@ -9,6 +9,7 @@ export function PartnerViewDrawer({
   salespeople,
   canEdit,
   canDeactivate,
+  redactSupplier = false,
   onClose,
   onEdit,
 }: {
@@ -16,6 +17,7 @@ export function PartnerViewDrawer({
   salespeople: { id: string; name: string }[];
   canEdit: boolean;
   canDeactivate: boolean;
+  redactSupplier?: boolean;
   onClose: () => void;
   onEdit: () => void;
 }) {
@@ -59,21 +61,27 @@ export function PartnerViewDrawer({
             </dd>
           </div>
 
-          {partner.customer || partner.supplier ? (
+          {partner.customer || (!redactSupplier && partner.supplier) ? (
             <div className="property-item">
               <dt>Điều khoản</dt>
-              <dd>{partnerTermsLabel(partner)}</dd>
+              <dd>{partnerTermsLabel(partner, redactSupplier)}</dd>
             </div>
           ) : null}
 
           {partner.customer ? (
-            <div className="property-item">
-              <dt>Phụ trách</dt>
-              <dd>{salesperson ? salesperson.name : "—"}</dd>
-            </div>
+            <>
+              <div className="property-item">
+                <dt>Phụ trách</dt>
+                <dd>{salesperson ? salesperson.name : "—"}</dd>
+              </div>
+              <div className="property-item">
+                <dt>Thương hiệu gợi ý</dt>
+                <dd>{partner.brands.length === 0 ? "—" : partner.brands.join(", ")}</dd>
+              </div>
+            </>
           ) : null}
 
-          {partner.supplier ? (
+          {!redactSupplier && partner.supplier ? (
             <div className="property-item">
               <dt>Loại NCC</dt>
               <dd>{SUPPLIER_KIND_LABEL[partner.supplier.kind]}</dd>

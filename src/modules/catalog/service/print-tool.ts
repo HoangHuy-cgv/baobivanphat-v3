@@ -18,7 +18,7 @@ import {
   type PrintToolRow,
 } from "../model/print-tool.ts";
 import { partner, printTool } from "../schema.ts";
-import { forbidden, json, mayOpen, readJson, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, mayManageCatalog, readJson, sessionFor, unauthorized } from "./session.ts";
 
 const ENTITY = "print_tool";
 
@@ -71,7 +71,7 @@ function recordFields(
 export async function listPrintToolMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const rows = await dbFor(env).select().from(printTool).orderBy(asc(printTool.code));
   return json({ printTools: rows.map(toRow) }, 200);
 }
@@ -79,7 +79,7 @@ export async function listPrintToolMaster(env: Env, request: Request): Promise<R
 export async function createPrintToolMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   try {
     const input = parsePrintToolCreateInput(await readJson(request));
     if (!(await customerHoldsRole(env, input.partnerId))) {
@@ -133,7 +133,7 @@ export async function updatePrintToolMaster(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const db = dbFor(env);
   const current = await db.select().from(printTool).where(eq(printTool.id, printToolId)).get();
   if (!current) return json({ error: "print_tool_not_found" }, 404);
@@ -185,7 +185,7 @@ export async function printToolHistory(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const history: ChangeRecord[] = await listChanges(env, ENTITY, printToolId);
   return json({ history }, 200);
 }

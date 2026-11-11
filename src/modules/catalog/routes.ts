@@ -1,7 +1,13 @@
 import { passwordGuard, seedEmployees } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { count, hasImportMarker, obj, routeParam } from "../platform/public.ts";
-import { createMaterialMaster, listMaterialMaster, materialHistory, updateMaterialMaster } from "./service/material.ts";
+import {
+  createMaterialMaster,
+  deactivateMaterialMaster,
+  listMaterialMaster,
+  materialHistory,
+  updateMaterialMaster,
+} from "./service/material.ts";
 import {
   createPartnerMaster,
   deactivatePartnerMaster,
@@ -18,6 +24,7 @@ import {
 } from "./service/print-tool.ts";
 import {
   createProductMaster,
+  deactivateProductMaster,
   listProductBom,
   listProductMaster,
   productHistory,
@@ -60,6 +67,11 @@ export const routes: ApiRoute[] = [
     handler: (c) => updateMaterialMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
+    method: "POST",
+    path: "/api/catalog/materials/:id/deactivate",
+    handler: (c) => deactivateMaterialMaster(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
     method: "GET",
     path: "/api/catalog/materials/:id/history",
     handler: (c) => materialHistory(c.env, c.req.raw, routeParam(c, "id")),
@@ -70,6 +82,11 @@ export const routes: ApiRoute[] = [
     method: "PATCH",
     path: "/api/catalog/products/:id",
     handler: (c) => updateProductMaster(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/catalog/products/:id/deactivate",
+    handler: (c) => deactivateProductMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",

@@ -23,5 +23,5 @@ export function isNameKeyConflict(error: unknown): boolean {
     }
   }
   const text = parts.join(" | ");
-  return /name_key/.test(text) && /constraint/i.test(text);
+  return /UNIQUE constraint failed:\s*\w+\.name_key/i.test(text) || /name_key_unique/i.test(text);
 }

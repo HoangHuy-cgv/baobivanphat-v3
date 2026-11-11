@@ -11,7 +11,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 
-export type CatalogSession = { actor: Actor; role: Role };
+export type CatalogSession = { actor: Actor; role: Role; employeeId: string };
 
 export function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
@@ -44,11 +44,15 @@ export async function sessionFor(
   if (!actor) return null;
   const employee = await readEmployee(env, actor.userId);
   if (!employee) return null;
-  return { actor, role: employee.role };
+  return { actor, role: employee.role, employeeId: employee.id };
 }
 
 export function mayOpen(role: Role): boolean {
   return canOpenScreen(role, "catalog");
+}
+
+export function mayManageCatalog(role: Role): boolean {
+  return role === "director" || role === "workshop_manager" || role === "accountant";
 }
 
 export function allowed(session: CatalogSession, action: ActionCode): boolean {

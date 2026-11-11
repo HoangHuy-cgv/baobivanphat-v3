@@ -1,15 +1,40 @@
 import type { Role } from "./roles.ts";
 
 export const ACTION_MATRIX = {
-  create_or_edit_draft: {
-    label: "Create or edit a draft",
-    allow: ["director", "workshop_manager", "accountant", "sales"],
+  create_or_edit_quotation: {
+    label: "Create or edit a quotation",
+    allow: ["director", "accountant", "sales"],
+    scoped: [{ role: "sales", note: "own customer book" }],
+  },
+  price_or_reject_quotation: {
+    label: "Price or reject a quotation",
+    allow: ["director", "workshop_manager"],
     scoped: [],
+  },
+  decline_or_cancel_quotation: {
+    label: "Decline or cancel a quotation",
+    allow: ["director", "accountant", "sales"],
+    scoped: [{ role: "sales", note: "own customer book" }],
+  },
+  convert_quotation: {
+    label: "Convert a priced quotation to product and sales order",
+    allow: ["director", "accountant", "sales"],
+    scoped: [{ role: "sales", note: "own customer book" }],
+  },
+  create_or_edit_draft: {
+    label: "Create or edit a draft sales order",
+    allow: ["director", "accountant", "sales"],
+    scoped: [{ role: "sales", note: "own customer book; tui_ngcs >= selling_price" }],
+  },
+  confirm_sales_order: {
+    label: "Confirm a draft sales order (after Gate 1)",
+    allow: ["director", "accountant", "sales"],
+    scoped: [{ role: "sales", note: "own customer book" }],
   },
   create_or_edit_partner_customer_role: {
     label: "Create or edit a partner customer role",
     allow: ["director", "sales"],
-    scoped: [],
+    scoped: [{ role: "sales", note: "own customer book" }],
   },
   create_or_edit_partner_supplier_role_or_material: {
     label: "Create or edit a partner supplier role or a material",
@@ -31,19 +56,24 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
-  attach_or_replace_design_file: {
-    label: "Attach or replace a design file",
-    allow: ["director", "workshop_manager", "accountant", "sales", "warehouse", "technician"],
+  deactivate_product: {
+    label: "Deactivate a product",
+    allow: ["director"],
     scoped: [],
   },
-  enter_or_approve_draft_price: {
-    label: "Enter or approve a draft price",
-    allow: ["director", "workshop_manager", "accountant"],
+  deactivate_material: {
+    label: "Deactivate a material",
+    allow: ["director"],
     scoped: [],
+  },
+  attach_or_replace_design_file: {
+    label: "Attach or replace a design file",
+    allow: ["director", "accountant", "sales"],
+    scoped: [{ role: "sales", note: "own customer book" }],
   },
   update_items_on_confirmed_order: {
     label: "Update items on a confirmed order",
-    allow: ["director", "workshop_manager", "accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   set_customer_to_postpaid: {
@@ -58,6 +88,16 @@ export const ACTION_MATRIX = {
   },
   submit_money_in_voucher: {
     label: "Submit a money-in voucher",
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
+  cancel_draft_voucher: {
+    label: "Cancel a draft cash voucher",
+    allow: ["director", "accountant"],
+    scoped: [{ role: "sales", note: "own draft PT on own order" }],
+  },
+  unlink_voucher_allocation: {
+    label: "Unlink or reallocate a voucher allocation",
     allow: ["director", "accountant"],
     scoped: [],
   },
@@ -118,12 +158,12 @@ export const ACTION_MATRIX = {
   },
   dispatch_to_silk_shop: {
     label: "Dispatch to the silk shop",
-    allow: ["director", "warehouse", "accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   draft_print_return: {
     label: "Draft a print return",
-    allow: ["director", "warehouse", "accountant"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
   post_print_return: {
@@ -148,7 +188,7 @@ export const ACTION_MATRIX = {
   },
   mark_card_priority: {
     label: "Mark a card priority",
-    allow: ["director", "workshop_manager", "accountant"],
+    allow: ["director", "workshop_manager"],
     scoped: [],
   },
   complete_card_held_by_someone_else: {
@@ -168,17 +208,22 @@ export const ACTION_MATRIX = {
   },
   draft_delivery_note_with_one_photo: {
     label: "Draft a delivery note with one photo",
-    allow: ["director", "accountant", "sales", "warehouse"],
+    allow: ["director", "accountant", "warehouse"],
     scoped: [],
   },
   confirm_delivery: {
     label: "Confirm delivery",
-    allow: ["director", "accountant", "sales"],
+    allow: ["director", "accountant"],
     scoped: [],
   },
-  cancel_or_close_draft: {
-    label: "Cancel or close a draft",
-    allow: ["director", "workshop_manager", "accountant", "sales"],
+  cancel_draft_order: {
+    label: "Cancel a draft sales order",
+    allow: ["director", "accountant", "sales"],
+    scoped: [{ role: "sales", note: "own draft DH" }],
+  },
+  cancel_draft_work_order: {
+    label: "Cancel a draft or unstarted work order",
+    allow: ["director", "workshop_manager"],
     scoped: [],
   },
   cancel_confirmed_order: {

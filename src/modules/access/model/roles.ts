@@ -48,11 +48,13 @@ export const ROLE_LABEL: Record<Role, string> = {
 export const SCREEN_CODES = [
   "me",
   "catalog",
+  "quotations",
   "sales",
-  "purchase",
-  "production",
   "inventory",
+  "production",
   "money",
+  "floor_inventory",
+  "floor_job",
 ] as const;
 
 export type ScreenCode = (typeof SCREEN_CODES)[number];
@@ -60,11 +62,13 @@ export type ScreenCode = (typeof SCREEN_CODES)[number];
 export const SCREEN_LABEL: Record<ScreenCode, string> = {
   me: "Công và lương",
   catalog: "Danh mục",
+  quotations: "Xin giá",
   sales: "Đơn hàng",
-  purchase: "Mua hàng",
+  inventory: "Kho & Mua hàng",
   production: "Sản xuất",
-  inventory: "Kho",
   money: "Tài chính",
+  floor_inventory: "Kho tại xưởng",
+  floor_job: "Công đoạn máy",
 };
 
 const EVERY_ROLE: readonly Role[] = [
@@ -79,12 +83,14 @@ const EVERY_ROLE: readonly Role[] = [
 
 export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
   me: EVERY_ROLE,
-  catalog: ["director", "workshop_manager", "accountant"],
+  catalog: ["director", "workshop_manager", "accountant", "sales"],
+  quotations: ["director", "workshop_manager", "sales", "accountant"],
   sales: ["director", "workshop_manager", "sales", "accountant"],
-  purchase: ["director", "accountant"],
-  production: ["director", "workshop_manager", "technician"],
-  inventory: ["director", "accountant", "warehouse"],
+  inventory: ["director", "accountant"],
+  production: ["director", "workshop_manager"],
   money: ["director", "accountant"],
+  floor_inventory: ["warehouse"],
+  floor_job: ["technician"],
 };
 
 export function canOpenScreen(role: Role, screen: ScreenCode): boolean {

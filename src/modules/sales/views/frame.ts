@@ -1,25 +1,34 @@
-import { matchesQuery } from "../../platform/public.ts";
 import {
-  lineGoods,
-  VAT_RATE,
-  withVat,
-  type OrderLineView,
+  formatMicrosQuantity,
+  lineGoodsFromMicros,
+  microsToQuantity,
+  orderTotal,
+  parseQuantityMicros,
+  toolTotal,
   type OrderType,
   type OrderView,
+  type PrintType,
   type ProductGroup,
-  type Route,
 } from "../model/order.ts";
-import { CHILD_LABEL, GROUP_UNIT, SALES_ERROR_LABEL } from "./labels.ts";
+import { GROUP_UNIT, SALES_ERROR_LABEL } from "./labels.ts";
 import type { SalesActionData } from "./sales-action.ts";
+import type { OptionProduct } from "./sales-decode.ts";
 
 export type SalesTab = "open" | "done" | "cancel";
 
-export type OrderFace = "draft" | "sale" | "delivered" | "done" | "cancel";
+export type OrderFace =
+  | "pending_deposit"
+  | "draft"
+  | "sale"
+  | "delivered"
+  | "done"
+  | "cancel";
 
 export type Placement = { tab: SalesTab; face: OrderFace };
 
 export const FACE_LABEL: Record<OrderFace, string> = {
-  draft: "Báo giá nháp",
+  pending_deposit: "Chờ cọc",
+  draft: "Nháp",
   sale: "Đã chốt",
   delivered: "Đã giao đủ",
   done: "Hoàn thành",
@@ -37,15 +46,18 @@ export type ListLine = { name: string; quantityLabel: string };
 export type OrderRowView = {
   id: string;
   code: string;
-  state: OrderView["state"];
-  dateLabel: string;
-  customerName: string;
-  lines: ListLine[];
+  tab: SalesTab;
   face: OrderFace;
   faceLabel: string;
-  collect: string;
-  paid: string;
-  receivable: string;
+  dateLabel: string;
+  customerName: string;
+  brandDisplay: string;
+  quantityLabel: string;
+  orderTotal: string;
+  paidLabel: string;
+  receivableLabel: string;
+  lines: ListLine[];
+  searchText: string;
 };
 
 export type FrameDrawer =
@@ -55,187 +67,205 @@ export type FrameDrawer =
   | { kind: "edit"; orderId: string };
 
 export type FrameAlert = {
-  message: string;
-  code: string;
-  children: { kind: string; label: string; code: string | null }[];
+  key: string;
+  text: string;
+  children?: NonNullable<SalesActionData["children"]>;
 };
 
 export type ViewActions = {
+  edit: boolean;
   confirm: boolean;
   cancelDraft: boolean;
-  cancelSale: boolean;
+  cancelConfirmed: boolean;
+  design: boolean;
 };
 
-export type MoneyLine = { label: string; value: string; strong: boolean; testId?: string };
+export type MoneyLine = {
+  label: string;
+  value: string;
+  strong: boolean;
+  underline?: boolean;
+  testId?: string;
+};
 
 export type CreateLine = {
+  key: string;
   productId: string;
-  name: string;
-  productGroup: ProductGroup;
   quantity: string;
   unitPrice: string;
+  deliveryDate: string;
 };
 
 export type CreateDraft = {
   customerId: string;
   brand: string;
-  group: ProductGroup | null;
   orderType: OrderType | "";
-  pickerProductId: string;
-  lines: CreateLine[];
+  designFileKey: string;
   note: string;
+  cylinderQuantity: string;
+  cylinderUnitPrice: string;
+  plateFee: string;
+  lines: CreateLine[];
 };
 
 export type CreatePostFields = {
   customerId: string;
   brand: string;
   orderType: string;
-  lines: string;
+  designFileKey: string;
+  note: string;
+  cylinderQuantity: string;
+  cylinderUnitPrice: string;
+  plateFee: string;
+  linesJson: string;
 };
 
 export type EditLine = CreateLine & {
-  id: string | null;
-  route: Route | null;
-  deliveryDate: string | null;
+  id?: string;
+  locked: boolean;
+  productName?: string;
 };
 
 export type EditDraft = {
+  orderId: string;
   customerId: string;
-  brand: string;
-  reason: string;
-  group: ProductGroup | null;
-  pickerProductId: string;
-  lines: EditLine[];
   lockCustomer: boolean;
-  needsReason: boolean;
-  designFileKey: string | null;
-};
-
-export type EditPostFields = {
-  customerId: string;
   brand: string;
+  orderType: OrderType | "";
+  designFileKey: string;
+  note: string;
+  cylinderQuantity: string;
+  cylinderUnitPrice: string;
+  plateFee: string;
   reason: string;
-  lines: string;
+  needsReason: boolean;
+  orderPaid: number;
+  lines: EditLine[];
 };
 
-const DASH = "—";
+export type EditPostFields = CreatePostFields & {
+  orderId: string;
+  reason: string;
+};
 
-function dong(value: number): string {
-  return `${value.toLocaleString("vi-VN")} đ`;
+const MONEY = new Intl.NumberFormat("vi-VN");
+const VN_DAY_MONTH = new Intl.DateTimeFormat("vi-VN", {
+  timeZone: "Asia/Ho_Chi_Minh",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+function formatMoney(amount: number): string {
+  return `${MONEY.format(amount)} đ`;
 }
 
-function grouped(value: number): string {
-  return value.toLocaleString("vi-VN");
+export function formatAmount(amount: number): string {
+  return formatMoney(amount);
 }
 
-function positiveInt(value: string): number | null {
-  if (!/^[1-9]\d*$/.test(value)) return null;
-  return Number(value);
-}
-
-function linePreviewGoods(line: Pick<CreateLine, "quantity" | "unitPrice">): number | null {
-  const quantity = positiveInt(line.quantity);
-  const price = positiveInt(line.unitPrice);
-  if (quantity === null || price === null) return null;
-  return lineGoods(quantity, price);
-}
-
-function labelOf(table: object, code: string): string {
-  if (!(code in table)) return code;
-  const value: unknown = Reflect.get(table, code);
-  return typeof value === "string" ? value : code;
-}
-
-function postedHere(drawer: FrameDrawer, orderId: string): boolean {
-  switch (drawer.kind) {
-    case "closed":
-      return false;
-    case "create":
-      return orderId === "";
-    case "view":
-    case "edit":
-      return orderId === drawer.orderId;
-    default: {
-      const unreachable: never = drawer;
-      return unreachable;
-    }
+function errorLabel(code: string): string {
+  if (code in SALES_ERROR_LABEL) {
+    return SALES_ERROR_LABEL[code as keyof typeof SALES_ERROR_LABEL];
   }
-}
-
-function datePart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTypes): string {
-  const found = parts.find((part) => part.type === type);
-  return found === undefined ? "" : found.value;
+  return `Lỗi thao tác (${code}).`;
 }
 
 export function placeOrder(
-  order: Pick<OrderView, "state" | "full" | "orderReceivable">,
+  order: Pick<
+    OrderView,
+    "state" | "full" | "completed" | "paymentMode" | "requiredDeposit" | "orderPaid"
+  >,
 ): Placement {
   if (order.state === "cancel") return { tab: "cancel", face: "cancel" };
-  if (order.full && order.orderReceivable === 0) return { tab: "done", face: "done" };
-  if (order.full) return { tab: "open", face: "delivered" };
-  switch (order.state) {
-    case "draft":
-      return { tab: "open", face: "draft" };
-    case "sale":
-      return { tab: "open", face: "sale" };
-    default: {
-      const unreachable: never = order.state;
-      return unreachable;
-    }
+  if (order.completed) return { tab: "done", face: "done" };
+  if (order.state === "sale" && order.full) return { tab: "open", face: "delivered" };
+  if (order.state === "sale") return { tab: "open", face: "sale" };
+  if (order.paymentMode === "prepaid" && (order.requiredDeposit ?? 0) > order.orderPaid) {
+    return { tab: "open", face: "pending_deposit" };
   }
+  return { tab: "open", face: "draft" };
 }
 
 export function quantityLabel(quantity: number, group: ProductGroup): string {
-  return `${grouped(quantity)} ${GROUP_UNIT[group]}`;
+  const formatted = quantity.toLocaleString("vi-VN", { maximumFractionDigits: 6 });
+  return `${formatted} ${GROUP_UNIT[group]}`;
 }
 
-export function listLines(
-  lines: readonly Pick<OrderLineView, "productName" | "productGroup" | "ledger">[],
-): ListLine[] {
+export function orderQuantityLabel(
+  order: Pick<OrderView, "productGroup" | "lines">,
+): string {
+  if (order.lines.length === 0 || order.productGroup === null) return "—";
+  const totalMicros = order.lines.reduce((sum, line) => sum + line.quantityMicros, 0);
+  return quantityLabel(microsToQuantity(totalMicros), order.productGroup);
+}
+
+export function orderBrandDisplay(
+  order: Pick<OrderView, "brand" | "needsBrand" | "lines">,
+): string {
+  const cleanBrand = (order.brand ?? "").trim();
+  if (order.needsBrand || cleanBrand !== "") {
+    return cleanBrand || "—";
+  }
+  const primary = order.lines[0]?.productName ?? "";
+  if (primary === "") return "—";
+  return order.lines.length > 1 ? `${primary} (+${order.lines.length - 1})` : primary;
+}
+
+export function listLines(lines: OrderView["lines"]): ListLine[] {
   return lines.map((line) => ({
     name: line.productName,
-    quantityLabel: quantityLabel(line.ledger.ordered, line.productGroup),
+    quantityLabel: quantityLabel(line.quantity, line.productGroup),
   }));
 }
 
 export function orderDateLabel(createdAt: string): string {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Ho_Chi_Minh",
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).formatToParts(new Date(createdAt));
-  return `${datePart(parts, "day")}/${datePart(parts, "month")}/${datePart(parts, "year")}`;
+  const date = new Date(createdAt);
+  if (Number.isNaN(date.getTime())) return createdAt.slice(0, 10);
+  return VN_DAY_MONTH.format(date);
 }
 
-export function orderMatches(
-  order: Pick<OrderView, "customer" | "brand" | "code">,
-  query: string,
-): boolean {
-  return matchesQuery(query, [order.customer.name, order.brand, order.code]);
+function fold(text: string): string {
+  return text.normalize("NFC").trim().toLowerCase();
 }
 
-export function projectOrders(
-  orders: readonly OrderView[],
-  tab: SalesTab,
-  query: string,
-): OrderRowView[] {
+export function orderMatches(searchText: string, query: string): boolean {
+  const needle = fold(query);
+  if (needle === "") return true;
+  return searchText.includes(needle);
+}
+
+export function projectOrders(orders: OrderView[], query: string): OrderRowView[] {
+  const needle = fold(query);
   const rows: OrderRowView[] = [];
   for (const order of orders) {
-    const placement = placeOrder(order);
-    if (placement.tab !== tab || !orderMatches(order, query)) continue;
+    const searchText = fold(
+      [
+        order.code,
+        order.quotationCode ?? "",
+        order.customer.code,
+        order.customer.name,
+        order.brand ?? "",
+        ...order.lines.flatMap((line) => [line.productCode, line.productName]),
+      ].join(" "),
+    );
+    if (needle !== "" && !searchText.includes(needle)) continue;
+    const placed = placeOrder(order);
     rows.push({
       id: order.id,
       code: order.code,
-      state: order.state,
+      tab: placed.tab,
+      face: placed.face,
+      faceLabel: FACE_LABEL[placed.face],
       dateLabel: orderDateLabel(order.createdAt),
       customerName: order.customer.name,
+      brandDisplay: orderBrandDisplay(order),
+      quantityLabel: orderQuantityLabel(order),
+      orderTotal: formatMoney(order.orderTotal),
+      paidLabel: formatMoney(order.orderPaid),
+      receivableLabel: formatMoney(order.orderReceivable),
       lines: listLines(order.lines),
-      face: placement.face,
-      faceLabel: FACE_LABEL[placement.face],
-      collect: grouped(order.amountToCollect),
-      paid: grouped(order.orderPaid),
-      receivable: grouped(order.orderReceivable),
+      searchText,
     });
   }
   return rows;
@@ -246,145 +276,244 @@ export function canCreateOrder(actions: readonly string[]): boolean {
 }
 
 export function canEditOrder(
-  order: Pick<OrderView, "state" | "purchaseNoted">,
+  order: Pick<OrderView, "state" | "purchaseNoted" | "lines">,
   actions: readonly string[],
 ): boolean {
-  switch (order.state) {
-    case "draft":
-      return actions.includes("create_or_edit_draft");
-    case "sale":
-      return !order.purchaseNoted && actions.includes("update_items_on_confirmed_order");
-    case "cancel":
-      return false;
-    default: {
-      const unreachable: never = order.state;
-      return unreachable;
-    }
-  }
+  if (order.state === "cancel") return false;
+  if (order.state === "draft") return actions.includes("create_or_edit_draft");
+  const hasChildProgress =
+    order.purchaseNoted ||
+    order.lines.some(
+      (line) => line.ledger.received > 0 || line.ledger.produced > 0 || line.ledger.delivered > 0,
+    );
+  if (hasChildProgress) return false;
+  return actions.includes("update_items_on_confirmed_order");
 }
 
-export function viewActions(order: Pick<OrderView, "state">, actions: readonly string[]): ViewActions {
+export function viewActions(
+  order: Pick<OrderView, "state" | "purchaseNoted" | "lines" | "printed">,
+  actions: readonly string[],
+): ViewActions {
   return {
-    confirm: order.state === "draft" && actions.includes("create_or_edit_draft"),
-    cancelDraft: order.state === "draft" && actions.includes("cancel_or_close_draft"),
-    cancelSale: order.state === "sale" && actions.includes("cancel_confirmed_order"),
+    edit: canEditOrder(order, actions),
+    confirm: order.state === "draft" && actions.includes("confirm_sales_order"),
+    cancelDraft: order.state === "draft" && actions.includes("cancel_draft_order"),
+    cancelConfirmed:
+      order.state === "sale" &&
+      !order.purchaseNoted &&
+      actions.includes("cancel_confirmed_order_before_child_documents"),
+    design:
+      order.state !== "cancel" &&
+      !(order.state === "sale" && order.purchaseNoted) &&
+      order.printed &&
+      actions.includes("attach_or_replace_design_file"),
   };
 }
 
 export function frameAlert(action: SalesActionData | undefined, drawer: FrameDrawer): FrameAlert | null {
-  if (action?.error === undefined || !postedHere(drawer, action.orderId)) return null;
+  if (!action || action.status < 400 || !action.error) return null;
+  if (drawer.kind === "view" && action.orderId && action.orderId !== drawer.orderId) return null;
+  if (drawer.kind === "edit" && action.orderId && action.orderId !== drawer.orderId) return null;
   return {
-    message: labelOf(SALES_ERROR_LABEL, action.error),
-    code: action.error,
-    children: (action.children ?? []).map((child) => ({
-      kind: child.kind,
-      label: labelOf(CHILD_LABEL, child.kind),
-      code: child.code,
-    })),
+    key: `${action.status}:${action.intent ?? ""}:${action.orderId}:${action.error}`,
+    text: errorLabel(action.error),
+    children: action.children,
   };
 }
 
-export function drawerMoney(order: OrderView): MoneyLine[] {
-  const exVat = order.goods + order.toolAmount;
-  const vat = order.orderTotal - exVat;
-  const missing = order.missingPrice;
-  return [
-    { label: "Tổng tiền", value: missing ? "Chưa có giá" : dong(exVat), strong: false },
-    { label: `VAT ${order.vatRate}%`, value: missing ? "Chưa có giá" : dong(vat), strong: false },
-    {
-      label: "Tổng cần thanh toán",
-      value: missing ? "Chưa có giá" : dong(order.amountToCollect),
-      strong: false,
-      testId: "sales-detail-collect",
-    },
-    { label: "Đã thu", value: dong(order.orderPaid), strong: false, testId: "sales-detail-paid" },
-    {
-      label: "Còn phải thu",
-      value: dong(order.orderReceivable),
-      strong: true,
-      testId: "sales-detail-receivable",
-    },
-  ];
+function toolRowLabel(printType: PrintType | null): string {
+  return printType === "offset" ? "Khuôn in" : "Trục in";
 }
 
-export function createLineAmount(line: Pick<CreateLine, "quantity" | "unitPrice">): string {
-  const goods = linePreviewGoods(line);
-  return goods === null ? DASH : grouped(goods);
-}
-
-export function createPreview(lines: readonly Pick<CreateLine, "quantity" | "unitPrice">[]): MoneyLine[] {
-  let goods = 0;
-  let priced = lines.length > 0;
-  for (const line of lines) {
-    const amount = linePreviewGoods(line);
-    if (amount === null) {
-      priced = false;
-      break;
-    }
-    goods += amount;
+export function drawerMoney(
+  order: Pick<
+    OrderView,
+    "goods" | "toolAmount" | "printType" | "orderTotal" | "orderPaid" | "orderReceivable" | "refundDue"
+  >,
+): MoneyLine[] {
+  const preVat = order.goods + order.toolAmount;
+  const vat = order.orderTotal - preVat;
+  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatMoney(order.goods), strong: false }];
+  if (order.toolAmount > 0) {
+    rows.push({ label: toolRowLabel(order.printType), value: formatMoney(order.toolAmount), strong: false });
   }
-  const total = priced ? withVat(goods) : 0;
-  return [
-    { label: "Tổng tiền", value: priced ? dong(goods) : DASH, strong: false },
-    { label: `VAT ${VAT_RATE}%`, value: priced ? dong(total - goods) : DASH, strong: false },
-    { label: "Tổng cần thanh toán", value: priced ? dong(total) : DASH, strong: false },
-    { label: "Đã thu", value: dong(0), strong: false },
-    { label: "Còn phải thu", value: priced ? dong(total) : DASH, strong: true },
-  ];
+  rows.push(
+    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
+    { label: "Tổng cần thanh toán", value: formatMoney(order.orderTotal), strong: true, testId: "sales-money-total" },
+    { label: "Đã thu", value: formatMoney(order.orderPaid), strong: false, underline: true, testId: "sales-money-paid" },
+    { label: "Còn phải thu", value: formatMoney(order.orderReceivable), strong: true, testId: "sales-money-receivable" },
+  );
+  if (order.refundDue > 0) {
+    rows.push({
+      label: "Cần hoàn khách",
+      value: formatMoney(order.refundDue),
+      strong: true,
+      testId: "sales-money-refund",
+    });
+  }
+  return rows;
 }
 
-export function createFormFields(draft: CreateDraft): CreatePostFields {
+export function parseDraftQtyMicros(raw: string, group: ProductGroup): number | null {
+  try {
+    return parseQuantityMicros(raw, group);
+  } catch {
+    return null;
+  }
+}
+
+export function linePreviewAmount(
+  line: Pick<CreateLine, "quantity" | "unitPrice">,
+  group: ProductGroup | null,
+): number {
+  const price = Number(line.unitPrice);
+  if (!Number.isInteger(price) || price <= 0) return 0;
+  if (group !== null) {
+    const micros = parseDraftQtyMicros(line.quantity, group);
+    return micros === null ? 0 : lineGoodsFromMicros(micros, price);
+  }
+  const qty = Number(line.quantity);
+  if (!Number.isFinite(qty) || qty <= 0) return 0;
+  return Math.round(qty * price);
+}
+
+export function createLineAmount(
+  line: Pick<CreateLine, "quantity" | "unitPrice">,
+  group: ProductGroup | null = null,
+): string {
+  return formatMoney(linePreviewAmount(line, group));
+}
+
+export function draftToolAmount(
+  draft: Pick<CreateDraft, "orderType" | "cylinderQuantity" | "cylinderUnitPrice" | "plateFee">,
+  printType: PrintType | null,
+): number {
+  if (printType === "rotogravure" && draft.orderType === "new_print") {
+    const cylQty = Number(draft.cylinderQuantity) || 0;
+    const cylPrice = Number(draft.cylinderUnitPrice) || 0;
+    if (!Number.isInteger(cylQty) || cylQty < 0 || !Number.isInteger(cylPrice) || cylPrice < 0) {
+      return 0;
+    }
+    return toolTotal({ cylinderQuantity: cylQty, cylinderUnitPrice: cylPrice, plateFee: 0 });
+  }
+  if (printType === "offset" && draft.orderType === "new_print") {
+    const plate = Number(draft.plateFee) || 0;
+    return Number.isInteger(plate) && plate >= 0 ? plate : 0;
+  }
+  return 0;
+}
+
+export function createPreview(
+  lines: readonly Pick<CreateLine, "quantity" | "unitPrice">[],
+  group: ProductGroup | null = null,
+  toolAmount = 0,
+  printType: PrintType | null = null,
+  paid = 0,
+): MoneyLine[] {
+  const goods = lines.reduce((sum, line) => sum + linePreviewAmount(line, group), 0);
+  const total = orderTotal(goods, toolAmount);
+  const vat = total - (goods + toolAmount);
+  const receivable = Math.max(0, total - paid);
+  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatMoney(goods), strong: false }];
+  if (toolAmount > 0) {
+    rows.push({ label: toolRowLabel(printType), value: formatMoney(toolAmount), strong: false });
+  }
+  rows.push(
+    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
+    { label: "Tổng cần thanh toán", value: formatMoney(total), strong: true },
+    { label: "Đã thu", value: formatMoney(paid), strong: false, underline: true },
+    { label: "Còn phải thu", value: formatMoney(receivable), strong: true },
+  );
+  return rows;
+}
+
+export function draftLinesGroupAndPrint(
+  lines: readonly Pick<CreateLine, "productId">[],
+  byProductId: Map<string, OptionProduct>,
+): { group: ProductGroup | null; printType: PrintType | null } {
+  for (const line of lines) {
+    const product = byProductId.get(line.productId);
+    if (product) return { group: product.productGroup, printType: product.printType };
+  }
+  return { group: null, printType: null };
+}
+
+function serializeLines(
+  lines: readonly (CreateLine & { id?: string })[],
+  group: ProductGroup | null,
+): string {
+  return JSON.stringify(
+    lines.map((line) => {
+      const micros = group !== null ? parseDraftQtyMicros(line.quantity, group) : null;
+      const quantity = micros !== null ? microsToQuantity(micros) : Number(line.quantity);
+      const unitPrice = line.unitPrice.trim() === "" ? null : Number(line.unitPrice);
+      return {
+        ...(line.id ? { id: line.id } : {}),
+        productId: line.productId,
+        quantity,
+        unitPrice,
+        deliveryDate: line.deliveryDate.trim() === "" ? null : line.deliveryDate.trim(),
+      };
+    }),
+  );
+}
+
+export function createFormFields(
+  draft: CreateDraft,
+  group: ProductGroup | null = null,
+): CreatePostFields {
   return {
     customerId: draft.customerId,
     brand: draft.brand,
     orderType: draft.orderType,
-    lines: JSON.stringify(
-      draft.lines.map((line) => ({
-        productId: line.productId,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-      })),
-    ),
+    designFileKey: draft.designFileKey,
+    note: draft.note,
+    cylinderQuantity: draft.cylinderQuantity || "0",
+    cylinderUnitPrice: draft.cylinderUnitPrice || "0",
+    plateFee: draft.plateFee || "0",
+    linesJson: serializeLines(draft.lines, group),
   };
 }
 
-export function editFormFields(draft: EditDraft): EditPostFields {
+export function editFormFields(
+  draft: EditDraft,
+  group: ProductGroup | null = null,
+): EditPostFields {
   return {
-    customerId: draft.customerId,
-    brand: draft.brand,
+    orderId: draft.orderId,
     reason: draft.reason,
-    lines: JSON.stringify(
-      draft.lines.map((line) => ({
-        id: line.id,
-        productId: line.productId,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        route: line.route,
-        deliveryDate: line.deliveryDate,
-      })),
-    ),
+    ...createFormFields(draft, group),
   };
 }
 
 export function draftFromOrder(order: OrderView): EditDraft {
   return {
+    orderId: order.id,
     customerId: order.customer.id,
+    lockCustomer: order.state === "sale" || order.orderPaid > 0,
     brand: order.brand ?? "",
+    orderType: order.orderType ?? "",
+    designFileKey: order.designFileKey ?? "",
+    note: order.note ?? "",
+    cylinderQuantity: String(order.tool.cylinderQuantity),
+    cylinderUnitPrice: String(order.tool.cylinderUnitPrice),
+    plateFee: String(order.tool.plateFee),
     reason: "",
-    group: null,
-    pickerProductId: "",
-    lockCustomer: order.state === "sale",
     needsReason: order.state === "sale",
-    designFileKey: order.designFileKey,
+    orderPaid: order.orderPaid,
     lines: order.lines.map((line) => ({
+      key: line.id,
       id: line.id,
       productId: line.productId,
-      name: line.productName,
-      productGroup: line.productGroup,
-      quantity: String(line.quantity),
+      productName: line.productName,
+      quantity: formatMicrosQuantity(line.quantityMicros),
       unitPrice: line.unitPrice === null ? "" : String(line.unitPrice),
-      route: line.route,
-      deliveryDate: line.deliveryDate,
+      deliveryDate: line.deliveryDate ?? "",
+      locked:
+        order.purchaseNoted ||
+        line.ledger.received > 0 ||
+        line.ledger.produced > 0 ||
+        line.ledger.delivered > 0,
     })),
   };
 }
@@ -393,10 +522,12 @@ export function emptyDraft(): CreateDraft {
   return {
     customerId: "",
     brand: "",
-    group: null,
     orderType: "",
-    pickerProductId: "",
-    lines: [],
+    designFileKey: "",
     note: "",
+    cylinderQuantity: "0",
+    cylinderUnitPrice: "0",
+    plateFee: "0",
+    lines: [],
   };
 }

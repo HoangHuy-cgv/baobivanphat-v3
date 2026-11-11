@@ -403,3 +403,219 @@
   gap: 2px 8px;
   color: var(--text-muted);
 }
+
+
+.order-pill--pending_deposit,
+.order-pill--quote-pending_price,
+.order-pill--pt-draft {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.order-pill--quote-priced,
+.order-pill--quote-converted,
+.order-pill--pt-posted {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.order-pill--quote-rejected,
+.order-pill--quote-expired,
+.order-pill--quote-cancel,
+.order-pill--pt-cancel {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.sales-alert {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+  font-size: var(--text-base);
+}
+
+.sales-alert--warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.sales-alert--ok {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #166534;
+}
+
+.sales-readonly-box {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.order-thumb {
+  overflow-wrap: anywhere;
+  padding: 6px;
+}
+
+.order-pay-sheet > .order-pay {
+  grid-column: 2 / -1;
+}
+
+.sales-drawer-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sales-inline-link {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: var(--primary);
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.order-line-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.order-line-edit--tool {
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+  color: var(--text-muted);
+}
+
+.order-line--tool td {
+  border-top: 1px dashed var(--border);
+  color: var(--text-muted);
+}
+
+.order-design-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sales-design-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.sales-next-step__summary {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: var(--text-base);
+}
+
+.sales-route-block {
+  margin-bottom: 10px;
+}
+
+.sales-step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sales-subview-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.sales-subview-head h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.sales-doc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.sales-voucher-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sales-voucher-row {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sales-voucher-row__main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sales-voucher-row__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sales-voucher-link {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--primary);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.quote-line-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quote-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.quote-feature-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.quote-price-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+}

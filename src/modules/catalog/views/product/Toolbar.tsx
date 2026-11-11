@@ -1,3 +1,4 @@
+import type { PartnerRow } from "../../model/partner.ts";
 import { CatalogToolbar, useCreateDrawer } from "../CatalogToolbar.tsx";
 import { Drawer } from "../../../platform/public.ts";
 import type { CatalogActionData } from "../catalog-action.ts";
@@ -9,11 +10,13 @@ export function ProductToolbar({
   query,
   onQuery,
   canCreate,
+  partners = [],
 }: {
   actionData: CatalogActionData | undefined;
   query: string;
   onQuery: (query: string) => void;
   canCreate: boolean;
+  partners?: readonly PartnerRow[];
 }) {
   const { open, openCreate, closeCreate } = useCreateDrawer(actionData);
 
@@ -39,6 +42,7 @@ export function ProductToolbar({
           scope="create-product"
           intent="create_product"
           product={null}
+          partners={partners}
           onCancel={closeCreate}
         />
       </Drawer>

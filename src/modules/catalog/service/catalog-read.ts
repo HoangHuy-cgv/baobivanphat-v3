@@ -33,6 +33,7 @@ export type CatalogPartner = {
   name: string;
   paymentMode: PaymentMode;
   salespersonId: string | null;
+  brands: string[];
   active: boolean;
 };
 
@@ -43,6 +44,8 @@ export type CatalogProduct = {
   productGroup: ProductGroup;
   printType: PrintType;
   sellingPrice: number | null;
+  customerId: string | null;
+  pendingPlateFee: number;
   hasBom: boolean;
   hasTag: boolean;
   spec: ProductSpec;
@@ -56,6 +59,7 @@ type PartnerRow = {
   is_customer: number;
   customer_payment_mode: PaymentMode | null;
   salesperson_id: string | null;
+  brands_json: string;
   status: string;
 };
 
@@ -81,17 +85,19 @@ type ProductRow = {
   size_class: SizeClass | null;
   colour: Colour | null;
   selling_price: number | null;
+  customer_id: string | null;
+  pending_plate_fee: number | null;
   status: string | null;
 };
 
 const PARTNER_COLUMNS =
-  "id, code, name, is_customer, customer_payment_mode, salesperson_id, status";
+  "id, code, name, is_customer, customer_payment_mode, salesperson_id, brands_json, status";
 
 const PRODUCT_COLUMNS =
   "id, code, name, product_group, print_type, pouch_style, seal_type, closure, " +
   "features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, " +
   "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, " +
-  "selling_price, status";
+  "selling_price, customer_id, pending_plate_fee, status";
 
 const decodePartnerRow = obj<PartnerRow>({
   id: text,
@@ -100,6 +106,7 @@ const decodePartnerRow = obj<PartnerRow>({
   is_customer: count,
   customer_payment_mode: nullable(oneOf(PAYMENT_MODES)),
   salesperson_id: nullable(text),
+  brands_json: text,
   status: oneOf(PARTNER_STATUSES),
 });
 
@@ -125,10 +132,21 @@ const decodeProductRow = obj<ProductRow>({
   size_class: nullable(oneOf(SIZE_CLASSES)),
   colour: nullable(oneOf(COLOURS)),
   selling_price: nullable(count),
+  customer_id: nullable(text),
+  pending_plate_fee: nullable(count),
   status: nullable(oneOf(PARTNER_STATUSES)),
 });
 
 const decodeFeatures = listOf(oneOf(FEATURES));
+const decodeBrands = listOf(text);
+
+function parseBrandsJson(value: string): string[] {
+  try {
+    return decodeBrands(JSON.parse(value));
+  } catch {
+    return [];
+  }
+}
 
 function parseFeatures(value: string): Feature[] {
   let parsed: unknown;
@@ -147,6 +165,7 @@ function toPartner(row: PartnerRow): CatalogPartner {
     name: row.name,
     paymentMode: row.customer_payment_mode ?? "prepaid",
     salespersonId: row.salesperson_id,
+    brands: parseBrandsJson(row.brands_json),
     active: row.status === "active" && row.is_customer === 1,
   };
 }
@@ -179,6 +198,8 @@ function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduc
     productGroup: row.product_group,
     printType: row.print_type,
     sellingPrice: row.selling_price,
+    customerId: row.customer_id,
+    pendingPlateFee: row.pending_plate_fee ?? 0,
     hasBom: withBom.has(row.id),
     hasTag: features.includes("tag"),
     spec,

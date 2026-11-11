@@ -327,7 +327,26 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   const sales = await salesContext.newPage();
   await establishSession(sales, SALES_PHONE);
   await sales.goto("/catalog");
-  await expect(sales.getByTestId("screen-refusal")).toBeVisible();
+  await expect(sales.getByTestId("screen-refusal")).toHaveCount(0);
+  await expect(sales.getByTestId("catalog-tabs").getByRole("tab")).toHaveCount(1);
+  await expect(sales.getByTestId("catalog-tabs").getByRole("tab")).toHaveText(/Đối tác/);
+  const [salesMat, salesTool, salesCreateProd] = await Promise.all([
+    sales.evaluate(async () => (await fetch("/api/catalog/materials")).status),
+    sales.evaluate(async () => (await fetch("/api/catalog/print-tools")).status),
+    sales.evaluate(async () =>
+      (
+        await fetch("/api/catalog/products", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ name: "Cam ban hang tao san pham" }),
+        })
+      ).status,
+    ),
+  ]);
+  expect(salesMat).toBe(403);
+  expect(salesTool).toBe(403);
+  expect(salesCreateProd).toBe(403);
+
   const salesSupplierField = await patchPartner(sales, twoStep.id, {
     ...inputOf((await readPartner(director, twoStep.id)) as Partner),
     supplierKind: "silk",
@@ -336,8 +355,54 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   expect(salesSupplierField.status).toBe(403);
   const salesDeactivate = await deactivatePartner(sales, twoStep.id);
   expect(salesDeactivate.status).toBe(403);
+
+  const directorEmployees = await director.evaluate(async () => {
+    const res = await fetch("/api/access/employees");
+    return (await res.json()) as { employees: { id: string; phone: string }[] };
+  });
+  const sellerId = directorEmployees.employees.find((entry) => entry.phone === SALES_PHONE)?.id;
+  expect(sellerId).toBeTruthy();
+
+  const bothOwnedRes = await director.evaluate(
+    async (sid) => {
+      const res = await fetch("/api/catalog/partners", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: `Khach kiem ncc ${Date.now()}`,
+          brands: ["Nhan Rieng A"],
+          roles: ["customer", "supplier"],
+          customerPaymentMode: "prepaid",
+          salespersonId: sid,
+          supplierKind: "material",
+          supplierPaymentMode: "postpaid",
+        }),
+      });
+      return (await res.json()) as { partner: Partner };
+    },
+    sellerId!,
+  );
+  const salesListBody = await sales.evaluate(async () => {
+    const res = await fetch("/api/catalog/partners");
+    return (await res.json()) as { partners: Partner[] };
+  });
+  const redactedView = salesListBody.partners.find((p) => p.id === bothOwnedRes.partner.id);
+  expect(redactedView).toBeTruthy();
+  expect(redactedView?.supplier).toBeNull();
+  const partialPatch = await patchPartner(sales, bothOwnedRes.partner.id, {
+    name: `${bothOwnedRes.partner.name} sua`,
+    brands: ["Nhan Rieng A", "Nhan Rieng B"],
+    roles: ["customer"],
+    customerPaymentMode: "prepaid",
+    salespersonId: sellerId,
+  });
+  expect(partialPatch.status).toBe(200);
+  const verifiedAfter = (await readPartner(director, bothOwnedRes.partner.id)) as Partner;
+  expect(verifiedAfter.supplier).toEqual({ kind: "material", paymentMode: "postpaid" });
+  expect(verifiedAfter.name).toBe(`${bothOwnedRes.partner.name} sua`);
+
   console.log(
-    `sales: supplier-owned field ${salesSupplierField.status}, deactivate ${salesDeactivate.status}, no catalog screen`,
+    `sales: catalog partner-only tab OK, supplier redacted + preserved on partial PATCH, deactivate ${salesDeactivate.status}`,
   );
 
   await director.reload();

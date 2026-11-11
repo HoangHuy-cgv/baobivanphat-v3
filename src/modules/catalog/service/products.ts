@@ -30,12 +30,12 @@ import {
   type ProductRow,
   ProductError,
 } from "../model/product.ts";
-import { material, product, productComponent } from "../schema.ts";
+import { material, partner, product, productComponent } from "../schema.ts";
 import {
   allowed,
   forbidden,
   json,
-  mayOpen,
+  mayManageCatalog,
   readJson,
   sessionFor,
   unauthorized,
@@ -44,9 +44,10 @@ import {
 const ENTITY = "product";
 const SPEC_ACTION: ActionCode = "create_or_edit_product_spec_or_bom";
 const PRICE_ACTION: ActionCode = "set_product_selling_price";
+const DEACTIVATE_ACTION: ActionCode = "deactivate_product";
 
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { material, product, productComponent } });
+  return drizzle(env.DB, { schema: { material, partner, product, productComponent } });
 }
 
 type ComponentRow = typeof productComponent.$inferSelect;
@@ -133,6 +134,8 @@ function inputOf(row: typeof product.$inferSelect): ProductInput {
     sizeClass: row.sizeClass,
     colour: row.colour,
     sellingPrice: row.sellingPrice,
+    customerId: row.customerId ?? null,
+    pendingPlateFee: row.pendingPlateFee ?? 0,
   };
 }
 
@@ -144,6 +147,7 @@ function toRow(row: typeof product.$inferSelect, bom: readonly BomLineRow[]): Pr
     ...input,
     lanes: lanesOf(input),
     accessorySteps: accessorySteps(input),
+    status: row.status === "inactive" ? "inactive" : "active",
     bom,
   };
 }
@@ -170,7 +174,21 @@ function toValues(input: ProductInput) {
     sizeClass: input.sizeClass,
     colour: input.colour,
     sellingPrice: input.sellingPrice,
+    customerId: input.customerId,
+    pendingPlateFee: input.pendingPlateFee,
   };
+}
+
+async function assertCustomerOwner(env: Env, customerId: string | null): Promise<void> {
+  if (customerId === null) return;
+  const row = await dbFor(env)
+    .select({ id: partner.id, isCustomer: partner.isCustomer, status: partner.status })
+    .from(partner)
+    .where(eq(partner.id, customerId))
+    .get();
+  if (!row || !row.isCustomer || row.status !== "active") {
+    throw new ProductError("invalid_customer", `${customerId} is not an active customer`);
+  }
 }
 
 async function assertNoStockDuplicate(
@@ -228,9 +246,14 @@ function recordFields(
 export async function listProductMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
-  const rows = await dbFor(env).select().from(product).orderBy(asc(product.code));
-  const boms = await bomForProducts(env, rows.map((row) => row.id));
+  if (!mayManageCatalog(session.role) && session.role !== "sales") return forbidden();
+  const allRows = await dbFor(env).select().from(product).orderBy(asc(product.code));
+  const rows =
+    session.role === "sales" ? allRows.filter((row) => row.status === "active") : allRows;
+  const boms =
+    session.role === "sales"
+      ? new Map<string, readonly BomLineRow[]>()
+      : await bomForProducts(env, rows.map((row) => row.id));
   return json(
     { products: rows.map((row) => toRow(row, boms.get(row.id) ?? [])) },
     200,
@@ -246,6 +269,7 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
     if (input.sellingPrice !== null && !allowed(session, PRICE_ACTION)) {
       return forbidden();
     }
+    await assertCustomerOwner(env, input.customerId);
     const toStore: ProductInput = input;
     await assertNoStockDuplicate(env, toStore);
     const id = crypto.randomUUID();
@@ -259,6 +283,7 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
         id,
         code: allocated.code,
         ...toValues(toStore),
+        status: "active",
         createdAt: now,
         updatedAt: now,
       });
@@ -288,7 +313,7 @@ export async function updateProductMaster(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const db = dbFor(env);
   const current = await db.select().from(product).where(eq(product.id, productId)).get();
   if (!current) return json({ error: "product_not_found" }, 404);
@@ -316,6 +341,7 @@ export async function updateProductMaster(
         200,
       );
     }
+    await assertCustomerOwner(env, input.customerId);
     await assertNoStockDuplicate(env, input, productId);
     const toStore: ProductInput = plan.priceIgnored
       ? { ...input, sellingPrice: current.sellingPrice }
@@ -357,7 +383,7 @@ export async function listProductBom(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const current = await productOrNull(env, productId);
   if (!current) return json({ error: "product_not_found" }, 404);
   return json({ bom: await bomForProduct(env, productId) }, 200);
@@ -474,7 +500,186 @@ export async function productHistory(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const history: ChangeRecord[] = await listChanges(env, ENTITY, productId);
   return json({ history }, 200);
+}
+
+export async function deactivateProductMaster(
+  env: Env,
+  request: Request,
+  productId: string,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!allowed(session, DEACTIVATE_ACTION)) return forbidden();
+  const db = dbFor(env);
+  const current = await productOrNull(env, productId);
+  if (!current) return json({ error: "product_not_found" }, 404);
+  if (current.status === "inactive") {
+    return json({ product: toRow(current, await bomForProduct(env, productId)), changed: 0 }, 200);
+  }
+  await db
+    .update(product)
+    .set({ status: "inactive", updatedAt: new Date() })
+    .where(eq(product.id, productId));
+  await recordFields(env, session.actor, productId, [
+    { field: "status", before: current.status, after: "inactive" },
+  ]);
+  const updated = await productOrNull(env, productId);
+  return json(
+    { product: updated ? toRow(updated, await bomForProduct(env, productId)) : null, changed: 1 },
+    200,
+  );
+}
+
+export async function checkProductNameExists(env: Env, name: string): Promise<boolean> {
+  const key = nameKey(name);
+  const found = await dbFor(env)
+    .select({ id: product.id })
+    .from(product)
+    .where(eq(product.nameKey, key))
+    .get();
+  return found !== undefined;
+}
+
+export async function mintOrPriceCatalogProductFromQuote(
+  env: Env,
+  actor: Actor,
+  params: {
+    existingProductId: string | null;
+    specInput: ProductInput;
+    sellingPrice: number;
+    pendingPlateFee: number;
+    reason: string;
+  },
+): Promise<{ id: string; code: string; name: string }> {
+  const db = dbFor(env);
+  if (params.existingProductId !== null) {
+    const existing = await productOrNull(env, params.existingProductId);
+    if (!existing || existing.status !== "active") {
+      throw new ProductError("invalid_name", `${params.existingProductId} names no active product`);
+    }
+    const now = new Date();
+    const updates: Partial<typeof product.$inferInsert> = {
+      sellingPrice: params.sellingPrice,
+      pendingPlateFee: params.pendingPlateFee > 0 ? params.pendingPlateFee : existing.pendingPlateFee,
+      updatedAt: now,
+    };
+    await db.update(product).set(updates).where(eq(product.id, existing.id));
+    const changes: FieldChange[] = [];
+    if (existing.sellingPrice !== params.sellingPrice) {
+      changes.push({
+        field: "selling_price",
+        before: existing.sellingPrice === null ? null : String(existing.sellingPrice),
+        after: String(params.sellingPrice),
+      });
+    }
+    if (params.pendingPlateFee > 0 && existing.pendingPlateFee !== params.pendingPlateFee) {
+      changes.push({
+        field: "pending_plate_fee",
+        before: String(existing.pendingPlateFee),
+        after: String(params.pendingPlateFee),
+      });
+    }
+    if (changes.length > 0) {
+      for (const change of changes) {
+        await recordChange(env, actor, {
+          entity: ENTITY,
+          entityId: existing.id,
+          field: change.field,
+          before: change.before,
+          after: change.after,
+          reason: params.reason,
+        });
+      }
+    }
+    return { id: existing.id, code: existing.code, name: existing.name };
+  }
+
+  const input: ProductInput = {
+    ...params.specInput,
+    sellingPrice: params.sellingPrice,
+    pendingPlateFee: params.pendingPlateFee,
+  };
+  await assertCustomerOwner(env, input.customerId);
+  await assertNoStockDuplicate(env, input);
+  const id = crypto.randomUUID();
+  const allocated = await allocateCode(env, {
+    request: { kind: "master", prefix: "SP" },
+    requestId: `quote-product:${id}`,
+  });
+  const now = new Date();
+  await db.insert(product).values({
+    id,
+    code: allocated.code,
+    ...toValues(input),
+    status: "active",
+    createdAt: now,
+    updatedAt: now,
+  });
+  await recordChange(env, actor, {
+    entity: ENTITY,
+    entityId: id,
+    field: "status",
+    before: null,
+    after: "active",
+    reason: params.reason,
+  });
+  return { id, code: allocated.code, name: input.name };
+}
+
+export async function clearProductPendingPlateFees(
+  env: Env,
+  actor: Actor,
+  productIds: string[],
+  reason: string,
+): Promise<void> {
+  if (productIds.length === 0) return;
+  const db = dbFor(env);
+  const rows = await db.select().from(product).where(inArray(product.id, productIds)).all();
+  const now = new Date();
+  for (const row of rows) {
+    if (row.pendingPlateFee > 0) {
+      await db
+        .update(product)
+        .set({ pendingPlateFee: 0, updatedAt: now })
+        .where(eq(product.id, row.id));
+      await recordChange(env, actor, {
+        entity: ENTITY,
+        entityId: row.id,
+        field: "pending_plate_fee",
+        before: String(row.pendingPlateFee),
+        after: "0",
+        reason,
+      });
+    }
+  }
+}
+
+export async function bindCustomProductCustomerIfNull(
+  env: Env,
+  actor: Actor,
+  productIds: string[],
+  customerId: string,
+): Promise<void> {
+  if (productIds.length === 0) return;
+  const db = dbFor(env);
+  const rows = await db.select().from(product).where(inArray(product.id, productIds)).all();
+  const now = new Date();
+  for (const row of rows) {
+    if (
+      (row.productGroup === "laminated_pouch" || row.productGroup === "laminated_roll") &&
+      row.customerId === null
+    ) {
+      await db.update(product).set({ customerId, updatedAt: now }).where(eq(product.id, row.id));
+      await recordChange(env, actor, {
+        entity: ENTITY,
+        entityId: row.id,
+        field: "customer_id",
+        before: null,
+        after: customerId,
+      });
+    }
+  }
 }

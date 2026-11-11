@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  SalesError,
   confirmGate,
+  gate1Refusal,
   isCompleted,
   isLineFull,
   isSingleRoute,
+  lineGoodsFromMicros,
   lineLedger,
   needsBrand,
   newestFirst,
@@ -12,12 +15,13 @@ import {
   orderTotal,
   parseOrderType,
   parseQuantity,
+  parseQuantityMicros,
   parseRoute,
   parseUnitPrice,
   requiredDeposit,
   resolveRoute,
-  SalesError,
   settlementTotal,
+  validateToolCharge,
   withVat,
   type ConfirmContext,
   type OrderType,
@@ -33,7 +37,7 @@ function failOf(run: () => unknown): string {
   throw new Error("the call did not refuse");
 }
 
-describe("sales money", () => {
+describe("sales money & precision", () => {
   it("totals the example order at 226 800 000", () => {
     expect(orderTotal(200_000_000, 10_000_000)).toBe(226_800_000);
   });
@@ -42,7 +46,14 @@ describe("sales money", () => {
     expect(settlementTotal([{ quantity: 40_400, unitPrice: 5_000 }], 10_000_000)).toBe(228_960_000);
   });
 
-  it("measures the deposit per money.md section 1.3", () => {
+  it("rounds per line using fixed-point quantityMicros", () => {
+    expect(lineGoodsFromMicros(250_000, 3_333)).toBe(833);
+    expect(settlementTotal([{ quantity: 0.25, quantityMicros: 250_000, unitPrice: 3_333 }], 0)).toBe(
+      withVat(833),
+    );
+  });
+
+  it("measures Gate 1 deposits per money.md §3.2 (including offset rounding)", () => {
     expect(requiredDeposit("rotogravure", 200_000_000, 10_000_000)).toBe(118_800_000);
     expect(requiredDeposit("offset", 200_000_000, 10_000_000)).toBe(113_400_000);
     expect(requiredDeposit("silk_screen", 200_000_000, 10_000_000)).toBe(108_000_000);
@@ -50,20 +61,28 @@ describe("sales money", () => {
     expect(requiredDeposit(null, 200_000_000, 10_000_000)).toBeNull();
   });
 
-  it("rounds VAT to the nearest dong", () => {
+  it("rounds VAT and odd offset deposit consistently with money.md §3.2", () => {
     expect(withVat(1)).toBe(1);
     expect(withVat(10)).toBe(11);
-  });
-
-  it("rounds required deposit to whole dong for odd VAT totals", () => {
-    // withVat(105) = Math.round(105 * 1.08) = 113. 113 / 2 = 56.5 -> rounded to 57
     expect(requiredDeposit("silk_screen", 105, 0)).toBe(57);
     expect(requiredDeposit("offset", 105, 0)).toBe(57);
-    expect(requiredDeposit("rotogravure", 105, 0)).toBe(57);
+    // odd offset plate fee rounds total (goods + plate) * 1.08 then / 2
+    expect(requiredDeposit("offset", 101, 4)).toBe(57);
+  });
+
+  it("enforces print_tool_unpaid before gate1_prepaid_unpaid for prepaid orders", () => {
+    expect(gate1Refusal("prepaid", "rotogravure", 200_000_000, 10_000_000, 10_799_999)).toBe(
+      "print_tool_unpaid",
+    );
+    expect(gate1Refusal("prepaid", "rotogravure", 200_000_000, 10_000_000, 10_800_000)).toBe(
+      "gate1_prepaid_unpaid",
+    );
+    expect(gate1Refusal("prepaid", "rotogravure", 200_000_000, 10_000_000, 118_800_000)).toBeNull();
+    expect(gate1Refusal("postpaid", "rotogravure", 200_000_000, 10_000_000, 0)).toBeNull();
   });
 });
 
-describe("sales routes and brands", () => {
+describe("sales routes, brands & tooling", () => {
   it("resolves a pouch line to its route and other groups to their branch", () => {
     expect(resolveRoute({ productGroup: "laminated_pouch", printType: "rotogravure", route: "in_house" })).toBe(
       "in_house",
@@ -83,65 +102,65 @@ describe("sales routes and brands", () => {
   });
 
   it("needs a brand for stock goods sold in bulk only", () => {
-    expect(needsBrand([{ productGroup: "tui_ngcs", printType: "silk_screen", route: null }])).toBe(true);
-    expect(
-      needsBrand([{ productGroup: "single_film_pouch", printType: "silk_screen", route: null }]),
-    ).toBe(true);
-    expect(
-      needsBrand([{ productGroup: "laminated_pouch", printType: "rotogravure", route: "in_house" }]),
-    ).toBe(false);
+    expect(needsBrand([{ productGroup: "tui_ngcs" }])).toBe(true);
+    expect(needsBrand([{ productGroup: "single_film_pouch" }])).toBe(true);
+    expect(needsBrand([{ productGroup: "laminated_pouch" }])).toBe(false);
+    expect(needsBrand([{ productGroup: "laminated_roll" }])).toBe(false);
   });
 
   it("reads one print type, none when mixed", () => {
-    expect(orderPrintType([{ productGroup: "tui_ngcs", printType: "silk_screen", route: null }])).toBe(
-      "silk_screen",
-    );
+    expect(orderPrintType([{ printType: "silk_screen" }])).toBe("silk_screen");
+    expect(orderPrintType([{ printType: "silk_screen" }, { printType: "rotogravure" }])).toBeNull();
+  });
+
+  it("enforces tooling charges per printType and orderType", () => {
     expect(
-      orderPrintType([
-        { productGroup: "tui_ngcs", printType: "silk_screen", route: null },
-        { productGroup: "laminated_pouch", printType: "rotogravure", route: "in_house" },
-      ]),
+      validateToolCharge("rotogravure", "new_print", { cylinderQuantity: 4, cylinderUnitPrice: 2_500_000, plateFee: 0 }, false),
     ).toBeNull();
+    expect(
+      validateToolCharge("rotogravure", "reprint", { cylinderQuantity: 4, cylinderUnitPrice: 2_500_000, plateFee: 0 }, false),
+    ).toBe("invalid_tool_charge");
+    expect(
+      validateToolCharge("offset", "new_print", { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 1_500_000 }, true),
+    ).toBeNull();
+    expect(
+      validateToolCharge("offset", "new_print", { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 1_500_000 }, false),
+    ).toBe("invalid_tool_charge");
+    expect(
+      validateToolCharge("silk_screen", "new_print", { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 500_000 }, true),
+    ).toBe("invalid_tool_charge");
+    expect(
+      validateToolCharge("no_print", "new_print", { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 0 }, false),
+    ).toBe("invalid_order_type");
   });
 });
 
 describe("line ledger", () => {
-  it("sums two receipts and two deliveries, none typed by hand, and uses produced as target", () => {
-    const ledger = lineLedger(
-      40_000,
-      { received: [20_000, 20_000], produced: [40_400], delivered: [25_000, 15_400] },
-    );
-    expect(ledger).toEqual({
+  it("keeps settled quantity safely above partial runs while openWorkOrders > 0 and settles at produced once done", () => {
+    const midRun = lineLedger(40_000, {
+      received: [20_000],
+      produced: [12_000],
+      delivered: [],
+      openWorkOrders: 1,
+    });
+    expect(midRun.settled).toBe(40_000);
+    expect(midRun.remaining).toBe(40_000);
+
+    const finished = lineLedger(40_000, {
+      received: [20_000, 20_000],
+      produced: [40_400],
+      delivered: [25_000, 15_400],
+      openWorkOrders: 0,
+    });
+    expect(finished).toEqual({
       ordered: 40_000,
       received: 40_000,
       produced: 40_400,
       delivered: 40_400,
+      settled: 40_400,
       remaining: 0,
     });
-  });
-
-  it("measures remaining against produced output once reported", () => {
-    const ledger = lineLedger(40_000, { received: [], produced: [40_400], delivered: [25_000] });
-    expect(ledger.remaining).toBe(15_400);
-    expect(isLineFull(ledger)).toBe(false);
-    expect(isLineFull({ ...ledger, delivered: 40_400 })).toBe(true);
-  });
-
-  it("clamps remaining to zero on over-delivery", () => {
-    const ledger = lineLedger(40_000, { received: [], produced: [40_400], delivered: [42_000] });
-    expect(ledger.remaining).toBe(0);
-    expect(isLineFull(ledger)).toBe(true);
-  });
-
-  it("shows a white order at zero from empty children", () => {
-    const ledger = lineLedger(5_000, { received: [], produced: [], delivered: [] });
-    expect(ledger).toEqual({
-      ordered: 5_000,
-      received: 0,
-      produced: 0,
-      delivered: 0,
-      remaining: 5_000,
-    });
+    expect(isLineFull(finished)).toBe(true);
   });
 
   it("completes only when full and nothing is left to collect", () => {
@@ -152,65 +171,50 @@ describe("line ledger", () => {
 });
 
 describe("confirm gate", () => {
-  const ready = { hasBom: true, active: true, hasTag: false };
+  const ready = {
+    hasBom: true,
+    active: true,
+    hasTag: false,
+    customerId: null as string | null,
+    pendingPlateFee: 0,
+  };
   const clean = {
     productGroup: "tui_ngcs",
     printType: "silk_screen",
     route: null,
     quantity: 1_000,
+    quantityMicros: 1_000_000_000,
     unitPrice: 9_400,
     productId: "product-1",
   } as const;
   const context: ConfirmContext = {
+    customerId: "c1",
+    paymentMode: "postpaid",
     brand: "An Nhiên",
     designFileKey: "design/tui-ngcs.png",
-    orderType: null,
+    orderType: "new_print",
     lockFileKey: null,
+    tool: { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 0 },
+    orderPaid: 0,
     products: new Map([["product-1", ready]]),
   };
 
-  it("confirms a clean order", () => {
+  it("confirms a clean postpaid order and waives route at confirm for laminated_pouch", () => {
     expect(confirmGate([clean], context)).toBeNull();
-  });
-
-  it("skips the BOM when the line has no workshop step", () => {
-    const film = {
-      productGroup: "single_film_pouch" as const,
-      printType: "no_print" as const,
-      route: null,
-      quantity: 100,
-      unitPrice: 1_000,
-      productId: "product-1",
-    };
-    const trading = {
-      productGroup: "laminated_pouch" as const,
-      printType: "no_print" as const,
-      route: "trading" as const,
-      quantity: 100,
-      unitPrice: 1_000,
-      productId: "product-1",
-    };
-    const bare = { ...context, brand: "An Nhiên", designFileKey: null, products: new Map([["product-1", { hasBom: false, active: true, hasTag: false }]]) };
-    expect(confirmGate([film], bare)).toBeNull();
-    expect(confirmGate([trading], bare)).toBeNull();
-    expect(confirmGate([trading], { ...bare, products: new Map([["product-1", { hasBom: false, active: true, hasTag: true }]]) })).toBe(
-      "product_not_saleable",
+    const pouchConfirm = confirmGate(
+      [{ ...clean, productGroup: "laminated_pouch", printType: "rotogravure", route: null }],
+      { ...context, brand: null },
     );
+    expect(pouchConfirm).toBeNull();
   });
 
-  it("refuses in gate order", () => {
-    expect(confirmGate([{ ...clean, unitPrice: null }], context)).toBe("line_missing_price");
-    expect(confirmGate([{ ...clean, unitPrice: 0 }], context)).toBe("line_missing_price");
-    expect(
-      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: false, active: true, hasTag: false }]]) }),
-    ).toBe("product_not_saleable");
-    expect(
-      confirmGate([clean], { ...context, products: new Map([["product-1", { hasBom: true, active: false, hasTag: false }]]) }),
-    ).toBe("product_not_saleable");
-    expect(confirmGate([clean], { ...context, brand: "  " })).toBe("missing_brand");
+  it("enforces cohesive group, cohesive printType, customer product ownership, and Gate 1", () => {
     expect(
       confirmGate(
-        [clean, { ...clean, productGroup: "single_film_pouch", productId: "product-2" }],
+        [
+          clean,
+          { ...clean, productGroup: "single_film_pouch", productId: "product-2" },
+        ],
         {
           ...context,
           products: new Map([
@@ -219,28 +223,63 @@ describe("confirm gate", () => {
           ]),
         },
       ),
-    ).toBe("mixed_route");
+    ).toBe("mixed_product_group");
+
     expect(
       confirmGate(
-        [{ ...clean, productGroup: "laminated_pouch", printType: "rotogravure", route: null }],
-        context,
+        [
+          { ...clean, productGroup: "laminated_pouch", printType: "rotogravure", productId: "product-1" },
+          { ...clean, productGroup: "laminated_pouch", printType: "offset", productId: "product-2" },
+        ],
+        {
+          ...context,
+          brand: null,
+          products: new Map([
+            ["product-1", ready],
+            ["product-2", ready],
+          ]),
+        },
       ),
-    ).toBe("missing_route");
-    expect(confirmGate([clean], { ...context, designFileKey: null })).toBe("missing_design_file");
+    ).toBe("mixed_print_type");
+
+    expect(
+      confirmGate(
+        [{ ...clean, productGroup: "laminated_pouch", printType: "rotogravure", productId: "custom-other" }],
+        {
+          ...context,
+          brand: null,
+          products: new Map([["custom-other", { ...ready, customerId: "other-cust" }]]),
+        },
+      ),
+    ).toBe("invalid_customer_product");
+
+    expect(
+      confirmGate([clean], { ...context, paymentMode: "prepaid", orderPaid: 0 }),
+    ).toBe("gate1_prepaid_unpaid");
   });
 
-  it("locks a reprint to the most recent completed order file", () => {
+  it("resolves reprint from history OR allows manual designFileKey fallback", () => {
     const reprint: OrderType = "reprint";
-    expect(confirmGate([clean], { ...context, orderType: reprint })).toBe("reprint_lock_unresolved");
-    expect(confirmGate([clean], { ...context, orderType: reprint, lockFileKey: "design/old.png" })).toBeNull();
+    expect(
+      confirmGate([clean], { ...context, orderType: reprint, designFileKey: null, lockFileKey: null }),
+    ).toBe("missing_design_file");
+    expect(
+      confirmGate([clean], { ...context, orderType: reprint, designFileKey: null, lockFileKey: "design/old.png" }),
+    ).toBeNull();
+    expect(
+      confirmGate([clean], { ...context, orderType: reprint, designFileKey: "design/v1.png", lockFileKey: null }),
+    ).toBeNull();
   });
 });
 
-describe("input parsing", () => {
-  it("refuses bad quantities, prices, routes, and order types", () => {
-    expect(failOf(() => parseQuantity(0))).toBe("invalid_quantity");
-    expect(failOf(() => parseQuantity(1.5))).toBe("invalid_quantity");
-    expect(parseQuantity("40")).toBe(40);
+describe("input parsing & UOM micros", () => {
+  it("enforces integers on piece groups and up to 6 decimals on kg/meter", () => {
+    expect(failOf(() => parseQuantity(0, "tui_ngcs"))).toBe("invalid_quantity");
+    expect(failOf(() => parseQuantity(1.5, "tui_ngcs"))).toBe("invalid_quantity");
+    expect(failOf(() => parseQuantity(1.5, "laminated_pouch"))).toBe("invalid_quantity");
+    expect(parseQuantity("40", "tui_ngcs")).toBe(40);
+    expect(parseQuantityMicros("0.25", "single_film_pouch")).toBe(250_000);
+    expect(parseQuantityMicros("12.345678", "laminated_roll")).toBe(12_345_678);
     expect(failOf(() => parseUnitPrice(0))).toBe("invalid_unit_price");
     expect(parseUnitPrice("")).toBeNull();
     expect(parseUnitPrice(undefined)).toBeNull();

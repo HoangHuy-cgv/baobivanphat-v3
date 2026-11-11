@@ -11,14 +11,26 @@ describe("screens by role", () => {
     expect(open).toEqual(["me"]);
   });
 
-  it("gives the warehouse the inventory screen and no desktop screen", () => {
+  it("gives the warehouse the floor inventory screen and no desktop screen", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("warehouse", screen));
-    expect(open).toEqual(["me", "inventory"]);
+    expect(open).toEqual(["me", "floor_inventory"]);
   });
 
-  it("gives the technician the production screen and no desktop screen", () => {
+  it("gives the technician the floor job screen and no desktop screen", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("technician", screen));
-    expect(open).toEqual(["me", "production"]);
+    expect(open).toEqual(["me", "floor_job"]);
+  });
+
+  it("gives sales access to me, catalog, quotations, and sales only", () => {
+    const open = SCREEN_CODES.filter((screen) => canOpenScreen("sales", screen));
+    expect(open).toEqual(["me", "catalog", "quotations", "sales"]);
+  });
+
+  it("orders quotations directly before sales in screen codes", () => {
+    const quoteIdx = SCREEN_CODES.indexOf("quotations");
+    const salesIdx = SCREEN_CODES.indexOf("sales");
+    expect(quoteIdx).toBeGreaterThan(-1);
+    expect(salesIdx).toBe(quoteIdx + 1);
   });
 
   it("gives every role the personal screen", () => {
@@ -75,7 +87,7 @@ describe("actions by role", () => {
     expect(can("workshop_manager", "record_money_in_voucher")).toBe("deny");
   });
 
-  it("names posting on the Director and the accountant", () => {
+  it("names posting on the Director and the accountant and enforces workshop_manager sales restrictions", () => {
     expect(can("accountant", "post_receipt")).toBe("allow");
     expect(can("workshop_manager", "post_receipt")).toBe("deny");
     expect(can("director", "post_receipt")).toBe("allow");
@@ -84,5 +96,24 @@ describe("actions by role", () => {
     expect(can("director", "post_print_return")).toBe("allow");
     expect(can("director", "approve_cash_refund")).toBe("allow");
     expect(can("workshop_manager", "submit_money_in_voucher")).toBe("deny");
+
+    // Aligned quotation vs sales order role boundaries
+    expect(can("workshop_manager", "price_or_reject_quotation")).toBe("allow");
+    expect(can("workshop_manager", "select_route")).toBe("allow");
+    expect(can("workshop_manager", "cancel_draft_work_order")).toBe("allow");
+    expect(can("workshop_manager", "create_or_edit_draft")).toBe("deny");
+    expect(can("workshop_manager", "update_items_on_confirmed_order")).toBe("deny");
+    expect(can("workshop_manager", "cancel_draft_order")).toBe("deny");
+    expect(can("workshop_manager", "attach_or_replace_design_file")).toBe("deny");
+
+    expect(can("warehouse", "dispatch_to_silk_shop")).toBe("deny");
+    expect(can("warehouse", "draft_print_return")).toBe("deny");
+    expect(can("sales", "draft_delivery_note_with_one_photo")).toBe("deny");
+    expect(can("sales", "confirm_delivery")).toBe("deny");
+    expect(can("accountant", "mark_card_priority")).toBe("deny");
+    expect(can("sales", "record_money_in_voucher")).toBe("scoped");
+    expect(can("sales", "cancel_draft_voucher")).toBe("scoped");
+    expect(can("director", "deactivate_product")).toBe("allow");
+    expect(can("accountant", "deactivate_product")).toBe("deny");
   });
 });

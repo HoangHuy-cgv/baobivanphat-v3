@@ -1,0 +1,46 @@
+import { passwordGuard } from "../access/public.ts";
+import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
+import { routeParam } from "../platform/public.ts";
+import {
+  allocateVoucherToOrder,
+  approveVoucher,
+  cancelVoucher,
+  createCashReceiptVoucher,
+  listUnallocatedReceiptsRoute,
+  unlinkVoucherLine,
+} from "./service/vouchers.ts";
+
+export const gates: ApiGateEntry[] = [{ path: "/api/money/*", handler: passwordGuard }];
+
+export const routes: ApiRoute[] = [
+  {
+    method: "GET",
+    path: "/api/money/unallocated",
+    handler: (c) => listUnallocatedReceiptsRoute(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/money/vouchers",
+    handler: (c) => createCashReceiptVoucher(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/money/vouchers/:id/approve",
+    handler: (c) => approveVoucher(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/money/vouchers/:id/cancel",
+    handler: (c) => cancelVoucher(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/money/vouchers/:id/allocate",
+    handler: (c) => allocateVoucherToOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/money/voucher-lines/:lineId/unlink",
+    handler: (c) => unlinkVoucherLine(c.env, c.req.raw, routeParam(c, "lineId")),
+  },
+];

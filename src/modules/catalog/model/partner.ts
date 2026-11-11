@@ -26,6 +26,7 @@ export type PartnerInput = {
   name: string;
   fullName: string | null;
   taxCode: string | null;
+  brands: string[];
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
 };
@@ -34,6 +35,7 @@ export type PartnerSnapshot = {
   name: string;
   fullName: string | null;
   taxCode: string | null;
+  brands: string[];
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
 };
@@ -55,6 +57,7 @@ export type PartnerErrorCode =
   | "invalid_name"
   | "invalid_full_name"
   | "invalid_tax_code"
+  | "invalid_brands"
   | "invalid_roles"
   | "no_role"
   | "invalid_payment_mode"
@@ -123,6 +126,38 @@ function parseTaxCode(value: unknown): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
+function parseBrands(value: unknown): string[] {
+  if (value === null || value === undefined || value === "") return [];
+  const rawList: unknown[] = Array.isArray(value)
+    ? value
+    : typeof value === "string"
+      ? value.split(/[,\n]/)
+      : (() => {
+          throw new PartnerError("invalid_brands", "brands is a list of text labels");
+        })();
+  const seen = new Set<string>();
+  const brands: string[] = [];
+  for (const entry of rawList) {
+    if (typeof entry !== "string") {
+      throw new PartnerError("invalid_brands", "each brand is text");
+    }
+    const clean = displayName(entry);
+    if (clean === "") continue;
+    if (clean.length > 100) {
+      throw new PartnerError("invalid_brands", "each brand is at most 100 characters");
+    }
+    const folded = clean.toLowerCase();
+    if (!seen.has(folded)) {
+      seen.add(folded);
+      brands.push(clean);
+    }
+  }
+  if (brands.length > 20) {
+    throw new PartnerError("invalid_brands", "a customer stores at most 20 suggested brands");
+  }
+  return brands;
+}
+
 function parseRoles(value: unknown): PartnerRole[] {
   if (!Array.isArray(value)) {
     throw new PartnerError("invalid_roles", "roles is an array of customer and supplier");
@@ -152,6 +187,7 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
   const fullName = parseFullName(record.fullName);
   const taxCode = parseTaxCode(record.taxCode);
   const roles = parseRoles(record.roles);
+  const brands = roles.includes("customer") ? parseBrands(record.brands) : [];
   let customer: CustomerRole | null = null;
   let supplier: SupplierRole | null = null;
   if (roles.includes("customer")) {
@@ -171,7 +207,45 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     }
     supplier = { kind, paymentMode };
   }
-  return { name, fullName, taxCode, customer, supplier };
+  return { name, fullName, taxCode, brands, customer, supplier };
+}
+
+export function resolvePartnerPatchRaw(
+  raw: unknown,
+  before: PartnerSnapshot,
+  actions: RoleActions,
+): unknown {
+  if (raw === null || typeof raw !== "object" || !("roles" in raw) || !Array.isArray((raw as Record<string, unknown>).roles)) {
+    return raw;
+  }
+  const record = { ...(raw as Record<string, unknown>) };
+  const roles = [...(record.roles as unknown[])];
+  if (
+    !actions.supplier &&
+    before.supplier !== null &&
+    !roles.includes("supplier") &&
+    !("supplierKind" in record) &&
+    !("supplierPaymentMode" in record)
+  ) {
+    roles.push("supplier");
+    record.supplierKind = before.supplier.kind;
+    record.supplierPaymentMode = before.supplier.paymentMode;
+  }
+  if (
+    !actions.customer &&
+    before.customer !== null &&
+    !roles.includes("customer") &&
+    !("customerPaymentMode" in record) &&
+    !("salespersonId" in record) &&
+    !("brands" in record)
+  ) {
+    roles.push("customer");
+    record.customerPaymentMode = before.customer.paymentMode;
+    record.salespersonId = before.customer.salespersonId;
+    record.brands = before.brands;
+  }
+  record.roles = roles;
+  return record;
 }
 
 export function rolesOf(partner: { customer: unknown; supplier: unknown }): PartnerRole[] {
@@ -200,7 +274,7 @@ export function holdsEveryRoleAction(
 }
 
 export function fieldOwner(field: string): FieldOwner {
-  if (field === "customer" || field === "customer_payment_mode" || field === "salesperson_id") {
+  if (field === "customer" || field === "customer_payment_mode" || field === "salesperson_id" || field === "brands") {
     return "customer";
   }
   if (field === "supplier" || field === "supplier_kind" || field === "supplier_payment_mode") {
@@ -239,6 +313,11 @@ export function partnerChanges(
   }
   if (before.taxCode !== after.taxCode) {
     changes.push({ field: "tax_code", before: before.taxCode, after: after.taxCode });
+  }
+  const beforeBrands = before.brands.join(", ") || null;
+  const afterBrands = after.brands.join(", ") || null;
+  if (beforeBrands !== afterBrands) {
+    changes.push({ field: "brands", before: beforeBrands, after: afterBrands });
   }
   const customerChange = roleChange("customer", before.customer !== null, after.customer !== null);
   if (customerChange) changes.push(customerChange);

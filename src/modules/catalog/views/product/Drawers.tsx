@@ -1,4 +1,5 @@
 import type { MaterialRow } from "../../model/material.ts";
+import type { PartnerRow } from "../../model/partner.ts";
 import type { ProductRow } from "../../model/product.ts";
 import {
   ACCESSORY_STEP_LABEL,
@@ -11,16 +12,21 @@ import { BomPanel } from "./BomPanel.tsx";
 export function ProductViewDrawer({
   product,
   materials,
+  partners = [],
   canEditProduct,
   onClose,
   onEdit,
 }: {
   product: ProductRow;
   materials: MaterialRow[];
+  partners?: readonly PartnerRow[];
   canEditProduct: boolean;
   onClose: () => void;
   onEdit: () => void;
 }) {
+  const owner = product.customerId
+    ? partners.find((entry) => entry.id === product.customerId)
+    : undefined;
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">
@@ -39,8 +45,14 @@ export function ProductViewDrawer({
             <dt>Nhóm sản phẩm</dt>
             <dd>{PRODUCT_GROUP_LABEL[product.productGroup]}</dd>
           </div>
+          {product.customerId ? (
+            <div className="property-item">
+              <dt>Khách hàng sở hữu</dt>
+              <dd>{owner ? owner.name : product.customerId}</dd>
+            </div>
+          ) : null}
           <div className="property-item">
-            <dt>Lanes</dt>
+            <dt>Số làn</dt>
             <dd>{product.lanes ?? "—"}</dd>
           </div>
           <div className="property-item">
@@ -73,6 +85,12 @@ export function ProductViewDrawer({
                 : "—"}
             </dd>
           </div>
+          {product.pendingPlateFee > 0 ? (
+            <div className="property-item">
+              <dt>Phí khuôn in chờ thu</dt>
+              <dd>{`${product.pendingPlateFee.toLocaleString("vi-VN")} đ`}</dd>
+            </div>
+          ) : null}
         </dl>
 
         <BomPanel product={product} materials={materials} canEditProduct={canEditProduct} />

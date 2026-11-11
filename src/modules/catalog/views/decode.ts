@@ -1,9 +1,18 @@
-import { count, listOf, nullable, obj, oneOf, text } from "../../platform/public.ts";
+import { count, listOf, nullable, obj, oneOf, text, type Decoder } from "../../platform/public.ts";
+
+function optionalStringList(value: unknown): string[] {
+  return value === undefined || value === null ? [] : listOf(text)(value);
+}
+
+const optZeroCount: Decoder<number> = (value) => (value === undefined ? 0 : count(value));
+const optStatus: Decoder<PartnerStatus> = (value) =>
+  value === undefined ? "active" : oneOf(PARTNER_STATUSES)(value);
 
 import type { BomLineRow } from "../model/bom.ts";
 import type { MaterialRow } from "../model/material.ts";
 import { MATERIAL_GROUPS, MATERIAL_UNITS } from "../model/material.ts";
 import type { CustomerRole, PartnerRow, SupplierRole } from "../model/partner.ts";
+import type { PartnerStatus } from "../model/partner.ts";
 import {
   PARTNER_STATUSES,
   PAYMENT_MODES,
@@ -41,6 +50,7 @@ export const decodePartnerRow = obj<PartnerRow>({
   name: text,
   fullName: nullable(text),
   taxCode: nullable(text),
+  brands: optionalStringList,
   status: oneOf(PARTNER_STATUSES),
   customer: nullable(decodeCustomerRole),
   supplier: nullable(decodeSupplierRole),
@@ -93,7 +103,10 @@ export const decodeProductRow = obj<ProductRow>({
   sizeClass: nullable(oneOf(SIZE_CLASSES)),
   colour: nullable(oneOf(COLOURS)),
   sellingPrice: nullable(count),
+  customerId: (value) => (value === undefined ? null : nullable(text)(value)),
+  pendingPlateFee: optZeroCount,
   lanes: nullable(count),
   accessorySteps: listOf(oneOf(ACCESSORY_STEPS)),
+  status: optStatus,
   bom: listOf(decodeBomLineRow),
 });

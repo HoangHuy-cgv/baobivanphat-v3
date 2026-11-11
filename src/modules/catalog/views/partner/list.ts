@@ -17,7 +17,13 @@ export function partnerListClass(partner: PartnerRow): PartnerListClass {
   return "none";
 }
 
-export function partnerTermsLabel(partner: PartnerRow): string {
+export function partnerTermsLabel(partner: PartnerRow, redactSupplier = false): string {
+  if (redactSupplier) {
+    return partner.customer ? `Khách: ${PAYMENT_LABEL[partner.customer.paymentMode]}` : "—";
+  }
+  if (partner.customer && partner.supplier) {
+    return `Khách: ${PAYMENT_LABEL[partner.customer.paymentMode]} / NCC: ${PAYMENT_LABEL[partner.supplier.paymentMode]}`;
+  }
   if (partner.customer) return PAYMENT_LABEL[partner.customer.paymentMode];
   if (partner.supplier) return PAYMENT_LABEL[partner.supplier.paymentMode];
   return "—";

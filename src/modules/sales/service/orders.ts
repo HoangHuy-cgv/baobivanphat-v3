@@ -1,36 +1,36 @@
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { listSalespeople } from "../../access/public.ts";
-import { allocateCode, type Env } from "../../platform/public.ts";
-import { salesOrder, salesOrderLine } from "../schema.ts";
-import {
-  confirmGate,
-  parseOrderState,
-  parseOrderType,
-  parsePaymentMode,
-  parsePrintType,
-  parseProductGroup,
-  parseQuantity,
-  parseRoute,
-  parseUnitPrice,
-  SalesError,
-  type OrderType,
-  type Route,
-  type SalesErrorCode,
-} from "../model/order.ts";
 import {
   listCustomers,
   readCustomer,
   readProducts,
   type CatalogProduct,
 } from "../../catalog/public.ts";
+import { readPaidAmountsForOrders } from "../../money/public.ts";
+import { allocateCode, type Env } from "../../platform/public.ts";
+import { quotation, salesOrder, salesOrderLine } from "../schema.ts";
 import {
-  buildOrderView,
-  type StoredLine,
-  type StoredOrder,
-} from "./order-view.ts";
-import type { OrderView } from "../model/order.ts";
+  QUANTITY_MICROS_SCALE,
+  SalesError,
+  microsToQuantity,
+  needsBrand,
+  orderPrintType,
+  parseOrderState,
+  parseOrderType,
+  parsePaymentMode,
+  parsePrintType,
+  parseProductGroup,
+  parseQuantityMicros,
+  parseUnitPrice,
+  validateOrderCohesion,
+  validateToolCharge,
+  type OrderType,
+  type OrderView,
+  type SalesErrorCode,
+} from "../model/order.ts";
+import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
 import {
   allowed,
   forbidden,
@@ -44,20 +44,20 @@ import {
 const DRAFT_ACTION = "create_or_edit_draft" as const;
 
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
+  return drizzle(env.DB, { schema: { quotation, salesOrder, salesOrderLine } });
 }
 
 export function fail(error: SalesError): Response {
   if (error.code === "product_not_found" || error.code === "order_not_found") {
     return json({ error: error.code }, 404);
   }
-  if (error.code === "reprint_lock_unresolved" || error.code === "live_children") {
+  if (error.code === "live_children") {
     return json({ error: error.code }, 409);
   }
   return json({ error: error.code }, 400);
 }
 
-function failCode(code: SalesErrorCode): Response {
+export function failCode(code: SalesErrorCode): Response {
   return fail(new SalesError(code, code));
 }
 
@@ -65,6 +65,7 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
   return {
     id: row.id,
     code: row.code,
+    quotationId: row.quotationId ?? null,
     customerId: row.customerId,
     brand: row.brand,
     paymentMode: parsePaymentMode(row.paymentMode),
@@ -74,6 +75,8 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
     state: parseOrderState(row.state),
     createdAt: row.createdAt,
     purchaseNoted: row.purchaseNoted ?? false,
+    invoiced: row.invoiced ?? false,
+    note: row.note ?? null,
     cylinderQuantity: row.cylinderQuantity,
     cylinderUnitPrice: row.cylinderUnitPrice,
     plateFee: row.plateFee,
@@ -82,6 +85,10 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
 }
 
 function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
+  const micros =
+    row.quantityMicros > 0
+      ? row.quantityMicros
+      : Math.round(row.quantity * QUANTITY_MICROS_SCALE);
   return {
     id: row.id,
     orderId: row.orderId,
@@ -89,8 +96,9 @@ function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
     productName: row.productName,
     productGroup: parseProductGroup(row.productGroup),
     printType: parsePrintType(row.printType),
-    route: row.route === null ? null : parseRoute(row.route),
-    quantity: row.quantity,
+    route: row.route === null ? null : (row.route as StoredLine["route"]),
+    quantity: microsToQuantity(micros),
+    quantityMicros: micros,
     unitPrice: row.unitPrice,
     deliveryDate: row.deliveryDate,
     specJson: row.specJson,
@@ -103,9 +111,25 @@ export async function loadBundle(env: Env, orderId: string) {
   const found = await db.select().from(salesOrder).where(eq(salesOrder.id, orderId)).get();
   if (!found) return null;
   const order = asOrder(found);
-  const lineRows = await db.select().from(salesOrderLine).where(eq(salesOrderLine.orderId, orderId)).all();
+  const lineRows = await db
+    .select()
+    .from(salesOrderLine)
+    .where(eq(salesOrderLine.orderId, orderId))
+    .all();
   const lines = lineRows.map(asLine);
   return { order, lines };
+}
+
+async function quotationCodesFor(env: Env, quotationIds: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (quotationIds.length === 0) return map;
+  const rows = await dbFor(env)
+    .select({ id: quotation.id, code: quotation.code })
+    .from(quotation)
+    .where(inArray(quotation.id, quotationIds))
+    .all();
+  for (const row of rows) map.set(row.id, row.code);
+  return map;
 }
 
 export async function viewOf(
@@ -116,9 +140,20 @@ export async function viewOf(
   const customer = customers.find((entry) => entry.id === bundle.order.customerId);
   const people = await listSalespeople(env);
   const salesperson = people.find((person) => person.id === customer?.salespersonId)?.name ?? null;
-  const products = await readProducts(env, bundle.lines.map((line) => line.productId));
+  const products = await readProducts(
+    env,
+    bundle.lines.map((line) => line.productId),
+  );
   const codes = new Map<string, string>();
-  for (const [id, product] of products) codes.set(id, product.code);
+  let hasPendingPlateFee = false;
+  for (const [id, product] of products) {
+    codes.set(id, product.code);
+    if (product.pendingPlateFee > 0) hasPendingPlateFee = true;
+  }
+  const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
+  const quoteCodes = bundle.order.quotationId
+    ? await quotationCodesFor(env, [bundle.order.quotationId])
+    : new Map<string, string>();
   return buildOrderView(
     bundle.order,
     {
@@ -129,6 +164,11 @@ export async function viewOf(
     salesperson,
     bundle.lines,
     codes,
+    {
+      orderPaid: paidMap.get(bundle.order.id) ?? 0,
+      quotationCode: bundle.order.quotationId ? (quoteCodes.get(bundle.order.quotationId) ?? null) : null,
+      hasPendingPlateFee,
+    },
   );
 }
 
@@ -143,9 +183,8 @@ export function ownOrder(
 
 type ParsedLine = {
   product: CatalogProduct;
-  quantity: number;
-  unitPrice: number | null;
-  route: Route | null;
+  quantityMicros: number;
+  unitPrice: number;
   deliveryDate: string | null;
 };
 
@@ -155,7 +194,7 @@ function parseDeliveryDate(value: unknown): string | null {
   return value.trim();
 }
 
-function parseToolAmount(value: unknown): number {
+export function parseToolAmount(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
   const amount = typeof value === "string" ? Number(value) : (value as number);
   if (!Number.isInteger(amount) || amount < 0) {
@@ -186,33 +225,51 @@ function parseLineInput(
   if (!product.active) {
     throw new SalesError("product_not_saleable", `${product.code} left the active list`);
   }
-  const quantity = parseQuantity(body.quantity);
-  const unitPrice = parseUnitPrice(body.unitPrice ?? null);
-  if (
-    role === "sales" &&
-    product.productGroup === "tui_ngcs" &&
-    product.sellingPrice !== null &&
-    unitPrice !== null &&
-    unitPrice < product.sellingPrice
-  ) {
-    throw new SalesError(
-      "invalid_unit_price",
-      "sales cannot price a tui_ngcs line below its catalog selling price",
-    );
+  const quantityMicros = parseQuantityMicros(body.quantity, product.productGroup);
+  const suppliedPrice = parseUnitPrice(body.unitPrice ?? null);
+  if (role === "sales") {
+    if (product.productGroup === "tui_ngcs") {
+      if (
+        suppliedPrice !== null &&
+        product.sellingPrice !== null &&
+        suppliedPrice < product.sellingPrice
+      ) {
+        throw new SalesError(
+          "invalid_unit_price",
+          "sales cannot price a tui_ngcs line below its catalog selling price",
+        );
+      }
+    } else if (
+      suppliedPrice !== null &&
+      product.sellingPrice !== null &&
+      suppliedPrice !== product.sellingPrice
+    ) {
+      throw new SalesError(
+        "invalid_unit_price",
+        "sales inherits catalog selling price on custom and bulk non-stock products",
+      );
+    }
   }
-  const price = unitPrice ?? product.sellingPrice;
-  const route = product.productGroup === "laminated_pouch" ? parseRoute(body.route ?? null) : null;
-  return { product, quantity, unitPrice: price, route, deliveryDate: parseDeliveryDate(body.deliveryDate) };
+  const price = suppliedPrice ?? product.sellingPrice;
+  if (price === null || price <= 0) {
+    throw new SalesError("line_missing_price", `${product.name} has no catalog selling price yet`);
+  }
+  return {
+    product,
+    quantityMicros,
+    unitPrice: price,
+    deliveryDate: parseDeliveryDate(body.deliveryDate),
+  };
 }
 
 type CreateInput = {
   customer: NonNullable<Awaited<ReturnType<typeof readCustomer>>>;
   parsed: ParsedLine[];
   brand: string | null;
+  note: string | null;
   orderType: OrderType | null;
   designFileKey: string | null;
   tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
-  state: "draft" | "sale";
 };
 
 function textOrNull(value: unknown): string | null {
@@ -239,46 +296,44 @@ async function parseCreateInput(
   const ids = [...new Set(rawLines.map(productIdOf))];
   const products = await readProducts(env, ids);
   const parsed = rawLines.map((line) => parseLineInput(line, products, session.role));
-  const brand = textOrNull(raw.brand);
+
+  const cohesion = validateOrderCohesion(
+    parsed.map((line) => ({
+      productGroup: line.product.productGroup,
+      printType: line.product.printType,
+      route: null,
+      productId: line.product.id,
+    })),
+    customer.id,
+    products,
+  );
+  if (cohesion) throw new SalesError(cohesion, cohesion);
+
+  const printType = orderPrintType(
+    parsed.map((line) => ({ productGroup: line.product.productGroup, printType: line.product.printType, route: null })),
+  );
+  const isBulk = needsBrand(
+    parsed.map((line) => ({ productGroup: line.product.productGroup })),
+  );
+  const brand = isBulk ? textOrNull(raw.brand) : null;
+  if (isBulk && brand === null) {
+    throw new SalesError("missing_brand", "bulk order needs a brand");
+  }
+  const note = textOrNull(raw.note);
   const orderType = parseOrderType(raw.orderType ?? null);
-  const designFileKey = textOrNull(raw.designFileKey);
+  const designFileKey = printType === "no_print" ? null : textOrNull(raw.designFileKey);
   const tool = {
     cylinderQuantity: parseToolAmount(raw.cylinderQuantity),
     cylinderUnitPrice: parseToolAmount(raw.cylinderUnitPrice),
     plateFee: parseToolAmount(raw.plateFee),
   };
-  let state: "draft" | "sale" = "draft";
-  if (parsed.every((line) => line.unitPrice !== null)) {
-    const gate = confirmGate(
-      parsed.map((line) => ({
-        productGroup: line.product.productGroup,
-        printType: line.product.printType,
-        route: line.route,
-        quantity: line.quantity,
-        unitPrice: line.unitPrice,
-        productId: line.product.id,
-      })),
-      {
-        brand,
-        designFileKey,
-        orderType,
-        lockFileKey: null,
-        products: new Map(
-          parsed.map((line) => [
-            line.product.id,
-            {
-              hasBom: line.product.hasBom,
-              hasTag: line.product.hasTag,
-              active: line.product.active,
-            },
-          ]),
-        ),
-      },
-    );
-    if (gate) throw new SalesError(gate, gate);
-    state = "sale";
+  const allowOffsetPlateFee = parsed.some((line) => line.product.pendingPlateFee > 0);
+  if (printType !== null) {
+    const toolError = validateToolCharge(printType, orderType, tool, allowOffsetPlateFee);
+    if (toolError) throw new SalesError(toolError, toolError);
   }
-  return { customer, parsed, brand, orderType, designFileKey, tool, state };
+
+  return { customer, parsed, brand, note, orderType, designFileKey, tool };
 }
 
 async function persistOrder(env: Env, input: CreateInput): Promise<string> {
@@ -292,14 +347,19 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
   await db.insert(salesOrder).values({
     id,
     code: allocated.code,
+    quotationId: null,
     customerId: input.customer.id,
     brand: input.brand,
     paymentMode: input.customer.paymentMode,
     vatRate: 8,
     orderType: input.orderType,
     designFileKey: input.designFileKey,
-    state: input.state,
+    designFileAt: input.designFileKey ? now : null,
+    // Always land in draft until Gate 1 + Confirm pass.
+    state: "draft",
     purchaseNoted: false,
+    invoiced: false,
+    note: input.note,
     cylinderQuantity: input.tool.cylinderQuantity,
     cylinderUnitPrice: input.tool.cylinderUnitPrice,
     plateFee: input.tool.plateFee,
@@ -314,8 +374,9 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
       productName: line.product.name,
       productGroup: line.product.productGroup,
       printType: line.product.printType,
-      route: line.route,
-      quantity: line.quantity,
+      route: null,
+      quantity: Math.max(Number.MIN_VALUE, microsToQuantity(line.quantityMicros)),
+      quantityMicros: line.quantityMicros,
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,
       specJson: JSON.stringify(line.product.spec),
@@ -335,15 +396,61 @@ export async function listOrders(env: Env, request: Request): Promise<Response> 
   const rows = await db.select().from(salesOrder).orderBy(asc(salesOrder.code)).all();
   const customers = await listCustomers(env);
   const byCustomer = new Map(customers.map((entry) => [entry.id, entry]));
-  const out: OrderView[] = [];
-  for (const row of rows.reverse()) {
+  const visible = rows
+    .reverse()
+    .filter((row) => {
+      const customer = byCustomer.get(row.customerId);
+      return ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null);
+    });
+  const orderIds = visible.map((row) => row.id);
+  const paidByOrder = await readPaidAmountsForOrders(env, orderIds);
+  const quotationIds = visible
+    .map((row) => row.quotationId)
+    .filter((id): id is string => typeof id === "string" && id !== "");
+  const quoteCodes = await quotationCodesFor(env, quotationIds);
+  const people = await listSalespeople(env);
+  const allLineRows =
+    orderIds.length === 0
+      ? []
+      : await db.select().from(salesOrderLine).where(inArray(salesOrderLine.orderId, orderIds)).all();
+  const allProducts = await readProducts(
+    env,
+    [...new Set(allLineRows.map((line) => line.productId))],
+  );
+  const linesByOrder = new Map<string, StoredLine[]>();
+  for (const row of allLineRows) {
+    const list = linesByOrder.get(row.orderId) ?? [];
+    list.push(asLine(row));
+    linesByOrder.set(row.orderId, list);
+  }
+  const productCodes = new Map<string, string>();
+  for (const [id, product] of allProducts) productCodes.set(id, product.code);
+
+  const out: OrderView[] = visible.map((row) => {
     const order = asOrder(row);
     const customer = byCustomer.get(order.customerId);
-    if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) continue;
-    const bundle = await loadBundle(env, order.id);
-    if (!bundle) continue;
-    out.push(await viewOf(env, bundle));
-  }
+    const salesperson = people.find((person) => person.id === customer?.salespersonId)?.name ?? null;
+    const lines = linesByOrder.get(order.id) ?? [];
+    const hasPendingPlateFee = lines.some(
+      (line) => (allProducts.get(line.productId)?.pendingPlateFee ?? 0) > 0,
+    );
+    return buildOrderView(
+      order,
+      {
+        id: order.customerId,
+        code: customer?.code ?? "",
+        name: customer?.name ?? "",
+      },
+      salesperson,
+      lines,
+      productCodes,
+      {
+        orderPaid: paidByOrder.get(order.id) ?? 0,
+        quotationCode: order.quotationId ? (quoteCodes.get(order.quotationId) ?? null) : null,
+        hasPendingPlateFee,
+      },
+    );
+  });
   return json({ orders: out }, 200);
 }
 
@@ -378,6 +485,12 @@ export async function createOrder(env: Env, request: Request): Promise<Response>
         }
       }
       throw error;
+    }
+    if (
+      session.role === "sales" &&
+      (input.tool.cylinderQuantity > 0 || input.tool.cylinderUnitPrice > 0 || input.tool.plateFee > 0)
+    ) {
+      return forbidden();
     }
     const id = await persistOrder(env, input);
     const bundle = await loadBundle(env, id);

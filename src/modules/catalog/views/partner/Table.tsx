@@ -7,6 +7,7 @@ export function PartnerTable({
   partners,
   total,
   salespeople,
+  redactSupplier = false,
   start,
   wrapRef,
   padY,
@@ -15,6 +16,7 @@ export function PartnerTable({
   partners: PartnerRow[];
   total: number;
   salespeople: { id: string; name: string }[];
+  redactSupplier?: boolean;
   start: number;
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
@@ -69,7 +71,9 @@ export function PartnerTable({
                   </td>
                   <td>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</td>
                   <td>
-                    <span className="partner-table__terms">{partnerTermsLabel(partner)}</span>
+                    <span className="partner-table__terms">
+                      {partnerTermsLabel(partner, redactSupplier)}
+                    </span>
                   </td>
                   <td>{salesperson ? salesperson.name : "—"}</td>
                 </tr>

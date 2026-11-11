@@ -12,12 +12,18 @@ export function PartnerPage({
   salespeople,
   query,
   canEdit,
+  canEditCustomer = true,
+  canEditSupplier = true,
+  isSales = false,
   canDeactivate,
 }: {
   partners: PartnerRow[];
   salespeople: { id: string; name: string }[];
   query: string;
   canEdit: boolean;
+  canEditCustomer?: boolean;
+  canEditSupplier?: boolean;
+  isSales?: boolean;
   canDeactivate: boolean;
 }) {
   const [drawer, setDrawer] = useState<
@@ -34,6 +40,7 @@ export function PartnerPage({
           partners={visible.slice(start, start + pageSize)}
           total={visible.length}
           salespeople={salespeople}
+          redactSupplier={isSales}
           start={start}
           wrapRef={wrapRef}
           padY={padY}
@@ -59,6 +66,9 @@ export function PartnerPage({
             intent="update_partner"
             partner={drawer.partner}
             salespeople={salespeople}
+            canEditCustomer={canEditCustomer}
+            canEditSupplier={canEditSupplier}
+            isSales={isSales}
             onCancel={() => setDrawer({ mode: "view", partner: drawer.partner })}
           />
         ) : drawer?.mode === "view" ? (
@@ -67,6 +77,7 @@ export function PartnerPage({
             salespeople={salespeople}
             canEdit={canEdit}
             canDeactivate={canDeactivate}
+            redactSupplier={isSales}
             onClose={() => setDrawer(null)}
             onEdit={() => setDrawer({ mode: "edit", partner: drawer.partner })}
           />

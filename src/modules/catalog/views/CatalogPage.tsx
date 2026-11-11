@@ -3,8 +3,8 @@ import { redirect, useActionData, useLoaderData, useOutletContext } from "react-
 
 import {
   loadEmployees,
+  readScreenMe,
   ScreenRefusal,
-  screenIsOpen,
   type EmployeeWithLockout,
   type Me,
 } from "../../access/public.ts";
@@ -74,7 +74,21 @@ async function loadList(path: string): Promise<Response> {
 }
 
 export async function catalogLoader(): Promise<CatalogData> {
-  if (!(await screenIsOpen("catalog"))) return { screen: "refused" };
+  const me = await readScreenMe("catalog");
+  if (!me) return { screen: "refused" };
+  if (me.employee.role === "sales") {
+    const partnerResponse = await loadList("/api/catalog/partners");
+    const partnerBody = await readJson(partnerResponse, decodePartnerBody);
+    return {
+      screen: "ok",
+      partners: partnerBody.partners,
+      salespeople: partnerBody.salespeople,
+      materials: [],
+      products: [],
+      printTools: [],
+      employees: [],
+    };
+  }
   const [partnerResponse, materialResponse, productResponse, printToolResponse, employees] =
     await Promise.all([
       loadList("/api/catalog/partners"),
@@ -122,11 +136,12 @@ export default function CatalogPage() {
   }
 
   const role = me?.employee?.role;
+  const isSales = role === "sales";
   const actions = me?.actions ?? [];
   const canUnlock = actions.includes("unlock_locked_account");
-  const canEditPartner =
-    actions.includes("create_or_edit_partner_customer_role") ||
-    actions.includes("create_or_edit_partner_supplier_role_or_material");
+  const canEditCustomer = actions.includes("create_or_edit_partner_customer_role");
+  const canEditSupplier = actions.includes("create_or_edit_partner_supplier_role_or_material");
+  const canEditPartner = canEditCustomer || canEditSupplier;
   const canDeactivatePartner = actions.includes("deactivate_partner");
   const canEditMasters = actions.includes("create_or_edit_partner_supplier_role_or_material");
   const canEditProduct = actions.includes("create_or_edit_product_spec_or_bom");
@@ -139,7 +154,10 @@ export default function CatalogPage() {
     <main className="page page--catalog">
       <div className="catalog-tabs-bar">
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
-          {CATALOG_TABS.filter((item) => item.id !== "employee" || canManageEmployee).map((item) => (
+          {CATALOG_TABS.filter((item) => {
+            if (isSales) return item.id === "partner";
+            return item.id !== "employee" || canManageEmployee;
+          }).map((item) => (
             <button
               key={item.id}
               type="button"
@@ -164,6 +182,9 @@ export default function CatalogPage() {
             query={query}
             onQuery={setQuery}
             canCreate={canEditPartner}
+            canEditCustomer={canEditCustomer}
+            canEditSupplier={canEditSupplier}
+            isSales={isSales}
             salespeople={data.salespeople}
           />
         ) : tab === "material" ? (
@@ -181,6 +202,7 @@ export default function CatalogPage() {
             query={query}
             onQuery={setQuery}
             canCreate={canEditProduct}
+            partners={data.partners}
           />
         ) : tab === "print-tool" ? (
           <PrintToolToolbar
@@ -212,6 +234,9 @@ export default function CatalogPage() {
             salespeople={data.salespeople}
             query={query}
             canEdit={canEditPartner}
+            canEditCustomer={canEditCustomer}
+            canEditSupplier={canEditSupplier}
+            isSales={isSales}
             canDeactivate={canDeactivatePartner}
           />
         ) : tab === "material" ? (
@@ -226,6 +251,7 @@ export default function CatalogPage() {
             key={tabReset}
             products={data.products}
             materials={data.materials}
+            partners={data.partners}
             query={query}
             canEdit={canEditProduct}
           />

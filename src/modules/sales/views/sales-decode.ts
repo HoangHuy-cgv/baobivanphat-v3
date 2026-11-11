@@ -13,22 +13,41 @@ import {
   LIVE_CHILD_KINDS,
   ORDER_STATES,
   ORDER_TYPES,
+  PAYMENT_MODES,
   PRINT_TYPES,
   PRODUCT_GROUPS,
   ROUTES,
   type OrderLineView,
   type OrderView,
+  type PaymentMode,
   type PrintType,
   type ProductGroup,
 } from "../model/order.ts";
+import {
+  QUOTATION_STATES,
+  type QuotationLineView,
+  type QuotationView,
+} from "../model/quotation.ts";
 
-export type OptionCustomer = { id: string; code: string; name: string };
+export type OptionCustomer = {
+  id: string;
+  code: string;
+  name: string;
+  paymentMode: PaymentMode;
+  brands: string[];
+};
 
 export type OptionProduct = {
   id: string;
+  code: string;
   name: string;
   productGroup: ProductGroup;
   printType: PrintType;
+  sellingPrice: number | null;
+  customerId: string | null;
+  pendingPlateFee: number;
+  hasBom: boolean;
+  hasTag: boolean;
 };
 
 export const decodeChangeRecord = obj<ChangeRecord>({
@@ -37,6 +56,7 @@ export const decodeChangeRecord = obj<ChangeRecord>({
   field: text,
   before: nullable(text),
   after: nullable(text),
+  reason: maybe(nullable(text)),
   at: count,
 });
 
@@ -45,6 +65,7 @@ const decodeLedger = obj<OrderLineView["ledger"]>({
   received: count,
   produced: count,
   delivered: count,
+  settled: count,
   remaining: count,
 });
 
@@ -57,7 +78,9 @@ export const decodeOrderLineView = obj<OrderLineView>({
   printType: oneOf(PRINT_TYPES),
   route: nullable(oneOf(ROUTES)),
   quantity: count,
+  quantityMicros: count,
   unitPrice: nullable(count),
+  lineAmount: count,
   deliveryDate: nullable(text),
   bomVersion: nullable(count),
   ledger: decodeLedger,
@@ -67,6 +90,8 @@ export const decodeOrderLineView = obj<OrderLineView>({
 export const decodeOrderView = obj<OrderView>({
   id: text,
   code: text,
+  quotationId: nullable(text),
+  quotationCode: nullable(text),
   customer: obj({
     id: text,
     code: text,
@@ -74,13 +99,19 @@ export const decodeOrderView = obj<OrderView>({
   }),
   salesperson: nullable(text),
   brand: nullable(text),
-  paymentMode: oneOf(["prepaid", "postpaid"] as const),
+  paymentMode: oneOf(PAYMENT_MODES),
   vatRate: count,
+  productGroup: nullable(oneOf(PRODUCT_GROUPS)),
+  printType: nullable(oneOf(PRINT_TYPES)),
+  route: nullable(oneOf(ROUTES)),
   orderType: nullable(oneOf(ORDER_TYPES)),
   designFileKey: nullable(text),
   state: oneOf(ORDER_STATES),
   createdAt: text,
   purchaseNoted: flag,
+  invoiced: flag,
+  note: nullable(text),
+  hasPendingPlateFee: flag,
   tool: obj({
     cylinderQuantity: count,
     cylinderUnitPrice: count,
@@ -94,6 +125,7 @@ export const decodeOrderView = obj<OrderView>({
   amountToCollect: count,
   orderPaid: count,
   orderReceivable: count,
+  refundDue: count,
   requiredDeposit: nullable(count),
   missingPrice: flag,
   singleRoute: flag,
@@ -113,14 +145,22 @@ export const decodeOptionsBody = obj<{ customers: OptionCustomer[]; products: Op
       id: text,
       code: text,
       name: text,
+      paymentMode: oneOf(PAYMENT_MODES),
+      brands: listOf(text),
     }),
   ),
   products: listOf(
     obj({
       id: text,
+      code: text,
       name: text,
       productGroup: oneOf(PRODUCT_GROUPS),
       printType: oneOf(PRINT_TYPES),
+      sellingPrice: nullable(count),
+      customerId: nullable(text),
+      pendingPlateFee: count,
+      hasBom: flag,
+      hasTag: flag,
     }),
   ),
 });
@@ -140,6 +180,86 @@ export const decodeOrderHistory = obj<OrderHistoryBody>({
   ),
 });
 
+export type OrderVoucherRow = {
+  id: string;
+  lineId: string;
+  code: string;
+  state: "draft" | "posted" | "cancel";
+  account: string;
+  amount: number;
+  allocatedAmount: number;
+  createdBy: string;
+  note: string | null;
+  createdAt: string;
+};
+
+export type UnallocatedAdvanceRow = {
+  id: string;
+  code: string;
+  account: string;
+  amount: number;
+  unallocatedAmount: number;
+  note: string | null;
+  createdAt: string;
+};
+
+export type OrderWorkspaceBody = {
+  order: OrderView;
+  vouchers: OrderVoucherRow[];
+  unallocatedReceipts: UnallocatedAdvanceRow[];
+  nextStep: string;
+  permissions: {
+    employeeId: string;
+    canRecordReceipt: boolean;
+    canApproveReceipt: boolean;
+    canUnlinkAllocation: boolean;
+    canAllocateAdvance: boolean;
+    canSelectRoute: boolean;
+    canToggleInvoiced: boolean;
+    canConfirm: boolean;
+  };
+};
+
+export const decodeOrderWorkspace = obj<OrderWorkspaceBody>({
+  order: decodeOrderView,
+  vouchers: listOf(
+    obj({
+      id: text,
+      lineId: text,
+      code: text,
+      state: oneOf(["draft", "posted", "cancel"] as const),
+      account: text,
+      amount: count,
+      allocatedAmount: count,
+      createdBy: text,
+      note: nullable(text),
+      createdAt: text,
+    }),
+  ),
+  unallocatedReceipts: listOf(
+    obj({
+      id: text,
+      code: text,
+      account: text,
+      amount: count,
+      unallocatedAmount: count,
+      note: nullable(text),
+      createdAt: text,
+    }),
+  ),
+  nextStep: text,
+  permissions: obj({
+    employeeId: text,
+    canRecordReceipt: flag,
+    canApproveReceipt: flag,
+    canUnlinkAllocation: flag,
+    canAllocateAdvance: flag,
+    canSelectRoute: flag,
+    canToggleInvoiced: flag,
+    canConfirm: flag,
+  }),
+});
+
 export type ReplyChild = { kind: string; id: string | null; code: string | null };
 
 const decodeReplyChild = obj<ReplyChild>({
@@ -148,14 +268,74 @@ const decodeReplyChild = obj<ReplyChild>({
   code: nullable(text),
 });
 
+const decodeRecord = (value: unknown): Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
+
+export const decodeQuotationLineView = obj<QuotationLineView>({
+  id: text,
+  productId: nullable(text),
+  productName: text,
+  quantityMicros: count,
+  quantity: count,
+  moqMicros: nullable(count),
+  moq: nullable(count),
+  unitPrice: nullable(count),
+  spec: decodeRecord,
+  convertedProductId: nullable(text),
+});
+
+export const decodeQuotationView = obj<QuotationView>({
+  id: text,
+  code: text,
+  customer: obj({
+    id: text,
+    code: text,
+    name: text,
+    paymentMode: oneOf(PAYMENT_MODES),
+  }),
+  salesperson: nullable(text),
+  brand: nullable(text),
+  productGroup: oneOf(PRODUCT_GROUPS),
+  printType: oneOf(PRINT_TYPES),
+  hasCylinder: nullable(flag),
+  colorCount: nullable(count),
+  cylinderQuantity: count,
+  cylinderUnitPrice: count,
+  plateFee: count,
+  toolAmount: count,
+  designFileKey: nullable(text),
+  note: nullable(text),
+  state: oneOf(QUOTATION_STATES),
+  effectiveState: oneOf(QUOTATION_STATES),
+  rejectionReason: nullable(text),
+  pricedAt: nullable(text),
+  expiresAt: nullable(text),
+  convertedOrderId: nullable(text),
+  convertedOrderCode: nullable(text),
+  createdAt: text,
+  lines: listOf(decodeQuotationLineView),
+});
+
+export const decodeQuotationsBody = obj<{ quotations: QuotationView[] }>({
+  quotations: listOf(decodeQuotationView),
+});
+
 export type ActionReply = {
   error?: string;
   order?: OrderView | null;
+  quotation?: QuotationView | null;
+  orderId?: string;
+  orderCode?: string;
   children?: ReplyChild[];
 };
 
 export const decodeActionReply = obj<ActionReply>({
   error: maybe(text),
   order: maybe(nullable(decodeOrderView)),
+  quotation: maybe(nullable(decodeQuotationView)),
+  orderId: maybe(text),
+  orderCode: maybe(text),
   children: maybe(listOf(decodeReplyChild)),
 });

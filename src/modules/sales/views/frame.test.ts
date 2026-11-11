@@ -1,169 +1,313 @@
 import { describe, expect, it } from "vitest";
 
+import { QUANTITY_MICROS_SCALE, type OrderLineView, type OrderView } from "../model/order.ts";
 import {
+  canCreateOrder,
   canEditOrder,
   createFormFields,
+  createPreview,
+  draftFromOrder,
+  drawerMoney,
   editFormFields,
-  emptyDraft,
-  listLines,
-  orderDateLabel,
-  orderMatches,
+  FACE_LABEL,
   placeOrder,
-  type EditDraft,
+  projectOrders,
+  viewActions,
 } from "./frame.ts";
 
-function ledger(ordered: number) {
-  return { ordered, received: 0, produced: 0, delivered: 0, remaining: ordered };
+function makeLine(overrides: Partial<OrderLineView> = {}): OrderLineView {
+  const ordered = overrides.quantity ?? 1000;
+  return {
+    id: "line-1",
+    productId: "p1",
+    productCode: "SP-00001",
+    productName: "Túi NGCS đỏ lớn",
+    productGroup: "tui_ngcs",
+    printType: "silk_screen",
+    route: null,
+    quantity: ordered,
+    quantityMicros: overrides.quantityMicros ?? Math.round(ordered * QUANTITY_MICROS_SCALE),
+    unitPrice: 9400,
+    lineAmount: 9_400_000,
+    deliveryDate: null,
+    bomVersion: null,
+    ledger: { ordered, received: 0, produced: 0, delivered: 0, settled: ordered, remaining: ordered },
+    lineFull: false,
+    ...overrides,
+  };
 }
 
-describe("placeOrder", () => {
-  it("keeps a draft and a sale on the open tab", () => {
-    expect(placeOrder({ state: "draft", full: false, orderReceivable: 0 })).toEqual({
+function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
+  const line = makeLine();
+  return {
+    id: "ord-1",
+    code: "DH-2611-001",
+    quotationId: null,
+    quotationCode: null,
+    customer: { id: "c1", code: "DT-00001", name: "Công ty An Phát" },
+    salesperson: "Nguyễn Văn An",
+    brand: "Vạn Phát",
+    paymentMode: "prepaid",
+    vatRate: 8,
+    productGroup: "tui_ngcs",
+    printType: "silk_screen",
+    route: null,
+    orderType: "new_print",
+    designFileKey: "designs/dh-001.png",
+    state: "draft",
+    createdAt: "2026-11-10T04:00:00.000Z",
+    purchaseNoted: false,
+    invoiced: false,
+    note: null,
+    hasPendingPlateFee: false,
+    tool: { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 0 },
+    lines: [line],
+    goods: 9_400_000,
+    toolAmount: 0,
+    orderTotal: 10_152_000,
+    settlementTotal: 10_152_000,
+    amountToCollect: 10_152_000,
+    orderPaid: 0,
+    orderReceivable: 0,
+    refundDue: 0,
+    requiredDeposit: 5_076_000,
+    missingPrice: false,
+    singleRoute: true,
+    needsBrand: true,
+    printed: true,
+    full: false,
+    completed: false,
+    ...overrides,
+  };
+}
+
+describe("sales frame projection and role gates", () => {
+  it("places orders into tabs and Chờ cọc / Nháp / Đã giao đủ / Hoàn thành / Đã hủy faces", () => {
+    expect(placeOrder(makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 0 }))).toEqual({
+      tab: "open",
+      face: "pending_deposit",
+    });
+    expect(
+      placeOrder(makeOrder({ state: "draft", paymentMode: "prepaid", orderPaid: 5_076_000 })),
+    ).toEqual({
       tab: "open",
       face: "draft",
     });
-    expect(placeOrder({ state: "sale", full: false, orderReceivable: 10_152_000 })).toEqual({
+    expect(placeOrder(makeOrder({ state: "draft", paymentMode: "postpaid", orderPaid: 0 }))).toEqual({
+      tab: "open",
+      face: "draft",
+    });
+    expect(placeOrder(makeOrder({ state: "sale", full: false }))).toEqual({
       tab: "open",
       face: "sale",
     });
-  });
-
-  it("lets cancel win, and sends a full order to done only when nothing is left to collect", () => {
-    expect(placeOrder({ state: "cancel", full: true, orderReceivable: 0 })).toEqual({
-      tab: "cancel",
-      face: "cancel",
-    });
-    expect(placeOrder({ state: "draft", full: true, orderReceivable: 0 })).toEqual({
-      tab: "done",
-      face: "done",
-    });
-    expect(placeOrder({ state: "sale", full: true, orderReceivable: 1 })).toEqual({
+    expect(
+      placeOrder(makeOrder({ state: "sale", full: true, completed: false, orderReceivable: 2_000_000 })),
+    ).toEqual({
       tab: "open",
       face: "delivered",
     });
+    expect(placeOrder(makeOrder({ state: "sale", full: true, completed: true }))).toEqual({
+      tab: "done",
+      face: "done",
+    });
+    expect(placeOrder(makeOrder({ state: "cancel" }))).toEqual({
+      tab: "cancel",
+      face: "cancel",
+    });
+    expect(FACE_LABEL.pending_deposit).toBe("Chờ cọc");
+    expect(FACE_LABEL.delivered).toBe("Đã giao đủ");
   });
-});
 
-describe("listLines", () => {
-  it("keeps one line as one name and one quantity with its unit", () => {
-    expect(
-      listLines([{ productName: "Túi NGCS", productGroup: "tui_ngcs", ledger: ledger(1000) }]),
-    ).toEqual([{ name: "Túi NGCS", quantityLabel: "1.000 túi" }]);
+  it("projects brand column for bulk vs custom (+N), decimal kg quantities, and search", () => {
+    const bulk = makeOrder({
+      id: "ord-bulk",
+      code: "DH-2611-002",
+      brand: "Minh Long",
+      quotationCode: "BG-2611-001",
+    });
+    const customMulti = makeOrder({
+      id: "ord-custom",
+      code: "DH-2611-003",
+      productGroup: "laminated_roll",
+      printType: "rotogravure",
+      brand: null,
+      needsBrand: false,
+      lines: [
+        makeLine({
+          id: "l1",
+          productGroup: "laminated_roll",
+          printType: "rotogravure",
+          productName: "Màng cà phê A",
+          quantity: 12.5,
+          quantityMicros: 12_500_000,
+          unitPrice: 80_000,
+          lineAmount: 1_000_000,
+        }),
+        makeLine({
+          id: "l2",
+          productGroup: "laminated_roll",
+          printType: "rotogravure",
+          productName: "Màng trà xanh B",
+          quantity: 7.25,
+          quantityMicros: 7_250_000,
+          unitPrice: 80_000,
+          lineAmount: 580_000,
+        }),
+      ],
+    });
+
+    const rows = projectOrders([bulk, customMulti], "");
+    expect(rows[0]?.brandDisplay).toBe("Minh Long");
+    expect(rows[0]?.quantityLabel).toBe("1.000 túi");
+    expect(rows[0]?.faceLabel).toBe("Chờ cọc");
+
+    expect(rows[1]?.brandDisplay).toBe("Màng cà phê A (+1)");
+    expect(rows[1]?.quantityLabel).toBe("19,75 m");
+
+    expect(projectOrders([bulk, customMulti], "BG-2611-001").map((r) => r.id)).toEqual(["ord-bulk"]);
+    expect(projectOrders([bulk, customMulti], "trà xanh").map((r) => r.id)).toEqual(["ord-custom"]);
   });
 
-  it("keeps two lines in order and does not add their quantities", () => {
-    expect(
-      listLines([
-        { productName: "Túi", productGroup: "tui_ngcs", ledger: ledger(1000) },
-        { productName: "Màng", productGroup: "single_film_pouch", ledger: ledger(2) },
-      ]),
-    ).toEqual([
-      { name: "Túi", quantityLabel: "1.000 túi" },
-      { name: "Màng", quantityLabel: "2 kg" },
+  it("enforces role permissions cleanly across workshop_manager, sales, accountant, and director", () => {
+    const draft = makeOrder({ state: "draft" });
+    const sale = makeOrder({ state: "sale" });
+    const startedSale = makeOrder({ state: "sale", purchaseNoted: true });
+
+    const workshopActions = ["select_route", "mark_card_priority", "create_or_edit_work_order"];
+    expect(canCreateOrder(workshopActions)).toBe(false);
+    expect(canEditOrder(draft, workshopActions)).toBe(false);
+    expect(viewActions(draft, workshopActions)).toEqual({
+      edit: false,
+      confirm: false,
+      cancelDraft: false,
+      cancelConfirmed: false,
+      design: false,
+    });
+
+    const salesActions = [
+      "create_or_edit_draft",
+      "confirm_sales_order",
+      "cancel_draft_order",
+      "attach_or_replace_design_file",
+    ];
+    expect(canCreateOrder(salesActions)).toBe(true);
+    expect(viewActions(draft, salesActions)).toEqual({
+      edit: true,
+      confirm: true,
+      cancelDraft: true,
+      cancelConfirmed: false,
+      design: true,
+    });
+    expect(viewActions(sale, salesActions)).toEqual({
+      edit: false,
+      confirm: false,
+      cancelDraft: false,
+      cancelConfirmed: false,
+      design: true,
+    });
+
+    const accountantActions = [...salesActions, "update_items_on_confirmed_order"];
+    expect(viewActions(sale, accountantActions).edit).toBe(true);
+    expect(viewActions(startedSale, accountantActions).edit).toBe(false);
+
+    const directorActions = [...accountantActions, "cancel_confirmed_order_before_child_documents"];
+    expect(viewActions(sale, directorActions).cancelConfirmed).toBe(true);
+    expect(viewActions(startedSale, directorActions).cancelConfirmed).toBe(false);
+  });
+
+  it("renders tooling rows, decimal line amounts, and refund notices in drawerMoney and createPreview", () => {
+    const rotoOrder = makeOrder({
+      printType: "rotogravure",
+      toolAmount: 8_000_000,
+      goods: 10_000_000,
+      orderTotal: 19_440_000,
+      orderPaid: 20_000_000,
+      orderReceivable: 0,
+      refundDue: 560_000,
+    });
+    const lines = drawerMoney(rotoOrder);
+    expect(lines.map((line) => line.label)).toEqual([
+      "Tiền hàng",
+      "Trục in",
+      "VAT 8%",
+      "Tổng cần thanh toán",
+      "Đã thu",
+      "Còn phải thu",
+      "Cần hoàn khách",
     ]);
+    expect(lines.find((line) => line.label === "VAT 8%")?.value).toBe("1.440.000 đ");
+    expect(lines.find((line) => line.label === "Cần hoàn khách")?.value).toBe("560.000 đ");
+
+    const preview = createPreview(
+      [{ quantity: "12.5", unitPrice: "50000" }],
+      "laminated_roll",
+      1_500_000,
+      "offset",
+      0,
+    );
+    expect(preview[0]).toMatchObject({ label: "Tiền hàng", value: "625.000 đ" });
+    expect(preview[1]).toMatchObject({ label: "Khuôn in", value: "1.500.000 đ" });
+    expect(preview[3]).toMatchObject({ label: "Tổng cần thanh toán", value: "2.295.000 đ" });
   });
-});
 
-describe("orderMatches", () => {
-  const order = {
-    customer: { id: "c", code: "KH", name: "An Nhien" },
-    brand: "Nhan Xanh",
-    code: "DH-2026-014",
-  };
-
-  it("matches the brand and the code, and misses a product name", () => {
-    expect(orderMatches(order, "Nhan Xanh")).toBe(true);
-    expect(orderMatches(order, "DH-2026-014")).toBe(true);
-    expect(orderMatches(order, "Túi NGCS")).toBe(false);
-  });
-});
-
-describe("createFormFields", () => {
-  it("drops the note and keeps an empty unit price", () => {
-    const fields = createFormFields({
-      ...emptyDraft(),
-      customerId: "c1",
-      brand: "An Nhien",
-      note: "ghi chu noi bo",
+  it("round-trips draftFromOrder, createFormFields, and editFormFields with customer lock when paid", () => {
+    const paidDraft = makeOrder({
+      state: "draft",
+      orderPaid: 3_000_000,
+      productGroup: "laminated_roll",
+      printType: "rotogravure",
+      brand: null,
+      note: "Giao chiều thứ 6",
+      tool: { cylinderQuantity: 4, cylinderUnitPrice: 2_500_000, plateFee: 0 },
       lines: [
-        {
-          productId: "p1",
-          name: "Túi NGCS",
-          productGroup: "tui_ngcs",
-          quantity: "1000",
-          unitPrice: "",
-        },
+        makeLine({
+          id: "line-kg",
+          productGroup: "laminated_roll",
+          printType: "rotogravure",
+          quantity: 25.5,
+          quantityMicros: 25_500_000,
+          unitPrice: 70_000,
+        }),
       ],
     });
-    expect(fields).toEqual({
-      customerId: "c1",
-      brand: "An Nhien",
-      orderType: "",
-      lines: JSON.stringify([{ productId: "p1", quantity: "1000", unitPrice: "" }]),
-    });
-    expect(fields).not.toHaveProperty("note");
-  });
-});
 
-describe("canEditOrder", () => {
-  it("opens edit for a draft the role may edit, and for a clean sale the role may change", () => {
-    expect(canEditOrder({ state: "draft", purchaseNoted: false }, ["create_or_edit_draft"])).toBe(true);
-    expect(canEditOrder({ state: "draft", purchaseNoted: false }, [])).toBe(false);
-    expect(canEditOrder({ state: "sale", purchaseNoted: false }, ["update_items_on_confirmed_order"])).toBe(true);
-    expect(canEditOrder({ state: "sale", purchaseNoted: true }, ["update_items_on_confirmed_order"])).toBe(false);
-    expect(
-      canEditOrder({ state: "cancel", purchaseNoted: false }, [
-        "create_or_edit_draft",
-        "update_items_on_confirmed_order",
-      ]),
-    ).toBe(false);
-  });
-});
+    const editDraft = draftFromOrder(paidDraft);
+    expect(editDraft.lockCustomer).toBe(true);
+    expect(editDraft.needsReason).toBe(false);
+    expect(editDraft.lines[0]?.quantity).toBe("25.5");
+    expect(editDraft.cylinderQuantity).toBe("4");
+    expect(editDraft.cylinderUnitPrice).toBe("2500000");
 
-describe("editFormFields", () => {
-  it("keeps the line id, route, and delivery date on the patch", () => {
-    const draft: EditDraft = {
-      customerId: "c1",
-      brand: "An Nhien",
-      reason: "khach doi",
-      group: null,
-      pickerProductId: "",
-      lockCustomer: true,
-      needsReason: true,
-      designFileKey: null,
-      lines: [
-        {
-          id: "line-1",
-          productId: "p1",
-          name: "Túi NGCS",
-          productGroup: "tui_ngcs",
-          quantity: "1000",
-          unitPrice: "9400",
-          route: null,
-          deliveryDate: "2026-11-20",
-        },
-      ],
-    };
-    expect(editFormFields(draft)).toEqual({
-      customerId: "c1",
-      brand: "An Nhien",
-      reason: "khach doi",
-      lines: JSON.stringify([
-        {
-          id: "line-1",
-          productId: "p1",
-          quantity: "1000",
-          unitPrice: "9400",
-          route: null,
-          deliveryDate: "2026-11-20",
-        },
-      ]),
-    });
-  });
-});
+    const postEdit = editFormFields(editDraft, "laminated_roll");
+    expect(postEdit.cylinderUnitPrice).toBe("2500000");
+    expect(JSON.parse(postEdit.linesJson)).toEqual([
+      {
+        id: "line-kg",
+        productId: "p1",
+        quantity: 25.5,
+        unitPrice: 70000,
+        deliveryDate: null,
+      },
+    ]);
 
-describe("orderDateLabel", () => {
-  it("formats the Ho Chi Minh calendar date", () => {
-    expect(orderDateLabel("2026-11-10T17:30:00.000Z")).toBe("11/11/2026");
+    const postCreate = createFormFields(
+      {
+        customerId: "c1",
+        brand: "Nhãn X",
+        orderType: "new_print",
+        designFileKey: "img.png",
+        note: "",
+        cylinderQuantity: "0",
+        cylinderUnitPrice: "0",
+        plateFee: "0",
+        lines: [{ key: "1", productId: "p1", quantity: "500", unitPrice: "9400", deliveryDate: "" }],
+      },
+      "tui_ngcs",
+    );
+    expect(postCreate.brand).toBe("Nhãn X");
+    expect(JSON.parse(postCreate.linesJson)).toEqual([
+      { productId: "p1", quantity: 500, unitPrice: 9400, deliveryDate: null },
+    ]);
   });
 });

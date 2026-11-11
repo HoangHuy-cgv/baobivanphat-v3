@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { MaterialRow } from "../../model/material.ts";
+import type { PartnerRow } from "../../model/partner.ts";
 import type { ProductRow } from "../../model/product.ts";
 import { Drawer, Pagination, matchesQuery, useTablePage } from "../../../platform/public.ts";
 import { ProductViewDrawer } from "./Drawers.tsx";
@@ -14,11 +15,13 @@ function filterProducts(products: ProductRow[], query: string): ProductRow[] {
 export function ProductPage({
   products,
   materials,
+  partners = [],
   query,
   canEdit,
 }: {
   products: ProductRow[];
   materials: MaterialRow[];
+  partners?: readonly PartnerRow[];
   query: string;
   canEdit: boolean;
 }) {
@@ -62,12 +65,14 @@ export function ProductPage({
             scope="edit-product"
             intent="update_product"
             product={current}
+            partners={partners}
             onCancel={() => setDrawer({ mode: "view", product: drawer.product })}
           />
         ) : current !== null && drawer?.mode === "view" ? (
           <ProductViewDrawer
             product={current}
             materials={materials}
+            partners={partners}
             canEditProduct={canEdit}
             onClose={() => setDrawer(null)}
             onEdit={() => setDrawer({ mode: "edit", product: drawer.product })}

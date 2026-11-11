@@ -1,19 +1,31 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
+import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
+import { readPaidAmountsForOrders } from "../../money/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
-  lineLedger,
-  parseQuantity,
-  parseRoute,
-  parseUnitPrice,
+  CUSTOM_OWNED_GROUPS,
+  QUANTITY_MICROS_SCALE,
   SalesError,
+  isPrinted,
+  lineLedger,
+  microsToQuantity,
+  needsBrand,
+  orderPrintType,
+  parseOrderType,
+  parseQuantityMicros,
+  parseUnitPrice,
+  settlementTotal,
+  toolTotal,
+  validateOrderCohesion,
+  validateToolCharge,
+  type OrderType,
   type Route,
 } from "../model/order.ts";
-import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
-import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import { recordFields } from "./order-view.ts";
+import { fail, loadBundle, ownOrder, parseToolAmount, viewOf } from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -30,11 +42,19 @@ const DRAFT_ACTION = "create_or_edit_draft" as const;
 
 type Bundle = NonNullable<Awaited<ReturnType<typeof loadBundle>>>;
 
-type IncomingLine = {
+type RawIncomingLine = {
   id: string | null;
   productId: string;
-  quantity: number;
+  rawQuantity: unknown;
   unitPrice: number | null;
+  deliveryDate: string | null;
+};
+
+type ResolvedLine = {
+  id: string | null;
+  product: CatalogProduct;
+  quantityMicros: number;
+  unitPrice: number;
   route: Route | null;
   deliveryDate: string | null;
 };
@@ -48,178 +68,201 @@ function textOf(value: unknown): string | null {
   return value.trim();
 }
 
-function parseIncoming(raw: unknown): IncomingLine {
+function parseRawLine(raw: unknown): RawIncomingLine {
   if (raw === null || typeof raw !== "object") {
     throw new SalesError("invalid_quantity", "a line names a product and a quantity");
   }
   const body = raw as Record<string, unknown>;
   return {
-    id: typeof body.id === "string" ? body.id : null,
-    productId: typeof body.productId === "string" ? body.productId : "",
-    quantity: parseQuantity(body.quantity),
+    id: typeof body.id === "string" && body.id.trim() !== "" ? body.id.trim() : null,
+    productId: typeof body.productId === "string" ? body.productId.trim() : "",
+    rawQuantity: body.quantity,
     unitPrice: parseUnitPrice(body.unitPrice ?? null),
-    route: parseRoute(body.route ?? null),
     deliveryDate: textOf(body.deliveryDate),
   };
 }
 
-type LineContext = {
-  db: ReturnType<typeof dbFor>;
-  session: SalesSession;
-  bundle: Bundle;
-  reason: string | null;
-  seen: Set<string>;
-};
-
-async function resolveIncoming(
-  env: Env,
-  line: IncomingLine,
+function resolveIncomingLine(
+  bundle: Bundle,
+  rawLine: RawIncomingLine,
   products: Map<string, CatalogProduct>,
   role: string,
-) {
-  const product = products.get(line.productId);
-  if (!product) throw new SalesError("product_not_found", `${line.productId} names no stored product`);
-  if (!product.active) throw new SalesError("product_not_saleable", `${product.code} left the active list`);
-  if (
-    role === "sales" &&
-    product.productGroup === "tui_ngcs" &&
-    product.sellingPrice !== null &&
-    line.unitPrice !== null &&
-    line.unitPrice < product.sellingPrice
-  ) {
-    throw new SalesError(
-      "invalid_unit_price",
-      "sales cannot price a tui_ngcs line below its catalog selling price",
-    );
+): ResolvedLine {
+  const existing = rawLine.id === null ? null : bundle.lines.find((line) => line.id === rawLine.id);
+  if (rawLine.id !== null && !existing) {
+    throw new SalesError("line_not_found", `${rawLine.id} is no line of this order`);
   }
-  const price = line.unitPrice ?? product.sellingPrice;
-  return { product, price, route: product.productGroup === "laminated_pouch" ? line.route : null };
-}
+  const product = products.get(rawLine.productId);
+  if (!product) throw new SalesError("product_not_found", `${rawLine.productId} names no stored product`);
+  if (!product.active) throw new SalesError("product_not_saleable", `${product.code} left the active list`);
+  const quantityMicros = parseQuantityMicros(rawLine.rawQuantity, product.productGroup);
 
-async function addLine(
-  env: Env,
-  context: LineContext,
-  line: IncomingLine,
-  resolved: Awaited<ReturnType<typeof resolveIncoming>>,
-): Promise<number> {
-  const id = crypto.randomUUID();
-  const now = new Date();
-  await context.db.insert(salesOrderLine).values({
-    id,
-    orderId: context.bundle.order.id,
-    productId: resolved.product.id,
-    productName: resolved.product.name,
-    productGroup: resolved.product.productGroup,
-    printType: resolved.product.printType,
-    route: resolved.route,
-    quantity: line.quantity,
-    unitPrice: resolved.price,
-    deliveryDate: line.deliveryDate,
-    specJson: JSON.stringify(resolved.product.spec),
-    bomVersion: null,
-    createdAt: now,
-    updatedAt: now,
-  });
-  await recordFields(env, context.session.actor, "sales_order_line", id, [
-    { field: "line", before: null, after: resolved.product.name },
-  ], context.reason);
-  return 1;
+  if (role === "sales") {
+    if (product.productGroup === "tui_ngcs") {
+      if (
+        rawLine.unitPrice !== null &&
+        product.sellingPrice !== null &&
+        rawLine.unitPrice < product.sellingPrice
+      ) {
+        throw new SalesError(
+          "invalid_unit_price",
+          "sales cannot price a tui_ngcs line below its catalog selling price",
+        );
+      }
+    } else if (
+      rawLine.unitPrice !== null &&
+      product.sellingPrice !== null &&
+      rawLine.unitPrice !== product.sellingPrice
+    ) {
+      throw new SalesError(
+        "invalid_unit_price",
+        "sales inherits catalog selling price on custom and bulk non-stock products",
+      );
+    }
+  }
+  const price = rawLine.unitPrice ?? existing?.unitPrice ?? product.sellingPrice;
+  if (price === null || price <= 0) {
+    throw new SalesError("line_missing_price", `${product.name} has no selling price`);
+  }
+  return {
+    id: rawLine.id,
+    product,
+    quantityMicros,
+    unitPrice: price,
+    route: existing && existing.productId === product.id ? existing.route : null,
+    deliveryDate: rawLine.deliveryDate,
+  };
 }
 
 function lineEdits(
   stored: Bundle["lines"][number],
-  line: IncomingLine,
-  price: number | null,
-  route: Route | null,
-  productName: string,
-  productId: string,
+  resolved: ResolvedLine,
 ): { field: string; before: string | null; after: string | null }[] {
   const edits: { field: string; before: string | null; after: string | null }[] = [];
-  if (stored.quantity !== line.quantity) {
-    edits.push({ field: "quantity", before: String(stored.quantity), after: String(line.quantity) });
+  if (stored.quantityMicros !== resolved.quantityMicros) {
+    edits.push({
+      field: "quantity",
+      before: String(microsToQuantity(stored.quantityMicros)),
+      after: String(microsToQuantity(resolved.quantityMicros)),
+    });
   }
-  if (stored.unitPrice !== price) {
-    edits.push({ field: "unit_price", before: stored.unitPrice === null ? null : String(stored.unitPrice), after: price === null ? null : String(price) });
+  if (stored.unitPrice !== resolved.unitPrice) {
+    edits.push({
+      field: "unit_price",
+      before: stored.unitPrice === null ? null : String(stored.unitPrice),
+      after: String(resolved.unitPrice),
+    });
   }
-  if ((stored.deliveryDate ?? null) !== line.deliveryDate) {
-    edits.push({ field: "delivery_date", before: stored.deliveryDate, after: line.deliveryDate });
+  if ((stored.deliveryDate ?? null) !== resolved.deliveryDate) {
+    edits.push({
+      field: "delivery_date",
+      before: stored.deliveryDate,
+      after: resolved.deliveryDate,
+    });
   }
-  if (stored.route !== route) {
-    edits.push({ field: "route", before: stored.route, after: route });
-  }
-  if (stored.productId !== productId) {
-    edits.push({ field: "product", before: stored.productName, after: productName });
+  if (stored.productId !== resolved.product.id) {
+    edits.push({
+      field: "product",
+      before: stored.productName,
+      after: resolved.product.name,
+    });
   }
   return edits;
 }
 
-async function editLine(
-  env: Env,
-  context: LineContext,
-  line: IncomingLine,
-  resolved: Awaited<ReturnType<typeof resolveIncoming>>,
-): Promise<number> {
-  const stored = context.bundle.lines.find((entry) => entry.id === line.id);
-  if (!stored) throw new SalesError("line_not_found", `${line.id} is no line of this order`);
-  context.seen.add(stored.id);
-  const edits = lineEdits(stored, line, resolved.price, resolved.route, resolved.product.name, resolved.product.id);
-  if (edits.length === 0) return 0;
-  await context.db
-    .update(salesOrderLine)
-    .set({
-      productId: resolved.product.id,
-      productName: resolved.product.name,
-      productGroup: resolved.product.productGroup,
-      printType: resolved.product.printType,
-      route: resolved.route,
-      quantity: line.quantity,
-      unitPrice: resolved.price,
-      deliveryDate: line.deliveryDate,
-      specJson: JSON.stringify(resolved.product.spec),
-      bomVersion: stored.productId === resolved.product.id ? stored.bomVersion : null,
-      updatedAt: new Date(),
-    })
-    .where(eq(salesOrderLine.id, stored.id));
-  await recordFields(env, context.session.actor, "sales_order_line", stored.id, edits, context.reason);
-  return edits.length;
-}
-
-async function removeMissing(
-  env: Env,
-  context: LineContext,
-  incoming: IncomingLine[],
-): Promise<number> {
-  let removed = 0;
-  for (const stored of context.bundle.lines) {
-    if (context.seen.has(stored.id) || incoming.some((line) => line.id === stored.id)) continue;
-    const ledger = lineLedger(stored.quantity, { received: [], produced: [], delivered: [] });
-    if (ledger.received > 0 || ledger.produced > 0 || ledger.delivered > 0) {
-      throw new SalesError("line_locked_by_child", `${stored.productName} already moved`);
-    }
-    await context.db.delete(salesOrderLine).where(eq(salesOrderLine.id, stored.id));
-    await recordFields(env, context.session.actor, "sales_order_line", stored.id, [
-      { field: "line", before: stored.productName, after: null },
-    ], context.reason);
-    removed += 1;
-  }
-  return removed;
-}
-
-async function applyLineSet(
+async function persistLineChanges(
   env: Env,
   session: SalesSession,
   bundle: Bundle,
-  incoming: IncomingLine[],
+  resolvedLines: ResolvedLine[],
   reason: string | null,
 ): Promise<number> {
-  const context: LineContext = { db: dbFor(env), session, bundle, reason, seen: new Set<string>() };
-  const products = await readProducts(env, incoming.map((line) => line.productId));
+  const db = dbFor(env);
+  const now = new Date();
+  const seen = new Set<string>();
   let changed = 0;
-  for (const line of incoming) {
-    const resolved = await resolveIncoming(env, line, products, session.role);
-    changed += line.id === null ? await addLine(env, context, line, resolved) : await editLine(env, context, line, resolved);
+
+  for (const resolved of resolvedLines) {
+    if (resolved.id === null) {
+      const id = crypto.randomUUID();
+      await db.insert(salesOrderLine).values({
+        id,
+        orderId: bundle.order.id,
+        productId: resolved.product.id,
+        productName: resolved.product.name,
+        productGroup: resolved.product.productGroup,
+        printType: resolved.product.printType,
+        route: resolved.route,
+        quantity: Math.max(Number.MIN_VALUE, microsToQuantity(resolved.quantityMicros)),
+        quantityMicros: resolved.quantityMicros,
+        unitPrice: resolved.unitPrice,
+        deliveryDate: resolved.deliveryDate,
+        specJson: JSON.stringify(resolved.product.spec),
+        bomVersion: null,
+        createdAt: now,
+        updatedAt: now,
+      });
+      await recordFields(
+        env,
+        session.actor,
+        "sales_order_line",
+        id,
+        [{ field: "line", before: null, after: resolved.product.name }],
+        reason,
+      );
+      changed += 1;
+      continue;
+    }
+
+    const stored = bundle.lines.find((entry) => entry.id === resolved.id);
+    if (!stored) throw new SalesError("line_not_found", `${resolved.id} is no line of this order`);
+    seen.add(stored.id);
+    const edits = lineEdits(stored, resolved);
+    if (edits.length === 0) continue;
+    await db
+      .update(salesOrderLine)
+      .set({
+        productId: resolved.product.id,
+        productName: resolved.product.name,
+        productGroup: resolved.product.productGroup,
+        printType: resolved.product.printType,
+        route: resolved.route,
+        quantity: Math.max(Number.MIN_VALUE, microsToQuantity(resolved.quantityMicros)),
+        quantityMicros: resolved.quantityMicros,
+        unitPrice: resolved.unitPrice,
+        deliveryDate: resolved.deliveryDate,
+        specJson: JSON.stringify(resolved.product.spec),
+        bomVersion: stored.productId === resolved.product.id ? stored.bomVersion : null,
+        updatedAt: now,
+      })
+      .where(eq(salesOrderLine.id, stored.id));
+    await recordFields(env, session.actor, "sales_order_line", stored.id, edits, reason);
+    changed += edits.length;
   }
-  return changed + (await removeMissing(env, context, incoming));
+
+  for (const stored of bundle.lines) {
+    if (seen.has(stored.id)) continue;
+    const ledger = lineLedger(microsToQuantity(stored.quantityMicros), {
+      received: [],
+      produced: [],
+      delivered: [],
+    });
+    if (ledger.received > 0 || ledger.produced > 0 || ledger.delivered > 0) {
+      throw new SalesError("line_locked_by_child", `${stored.productName} already moved`);
+    }
+    await db.delete(salesOrderLine).where(eq(salesOrderLine.id, stored.id));
+    await recordFields(
+      env,
+      session.actor,
+      "sales_order_line",
+      stored.id,
+      [{ field: "line", before: stored.productName, after: null }],
+      reason,
+    );
+    changed += 1;
+  }
+
+  return changed;
 }
 
 export async function updateOrder(env: Env, request: Request, orderId: string): Promise<Response> {
@@ -236,38 +279,237 @@ export async function updateOrder(env: Env, request: Request, orderId: string): 
     }
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     const body = raw !== null && typeof raw === "object" ? raw : {};
-    if (bundle.order.state === "sale") return await editSale(env, session, bundle, body);
-    return await editDraft(env, session, bundle, body);
+    if (bundle.order.state === "sale") return await editSaleOrDraft(env, session, bundle, body, "sale");
+    return await editSaleOrDraft(env, session, bundle, body, "draft");
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;
   }
 }
 
-async function editDraft(
+async function editSaleOrDraft(
   env: Env,
   session: SalesSession,
   bundle: Bundle,
   body: Record<string, unknown>,
+  mode: "draft" | "sale",
 ): Promise<Response> {
-  if (!allowed(session, DRAFT_ACTION)) return forbidden();
-  const reason = textOf(body.reason);
-  const edits: { field: string; before: string | null; after: string | null }[] = [];
-  const patch: Partial<{ brand: string | null; customerId: string }> = {};
-  if ("brand" in body) {
-    const brand = textOf(body.brand);
-    if (brand !== bundle.order.brand) {
-      edits.push({ field: "brand", before: bundle.order.brand, after: brand });
-      patch.brand = brand;
+  if (mode === "sale") {
+    if (!allowed(session, SALE_ACTION)) return forbidden();
+    if (bundle.order.purchaseNoted) {
+      throw new SalesError("line_locked_by_child", "order is locked after a child document");
     }
+  } else {
+    if (!allowed(session, DRAFT_ACTION)) return forbidden();
   }
+
+  const reason = textOf(body.reason);
+  if (mode === "sale" && reason === null) {
+    throw new SalesError("missing_reason", "an edit of a confirmed order carries its reason");
+  }
+
+  const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
+  const orderPaid = paidMap.get(bundle.order.id) ?? 0;
+
+  let nextCustomerId = bundle.order.customerId;
+  let nextPaymentMode = bundle.order.paymentMode;
   if (typeof body.customerId === "string" && body.customerId !== bundle.order.customerId) {
-    const next = await readCustomer(env, body.customerId);
-    if (!next || !next.active) throw new SalesError("invalid_customer", `${body.customerId} is no active customer`);
-    if (!ownOrder(session.role, session.employeeId, next.salespersonId)) return forbidden();
-    edits.push({ field: "customer", before: bundle.order.customerId, after: next.id });
-    patch.customerId = next.id;
+    if (mode === "sale" || orderPaid > 0) {
+      throw new SalesError(
+        "invalid_customer",
+        "customer cannot change on a confirmed order or a draft with paid deposits",
+      );
+    }
+    const nextCustomer = await readCustomer(env, body.customerId);
+    if (!nextCustomer || !nextCustomer.active) {
+      throw new SalesError("invalid_customer", `${body.customerId} is no active customer`);
+    }
+    if (!ownOrder(session.role, session.employeeId, nextCustomer.salespersonId)) return forbidden();
+    nextCustomerId = nextCustomer.id;
+    nextPaymentMode = nextCustomer.paymentMode;
   }
+
+  const touchesTool =
+    "cylinderQuantity" in body || "cylinderUnitPrice" in body || "plateFee" in body;
+  if (touchesTool && session.role === "sales") return forbidden();
+
+  const nextTool = {
+    cylinderQuantity:
+      "cylinderQuantity" in body ? parseToolAmount(body.cylinderQuantity) : bundle.order.cylinderQuantity,
+    cylinderUnitPrice:
+      "cylinderUnitPrice" in body
+        ? parseToolAmount(body.cylinderUnitPrice)
+        : bundle.order.cylinderUnitPrice,
+    plateFee: "plateFee" in body ? parseToolAmount(body.plateFee) : bundle.order.plateFee,
+  };
+
+  let resolvedLines: ResolvedLine[];
+  const currentProducts = await readProducts(
+    env,
+    [
+      ...new Set([
+        ...bundle.lines.map((line) => line.productId),
+        ...(Array.isArray(body.lines) ? body.lines.map((item) => parseRawLine(item).productId) : []),
+      ]),
+    ],
+  );
+
+  if (Array.isArray(body.lines)) {
+    const rawLines = body.lines.map(parseRawLine);
+    resolvedLines = rawLines.map((rawLine) =>
+      resolveIncomingLine(bundle, rawLine, currentProducts, session.role),
+    );
+  } else {
+    resolvedLines = bundle.lines.map((line) => {
+      const product = currentProducts.get(line.productId);
+      if (!product) {
+        throw new SalesError("product_not_found", `${line.productId} names no stored product`);
+      }
+      return {
+        id: line.id,
+        product,
+        quantityMicros: line.quantityMicros,
+        unitPrice: line.unitPrice ?? product.sellingPrice ?? 1,
+        route: line.route,
+        deliveryDate: line.deliveryDate,
+      };
+    });
+  }
+
+  // Enforce cohesion & customer-product match on complete proposed line set
+  if (resolvedLines.length === 0) throw new SalesError("empty_order", "an order carries at least one line");
+  const cohesion = validateOrderCohesion(
+    resolvedLines.map((line) => ({
+      productGroup: line.product.productGroup,
+      printType: line.product.printType,
+      route: line.route,
+      productId: line.product.id,
+    })),
+    nextCustomerId,
+    currentProducts,
+  );
+  if (cohesion) throw new SalesError(cohesion, cohesion);
+
+  const printType = orderPrintType(
+    resolvedLines.map((line) => ({
+      productGroup: line.product.productGroup,
+      printType: line.product.printType,
+      route: line.route,
+    })),
+  );
+  const isCustomGroup = resolvedLines.some((line) =>
+    (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.product.productGroup),
+  );
+  const nextBrand = isCustomGroup
+    ? null
+    : "brand" in body
+      ? textOf(body.brand)
+      : bundle.order.brand;
+  if (
+    needsBrand(resolvedLines.map((line) => ({ productGroup: line.product.productGroup }))) &&
+    (nextBrand ?? "").trim() === ""
+  ) {
+    throw new SalesError("missing_brand", "bulk order needs brand");
+  }
+
+  let nextOrderType: OrderType | null = bundle.order.orderType;
+  if (printType === "no_print") {
+    nextOrderType = null;
+  } else if ("orderType" in body) {
+    nextOrderType = parseOrderType(body.orderType);
+  }
+
+  const nextDesignFileKey =
+    printType === "no_print"
+      ? null
+      : "designFileKey" in body
+        ? textOf(body.designFileKey)
+        : bundle.order.designFileKey;
+  if (
+    mode === "sale" &&
+    isPrinted(resolvedLines.map((line) => ({ printType: line.product.printType }))) &&
+    (nextDesignFileKey ?? "").trim() === ""
+  ) {
+    throw new SalesError("missing_design_file", "confirmed printed order requires design file");
+  }
+
+  const allowOffsetPlateFee =
+    bundle.order.plateFee > 0 || resolvedLines.some((line) => line.product.pendingPlateFee > 0);
+  if (printType !== null) {
+    const toolErr = validateToolCharge(printType, nextOrderType, nextTool, allowOffsetPlateFee);
+    if (toolErr) throw new SalesError(toolErr, toolErr);
+  }
+
+  const nextTotal = settlementTotal(
+    resolvedLines.map((line) => ({
+      quantity: microsToQuantity(line.quantityMicros),
+      quantityMicros: line.quantityMicros,
+      unitPrice: line.unitPrice,
+    })),
+    toolTotal(nextTool),
+  );
+  if (orderPaid > 0 && nextTotal < orderPaid) {
+    throw new SalesError(
+      "amount_below_paid",
+      `updated order total ${nextTotal} cannot drop below paid amount ${orderPaid}`,
+    );
+  }
+
+  const nextNote = "note" in body ? textOf(body.note) : bundle.order.note;
+  const edits: { field: string; before: string | null; after: string | null }[] = [];
+  const patch: Partial<typeof salesOrder.$inferInsert> = {};
+
+  if (nextCustomerId !== bundle.order.customerId) {
+    edits.push({ field: "customer", before: bundle.order.customerId, after: nextCustomerId });
+    patch.customerId = nextCustomerId;
+    patch.paymentMode = nextPaymentMode;
+  }
+  if (nextBrand !== bundle.order.brand) {
+    edits.push({ field: "brand", before: bundle.order.brand, after: nextBrand });
+    patch.brand = nextBrand;
+  }
+  if (nextNote !== bundle.order.note) {
+    edits.push({ field: "note", before: bundle.order.note, after: nextNote });
+    patch.note = nextNote;
+  }
+  if (nextOrderType !== bundle.order.orderType) {
+    edits.push({ field: "order_type", before: bundle.order.orderType, after: nextOrderType });
+    patch.orderType = nextOrderType;
+  }
+  if (nextDesignFileKey !== bundle.order.designFileKey) {
+    edits.push({
+      field: "design_file_key",
+      before: bundle.order.designFileKey,
+      after: nextDesignFileKey,
+    });
+    patch.designFileKey = nextDesignFileKey;
+    patch.designFileAt = nextDesignFileKey ? new Date() : null;
+  }
+  if (nextTool.cylinderQuantity !== bundle.order.cylinderQuantity) {
+    edits.push({
+      field: "cylinder_quantity",
+      before: String(bundle.order.cylinderQuantity),
+      after: String(nextTool.cylinderQuantity),
+    });
+    patch.cylinderQuantity = nextTool.cylinderQuantity;
+  }
+  if (nextTool.cylinderUnitPrice !== bundle.order.cylinderUnitPrice) {
+    edits.push({
+      field: "cylinder_unit_price",
+      before: String(bundle.order.cylinderUnitPrice),
+      after: String(nextTool.cylinderUnitPrice),
+    });
+    patch.cylinderUnitPrice = nextTool.cylinderUnitPrice;
+  }
+  if (nextTool.plateFee !== bundle.order.plateFee) {
+    edits.push({
+      field: "plate_fee",
+      before: String(bundle.order.plateFee),
+      after: String(nextTool.plateFee),
+    });
+    patch.plateFee = nextTool.plateFee;
+  }
+
   if (Object.keys(patch).length > 0) {
     await dbFor(env)
       .update(salesOrder)
@@ -277,53 +519,11 @@ async function editDraft(
   }
   let changed = edits.length;
   if (Array.isArray(body.lines)) {
-    changed += await applyLineSet(env, session, bundle, body.lines.map(parseIncoming), reason);
+    changed += await persistLineChanges(env, session, bundle, resolvedLines, reason);
   }
   const fresh = await loadBundle(env, bundle.order.id);
   if (!fresh) return fail(new SalesError("order_not_found", `${bundle.order.id} names no order`));
   return json({ order: await viewOf(env, fresh), changed }, 200);
 }
 
-async function editSale(
-  env: Env,
-  session: SalesSession,
-  bundle: Bundle,
-  body: Record<string, unknown>,
-): Promise<Response> {
-  if (!allowed(session, SALE_ACTION)) return forbidden();
-  if (bundle.order.purchaseNoted) {
-    throw new SalesError("line_locked_by_child", "order is locked after a child document");
-  }
-  const reason = textOf(body.reason);
-  if (reason === null) throw new SalesError("missing_reason", "an edit of a confirmed order carries its reason");
-  const edits: { field: string; before: string | null; after: string | null }[] = [];
-  const patch: Partial<{ brand: string | null; customerId: string }> = {};
-  if ("brand" in body) {
-    const brand = textOf(body.brand);
-    if (brand !== bundle.order.brand) {
-      edits.push({ field: "brand", before: bundle.order.brand, after: brand });
-      patch.brand = brand;
-    }
-  }
-  if (typeof body.customerId === "string" && body.customerId !== bundle.order.customerId) {
-    const next = await readCustomer(env, body.customerId);
-    if (!next || !next.active) throw new SalesError("invalid_customer", `${body.customerId} is no active customer`);
-    if (!ownOrder(session.role, session.employeeId, next.salespersonId)) return forbidden();
-    edits.push({ field: "customer", before: bundle.order.customerId, after: next.id });
-    patch.customerId = next.id;
-  }
-  if (Object.keys(patch).length > 0) {
-    await dbFor(env)
-      .update(salesOrder)
-      .set({ ...patch, updatedAt: new Date() })
-      .where(eq(salesOrder.id, bundle.order.id));
-    await recordFields(env, session.actor, "sales_order", bundle.order.id, edits, reason);
-  }
-  let changed = edits.length;
-  if (Array.isArray(body.lines)) {
-    changed += await applyLineSet(env, session, bundle, body.lines.map(parseIncoming), reason);
-  }
-  const fresh = await loadBundle(env, bundle.order.id);
-  if (!fresh) return fail(new SalesError("order_not_found", `${bundle.order.id} names no order`));
-  return json({ order: await viewOf(env, fresh), changed }, 200);
-}
+export type _KeepMicroScale = typeof QUANTITY_MICROS_SCALE;

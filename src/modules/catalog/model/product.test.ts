@@ -279,10 +279,41 @@ describe("derivation", () => {
       code: "SP-00001",
       lanes: 2,
       accessorySteps: ["fit_spout"],
+      status: "active",
       bom: [],
     };
     expect("hasSpout" in row).toBe(false);
     expect("hasTag" in row).toBe(false);
+    expect(row.customerId).toBeNull();
+    expect(row.pendingPlateFee).toBe(0);
+  });
+
+  it("refuses customerId on bulk groups while allowing it on custom groups", () => {
+    expect(refusal(() => productInput({ customerId: "c1" }))).toBe("invalid_customer_product");
+    expect(
+      refusal(() =>
+        parseProductInput({
+          name: "Màng đơn 200",
+          productGroup: "single_film_pouch",
+          printType: "no_print",
+          pouchStyle: "pillow_bag",
+          sealType: "back_center",
+          closure: "open",
+          features: [],
+          lengthMm: 200,
+          widthMm: 100,
+          thicknessMic: 40,
+          customerId: "c1",
+        }),
+      ),
+    ).toBe("invalid_customer_product");
+    const custom = parseProductInput({
+      ...roll,
+      customerId: "c1",
+      pendingPlateFee: 1_500_000,
+    });
+    expect(custom.customerId).toBe("c1");
+    expect(custom.pendingPlateFee).toBe(1_500_000);
   });
 });
 

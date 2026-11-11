@@ -23,7 +23,7 @@ import {
   allowed,
   forbidden,
   json,
-  mayOpen,
+  mayManageCatalog,
   readJson,
   sessionFor,
   unauthorized,
@@ -78,7 +78,7 @@ function recordFields(
 export async function listMaterialMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const rows = await dbFor(env).select().from(material).orderBy(asc(material.code));
   return json({ materials: rows.map(toRow) }, 200);
 }
@@ -158,7 +158,34 @@ export async function materialHistory(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayManageCatalog(session.role)) return forbidden();
   const history: ChangeRecord[] = await listChanges(env, ENTITY, materialId);
   return json({ history }, 200);
+}
+
+export async function deactivateMaterialMaster(
+  env: Env,
+  request: Request,
+  materialId: string,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!allowed(session, "deactivate_material")) return forbidden();
+  const db = dbFor(env);
+  const current = await db.select().from(material).where(eq(material.id, materialId)).get();
+  if (!current) return json({ error: "material_not_found" }, 404);
+  if (current.status === "inactive") return json({ material: toRow(current), changed: 0 }, 200);
+  await db
+    .update(material)
+    .set({ status: "inactive", updatedAt: new Date() })
+    .where(eq(material.id, materialId));
+  await recordChange(env, session.actor, {
+    entity: ENTITY,
+    entityId: materialId,
+    field: "status",
+    before: current.status,
+    after: "inactive",
+  });
+  const updated = await db.select().from(material).where(eq(material.id, materialId)).get();
+  return json({ material: updated ? toRow(updated) : null, changed: 1 }, 200);
 }

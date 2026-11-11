@@ -1,6 +1,8 @@
 export type { PartnerRow } from "./model/partner.ts";
 export type { MaterialRow } from "./model/material.ts";
-export type { ProductRow } from "./model/product.ts";
+export type { ProductInput, ProductRow, ProductSpec } from "./model/product.ts";
+export { parseProductInput, ProductError } from "./model/product.ts";
+export { isNameKeyConflict } from "./model/name.ts";
 export type { BomLineRow } from "./model/bom.ts";
 export type { PrintToolRow } from "./model/print-tool.ts";
 export {
@@ -12,14 +14,20 @@ export {
 } from "./service/partners.ts";
 export {
   createMaterialMaster,
+  deactivateMaterialMaster,
   listMaterialMaster,
   materialHistory,
   updateMaterialMaster,
 } from "./service/material.ts";
 export {
+  bindCustomProductCustomerIfNull,
+  checkProductNameExists,
+  clearProductPendingPlateFees,
   createProductMaster,
+  deactivateProductMaster,
   listProductBom,
   listProductMaster,
+  mintOrPriceCatalogProductFromQuote,
   productHistory,
   saveProductBom,
   updateProductMaster,

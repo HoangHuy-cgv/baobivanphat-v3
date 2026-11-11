@@ -13,11 +13,13 @@ import {
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
   PartnerError,
+  fieldOwner,
   holdsAnyRoleAction,
   holdsEveryRoleAction,
   parsePartnerInput,
   partnerChanges,
   refusedChanges,
+  resolvePartnerPatchRaw,
   rolesOf,
   statusChange,
   type PartnerRow,
@@ -48,20 +50,21 @@ function failed(error: PartnerError): Response {
   return json({ error: error.code }, 400);
 }
 
-function toRow(row: typeof partner.$inferSelect): PartnerRow {
+function toRow(row: typeof partner.$inferSelect, redactSupplier = false): PartnerRow {
   return {
     id: row.id,
     code: row.code,
     name: row.name,
     fullName: row.fullName,
     taxCode: row.taxCode,
+    brands: Array.isArray(row.brandsJson) ? row.brandsJson : [],
     status: row.status,
     customer:
       row.isCustomer && row.customerPaymentMode !== null
         ? { paymentMode: row.customerPaymentMode, salespersonId: row.salespersonId }
         : null,
     supplier:
-      row.isSupplier && row.supplierKind !== null && row.supplierPaymentMode !== null
+      !redactSupplier && row.isSupplier && row.supplierKind !== null && row.supplierPaymentMode !== null
         ? { kind: row.supplierKind, paymentMode: row.supplierPaymentMode }
         : null,
   };
@@ -73,6 +76,7 @@ function snapshotOf(row: typeof partner.$inferSelect): PartnerSnapshot {
     name: mapped.name,
     fullName: mapped.fullName,
     taxCode: mapped.taxCode,
+    brands: mapped.brands,
     customer: mapped.customer,
     supplier: mapped.supplier,
   };
@@ -123,7 +127,18 @@ export async function listPartnerMaster(env: Env, request: Request): Promise<Res
     .from(partner)
     .where(eq(partner.status, "active"))
     .orderBy(asc(partner.code));
-  return json({ partners: rows.map(toRow), salespeople: await listSalespeople(env) }, 200);
+  const salespeople = await listSalespeople(env);
+  if (session.role === "sales") {
+    const own = rows.filter((row) => row.isCustomer && row.salespersonId === session.employeeId);
+    return json(
+      {
+        partners: own.map((row) => toRow(row, true)),
+        salespeople: salespeople.filter((person) => person.id === session.employeeId),
+      },
+      200,
+    );
+  }
+  return json({ partners: rows.map((row) => toRow(row)), salespeople }, 200);
 }
 
 export async function createPartnerMaster(env: Env, request: Request): Promise<Response> {
@@ -131,9 +146,25 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
   if (!session) return unauthorized();
   if (!mayOpen(session.role)) return forbidden();
   try {
-    const input = parsePartnerInput(await readJson(request));
+    const parsedInput = parsePartnerInput(await readJson(request));
+    const input: typeof parsedInput =
+      session.role === "sales" && parsedInput.customer !== null
+        ? {
+            ...parsedInput,
+            customer: {
+              ...parsedInput.customer,
+              salespersonId: parsedInput.customer.salespersonId ?? session.employeeId,
+            },
+          }
+        : parsedInput;
     const wanted = rolesOf(input);
     if (!holdsEveryRoleAction(wanted, actionsFor(session))) return forbidden();
+    if (
+      session.role === "sales" &&
+      (input.customer === null || input.customer.salespersonId !== session.employeeId)
+    ) {
+      return forbidden();
+    }
     if (
       input.customer?.paymentMode === "postpaid" &&
       !allowed(session, "set_customer_to_postpaid")
@@ -155,6 +186,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
       nameKey: nameKey(input.name),
       fullName: input.fullName,
       taxCode: input.taxCode,
+      brandsJson: input.brands,
       isCustomer: input.customer !== null,
       customerPaymentMode: input.customer?.paymentMode ?? null,
       salespersonId: input.customer?.salespersonId ?? null,
@@ -166,7 +198,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
       updatedAt: now,
     });
     const row = await db.select().from(partner).where(eq(partner.id, id)).get();
-    return json({ partner: row ? toRow(row) : null }, 201);
+    return json({ partner: row ? toRow(row, session.role === "sales") : null }, 201);
   } catch (error) {
     if (error instanceof PartnerError) return failed(error);
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
@@ -185,13 +217,25 @@ export async function updatePartnerMaster(
   const db = dbFor(env);
   const current = await db.select().from(partner).where(eq(partner.id, partnerId)).get();
   if (!current || current.status !== "active") return json({ error: "partner_not_found" }, 404);
+  if (session.role === "sales" && (!current.isCustomer || current.salespersonId !== session.employeeId)) {
+    return forbidden();
+  }
   try {
-    const input = parsePartnerInput(await readJson(request));
-    await assertSalesperson(env, input.customer?.salespersonId ?? null);
-    const before = snapshotOf(current);
-    const changes = partnerChanges(before, input);
-    if (changes.length === 0) return json({ partner: toRow(current), changed: 0 }, 200);
     const actions = actionsFor(session);
+    const before = snapshotOf(current);
+    const resolvedRaw = resolvePartnerPatchRaw(await readJson(request), before, actions);
+    const input = parsePartnerInput(resolvedRaw);
+    if (
+      session.role === "sales" &&
+      (input.customer === null || input.customer.salespersonId !== session.employeeId)
+    ) {
+      return forbidden();
+    }
+    await assertSalesperson(env, input.customer?.salespersonId ?? null);
+    const changes = partnerChanges(before, input);
+    if (changes.length === 0) {
+      return json({ partner: toRow(current, session.role === "sales"), changed: 0 }, 200);
+    }
     const heldRoles = [...new Set([...rolesOf(before), ...rolesOf(input)])];
     if (!holdsAnyRoleAction(heldRoles, actions)) return forbidden();
     if (refusedChanges(changes, actions).length > 0) return forbidden();
@@ -209,6 +253,7 @@ export async function updatePartnerMaster(
         nameKey: nameKey(input.name),
         fullName: input.fullName,
         taxCode: input.taxCode,
+        brandsJson: input.brands,
         isCustomer: input.customer !== null,
         customerPaymentMode: input.customer?.paymentMode ?? null,
         salespersonId: input.customer?.salespersonId ?? null,
@@ -220,9 +265,13 @@ export async function updatePartnerMaster(
       .where(eq(partner.id, partnerId));
     await recordFields(env, session.actor, partnerId, changes);
     const updated = await db.select().from(partner).where(eq(partner.id, partnerId)).get();
-    return json({ partner: updated ? toRow(updated) : null, changed: changes.length }, 200);
+    return json(
+      { partner: updated ? toRow(updated, session.role === "sales") : null, changed: changes.length },
+      200,
+    );
   } catch (error) {
     if (error instanceof PartnerError) return failed(error);
+    if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
     throw error;
   }
 }
@@ -257,6 +306,16 @@ export async function partnerHistory(
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayOpen(session.role)) return forbidden();
+  if (session.role === "sales") {
+    const current = await dbFor(env).select().from(partner).where(eq(partner.id, partnerId)).get();
+    if (!current || !current.isCustomer || current.salespersonId !== session.employeeId) {
+      return forbidden();
+    }
+    const history: ChangeRecord[] = (await listChanges(env, ENTITY, partnerId)).filter(
+      (entry) => fieldOwner(entry.field) !== "supplier",
+    );
+    return json({ history }, 200);
+  }
   const history: ChangeRecord[] = await listChanges(env, ENTITY, partnerId);
   return json({ history }, 200);
 }

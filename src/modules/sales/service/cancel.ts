@@ -1,23 +1,25 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
+import { readCustomer } from "../../catalog/public.ts";
+import { readPaidAmountsForOrders, unlinkDraftOrderAllocations } from "../../money/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { newestFirst, SalesError, type LiveChild } from "../model/order.ts";
-import { readCustomer } from "../../catalog/public.ts";
-import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import { recordFields } from "./order-view.ts";
+import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import {
   allowed,
   forbidden,
   json,
   mayOpen,
+  readJson,
   sessionFor,
   unauthorized,
   type SalesSession,
 } from "./session.ts";
 
-const CLOSE_ACTION = "cancel_or_close_draft" as const;
+const CLOSE_ACTION = "cancel_draft_order" as const;
 const CANCEL_ACTION = "cancel_confirmed_order" as const;
 
 type Bundle = NonNullable<Awaited<ReturnType<typeof loadBundle>>>;
@@ -41,7 +43,6 @@ async function scopedBundle(env: Env, session: SalesSession, orderId: string): P
   return { kind: "ok", bundle };
 }
 
-// flow.md §8
 export async function liveChildren(env: Env, bundle: Bundle): Promise<LiveChild[]> {
   void env;
   const children: LiveChild[] = [];
@@ -64,6 +65,22 @@ export async function cancelDraft(env: Env, request: Request, orderId: string): 
     if (bundle.order.state !== "draft") {
       return fail(new SalesError("invalid_order_state", "only a draft closes this way"));
     }
+    const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
+    const orderPaid = paidMap.get(bundle.order.id) ?? 0;
+    if (orderPaid > 0) {
+      return fail(
+        new SalesError(
+          "amount_below_paid",
+          "unlink or cancel posted deposit vouchers before cancelling this draft order",
+        ),
+      );
+    }
+    await unlinkDraftOrderAllocations(
+      env,
+      session.actor,
+      bundle.order.id,
+      `Hủy đơn hàng nháp ${bundle.order.code}`,
+    );
     await dbFor(env)
       .update(salesOrder)
       .set({ state: "cancel", updatedAt: new Date() })
@@ -97,13 +114,23 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
     if (children.length > 0) {
       return json({ error: "live_children", children }, 409);
     }
+    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const reason =
+      raw !== null && typeof raw === "object" && typeof raw.reason === "string" && raw.reason.trim() !== ""
+        ? raw.reason.trim()
+        : null;
     await dbFor(env)
       .update(salesOrder)
       .set({ state: "cancel", updatedAt: new Date() })
       .where(eq(salesOrder.id, bundle.order.id));
-    await recordFields(env, session.actor, "sales_order", bundle.order.id, [
-      { field: "state", before: "sale", after: "cancel" },
-    ]);
+    await recordFields(
+      env,
+      session.actor,
+      "sales_order",
+      bundle.order.id,
+      [{ field: "state", before: "sale", after: "cancel" }],
+      reason,
+    );
     const fresh = await loadBundle(env, orderId);
     if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
     return json({ order: await viewOf(env, fresh) }, 200);

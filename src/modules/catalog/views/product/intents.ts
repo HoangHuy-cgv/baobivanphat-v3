@@ -25,6 +25,7 @@ function productPayload(form: FormData): string {
     sizeClass: String(form.get("sizeClass") ?? ""),
     colour: String(form.get("colour") ?? ""),
     sellingPrice: numberField(form, "sellingPrice"),
+    customerId: String(form.get("customerId") ?? ""),
   });
 }
 

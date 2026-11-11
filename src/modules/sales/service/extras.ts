@@ -1,17 +1,20 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
+import { can } from "../../access/public.ts";
+import { listCustomers, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
+import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../money/public.ts";
 import { listChanges, type Env } from "../../platform/public.ts";
-import { salesOrder } from "../schema.ts";
-import { SalesError } from "../model/order.ts";
-import { listCustomers, listProducts, readCustomer } from "../../catalog/public.ts";
-import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
+import { salesOrder, salesOrderLine } from "../schema.ts";
+import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
 import { recordFields } from "./order-view.ts";
+import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import {
   allowed,
   forbidden,
   json,
   mayOpen,
+  mayOpenQuotations,
   readJson,
   sessionFor,
   unauthorized,
@@ -19,9 +22,10 @@ import {
 
 const DESIGN_ACTION = "attach_or_replace_design_file" as const;
 const PURCHASE_ACTION = "create_order_driven_purchase_order" as const;
+const ROUTE_ACTION = "select_route" as const;
 
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { salesOrder } });
+  return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
 }
 
 function textOf(value: unknown): string | null {
@@ -41,6 +45,11 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
     if (bundle.order.state === "cancel") {
       return fail(new SalesError("invalid_order_state", "a cancelled order takes no new file"));
     }
+    if (bundle.order.state === "sale" && bundle.order.purchaseNoted) {
+      return fail(
+        new SalesError("line_locked_by_child", "design file cannot change after child documents start"),
+      );
+    }
     const body = (await readJson(request)) as Record<string, unknown> | null;
     const key = body !== null && typeof body === "object" ? textOf(body.key) : null;
     if (key === null) throw new SalesError("missing_design_file", "a design file names its key");
@@ -58,6 +67,195 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
     if (error instanceof SalesError) return fail(error);
     throw error;
   }
+}
+
+export async function selectOrderRoute(env: Env, request: Request, orderId: string): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!allowed(session, ROUTE_ACTION)) return forbidden();
+
+  try {
+    const bundle = await loadBundle(env, orderId);
+    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    if (bundle.order.state !== "sale") {
+      return fail(new SalesError("invalid_order_state", "route can only be set on a confirmed order"));
+    }
+    if (bundle.order.purchaseNoted) {
+      return fail(new SalesError("line_locked_by_child", "route locks once PO or SX begins"));
+    }
+    if (bundle.lines.some((line) => line.productGroup !== "laminated_pouch")) {
+      return fail(new SalesError("invalid_route", "only laminated_pouch orders take a route selection"));
+    }
+    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const route = parseRoute(raw !== null && typeof raw === "object" ? raw.route : null);
+    if (route === null) {
+      return fail(new SalesError("missing_route", "select in_house, combine, or trading"));
+    }
+
+    const products = await readProducts(
+      env,
+      bundle.lines.map((line) => line.productId),
+    );
+    let hasAccessory = false;
+    for (const line of bundle.lines) {
+      const product = products.get(line.productId);
+      if (!product || !product.active) {
+        return fail(new SalesError("product_not_saleable", "product is missing or inactive"));
+      }
+      const lineHasAccessory =
+        product.spec.closure === "spout" ||
+        product.spec.handleType === "fit_handle" ||
+        product.hasTag;
+      if (lineHasAccessory) hasAccessory = true;
+
+      if (route === "in_house" || route === "combine") {
+        if (!product.hasBom) {
+          return fail(new SalesError("product_not_saleable", `${product.name} lacks an active BOM`));
+        }
+      } else if (route === "trading") {
+        if (product.spec.closure === "spout" || product.spec.handleType === "fit_handle") {
+          return fail(
+            new SalesError("invalid_route", "trading route forbids spout or fit_handle accessories"),
+          );
+        }
+        if (product.hasTag && !product.hasBom) {
+          return fail(new SalesError("product_not_saleable", `${product.name} with tag requires BOM`));
+        }
+      }
+    }
+    if (route === "combine" && !hasAccessory) {
+      return fail(
+        new SalesError("invalid_route", "combine route requires at least one pouch accessory step"),
+      );
+    }
+
+    const now = new Date();
+    const db = dbFor(env);
+    for (const line of bundle.lines) {
+      if (line.route === route) continue;
+      await db
+        .update(salesOrderLine)
+        .set({ route, updatedAt: now })
+        .where(eq(salesOrderLine.id, line.id));
+      await recordFields(env, session.actor, "sales_order_line", line.id, [
+        { field: "route", before: line.route, after: route },
+      ]);
+    }
+    const fresh = await loadBundle(env, orderId);
+    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    return json({ order: await viewOf(env, fresh) }, 200);
+  } catch (error) {
+    if (error instanceof SalesError) return fail(error);
+    throw error;
+  }
+}
+
+export async function toggleOrderInvoiced(
+  env: Env,
+  request: Request,
+  orderId: string,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (session.role !== "director" && session.role !== "accountant") return forbidden();
+
+  try {
+    const bundle = await loadBundle(env, orderId);
+    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    if (bundle.order.state !== "sale") {
+      return fail(new SalesError("invalid_order_state", "only confirmed orders track invoice status"));
+    }
+    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const invoiced =
+      raw !== null && typeof raw === "object" && typeof raw.invoiced === "boolean"
+        ? raw.invoiced
+        : !bundle.order.invoiced;
+    if (invoiced !== bundle.order.invoiced) {
+      await dbFor(env)
+        .update(salesOrder)
+        .set({ invoiced, updatedAt: new Date() })
+        .where(eq(salesOrder.id, bundle.order.id));
+      await recordFields(env, session.actor, "sales_order", bundle.order.id, [
+        {
+          field: "invoiced",
+          before: String(bundle.order.invoiced),
+          after: String(invoiced),
+        },
+      ]);
+    }
+    const fresh = await loadBundle(env, orderId);
+    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
+    return json({ order: await viewOf(env, fresh) }, 200);
+  } catch (error) {
+    if (error instanceof SalesError) return fail(error);
+    throw error;
+  }
+}
+
+function resolveNextStep(order: OrderView): string {
+  if (order.state === "cancel") return "cancelled";
+  if (order.completed) return "completed";
+  if (order.state === "draft") {
+    if (order.paymentMode === "prepaid" && (order.requiredDeposit ?? 0) > order.orderPaid) {
+      return "collect_deposit";
+    }
+    return "confirm_order";
+  }
+  if (order.productGroup === "laminated_pouch" && order.route === null) {
+    return "select_route";
+  }
+  if (order.full && order.orderReceivable > 0) return "collect_receivable";
+  return "ready_for_execution";
+}
+
+export async function getOrderWorkspace(
+  env: Env,
+  request: Request,
+  orderId: string,
+): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!mayOpen(session.role)) return forbidden();
+
+  const bundle = await loadBundle(env, orderId);
+  if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
+  const customer = await readCustomer(env, bundle.order.customerId);
+  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) return forbidden();
+
+  const order = await viewOf(env, bundle);
+  const vouchers = await listOrderVouchers(env, order.id);
+  const canAllocateAdvance =
+    can(session.role, "unlink_voucher_allocation") === "allow" &&
+    order.state !== "cancel" &&
+    order.orderReceivable >= 0;
+  const unallocatedReceipts = canAllocateAdvance
+    ? await listUnallocatedCustomerReceipts(env, order.customer.id)
+    : [];
+
+  return json(
+    {
+      order,
+      vouchers,
+      unallocatedReceipts,
+      nextStep: resolveNextStep(order),
+      permissions: {
+        employeeId: session.employeeId,
+        canRecordReceipt: can(session.role, "record_money_in_voucher") !== "deny",
+        canApproveReceipt: can(session.role, "submit_money_in_voucher") === "allow",
+        canUnlinkAllocation: can(session.role, "unlink_voucher_allocation") === "allow",
+        canAllocateAdvance,
+        canSelectRoute:
+          can(session.role, "select_route") === "allow" &&
+          order.state === "sale" &&
+          order.productGroup === "laminated_pouch" &&
+          !order.purchaseNoted,
+        canToggleInvoiced:
+          (session.role === "director" || session.role === "accountant") && order.state === "sale",
+        canConfirm: can(session.role, "confirm_sales_order") === "allow" && order.state === "draft",
+      },
+    },
+    200,
+  );
 }
 
 export async function orderHistory(env: Env, request: Request, orderId: string): Promise<Response> {
@@ -104,18 +302,31 @@ export async function noteOrderPurchase(env: Env, request: Request, orderId: str
 export async function salesOptions(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+  if (!mayOpen(session.role) && !mayOpenQuotations(session.role)) return forbidden();
   const customers = (await listCustomers(env))
     .filter((entry) => entry.active)
     .filter((entry) => ownOrder(session.role, session.employeeId, entry.salespersonId))
-    .map((entry) => ({ id: entry.id, code: entry.code, name: entry.name }));
+    .map((entry) => ({
+      id: entry.id,
+      code: entry.code,
+      name: entry.name,
+      paymentMode: entry.paymentMode,
+      brands: entry.brands,
+    }));
   const products = (await listProducts(env))
     .filter((entry) => entry.active)
     .map((entry) => ({
       id: entry.id,
+      code: entry.code,
       name: entry.name,
       productGroup: entry.productGroup,
       printType: entry.printType,
+      sellingPrice: entry.sellingPrice,
+      customerId: entry.customerId,
+      pendingPlateFee: entry.pendingPlateFee,
+      hasBom: entry.hasBom,
+      hasTag: entry.hasTag,
+      spec: entry.spec,
     }));
   return json({ customers, products }, 200);
 }

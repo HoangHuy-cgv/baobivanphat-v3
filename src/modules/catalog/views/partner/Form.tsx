@@ -165,12 +165,16 @@ function PartnerCustomerFields({
   onCustomerMode,
   salespersonId,
   salespeople,
+  brands,
+  isSales,
 }: {
   scope: string;
   customerMode: PaymentMode;
   onCustomerMode: (mode: PaymentMode) => void;
   salespersonId: string;
   salespeople: { id: string; name: string }[];
+  brands: string[];
+  isSales: boolean;
 }) {
   return (
     <div data-role="customer" className="choice-stack">
@@ -191,21 +195,50 @@ function PartnerCustomerFields({
         <label htmlFor={`${scope}-salesperson`} className="guideline-input__label">
           Phụ trách
         </label>
-        <select
+        {isSales && salespeople[0] ? (
+          <>
+            <input type="hidden" name="salespersonId" value={salespersonId || salespeople[0].id} />
+            <input
+              id={`${scope}-salesperson`}
+              type="text"
+              className="guideline-input__field"
+              value={salespeople[0].name}
+              readOnly
+              disabled
+              data-testid={`${scope}-salesperson`}
+            />
+          </>
+        ) : (
+          <select
+            className="guideline-input__field"
+            id={`${scope}-salesperson`}
+            name="salespersonId"
+            defaultValue={salespersonId}
+            aria-label="Phụ trách"
+            data-testid={`${scope}-salesperson`}
+          >
+            <option value="">Phụ trách</option>
+            {salespeople.map((person) => (
+              <option key={person.id} value={person.id}>
+                {person.name}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      <div className="guideline-input">
+        <label htmlFor={`${scope}-brands`} className="guideline-input__label">
+          Thương hiệu gợi ý
+        </label>
+        <input
+          id={`${scope}-brands`}
+          name="brands"
           className="guideline-input__field"
-          id={`${scope}-salesperson`}
-          name="salespersonId"
-          defaultValue={salespersonId}
-          aria-label="Phụ trách"
-          data-testid={`${scope}-salesperson`}
-        >
-          <option value="">Phụ trách</option>
-          {salespeople.map((person) => (
-            <option key={person.id} value={person.id}>
-              {person.name}
-            </option>
-          ))}
-        </select>
+          defaultValue={brands.join(", ")}
+          placeholder="Nhập thương hiệu, cách nhau dấu phẩy..."
+          data-testid={`${scope}-brands`}
+        />
       </div>
     </div>
   );
@@ -265,17 +298,28 @@ export function PartnerForm({
   intent,
   partner,
   salespeople,
+  canEditCustomer = true,
+  canEditSupplier = true,
+  isSales = false,
   onCancel,
 }: {
   scope: string;
   intent: "create_partner" | "update_partner";
   partner: PartnerRow | null;
   salespeople: { id: string; name: string }[];
+  canEditCustomer?: boolean;
+  canEditSupplier?: boolean;
+  isSales?: boolean;
   onCancel?: () => void;
 }) {
-  const [roles, setRoles] = useState<PartnerRole[]>(
-    partner === null ? [] : rolesOf(partner),
-  );
+  const [roles, setRoles] = useState<PartnerRole[]>(() => {
+    if (partner !== null) {
+      const existing = rolesOf(partner);
+      if (isSales) return existing.filter((r) => r === "customer");
+      return existing;
+    }
+    return isSales ? ["customer"] : [];
+  });
   const [customerMode, setCustomerMode] = useState<PaymentMode>(
     partner?.customer?.paymentMode ?? "prepaid",
   );
@@ -298,19 +342,25 @@ export function PartnerForm({
       {partner === null ? null : <input type="hidden" name="id" value={partner.id} />}
       <div className="drawer-form__body">
         <PartnerIdentityFields scope={scope} partner={partner} />
-        <PartnerRolePicker scope={scope} roles={roles} onToggle={toggleRole} />
+        {isSales ? (
+          <input type="hidden" name="roles" value="customer" />
+        ) : (
+          <PartnerRolePicker scope={scope} roles={roles} onToggle={toggleRole} />
+        )}
 
-        {roles.includes("customer") ? (
+        {roles.includes("customer") && (canEditCustomer || partner?.customer !== null) ? (
           <PartnerCustomerFields
             scope={scope}
             customerMode={customerMode}
             onCustomerMode={setCustomerMode}
             salespersonId={partner?.customer?.salespersonId ?? ""}
             salespeople={salespeople}
+            brands={partner?.brands ?? []}
+            isSales={isSales}
           />
         ) : null}
 
-        {roles.includes("supplier") ? (
+        {!isSales && roles.includes("supplier") && (canEditSupplier || partner?.supplier !== null) ? (
           <PartnerSupplierFields
             scope={scope}
             supplierMode={supplierMode}

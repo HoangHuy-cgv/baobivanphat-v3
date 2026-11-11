@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { PartnerRow } from "../../model/partner.ts";
 import {
   CLOSURES,
   COLOURS,
@@ -295,10 +296,34 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
   );
 }
 
-export function ProductFields({ scope, product }: { scope: string; product: ProductRow | null }) {
+export function ProductFields({
+  scope,
+  product,
+  partners = [],
+}: {
+  scope: string;
+  product: ProductRow | null;
+  partners?: readonly PartnerRow[];
+}) {
+  const customers = partners.filter((entry) => entry.status === "active" && entry.customer !== null);
   return (
     <>
       <ProductNameField scope={scope} product={product} />
+      {customers.length > 0 || product?.customerId ? (
+        <FieldSelect
+          testId={`${scope}-customer`}
+          label="Khách hàng sở hữu (hàng thiết kế riêng)"
+          name="customerId"
+          value={product?.customerId ?? ""}
+        >
+          <option value="">Chung / Chưa gán khách</option>
+          {customers.map((customer) => (
+            <option key={customer.id} value={customer.id}>
+              {customer.name}
+            </option>
+          ))}
+        </FieldSelect>
+      ) : null}
       <ProductSpecFields scope={scope} product={product} />
       <ProductFeatureFields scope={scope} product={product} />
       <ProductSizeFields scope={scope} product={product} />

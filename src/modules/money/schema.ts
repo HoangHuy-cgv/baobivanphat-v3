@@ -1,0 +1,73 @@
+import { sql } from "drizzle-orm";
+import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+
+export const cashVoucher = sqliteTable(
+  "cash_voucher",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    kind: text("kind").notNull(),
+    category: text("category").notNull(),
+    partnerId: text("partner_id"),
+    employeeId: text("employee_id"),
+    account: text("account").notNull(),
+    unit: text("unit").notNull().default("van_phat"),
+    amount: integer("amount").notNull(),
+    state: text("state").notNull().default("draft"),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    postedBy: text("posted_by"),
+    postedAt: integer("posted_at", { mode: "timestamp" }),
+    settlementMonth: text("settlement_month"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("cash_voucher_partner_state").on(table.partnerId, table.state),
+    index("cash_voucher_unit_created").on(table.unit, table.createdAt),
+    check("cash_voucher_kind_allowed", sql`${table.kind} in ('receive', 'pay')`),
+    check(
+      "cash_voucher_category_allowed",
+      sql`${table.category} in ('customer_receipt', 'customer_refund', 'supplier_payment', 'operations', 'salary', 'logistics', 'scrap_sale', 'other')`,
+    ),
+    check(
+      "cash_voucher_account_allowed",
+      sql`${table.account} in ('cash', 'sacom', 'acb', 'vietcom')`,
+    ),
+    check("cash_voucher_unit_allowed", sql`${table.unit} in ('van_phat', 'blowing_machine')`),
+    check("cash_voucher_amount_positive", sql`${table.amount} > 0`),
+    check("cash_voucher_state_allowed", sql`${table.state} in ('draft', 'posted', 'cancel')`),
+    check(
+      "cash_voucher_salary_employee",
+      sql`${table.category} <> 'salary' or (${table.employeeId} is not null and ${table.partnerId} is null)`,
+    ),
+    check(
+      "cash_voucher_partner_required",
+      sql`${table.category} not in ('customer_receipt', 'customer_refund', 'supplier_payment') or ${table.partnerId} is not null`,
+    ),
+  ],
+);
+
+export const cashVoucherLine = sqliteTable(
+  "cash_voucher_line",
+  {
+    id: text("id").primaryKey(),
+    cashVoucherId: text("cash_voucher_id")
+      .notNull()
+      .references(() => cashVoucher.id),
+    referenceType: text("reference_type").notNull(),
+    referenceId: text("reference_id").notNull(),
+    allocatedAmount: integer("allocated_amount").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("cash_voucher_line_voucher").on(table.cashVoucherId),
+    index("cash_voucher_line_ref").on(table.referenceType, table.referenceId),
+    check(
+      "cash_voucher_line_ref_allowed",
+      sql`${table.referenceType} in ('sales_order', 'purchase_order', 'receipt', 'print_job', 'cash_voucher')`,
+    ),
+    check("cash_voucher_line_amount_positive", sql`${table.allocatedAmount} > 0`),
+  ],
+);

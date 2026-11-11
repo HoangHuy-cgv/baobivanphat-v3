@@ -7,7 +7,7 @@ const INSERT_CHANGE =
   "values (?, ?, ?, ?, ?, ?, ?, ?)";
 
 const SELECT_CHANGES =
-  "select c.field, c.before, c.after, c.at, c.actor_id as actorId, u.name as actorName " +
+  "select c.field, c.before, c.after, c.reason, c.at, c.actor_id as actorId, u.name as actorName " +
   'from change_log c left join "user" u on u.id = c.actor_id ' +
   "where c.entity = ? and c.entity_id = ? order by c.id desc limit ?";
 
@@ -17,6 +17,7 @@ export type ChangeRecord = {
   field: string;
   before: string | null;
   after: string | null;
+  reason?: string | null;
   at: number;
 };
 

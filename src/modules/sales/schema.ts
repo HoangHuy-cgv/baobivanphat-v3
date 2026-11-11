@@ -1,11 +1,85 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+export const quotation = sqliteTable(
+  "quotation",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    customerId: text("customer_id").notNull(),
+    brand: text("brand"),
+    productGroup: text("product_group").notNull(),
+    printType: text("print_type").notNull(),
+    hasCylinder: integer("has_cylinder", { mode: "boolean" }),
+    colorCount: integer("color_count"),
+    cylinderQuantity: integer("cylinder_quantity").notNull().default(0),
+    cylinderUnitPrice: integer("cylinder_unit_price").notNull().default(0),
+    plateFee: integer("plate_fee").notNull().default(0),
+    designFileKey: text("design_file_key"),
+    note: text("note"),
+    state: text("state").notNull().default("pending_price"),
+    rejectionReason: text("rejection_reason"),
+    pricedBy: text("priced_by"),
+    pricedAt: integer("priced_at", { mode: "timestamp" }),
+    expiresAt: integer("expires_at", { mode: "timestamp" }),
+    convertedOrderId: text("converted_order_id"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("quotation_customer_state").on(table.customerId, table.state),
+    check(
+      "quotation_group_allowed",
+      sql`${table.productGroup} in ('laminated_pouch', 'laminated_roll', 'single_film_pouch', 'tui_ngcs')`,
+    ),
+    check(
+      "quotation_print_allowed",
+      sql`${table.printType} in ('no_print', 'silk_screen', 'rotogravure', 'offset')`,
+    ),
+    check(
+      "quotation_state_allowed",
+      sql`${table.state} in ('pending_price', 'priced', 'converted', 'rejected', 'expired', 'cancel')`,
+    ),
+    check(
+      "quotation_tool_amounts",
+      sql`${table.cylinderQuantity} >= 0 and ${table.cylinderUnitPrice} >= 0 and ${table.plateFee} >= 0`,
+    ),
+    check("quotation_color_count", sql`${table.colorCount} is null or ${table.colorCount} >= 1`),
+  ],
+);
+
+export const quotationLine = sqliteTable(
+  "quotation_line",
+  {
+    id: text("id").primaryKey(),
+    quotationId: text("quotation_id")
+      .notNull()
+      .references(() => quotation.id),
+    productId: text("product_id"),
+    productName: text("product_name").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    moqMicros: integer("moq_micros"),
+    unitPrice: integer("unit_price"),
+    specJson: text("spec_json").notNull(),
+    convertedProductId: text("converted_product_id"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("quotation_line_quotation").on(table.quotationId),
+    check("quotation_line_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check("quotation_line_moq_positive", sql`${table.moqMicros} is null or ${table.moqMicros} > 0`),
+    check("quotation_line_price_positive", sql`${table.unitPrice} is null or ${table.unitPrice} > 0`),
+  ],
+);
 
 export const salesOrder = sqliteTable(
   "sales_order",
   {
     id: text("id").primaryKey(),
     code: text("code").notNull().unique(),
+    quotationId: text("quotation_id"),
     customerId: text("customer_id").notNull(),
     brand: text("brand"),
     paymentMode: text("payment_mode").notNull(),
@@ -15,6 +89,8 @@ export const salesOrder = sqliteTable(
     designFileAt: integer("design_file_at", { mode: "timestamp" }),
     state: text("state").notNull().default("draft"),
     purchaseNoted: integer("purchase_noted", { mode: "boolean" }).notNull().default(false),
+    invoiced: integer("invoiced", { mode: "boolean" }).notNull().default(false),
+    note: text("note"),
     cylinderQuantity: integer("cylinder_quantity").notNull().default(0),
     cylinderUnitPrice: integer("cylinder_unit_price").notNull().default(0),
     plateFee: integer("plate_fee").notNull().default(0),
@@ -23,6 +99,9 @@ export const salesOrder = sqliteTable(
   },
   (table) => [
     index("sales_order_customer_state").on(table.customerId, table.state),
+    uniqueIndex("sales_order_quotation_unique")
+      .on(table.quotationId)
+      .where(sql`${table.quotationId} is not null`),
     check("sales_order_state_allowed", sql`${table.state} in ('draft', 'sale', 'cancel')`),
     check(
       "sales_order_payment_mode_allowed",
@@ -53,6 +132,7 @@ export const salesOrderLine = sqliteTable(
     printType: text("print_type").notNull(),
     route: text("route"),
     quantity: integer("quantity").notNull(),
+    quantityMicros: integer("quantity_micros").notNull().default(0),
     unitPrice: integer("unit_price"),
     deliveryDate: text("delivery_date"),
     specJson: text("spec_json").notNull(),
@@ -75,6 +155,7 @@ export const salesOrderLine = sqliteTable(
       sql`${table.route} is null or ${table.route} in ('in_house', 'combine', 'trading')`,
     ),
     check("sales_order_line_quantity_positive", sql`${table.quantity} > 0`),
+    check("sales_order_line_quantity_micros_positive", sql`${table.quantityMicros} > 0`),
     check(
       "sales_order_line_price_positive",
       sql`${table.unitPrice} is null or ${table.unitPrice} > 0`,

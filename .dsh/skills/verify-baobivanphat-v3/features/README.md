@@ -35,10 +35,9 @@ The per-feature recipes live in `docs/features/` — that directory is the repo'
 | Partner master and role authority | `/catalog`, tab `Đối tác` | [catalog-partners.md](../../../../docs/features/catalog-partners.md) | `partner-master.spec.ts`, `partner-authority.spec.ts` | `pnpm test:e2e tests/e2e/partner-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner` |
 | Product spec and current BOM | `/catalog`, tab `Sản phẩm` | [catalog-products.md](../../../../docs/features/catalog-products.md) | `product-master.spec.ts`, `product-bom.spec.ts` | `pnpm test:e2e tests/e2e/product-bom.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product` |
 | Materials, print tools, employees | `/catalog`, tabs `Vật tư`, `Trục in`, `Nhân viên` | [catalog-materials-and-tools.md](../../../../docs/features/catalog-materials-and-tools.md) | `material-master.spec.ts`, `print-tool-master.spec.ts`, `employee-master.spec.ts` | `pnpm test:e2e tests/e2e/material-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-material` |
-| Sales order lifecycle | `/sales` | [sales-order-create.md](../../../../docs/features/sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-S8-S9"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click open-create-order` |
+| Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](../../../../docs/features/sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
+| Sales order lifecycle | `/sales` | [sales-order-create.md](../../../../docs/features/sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
 
 ## Not yet mapped
 
-- `/inventory` is an entitlement probe screen (`post_receipt`), not a business flow: it renders `ok` or `screen-refusal` and nothing else.
-- `money`, `purchase`, `production` are `control-v3` route aliases and sidebar entries with no mounted route. A probe there proves the shell renders, not a flow.
-- Anything in `docs/FEATURES.md` that has no row above is not shipped. Do not write a journey for it.
+- `/inventory`, `/production`, `/money`, `/floor/inventory`, `/floor/job`, and `/me` content are Stage 4–7 work. Wait until their screens ship before mapping journeys.
