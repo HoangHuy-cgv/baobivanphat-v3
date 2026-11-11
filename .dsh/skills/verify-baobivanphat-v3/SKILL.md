@@ -11,46 +11,28 @@ Read `features/README.md` for the map, then the feature's recipe in `docs/featur
 
 ## Launch
 
-Pick one mode. Both reach a usable state from an empty data directory.
+The app the operator opens is `http://localhost:5173`. If nothing answers there, start `pnpm dev` and wait. Do not pass a port. Do not set `CONTROL_BASE_URL`, `E2E_BASE_URL`, `DB_BASE_URL`, or `CF_STATE_DIR` in order to look at a screen. Do not seed. Do not wipe `.cloudflare/state`.
 
-### A. Flow proof: `pnpm test:e2e`
+```powershell
+pnpm dev
+node scripts/control-v3.mjs doctor
+```
 
-The default. It launches everything itself, so there is no separate launch step:
+Readiness: `GET /api/access/me` answers `401` when the worker is up and you are anonymous. `doctor` exits `0` only when `usable` is `true` and `url` is `http://localhost:5173`.
+
+`POST /api/dev/seed` on this instance answers `409 {"error":"real_data_present"}`. A wipe of `.cloudflare/state` destroys imported data that is not reproducible.
+
+### Flow proof: `pnpm test:e2e`
+
+This is the only command that may bind a port other than 5173. It refuses 5173, wipes and recreates `.cloudflare/state-e2e`, applies every `drizzle/*.sql` migration, runs Playwright, then kills the server it started. Do not start that server yourself and do not leave it running. Arguments after `pnpm test:e2e` go straight to `playwright test`.
 
 ```powershell
 pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-S8-S9"
 ```
 
-`scripts/run-e2e.mjs` takes the first free port from `5175` up (`E2E_PORT` pins one; `5173` is refused on purpose), wipes and recreates `.cloudflare/state-e2e` (`CF_STATE_DIR` overrides), applies every `drizzle/*.sql` migration, runs Playwright against that server, then kills the server tree. Arguments after `pnpm test:e2e` go straight to `playwright test`.
+Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare/state-e2e`, then `db:migrate on DB-baobivanphat-v3: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
 
-Ready signal: `[e2e-server] ➜ Local: http://localhost:5175/`, then `e2e server http://localhost:5175 state .cloudflare/state-e2e`, then `db:migrate on DB-baobivanphat-v3: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
-
-### B. Interactive probe: you launch, you drive
-
-For looking at a screen, clicking one control, or capturing a screenshot outside a spec. Start a disposable instance in its own state directory:
-
-```powershell
-$env:CF_STATE_DIR='.cloudflare/state-verify'
-$env:E2E_BASE_URL='http://localhost:5176'
-pnpm exec vite --port 5176 --strictPort
-```
-
-Run it as a managed background job. `E2E_BASE_URL` is not cosmetic: it becomes `BETTER_AUTH_URL`, so session cookies are issued for the origin you are about to drive. Then, from a second shell, migrate and seed:
-
-```powershell
-$env:DB_BASE_URL='http://localhost:5176'
-node scripts/db-migrate.mjs
-$key = (Select-String -Path .dev.vars -Pattern '^DEV_SEED_KEY=(.*)$').Matches[0].Groups[1].Value.Trim('"',"'")
-Invoke-RestMethod -Method Post -Uri http://localhost:5176/api/dev/seed -Headers @{ 'x-seed-key' = $key }
-$env:CONTROL_BASE_URL='http://localhost:5176'
-node scripts/control-v3.mjs doctor
-```
-
-Readiness: `GET /api/access/me` answers `401` when the worker is up and you are anonymous. `db-migrate` exits `1` with `db:migrate cannot reach ...` if you call it too early. Seeding answers `{"created":5,"printToolsSeeded":3,...}` on a fresh directory; those 5 employees and 3 print tools are the fixture the specs assume.
-
-Do not seed or wipe the `pnpm dev` instance on `5173`. Its state directory is `.cloudflare/state`, which currently carries an import marker, so `POST /api/dev/seed` answers `409 {"error":"real_data_present"}` — and a wipe there destroys data that is not reproducible. Drive `5173` read-only or not at all.
-
-Teardown: kill the job or process tree you started. `pnpm test:e2e` cleans up its own child.
+`pnpm verify` seeds and changes passwords, so it also refuses 5173. It is not how you look at the app.
 
 ## Doctor
 
@@ -60,7 +42,7 @@ node scripts/control-v3.mjs doctor
 
 One JSON report, exit `0` only when `usable` is `true`:
 
-- `url` — the instance it probed. Confirm it is the one you started before trusting anything else; a stale `CONTROL_BASE_URL` silently points the whole run at `5173`.
+- `url` — the instance it probed. For a look at the app this is `http://localhost:5173`. A set `CONTROL_BASE_URL` means the doctor is pointed at some other server; unset it.
 - `reachable` + `httpStatus` — port owned and `/api/access/me` answering (`401` anonymous, `200` signed in).
 - `browser.available` — Chromium present. When `false`: `pnpm exec playwright install chromium`.
 
@@ -115,13 +97,13 @@ What counts as proof:
 
 `pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`: it seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It is not read-only — only run it against an instance whose state you own.
 
-What none of this sees: `pnpm check` proves types, lint and unit tests only, Playwright covers only the specs that exist, `control-v3` renders at 1280x720 desktop only, and nothing here drives a phone, a printer, or a Cloudflare deploy.
+What none of this sees: `pnpm check` proves types, lint and unit tests only, Playwright covers only the specs that exist, `control-v3` renders at 1920x1080 desktop only, and nothing here drives a phone, a printer, or a Cloudflare deploy.
 
 ## Cleanup
 
 - Kill what you started, by job id or PID tree (`taskkill /PID <pid> /T /F`). Never kill by image name — the dev server, the e2e server, and the user's own editor all run `node`.
 - `pnpm test:e2e` stops its own server; it leaves `.cloudflare/state-e2e` on disk, which the next run wipes.
-- `.cloudflare/state-verify` is yours to delete when the run is over.
+- Do not create a second state directory or a second dev server to look at the app.
 - Leave `test-results/` and everything under it alone. Proof outlives the teardown.
 
 ## Helpers

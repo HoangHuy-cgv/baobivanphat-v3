@@ -6,10 +6,9 @@ The per-feature recipes live in `docs/features/` — that directory is the repo'
 
 ## Baseline preconditions
 
-- An instance that answers and can be seeded. `pnpm test:e2e` builds one per run; an interactive instance needs `CF_STATE_DIR` + `pnpm exec vite --port 5176 --strictPort`, then `db-migrate` and `POST /api/dev/seed`. See SKILL.md, Launch.
-- `node scripts/control-v3.mjs doctor` reports `usable: true` for the instance you intend to drive. Check the `url` field first.
-- Seeded fixture: 5 employees (`0901000001` Warehouse, `0901000002` Accountant, `0901000003` Director, `0901000004` Sales) and 3 print tools, temporary password `VanPhat!2026`. No customers, products, or materials.
-- The instance on `5173` (`pnpm dev`) carries imported data and refuses `/api/dev/seed` with `real_data_present`. Never wipe it; never seed it.
+- The app at `http://localhost:5173` (`pnpm dev`). If it is down, start that. Do not bind another port. `node scripts/control-v3.mjs doctor` reports `usable: true` and `url` is that origin.
+- `pnpm dev` carries imported data and refuses `/api/dev/seed` with `real_data_present`. Never wipe it; never seed it.
+- A seeded proof runs as `pnpm test:e2e`. That command starts its own server, refuses 5173, and stops the server when the run ends. Its fixture is 5 employees (`0901000001` Warehouse, `0901000002` Accountant, `0901000003` Director, `0901000004` Sales) and 3 print tools, temporary password `VanPhat!2026`. No customers, products, or materials.
 
 ## Driving conventions
 

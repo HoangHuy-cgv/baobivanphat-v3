@@ -28,8 +28,9 @@ a check in the same change, or it moves to §3 where it is counted rather than t
 - **One intent per commit**, after the gate is green, never over a working file.
 - **Probe before trusting.** `node scripts/control-v3.mjs doctor` before driving any instance; an
   instance nobody health-checked can be the wrong one.
-- **`pnpm dev` on 5173 is read-only.** Its state directory carries real imported data: never seed
-  it, never wipe it.
+- **The app is `pnpm dev` on port 5173.** If it is down, start that. Do not bind another
+  port to look at the app. Never seed 5173, never wipe `.cloudflare/state`. Only
+  `pnpm test:e2e` may bind another port, and it refuses 5173.
 
 ## 2. Rules a machine checks
 
@@ -53,6 +54,7 @@ a row once the mistake can no longer happen.
 | A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:80-92`, `roles.test.ts` |
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
+| The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
 
 ## 3. Rules nothing enforces yet
 

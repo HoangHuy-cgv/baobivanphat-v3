@@ -4,6 +4,10 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const base = process.env.VERIFY_BASE_URL ?? "http://localhost:5173";
+if (new URL(base).port === "5173") {
+  console.error("verify refuses port 5173: dev server port is reserved");
+  process.exit(2);
+}
 const TEMP_PASSWORD = "VanPhat!2026";
 const CHANGED_PASSWORD = "VanPhat!2026-doi";
 const workers = [
