@@ -28,7 +28,7 @@ function walk(rel) {
 }
 
 const hits = [];
-for (const rel of ["AGENTS.md", "docs", ".dsh/skills"].flatMap((rel) => walk(rel))) {
+for (const rel of ["AGENTS.md", "docs", ".dsh/skills", ".cursor/skills"].flatMap((rel) => walk(rel))) {
   if (!rel.endsWith(".md") && !rel.endsWith(".tsv")) continue;
   text(rel)
     .split(/\r?\n/)

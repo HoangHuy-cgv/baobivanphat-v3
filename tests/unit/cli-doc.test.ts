@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const skillPath = path.join(root, ".dsh/skills/verify-baobivanphat-v3/SKILL.md");
+const skillPath = path.join(root, ".cursor/skills/verify-baobivanphat-v3/SKILL.md");
 const scriptPath = path.join(root, "scripts/control-v3.mjs");
 
 const skill = readFileSync(skillPath, "utf8");

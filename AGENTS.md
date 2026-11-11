@@ -69,6 +69,7 @@ a row once the mistake can no longer happen.
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:17-38`, `eslint.config.js:56-59` |
 | A shared or root file stays under 400 lines; work beyond that belongs in a module | `scripts/check-size.mjs` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
+| The verification procedure lives in one skill. DSH loads a door that names that file | `scripts/check-skill-door.mjs:5-6` |
 
 ## 3. Rules nothing enforces yet
 
@@ -99,6 +100,6 @@ list once the mistake it prevents can no longer be made.
 | `docs/features/` | The verification map: one file per shipped flow, linked from its README |
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
-| `.dsh/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
+| `.cursor/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
 | `docs/tech/agent-mindset.md` | Advice, not policy: how to work with agents, sourced from Lauren Tan. Nothing in it is enforced |
 | `test-results/evidence/` | Proof artifacts; they survive teardown |

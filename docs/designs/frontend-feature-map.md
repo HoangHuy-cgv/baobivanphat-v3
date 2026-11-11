@@ -49,5 +49,5 @@ A frontend stage is **DONE** only when all three gates pass on the real working 
 
 Whenever a stage ships or a screen layout/behavior changes:
 1. Update the corresponding **pure User-POV** recipe in `docs/features/` (no code/DB/stage details).
-2. Keep `docs/features/README.md` & `.dsh/skills/verify-baobivanphat-v3/SKILL.md` aligned with shipped routes and spec handles.
+2. Keep `docs/features/README.md` & `.cursor/skills/verify-baobivanphat-v3/SKILL.md` aligned with shipped routes and spec handles.
 3. Clean closed items in `docs/BACKLOG.md` (delete closed rows once verified; never mark done in place).
