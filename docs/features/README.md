@@ -1,38 +1,38 @@
 # Bao Bi Van Phat v3 feature map
 
-This directory holds the user-facing verification feature map for Bao Bi Van Phat v3. An agent reads this index before driving the live app so it exercises real screens from the user's point of view without guessing routes, labels, or proof rules.
+This directory is the user-facing verification map for Bao Bi Van Phat v3. An agent reads the index before it drives the live app. The map carries each screen's route and label, so the agent does not guess.
 
 ## Baseline preconditions
 
-- Start the app on `http://localhost:5173` with `pnpm dev` and ensure `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, and `usable: true`.
-- Never drive or seed an unverified instance; use `pnpm test:e2e` for isolated clean runs against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
+- Start the app on `http://localhost:5173` with `pnpm dev`. Wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, and `usable: true`.
+- Never drive or seed an instance you have not health-checked. Use `pnpm test:e2e` for an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
 - Never seed or wipe the operator's `5173` runtime state.
 
 ## Driving conventions
 
-- Start every recipe from the stated preconditions and navigate through real menus, tabs, buttons, and inputs.
-- Prefer accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles over visual coordinates or CSS classes.
-- Run scripted browser journeys with `pnpm test:e2e <spec-file>` and inspect single screens or states with `node scripts/control-v3.mjs open|snapshot <route>`.
-- Pass `--phone <phone>` whenever behavior depends on user role, and `--phone none` on public screens.
-- Preserve all proof artifacts across cleanup.
+- Start every recipe from its stated preconditions. Navigate through real menus, tabs, buttons, and inputs.
+- Address screens by accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles. Never use visual coordinates or CSS classes.
+- Run scripted journeys with `pnpm test:e2e <spec-file>`. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`.
+- Pass `--phone <phone>` whenever behavior depends on the role. Pass `--phone none` on public screens.
+- Keep every proof artifact after cleanup.
 
 ## Proof and skip reporting
 
-- Capture both the user action and the resulting saved state (not just the last static frame).
-- UI proof pairs PNG screenshots and ARIA snapshots under `test-results/evidence/` showing clear screen identity and values.
-- Any create or edit proof must verify the persisted value in a second read-only view (reopened drawer, list row, and `Lịch sử sửa`).
-- Report skipped or unreachable paths honestly with the exact blocker and missing prerequisite.
+- Capture the user action and the saved state it produced. A final frame alone is not proof.
+- Pair PNG screenshots with ARIA snapshots under `test-results/evidence/`. Both must show screen identity and values.
+- A create or edit needs a second read-only view of the stored value: the reopened drawer, the list row, and `Lịch sử sửa`.
+- Report a skipped or unreachable path with the exact blocker and the missing prerequisite.
 
 ## Feature entry contract
 
-Each feature file starts with an H1 title and one short paragraph describing user-visible behavior, followed by exactly four H2 sections in this order:
+Each feature file opens with an H1 title and one short paragraph about user-visible behavior. Four H2 sections follow in this order:
 
-1. `Sub-features` — one short bullet (`<id>` + one sentence) per observable behavior.
-2. `How to get to it (user POV)` — every menu item, URL, tab, button, and drawer entry point a user uses.
-3. `Driving it with Playwright & control-v3` — starts with `Preconditions:` followed by labeled action bullets pairing user input, exact command, and observable result, ending with `Proof`.
-4. `Gotchas` — real behavioral traps or known open gaps between the approved template and current screen.
+1. `Sub-features`: one short bullet per observable behavior. Each bullet names an `id` and one sentence.
+2. `How to get to it (user POV)`: every menu item, URL, tab, button, and drawer entry point a user uses.
+3. `Driving it with Playwright & control-v3`: opens with `Preconditions:`, then labeled action bullets. Each bullet pairs the user input, the exact command, and the observable result. The bullet list ends with `Proof`.
+4. `Gotchas`: real behavioral traps, or known gaps between the approved template and the current screen.
 
-Keep implementation internals out of every feature file: no database schemas, column names, HTTP endpoints, React/CSS component names, or engineering stage checklists.
+Keep implementation internals out of every feature file. That means no database schemas, column names, HTTP endpoints, React or CSS component names, and no engineering stage checklists.
 
 ## Features
 

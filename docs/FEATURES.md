@@ -139,10 +139,10 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 Delivered across Stages 0–7 (`UI-CONTRACT`..`UI-ME-HOME`) in [docs/designs/frontend-feature-map.md](designs/frontend-feature-map.md), organizing Desktop navigation into 6 hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`):
 
-1. `platform` + `access` — sign-in, shared UI kit, shell, and role gates
-2. `catalog` — master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping
-3. `quotations` + `sales` — `Xin giá` (`BG`, pricing + MOQ + conversion) → `Đơn hàng` (`DH` root hub, `Chờ cọc` → Gate 1 → `Chốt đơn`, `Tuyến` routing)
-4. `inventory` — unified `Kho & Mua hàng` (`PO`, `PN`, `PX`, `IN`, `/floor/inventory`)
-5. `money` — `PT`/`PC` (`Payment Entry`), order settlement, `Hoàn khách`, `Máy thổi` 50/50
-6. `production` — workshop Kanban/SX (`Lệnh sản xuất`), `/floor/job/:id`, auto-settlement
-7. `me` + `/` landing — personal `Công và lương` and role-scoped landing strip
+1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
+2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping
+3. `quotations` + `sales`: `Xin giá` (`BG`, pricing + MOQ + conversion) then `Đơn hàng` (`DH` root hub, `Chờ cọc` then Gate 1 then `Chốt đơn`, `Tuyến` routing)
+4. `inventory`: unified `Kho & Mua hàng` (`PO`, `PN`, `PX`, `IN`, `/floor/inventory`)
+5. `money`: `PT`/`PC` (`Payment Entry`), order settlement, `Hoàn khách`, `Máy thổi` 50/50
+6. `production`: workshop Kanban/SX (`Lệnh sản xuất`), `/floor/job/:id`, auto-settlement
+7. `me` + `/` landing: personal `Công và lương` and role-scoped landing strip

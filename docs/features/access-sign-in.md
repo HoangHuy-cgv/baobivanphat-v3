@@ -1,13 +1,13 @@
 # Sign in, lockout, and account unlock
 
-Sign in lets an employee access the app using a phone number and password, requires replacing a temporary password on first sign-in, locks an account after five failed attempts, and lets the Director unlock locked employees from the employee list.
+Sign in lets an employee open the app with a phone number and password. A first sign-in requires a new password. Five failed attempts lock the account. The Director unlocks locked employees from the employee list.
 
 ## Sub-features
 
-- `signin-first-change` redirects newly seeded or newly hired employees to replace their temporary password before viewing any screen.
-- `signin-lockout` locks an account after five wrong passwords in a row and rejects further sign-ins until unlocked.
+- `signin-first-change` sends newly seeded or newly hired employees to replace their temporary password before they see any screen.
+- `signin-lockout` locks an account after five wrong passwords in a row and refuses further sign-ins until unlocked.
 - `signin-unlock` lets the Director unlock a locked employee in one click on the `Nhân viên` tab.
-- `screen-entitlement` displays the refusal view (`Không có quyền`) with a `Về trang chủ` link when an employee opens a route outside their role.
+- `screen-entitlement` shows the refusal view (`Không có quyền`) with a `Về trang chủ` link when an employee opens a route outside their role.
 
 ## How to get to it (user POV)
 
@@ -30,5 +30,5 @@ Preconditions:
 
 ## Gotchas
 
-- The local dev server automatically signs in as Director on non-`/sign-in` URLs when no cookie is present; always pass `--phone none` to inspect `/sign-in` or `--phone <number>` when testing another role.
-- Only the Director sees the `Mở khoá tài khoản` action (`employee-unlock`); Kế toán and Quản lý sản xuất can view and hire employees but cannot unlock locked accounts.
+- The local dev server signs in as Director on non-`/sign-in` URLs when no cookie is present. Always pass `--phone none` to inspect `/sign-in`, or `--phone <number>` when testing another role.
+- Only the Director sees the `Mở khoá tài khoản` action (`employee-unlock`). Kế toán and Quản lý sản xuất can view and hire employees, but they cannot unlock locked accounts.

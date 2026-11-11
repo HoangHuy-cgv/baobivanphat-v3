@@ -42,9 +42,9 @@ node scripts/control-v3.mjs doctor
 
 One JSON report, exit `0` only when `usable` is `true`:
 
-- `url` — the instance it probed. For a look at the app this is `http://localhost:5173`. A set `CONTROL_BASE_URL` means the doctor is pointed at some other server; unset it.
-- `reachable` + `httpStatus` — port owned and `/api/access/me` answering (`401` anonymous, `200` signed in).
-- `browser.available` — Chromium present. When `false`: `pnpm exec playwright install chromium`.
+- `url`: the instance it probed. For a look at the app this is `http://localhost:5173`. A set `CONTROL_BASE_URL` means the doctor is pointed at some other server, so unset it.
+- `reachable` + `httpStatus`: port owned and `/api/access/me` answering (`401` anonymous, `200` signed in).
+- `browser.available`: Chromium present. When it is `false`, run `pnpm exec playwright install chromium`.
 
 The doctor answers "is this instance worth driving", nothing more. It does not check migrations or seed data: a fresh instance passes and then refuses `POST /api/dev/session` with `dev_seed_missing`.
 
@@ -85,34 +85,33 @@ A fresh seed has 5 employees and 3 print tools and nothing else. Catalog journey
 
 ## Evidence
 
-Write proof to `test-results/evidence/<feature>/`; `control-v3 snapshot` writes `test-results/evidence/control-v3/<slug>-<ISO stamp>.png|.json`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`; do not point evidence at `.audit/`, and do not "clean up" `test-results/`.
+Write proof to `test-results/evidence/<feature>/`. `control-v3 snapshot` writes `test-results/evidence/control-v3/<slug>-<ISO stamp>.png|.json`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. Do not point evidence at `.audit/`, and do not "clean up" `test-results/`.
 
 What counts as proof:
 
-- the real user path — the form, the click, the keyboard — not a direct API call that skips the screen;
-- the action and the resulting state: the drawer that opened, the row that changed, not only the final screen;
+- the real user path: the form, the click, the keyboard. Not a direct API call that skips the screen;
+- the action and the resulting state: the drawer that opened and the row that changed, not only the final screen;
 - a mutation's second, read-only view of the stored value: reopen the row or drawer, or read the list row plus `Lịch sử sửa`;
 - the command, its exit code, and the artifact path in the handover;
-- every entry point the feature map lists — one convenient entry point is not coverage when the map names others.
+- every entry point the feature map lists. One convenient entry point is not coverage when the map names others.
 
-`pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`: it seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It is not read-only — only run it against an instance whose state you own.
+`pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`. It seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It writes to the instance it runs against, so run it only on one whose state you own.
 
-What none of this sees: `pnpm check` proves types, lint and unit tests only, Playwright covers only the specs that exist, `control-v3` renders at 1920x1080 desktop only, and nothing here drives a phone, a printer, or a Cloudflare deploy.
+What none of this sees: `pnpm check` proves types, lint and unit tests only. Playwright covers only the specs that exist. `control-v3` renders at 1920x1080 desktop only. Nothing here drives a phone, a printer, or a Cloudflare deploy.
 
 ## Cleanup
 
-- Kill what you started, by job id or PID tree (`taskkill /PID <pid> /T /F`). Never kill by image name — the dev server, the e2e server, and the user's own editor all run `node`.
-- `pnpm test:e2e` stops its own server; it leaves `.cloudflare/state-e2e` on disk, which the next run wipes.
+- Kill what you started, by job id or PID tree (`taskkill /PID <pid> /T /F`). Never kill by image name. The dev server, the e2e server, and the user's own editor all run `node`.
+- `pnpm test:e2e` stops its own server. It leaves `.cloudflare/state-e2e` on disk, which the next run wipes.
 - Do not create a second state directory or a second dev server to look at the app.
 - Leave `test-results/` and everything under it alone. Proof outlives the teardown.
 
 ## Helpers
 
-Signatures and behaviour of the five helpers: [references/helpers.md](references/helpers.md). Read it
-when a flag or an exit code matters; the commands above are all a routine proof needs.
+Signatures and behavior of the five helpers are in [references/helpers.md](references/helpers.md). Read it when a flag or an exit code matters. The commands above are all a routine proof needs.
 
 ## Feature map
 
-Read [features/README.md](features/README.md) first for the map index, then open the matching User-POV feature recipe under `docs/features/` before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
+Read [features/README.md](features/README.md) first for the map index. Then open the matching User-POV feature recipe under `docs/features/` before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
 
-`features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. The prose recipe for each flow lives in `docs/features/` — that directory is the repo's maintained map (AGENTS.md §4) and the only copy; keep it current instead of forking it here.
+`features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. The prose recipe for each flow lives in `docs/features/`, which is the repo's maintained map (AGENTS.md §4) and the only copy. Keep it current instead of forking it here.

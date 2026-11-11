@@ -1,12 +1,12 @@
 # Materials, print tools, and employees
 
-The remaining tabs on `/catalog` manage purchasable raw materials, customer rotogravure cylinder sets tracked by engraving code and location, and employee roles.
+The remaining tabs on `/catalog` manage purchasable raw materials, customer rotogravure cylinder sets, and employee roles. Each cylinder set is tracked by its engraving code and its storage location.
 
 ## Sub-features
 
-- `material-master` creates and edits raw materials with `Nhóm`, `Quy cách`, and `Đơn vị`, logging one row in `Lịch sử sửa` per edited field.
-- `print-tool-master` creates and updates rotogravure cylinder sets using physical engraving codes (e.g. `G4010806`), product name, owning customer, and current storage location across five factory/supplier locations.
-- `employee-master` hires employees into one operational role (never Director), moves roles, and offboards employees so they can no longer sign in.
+- `material-master` creates and edits raw materials with `Nhóm`, `Quy cách`, and `Đơn vị`. Each edited field writes one row in `Lịch sử sửa`.
+- `print-tool-master` creates and updates rotogravure cylinder sets from the physical engraving code (e.g. `G4010806`), the product name, the owning customer, and the current storage location. The location is one of five factory or supplier locations.
+- `employee-master` hires an employee into one operational role (never Director) and moves that role. Offboarding an employee stops their sign-in.
 
 ## How to get to it (user POV)
 
@@ -22,13 +22,13 @@ Preconditions:
 - App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
 - Signed in as Director (`0901000003`), Accountant (`0901000002`), or Workshop Manager (`0901000005`).
 
-- **Material lifecycle.** Create a material with group, spec, and unit, edit its fields, verify `Lịch sử sửa`, verify duplicate name refusal, and confirm Accountant refusal on material creation where restricted. Run `pnpm test:e2e tests/e2e/material-master.spec.ts`.
-- **Print tool tracking.** Create a cylinder set, verify engraving code uppercase normalization, fix a code typo, move its storage location, and confirm carried-over sets without a customer stay editable. Run `pnpm test:e2e tests/e2e/print-tool-master.spec.ts`.
-- **Employee lifecycle.** Hire a new employee, move their role, offboard them, verify `Lịch sử sửa`, and confirm sign-in refusal after offboarding. Run `pnpm test:e2e tests/e2e/employee-master.spec.ts`.
+- **Material lifecycle.** Create a material with group, spec, and unit, then edit its fields. Verify `Lịch sử sửa` and the duplicate name refusal. Confirm the Accountant refusal on material creation where restricted. Run `pnpm test:e2e tests/e2e/material-master.spec.ts`.
+- **Print tool tracking.** Create a cylinder set. Verify the engraving code is uppercased, fix a code typo, and move the storage location. Confirm a carried-over set without a customer stays editable. Run `pnpm test:e2e tests/e2e/print-tool-master.spec.ts`.
+- **Employee lifecycle.** Hire a new employee and move their role. Offboard them, then verify `Lịch sử sửa` and confirm sign-in is refused. Run `pnpm test:e2e tests/e2e/employee-master.spec.ts`.
 - **Proof.** Reopen any edited row or capture `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-print-tool`.
 
 ## Gotchas
 
-- Cylinder engraving codes (`G4010806`) are the only codes rendered directly in list tables; other master lists hide system codes behind detail drawers and search.
-- Print tools belong to customers and never accept warehouse stock movements or offset `Khuôn in` fees.
+- Cylinder engraving codes (`G4010806`) are the only codes shown directly in list tables. Other master lists hide system codes behind detail drawers and search.
+- Print tools belong to customers. They never accept warehouse stock movements and never offset `Khuôn in` fees.
 - Sales users do not see the `Vật tư`, `Trục in`, or `Nhân viên` tabs in `Danh mục`.
