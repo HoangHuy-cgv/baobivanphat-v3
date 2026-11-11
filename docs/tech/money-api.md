@@ -1,0 +1,110 @@
+# Tài chính API contract (`/api/money`)
+
+The `/money` UI slice codes against this contract instead of inferring behavior from the current screen. Business rules live in [money.md](../business/money.md); layout lives in [ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md) §5.4. The domain types live in `src/modules/money/model/voucher.ts`, `src/modules/money/model/board.ts`, `src/modules/money/model/transfer.ts`, and `src/modules/money/model/refund.ts`.
+
+## 1. Envelope and errors
+
+Every handler answers JSON. A refusal is `{ "error": "<code>" }`; the code is one of `MoneyErrorCode` (plus `no_permission` and `unauthorized` from the shared guards). HTTP status:
+
+| Status | Codes |
+| :--- | :--- |
+| `401` | `unauthorized` |
+| `403` | `no_permission`, `no_permission_refund` |
+| `404` | `voucher_not_found`, `order_not_found` |
+| `400` | every other code in [glossary §25](../business/glossary.md) |
+
+The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vietnamese label for every code, with a generic Vietnamese fallback for an unknown code. A unit test iterates the exported code list, so adding a code without a label fails the gate.
+
+## 2. Category registry
+
+`category` is a closed registry, not free text. `kind` maps to ERPNext `Payment Entry.payment_type` (`receive` / `pay`; `cash_transfer` is the separate Internal Transfer document), the party maps to `party_type`, `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category is the v3 cash reason printed as `Lý do nộp` / `Lý do chi` on forms `01-TT` / `02-TT` of Thông tư 99/2025/TT-BTC; it is not a statutory account and v3 renders no statutory book.
+
+| Kind | Category | Vietnamese label | Party | Allocation |
+| :--- | :--- | :--- | :--- | :--- |
+| `receive` | `customer_receipt` | Thu khách | customer required, active | `sales_order` |
+| `receive` | `scrap_sale` | Bán phế liệu | none | none |
+| `receive` | `other` | Thu khác | optional | none |
+| `pay` | `supplier_payment` | Trả tiền NCC | supplier required | none |
+| `pay` | `customer_refund` | Hoàn khách | customer required | refund target |
+| `pay` | `salary` | Lương | employee required, no partner | none |
+| `pay` | `operations` | Vận hành | optional | none |
+| `pay` | `logistics` | Vận chuyển | optional | none |
+| `pay` | `other` | Chi khác | optional | none |
+
+`customer_refund` is reached only through `POST /api/money/refunds`; it is not offered by the ordinary payment form. A refund target is either an overpaid `sale` order (credit `= refundDue - posted refunds`) or a posted `customer_receipt` receipt (credit `= amount - allocations - posted refunds`, never below zero).
+
+## 3. Endpoints
+
+| Method | Path | Permission | Request / response |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/money/board` | `record_payment_voucher` | `{ receivables, vouchers, transfers, blowing }`; means and card totals |
+| `GET` | `/api/money/vouchers/:id` | `record_payment_voucher` | `{ voucher: VoucherDetail }` |
+| `PATCH` | `/api/money/vouchers/:id` | `record_money_in_voucher` for a receipt, `record_payment_voucher` for a payment | `{ voucher: VoucherDetail }`; draft only |
+| `POST` | `/api/money/vouchers` | `record_money_in_voucher` / `record_scrap_sale` | `{ voucher: VoucherDetail }`, `201` |
+| `POST` | `/api/money/payments` | `record_supplier_payment` / `record_payment_voucher` | `{ voucher: VoucherDetail }`, `201` |
+| `POST` | `/api/money/refunds` | `create_cash_refund` | `{ voucher: VoucherDetail }`, `201` |
+| `POST` | `/api/money/vouchers/:id/approve` | `submit_money_in_voucher`; `approve_cash_refund` for `customer_refund` | `{ voucher: VoucherDetail }` |
+| `POST` | `/api/money/vouchers/:id/cancel` | `cancel_draft_voucher` for draft, `submit_money_in_voucher` for posted | `{ voucher: VoucherDetail }` |
+| `POST` | `/api/money/vouchers/:id/allocate` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
+| `POST` | `/api/money/voucher-lines/:lineId/unlink` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
+| `GET` | `/api/money/ledger?kind=&state=&q=&page=&limit=` | `record_payment_voucher` | `Page<VoucherRow>`; kind required (`receive` or `pay`), state `all|draft|posted|cancel` |
+| `GET` | `/api/money/refund-targets?partnerId=` | `create_cash_refund` | `{ targets: RefundTarget[] }` |
+| `GET` | `/api/money/transfers` | `record_cash_transfer` | `{ transfers: TransferView[] }` |
+| `POST` | `/api/money/transfers` | `record_cash_transfer` | `{ transfer: TransferView }`, `201` |
+| `POST` | `/api/money/transfers/:id/cancel` | `record_cash_transfer` | `{ transfer: TransferView }` |
+
+## 4. Shapes
+
+### `VoucherDetail`
+
+```ts
+{
+  id: string; code: string; kind: "receive" | "pay";
+  category: VoucherCategory; state: "draft" | "posted" | "cancel";
+  partnerId: string | null; partnerCode: string | null; partnerName: string | null;
+  employeeId: string | null; employeeName: string | null;
+  account: "cash" | "sacom" | "acb" | "vietcom";
+  unit: "van_phat" | "blowing_machine";
+  amount: number; allocatedAmount: number; unallocatedAmount: number;
+  note: string | null; createdBy: string; createdByName: string | null;
+  postedBy: string | null; postedByName: string | null;
+  postedAt: string | null; createdAt: string;
+  lines: {
+    id: string;
+    referenceType: "sales_order" | "purchase_order" | "receipt" | "print_job" | "cash_voucher";
+    referenceId: string;
+    referenceCode: string | null; // DH-..., PT-..., PN-..., TR-...
+    allocatedAmount: number;
+  }[];
+}
+```
+
+`referenceCode` is the display label; the stored link is the UUID. A missing target yields `null`, never a fabricated code.
+
+### `VoucherRow` (board and ledger)
+
+The summary row used by the ledger table and the KPIs: `id`, `code`, `kind`, `category`, `partnerId`, `partnerName`, `employeeId`, `employeeName`, `account`, `unit`, `amount`, `allocatedAmount`, `unallocatedAmount`, `state`, `note`, `createdAt`, `createdBy`. The detail drawer reads `VoucherDetail`, not this row.
+
+### `RefundTarget`
+
+```ts
+{ kind: "order" | "receipt"; id: string; code: string; credit: number; createdAt: string }
+```
+
+`kind: "order"` lists a `sale` order with `refundDue > 0`; `kind: "receipt"` lists a posted `customer_receipt` with unallocated money. The picker labels each target with `DH-...` or `PT-...`.
+
+### `Page<T>`
+
+```ts
+{ rows: T[]; total: number; page: number; limit: number; pages: number }
+```
+
+`page` starts at `1`, `limit` defaults to `20` and is capped at `100`, and `pages` is `Math.max(1, Math.ceil(total / limit))`. A non-integer or out-of-range value refuses with `invalid_page`. Ordering is `createdAt` descending, with `id` as the stable tie-breaker.
+
+## 5. Draft edit rules
+
+`PATCH /api/money/vouchers/:id` changes `amount`, `account`, `unit`, `note`, and, for a `customer_receipt`, replaces `allocations` when supplied. `category`, `partnerId`, and `employeeId` are immutable on edit; a wrong partner means cancel and recreate. A `customer_refund` draft keeps its single refund target; changing `amount` updates that line and must stay at or below the target credit. Every changed field writes one `change_log` row. A posted or cancelled voucher refuses with `voucher_not_editable`.
+
+## 6. Page measurement and reset
+
+The `Phải thu` partner expansion is a nested table. The fitted pagination measures only the outer table's first `tbody`; a top-level row containing a nested table is reserved height, not a content row. `ResizeObserver` watches the outer table, so expand/collapse re-fits without counting child rows. Page state resets to `1` when the tab, state filter, search, query, time range, or `Máy thổi` month changes; the implementation uses a `key` on the table component (or a reset key in `useTablePage`) because `useEffect` state sync is banned. Without both, one expanded partner can shrink the page to one row and a filter change can leave the paginator on an empty page.

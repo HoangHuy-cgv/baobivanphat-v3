@@ -17,6 +17,7 @@ export { Pagination, getPageItems } from "./views/Pagination.tsx";
 export { SearchField } from "./views/SearchField.tsx";
 export { computeFit, useFitPagination } from "./views/fit-page.ts";
 export { matchesQuery, useTablePage } from "./views/table-page.ts";
+export { CASH_ACCOUNT_ORDER, type CashAccountCode } from "./model/cash-account.ts";
 export type { Decoder } from "./model/decode.ts";
 export { DecodeError, count, flag, listOf, maybe, nullable, obj, oneOf, text } from "./model/decode.ts";
 export { ResponseError, readJson } from "./views/read-json.ts";

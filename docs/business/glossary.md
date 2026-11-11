@@ -353,7 +353,9 @@ Voucher prefixes: `PT` for money in, `PC` for money out.
 | `salary` | Lương |
 | `operations` | Vận hành |
 | `logistics` | Vận chuyển |
-| `other` | Khác |
+| `other` | Thu khác / Chi khác |
+
+`other` reads `Thu khác` on a `PT` and `Chi khác` on a `PC`. The closed list per kind, and which categories take a partner or an allocation, is [money.md](money.md) §1.4.
 
 The account is a note on the voucher and never an amount.
 
@@ -723,8 +725,24 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `allocation_exceeds_amount` | Tổng tiền phân bổ vượt quá số tiền của phiếu | Sum of allocations exceeds voucher amount |
 | `over_refund_exceeds_credit` | Số tiền hoàn vượt quá số thu dư hoặc chưa phân bổ | Refund exceeds available unallocated/overpaid balance |
 | `no_permission_refund` | Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc | Only Director approves refund PC |
-| `invalid_voucher_state` | Không thể sửa hoặc phân bổ trên phiếu đã hủy | Voucher is in cancel state |
+| `invalid_voucher_state` | Trạng thái phiếu không cho phép thao tác này | Voucher state does not allow the action |
 | `settled_month_locked` | Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại | Settled `blowing_machine` month and settlement vouchers are permanently locked |
+| `invalid_account` | Tài khoản không hợp lệ | Account is not one of cash, sacom, acb, vietcom |
+| `invalid_unit` | Đơn vị không hợp lệ | Accounting unit is not van_phat or blowing_machine |
+| `invalid_category` | Phân loại phiếu không hợp lệ cho loại phiếu này | Category is not in the registry for this kind |
+| `invalid_kind` | Loại phiếu không hợp lệ | Ledger filter kind is not receive or pay |
+| `voucher_not_editable` | Chỉ sửa được phiếu nháp | Edit attempted on a posted or cancelled voucher |
+| `invalid_page` | Số trang hoặc số dòng không hợp lệ | Page or limit is outside the accepted range |
+| `invalid_reference` | Chứng từ tham chiếu không hợp lệ | Allocation reference type cannot be resolved |
+| `invalid_allocation` | Phân bổ không hợp lệ | Allocation is malformed or names another partner |
+| `invalid_partner` | Đối tác không hợp lệ | Partner is missing, inactive, or the wrong role |
+| `invalid_employee` | Nhân viên không hợp lệ | Salary voucher names no employee |
+| `refund_target_missing` | Vui lòng chọn đơn hàng hoặc phiếu thu cần hoàn | Refund names neither an order nor a receipt |
+| `invalid_counter_account` | Tài khoản nhận phải khác tài khoản xuất | Transfer names the same account twice |
+| `order_not_found` | Không tìm thấy đơn hàng | Sales order does not exist |
+| `invalid_order_state` | Đơn hàng không cho phép thao tác này | Order is cancelled for this action |
+| `voucher_not_found` | Không tìm thấy phiếu | Voucher does not exist |
+| `unauthorized` | Phiên đăng nhập đã hết hạn | No signed-in session |
 | `po_has_posted_receipts` | Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng | `PO` cannot cancel while `receipt_done` `PN` exists |
 | `work_order_has_output` | Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh | Ready/running `SX` cannot cancel after step output is recorded |
 | `print_job_has_returns` | Phiếu gửi in đã ghi nhận trả/hư hỏng, không thể hủy phiếu | Sent `IN` cannot cancel after returns or write-offs are recorded |

@@ -3,7 +3,8 @@ import { drizzle } from "drizzle-orm/d1";
 
 import { readCustomer } from "../../catalog/public.ts";
 import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
-import { loadOrderView } from "../../sales/public.ts";
+import { listOrderViews, loadOrderView } from "../../sales/public.ts";
+import type { RefundTarget } from "../model/refund.ts";
 import {
   MoneyError,
   initialVoucherState,
@@ -13,8 +14,9 @@ import {
   type VoucherLineInput,
 } from "../model/voucher.ts";
 import { cashVoucher, cashVoucherLine } from "../schema.ts";
+import { refundedAgainst } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
-import { moneyFail } from "./vouchers.ts";
+import { buildVoucherView, listUnallocatedCustomerReceipts, moneyFail } from "./vouchers.ts";
 
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { cashVoucher, cashVoucherLine } });
@@ -24,30 +26,17 @@ function textOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
-/** Refund money already handed back against one document, posted vouchers only. */
-async function refundedAgainst(
-  env: Env,
-  referenceType: "sales_order" | "cash_voucher",
-  referenceId: string,
-): Promise<number> {
-  const row = await env.DB.prepare(
-    "select coalesce(sum(cvl.allocated_amount), 0) as total " +
-      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
-      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' " +
-      "and cvl.reference_type = ? and cvl.reference_id = ?",
-  )
-    .bind(referenceType, referenceId)
-    .first<{ total: number }>();
-  return Number(row?.total ?? 0);
-}
-
-type RefundTarget = { referenceType: "sales_order" | "cash_voucher"; referenceId: string; credit: number };
+type RefundSource = {
+  referenceType: "sales_order" | "cash_voucher";
+  referenceId: string;
+  credit: number;
+};
 
 async function resolveTarget(
   env: Env,
   raw: Record<string, unknown>,
   customerId: string,
-): Promise<RefundTarget> {
+): Promise<RefundSource> {
   const orderId = typeof raw.orderId === "string" ? raw.orderId.trim() : "";
   const voucherId = typeof raw.voucherId === "string" ? raw.voucherId.trim() : "";
 
@@ -86,6 +75,56 @@ async function resolveTarget(
   }
 
   throw new MoneyError("refund_target_missing", "a refund names the order or receipt it pays back");
+}
+
+export async function listRefundTargets(env: Env, partnerId: string): Promise<RefundTarget[]> {
+  const [orders, receipts] = await Promise.all([
+    listOrderViews(env),
+    listUnallocatedCustomerReceipts(env, partnerId),
+  ]);
+  const targets: RefundTarget[] = [];
+  for (const order of orders) {
+    if (order.customer.id !== partnerId || order.state !== "sale" || order.refundDue <= 0) continue;
+    const credit = Math.max(
+      0,
+      order.refundDue - (await refundedAgainst(env, "sales_order", order.id)),
+    );
+    if (credit > 0) {
+      targets.push({
+        kind: "order",
+        id: order.id,
+        code: order.code,
+        credit,
+        createdAt: order.createdAt,
+      });
+    }
+  }
+  for (const receipt of receipts) {
+    targets.push({
+      kind: "receipt",
+      id: receipt.id,
+      code: receipt.code,
+      credit: receipt.unallocatedAmount,
+      createdAt: receipt.createdAt,
+    });
+  }
+  return targets.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+}
+
+export async function listRefundTargetsRoute(env: Env, request: Request): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (permissionLevel(session, "create_cash_refund") !== "allow") return forbidden();
+  try {
+    const partnerId = new URL(request.url).searchParams.get("partnerId")?.trim() ?? "";
+    if (partnerId === "") {
+      throw new MoneyError("invalid_partner", "a refund target list names its customer");
+    }
+    return json({ targets: await listRefundTargets(env, partnerId) }, 200);
+  } catch (error) {
+    if (error instanceof MoneyError) return moneyFail(error);
+    throw error;
+  }
 }
 
 /**
@@ -168,7 +207,9 @@ export async function createCashRefund(env: Env, request: Request): Promise<Resp
       before: null,
       after: state,
     });
-    return json({ voucherId: id, code: allocated.code, state }, 201);
+    const stored = await db.select().from(cashVoucher).where(eq(cashVoucher.id, id)).get();
+    if (!stored) throw new MoneyError("voucher_not_found", id);
+    return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
     throw error;

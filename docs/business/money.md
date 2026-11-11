@@ -16,7 +16,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | :--- | :--- | :--- |
 | `code` | `string` | Unique document ID: `PT-YYMM-NNN` (Money-in) or `PC-YYMM-NNN` (Money-out). Never edited or reused. |
 | `kind` | `enum` | Direction: `receive` (Cash in) or `pay` (Cash out). |
-| `category` | `enum` | Purpose: `customer_receipt`, `customer_refund`, `supplier_payment`, `operations`, `salary`, `logistics`, `scrap_sale`, `other`. |
+| `category` | `enum` | Purpose: the closed registry in §1.4. `receive` carries `customer_receipt`, `scrap_sale`, `other`; `pay` carries `customer_refund`, `supplier_payment`, `salary`, `operations`, `logistics`, `other`. |
 | `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier categories; null for `salary`). |
 | `employee_id` | `uuid` | Optional foreign key to `employee` (mandatory when `category = 'salary'`; null otherwise). |
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
@@ -29,8 +29,9 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 
 * `cash_voucher_id`: Parent voucher foreign key.
 * `reference_type`: Target document type (`sales_order` in `draft` or `sale`, `purchase_order`, `receipt`, `print_job`, or `cash_voucher` for `Hoàn khách` refunding an unallocated `PT`).
-* `reference_id`: Target document ID.
+* `reference_id`: Target document ID. The stored link is the UUID.
 * `allocated_amount`: Amount allocated to this target ($\text{allocated\_amount} > 0$).
+* The drawer and the `Phải thu` order subtable may show the target document code (`DH-YYMM-NNN`, `PT-YYMM-NNN`, `TR-YYMM-NNN`, and so on) beside the amount. The code is a display label for the accountant; the link remains `reference_id`.
 
 > **Deposit Allocation & Staging**: Because `prepaid` sales orders start in `draft` and require Gate 1 before `draft -> sale` (`Chốt đơn`), minimal `cash_voucher` (`PT` receipt) & `cash_voucher_line` allocation tables live in `src/modules/money/` starting in Stage 3 (`UI-SALES` reads/allocates deposits via the `money` module `public.ts` barrel; Stage 5 builds `/money` UI + `PC` + `Máy thổi`). `order_paid` sums strictly **`state === 'posted'`** `PT` allocations (never unapproved `draft` `PT`s), and `APPROVE_VOUCHER` refuses any `PT` line targeting a `cancel`led order or mismatched `partner_id`. Unconverted `Xin giá` (`quotation`) records never accept `PT` allocations.
 
@@ -59,6 +60,29 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 * A transfer never counts in `Doanh thu`, `Chi phí`, `Kết quả tháng`, or `Quỹ Máy thổi`, and it never satisfies Gate 1 or Gate 2.
 * `accountant` and `director` record one. `sales` is refused.
 * Cancelling is the posted-voucher rule: `accountant` or `director`, with a reason written to `change_log`.
+
+### 1.4 Cash category registry
+
+`category` is the voucher reason printed as `Lý do nộp` on form `01-TT` (`Phiếu thu`) or `Lý do chi` on form `02-TT` (`Phiếu chi`) of Thông tư 99/2025/TT-BTC, effective 2026-01-01. It is a closed registry, never free text. The registry follows ERPNext v16 `Payment Entry` rather than inventing a second document model: `kind` maps to `payment_type` (`receive` / `pay`; an internal transfer is the separate `cash_transfer` document, equivalent to ERPNext `Internal Transfer`), the party maps to `party_type` (`Customer`, `Supplier`, `Employee`, or none), `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category itself is a v3 business reason; ERPNext has no category field, and v3 keeps no statutory account, journal, or e-invoice.
+
+| Kind | Code | Vietnamese label | Party | Allocation |
+| :--- | :--- | :--- | :--- | :--- |
+| `receive` | `customer_receipt` | Thu khách | Customer required and active | `sales_order` allowed |
+| `receive` | `scrap_sale` | Bán phế liệu | None | None |
+| `receive` | `other` | Thu khác | Optional | None |
+| `pay` | `supplier_payment` | Trả tiền NCC | Supplier required | None until supplier documents exist |
+| `pay` | `customer_refund` | Hoàn khách | Customer required | Refund target: overpaid `sales_order` or unallocated `PT` |
+| `pay` | `salary` | Lương | Employee required, no partner | None |
+| `pay` | `operations` | Vận hành | Optional | None |
+| `pay` | `logistics` | Vận chuyển | Optional | None |
+| `pay` | `other` | Chi khác | Optional | None |
+
+* `customer_receipt` may carry no line at all: the posted `PT` then holds an unallocated advance for that customer. Sales may create it as a draft on an order in its own customer book; the accountant or Director posts it.
+* `scrap_sale` is created by the accountant or Director, never by Sales. It carries no partner and no allocation; it is the money half of the stock adjustment in [supply.md](supply.md) section 2.
+* `other` is a manual reason on both sides. It never allocates, and its partner is optional because some cash movements have no counterparty document.
+* `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
+* A posted `PT` allocation label may show the target code; the `Phải thu` order subtable may show `DH-YYMM-NNN`. No other list shows a code under `v3-codes-are-for-machines-2026-11-05`.
+* The endpoint shapes, pagination envelope, draft edit rules, and error statuses are in [money-api.md](../tech/money-api.md).
 
 ---
 
@@ -164,3 +188,18 @@ ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split betwee
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
 | `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice. |
+| `400` | `invalid_account` | Account is not one of `cash`, `sacom`, `acb`, `vietcom`. |
+| `400` | `invalid_unit` | Accounting unit is not `van_phat` or `blowing_machine`. |
+| `400` | `invalid_category` | Category is not in the registry for this voucher kind. |
+| `400` | `invalid_kind` | A ledger filter names a kind other than `receive` or `pay`. |
+| `400` | `voucher_not_editable` | Edit attempted on a posted or cancelled voucher. |
+| `400` | `invalid_page` | Page or limit is outside the accepted range. |
+| `400` | `invalid_reference` | An allocation line names a reference type the money desk cannot resolve. |
+| `400` | `invalid_allocation` | Allocation is malformed or points at a different partner. |
+| `400` | `invalid_partner` | Partner is missing, inactive, or the wrong role for the category. |
+| `400` | `invalid_employee` | A salary voucher names no employee. |
+| `400` | `refund_target_missing` | A refund names neither an overpaid order nor an unallocated receipt. |
+| `400` | `missing_reason` | A posted cancel or unlink carries no reason. |
+| `400` | `invalid_order_state` | Allocation or refund targets a cancelled order. |
+| `404` | `order_not_found` | An allocation or refund names a missing sales order. |
+| `404` | `voucher_not_found` | A detail, edit, or allocation names a missing voucher. |

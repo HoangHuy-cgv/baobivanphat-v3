@@ -47,6 +47,7 @@ Keep implementation internals out of every feature file. That means no database 
 | Materials, print tools, and employees | `/catalog` (`Vật tư`, `Trục in`, `Nhân viên`) | [catalog-materials-and-tools.md](./catalog-materials-and-tools.md) | `material-master.spec.ts`, `print-tool-master.spec.ts`, `employee-master.spec.ts` | `pnpm test:e2e tests/e2e/material-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-material` |
 | Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
 | Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
+| Tài chính | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
 
 ## Not yet mapped
 
@@ -54,4 +55,4 @@ Two kinds of gap, kept apart on purpose.
 
 Shipped, no recipe yet: `/inventory` (`Kho & Mua hàng`) and `/me` (`Công và lương`) open for a role and render, but no spec proves them. Add a recipe when the flow ships with a spec, then name it in the table above.
 
-Planned, no route yet: `Sản xuất` (`/production`), `Tài chính` (`/money`), `Kho tại xưởng` (`/floor/inventory`), `Công đoạn máy` (`/floor/job`). `src/modules/access/model/roles.ts` grants each one to a role, but `SCREEN_PATH` names no path, so the sidebar does not offer them and no URL serves them. A screen leaves this list when it earns a route, a spec, and a row in the table above.
+Planned, no route yet: `Sản xuất` (`/production`), `Kho tại xưởng` (`/floor/inventory`), `Công đoạn máy` (`/floor/job`). `src/modules/access/model/roles.ts` grants each one to a role, but `SCREEN_PATH` names no path, so the sidebar does not offer them and no URL serves them. A screen leaves this list when it earns a route, a spec, and a row in the table above.

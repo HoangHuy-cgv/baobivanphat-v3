@@ -20,15 +20,21 @@ vi.mock("./session.ts", async () => {
   };
 });
 
+import { parsePageQuery } from "../model/page.ts";
+import { createCashRefund, listRefundTargets } from "./refunds.ts";
 import {
   allocateVoucherToOrder,
   approveVoucher,
   cancelVoucher,
+  createCashPaymentVoucher,
   createCashReceiptVoucher,
+  getVoucher,
   listOrderVouchers,
   listUnallocatedCustomerReceipts,
+  listVoucherPage,
   readPaidAmountsForOrders,
   unlinkVoucherLine,
+  updateDraftVoucher,
 } from "./vouchers.ts";
 
 const root = path.resolve(import.meta.dirname, "../../../..");
@@ -122,10 +128,18 @@ async function readJson(response: Response) {
       id: string;
       code: string;
       state: string;
+      category: string;
+      partnerId: string | null;
+      partnerName: string | null;
       amount: number;
       allocatedAmount: number;
       unallocatedAmount: number;
-      lines: { id: string; referenceId: string; allocatedAmount: number }[];
+      lines: {
+        id: string;
+        referenceId: string;
+        referenceCode: string | null;
+        allocatedAmount: number;
+      }[];
     };
   };
 }
@@ -287,6 +301,281 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
             env,
             req({ partnerId: OTHER_CUSTOMER, orderId: ORDER_1, account: "cash", amount: 1_000_000 }),
           ),
+        )
+      ).status,
+    ).toBe(403);
+  });
+
+  it("creates a scrap sale receipt with no partner and no allocation", async () => {
+    signIn("accountant");
+    const created = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ category: "scrap_sale", account: "cash", amount: 1_000_000, note: "Bán phế liệu" }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    expect(created.voucher?.category).toBe("scrap_sale");
+    expect(created.voucher?.partnerId).toBeNull();
+    expect(created.voucher?.state).toBe("posted");
+    expect(created.voucher?.lines).toEqual([]);
+
+    signIn("sales", SELLER);
+    expect(
+      (
+        await readJson(
+          await createCashReceiptVoucher(
+            env,
+            req({ category: "scrap_sale", account: "cash", amount: 1_000_000 }),
+          ),
+        )
+      ).status,
+    ).toBe(403);
+
+    signIn("accountant");
+    const withPartner = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ category: "scrap_sale", partnerId: CUSTOMER, account: "cash", amount: 1_000_000 }),
+      ),
+    );
+    expect(withPartner.status).toBe(400);
+    expect(withPartner.error).toBe("invalid_partner");
+  });
+
+  it("creates a Thu khác receipt with an optional partner and never allocates", async () => {
+    signIn("accountant");
+    const created = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ category: "other", account: "cash", amount: 200_000 }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    expect(created.voucher?.category).toBe("other");
+    expect(created.voucher?.partnerId).toBeNull();
+    expect(created.voucher?.lines).toEqual([]);
+
+    signIn("sales", SELLER);
+    expect(
+      (
+        await readJson(
+          await createCashReceiptVoucher(env, req({ category: "other", account: "cash", amount: 1 })),
+        )
+      ).status,
+    ).toBe(403);
+  });
+
+  it("reads a voucher detail with the referenced order code", async () => {
+    signIn("accountant");
+    const created = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          account: "cash",
+          amount: 5_000_000,
+          allocations: [
+            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 5_000_000 },
+          ],
+        }),
+      ),
+    );
+    const detail = await readJson(await getVoucher(env, req(undefined, "GET"), created.voucher!.id));
+    expect(detail.status).toBe(200);
+    expect(detail.voucher?.lines[0]?.referenceCode).toBe("DH-2611-001");
+    expect(detail.voucher?.partnerName).toBe("Khach A");
+  });
+
+  it("edits a draft receipt and refuses to edit a posted one", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      ),
+    );
+    expect(drafted.voucher?.state).toBe("draft");
+
+    signIn("accountant");
+    const edited = await readJson(
+      await updateDraftVoucher(
+        env,
+        req({
+          amount: 6_000_000,
+          allocations: [
+            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 6_000_000 },
+          ],
+        }),
+        drafted.voucher!.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.voucher?.amount).toBe(6_000_000);
+    expect(edited.voucher?.allocatedAmount).toBe(6_000_000);
+
+    const posted = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
+    expect(posted.status).toBe(200);
+    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(6_000_000);
+
+    const refused = await readJson(
+      await updateDraftVoucher(env, req({ amount: 7_000_000 }), drafted.voucher!.id),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("voucher_not_editable");
+  });
+
+  it("paginates the ledger history", async () => {
+    signIn("accountant");
+    for (const amount of [1_000_000, 2_000_000, 3_000_000]) {
+      const created = await readJson(
+        await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount })),
+      );
+      expect(created.status).toBe(201);
+    }
+    const page = await listVoucherPage(
+      env,
+      "receive",
+      "all",
+      "",
+      parsePageQuery(new URLSearchParams("page=1&limit=2")),
+    );
+    expect(page.total).toBe(3);
+    expect(page.rows).toHaveLength(2);
+    expect(page.pages).toBe(2);
+  });
+
+  it("lists an overpaid order and an unallocated receipt as refund targets", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+    );
+    await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount: 2_000_000 }));
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+
+    const targets = await listRefundTargets(env, CUSTOMER);
+    const orderTarget = targets.find((target) => target.kind === "order");
+    const receiptTarget = targets.find((target) => target.kind === "receipt");
+    expect(orderTarget).toMatchObject({ code: "DH-2611-001", credit: 5_000_000 });
+    expect(receiptTarget).toMatchObject({ credit: 2_000_000 });
+    expect(receiptTarget?.code).toMatch(/^PT-/);
+  });
+
+  it("refunds an overpaid order and refuses a refund past the credit", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+
+    const refund = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      ),
+    );
+    expect(refund.status).toBe(201);
+    expect(refund.voucher?.category).toBe("customer_refund");
+    expect(refund.voucher?.state).toBe("draft");
+    expect(refund.voucher?.lines[0]?.referenceCode).toBe("DH-2611-001");
+
+    signIn("director");
+    const posted = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    expect(posted.status).toBe(200);
+
+    signIn("accountant");
+    const over = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 1 }),
+      ),
+    );
+    expect(over.status).toBe(400);
+    expect(over.error).toBe("over_refund_exceeds_credit");
+  });
+
+  it("refuses the second refund draft when the first one consumes the credit", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+
+    const first = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 3_000_000 }),
+      ),
+    );
+    const second = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 3_000_000 }),
+      ),
+    );
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+
+    signIn("director");
+    expect((await readJson(await approveVoucher(env, req(), first.voucher!.id))).status).toBe(200);
+    const refused = await readJson(await approveVoucher(env, req(), second.voucher!.id));
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("over_refund_exceeds_credit");
+  });
+
+  it("edits a refund draft only up to the remaining credit", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+    const refund = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 3_000_000 }),
+      ),
+    );
+
+    const edited = await readJson(
+      await updateDraftVoucher(env, req({ amount: 4_000_000 }), refund.voucher!.id),
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.voucher?.amount).toBe(4_000_000);
+
+    const over = await readJson(
+      await updateDraftVoucher(env, req({ amount: 6_000_000 }), refund.voucher!.id),
+    );
+    expect(over.status).toBe(400);
+    expect(over.error).toBe("over_refund_exceeds_credit");
+  });
+
+  it("creates a Chi khác payment and keeps the refund category on its own flow", async () => {
+    signIn("accountant");
+    const created = await readJson(
+      await createCashPaymentVoucher(env, req({ category: "other", account: "cash", amount: 100_000 })),
+    );
+    expect(created.status).toBe(201);
+    expect(created.voucher?.category).toBe("other");
+    expect(created.voucher?.state).toBe("posted");
+
+    const refund = await readJson(
+      await createCashPaymentVoucher(
+        env,
+        req({ category: "customer_refund", account: "cash", amount: 100_000 }),
+      ),
+    );
+    expect(refund.status).toBe(400);
+    expect(refund.error).toBe("invalid_category");
+
+    signIn("sales", SELLER);
+    expect(
+      (
+        await readJson(
+          await createCashPaymentVoucher(env, req({ category: "other", account: "cash", amount: 1 })),
         )
       ).status,
     ).toBe(403);

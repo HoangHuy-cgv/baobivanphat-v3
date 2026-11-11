@@ -15,6 +15,49 @@ export function computeFit(availH: number, theadH: number): { pageSize: number; 
   return { pageSize, padY: Math.max(0, (avail / pageSize - ROW_CONTENT - 1) / 2) };
 }
 
+export type FitRow = { content: number; detail: boolean };
+
+/**
+ * A detail row holds a nested table. It consumes height but is never a
+ * paginable row, so its height is reserved before the content rows are fitted.
+ */
+export function fitRows(
+  availH: number,
+  theadH: number,
+  rows: readonly FitRow[],
+  previousPageSize?: number,
+): { pageSize: number; padY: number } {
+  const avail = availH - theadH - FIT_SAFETY_BUFFER;
+  if (avail <= 0) return { pageSize: MIN_ROWS, padY: 0 };
+  const reserved = rows.filter((row) => row.detail).reduce((sum, row) => sum + row.content, 0);
+  const usable = Math.max(0, avail - reserved);
+  const contents = rows
+    .filter((row) => !row.detail && row.content > 0 && row.content < 80)
+    .map((row) => row.content);
+  const estimate = computeFit(availH, theadH).pageSize;
+  let fitted = 0;
+  let used = 0;
+  for (const content of contents) {
+    if (fitted > 0 && used + content > usable) break;
+    fitted += 1;
+    used += content;
+  }
+  let pageSize = previousPageSize ?? estimate;
+  if (contents.length === 0) pageSize = estimate;
+  else if (fitted < contents.length) pageSize = Math.max(1, fitted);
+  const slots = Math.max(pageSize, 1);
+  const contentForPad =
+    contents.length === 0
+      ? ROW_CONTENT * slots
+      : contents.length < slots
+        ? (used / contents.length) * slots
+        : used;
+  return {
+    pageSize,
+    padY: Math.max(0, (usable - contentForPad) / (2 * slots)),
+  };
+}
+
 export function useFitPagination(active: boolean, watch = "") {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const [fit, setFit] = useState(FALLBACK);
@@ -24,40 +67,23 @@ export function useFitPagination(active: boolean, watch = "") {
     if (!active || !el) return;
     let raf = 0;
     const fitOnce = () => {
-      const thead = el.querySelector("thead");
-      const theadH = thead?.getBoundingClientRect().height || THEAD_FALLBACK;
-      const avail = el.clientHeight - theadH - FIT_SAFETY_BUFFER;
-      if (avail <= 0) return;
-      const estimate = computeFit(el.clientHeight, theadH).pageSize;
-      const contents = [...el.querySelectorAll("tbody tr")].map((row) => {
-        const cell = row.querySelector("td");
-        const livePad = cell ? Number.parseFloat(getComputedStyle(cell).paddingTop) || 0 : 0;
-        return row.getBoundingClientRect().height - 2 * livePad;
-      }).filter((content) => content > 0 && content < 80);
-      const sum = contents.reduce((total, content) => total + content, 0);
-      let fitted = 0;
-      let used = 0;
-      for (const content of contents) {
-        if (fitted > 0 && used + content > avail) break;
-        fitted += 1;
-        used += content;
-      }
-      setFit((prev) => {
-        let pageSize = prev.pageSize;
-        if (contents.length === 0) pageSize = estimate;
-        else if (fitted < contents.length) pageSize = Math.max(1, fitted);
-        const slots = Math.max(pageSize, 1);
-        const contentForPad =
-          contents.length === 0
-            ? ROW_CONTENT * slots
-            : contents.length < slots
-              ? (sum / contents.length) * slots
-              : used;
-        const padY = Math.max(0, (avail - contentForPad) / (2 * slots));
-        return prev.pageSize === pageSize && Math.abs(prev.padY - padY) < 0.1
-          ? prev
-          : { pageSize, padY };
-      });
+      const table = el.querySelector("table");
+      const theadH = table?.tHead?.getBoundingClientRect().height || THEAD_FALLBACK;
+      const body = table?.tBodies[0];
+      const rows: FitRow[] = body
+        ? [...body.rows].map((row) => {
+            const cell = row.querySelector("td");
+            const livePad = cell ? Number.parseFloat(getComputedStyle(cell).paddingTop) || 0 : 0;
+            return {
+              content: row.getBoundingClientRect().height - 2 * livePad,
+              detail: row.querySelector("table") !== null,
+            };
+          })
+        : [];
+      const next = fitRows(el.clientHeight, theadH, rows, fit.pageSize);
+      setFit((prev) =>
+        prev.pageSize === next.pageSize && Math.abs(prev.padY - next.padY) < 0.1 ? prev : next,
+      );
     };
     fitOnce();
     const schedule = () => {

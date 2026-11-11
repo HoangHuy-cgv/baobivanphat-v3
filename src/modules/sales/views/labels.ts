@@ -6,6 +6,7 @@ import type {
   SalesErrorCode,
 } from "../model/order.ts";
 import type { QuotationErrorCode, QuotationState } from "../model/quotation.ts";
+import type { CashAccountCode } from "../../platform/model/cash-account.ts";
 
 export const STATE_LABEL: Record<OrderState, string> = {
   draft: "Nháp",
@@ -55,11 +56,11 @@ export const PAYMENT_LABEL: Record<"prepaid" | "postpaid", string> = {
 };
 
 export const ACCOUNT_LABEL = {
-  cash: "Tiền mặt",
   sacom: "Sacombank",
   acb: "ACB",
   vietcom: "Vietcombank",
-} as const;
+  cash: "Tiền mặt",
+} as const satisfies Record<CashAccountCode, string>;
 
 export const ORDER_TYPE_LABEL = {
   reprint: "Tái bản",

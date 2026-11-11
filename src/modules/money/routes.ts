@@ -2,7 +2,7 @@ import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { moneyBoard } from "./service/board.ts";
-import { createCashRefund } from "./service/refunds.ts";
+import { createCashRefund, listRefundTargetsRoute } from "./service/refunds.ts";
 import { cancelTransfer, createTransfer, listTransfers } from "./service/transfers.ts";
 import {
   allocateVoucherToOrder,
@@ -10,8 +10,11 @@ import {
   cancelVoucher,
   createCashPaymentVoucher,
   createCashReceiptVoucher,
+  getVoucher,
   listUnallocatedReceiptsRoute,
+  listVouchersRoute,
   unlinkVoucherLine,
+  updateDraftVoucher,
 } from "./service/vouchers.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/money/*", handler: passwordGuard }];
@@ -23,6 +26,26 @@ export const routes: ApiRoute[] = [
     method: "GET",
     path: "/api/money/unallocated",
     handler: (c) => listUnallocatedReceiptsRoute(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/money/ledger",
+    handler: (c) => listVouchersRoute(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/money/refund-targets",
+    handler: (c) => listRefundTargetsRoute(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/money/vouchers/:id",
+    handler: (c) => getVoucher(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "PATCH",
+    path: "/api/money/vouchers/:id",
+    handler: (c) => updateDraftVoucher(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
