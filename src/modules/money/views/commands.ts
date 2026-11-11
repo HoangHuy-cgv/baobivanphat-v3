@@ -1,0 +1,306 @@
+import { ordersForPartner, refundReceipts } from "../model/board.ts";
+import { parseTransferLegs } from "../model/transfer.ts";
+import {
+  MoneyError,
+  assertAllocationsWithinAmount,
+  parseVoucherAmount,
+  type AccountingUnit,
+  type FinancialAccount,
+  type PayCategory,
+  type VoucherKind,
+  type VoucherState,
+} from "../model/voucher.ts";
+import type { MoneyDesk, PartyOption, PersonOption } from "./decode.ts";
+import type { ComposeDocument, MoneyRoute } from "./lens.ts";
+
+export type MoneyFields = {
+  account: FinancialAccount;
+  unit: AccountingUnit;
+  amount: string;
+  note: string;
+};
+
+export type ReceiveDraft = {
+  document: "receive";
+  fields: MoneyFields;
+  partnerId: string;
+  allocations: readonly { orderId: string; amount: string }[];
+};
+
+export type PayDraft = { document: "pay"; fields: MoneyFields } & (
+  | { category: "salary"; employeeId: string }
+  | { category: "supplier_payment"; partnerId: string }
+  | { category: "operations" | "logistics" | "other"; partnerId: string | null }
+);
+
+export type RefundDraft = {
+  document: "refund";
+  fields: MoneyFields;
+  partnerId: string;
+  voucherId: string;
+};
+
+export type TransferDraft = {
+  document: "transfer";
+  unit: AccountingUnit;
+  amount: string;
+  note: string;
+  fromAccount: FinancialAccount;
+  toAccount: FinancialAccount;
+};
+
+export type ComposeDraft = ReceiveDraft | PayDraft | RefundDraft | TransferDraft;
+
+export type PayChoice = { document: "pay"; category: PayCategory } | { document: "refund" };
+
+export const PAY_CHOICE_ORDER = [
+  { document: "pay", category: "supplier_payment" },
+  { document: "refund" },
+  { document: "pay", category: "salary" },
+  { document: "pay", category: "operations" },
+  { document: "pay", category: "logistics" },
+  { document: "pay", category: "other" },
+] as const satisfies readonly PayChoice[];
+
+type UncoveredPay = Exclude<
+  PayCategory,
+  Extract<(typeof PAY_CHOICE_ORDER)[number], { document: "pay" }>["category"]
+>;
+const PAY_CHOICES_COVERED: UncoveredPay extends never ? true : never = true;
+void PAY_CHOICES_COVERED;
+
+export type MoneyCommand =
+  | {
+      kind: "create-receipt";
+      partnerId: string;
+      account: FinancialAccount;
+      unit: AccountingUnit;
+      amount: number;
+      note: string | null;
+      allocations: readonly { orderId: string; allocatedAmount: number }[];
+    }
+  | {
+      kind: "create-payment";
+      category: PayCategory;
+      account: FinancialAccount;
+      unit: AccountingUnit;
+      amount: number;
+      note: string | null;
+      partnerId: string | null;
+      employeeId: string | null;
+    }
+  | {
+      kind: "create-refund";
+      partnerId: string;
+      voucherId: string;
+      account: FinancialAccount;
+      unit: AccountingUnit;
+      amount: number;
+      note: string | null;
+    }
+  | {
+      kind: "create-transfer";
+      fromAccount: FinancialAccount;
+      toAccount: FinancialAccount;
+      unit: AccountingUnit;
+      amount: number;
+      note: string | null;
+    }
+  | { kind: "post"; voucherId: string }
+  | { kind: "cancel"; voucherId: string; reason: string | null }
+  | { kind: "allocate"; voucherId: string; orderId: string; allocatedAmount: number };
+
+export type ComposeContext = {
+  parties: readonly PartyOption[];
+  people: readonly PersonOption[];
+  orders: readonly { id: string; code: string; partnerId: string; receivable: number }[];
+  receipts: readonly { id: string; code: string; partnerId: string; unallocatedAmount: number }[];
+};
+
+export type ComposeResult = { ok: true; command: MoneyCommand } | { ok: false };
+
+export type CommandAck =
+  | { document: "voucher"; id: string; code: string; kind: VoucherKind; state: VoucherState }
+  | { document: "transfer"; code: string };
+
+export type MoneyActionData = { error: string };
+
+function noteOf(note: string): string | null {
+  const trimmed = note.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+function amountOf(raw: string): number | null {
+  try {
+    return parseVoucherAmount(raw);
+  } catch (error) {
+    if (error instanceof MoneyError) return null;
+    throw error;
+  }
+}
+
+function fail(error: unknown): ComposeResult | null {
+  if (error instanceof MoneyError) return { ok: false };
+  return null;
+}
+
+export function commandFromDraft(draft: ComposeDraft, ctx: ComposeContext): ComposeResult {
+  try {
+    return commandFromDraftUnchecked(draft, ctx);
+  } catch (error) {
+    const failed = fail(error);
+    if (failed !== null) return failed;
+    throw error;
+  }
+}
+
+function commandFromDraftUnchecked(draft: ComposeDraft, ctx: ComposeContext): ComposeResult {
+  if (draft.document === "transfer") {
+    const amount = amountOf(draft.amount);
+    if (amount === null) return { ok: false };
+    const legs = parseTransferLegs(draft.fromAccount, draft.toAccount);
+    return {
+      ok: true,
+      command: {
+        kind: "create-transfer",
+        fromAccount: legs.fromAccount,
+        toAccount: legs.toAccount,
+        unit: draft.unit,
+        amount,
+        note: noteOf(draft.note),
+      },
+    };
+  }
+  const amount = amountOf(draft.fields.amount);
+  if (amount === null) return { ok: false };
+  if (draft.document === "receive") return receiveCommand(draft, ctx, amount);
+  if (draft.document === "refund") return refundCommand(draft, ctx, amount);
+  return payCommand(draft, ctx, amount);
+}
+
+function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number): ComposeResult {
+  const partner = ctx.parties.find((item) => item.id === draft.partnerId);
+  if (partner === undefined || !partner.stands.includes("customer")) return { ok: false };
+  const allocations: { orderId: string; allocatedAmount: number }[] = [];
+  for (const line of draft.allocations) {
+    const allocated = amountOf(line.amount);
+    if (allocated === null) return { ok: false };
+    const order = ctx.orders.find((item) => item.id === line.orderId && item.partnerId === draft.partnerId);
+    if (order === undefined) return { ok: false };
+    allocations.push({ orderId: line.orderId, allocatedAmount: allocated });
+  }
+  assertAllocationsWithinAmount(amount, allocations);
+  return {
+    ok: true,
+    command: {
+      kind: "create-receipt",
+      partnerId: draft.partnerId,
+      account: draft.fields.account,
+      unit: draft.fields.unit,
+      amount,
+      note: noteOf(draft.fields.note),
+      allocations,
+    },
+  };
+}
+
+function payCommand(draft: PayDraft, ctx: ComposeContext, amount: number): ComposeResult {
+  const shared = {
+    kind: "create-payment" as const,
+    account: draft.fields.account,
+    unit: draft.fields.unit,
+    amount,
+    note: noteOf(draft.fields.note),
+  };
+  if (draft.category === "salary") {
+    if (!ctx.people.some((person) => person.id === draft.employeeId)) return { ok: false };
+    return {
+      ok: true,
+      command: { ...shared, category: "salary", partnerId: null, employeeId: draft.employeeId },
+    };
+  }
+  if (draft.category === "supplier_payment") {
+    const partner = ctx.parties.find((item) => item.id === draft.partnerId);
+    if (partner === undefined || !partner.stands.includes("supplier")) return { ok: false };
+    return {
+      ok: true,
+      command: { ...shared, category: "supplier_payment", partnerId: draft.partnerId, employeeId: null },
+    };
+  }
+  if (draft.partnerId !== null && !ctx.parties.some((item) => item.id === draft.partnerId)) {
+    return { ok: false };
+  }
+  return {
+    ok: true,
+    command: { ...shared, category: draft.category, partnerId: draft.partnerId, employeeId: null },
+  };
+}
+
+function refundCommand(draft: RefundDraft, ctx: ComposeContext, amount: number): ComposeResult {
+  const partner = ctx.parties.find((item) => item.id === draft.partnerId);
+  if (partner === undefined || !partner.stands.includes("customer")) return { ok: false };
+  const receipt = ctx.receipts.find(
+    (item) => item.id === draft.voucherId && item.partnerId === draft.partnerId,
+  );
+  if (receipt === undefined || amount > receipt.unallocatedAmount) return { ok: false };
+  return {
+    ok: true,
+    command: {
+      kind: "create-refund",
+      partnerId: draft.partnerId,
+      voucherId: draft.voucherId,
+      account: draft.fields.account,
+      unit: draft.fields.unit,
+      amount,
+      note: noteOf(draft.fields.note),
+    },
+  };
+}
+
+export function routeAfter(current: MoneyRoute, command: MoneyCommand, ack: CommandAck): MoneyRoute {
+  if (ack.document === "transfer") {
+    if (current.surface === "ledger") return { ...current, focus: { mode: "moved", code: ack.code } };
+    return { surface: "ledger", kind: "pay", state: "all", focus: { mode: "moved", code: ack.code } };
+  }
+  if (command.kind === "create-receipt") {
+    return { surface: "ledger", kind: "receive", state: "all", focus: { mode: "view", voucherId: ack.id } };
+  }
+  if (command.kind === "create-payment" || command.kind === "create-refund") {
+    return { surface: "ledger", kind: "pay", state: "all", focus: { mode: "view", voucherId: ack.id } };
+  }
+  if (current.surface === "ledger" || current.surface === "blowing") {
+    return { ...current, focus: { mode: "view", voucherId: ack.id } };
+  }
+  return current;
+}
+
+export function composeContext(desk: Extract<MoneyDesk, { screen: "open" }>): ComposeContext {
+  return {
+    parties: desk.parties,
+    people: desk.people,
+    orders: desk.board.receivables.partners.flatMap((partner) =>
+      ordersForPartner(desk.board.receivables.partners, partner.partnerId).map((order) => ({
+        id: order.id,
+        code: order.code,
+        partnerId: partner.partnerId,
+        receivable: order.receivable,
+      })),
+    ),
+    receipts: desk.board.vouchers.flatMap((row) => {
+      if (row.partnerId === null) return [];
+      const match = refundReceipts([row], row.partnerId);
+      return match.map((receipt) => ({
+        id: receipt.id,
+        code: receipt.code,
+        partnerId: row.partnerId ?? receipt.partnerId ?? "",
+        unallocatedAmount: receipt.unallocatedAmount,
+      }));
+    }),
+  };
+}
+
+export function chipOf(document: ComposeDocument): "receive" | "pay" | "transfer" {
+  if (document === "receive") return "receive";
+  if (document === "transfer") return "transfer";
+  return "pay";
+}
