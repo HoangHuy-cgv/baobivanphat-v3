@@ -70,8 +70,8 @@ Existing visual palette and base font tokens live in [theme.css](../../src/modul
 
 ### 3.1 Shell navigation, dead-nav hide rule & cross-cutting chrome
 
-* **Dead-Nav Hide Rule:** Sidebar renders **only routes that are mounted and working** (`v3-dead-nav-hidden-2026-11-10`), hiding unshipped routes instead of rendering disabled links. Primary Desktop nav holds at most 6 hubs (`Danh mục | Xin giá | Đơn hàng | Kho & Mua hàng | Sản xuất | Tài chính`) with `Xin giá` positioned directly above `Đơn hàng`. `Công và lương` (`/me`) opens on Desktop by clicking the signed-in employee's `short_name` in the Sidebar footer. Below `1024px`, `.sidebar` collapses into a compact horizontal top navigation bar (no slide-over sidebar sheet).
-* **Standalone Phone Utility Header:** `/floor/inventory`, `/floor/job`, `/floor/job/:id`, and standalone `/me` (`warehouse`, `technician`, `worker`) render a single compact `48px` top utility bar showing employee `short_name` (links to `/me`), `Đổi mật khẩu` (`/change-password`), and `Đăng xuất`, with no desktop sidebar.
+* **Dead-Nav Hide Rule:** Sidebar renders **only routes that are mounted and working** (`v3-dead-nav-hidden-2026-11-10`), hiding unshipped routes instead of rendering disabled links. Primary Desktop nav holds at most 6 hubs (`Danh mục | Xin giá | Đơn hàng | Kho & Mua hàng | Sản xuất | Tài chính`) with `Xin giá` positioned directly above `Đơn hàng`. `Công và lương` (`/me`) opens on Desktop by clicking the signed-in employee's `name` in the Sidebar footer. Below `1024px`, `.sidebar` collapses into a compact horizontal top navigation bar (no slide-over sidebar sheet).
+* **Standalone Phone Utility Header:** `/floor/inventory`, `/floor/job`, `/floor/job/:id`, and standalone `/me` (`warehouse`, `technician`, `worker`) render a single compact `48px` top utility bar showing employee `name` (links to `/me`), `Đổi mật khẩu` (`/change-password`), and `Đăng xuất`, with no desktop sidebar.
 * **Authentication & Refusal Routes:**
   * `/sign-in`: Centered card (`Số điện thoại`, `Mật khẩu`, `Đăng nhập`), enforces 5-attempt lockout (`423 Tài khoản đã bị khoá`).
   * `/change-password`: Enforced when `must_change_password` is active (`409 Bạn phải đổi mật khẩu trước khi tiếp tục`).
@@ -310,7 +310,7 @@ Feature views (`src/modules/*/views/`) compose only these shared primitives (rep
 ### 5.6 `/me`: `Công và lương` (personal salary payouts)
 
 * **Job:** Read-only personal check of `Phiếu chi` (`Lương`) entries paid (`state === 'posted'`) to the signed-in employee.
-* **Roles & Access:** All 7 roles (Desktop inside `ShellLayout` via Sidebar footer `short_name`; Phone standalone `390×844` utility shell for `warehouse`, `technician`, and `worker`). `0` tabs.
+* **Roles & Access:** All 7 roles (Desktop inside `ShellLayout` via Sidebar footer `name`; Phone standalone `390×844` utility shell for `warehouse`, `technician`, and `worker`). `0` tabs.
 * **List / Table Layout (`useFitPagination` inside a `100dvh` flex container):**
   * Desktop: 4-column `FittedTable` (`Ngày | Số tiền | Tài khoản | Ghi chú`).
   * Phone (`< 1024px`, `390×844`): Compact 2-line mobile rows inside the fitted `overflow-y: auto` wrapper (line 1: `Ngày · Tài khoản` left + `Số tiền` `.num-tabular` right; line 2: single-line truncated `Ghi chú` full width) so columns never cramp on `390px`; tapping a row expands the full `Ghi chú` inline without hover tooltips, keeping `pageSize` locked/expansion-immune while expanded so reading does not trigger mid-tap re-pagination.

@@ -643,8 +643,10 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
 | `van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the bank/cash accounts and shares monthly `Máy thổi` P&L 50/50 (taking the odd `1đ` remainder). | settled |
 | `blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows, splitting monthly operating P&L 50/50 with `Vạn Phát` / `Tuệ Nhi`. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
-| `unit_result` | Kết quả tháng | Monthly operating result (`posted` `PT` minus `PC` excluding settlement transfers) settled 50/50 between `Vạn Phát` and `Tuệ Nhi`, locking the settled month permanently. | settled |
-| `blowing_fund` | Quỹ Máy thổi | Cumulative net cash across all `posted` `blowing_machine` `PT`/`PC` vouchers including 50/50 settlements. | settled |
+| `unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs. Split 50/50 (odd `1đ` to `Vạn Phát`), then locked by a close row. Cash collected or paid does not change it and closing creates no voucher. | settled |
+| `blowing_fund` | Quỹ Máy thổi | The running balance of `posted` `blowing_machine` `PT` minus `PC`, including payouts and contributions. It is a fund balance, not a bank balance, it can be negative while `Vạn Phát` has advanced costs, and it does not have to reach zero. | settled |
+| `blowing_close` | Chốt sổ Máy thổi | The month lock that stores revenue, cost, result, and each owner's share, then blocks every `blowing_machine` document dated in that month. It creates no cash voucher and changes no fund. | planned |
+| `blowing_payout` | Rút lãi Máy thổi | A real cash event after the close: `PC` (`other`) tagged `blowing_machine` and `settlement_month`, one per owner, never above the remaining share. `Vạn Phát`'s part is an internal reallocation; `Tuệ Nhi`'s part is real cash. | planned |
 
 ## 23. Screen refusal and unlock labels
 
@@ -747,4 +749,14 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `po_has_posted_receipts` | Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng | `PO` cannot cancel while `receipt_done` `PN` exists |
 | `work_order_has_output` | Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh | Ready/running `SX` cannot cancel after step output is recorded |
 | `print_job_has_returns` | Phiếu gửi in đã ghi nhận trả/hư hỏng, không thể hủy phiếu | Sent `IN` cannot cancel after returns or write-offs are recorded |
+
+## 26. Name fields
+
+| Field | Meaning | Where it appears |
+| :--- | :--- | :--- |
+| `name` | Short name | List rows, drawer titles, sidebar, search, every UI surface |
+| `full_name` | Legal name | Printed vouchers, contracts, e-invoices; falls back to `name` when empty |
+| `code` | Machine code | Backend links and joins; hidden on UI except the `DH`, `PT`, `PN`, `TR` labels the money drawer and `Phải thu` subtable already allow |
+
+No table keeps a second short-name column. The employee table drops `short_name`: its old `name` becomes `full_name`, its old `short_name` becomes `name`, and the seed and sidebar read `name`. Adding a `short_name` column to a new table is a regression.
 

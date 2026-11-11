@@ -23,6 +23,10 @@ src/modules/<name>/
   public.ts     Explicit cross-module contract (the ONLY file other modules may import)
 ```
 
+## 2.1 Name fields
+
+`name` is the short name on every UI surface. `full_name` is the legal name used on printed documents, contracts, and e-invoices, falling back to `name` when empty. `code` is the machine identifier used for backend links and is hidden on UI except the document codes the money drawer and `Phải thu` subtable allow. No table keeps a second short-name column. The employee table drops `short_name`; its old `name` becomes `full_name`, its old `short_name` becomes `name`, and the seed and sidebar read `name`.
+
 ## 3. UI list + drawer contract
 
 All layout rules, responsive breakpoints (`>= 1024px` desktop and `390px` standalone floor phone views), design tokens, shared UI kit primitives, and screen-by-screen list/drawer specifications are owned by [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md).

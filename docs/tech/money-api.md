@@ -117,6 +117,8 @@ The summary row used by the ledger table and the KPIs: `id`, `code`, `kind`, `ca
 
 A voucher whose `settlementMonth` is set is the month-end `Chia 50/50` settlement document of a `blowing_machine` month ([money.md §6](../business/money.md)); it is a permanent record, so it refuses the edit with `settled_month_locked` even while it is still a draft. Posting, cancelling, and unlinking an allocation line already refuse for the same reason.
 
+The close and payout contract for the blowing month is designed in [blowing-settlement.md](blowing-settlement.md). Only the voucher-level lock exists today; the close table, the close route, and the payout route are planned.
+
 ## 6. Page measurement and reset
 
 The `Phải thu` partner expansion is a nested table. The fitted pagination measures only the outer table's first `tbody`; a top-level row containing a nested table is reserved height, not a content row. `ResizeObserver` watches the outer table, so expand/collapse re-fits without counting child rows. Page state resets to `1` when the tab, state filter, search, query, time range, or `Máy thổi` month changes; the implementation uses a `key` on the table component (or a reset key in `useTablePage`) because `useEffect` state sync is banned. Without both, one expanded partner can shrink the page to one row and a filter change can leave the paginator on an empty page.

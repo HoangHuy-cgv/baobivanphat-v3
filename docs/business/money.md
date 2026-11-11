@@ -165,12 +165,20 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 
 ## 6. Blowing machine dimension (`unit = blowing_machine`)
 
-ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split between `Vạn Phát` and `Tuệ Nhi` (`Tuệ Nhi` is the 50/50 operating partner on the blowing machine):
-* Operating cash inflows (`PT`) and outflows (`PC`) for the blowing unit carry `unit = blowing_machine` and share Vạn Phát's bank/cash accounts (no separate bank accounts or statutory inter-unit debt ledger accounts `TK 136/336`).
-* Monthly operating result (`Kết quả tháng`, summing `state === 'posted'` operating vouchers excluding settlement transfers):
-  $$\text{Kết quả tháng} = \sum \text{PT (operating)} - \sum \text{PC (operating)}$$
-  * `Quỹ Máy thổi` tracks cumulative net cash across **all** `posted` `blowing_machine` `PT`/`PC` vouchers including settlement transfers.
-* **Month-End 50/50 Settlement (`Chia 50/50 kết quả tháng`)**: Triggered by `Director` or `Accountant` once `settled_month < currentMonth` (`Asia/Ho_Chi_Minh`) and no `draft` `blowing_machine` vouchers exist in `settled_month`. Generates `PC` (`other`) on profit or `PT` (`other`) on loss split 50/50 between `Vạn Phát` and `Tuệ Nhi` (odd `1đ` assigned to `Vạn Phát`; `0 đ` shares create zero vouchers; `0 đ` months settle with zero vouchers). Settled months lock permanently against creating, posting, editing, or cancelling `blowing_machine` vouchers, and settlement vouchers themselves are unconditionally immutable.
+**Three parties, one legal entity.** `Vạn Phát` is the only legal entity. It holds the tax code, issues invoices, and owns the bank and cash accounts. `Máy thổi` is an independent operating unit and film supplier with no legal identity and no bank account. It buys resin, sells film to `Vạn Phát` and `Tuệ Nhi`, and every payment runs through a `Vạn Phát` account. `Tuệ Nhi` is the external 50/50 operating partner. She buys film from `Máy thổi`, sells to other customers, sells to `Vạn Phát`, and contributes capital to `Máy thổi`. There is no second company, no separate bank account, and no statutory inter-unit debt account `TK 136/336`.
+
+**Result is accrual, not cash.**
+$$\text{Kết quả tháng} = \text{doanh thu hóa đơn bán màng cho Vạn Phát và Tuệ Nhi} - \text{chi phí hóa đơn (nhựa, điện, nước, lương, khác)}$$
+Money collected or paid in the month does not change the result. `Quỹ Máy thổi` is the running balance of `posted` `PT` minus `PC` tagged `blowing_machine`, including payouts and contributions. It is a fund balance, not a bank balance, and it does not have to reach zero.
+
+**Close locks the numbers.** `Director` or `Accountant` closes one month after it ends, when no `draft` `blowing_machine` voucher exists in it. The close stores revenue, cost, result, and each owner's 50/50 share (odd `1đ` to `Vạn Phát`), then locks the month against creating, posting, editing, cancelling, or unlinking `blowing_machine` documents dated in it. A zero-result month still closes and locks. Closing creates no cash voucher and changes no fund. The closed numbers never change afterwards.
+
+**Payout and contribution are separate cash events.**
+* Profit share: each owner's half is a `due-to`. A payout is a `PC` (`other`) tagged `blowing_machine` and `settlement_month`. `Vạn Phát`'s payout is an internal reallocation; `Tuệ Nhi`'s payout is real cash leaving the account. A payout may be smaller than the share, and the rest stays due.
+* Loss share: each owner's half is a cash call of the same size. `Vạn Phát` has already advanced the operating cash, so its half is an internal `PT` that recognises the advance, and `Tuệ Nhi`'s half is a real `PT` collected from her. With an 80 triệu loss, each side contributes 40 triệu and `Tuệ Nhi` pays 40 triệu to `Vạn Phát`, which returns the fund to zero.
+* A payout or contribution never changes the closed result, and it cannot exceed the owner's remaining share.
+
+**Bridge until trade documents exist.** Revenue and cost come from the purchase and sales documents between the three parties. Those documents are not built yet, so the first close accepts revenue and cost entered by the accountant for the month and stores them. The target derives both numbers from documents; the manual entry is a bridge and is removed when the documents land.
 
 ---
 

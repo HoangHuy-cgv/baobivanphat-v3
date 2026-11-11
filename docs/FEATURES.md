@@ -116,7 +116,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| U1 | Accounting unit (`van_phat` / `blowing_machine`) | Blowing machine tracks own operating revenue/cost & `Quỹ Máy thổi`, sharing cash accounts | Monthly operating P&L settles **50/50 between `Vạn Phát` and `Tuệ Nhi`** (`PC`/`PT` `other`, odd `1đ` to `Vạn Phát`, skipping `0 đ` vouchers) by Director/Accountant once month ends, locking settled months permanently | Unit totals + 50/50 settlement + settled-month lock | [money.md §6](business/money.md) |
+| U1 | Accounting unit (`van_phat` / `blowing_machine`) | Blowing machine tracks own operating revenue/cost & `Quỹ Máy thổi`, sharing cash accounts | Monthly operating P&L is **accrual** (invoiced film sales minus invoiced costs), split **50/50 between `Vạn Phát` and `Tuệ Nhi`** (odd `1đ` to `Vạn Phát`). Month close stores and locks the numbers with no cash voucher; payout (profit) and contribution (loss) are separate cash events, and `Tuệ Nhi` reimburses `Vạn Phát` her loss share | Close row + payout rows + settled-month lock | [money.md §6](business/money.md), [blowing-settlement.md](tech/blowing-settlement.md) |
 
 ## Access
 
