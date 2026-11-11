@@ -37,6 +37,7 @@ export type SalesErrorCode =
   | "missing_brand"
   | "mixed_product_group"
   | "mixed_print_type"
+  | "mixed_spec"
   | "mixed_route"
   | "missing_route"
   | "missing_design_file"
@@ -347,7 +348,7 @@ export function validateOrderCohesion(
 
 // flow.md §2.2
 export function confirmGate(
-  lines: (RoutedLine & PricedLine & { productId: string })[],
+  lines: (RoutedLine & PricedLine & { productId: string; designFileKey?: string | null })[],
   context: ConfirmContext,
 ): SalesErrorCode | null {
   const cohesion = validateOrderCohesion(lines, context.customerId, context.products);
@@ -367,7 +368,8 @@ export function confirmGate(
   if (toolError) return toolError;
   if (isPrinted(lines)) {
     const resolvedDesign = (context.designFileKey ?? "").trim() || (context.lockFileKey ?? "").trim();
-    if (resolvedDesign === "") return "missing_design_file";
+    const everyLineHasDesign = lines.every((line) => (line.designFileKey ?? "").trim() !== "");
+    if (resolvedDesign === "" && !everyLineHasDesign) return "missing_design_file";
   }
   const goods = lines.reduce(
     (sum, line) =>
@@ -465,6 +467,7 @@ export type OrderLineView = {
   unitPrice: number | null;
   lineAmount: number;
   deliveryDate: string | null;
+  designFileKey: string | null;
   bomVersion: number | null;
   ledger: {
     ordered: number;

@@ -1,7 +1,12 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
+import {
+  physicalSpecsEqual,
+  readCustomer,
+  readProducts,
+  type CatalogProduct,
+} from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../money/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
@@ -48,6 +53,7 @@ type RawIncomingLine = {
   rawQuantity: unknown;
   unitPrice: number | null;
   deliveryDate: string | null;
+  designFileKey: string | null;
 };
 
 type ResolvedLine = {
@@ -57,6 +63,7 @@ type ResolvedLine = {
   unitPrice: number;
   route: Route | null;
   deliveryDate: string | null;
+  designFileKey: string | null;
 };
 
 function dbFor(env: Env) {
@@ -79,6 +86,7 @@ function parseRawLine(raw: unknown): RawIncomingLine {
     rawQuantity: body.quantity,
     unitPrice: parseUnitPrice(body.unitPrice ?? null),
     deliveryDate: textOf(body.deliveryDate),
+    designFileKey: textOf(body.designFileKey),
   };
 }
 
@@ -131,6 +139,10 @@ function resolveIncomingLine(
     unitPrice: price,
     route: existing && existing.productId === product.id ? existing.route : null,
     deliveryDate: rawLine.deliveryDate,
+    designFileKey:
+      product.printType === "no_print"
+        ? null
+        : rawLine.designFileKey ?? existing?.designFileKey ?? null,
   };
 }
 
@@ -158,6 +170,13 @@ function lineEdits(
       field: "delivery_date",
       before: stored.deliveryDate,
       after: resolved.deliveryDate,
+    });
+  }
+  if ((stored.designFileKey ?? null) !== resolved.designFileKey) {
+    edits.push({
+      field: "design_file_key",
+      before: stored.designFileKey,
+      after: resolved.designFileKey,
     });
   }
   if (stored.productId !== resolved.product.id) {
@@ -197,6 +216,7 @@ async function persistLineChanges(
         quantityMicros: resolved.quantityMicros,
         unitPrice: resolved.unitPrice,
         deliveryDate: resolved.deliveryDate,
+        designFileKey: resolved.designFileKey,
         specJson: JSON.stringify(resolved.product.spec),
         bomVersion: null,
         createdAt: now,
@@ -231,6 +251,7 @@ async function persistLineChanges(
         quantityMicros: resolved.quantityMicros,
         unitPrice: resolved.unitPrice,
         deliveryDate: resolved.deliveryDate,
+        designFileKey: resolved.designFileKey,
         specJson: JSON.stringify(resolved.product.spec),
         bomVersion: stored.productId === resolved.product.id ? stored.bomVersion : null,
         updatedAt: now,
@@ -372,6 +393,7 @@ async function editSaleOrDraft(
         unitPrice: line.unitPrice ?? product.sellingPrice ?? 1,
         route: line.route,
         deliveryDate: line.deliveryDate,
+        designFileKey: line.designFileKey,
       };
     });
   }
@@ -390,15 +412,24 @@ async function editSaleOrDraft(
   );
   if (cohesion) throw new SalesError(cohesion, cohesion);
 
+  const isCustomGroup = resolvedLines.some((line) =>
+    (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.product.productGroup),
+  );
+  if (isCustomGroup && resolvedLines.length > 1) {
+    const baseSpec = resolvedLines[0]!.product.spec;
+    for (let i = 1; i < resolvedLines.length; i += 1) {
+      if (!physicalSpecsEqual(baseSpec, resolvedLines[i]!.product.spec)) {
+        throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
+      }
+    }
+  }
+
   const printType = orderPrintType(
     resolvedLines.map((line) => ({
       productGroup: line.product.productGroup,
       printType: line.product.printType,
       route: line.route,
     })),
-  );
-  const isCustomGroup = resolvedLines.some((line) =>
-    (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.product.productGroup),
   );
   const nextBrand = isCustomGroup
     ? null
@@ -428,7 +459,8 @@ async function editSaleOrDraft(
   if (
     mode === "sale" &&
     isPrinted(resolvedLines.map((line) => ({ printType: line.product.printType }))) &&
-    (nextDesignFileKey ?? "").trim() === ""
+    (nextDesignFileKey ?? "").trim() === "" &&
+    !resolvedLines.every((line) => (line.designFileKey ?? "").trim() !== "")
   ) {
     throw new SalesError("missing_design_file", "confirmed printed order requires design file");
   }

@@ -5,13 +5,16 @@ import { listSalespeople } from "../../access/public.ts";
 import {
   ProductError,
   checkProductNameExists,
+  hasBrandInName,
   isNameKeyConflict,
   listCustomers,
   mintOrPriceCatalogProductFromQuote,
   parseProductInput,
+  physicalSpecsEqual,
   readCustomer,
   readProducts,
   type ProductInput,
+  type ProductSpec,
 } from "../../catalog/public.ts";
 import { allocateCode, listChanges, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
@@ -208,7 +211,7 @@ async function parseQuotePayload(
       : null;
   const colorCount = parseColorCount(printType, hasCylinder, raw.colorCount);
   const isCustomGroup = (CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup);
-  const brand = isCustomGroup ? null : textOrNull(raw.brand);
+  const brand = textOrNull(raw.brand);
   const designFileKey = printType === "no_print" ? null : textOrNull(raw.designFileKey);
   const note = textOrNull(raw.note);
 
@@ -274,12 +277,6 @@ async function parseQuotePayload(
       continue;
     }
 
-    if (productGroup === "tui_ngcs") {
-      throw new QuotationError(
-        "invalid_spec",
-        "brand-new tui_ngcs SKUs cannot be minted from Xin giá; select existing SKU",
-      );
-    }
     const rawName = typeof line.productName === "string" ? line.productName.trim() : "";
     const specRaw =
       line.spec !== null && typeof line.spec === "object" && !Array.isArray(line.spec)
@@ -289,6 +286,7 @@ async function parseQuotePayload(
     try {
       specInput = parseProductInput({
         ...specRaw,
+        materialSpec: specRaw.materialSpec ?? raw.materialSpec ?? null,
         name: rawName || specRaw.name,
         productGroup,
         printType,
@@ -302,6 +300,17 @@ async function parseQuotePayload(
       }
       throw error;
     }
+    if (isCustomGroup) {
+      if (brand === null) {
+        throw new QuotationError("missing_brand", "custom quotation requires customer Thương hiệu");
+      }
+      if (!hasBrandInName(specInput.name, brand)) {
+        throw new QuotationError(
+          "invalid_spec",
+          `product name "${specInput.name}" must contain Thương hiệu "${brand}"`,
+        );
+      }
+    }
     const folded = specInput.name.toLowerCase();
     if (seenNames.has(folded) || (await checkProductNameExists(env, specInput.name))) {
       throw new QuotationError("duplicate_name", `product name "${specInput.name}" already exists`);
@@ -313,6 +322,22 @@ async function parseQuotePayload(
       quantityMicros,
       specInput,
     });
+  }
+
+  if (isCustomGroup && parsedLines.length > 1) {
+    const asSpec = (input: ProductInput): ProductSpec => {
+      const { name: _n, sellingPrice: _s, customerId: _c, pendingPlateFee: _p, ...spec } = input;
+      return spec;
+    };
+    const baseSpec = asSpec(parsedLines[0]!.specInput);
+    for (let i = 1; i < parsedLines.length; i += 1) {
+      if (!physicalSpecsEqual(baseSpec, asSpec(parsedLines[i]!.specInput))) {
+        throw new QuotationError(
+          "mixed_spec",
+          "custom quotation lines must share one physical spec (print variants only)",
+        );
+      }
+    }
   }
 
   return {
@@ -567,19 +592,39 @@ export async function priceQuotation(
 
     const rawLines = Array.isArray(raw.lines) ? raw.lines : [];
     const byLineId = new Map<string, { unitPrice: number; moqMicros: number }>();
-    for (const item of rawLines) {
-      if (item === null || typeof item !== "object") continue;
-      const line = item as Record<string, unknown>;
-      const lineId = typeof line.lineId === "string" ? line.lineId : typeof line.id === "string" ? line.id : "";
-      if (lineId === "") continue;
-      byLineId.set(lineId, {
-        unitPrice: parseQuoteUnitPrice(line.unitPrice),
-        moqMicros: parseQuoteMoqMicros(line.moq, productGroup),
-      });
+    if (rawLines.length === 0 && raw.unitPrice !== undefined) {
+      const uniformPrice = parseQuoteUnitPrice(raw.unitPrice);
+      const uniformMoq = parseQuoteMoqMicros(raw.moq, productGroup);
+      for (const storedLine of bundle.lines) {
+        byLineId.set(storedLine.id, { unitPrice: uniformPrice, moqMicros: uniformMoq });
+      }
+    } else {
+      for (const item of rawLines) {
+        if (item === null || typeof item !== "object") continue;
+        const line = item as Record<string, unknown>;
+        const lineId = typeof line.lineId === "string" ? line.lineId : typeof line.id === "string" ? line.id : "";
+        if (lineId === "") continue;
+        byLineId.set(lineId, {
+          unitPrice: parseQuoteUnitPrice(line.unitPrice),
+          moqMicros: parseQuoteMoqMicros(line.moq, productGroup),
+        });
+      }
     }
     for (const storedLine of bundle.lines) {
       if (!byLineId.has(storedLine.id)) {
         throw new QuotationError("line_missing_price", `line ${storedLine.productName} needs unitPrice and moq`);
+      }
+    }
+    if ((CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup) && bundle.lines.length > 1) {
+      const baseline = byLineId.get(bundle.lines[0]!.id)!;
+      for (let i = 1; i < bundle.lines.length; i += 1) {
+        const current = byLineId.get(bundle.lines[i]!.id)!;
+        if (current.unitPrice !== baseline.unitPrice || current.moqMicros !== baseline.moqMicros) {
+          throw new QuotationError(
+            "invalid_spec",
+            "custom variant lines sharing one physical spec must share the same unitPrice and MOQ",
+          );
+        }
       }
     }
 
@@ -884,8 +929,18 @@ export async function convertQuotation(
       updatedAt: now,
     });
 
+    const lineDesignOverrides =
+      raw.designFileKeys !== null &&
+      typeof raw.designFileKeys === "object" &&
+      !Array.isArray(raw.designFileKeys)
+        ? (raw.designFileKeys as Record<string, unknown>)
+        : {};
     for (const item of createdProducts) {
       const qtyMicros = lineQuantities.get(item.line.id) ?? item.line.quantityMicros;
+      const lineDesign =
+        printType === "no_print"
+          ? null
+          : textOrNull(lineDesignOverrides[item.line.id]) ?? bundle.row.designFileKey;
       await db.insert(salesOrderLine).values({
         id: crypto.randomUUID(),
         orderId,
@@ -898,6 +953,7 @@ export async function convertQuotation(
         quantityMicros: qtyMicros,
         unitPrice: item.line.unitPrice,
         deliveryDate: null,
+        designFileKey: lineDesign,
         specJson: item.line.specJson,
         bomVersion: null,
         createdAt: now,

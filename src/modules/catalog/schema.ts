@@ -129,6 +129,7 @@ export const product = sqliteTable(
     sideGussetMm: integer("side_gusset_mm"),
     sizeClass: text("size_class").$type<SizeClass>(),
     colour: text("colour").$type<Colour>(),
+    materialSpec: text("material_spec"),
     sellingPrice: integer("selling_price"),
     customerId: text("customer_id"),
     pendingPlateFee: integer("pending_plate_fee").notNull().default(0),

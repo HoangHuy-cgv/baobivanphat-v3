@@ -91,6 +91,7 @@ export const SALES_ERROR_LABEL: Record<
   missing_brand: "Thiếu thông tin thương hiệu in ấn",
   mixed_product_group: "Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm",
   mixed_print_type: "Một đơn hàng hoặc phiếu xin giá chỉ dùng duy nhất một kiểu in",
+  mixed_spec: "Hàng đặt riêng trong cùng phiếu phải cùng một quy cách (chỉ khác mẫu in)",
   mixed_route: "Các dòng hàng khác tuyến nhau",
   missing_route: "Thiếu tuyến gia công cho túi ghép",
   missing_design_file: "Đơn hàng có in cần có file thiết kế",

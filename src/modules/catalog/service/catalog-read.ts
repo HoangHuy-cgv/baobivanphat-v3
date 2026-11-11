@@ -84,6 +84,7 @@ type ProductRow = {
   side_gusset_mm: number | null;
   size_class: SizeClass | null;
   colour: Colour | null;
+  material_spec: string | null;
   selling_price: number | null;
   customer_id: string | null;
   pending_plate_fee: number | null;
@@ -96,7 +97,7 @@ const PARTNER_COLUMNS =
 const PRODUCT_COLUMNS =
   "id, code, name, product_group, print_type, pouch_style, seal_type, closure, " +
   "features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, " +
-  "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, " +
+  "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, material_spec, " +
   "selling_price, customer_id, pending_plate_fee, status";
 
 const decodePartnerRow = obj<PartnerRow>({
@@ -131,6 +132,7 @@ const decodeProductRow = obj<ProductRow>({
   side_gusset_mm: nullable(count),
   size_class: nullable(oneOf(SIZE_CLASSES)),
   colour: nullable(oneOf(COLOURS)),
+  material_spec: nullable(text),
   selling_price: nullable(count),
   customer_id: nullable(text),
   pending_plate_fee: nullable(count),
@@ -190,6 +192,7 @@ function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduc
     sideGussetMm: row.side_gusset_mm,
     sizeClass: row.size_class,
     colour: row.colour,
+    materialSpec: row.material_spec,
   };
   return {
     id: row.id,

@@ -6,6 +6,7 @@ import {
   isQuotationExpired,
   parseColorCount,
   parseQuoteMoqMicros,
+  parseQuoteProductGroup,
   parseQuoteQuantityMicros,
   parseQuoteUnitPrice,
 } from "./quotation.ts";
@@ -50,5 +51,12 @@ describe("quotation model", () => {
     expect(isQuotationExpired("converted", expiresAt, new Date("2026-12-01T00:00:00Z"))).toBe(
       false,
     );
+  });
+
+  it("rejects tui_ngcs from Xin giá groups", () => {
+    expect(parseQuoteProductGroup("laminated_pouch")).toBe("laminated_pouch");
+    expect(parseQuoteProductGroup("laminated_roll")).toBe("laminated_roll");
+    expect(parseQuoteProductGroup("single_film_pouch")).toBe("single_film_pouch");
+    expect(failOf(() => parseQuoteProductGroup("tui_ngcs"))).toBe("mixed_product_group");
   });
 });

@@ -30,6 +30,7 @@ function makeLine(overrides: Partial<OrderLineView> = {}): OrderLineView {
     unitPrice: 9400,
     lineAmount: 9_400_000,
     deliveryDate: null,
+    designFileKey: null,
     bomVersion: null,
     ledger: { ordered, received: 0, produced: 0, delivered: 0, settled: ordered, remaining: ordered },
     lineFull: false,

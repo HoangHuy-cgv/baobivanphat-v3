@@ -58,6 +58,7 @@ export type StoredLine = {
   quantityMicros: number;
   unitPrice: number | null;
   deliveryDate: string | null;
+  designFileKey: string | null;
   specJson: string;
   bomVersion: number | null;
 };
@@ -80,6 +81,7 @@ function viewLine(line: StoredLine, products: Map<string, string>): OrderLineVie
     unitPrice: line.unitPrice,
     lineAmount,
     deliveryDate: line.deliveryDate,
+    designFileKey: line.designFileKey,
     bomVersion: line.bomVersion,
     ledger,
     lineFull: isLineFull(ledger),

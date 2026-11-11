@@ -1,5 +1,6 @@
-import type { ProductGroup, PrintType } from "../model/order.ts";
+import type { PrintType, ProductGroup } from "../model/order.ts";
 import {
+  QUOTATION_PRODUCT_GROUPS,
   allowsDecimalQuantity,
   formatMicrosQuantity,
   parseQuoteQuantityMicros,
@@ -16,42 +17,153 @@ export const QUOTATION_TABS: readonly { id: QuotationTab; label: string; testId:
   { id: "history", label: "Lịch sử", testId: "quote-tab-history" },
 ];
 
+export const QUOTATION_GROUPS: readonly ProductGroup[] = QUOTATION_PRODUCT_GROUPS;
+
 export const QUOTE_POUCH_STYLE_LABEL: Record<string, string> = {
   stand_up_pouch: "Túi đáy đứng",
-  three_side_seal: "Túi ép 3 biên",
+  three_side_seal: "Túi 3 biên",
+  pillow_bag: "Túi lưng giữa",
   side_gusset: "Túi xếp hông",
-  flat_bottom_pouch: "Túi đáy bằng",
+  flat_bottom_pouch: "Túi 8 cạnh",
   quad_seal: "Túi 4 biên",
-  pillow_bag: "Túi gối",
-  t_shirt_bag: "Túi hai quai",
-  die_cut_handle: "Túi đục lỗ quai",
+  t_shirt_bag: "Túi quai thỏ",
+  die_cut_handle: "Túi hột xoài",
 };
 
 export const QUOTE_SEAL_TYPE_LABEL: Record<string, string> = {
   back_center: "Hàn lưng giữa",
   back_offset: "Hàn lưng lệch",
-  none: "Không hàn lưng",
+  none: "Không hàn dọc",
 };
 
 export const QUOTE_CLOSURE_LABEL: Record<string, string> = {
-  open: "Miệng mở",
-  zipper: "Zipper",
-  zipper_slider: "Khóa kéo slider",
-  adhesive_tape: "Băng keo miệng",
-  spout: "Đóng vòi",
+  open: "Miệng hở",
+  zipper: "Zipper bấm",
+  zipper_slider: "Zipper kéo",
+  adhesive_tape: "Dán keo",
+  spout: "Vòi",
 };
 
 export const QUOTE_HANDLE_LABEL: Record<string, string> = {
   none: "Không quai",
-  fit_handle: "Đóng quai",
+  fit_handle: "Dập quai",
 };
 
 export const QUOTE_FEATURE_LABEL: Record<string, string> = {
-  tear_notch: "Khía xé",
+  tear_notch: "Rãnh xé",
   hang_hole: "Lỗ treo",
-  fold_over_header: "Miệng gập",
-  tag: "Dán tem",
+  fold_over_header: "Ép đầu gập",
+  tag: "Tem",
 };
+
+export const LAMINATED_STRUCTURE_LAYERS = [
+  { key: "print", label: "Màng in", color: "#3b82f6", options: ["PET", "OPP"] },
+  { key: "barrier", label: "Màng cản", color: "#a855f7", options: ["AL", "MPET"] },
+  { key: "reinforce", label: "Gia cường", color: "#f59e0b", options: ["PA"] },
+  { key: "seal", label: "Hàn dán", color: "#10b981", options: ["PE Sữa", "PE Trong", "CPP", "MCPP"] },
+] as const;
+
+export const SINGLE_FILM_MATERIALS = ["HD", "PP", "PE Sữa", "PE Trong", "OPP"] as const;
+
+export const QUOTE_POUCH_OPTIONS_BY_GROUP: Record<ProductGroup, readonly string[]> = {
+  laminated_pouch: [
+    "stand_up_pouch",
+    "three_side_seal",
+    "pillow_bag",
+    "side_gusset",
+    "flat_bottom_pouch",
+    "quad_seal",
+  ],
+  single_film_pouch: ["t_shirt_bag", "die_cut_handle", "pillow_bag"],
+  laminated_roll: [],
+  tui_ngcs: [],
+};
+
+export function allowedClosuresForStyle(pouchStyle: string): readonly string[] {
+  if (pouchStyle === "stand_up_pouch") return ["open", "zipper", "zipper_slider", "spout"];
+  if (pouchStyle === "three_side_seal") return ["open", "zipper"];
+  if (pouchStyle === "side_gusset" || pouchStyle === "quad_seal") return ["open", "spout"];
+  if (pouchStyle === "flat_bottom_pouch") return ["open", "zipper", "zipper_slider"];
+  if (pouchStyle === "pillow_bag") return ["open", "adhesive_tape"];
+  return ["open"];
+}
+
+export function allowedSealsForStyle(pouchStyle: string): readonly string[] {
+  if (pouchStyle === "stand_up_pouch" || pouchStyle === "side_gusset" || pouchStyle === "pillow_bag") {
+    return ["none", "back_center", "back_offset"];
+  }
+  return ["none"];
+}
+
+export function allowedHandlesForStyle(pouchStyle: string): readonly string[] {
+  if (
+    pouchStyle === "stand_up_pouch" ||
+    pouchStyle === "side_gusset" ||
+    pouchStyle === "flat_bottom_pouch" ||
+    pouchStyle === "quad_seal"
+  ) {
+    return ["none", "fit_handle"];
+  }
+  return ["none"];
+}
+
+export function allowedFeaturesForSpec(group: ProductGroup, pouchStyle: string): readonly string[] {
+  if (group === "laminated_roll") return [];
+  if (group === "single_film_pouch") {
+    if (pouchStyle === "pillow_bag") return ["tear_notch", "fold_over_header"];
+    if (pouchStyle === "die_cut_handle") return ["fold_over_header"];
+    return [];
+  }
+  if (pouchStyle === "stand_up_pouch" || pouchStyle === "three_side_seal") {
+    return ["tear_notch", "hang_hole", "tag"];
+  }
+  return ["tear_notch", "tag"];
+}
+
+export function parseLayerChips(materialSpec: string): Record<string, string | null> {
+  const out: Record<string, string | null> = { print: null, barrier: null, reinforce: null, seal: null };
+  const parts = materialSpec
+    .split(/[/+]/)
+    .map((entry) => entry.trim().toLowerCase())
+    .filter(Boolean);
+  for (const part of parts) {
+    for (const layer of LAMINATED_STRUCTURE_LAYERS) {
+      const matched = layer.options.find((opt) => part === opt.toLowerCase());
+      if (matched) out[layer.key] = matched;
+    }
+  }
+  return out;
+}
+
+export function toggleLaminatedMaterial(
+  current: string,
+  layerKey: string,
+  option: string,
+): string {
+  const selected = parseLayerChips(current);
+  selected[layerKey] = selected[layerKey] === option ? null : option;
+  return LAMINATED_STRUCTURE_LAYERS.map((layer) => selected[layer.key])
+    .filter((entry): entry is string => Boolean(entry))
+    .join(" / ");
+}
+
+function fold(text: string): string {
+  return text.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function nameHasBrand(productName: string, brand: string): boolean {
+  const cleanBrand = fold(brand);
+  if (cleanBrand === "") return false;
+  return fold(productName).includes(cleanBrand);
+}
+
+export function withBrandInName(productName: string, brand: string, isCustom: boolean): string {
+  const name = productName.trim();
+  if (!isCustom || name === "") return name;
+  const cleanBrand = brand.trim();
+  if (cleanBrand === "" || nameHasBrand(name, cleanBrand)) return name;
+  return `${name} - ${cleanBrand}`;
+}
 
 export type QuotationRowView = {
   id: string;
@@ -72,10 +184,6 @@ export function placeQuotation(quote: Pick<QuotationView, "effectiveState">): Qu
   if (quote.effectiveState === "pending_price") return "pending_price";
   if (quote.effectiveState === "priced") return "priced";
   return "history";
-}
-
-function fold(text: string): string {
-  return text.normalize("NFC").trim().toLowerCase();
 }
 
 export function projectQuotations(quotations: QuotationView[], query: string): QuotationRowView[] {
@@ -101,7 +209,10 @@ export function projectQuotations(quotations: QuotationView[], query: string): Q
       customerName: quote.customer.name,
       groupLabel: GROUP_LABEL[quote.productGroup],
       printLabel: PRINT_TYPE_LABEL[quote.printType],
-      lineCountLabel: `${quote.lines.length} dòng`,
+      lineCountLabel:
+        quote.lines.length === 1
+          ? quote.lines[0]!.productName
+          : `${quote.lines[0]?.productName ?? "—"} (+${quote.lines.length - 1})`,
       expiresLabel: quote.expiresAt ? orderDateLabel(quote.expiresAt) : "—",
       state: quote.effectiveState,
       stateLabel: QUOTATION_STATE_LABEL[quote.effectiveState],
@@ -115,32 +226,75 @@ export function quoteQtyLabel(quantity: number, group: ProductGroup): string {
   return `${quantity.toLocaleString("vi-VN", { maximumFractionDigits: 6 })} ${GROUP_UNIT[group]}`;
 }
 
-export function formatQuoteSpecSummary(
-  spec: Record<string, unknown>,
-  group: ProductGroup,
-): string {
+export function formatQuoteMaterial(spec: Record<string, unknown>): string {
+  const val = typeof spec.materialSpec === "string" ? spec.materialSpec.trim() : "";
+  return val === "" ? "—" : val;
+}
+
+export function formatQuotePouchSummary(spec: Record<string, unknown>, group: ProductGroup): string {
+  if (group === "laminated_roll") return "Cuộn màng ghép";
+  const parts: string[] = [];
+  if (typeof spec.pouchStyle === "string" && spec.pouchStyle !== "") {
+    parts.push(QUOTE_POUCH_STYLE_LABEL[spec.pouchStyle] ?? spec.pouchStyle);
+  }
+  if (typeof spec.sealType === "string" && spec.sealType !== "" && spec.sealType !== "none") {
+    parts.push(QUOTE_SEAL_TYPE_LABEL[spec.sealType] ?? spec.sealType);
+  }
+  if (typeof spec.closure === "string" && spec.closure !== "") {
+    parts.push(QUOTE_CLOSURE_LABEL[spec.closure] ?? spec.closure);
+  }
+  if (typeof spec.handleType === "string" && spec.handleType !== "" && spec.handleType !== "none") {
+    parts.push(QUOTE_HANDLE_LABEL[spec.handleType] ?? spec.handleType);
+  }
+  if (Array.isArray(spec.features) && spec.features.length > 0) {
+    const featLabels = spec.features
+      .filter((entry): entry is string => typeof entry === "string")
+      .map((entry) => QUOTE_FEATURE_LABEL[entry] ?? entry);
+    if (featLabels.length > 0) parts.push(...featLabels);
+  }
+  return parts.join(" · ") || "—";
+}
+
+export function formatQuoteSizeSummary(spec: Record<string, unknown>, group: ProductGroup): string {
   if (group === "laminated_roll") {
     const parts: string[] = [];
     if (spec.cutPitchMm) parts.push(`Bước cắt ${String(spec.cutPitchMm)} mm`);
     if (spec.webWidthMm && spec.finishedWidthMm) {
       const lanes = Math.floor(Number(spec.webWidthMm) / Number(spec.finishedWidthMm));
-      parts.push(`Khổ ${String(spec.webWidthMm)}/${String(spec.finishedWidthMm)} mm (${lanes} làn)`);
+      parts.push(`Khổ ${String(spec.webWidthMm)} / ${String(spec.finishedWidthMm)} mm (${lanes} làn)`);
     }
-    return parts.join(" · ") || "Cuộn màng ghép";
+    if (spec.thicknessMic) parts.push(`${String(spec.thicknessMic)} mic`);
+    return parts.join(" · ") || "—";
   }
-  const style = typeof spec.pouchStyle === "string" ? QUOTE_POUCH_STYLE_LABEL[spec.pouchStyle] ?? spec.pouchStyle : "";
-  const dims =
-    spec.lengthMm && spec.widthMm
-      ? `${String(spec.lengthMm)}×${String(spec.widthMm)} mm${spec.thicknessMic ? ` · ${String(spec.thicknessMic)} µm` : ""}`
-      : "";
-  return [style, dims].filter(Boolean).join(" · ") || "—";
+  const dims: string[] = [];
+  if (spec.lengthMm && spec.widthMm) {
+    let base = `${String(spec.lengthMm)} × ${String(spec.widthMm)}`;
+    if (spec.bottomGussetMm) base += ` × đáy ${String(spec.bottomGussetMm)}`;
+    if (spec.sideGussetMm) base += ` × hông ${String(spec.sideGussetMm)}`;
+    dims.push(`${base} mm`);
+  }
+  if (spec.thicknessMic) dims.push(`(${String(spec.thicknessMic)} mic)`);
+  return dims.join(" ") || "—";
 }
 
-export type QuoteDraftLine = {
-  key: string;
-  productId: string | null;
-  productName: string;
-  quantity: string;
+export function formatQuoteSpecSummary(
+  spec: Record<string, unknown>,
+  group: ProductGroup,
+): string {
+  const material = formatQuoteMaterial(spec);
+  const pouch = group === "laminated_roll" ? "" : formatQuotePouchSummary(spec, group);
+  const size = formatQuoteSizeSummary(spec, group);
+  return [
+    material !== "—" ? material : "",
+    pouch !== "—" ? pouch : "",
+    size !== "—" ? size : "",
+  ]
+    .filter(Boolean)
+    .join(" · ") || "—";
+}
+
+export type QuoteSpecDraft = {
+  materialSpec: string;
   pouchStyle: string;
   sealType: string;
   closure: string;
@@ -156,6 +310,13 @@ export type QuoteDraftLine = {
   finishedWidthMm: string;
 };
 
+export type QuoteDraftLine = QuoteSpecDraft & {
+  key: string;
+  productId: string | null;
+  productName: string;
+  quantity: string;
+};
+
 export type QuoteDraft = {
   quotationId: string | null;
   customerId: string;
@@ -166,33 +327,36 @@ export type QuoteDraft = {
   colorCount: string;
   designFileKey: string;
   note: string;
+  primaryName: string;
+  primaryQty: string;
+  spec: QuoteSpecDraft;
   lines: QuoteDraftLine[];
 };
 
-export function emptyQuoteDraft(): QuoteDraft {
+export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
+  if (group === "single_film_pouch") {
+    return {
+      materialSpec: "PE Trong",
+      pouchStyle: "pillow_bag",
+      sealType: "back_center",
+      closure: "open",
+      features: [],
+      handleType: "none",
+      lengthMm: "300",
+      widthMm: "200",
+      thicknessMic: "60",
+      bottomGussetMm: "40",
+      sideGussetMm: "30",
+      cutPitchMm: "250",
+      webWidthMm: "700",
+      finishedWidthMm: "350",
+    };
+  }
   return {
-    quotationId: null,
-    customerId: "",
-    brand: "",
-    productGroup: "laminated_pouch",
-    printType: "rotogravure",
-    hasCylinder: false,
-    colorCount: "4",
-    designFileKey: "",
-    note: "",
-    lines: [],
-  };
-}
-
-export function emptyQuoteLine(group: ProductGroup): QuoteDraftLine {
-  return {
-    key: `ql-${Date.now()}-${Math.random()}`,
-    productId: null,
-    productName: "",
-    quantity: allowsDecimalQuantity(group) ? "50" : "1000",
-    pouchStyle: group === "tui_ngcs" ? "stand_up_pouch" : "three_side_seal",
+    materialSpec: "PET / MPET / PE Sữa",
+    pouchStyle: "stand_up_pouch",
     sealType: "none",
-    closure: group === "tui_ngcs" ? "spout" : "zipper",
+    closure: "zipper",
     features: [],
     handleType: "none",
     lengthMm: "220",
@@ -206,7 +370,60 @@ export function emptyQuoteLine(group: ProductGroup): QuoteDraftLine {
   };
 }
 
+export function emptyQuoteLine(group: ProductGroup): QuoteDraftLine {
+  return {
+    key: `ql-${Date.now()}-${Math.random()}`,
+    productId: null,
+    productName: "",
+    quantity: allowsDecimalQuantity(group) ? "50" : "1000",
+    ...defaultSpecForGroup(group),
+  };
+}
+
+export function emptyQuoteDraft(): QuoteDraft {
+  return {
+    quotationId: null,
+    customerId: "",
+    brand: "",
+    productGroup: "laminated_pouch",
+    printType: "rotogravure",
+    hasCylinder: false,
+    colorCount: "4",
+    designFileKey: "",
+    note: "",
+    primaryName: "",
+    primaryQty: "1000",
+    spec: defaultSpecForGroup("laminated_pouch"),
+    lines: [],
+  };
+}
+
+function lineFromView(line: QuotationView["lines"][number]): QuoteDraftLine {
+  return {
+    key: line.id,
+    productId: line.productId,
+    productName: line.productName,
+    quantity: formatMicrosQuantity(line.quantityMicros),
+    materialSpec: typeof line.spec.materialSpec === "string" ? line.spec.materialSpec : "",
+    pouchStyle: String(line.spec.pouchStyle ?? "stand_up_pouch"),
+    sealType: String(line.spec.sealType ?? "none"),
+    closure: String(line.spec.closure ?? "open"),
+    features: Array.isArray(line.spec.features) ? line.spec.features.map(String) : [],
+    handleType: String(line.spec.handleType ?? "none"),
+    lengthMm: line.spec.lengthMm ? String(line.spec.lengthMm) : "",
+    widthMm: line.spec.widthMm ? String(line.spec.widthMm) : "",
+    thicknessMic: line.spec.thicknessMic ? String(line.spec.thicknessMic) : "",
+    bottomGussetMm: line.spec.bottomGussetMm ? String(line.spec.bottomGussetMm) : "",
+    sideGussetMm: line.spec.sideGussetMm ? String(line.spec.sideGussetMm) : "",
+    cutPitchMm: line.spec.cutPitchMm ? String(line.spec.cutPitchMm) : "",
+    webWidthMm: line.spec.webWidthMm ? String(line.spec.webWidthMm) : "",
+    finishedWidthMm: line.spec.finishedWidthMm ? String(line.spec.finishedWidthMm) : "",
+  };
+}
+
 export function quoteDraftFromView(view: QuotationView): QuoteDraft {
+  const mappedLines = view.lines.map(lineFromView);
+  const first = mappedLines[0];
   return {
     quotationId: view.id,
     customerId: view.customer.id,
@@ -217,33 +434,106 @@ export function quoteDraftFromView(view: QuotationView): QuoteDraft {
     colorCount: view.colorCount !== null ? String(view.colorCount) : "4",
     designFileKey: view.designFileKey ?? "",
     note: view.note ?? "",
-    lines: view.lines.map((line) => ({
-      key: line.id,
-      productId: line.productId,
-      productName: line.productName,
-      quantity: formatMicrosQuantity(line.quantityMicros),
-      pouchStyle: String(line.spec.pouchStyle ?? "three_side_seal"),
-      sealType: String(line.spec.sealType ?? "none"),
-      closure: String(line.spec.closure ?? "open"),
-      features: Array.isArray(line.spec.features) ? line.spec.features.map(String) : [],
-      handleType: String(line.spec.handleType ?? "none"),
-      lengthMm: line.spec.lengthMm ? String(line.spec.lengthMm) : "",
-      widthMm: line.spec.widthMm ? String(line.spec.widthMm) : "",
-      thicknessMic: line.spec.thicknessMic ? String(line.spec.thicknessMic) : "",
-      bottomGussetMm: line.spec.bottomGussetMm ? String(line.spec.bottomGussetMm) : "",
-      sideGussetMm: line.spec.sideGussetMm ? String(line.spec.sideGussetMm) : "",
-      cutPitchMm: line.spec.cutPitchMm ? String(line.spec.cutPitchMm) : "",
-      webWidthMm: line.spec.webWidthMm ? String(line.spec.webWidthMm) : "",
-      finishedWidthMm: line.spec.finishedWidthMm ? String(line.spec.finishedWidthMm) : "",
-    })),
+    primaryName: mappedLines.length === 1 && first ? first.productName : "",
+    primaryQty:
+      mappedLines.length === 1 && first
+        ? first.quantity
+        : allowsDecimalQuantity(view.productGroup)
+          ? "50"
+          : "1000",
+    spec: first
+      ? {
+          materialSpec: first.materialSpec,
+          pouchStyle: first.pouchStyle,
+          sealType: first.sealType,
+          closure: first.closure,
+          features: first.features,
+          handleType: first.handleType,
+          lengthMm: first.lengthMm,
+          widthMm: first.widthMm,
+          thicknessMic: first.thicknessMic,
+          bottomGussetMm: first.bottomGussetMm,
+          sideGussetMm: first.sideGussetMm,
+          cutPitchMm: first.cutPitchMm,
+          webWidthMm: first.webWidthMm,
+          finishedWidthMm: first.finishedWidthMm,
+        }
+      : defaultSpecForGroup(view.productGroup),
+    lines: mappedLines.length > 1 || (first && first.productId !== null) ? mappedLines : [],
+  };
+}
+
+function serializeSpecLine(
+  productName: string,
+  quantityRaw: string,
+  spec: QuoteSpecDraft,
+  draft: QuoteDraft,
+  productId: string | null = null,
+): Record<string, unknown> {
+  const isCustom = draft.productGroup === "laminated_pouch" || draft.productGroup === "laminated_roll";
+  let qty = Number(quantityRaw);
+  try {
+    qty = parseQuoteQuantityMicros(quantityRaw, draft.productGroup) / 1_000_000;
+  } catch {
+    // Keep raw numeric value so server returns canonical error code.
+  }
+  if (productId) {
+    return { productId, quantity: qty };
+  }
+  const finalName = withBrandInName(productName, draft.brand, isCustom);
+  if (draft.productGroup === "laminated_roll") {
+    return {
+      productName: finalName,
+      quantity: qty,
+      materialSpec: spec.materialSpec.trim() || null,
+      cutPitchMm: spec.cutPitchMm || null,
+      webWidthMm: spec.webWidthMm || null,
+      finishedWidthMm: spec.finishedWidthMm || null,
+      thicknessMic: spec.thicknessMic || null,
+    };
+  }
+  const needsBottom =
+    spec.pouchStyle === "stand_up_pouch" || spec.pouchStyle === "flat_bottom_pouch";
+  const needsSide =
+    spec.pouchStyle === "side_gusset" ||
+    spec.pouchStyle === "flat_bottom_pouch" ||
+    spec.pouchStyle === "quad_seal";
+  return {
+    productName: finalName,
+    quantity: qty,
+    materialSpec: spec.materialSpec.trim() || null,
+    pouchStyle: spec.pouchStyle,
+    sealType: spec.sealType,
+    closure: spec.closure,
+    features: spec.features,
+    handleType: spec.handleType,
+    lengthMm: spec.lengthMm || null,
+    widthMm: spec.widthMm || null,
+    thicknessMic: spec.thicknessMic || null,
+    bottomGussetMm: needsBottom ? spec.bottomGussetMm || null : null,
+    sideGussetMm: needsSide ? spec.sideGussetMm || null : null,
   };
 }
 
 export function buildQuotePayload(draft: QuoteDraft): string {
   const isCustom = draft.productGroup === "laminated_pouch" || draft.productGroup === "laminated_roll";
+  const effectiveLines =
+    draft.lines.length > 0
+      ? draft.lines.map((line) =>
+          serializeSpecLine(
+            line.productName,
+            line.quantity,
+            isCustom ? draft.spec : line,
+            draft,
+            line.productId,
+          ),
+        )
+      : draft.primaryName.trim() !== ""
+        ? [serializeSpecLine(draft.primaryName, draft.primaryQty, draft.spec, draft, null)]
+        : [];
   return JSON.stringify({
     customerId: draft.customerId,
-    brand: isCustom ? null : draft.brand.trim() || null,
+    brand: draft.brand.trim() || null,
     productGroup: draft.productGroup,
     printType: draft.printType,
     hasCylinder: draft.printType === "rotogravure" ? draft.hasCylinder : null,
@@ -253,45 +543,6 @@ export function buildQuotePayload(draft: QuoteDraft): string {
         : null,
     designFileKey: draft.printType === "no_print" ? null : draft.designFileKey.trim() || null,
     note: draft.note.trim() || null,
-    lines: draft.lines.map((line) => {
-      let qty = Number(line.quantity);
-      try {
-        qty = parseQuoteQuantityMicros(line.quantity, draft.productGroup) / 1_000_000;
-      } catch {
-        // Keep raw numeric value so server returns canonical error code on bad input.
-      }
-      if (line.productId) {
-        return { productId: line.productId, quantity: qty };
-      }
-      if (draft.productGroup === "laminated_roll") {
-        return {
-          productName: line.productName,
-          quantity: qty,
-          cutPitchMm: line.cutPitchMm || null,
-          webWidthMm: line.webWidthMm || null,
-          finishedWidthMm: line.finishedWidthMm || null,
-        };
-      }
-      const needsBottom =
-        line.pouchStyle === "stand_up_pouch" || line.pouchStyle === "flat_bottom_pouch";
-      const needsSide =
-        line.pouchStyle === "side_gusset" ||
-        line.pouchStyle === "flat_bottom_pouch" ||
-        line.pouchStyle === "quad_seal";
-      return {
-        productName: line.productName,
-        quantity: qty,
-        pouchStyle: line.pouchStyle,
-        sealType: line.sealType,
-        closure: line.closure,
-        features: line.features,
-        handleType: line.handleType,
-        lengthMm: line.lengthMm || null,
-        widthMm: line.widthMm || null,
-        thicknessMic: line.thicknessMic || null,
-        bottomGussetMm: needsBottom ? line.bottomGussetMm || null : null,
-        sideGussetMm: needsSide ? line.sideGussetMm || null : null,
-      };
-    }),
+    lines: effectiveLines,
   });
 }

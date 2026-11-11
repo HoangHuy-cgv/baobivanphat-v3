@@ -94,6 +94,7 @@ export type CreateLine = {
   quantity: string;
   unitPrice: string;
   deliveryDate: string;
+  designFileKey?: string;
 };
 
 export type CreateDraft = {
@@ -453,6 +454,9 @@ function serializeLines(
         quantity,
         unitPrice,
         deliveryDate: line.deliveryDate.trim() === "" ? null : line.deliveryDate.trim(),
+        ...(line.designFileKey && line.designFileKey.trim() !== ""
+          ? { designFileKey: line.designFileKey.trim() }
+          : {}),
       };
     }),
   );
@@ -509,6 +513,7 @@ export function draftFromOrder(order: OrderView): EditDraft {
       quantity: formatMicrosQuantity(line.quantityMicros),
       unitPrice: line.unitPrice === null ? "" : String(line.unitPrice),
       deliveryDate: line.deliveryDate ?? "",
+      designFileKey: line.designFileKey ?? "",
       locked:
         order.purchaseNoted ||
         line.ledger.received > 0 ||

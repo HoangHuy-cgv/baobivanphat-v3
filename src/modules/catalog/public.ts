@@ -1,7 +1,12 @@
 export type { PartnerRow } from "./model/partner.ts";
 export type { MaterialRow } from "./model/material.ts";
 export type { ProductInput, ProductRow, ProductSpec } from "./model/product.ts";
-export { parseProductInput, ProductError } from "./model/product.ts";
+export {
+  hasBrandInName,
+  parseProductInput,
+  physicalSpecsEqual,
+  ProductError,
+} from "./model/product.ts";
 export { isNameKeyConflict } from "./model/name.ts";
 export type { BomLineRow } from "./model/bom.ts";
 export type { PrintToolRow } from "./model/print-tool.ts";

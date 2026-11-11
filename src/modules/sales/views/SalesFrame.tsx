@@ -69,26 +69,6 @@ function AlertBox({ alert }: { alert: FrameAlert }) {
   );
 }
 
-function gateBanner(order: OrderView): string | null {
-  if (order.refundDue > 0) {
-    return `Cần hoàn khách: ${formatAmount(order.refundDue)}`;
-  }
-  if (
-    order.state === "draft" &&
-    order.paymentMode === "prepaid" &&
-    (order.requiredDeposit ?? 0) > order.orderPaid
-  ) {
-    if (order.printType === "rotogravure" && order.toolAmount > 0) {
-      const toolWithVat = Math.round(order.toolAmount * (1 + order.vatRate / 100));
-      if (order.orderPaid < toolWithVat) {
-        return "Bắt buộc thanh toán 100% tiền trục in trước khi làm trục.";
-      }
-    }
-    return `Khách trả trước chưa thanh toán đủ tiền cọc Gate 1 (${formatAmount(order.requiredDeposit ?? 0)}).`;
-  }
-  return null;
-}
-
 function ProgressBars({ line }: { line: OrderLineView }) {
   const { ordered, received, produced, delivered, settled, remaining } = line.ledger;
   if (received === 0 && produced === 0 && delivered === 0) return null;
@@ -479,14 +459,6 @@ export function SalesFrame({
           <div className="drawer-view">
             <div className="drawer-view__body order-drawer">
               {activeAlert ? <AlertBox alert={activeAlert} /> : null}
-              {(() => {
-                const notice = gateBanner(activeOrder);
-                return notice ? (
-                  <div className="sales-alert sales-alert--warn" data-testid="sales-gate-banner">
-                    {notice}
-                  </div>
-                ) : null;
-              })()}
 
               <table className="order-lines" data-testid="sales-view-lines">
                 <thead>
@@ -501,7 +473,25 @@ export function SalesFrame({
                   {activeOrder.lines.map((line) => (
                     <Fragment key={line.id}>
                       <tr>
-                        <td className="order-line__name">{line.productName}</td>
+                        <td className="order-line__name">
+                          <div>
+                            {activeOrder.brand &&
+                            !line.productName
+                              .toLowerCase()
+                              .includes(activeOrder.brand.toLowerCase())
+                              ? `${line.productName} · ${activeOrder.brand}`
+                              : line.productName}
+                          </div>
+                          {line.designFileKey && line.designFileKey !== activeOrder.designFileKey ? (
+                            <button
+                              type="button"
+                              className="sales-inline-link"
+                              onClick={() => setZoomKey(line.designFileKey)}
+                            >
+                              {line.designFileKey}
+                            </button>
+                          ) : null}
+                        </td>
                         <td className="num">
                           {quantityLabel(line.ledger.settled, line.productGroup)}
                         </td>
@@ -593,6 +583,7 @@ export function SalesFrame({
               ) : null}
 
               <OrderWorkspacePanel
+                key={`${activeOrder.id}:${activeOrder.state}:${activeOrder.orderPaid}:${activeOrder.orderReceivable}`}
                 order={activeOrder}
                 workspace={activeWorkspace}
                 subView={subView}

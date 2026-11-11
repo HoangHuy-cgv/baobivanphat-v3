@@ -88,6 +88,7 @@ export type ProductInput = {
   sideGussetMm: number | null;
   sizeClass: SizeClass | null;
   colour: Colour | null;
+  materialSpec: string | null;
   sellingPrice: number | null;
   customerId: string | null;
   pendingPlateFee: number;
@@ -140,7 +141,8 @@ export type ProductErrorCode =
   | "invalid_lanes"
   | "duplicate_stock_product"
   | "invalid_customer_product"
-  | "invalid_customer";
+  | "invalid_customer"
+  | "invalid_material_spec";
 
 export class ProductError extends Error {
   readonly code: ProductErrorCode;
@@ -153,6 +155,40 @@ export class ProductError extends Error {
 }
 
 export const NAME_LIMIT = 200;
+export const MATERIAL_SPEC_LIMIT = 200;
+
+function foldSpecText(value: string | null | undefined): string {
+  return (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+export function hasBrandInName(productName: string, brand: string): boolean {
+  const target = foldSpecText(brand);
+  if (target === "") return false;
+  return foldSpecText(productName).includes(target);
+}
+
+export function physicalSpecsEqual(left: ProductSpec, right: ProductSpec): boolean {
+  const leftFeatures = [...left.features].sort().join(",");
+  const rightFeatures = [...right.features].sort().join(",");
+  return (
+    left.productGroup === right.productGroup &&
+    left.printType === right.printType &&
+    foldSpecText(left.materialSpec) === foldSpecText(right.materialSpec) &&
+    left.pouchStyle === right.pouchStyle &&
+    left.sealType === right.sealType &&
+    left.closure === right.closure &&
+    left.handleType === right.handleType &&
+    left.cutPitchMm === right.cutPitchMm &&
+    left.webWidthMm === right.webWidthMm &&
+    left.finishedWidthMm === right.finishedWidthMm &&
+    left.lengthMm === right.lengthMm &&
+    left.widthMm === right.widthMm &&
+    left.thicknessMic === right.thicknessMic &&
+    left.bottomGussetMm === right.bottomGussetMm &&
+    left.sideGussetMm === right.sideGussetMm &&
+    leftFeatures === rightFeatures
+  );
+}
 
 function member<T extends readonly string[]>(list: T, value: unknown): value is T[number] {
   return typeof value === "string" && (list as readonly string[]).includes(value);
@@ -348,6 +384,14 @@ export function parseProductInput(raw: unknown): ProductInput {
   if (!member(HANDLE_TYPES, handleType)) {
     throw new ProductError("invalid_handle_type", `${handleType} is not a handle type`);
   }
+  const rawMaterial = optionalText(record.materialSpec);
+  const materialSpec = rawMaterial === null ? null : displayName(rawMaterial);
+  if (materialSpec !== null && materialSpec.length > MATERIAL_SPEC_LIMIT) {
+    throw new ProductError(
+      "invalid_material_spec",
+      `material spec is at most ${MATERIAL_SPEC_LIMIT} characters`,
+    );
+  }
 
   const input: ProductInput = {
     name,
@@ -368,6 +412,7 @@ export function parseProductInput(raw: unknown): ProductInput {
     sideGussetMm: optionalInt(record.sideGussetMm, "invalid_dimension", "side gusset", 1),
     sizeClass,
     colour,
+    materialSpec,
     sellingPrice: optionalInt(
       record.sellingPrice,
       "invalid_selling_price",
@@ -434,6 +479,7 @@ export function productChanges(before: ProductInput, after: ProductInput): Field
   push("side_gusset_mm", before.sideGussetMm, after.sideGussetMm);
   push("size_class", before.sizeClass, after.sizeClass);
   push("colour", before.colour, after.colour);
+  push("material_spec", before.materialSpec, after.materialSpec);
   push("selling_price", before.sellingPrice, after.sellingPrice);
   push("customer_id", before.customerId, after.customerId);
   push("pending_plate_fee", before.pendingPlateFee, after.pendingPlateFee);

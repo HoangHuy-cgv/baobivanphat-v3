@@ -14,22 +14,23 @@ import {
 import { allowsDecimalQuantity } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { QuotationFormDrawer } from "./QuotationFormDrawer.tsx";
-import { formatAmount, frameAlert, orderDateLabel } from "./frame.ts";
 import {
-  GROUP_LABEL,
+  QuotationPriceBreakdown,
+  QuotationPricingPanel,
+  QuotationSpecCockpit,
+  type PriceInputRow,
+} from "./QuotationSpecCockpit.tsx";
+import { formatAmount, frameAlert } from "./frame.ts";
+import {
   GROUP_UNIT,
-  PRINT_TYPE_LABEL,
   QUOTATION_STATE_LABEL,
   SALES_ERROR_LABEL,
 } from "./labels.ts";
 import {
   QUOTATION_TABS,
   emptyQuoteDraft,
-  formatQuoteSpecSummary,
-  placeQuotation,
   projectQuotations,
   quoteDraftFromView,
-  quoteQtyLabel,
   type QuoteDraft,
   type QuotationTab,
 } from "./quotation-frame.ts";
@@ -57,6 +58,8 @@ export function QuotationFrame({
   actions: string[];
 }) {
   const brandListId = useId();
+  const priceFormId = useId();
+  const convertFormId = useId();
   const navigation = useNavigation();
   const pending = navigation.state !== "idle";
 
@@ -70,14 +73,13 @@ export function QuotationFrame({
   } | null>(null);
   const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(actionData);
 
-  const [priceInputs, setPriceInputs] = useState<
-    Record<string, { unitPrice: string; moq: string }>
-  >({});
+  const [priceInputs, setPriceInputs] = useState<Record<string, PriceInputRow>>({});
   const [cylQtyInput, setCylQtyInput] = useState("");
   const [cylPriceInput, setCylPriceInput] = useState("");
   const [plateFeeInput, setPlateFeeInput] = useState("");
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
+  const [convertOpen, setConvertOpen] = useState(false);
   const [convertBrand, setConvertBrand] = useState("");
   const [convertQty, setConvertQty] = useState<Record<string, string>>({});
   const seqRef = useRef(0);
@@ -98,53 +100,14 @@ export function QuotationFrame({
         setTab("history");
         setRejectOpen(false);
         setRejectReason("");
+        setConvertOpen(false);
       } else if (actionData.intent === "convert-quote") {
         setTab("history");
+        setConvertOpen(false);
       }
       if (actionData.history && drawer.kind === "view") {
         setHistoryState({ quoteId: drawer.quoteId, entries: actionData.history });
       }
-    }
-  }
-
-  async function openView(quote: QuotationView) {
-    seqRef.current += 1;
-    const token = seqRef.current;
-    setDrawer({ kind: "view", quoteId: quote.id });
-    setRejectOpen(false);
-    setRejectReason("");
-    setConvertBrand(quote.brand ?? "");
-    const initialQty: Record<string, string> = {};
-    const initialPricing: Record<string, { unitPrice: string; moq: string }> = {};
-    for (const line of quote.lines) {
-      const minQty = line.moq ?? line.quantity;
-      initialQty[line.id] = String(Math.max(line.quantity, minQty));
-      initialPricing[line.id] = {
-        unitPrice: line.unitPrice ? String(line.unitPrice) : "",
-        moq: String(line.moq ?? line.quantity),
-      };
-    }
-    setConvertQty(initialQty);
-    setPriceInputs(initialPricing);
-    setCylQtyInput(String(quote.colorCount ?? 1));
-    setCylPriceInput(quote.cylinderUnitPrice > 0 ? String(quote.cylinderUnitPrice) : "");
-    setPlateFeeInput(quote.plateFee > 0 ? String(quote.plateFee) : "");
-    setHistoryState(null);
-    try {
-      const response = await fetch(`/api/sales/quotations/${quote.id}/history`, {
-        credentials: "include",
-      });
-      if (!response.ok || seqRef.current !== token) return;
-      const body = await readJson(response, decodeOrderHistory);
-      const merged = [
-        ...body.history,
-        ...body.lines.flatMap((entry) =>
-          entry.history.map((row) => ({ ...row, field: `Dòng · ${row.field}` })),
-        ),
-      ];
-      if (seqRef.current === token) setHistoryState({ quoteId: quote.id, entries: merged });
-    } catch {
-      // Transient history failure keeps view functional.
     }
   }
 
@@ -153,14 +116,32 @@ export function QuotationFrame({
   const allowDeclineOrCancel = actions.includes("decline_or_cancel_quotation");
   const allowConvert = actions.includes("convert_quotation");
 
+  async function openView(quoteId: string) {
+    const seq = ++seqRef.current;
+    setDrawer({ kind: "view", quoteId });
+    setRejectOpen(false);
+    setRejectReason("");
+    setConvertOpen(false);
+    const quote = quotations.find((entry) => entry.id === quoteId);
+    setConvertBrand(quote?.brand ?? "");
+    try {
+      const res = await fetch(`/api/sales/quotations/${quoteId}/history`, { credentials: "include" });
+      if (res.ok) {
+        const body = await readJson(res, decodeOrderHistory);
+        if (seqRef.current === seq) setHistoryState({ quoteId, entries: body.history });
+      }
+    } catch {
+      // Keep drawer interactive if history load fails transiently.
+    }
+  }
+
   const allRows = projectQuotations(quotations, query);
   const rows = allRows.filter((row) => row.tab === tab);
   const counts: Record<QuotationTab, number> = {
-    pending_price: allRows.filter((r) => r.tab === "pending_price").length,
-    priced: allRows.filter((r) => r.tab === "priced").length,
-    history: allRows.filter((r) => r.tab === "history").length,
+    pending_price: allRows.filter((entry) => entry.tab === "pending_price").length,
+    priced: allRows.filter((entry) => entry.tab === "priced").length,
+    history: allRows.filter((entry) => entry.tab === "history").length,
   };
-
   const fitting = tab !== "pending_price";
   const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
   const [page, setPage] = useState(1);
@@ -172,49 +153,63 @@ export function QuotationFrame({
     drawer.kind === "view" || drawer.kind === "edit"
       ? quotations.find((entry) => entry.id === drawer.quoteId) ?? null
       : null;
-  const activeAlert =
+  const activeCustomer = activeQuote
+    ? customers.find((entry) => entry.id === activeQuote.customer.id) ?? null
+    : null;
+  const activeHistory =
+    activeQuote && historyState?.quoteId === activeQuote.id ? historyState.entries : [];
+  const viewAlert =
     actionData && actionData.status >= 400 && actionData.error
-      ? actionData.error in SALES_ERROR_LABEL
-        ? SALES_ERROR_LABEL[actionData.error as keyof typeof SALES_ERROR_LABEL]
-        : `Lỗi thao tác (${actionData.error}).`
+      ? SALES_ERROR_LABEL[actionData.error as keyof typeof SALES_ERROR_LABEL] ??
+        `Lỗi thao tác (${actionData.error})`
       : null;
+  const formAlert = frameAlert(
+    actionData,
+    drawer.kind === "edit" ? { kind: "edit", orderId: drawer.quoteId } : { kind: "create" },
+  );
 
   function buildPricePayload(quote: QuotationView): string {
-    return JSON.stringify({
-      lines: quote.lines.map((line) => ({
+    const isCustom =
+      quote.productGroup === "laminated_pouch" || quote.productGroup === "laminated_roll";
+    const first = quote.lines[0];
+    const lines = quote.lines.map((line) => {
+      const sourceId = isCustom && first ? first.id : line.id;
+      return {
         lineId: line.id,
-        unitPrice: Number(priceInputs[line.id]?.unitPrice ?? 0),
-        moq: Number(priceInputs[line.id]?.moq ?? line.quantity),
-      })),
+        unitPrice: priceInputs[sourceId]?.unitPrice ?? "",
+        moq: priceInputs[sourceId]?.moq ?? String(line.quantity),
+      };
+    });
+    return JSON.stringify({
+      lines,
       ...(quote.printType === "rotogravure" && quote.hasCylinder === false
         ? {
-            cylinderQuantity: Number(cylQtyInput || quote.colorCount || 1),
-            cylinderUnitPrice: Number(cylPriceInput || 0),
+            cylinderQuantity: cylQtyInput || quote.colorCount || 1,
+            cylinderUnitPrice: cylPriceInput || 0,
           }
         : {}),
-      ...(quote.printType === "offset" ? { plateFee: Number(plateFeeInput || 0) } : {}),
+      ...(quote.printType === "offset" ? { plateFee: plateFeeInput || 0 } : {}),
     });
   }
 
   function buildConvertPayload(quote: QuotationView): string {
     const quantities: Record<string, number> = {};
     for (const line of quote.lines) {
-      quantities[line.id] = Number(convertQty[line.id] ?? line.quantity);
+      const raw = convertQty[line.id] ?? String(line.moq ?? line.quantity);
+      quantities[line.id] = Number(raw);
     }
     return JSON.stringify({
-      brand: convertBrand.trim() || quote.brand || null,
+      ...(quote.productGroup === "single_film_pouch" ? { brand: convertBrand } : {}),
       quantities,
     });
   }
 
-  const activeHistory =
-    activeQuote && historyState?.quoteId === activeQuote.id ? historyState.entries : [];
-  const activeCustomer = activeQuote
-    ? customers.find((c) => c.id === activeQuote.customer.id) ?? null
-    : null;
-  const isBulkQuote =
-    activeQuote !== null &&
-    (activeQuote.productGroup === "tui_ngcs" || activeQuote.productGroup === "single_film_pouch");
+  const isBulkQuote = activeQuote?.productGroup === "single_film_pouch";
+  const viewTitle = activeQuote
+    ? convertOpen
+      ? "Chuyển thành đơn hàng"
+      : activeQuote.lines[0]?.productName ?? activeQuote.customer.name
+    : "";
 
   return (
     <div className="page page--sales">
@@ -270,14 +265,14 @@ export function QuotationFrame({
           ref={fitting ? wrapRef : undefined}
           className={`catalog-table-wrap${tab === "pending_price" ? " table-wrap--scroll" : ""}`}
         >
-          <table className="catalog-table" data-testid="quote-table">
+          <table className="catalog-table" data-testid="quotations-table">
             <thead>
               <tr>
                 <th>Ngày</th>
                 <th>Khách hàng</th>
                 <th>Nhóm hàng</th>
                 <th>Kiểu in</th>
-                <th className="num">Số dòng</th>
+                <th>Sản phẩm</th>
                 <th>Hạn xin giá</th>
                 <th>Trạng thái</th>
               </tr>
@@ -286,7 +281,7 @@ export function QuotationFrame({
               {visibleRows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="catalog-table__empty">
-                    Chưa có phiếu xin giá nào trong mục này.
+                    Chưa có phiếu xin giá trong mục này.
                   </td>
                 </tr>
               ) : (
@@ -296,16 +291,17 @@ export function QuotationFrame({
                     className="catalog-table__row"
                     data-testid={`quote-row-${row.code}`}
                     onClick={() => {
-                      const found = quotations.find((q) => q.id === row.id);
-                      if (found) void openView(found);
+                      void openView(row.id);
                     }}
-                    style={{ ["--row-pad-y" as string]: `${tab === "pending_price" ? 12 : padY}px` }}
+                    style={{
+                      ["--row-pad-y" as string]: `${tab === "pending_price" ? 12 : padY}px`,
+                    }}
                   >
                     <td>{row.dateLabel}</td>
                     <td>{row.customerName}</td>
                     <td>{row.groupLabel}</td>
                     <td>{row.printLabel}</td>
-                    <td className="num">{row.lineCountLabel}</td>
+                    <td>{row.lineCountLabel}</td>
                     <td>{row.expiresLabel}</td>
                     <td>
                       <span className={`order-pill order-pill--quote-${row.state}`}>
@@ -330,39 +326,49 @@ export function QuotationFrame({
       </section>
 
       <Drawer
-        isOpen={drawer.kind === "create" || drawer.kind === "edit"}
-        title={drawer.kind === "edit" ? "Sửa phiếu xin giá" : "Tạo xin giá"}
+        isOpen={drawer.kind === "create"}
+        title="Tạo báo giá"
         onClose={() => setDrawer({ kind: "closed" })}
       >
         <QuotationFormDrawer
-          mode={drawer.kind === "edit" ? "edit" : "create"}
+          mode="create"
           draft={draft}
           customers={customers}
           products={products}
-          alert={
-            drawer.kind === "create"
-              ? frameAlert(actionData, { kind: "create" })
-              : activeQuote
-                ? frameAlert(actionData, { kind: "edit", orderId: activeQuote.id })
-                : null
-          }
+          alert={formAlert}
+          pending={pending}
+          onDraft={setDraft}
+          onCancel={() => setDrawer({ kind: "closed" })}
+        />
+      </Drawer>
+
+      <Drawer
+        isOpen={drawer.kind === "edit" && activeQuote !== null}
+        title={activeQuote ? `Sửa · ${activeQuote.lines[0]?.productName ?? activeQuote.customer.name}` : "Sửa báo giá"}
+        onClose={() => {
+          if (activeQuote) setDrawer({ kind: "view", quoteId: activeQuote.id });
+          else setDrawer({ kind: "closed" });
+        }}
+      >
+        <QuotationFormDrawer
+          mode="edit"
+          draft={draft}
+          customers={customers}
+          products={products}
+          alert={formAlert}
           pending={pending}
           onDraft={setDraft}
           onCancel={() => {
-            if (drawer.kind === "edit" && activeQuote) {
-              setDrawer({ kind: "view", quoteId: activeQuote.id });
-            } else {
-              setDrawer({ kind: "closed" });
-            }
+            if (activeQuote) setDrawer({ kind: "view", quoteId: activeQuote.id });
           }}
         />
       </Drawer>
 
       <Drawer
         isOpen={drawer.kind === "view" && activeQuote !== null}
-        title={activeQuote ? activeQuote.customer.name : ""}
+        title={viewTitle}
         status={
-          activeQuote ? (
+          activeQuote && !convertOpen ? (
             <div className="sales-drawer-status-bar">
               <span
                 className={`order-pill order-pill--quote-${activeQuote.effectiveState}`}
@@ -370,273 +376,88 @@ export function QuotationFrame({
               >
                 {QUOTATION_STATE_LABEL[activeQuote.effectiveState]}
               </span>
-              <button
-                type="button"
-                className="sales-print"
-                aria-label="In phiếu xin giá"
-                onClick={() => window.print()}
-              >
-                In
-              </button>
+              {activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted" ? (
+                <button
+                  type="button"
+                  className="sales-print"
+                  aria-label="In phiếu báo giá"
+                  title="In phiếu báo giá"
+                  onClick={() => window.print()}
+                >
+                  In
+                </button>
+              ) : null}
             </div>
           ) : undefined
         }
-        onClose={() => setDrawer({ kind: "closed" })}
+        onClose={() => {
+          setDrawer({ kind: "closed" });
+          setConvertOpen(false);
+          setRejectOpen(false);
+        }}
       >
         {activeQuote ? (
           <div className="drawer-view">
             <div className="drawer-view__body order-drawer">
-              {activeAlert ? (
+              {viewAlert ? (
                 <div role="alert" className="sales-alert" data-testid="quote-view-alert">
-                  {activeAlert}
-                </div>
-              ) : null}
-
-              {actionData?.intent === "convert-quote" &&
-              actionData.status < 400 &&
-              actionData.convertedOrderId ? (
-                <div className="sales-alert sales-alert--ok" data-testid="quote-converted-banner">
-                  Đã tạo đơn hàng nháp <strong>{actionData.convertedOrderCode}</strong>.{" "}
-                  <Link
-                    to={`/sales?open=${actionData.convertedOrderId}`}
-                    data-testid="quote-open-converted-order"
-                    className="sales-inline-link"
-                  >
-                    Mở đơn hàng →
-                  </Link>
+                  {viewAlert}
                 </div>
               ) : null}
 
               {activeQuote.convertedOrderId && activeQuote.convertedOrderCode ? (
-                <div className="sales-doc-row">
-                  <span>
-                    Đã chuyển đơn: <strong>{activeQuote.convertedOrderCode}</strong>
-                  </span>
+                <div className="sales-alert sales-alert--ok" data-testid="quote-converted-banner">
+                  Đã tạo đơn hàng {activeQuote.convertedOrderCode} ·{" "}
                   <Link
                     to={`/sales?open=${activeQuote.convertedOrderId}`}
                     className="sales-inline-link"
+                    data-testid="quote-open-converted-order"
                   >
-                    Mở đơn hàng →
+                    Mở {activeQuote.convertedOrderCode} →
                   </Link>
                 </div>
               ) : null}
 
-              {activeQuote.rejectionReason ? (
-                <div className="sales-alert sales-alert--warn">
-                  Lý do từ chối: {activeQuote.rejectionReason}
-                </div>
-              ) : null}
-
-              <dl className="order-tool">
-                <div>
-                  <dt>Mã xin giá</dt>
-                  <dd>{activeQuote.code}</dd>
-                </div>
-                <div>
-                  <dt>Nhóm hàng</dt>
-                  <dd>{GROUP_LABEL[activeQuote.productGroup]}</dd>
-                </div>
-                <div>
-                  <dt>Kiểu in</dt>
-                  <dd>{PRINT_TYPE_LABEL[activeQuote.printType]}</dd>
-                </div>
-                {activeQuote.brand ? (
-                  <div>
-                    <dt>Thương hiệu</dt>
-                    <dd>{activeQuote.brand}</dd>
-                  </div>
-                ) : null}
-                {activeQuote.printType === "rotogravure" ? (
-                  <div>
-                    <dt>Trục in</dt>
-                    <dd>
-                      {activeQuote.hasCylinder ? "Đã có trục" : "Chưa có trục"}
-                      {activeQuote.colorCount ? ` · ${activeQuote.colorCount} màu` : ""}
-                    </dd>
-                  </div>
-                ) : null}
-                {activeQuote.expiresAt ? (
-                  <div>
-                    <dt>Hạn xin giá</dt>
-                    <dd>{orderDateLabel(activeQuote.expiresAt)}</dd>
-                  </div>
-                ) : null}
-                {activeQuote.toolAmount > 0 ? (
-                  <div>
-                    <dt>{activeQuote.printType === "offset" ? "Phí khuôn in" : "Chi phí trục in"}</dt>
-                    <dd className="num">{formatAmount(activeQuote.toolAmount)}</dd>
-                  </div>
-                ) : null}
-                {activeQuote.printType !== "no_print" && activeQuote.designFileKey ? (
-                  <div>
-                    <dt>Tệp mẫu</dt>
-                    <dd>{activeQuote.designFileKey}</dd>
-                  </div>
-                ) : null}
-              </dl>
-
-              <table className="order-lines" data-testid="quote-view-lines">
-                <thead>
-                  <tr>
-                    <th>Sản phẩm / Quy cách</th>
-                    <th className="num">SL xin giá</th>
-                    <th className="num">MOQ</th>
-                    <th className="num">Đơn giá</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeQuote.lines.map((line) => (
-                    <tr key={line.id}>
-                      <td>
-                        <div className="order-line__name">{line.productName}</div>
-                        <div className="sales-hint">
-                          {formatQuoteSpecSummary(line.spec, activeQuote.productGroup)}
-                        </div>
-                      </td>
-                      <td className="num">
-                        {quoteQtyLabel(line.quantity, activeQuote.productGroup)}
-                      </td>
-                      <td className="num">
-                        {line.moq !== null
-                          ? quoteQtyLabel(line.moq, activeQuote.productGroup)
-                          : "—"}
-                      </td>
-                      <td className="num">
-                        {line.unitPrice !== null ? formatAmount(line.unitPrice) : "Chờ giá"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-
-              {activeQuote.effectiveState === "pending_price" && allowPriceOrReject ? (
+              {convertOpen && activeQuote.effectiveState === "priced" ? (
                 <Form
+                  id={convertFormId}
                   method="post"
-                  className="quote-line-card"
-                  data-testid="quote-workshop-price-form"
+                  className="quote-v1-stack"
+                  data-testid="quote-convert-form"
                 >
-                  <input type="hidden" name="intent" value="price-quote" />
-                  <input type="hidden" name="id" value={activeQuote.id} />
-                  <input type="hidden" name="payload" value={buildPricePayload(activeQuote)} />
-                  <h4 className="drawer-section__title">Báo giá xưởng</h4>
-
-                  {activeQuote.lines.map((line, index) => (
-                    <div key={line.id} className="quote-price-row">
-                      <span>{line.productName}</span>
-                      <label className="field">
-                        <span className="field__label">Đơn giá (đ)</span>
-                        <input
-                          type="number"
-                          min={1}
-                          step={1}
-                          data-testid={`quote-price-input-${index}`}
-                          className="field__input num"
-                          value={priceInputs[line.id]?.unitPrice ?? ""}
-                          onChange={(event) =>
-                            setPriceInputs({
-                              ...priceInputs,
-                              [line.id]: {
-                                unitPrice: event.target.value,
-                                moq: priceInputs[line.id]?.moq ?? String(line.quantity),
-                              },
-                            })
-                          }
-                        />
-                      </label>
-                      <label className="field">
-                        <span className="field__label">
-                          MOQ ({GROUP_UNIT[activeQuote.productGroup]})
-                        </span>
-                        <input
-                          type="number"
-                          min="0.000001"
-                          step={allowsDecimalQuantity(activeQuote.productGroup) ? "any" : "1"}
-                          data-testid={`quote-moq-input-${index}`}
-                          className="field__input num"
-                          value={priceInputs[line.id]?.moq ?? String(line.quantity)}
-                          onChange={(event) =>
-                            setPriceInputs({
-                              ...priceInputs,
-                              [line.id]: {
-                                unitPrice: priceInputs[line.id]?.unitPrice ?? "",
-                                moq: event.target.value,
-                              },
-                            })
-                          }
-                        />
-                      </label>
-                    </div>
-                  ))}
-
-                  {activeQuote.printType === "rotogravure" && activeQuote.hasCylinder === false ? (
-                    <div className="order-pair">
-                      <label className="field">
-                        <span className="field__label">Số trục</span>
-                        <input
-                          type="number"
-                          min={1}
-                          step={1}
-                          data-testid="quote-price-cyl-qty"
-                          className="field__input num"
-                          value={cylQtyInput}
-                          onChange={(event) => setCylQtyInput(event.target.value)}
-                        />
-                      </label>
-                      <label className="field">
-                        <span className="field__label">Đơn giá trục (đ)</span>
-                        <input
-                          type="number"
-                          min={0}
-                          step={1}
-                          data-testid="quote-price-cyl-unit"
-                          className="field__input num"
-                          value={cylPriceInput}
-                          onChange={(event) => setCylPriceInput(event.target.value)}
-                        />
-                      </label>
-                    </div>
-                  ) : null}
-
-                  {activeQuote.printType === "offset" ? (
-                    <label className="field">
-                      <span className="field__label">Phí khuôn in (đ)</span>
-                      <input
-                        type="number"
-                        min={0}
-                        step={1}
-                        data-testid="quote-price-plate-fee"
-                        className="field__input num"
-                        value={plateFeeInput}
-                        onChange={(event) => setPlateFeeInput(event.target.value)}
-                      />
-                    </label>
-                  ) : null}
-
-                  <button
-                    type="submit"
-                    data-testid="quote-price-submit"
-                    className="button button--primary"
-                    disabled={pending}
-                  >
-                    Lưu xin giá
-                  </button>
-                </Form>
-              ) : null}
-
-              {activeQuote.effectiveState === "priced" && allowConvert ? (
-                <Form method="post" className="quote-line-card" data-testid="quote-convert-form">
                   <input type="hidden" name="intent" value="convert-quote" />
                   <input type="hidden" name="id" value={activeQuote.id} />
                   <input type="hidden" name="payload" value={buildConvertPayload(activeQuote)} />
-                  <h4 className="drawer-section__title">Chuyển thành đơn hàng</h4>
+
+                  <div className="quote-cockpit">
+                    <div className="quote-cockpit__row">
+                      <span className="quote-cockpit__label">Tên hàng:</span>
+                      <span className="quote-cockpit__value">
+                        {activeQuote.lines.map((entry) => entry.productName).join(", ")}
+                      </span>
+                    </div>
+                    <div className="quote-cockpit__row">
+                      <span className="quote-cockpit__label">Khách hàng:</span>
+                      <span className="quote-cockpit__value">{activeQuote.customer.name}</span>
+                    </div>
+                    {activeQuote.lines[0]?.unitPrice ? (
+                      <div className="quote-cockpit__row">
+                        <span className="quote-cockpit__label">Đơn giá:</span>
+                        <span className="quote-cockpit__value num">
+                          {formatAmount(activeQuote.lines[0].unitPrice)}
+                        </span>
+                      </div>
+                    ) : null}
+                  </div>
 
                   {isBulkQuote ? (
-                    <label className="field">
-                      <span className="field__label">Thương hiệu (bắt buộc cho hàng lẻ/lụa)</span>
+                    <div className="quote-boxed-row">
+                      <span className="quote-boxed-row__label">Thương hiệu:</span>
                       <input
                         type="text"
+                        aria-label="Thương hiệu đơn hàng"
                         data-testid="quote-convert-brand"
-                        className="field__input"
+                        className="quote-boxed-row__input"
                         list={activeCustomer && activeCustomer.brands.length > 0 ? brandListId : undefined}
                         value={convertBrand}
                         onChange={(event) => setConvertBrand(event.target.value)}
@@ -648,125 +469,223 @@ export function QuotationFrame({
                           ))}
                         </datalist>
                       ) : null}
-                    </label>
+                    </div>
                   ) : null}
 
                   {activeQuote.lines.map((line, index) => (
-                    <div key={line.id} className="sales-doc-row">
-                      <span>
-                        {line.productName}{" "}
-                        <span className="sales-hint">
-                          (MOQ: {line.moq ?? line.quantity} {GROUP_UNIT[activeQuote.productGroup]})
-                        </span>
+                    <div key={line.id} className="quote-boxed-row">
+                      <span className="quote-boxed-row__label">
+                        {activeQuote.lines.length > 1 ? line.productName : "Số lượng đặt:"}
                       </span>
                       <input
                         type="number"
-                        min="0.000001"
+                        min={allowsDecimalQuantity(activeQuote.productGroup) ? "0.000001" : "1"}
                         step={allowsDecimalQuantity(activeQuote.productGroup) ? "any" : "1"}
+                        aria-label={`Số lượng đặt ${line.productName}`}
                         data-testid={`quote-convert-qty-${index}`}
-                        className="field__input num"
-                        style={{ maxWidth: 140 }}
+                        className="quote-boxed-row__input num"
+                        placeholder={`MOQ ${line.moq ?? line.quantity}`}
                         value={convertQty[line.id] ?? String(line.moq ?? line.quantity)}
                         onChange={(event) =>
                           setConvertQty({ ...convertQty, [line.id]: event.target.value })
                         }
                       />
+                      <span className="quote-boxed-row__unit">
+                        {GROUP_UNIT[activeQuote.productGroup]}
+                      </span>
                     </div>
                   ))}
-
-                  <button
-                    type="submit"
-                    data-testid="quote-convert-submit"
-                    className="button button--primary"
-                    disabled={pending}
-                  >
-                    Chuyển thành đơn hàng
-                  </button>
                 </Form>
-              ) : null}
+              ) : (
+                <>
+                  <QuotationSpecCockpit quote={activeQuote} />
 
-              {rejectOpen ? (
-                <Form method="post" className="sales-inline-form" data-testid="quote-reject-form">
-                  <input type="hidden" name="intent" value="reject-quote" />
-                  <input type="hidden" name="id" value={activeQuote.id} />
-                  <input
-                    type="text"
-                    name="reason"
-                    aria-label="Lý do từ chối"
-                    data-testid="quote-reject-reason"
-                    placeholder="Nhập lý do từ chối"
-                    className="field__input"
-                    value={rejectReason}
-                    onChange={(event) => setRejectReason(event.target.value)}
-                  />
-                  <button
-                    type="submit"
-                    data-testid="quote-reject-submit"
-                    className="button button--danger"
-                    disabled={pending}
-                  >
-                    Xác nhận từ chối
-                  </button>
-                </Form>
-              ) : null}
+                  {activeQuote.effectiveState === "pending_price" && allowPriceOrReject ? (
+                    <QuotationPricingPanel
+                      quote={activeQuote}
+                      priceInputs={priceInputs}
+                      cylQtyInput={cylQtyInput}
+                      cylPriceInput={cylPriceInput}
+                      plateFeeInput={plateFeeInput}
+                      rejectOpen={rejectOpen}
+                      rejectReason={rejectReason}
+                      formId={priceFormId}
+                      payload={buildPricePayload(activeQuote)}
+                      onPriceChange={(lineId, patch) =>
+                        setPriceInputs((prev) => ({
+                          ...prev,
+                          [lineId]: {
+                            unitPrice: patch.unitPrice ?? prev[lineId]?.unitPrice ?? "",
+                            moq: patch.moq ?? prev[lineId]?.moq ?? "",
+                          },
+                        }))
+                      }
+                      onCylQtyChange={setCylQtyInput}
+                      onCylPriceChange={setCylPriceInput}
+                      onPlateFeeChange={setPlateFeeInput}
+                      onRejectReasonChange={setRejectReason}
+                    />
+                  ) : (
+                    <QuotationPriceBreakdown quote={activeQuote} />
+                  )}
 
-              <details className="drawer-section">
-                <summary className="drawer-section__title">
-                  Lịch sử sửa ({activeHistory.length})
-                </summary>
-                <ChangeLog history={activeHistory} />
-              </details>
+                  {activeQuote.note ? (
+                    <div className="quote-note-display">
+                      <span className="sales-hint">Ghi chú: </span>
+                      <span>{activeQuote.note}</span>
+                    </div>
+                  ) : null}
+
+                  {rejectOpen && activeQuote.effectiveState === "priced" ? (
+                    <div className="quote-boxed-row quote-boxed-row--danger">
+                      <span className="quote-boxed-row__label">Lý do từ chối:</span>
+                      <input
+                        type="text"
+                        aria-label="Lý do từ chối"
+                        data-testid="quote-reject-reason"
+                        className="quote-boxed-row__input"
+                        placeholder="Nhập lý do khách từ chối..."
+                        value={rejectReason}
+                        onChange={(event) => setRejectReason(event.target.value)}
+                      />
+                    </div>
+                  ) : null}
+
+                  <details className="drawer-section">
+                    <summary className="drawer-section__title">
+                      Lịch sử sửa ({activeHistory.length})
+                    </summary>
+                    <ChangeLog history={activeHistory} />
+                  </details>
+                </>
+              )}
             </div>
 
-            <div className="drawer-footer drawer-footer--between">
-              <div className="drawer-footer__actions">
-                {(activeQuote.effectiveState === "pending_price" ||
-                  activeQuote.effectiveState === "priced") &&
-                allowDeclineOrCancel ? (
-                  <Form method="post">
-                    <input type="hidden" name="intent" value="cancel-quote" />
-                    <input type="hidden" name="id" value={activeQuote.id} />
-                    <input type="hidden" name="reason" value="Hủy phiếu xin giá" />
+            {convertOpen && activeQuote.effectiveState === "priced" ? (
+              <div className="drawer-footer drawer-footer--between">
+                <button
+                  type="button"
+                  className="button button--ghost"
+                  disabled={pending}
+                  onClick={() => setConvertOpen(false)}
+                >
+                  ← Quay lại
+                </button>
+                <button
+                  type="submit"
+                  form={convertFormId}
+                  data-testid="quote-convert-submit"
+                  className="button button--primary"
+                  disabled={pending}
+                >
+                  ✓ Xác nhận chuyển đơn
+                </button>
+              </div>
+            ) : (
+              <div className="drawer-footer drawer-footer--between">
+                <div className="drawer-footer__actions">
+                  {(activeQuote.effectiveState === "pending_price" ||
+                    activeQuote.effectiveState === "priced") &&
+                  allowDeclineOrCancel ? (
+                    <Form method="post">
+                      <input type="hidden" name="intent" value="cancel-quote" />
+                      <input type="hidden" name="id" value={activeQuote.id} />
+                      <input type="hidden" name="reason" value="Hủy phiếu xin giá" />
+                      <button
+                        type="submit"
+                        data-testid="quote-cancel-btn"
+                        className="button button--danger"
+                        disabled={pending}
+                      >
+                        Hủy phiếu
+                      </button>
+                    </Form>
+                  ) : null}
+
+                  {((activeQuote.effectiveState === "pending_price" && allowPriceOrReject) ||
+                    (activeQuote.effectiveState === "priced" && allowDeclineOrCancel)) &&
+                  !rejectOpen ? (
+                    <button
+                      type="button"
+                      data-testid="quote-reject-open"
+                      className="button button--ghost"
+                      onClick={() => setRejectOpen(true)}
+                    >
+                      Từ chối
+                    </button>
+                  ) : null}
+
+                  {rejectOpen ? (
+                    <>
+                      <Form method="post">
+                        <input type="hidden" name="intent" value="reject-quote" />
+                        <input type="hidden" name="id" value={activeQuote.id} />
+                        <input type="hidden" name="reason" value={rejectReason} />
+                        <button
+                          type="submit"
+                          data-testid="quote-reject-submit"
+                          className="button button--danger"
+                          disabled={pending}
+                        >
+                          Xác nhận từ chối
+                        </button>
+                      </Form>
+                      <button
+                        type="button"
+                        className="button button--ghost"
+                        onClick={() => {
+                          setRejectOpen(false);
+                          setRejectReason("");
+                        }}
+                      >
+                        Quay lại
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+
+                <div className="drawer-footer__actions">
+                  {activeQuote.effectiveState === "pending_price" && allowCreate ? (
+                    <button
+                      type="button"
+                      data-testid="quote-edit-open"
+                      className="button"
+                      onClick={() => {
+                        setDraft(quoteDraftFromView(activeQuote));
+                        setDrawer({ kind: "edit", quoteId: activeQuote.id });
+                      }}
+                    >
+                      Sửa
+                    </button>
+                  ) : null}
+
+                  {activeQuote.effectiveState === "pending_price" &&
+                  allowPriceOrReject &&
+                  !rejectOpen ? (
                     <button
                       type="submit"
-                      data-testid="quote-cancel-btn"
-                      className="button button--danger"
+                      form={priceFormId}
+                      data-testid="quote-price-submit"
+                      className="button button--primary"
                       disabled={pending}
                     >
-                      Hủy phiếu
+                      ✓ Duyệt giá
                     </button>
-                  </Form>
-                ) : null}
-                {((activeQuote.effectiveState === "pending_price" && allowPriceOrReject) ||
-                  (activeQuote.effectiveState === "priced" && allowDeclineOrCancel)) &&
-                !rejectOpen ? (
-                  <button
-                    type="button"
-                    data-testid="quote-reject-open"
-                    className="button button--ghost"
-                    onClick={() => setRejectOpen(true)}
-                  >
-                    Từ chối
-                  </button>
-                ) : null}
-              </div>
+                  ) : null}
 
-              <div className="drawer-footer__actions">
-                {activeQuote.effectiveState === "pending_price" && allowCreate ? (
-                  <button
-                    type="button"
-                    data-testid="quote-edit-open"
-                    className="button"
-                    onClick={() => {
-                      setDraft(quoteDraftFromView(activeQuote));
-                      setDrawer({ kind: "edit", quoteId: activeQuote.id });
-                    }}
-                  >
-                    Sửa
-                  </button>
-                ) : null}
+                  {activeQuote.effectiveState === "priced" && allowConvert && !rejectOpen ? (
+                    <button
+                      type="button"
+                      data-testid="quote-convert-open"
+                      className="button button--primary"
+                      onClick={() => setConvertOpen(true)}
+                    >
+                      Chuyển thành đơn
+                    </button>
+                  ) : null}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         ) : null}
       </Drawer>

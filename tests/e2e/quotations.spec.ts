@@ -64,7 +64,7 @@ test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH conversion", async ({
+test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH inline PT chips", async ({
   browser,
   request,
 }) => {
@@ -84,25 +84,6 @@ test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNN
   expect(customerRes.status).toBe(201);
   const customerId = customerRes.partner.id as string;
 
-  const unpricedNgcs = await api(director, "POST", "/api/catalog/products", {
-    name: `Túi NGCS chưa giá ${stamp}`,
-    productGroup: "tui_ngcs",
-    printType: "silk_screen",
-    pouchStyle: "stand_up_pouch",
-    sealType: "back_center",
-    closure: "spout",
-    features: [],
-    handleType: "none",
-    lengthMm: "220",
-    widthMm: "150",
-    thicknessMic: "60",
-    bottomGussetMm: "40",
-    sizeClass: "medium",
-    colour: "blue",
-    sellingPrice: "",
-  });
-  expect(unpricedNgcs.status).toBe(201);
-
   const sales = await newPage(browser, SALES_PHONE);
   await sales.goto("/quotations");
   await expect(sales.getByTestId("quote-create-open")).toBeVisible();
@@ -118,26 +99,42 @@ test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNN
 
   await expect(sales.getByRole("columnheader", { name: "STT" })).toHaveCount(0);
   await sales.getByTestId("quote-create-open").click();
+
+  // Túi NGCS must NOT appear in Xin giá (inventory + price list -> Đơn hàng only)
+  await expect(sales.getByTestId("quote-group-tui_ngcs")).toHaveCount(0);
+
   await sales.getByTestId("quote-customer-select").selectOption(customerId);
-  await sales.getByTestId("quote-group-laminated_roll").click();
+  await sales.getByTestId("quote-brand-input").fill("Hương Việt");
+  await sales.getByTestId("quote-group-laminated_pouch").click();
+  await sales.getByTestId("quote-style-stand_up_pouch").click();
+  await sales.getByTestId("quote-closure-zipper").click();
+  await sales.getByTestId("quote-feature-tear_notch").click();
   await sales.getByTestId("quote-print-rotogravure").click();
   await sales.getByTestId("quote-has-cyl-false").click();
   await sales.getByTestId("quote-color-count").fill("3");
+  await sales.getByTestId("quote-spec-length").fill("220");
+  await sales.getByTestId("quote-spec-width").fill("150");
+  await sales.getByTestId("quote-spec-bottom-gusset").fill("40");
+  await sales.getByTestId("quote-spec-thickness").fill("80");
 
-  // Line 1: decimal meter qty 25.5
-  await sales.getByTestId("quote-new-name").fill(`Cuộn màng Cà Phê ${stamp}`);
-  await sales.getByTestId("quote-new-qty").fill("25.5");
-  await sales.getByTestId("quote-add-new-btn").click();
-  await expect(sales.getByTestId("quote-line-item-0")).toBeVisible();
-  // Group chips lock after line 1
-  await expect(sales.getByTestId("quote-group-tui_ngcs")).toBeDisabled();
+  // Material layers already hold default PET / MPET / PE Sữa or toggle via FilmChips cleanly
+  await expect(sales.getByTestId("quote-spec-material")).toHaveValue("PET / MPET / PE Sữa");
 
-  // Line 2: decimal meter qty 12.25
-  await sales.getByTestId("quote-new-name").fill(`Cuộn màng Trà Xanh ${stamp}`);
-  await sales.getByTestId("quote-new-qty").fill("12.25");
+  // Variant 1: Bún Bò (3000) -> auto-appends brand "Hương Việt"
+  await sales.getByTestId("quote-new-name").fill(`Túi Bún Bò ${stamp}`);
+  await sales.getByTestId("quote-new-qty").fill("3000");
   await sales.getByTestId("quote-add-new-btn").click();
-  await expect(sales.getByTestId("quote-line-item-1")).toBeVisible();
-  await sales.getByTestId("quote-design-input").fill("design/roto-coffee.png");
+  await expect(sales.getByTestId("quote-line-item-0")).toContainText(`Túi Bún Bò ${stamp} - Hương Việt`);
+  await expect(sales.getByTestId("quote-group-laminated_roll")).toBeDisabled();
+
+  // Variant 2: Hủ Tiếu (2000) sharing exact identical physical spec
+  await sales.getByTestId("quote-new-name").fill(`Túi Hủ Tiếu ${stamp}`);
+  await sales.getByTestId("quote-new-qty").fill("2000");
+  await sales.getByTestId("quote-add-new-btn").click();
+  await expect(sales.getByTestId("quote-line-item-1")).toContainText(`Túi Hủ Tiếu ${stamp} - Hương Việt`);
+  await sales.getByTestId("quote-design-input").fill("design/bun-bo-hu-tieu.png");
+
+  await captureEvidence(sales, "q0-create-v1-drawer");
 
   const [createRes] = await Promise.all([
     sales.waitForResponse(
@@ -157,11 +154,12 @@ test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNN
 
   // Sales cannot price a quotation
   const salesPriceAttempt = await api(sales, "POST", `/api/sales/quotations/${createdQuote.id}/price`, {
-    lines: [{ lineId: "x", unitPrice: 80000, moq: 20 }],
+    unitPrice: 4500,
+    moq: 2000,
   });
   expect(salesPriceAttempt.status).toBe(403);
 
-  // Tui NGCS refuses brand-new spec API
+  // Tui NGCS rejected cleanly on Xin giá API
   const badNgcs = await api(sales, "POST", "/api/sales/quotations", {
     customerId,
     productGroup: "tui_ngcs",
@@ -170,16 +168,21 @@ test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNN
   });
   expect(badNgcs.status).toBe(400);
 
-  // QLSX prices all lines + 3 cylinders
+  // QLSX opens pricing drawer: verifies v1 SpecCockpit displays material, pouch style, accessories & dimensions
   const workshop = await newPage(browser, WORKSHOP_PHONE);
   await workshop.goto("/quotations");
   await expect(workshop.getByTestId("quote-create-open")).toHaveCount(0);
   await workshop.getByTestId(`quote-row-${createdQuote.code}`).click();
+  await expect(workshop.getByTestId("quote-spec-cockpit")).toBeVisible();
+  await expect(workshop.getByTestId("quote-cockpit-material")).toHaveText("PET / MPET / PE Sữa");
+  await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Túi đáy đứng");
+  await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Zipper bấm");
+  await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Rãnh xé");
+  await expect(workshop.getByTestId("quote-cockpit-size")).toContainText("220 × 150");
   await expect(workshop.getByTestId("quote-workshop-price-form")).toBeVisible();
-  await workshop.getByTestId("quote-price-input-0").fill("90000");
-  await workshop.getByTestId("quote-moq-input-0").fill("30");
-  await workshop.getByTestId("quote-price-input-1").fill("95000");
-  await workshop.getByTestId("quote-moq-input-1").fill("10");
+
+  await workshop.getByTestId("quote-price-input-0").fill("4500");
+  await workshop.getByTestId("quote-moq-input-0").fill("3000");
   await workshop.getByTestId("quote-price-cyl-unit").fill("2500000");
 
   await captureEvidence(workshop, "q2-workshop-pricing-drawer");
@@ -196,14 +199,16 @@ test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNN
   await expect(workshop.getByTestId("quote-tab-priced")).toHaveAttribute("aria-selected", "true");
   await workshop.context().close();
 
-  // Sales opens Đã có giá, tests MOQ refusal, then converts >= MOQ
+  // Sales opens Đã có giá (sees 5-row Breakdown), clicks Chuyển thành đơn -> tests MOQ guard -> converts >= MOQ
   await sales.reload();
   await sales.getByTestId("quote-tab-priced").click();
   await sales.getByTestId(`quote-row-${createdQuote.code}`).click();
-  await expect(sales.getByTestId("quote-convert-form")).toBeVisible();
+  await expect(sales.getByTestId("quote-convert-open")).toBeVisible();
   await captureEvidence(sales, "q3-sales-priced-convert-drawer");
 
-  await sales.getByTestId("quote-convert-qty-0").fill("20");
+  await sales.getByTestId("quote-convert-open").click();
+  await expect(sales.getByTestId("quote-convert-form")).toBeVisible();
+  await sales.getByTestId("quote-convert-qty-1").fill("2000");
   const [belowMoqRes] = await Promise.all([
     sales.waitForResponse(
       (res) =>
@@ -215,8 +220,8 @@ test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNN
   expect(belowMoqRes.status()).toBe(400);
   await expect(sales.getByTestId("quote-view-alert")).toContainText("MOQ");
 
-  await sales.getByTestId("quote-convert-qty-0").fill("30.5");
-  await sales.getByTestId("quote-convert-qty-1").fill("12.25");
+  await sales.getByTestId("quote-convert-qty-0").fill("3000");
+  await sales.getByTestId("quote-convert-qty-1").fill("3500");
   const [convertRes] = await Promise.all([
     sales.waitForResponse(
       (res) =>
@@ -233,12 +238,19 @@ test("Q1 Xin giá multi-line rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNN
   expect(convertBody.orderCode).toMatch(/^DH-\d{4}-\d{3}$/);
   await expect(sales.getByTestId("quote-converted-banner")).toBeVisible();
 
-  // Open converted draft order directly via deep-link and verify Chờ cọc + Trục in row
+  // Open converted draft order directly: zero idle Gate banner, 4 account chips + amount + Lập phiếu thu inline!
   await sales.getByTestId("quote-open-converted-order").click();
   await expect(sales).toHaveURL(new RegExp(`/sales\\?open=${convertBody.orderId}`));
   await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
+  await expect(sales.getByTestId("sales-gate-banner")).toHaveCount(0);
   await expect(sales.getByTestId("sales-view-tool-row")).toContainText("Trục in (3 trục)");
   await expect(sales.getByTestId("sales-view-tool-row")).toContainText("7.500.000 đ");
+  await expect(sales.getByTestId("sales-pt-account-cash")).toBeVisible();
+  await expect(sales.getByTestId("sales-pt-account-sacom")).toBeVisible();
+  await expect(sales.getByTestId("sales-pt-account-acb")).toBeVisible();
+  await expect(sales.getByTestId("sales-pt-account-vietcom")).toBeVisible();
+  await expect(sales.getByTestId("sales-pt-amount")).toBeVisible();
+  await expect(sales.getByTestId("sales-pt-submit")).toBeVisible();
   await captureEvidence(sales, "q4-converted-order-view");
 
   await director.context().close();
@@ -265,7 +277,7 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
   expect(customerRes.status).toBe(201);
   const customerId = customerRes.partner.id as string;
 
-  // Offset quote carry & conversion
+  // Offset bulk single_film_pouch multi-size quote & conversion
   const sales = await newPage(browser, SALES_PHONE);
   const offsetQuote = await api(sales, "POST", "/api/sales/quotations", {
     customerId,
@@ -276,6 +288,7 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
       {
         productName: `Túi Offset ${stamp}`,
         quantity: 15.5,
+        materialSpec: "PE Trong",
         pouchStyle: "pillow_bag",
         sealType: "back_center",
         closure: "open",
@@ -321,12 +334,14 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
   // Reject quote via UI
   const rejectQuote = await api(sales, "POST", "/api/sales/quotations", {
     customerId,
+    brand: "Bình An",
     productGroup: "laminated_pouch",
     printType: "no_print",
     lines: [
       {
-        productName: `Túi Hủy/Từ chối ${stamp}`,
+        productName: `Túi Từ chối ${stamp} - Bình An`,
         quantity: 2000,
+        materialSpec: "PET / PE Sữa",
         pouchStyle: "three_side_seal",
         sealType: "none",
         closure: "zipper",

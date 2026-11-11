@@ -381,6 +381,18 @@ export function OrderFormBody({
                         Tối thiểu {formatAmount(product.sellingPrice)}
                       </span>
                     ) : null}
+                    {draft.lines.length > 1 && isCustomGroup(activeGroup) && !isNoPrint ? (
+                      <input
+                        type="text"
+                        className="field__input"
+                        aria-label={`Tệp mẫu dòng ${index + 1}`}
+                        data-testid={`sales-line-design-${index}`}
+                        placeholder="File mẫu dòng (nếu khác)"
+                        value={line.designFileKey ?? ""}
+                        readOnly={lineLocked}
+                        onChange={(event) => patchLine(index, { designFileKey: event.target.value })}
+                      />
+                    ) : null}
                   </div>
                 </div>
                 <div className="order-line-qty">
@@ -442,7 +454,11 @@ export function OrderFormBody({
             </select>
             <input
               type="number"
-              min="0.000001"
+              min={
+                allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs")
+                  ? "0.000001"
+                  : "1"
+              }
               step={formatLineStep(resolvedAddProduct?.productGroup ?? activeGroup)}
               className="field__input num"
               aria-label="Số lượng thêm"

@@ -135,6 +135,7 @@ export const salesOrderLine = sqliteTable(
     quantityMicros: integer("quantity_micros").notNull().default(0),
     unitPrice: integer("unit_price"),
     deliveryDate: text("delivery_date"),
+    designFileKey: text("design_file_key"),
     specJson: text("spec_json").notNull(),
     bomVersion: integer("bom_version"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),

@@ -4,6 +4,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { listSalespeople } from "../../access/public.ts";
 import {
   listCustomers,
+  physicalSpecsEqual,
   readCustomer,
   readProducts,
   type CatalogProduct,
@@ -12,6 +13,7 @@ import { readPaidAmountsForOrders } from "../../money/public.ts";
 import { allocateCode, type Env } from "../../platform/public.ts";
 import { quotation, salesOrder, salesOrderLine } from "../schema.ts";
 import {
+  CUSTOM_OWNED_GROUPS,
   QUANTITY_MICROS_SCALE,
   SalesError,
   microsToQuantity,
@@ -101,6 +103,7 @@ function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
     quantityMicros: micros,
     unitPrice: row.unitPrice,
     deliveryDate: row.deliveryDate,
+    designFileKey: row.designFileKey ?? null,
     specJson: row.specJson,
     bomVersion: row.bomVersion,
   };
@@ -186,6 +189,7 @@ type ParsedLine = {
   quantityMicros: number;
   unitPrice: number;
   deliveryDate: string | null;
+  designFileKey: string | null;
 };
 
 function parseDeliveryDate(value: unknown): string | null {
@@ -259,6 +263,7 @@ function parseLineInput(
     quantityMicros,
     unitPrice: price,
     deliveryDate: parseDeliveryDate(body.deliveryDate),
+    designFileKey: product.printType === "no_print" ? null : textOrNull(body.designFileKey),
   };
 }
 
@@ -308,6 +313,19 @@ async function parseCreateInput(
     products,
   );
   if (cohesion) throw new SalesError(cohesion, cohesion);
+  const group = parsed[0]?.product.productGroup;
+  if (
+    group &&
+    (CUSTOM_OWNED_GROUPS as readonly string[]).includes(group) &&
+    parsed.length > 1
+  ) {
+    const baseSpec = parsed[0]!.product.spec;
+    for (let i = 1; i < parsed.length; i += 1) {
+      if (!physicalSpecsEqual(baseSpec, parsed[i]!.product.spec)) {
+        throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
+      }
+    }
+  }
 
   const printType = orderPrintType(
     parsed.map((line) => ({ productGroup: line.product.productGroup, printType: line.product.printType, route: null })),
@@ -379,6 +397,7 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
       quantityMicros: line.quantityMicros,
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,
+      designFileKey: line.designFileKey,
       specJson: JSON.stringify(line.product.spec),
       bomVersion: null,
       createdAt: now,

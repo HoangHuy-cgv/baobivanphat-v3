@@ -102,6 +102,7 @@ export const decodeProductRow = obj<ProductRow>({
   sideGussetMm: nullable(count),
   sizeClass: nullable(oneOf(SIZE_CLASSES)),
   colour: nullable(oneOf(COLOURS)),
+  materialSpec: (value) => (value === undefined ? null : nullable(text)(value)),
   sellingPrice: nullable(count),
   customerId: (value) => (value === undefined ? null : nullable(text)(value)),
   pendingPlateFee: optZeroCount,

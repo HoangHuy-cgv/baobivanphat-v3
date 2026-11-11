@@ -139,6 +139,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
         quantityMicros: line.quantityMicros,
         unitPrice: line.unitPrice,
         productId: line.productId,
+        designFileKey: line.designFileKey,
       })),
       {
         customerId: customer.id,

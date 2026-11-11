@@ -8,7 +8,6 @@ import type { OrderVoucherRow, OrderWorkspaceBody } from "./sales-decode.ts";
 
 export type DrawerSubView =
   | null
-  | { kind: "record-pt" }
   | { kind: "allocate-pt" }
   | { kind: "voucher-view"; voucher: OrderVoucherRow };
 
@@ -27,28 +26,6 @@ function accountLabel(account: string): string {
   return account;
 }
 
-function nextStepSummary(order: OrderView, nextStep: string): string {
-  if (nextStep === "cancelled") return "Đơn hàng đã hủy.";
-  if (nextStep === "completed") return "Đã giao đủ hàng và thu đủ tiền.";
-  if (nextStep === "collect_deposit") {
-    const target = order.requiredDeposit ?? 0;
-    const due = Math.max(0, target - order.orderPaid);
-    return `Cần thu đủ tiền cọc Gate 1 (${formatAmount(target)}; còn thiếu ${formatAmount(due)}) trước khi Chốt đơn.`;
-  }
-  if (nextStep === "confirm_order") {
-    return order.paymentMode === "postpaid"
-      ? "Khách công nợ (sau giao): đủ điều kiện bấm Chốt đơn."
-      : "Đã thu đủ cọc Gate 1: đủ điều kiện bấm Chốt đơn.";
-  }
-  if (nextStep === "select_route") {
-    return "Đơn túi màng ghép đã chốt — chờ Quản lý sản xuất chọn Tuyến trước khi PO/SX.";
-  }
-  if (nextStep === "collect_receivable") {
-    return `Đã giao đủ hàng — còn phải thu ${formatAmount(order.orderReceivable)}.`;
-  }
-  return "Sẵn sàng triển khai mua hàng, gia công in và sản xuất.";
-}
-
 export function OrderWorkspacePanel({
   order,
   workspace,
@@ -63,118 +40,24 @@ export function OrderWorkspacePanel({
   onSubView: (view: DrawerSubView) => void;
 }) {
   const defaultCollectAmount =
-    order.state === "draft" && order.requiredDeposit !== null
-      ? Math.max(0, order.requiredDeposit - order.orderPaid)
+    order.state === "draft"
+      ? order.requiredDeposit !== null && order.orderPaid < order.requiredDeposit
+        ? Math.max(0, order.requiredDeposit - order.orderPaid)
+        : Math.max(0, order.orderTotal - order.orderPaid)
       : order.orderReceivable;
   const [account, setAccount] = useState<AccountCode>("sacom");
   const [amount, setAmount] = useState(() =>
     defaultCollectAmount > 0 ? String(defaultCollectAmount) : "",
   );
-  const [note, setNote] = useState("");
   const [allocVoucherId, setAllocVoucherId] = useState("");
   const [allocAmount, setAllocAmount] = useState("");
   const [reasonText, setReasonText] = useState("");
 
   if (workspace === null) {
-    return (
-      <section className="drawer-section">
-        <p className="sales-hint">Đang tải chứng từ & bước tiếp theo…</p>
-      </section>
-    );
+    return null;
   }
 
-  const { permissions, vouchers, unallocatedReceipts, nextStep } = workspace;
-
-  if (subView?.kind === "record-pt") {
-    return (
-      <section className="drawer-section" data-testid="sales-subview-record-pt">
-        <div className="sales-subview-head">
-          <button
-            type="button"
-            className="button button--ghost"
-            onClick={() => onSubView(null)}
-            data-testid="sales-subview-back"
-          >
-            ← Quay lại
-          </button>
-          <h4>Lập phiếu thu — {order.customer.name}</h4>
-        </div>
-        <Form method="post" className="order-create">
-          <input type="hidden" name="intent" value="record-pt" />
-          <input type="hidden" name="id" value="" />
-          <input type="hidden" name="orderId" value={order.id} />
-          <input type="hidden" name="partnerId" value={order.customer.id} />
-          <label className="field">
-            <span className="field__label">Tài khoản nhận</span>
-            <select
-              name="account"
-              aria-label="Tài khoản nhận"
-              data-testid="sales-pt-account"
-              className="field__input"
-              value={account}
-              onChange={(event) => setAccount(event.target.value as AccountCode)}
-            >
-              {(Object.entries(ACCOUNT_LABEL) as [AccountCode, string][]).map(([code, label]) => (
-                <option key={code} value={code}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span className="field__label">Số tiền (đ)</span>
-            <input
-              type="number"
-              name="amount"
-              min={1}
-              step={1}
-              aria-label="Số tiền thu"
-              data-testid="sales-pt-amount"
-              className="field__input num"
-              value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-            />
-          </label>
-          <label className="field">
-            <span className="field__label">Ghi chú</span>
-            <input
-              type="text"
-              name="note"
-              aria-label="Ghi chú phiếu thu"
-              data-testid="sales-pt-note"
-              className="field__input"
-              placeholder="Nội dung thu cọc / thanh toán"
-              value={note}
-              onChange={(event) => setNote(event.target.value)}
-            />
-          </label>
-          <p className="sales-hint">
-            {permissions.canApproveReceipt
-              ? "Phiếu thu sẽ ghi sổ ngay và cộng vào Đã thu."
-              : "Bán hàng lập ở trạng thái Nháp — cần Kế toán hoặc Giám đốc Ghi sổ mới mở khóa Gate 1."}
-          </p>
-          <div className="drawer-footer">
-            <button
-              type="button"
-              className="button button--ghost"
-              onClick={() => onSubView(null)}
-              disabled={pending}
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              data-testid="sales-pt-submit"
-              className="button button--primary"
-              disabled={pending || Number(amount) <= 0}
-            >
-              Lưu phiếu thu
-            </button>
-          </div>
-        </Form>
-      </section>
-    );
-  }
+  const { permissions, vouchers, unallocatedReceipts } = workspace;
 
   if (subView?.kind === "allocate-pt") {
     const selected =
@@ -308,8 +191,8 @@ export function OrderWorkspacePanel({
 
   const canCollectMoney =
     order.state !== "cancel" &&
-    (order.state === "draft" || order.orderReceivable > 0) &&
-    permissions.canRecordReceipt;
+    permissions.canRecordReceipt &&
+    (order.state === "draft" ? order.orderPaid < order.orderTotal : order.orderReceivable > 0);
   const canShowAllocate =
     order.state !== "cancel" &&
     permissions.canAllocateAdvance &&
@@ -320,72 +203,100 @@ export function OrderWorkspacePanel({
 
   return (
     <>
-      <section className="drawer-section sales-next-step" data-testid="sales-next-step">
-        <h4 className="drawer-section__title">Bước tiếp theo</h4>
-        <p className="sales-next-step__summary">{nextStepSummary(order, nextStep)}</p>
+      {canCollectMoney || canShowAllocate || showRouteCard ? (
+        <section className="drawer-section sales-actions-minimal" data-testid="sales-next-step">
+          {showRouteCard ? (
+            <div className="sales-route-block" data-testid="sales-route-block">
+              <span className="field__label">
+                Tuyến túi màng ghép {order.purchaseNoted ? "(Đã khóa)" : ""}
+              </span>
+              {permissions.canSelectRoute ? (
+                <div className="order-choices" role="group" aria-label="Chọn tuyến">
+                  {ROUTES.map((routeKey: Route) => (
+                    <Form method="post" key={routeKey}>
+                      <input type="hidden" name="intent" value="route" />
+                      <input type="hidden" name="id" value={order.id} />
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <input type="hidden" name="route" value={routeKey} />
+                      <button
+                        type="submit"
+                        data-testid={`sales-route-${routeKey}`}
+                        className={order.route === routeKey ? "is-on" : ""}
+                        disabled={pending}
+                      >
+                        {ROUTE_LABEL[routeKey]}
+                      </button>
+                    </Form>
+                  ))}
+                </div>
+              ) : (
+                <span className="sales-hint" data-testid="sales-route-readonly">
+                  {order.route ? ROUTE_LABEL[order.route] : "Chưa chọn tuyến"}
+                </span>
+              )}
+            </div>
+          ) : null}
 
-        {showRouteCard ? (
-          <div className="sales-route-block" data-testid="sales-route-block">
-            <span className="field__label">
-              Tuyến túi màng ghép {order.purchaseNoted ? "(Đã khóa vì đã có PO/SX)" : ""}
-            </span>
-            {permissions.canSelectRoute ? (
-              <div className="order-choices" role="group" aria-label="Chọn tuyến">
-                {ROUTES.map((routeKey: Route) => (
-                  <Form method="post" key={routeKey}>
-                    <input type="hidden" name="intent" value="route" />
-                    <input type="hidden" name="id" value={order.id} />
-                    <input type="hidden" name="orderId" value={order.id} />
-                    <input type="hidden" name="route" value={routeKey} />
-                    <button
-                      type="submit"
-                      data-testid={`sales-route-${routeKey}`}
-                      className={order.route === routeKey ? "is-on" : ""}
-                      disabled={pending}
-                    >
-                      {ROUTE_LABEL[routeKey]}
-                    </button>
-                  </Form>
+          {canCollectMoney ? (
+            <Form method="post" className="sales-receipt-inline" data-testid="sales-receipt-inline">
+              <input type="hidden" name="intent" value="record-pt" />
+              <input type="hidden" name="id" value="" />
+              <input type="hidden" name="orderId" value={order.id} />
+              <input type="hidden" name="partnerId" value={order.customer.id} />
+              <input type="hidden" name="account" value={account} />
+              <input type="hidden" name="note" value="" />
+              <div className="order-choices sales-account-chips" role="group" aria-label="Tài khoản nhận">
+                {(Object.entries(ACCOUNT_LABEL) as [AccountCode, string][]).map(([code, label]) => (
+                  <button
+                    key={code}
+                    type="button"
+                    data-testid={`sales-pt-account-${code}`}
+                    className={account === code ? "is-on" : ""}
+                    onClick={() => setAccount(code)}
+                  >
+                    {label}
+                  </button>
                 ))}
               </div>
-            ) : (
-              <p className="sales-hint" data-testid="sales-route-readonly">
-                {order.route ? ROUTE_LABEL[order.route] : "Chưa chọn tuyến (chờ Quản lý sản xuất)"}
-              </p>
-            )}
-          </div>
-        ) : null}
+              <div className="sales-receipt-inline__row">
+                <input
+                  type="number"
+                  name="amount"
+                  min={1}
+                  step={1}
+                  aria-label="Số tiền thu"
+                  data-testid="sales-pt-amount"
+                  className="field__input num"
+                  placeholder="Số tiền thu"
+                  value={amount}
+                  onChange={(event) => setAmount(event.target.value)}
+                />
+                <button
+                  type="submit"
+                  data-testid="sales-pt-submit"
+                  className="button button--primary"
+                  disabled={pending || Number(amount) <= 0}
+                >
+                  Lập phiếu thu
+                </button>
+              </div>
+            </Form>
+          ) : null}
 
-        <div className="sales-step-actions">
-          {canCollectMoney ? (
-            <button
-              type="button"
-              className="button"
-              data-testid="sales-open-record-pt"
-              onClick={() => {
-                const due =
-                  order.state === "draft" && order.requiredDeposit !== null
-                    ? Math.max(0, order.requiredDeposit - order.orderPaid)
-                    : order.orderReceivable;
-                setAmount(due > 0 ? String(due) : "");
-                onSubView({ kind: "record-pt" });
-              }}
-            >
-              Lập phiếu thu
-            </button>
-          ) : null}
           {canShowAllocate ? (
-            <button
-              type="button"
-              className="button"
-              data-testid="sales-open-allocate-pt"
-              onClick={() => onSubView({ kind: "allocate-pt" })}
-            >
-              Phân bổ tiền ứng trước ({unallocatedReceipts.length})
-            </button>
+            <div className="sales-step-actions">
+              <button
+                type="button"
+                className="button"
+                data-testid="sales-open-allocate-pt"
+                onClick={() => onSubView({ kind: "allocate-pt" })}
+              >
+                Phân bổ ứng trước ({unallocatedReceipts.length})
+              </button>
+            </div>
           ) : null}
-        </div>
-      </section>
+        </section>
+      ) : null}
 
       <details
         className="drawer-section"
@@ -527,9 +438,6 @@ export function OrderWorkspacePanel({
         )}
         <p className="sales-hint">
           Thanh toán: {PAYMENT_LABEL[order.paymentMode]}
-          {order.requiredDeposit !== null
-            ? ` · Mức cọc Gate 1: ${formatAmount(order.requiredDeposit)}`
-            : ""}
         </p>
       </details>
     </>

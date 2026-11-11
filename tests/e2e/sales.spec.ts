@@ -200,7 +200,9 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
   expect(draftOrder.code).toMatch(/^DH-\d{4}-\d{3}$/);
 
   await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
-  await expect(sales.getByTestId("sales-gate-banner")).toContainText("5.076.000 đ");
+  await expect(sales.getByTestId("sales-gate-banner")).toHaveCount(0);
+  await expect(sales.getByTestId("sales-view-lines")).toContainText("Túi NGCS đỏ lớn");
+  await expect(sales.getByTestId("sales-view-lines")).toContainText("An Nhiên");
   await captureEvidence(sales, "s1-prepaid-cho-coc-view");
 
   // Attempting Chốt đơn before Gate 1 PT returns 400 gate1_prepaid_unpaid
@@ -215,10 +217,9 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
   expect(gateRefused.status()).toBe(400);
   await expect(sales.getByTestId("sales-alert")).toBeVisible();
 
-  // Sales drafts PT (does not satisfy Gate 1 yet!)
-  await sales.getByTestId("sales-open-record-pt").click();
+  // Sales drafts PT inline using 4 account chips + amount + Lập phiếu thu (does not satisfy Gate 1 yet!)
+  await sales.getByTestId("sales-pt-account-acb").click();
   await sales.getByTestId("sales-pt-amount").fill("5076000");
-  await sales.getByTestId("sales-pt-note").fill("Cọc 50% Gate 1");
   const [ptDraftRes] = await Promise.all([
     sales.waitForResponse(
       (res) => new URL(res.url()).pathname === "/api/money/vouchers" && res.request().method() === "POST",

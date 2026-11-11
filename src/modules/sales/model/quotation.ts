@@ -24,6 +24,12 @@ export const QUOTATION_STATES = [
 ] as const;
 export type QuotationState = (typeof QUOTATION_STATES)[number];
 
+export const QUOTATION_PRODUCT_GROUPS: readonly ProductGroup[] = [
+  "single_film_pouch",
+  "laminated_pouch",
+  "laminated_roll",
+] as const;
+
 export const QUOTATION_VALIDITY_DAYS = 15;
 
 export type QuotationErrorCode =
@@ -40,6 +46,7 @@ export type QuotationErrorCode =
   | "invalid_tool_charge"
   | "mixed_product_group"
   | "mixed_print_type"
+  | "mixed_spec"
   | "duplicate_name"
   | "missing_brand"
   | "missing_reason"
@@ -65,9 +72,13 @@ export function parseQuotationState(value: unknown): QuotationState {
 
 export function parseQuoteProductGroup(value: unknown): ProductGroup {
   try {
-    return parseProductGroup(value);
+    const group = parseProductGroup(value);
+    if (!QUOTATION_PRODUCT_GROUPS.includes(group)) {
+      throw new Error("tui_ngcs excluded from Xin giá");
+    }
+    return group;
   } catch {
-    throw new QuotationError("mixed_product_group", `${String(value)} is not a product group`);
+    throw new QuotationError("mixed_product_group", `${String(value)} is not allowed on Xin giá`);
   }
 }
 

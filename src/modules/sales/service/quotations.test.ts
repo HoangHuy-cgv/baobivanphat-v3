@@ -141,9 +141,10 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     );
   });
 
-  const pouchSpec = (name: string, lengthMm = 240) => ({
+  const pouchSpec = (name: string, lengthMm = 240, materialSpec = "PET / MPET / PE Sữa") => ({
     productName: name,
     quantity: 5000,
+    materialSpec,
     pouchStyle: "three_side_seal",
     sealType: "none",
     closure: "zipper",
@@ -154,19 +155,23 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     thicknessMic: 80,
   });
 
-  it("runs multi-line rotogravure Xin giá -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH conversion", async () => {
+  it("runs multi-variant rotogravure Xin giá -> uniform QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH conversion", async () => {
     signIn("sales", SELLER);
     const created = await read(
       await createQuotation(
         env,
         req({
           customerId: CUSTOMER_POSTPAID,
+          brand: "Bao Bi Xanh",
           productGroup: "laminated_pouch",
           printType: "rotogravure",
           hasCylinder: false,
           colorCount: 5,
           designFileKey: "design/ca-phe.png",
-          lines: [pouchSpec("Tui ca phe 250g", 240), pouchSpec("Tui ca phe 500g", 300)],
+          lines: [
+            pouchSpec("Tui bun bo - Bao Bi Xanh", 240),
+            pouchSpec("Tui hu tieu - Bao Bi Xanh", 240),
+          ],
         }),
       ),
     );
@@ -183,7 +188,8 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
             env,
             req({
               cylinderUnitPrice: 2_500_000,
-              lines: created.quotation.lines.map((l: any) => ({ lineId: l.id, unitPrice: 4000, moq: 3000 })),
+              unitPrice: 4000,
+              moq: 3000,
             }),
             created.quotation.id,
           ),
@@ -199,7 +205,8 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
             env,
             req({
               cylinderUnitPrice: 2_500_000,
-              lines: created.quotation.lines.map((l: any) => ({ lineId: l.id, unitPrice: 4000, moq: 3000 })),
+              unitPrice: 4000,
+              moq: 3000,
             }),
             created.quotation.id,
           ),
@@ -207,17 +214,32 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ).status,
     ).toBe(403);
 
-    // Workshop manager prices cleanly -> cylinderQuantity defaults from colorCount = 5
+    // Workshop manager cannot price identical physical spec variants differently
     signIn("workshop_manager");
-    const priced = await read(
+    const mismatched = await read(
       await priceQuotation(
         env,
         req({
           cylinderUnitPrice: 2_500_000,
           lines: [
             { lineId: created.quotation.lines[0].id, unitPrice: 4200, moq: 4000 },
-            { lineId: created.quotation.lines[1].id, unitPrice: 5100, moq: 5000 },
+            { lineId: created.quotation.lines[1].id, unitPrice: 5100, moq: 4000 },
           ],
+        }),
+        created.quotation.id,
+      ),
+    );
+    expect(mismatched.status).toBe(400);
+    expect(mismatched.error).toBe("invalid_spec");
+
+    // Uniform pricing -> cylinderQuantity defaults from colorCount = 5
+    const priced = await read(
+      await priceQuotation(
+        env,
+        req({
+          cylinderUnitPrice: 2_500_000,
+          unitPrice: 4500,
+          moq: 4000,
         }),
         created.quotation.id,
       ),
@@ -235,7 +257,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         req({
           quantities: {
             [created.quotation.lines[0].id]: 4000,
-            [created.quotation.lines[1].id]: 4999,
+            [created.quotation.lines[1].id]: 3999,
           },
         }),
         created.quotation.id,
@@ -244,8 +266,19 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(belowMoq.status).toBe(400);
     expect(belowMoq.error).toBe("below_moq");
 
-    // Clean conversion mints 2 customer-owned SP-NNNNN products + 1 draft DH with 5x2.5M cylinders!
-    const converted = await read(await convertQuotation(env, req({}), created.quotation.id));
+    // Clean conversion mints 2 customer-owned SP-NNNNN products + 1 draft DH with per-line design files!
+    const converted = await read(
+      await convertQuotation(
+        env,
+        req({
+          designFileKeys: {
+            [created.quotation.lines[0].id]: "design/bun-bo.png",
+            [created.quotation.lines[1].id]: "design/hu-tieu.png",
+          },
+        }),
+        created.quotation.id,
+      ),
+    );
     expect(converted.status).toBe(201);
     expect(converted.quotation.state).toBe("converted");
     expect(converted.orderCode).toMatch(/^DH-\d{4}-\d{3}$/);
@@ -261,19 +294,20 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       plateFee: 0,
     });
     expect(orderRes.order.lines.length).toBe(2);
+    expect(orderRes.order.lines[0].designFileKey).toBe("design/bun-bo.png");
+    expect(orderRes.order.lines[1].designFileKey).toBe("design/hu-tieu.png");
 
     // Double conversion is refused cleanly
     const secondConvert = await read(await convertQuotation(env, req({}), created.quotation.id));
     expect(secondConvert.status).toBe(400);
     expect(secondConvert.error).toBe("quotation_not_convertible");
 
-    // Verify minted SP rows carry customer_id
-    const prodCount = (
-      db
-        .prepare("select count(*) as cnt from product where customer_id = ?")
-        .get(CUSTOMER_POSTPAID) as { cnt: number }
-    ).cnt;
-    expect(prodCount).toBe(2);
+    // Verify minted SP rows carry customer_id & material_spec
+    const mintedRows = db
+      .prepare("select customer_id, material_spec from product where customer_id = ?")
+      .all(CUSTOMER_POSTPAID) as { customer_id: string; material_spec: string | null }[];
+    expect(mintedRows.length).toBe(2);
+    expect(mintedRows.every((row) => row.material_spec === "PET / MPET / PE Sữa")).toBe(true);
   });
 
   it("carries offset plate_fee once onto first converted order, preserves across draft cancel, and clears at Confirm", async () => {
@@ -283,19 +317,22 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         env,
         req({
           customerId: CUSTOMER_POSTPAID,
+          brand: "Khach Offset",
           productGroup: "laminated_pouch",
           printType: "offset",
           designFileKey: "design/offset.png",
-          lines: [pouchSpec("Tui offset ban dau", 220)],
+          lines: [pouchSpec("Tui offset ban dau - Khach Offset", 220)],
         }),
       ),
     );
+    expect(q.status).toBe(201);
     signIn("workshop_manager");
     await priceQuotation(
       env,
       req({
         plateFee: 1_800_000,
-        lines: [{ lineId: q.quotation.lines[0].id, unitPrice: 3500, moq: 2000 }],
+        unitPrice: 3500,
+        moq: 2000,
       }),
       q.quotation.id,
     );
@@ -333,7 +370,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(remainingPending).toBe(0);
   });
 
-  it("blocks duplicate product names, priced catalog items, and uncataloged tui_ngcs; allows existing unpriced tui_ngcs", async () => {
+  it("blocks tui_ngcs completely, enforces custom brand-in-name + spec cohesion, and supports multi-size bulk single_film_pouch", async () => {
     signIn("sales", SELLER);
     // Duplicate name clashes at create
     const dup = await read(
@@ -341,6 +378,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         env,
         req({
           customerId: CUSTOMER_POSTPAID,
+          brand: "do lon",
           productGroup: "laminated_pouch",
           printType: "no_print",
           lines: [pouchSpec("  tui ngcs do lon  ", 220)],
@@ -350,7 +388,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(dup.status).toBe(409);
     expect(dup.error).toBe("duplicate_name");
 
-    // Brand-new uncataloged tui_ngcs rejected
+    // Brand-new AND existing tui_ngcs rejected completely on Xin giá
     const newStock = await read(
       await createQuotation(
         env,
@@ -363,57 +401,120 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ),
     );
     expect(newStock.status).toBe(400);
-    expect(newStock.error).toBe("invalid_spec");
+    expect(newStock.error).toBe("mixed_product_group");
 
-    // Existing already-priced SKU rejected on Xin giá
-    const alreadyPriced = await read(
+    const existingStock = await read(
       await createQuotation(
         env,
         req({
           customerId: CUSTOMER_POSTPAID,
           productGroup: "tui_ngcs",
           printType: "silk_screen",
-          lines: [{ productId: PRICED_NGCS, quantity: 1000 }],
-        }),
-      ),
-    );
-    expect(alreadyPriced.status).toBe(400);
-
-    // Existing unpriced tui_ngcs accepted -> priced -> sets selling_price on existing SP
-    const unpricedQuote = await read(
-      await createQuotation(
-        env,
-        req({
-          customerId: CUSTOMER_POSTPAID,
-          productGroup: "tui_ngcs",
-          printType: "silk_screen",
-          designFileKey: "design/ngcs.png",
           lines: [{ productId: UNPRICED_NGCS, quantity: 500 }],
         }),
       ),
     );
-    expect(unpricedQuote.status).toBe(201);
-    signIn("workshop_manager");
-    await priceQuotation(
-      env,
-      req({ lines: [{ lineId: unpricedQuote.quotation.lines[0].id, unitPrice: 8900, moq: 500 }] }),
-      unpricedQuote.quotation.id,
+    expect(existingStock.status).toBe(400);
+    expect(existingStock.error).toBe("mixed_product_group");
+
+    // Custom quote requires brand inside product name and identical physical spec across variants
+    const missingBrandName = await read(
+      await createQuotation(
+        env,
+        req({
+          customerId: CUSTOMER_POSTPAID,
+          brand: "Sen Vang",
+          productGroup: "laminated_pouch",
+          printType: "no_print",
+          lines: [pouchSpec("Tui khong co thuong hieu", 220)],
+        }),
+      ),
     );
+    expect(missingBrandName.status).toBe(400);
+    expect(missingBrandName.error).toBe("invalid_spec");
+
+    const mixedCustomSpecs = await read(
+      await createQuotation(
+        env,
+        req({
+          customerId: CUSTOMER_POSTPAID,
+          brand: "Sen Vang",
+          productGroup: "laminated_pouch",
+          printType: "no_print",
+          lines: [
+            pouchSpec("Tui Nho - Sen Vang", 220),
+            pouchSpec("Tui Lon - Sen Vang", 300),
+          ],
+        }),
+      ),
+    );
+    expect(mixedCustomSpecs.status).toBe(400);
+    expect(mixedCustomSpecs.error).toBe("mixed_spec");
+
+    // Multi-size bulk single_film_pouch under one shared brand prices per size cleanly
+    const multiSizeBulk = await read(
+      await createQuotation(
+        env,
+        req({
+          customerId: CUSTOMER_POSTPAID,
+          productGroup: "single_film_pouch",
+          printType: "silk_screen",
+          designFileKey: "design/film.png",
+          lines: [
+            {
+              productName: "Tui mang don 20x30",
+              quantity: 50,
+              materialSpec: "PE Trong",
+              pouchStyle: "pillow_bag",
+              sealType: "back_center",
+              closure: "open",
+              features: [],
+              lengthMm: 300,
+              widthMm: 200,
+              thicknessMic: 50,
+            },
+            {
+              productName: "Tui mang don 25x35",
+              quantity: 80,
+              materialSpec: "PE Trong",
+              pouchStyle: "pillow_bag",
+              sealType: "back_center",
+              closure: "open",
+              features: [],
+              lengthMm: 350,
+              widthMm: 250,
+              thicknessMic: 50,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(multiSizeBulk.status).toBe(201);
+
+    signIn("workshop_manager");
+    const pricedBulk = await read(
+      await priceQuotation(
+        env,
+        req({
+          lines: [
+            { lineId: multiSizeBulk.quotation.lines[0].id, unitPrice: 52000, moq: 30 },
+            { lineId: multiSizeBulk.quotation.lines[1].id, unitPrice: 54000, moq: 40 },
+          ],
+        }),
+        multiSizeBulk.quotation.id,
+      ),
+    );
+    expect(pricedBulk.status).toBe(200);
+
     signIn("sales", SELLER);
-    const missingBrand = await read(await convertQuotation(env, req({}), unpricedQuote.quotation.id));
+    const missingBrand = await read(await convertQuotation(env, req({}), multiSizeBulk.quotation.id));
     expect(missingBrand.status).toBe(400);
     expect(missingBrand.error).toBe("missing_brand");
 
     const okConvert = await read(
-      await convertQuotation(env, req({ brand: "Tim Xanh" }), unpricedQuote.quotation.id),
+      await convertQuotation(env, req({ brand: "Tim Xanh" }), multiSizeBulk.quotation.id),
     );
     expect(okConvert.status).toBe(201);
-    const pricedInCatalog = (
-      db.prepare("select selling_price as sp from product where id = ?").get(UNPRICED_NGCS) as {
-        sp: number;
-      }
-    ).sp;
-    expect(pricedInCatalog).toBe(8900);
   });
 
   it("handles expiry (15 days), edit while pending_price, reject, cancel, and sales isolation", async () => {
@@ -492,16 +593,26 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         env,
         req({
           customerId: CUSTOMER_POSTPAID,
+          brand: "An Phat",
           productGroup: "laminated_roll",
           printType: "no_print",
-          lines: [{ productName: "Cuon ghep 350mm", quantity: 100.5, webWidthMm: 700, finishedWidthMm: 350 }],
+          lines: [
+            {
+              productName: "Cuon ghep 350mm - An Phat",
+              quantity: 100.5,
+              materialSpec: "PET / PE Sữa",
+              webWidthMm: 700,
+              finishedWidthMm: 350,
+            },
+          ],
         }),
       ),
     );
+    expect(q2.status).toBe(201);
     signIn("workshop_manager");
     await priceQuotation(
       env,
-      req({ lines: [{ lineId: q2.quotation.lines[0].id, unitPrice: 45000, moq: 50 }] }),
+      req({ unitPrice: 45000, moq: 50 }),
       q2.quotation.id,
     );
     db.exec(`update quotation set expires_at = 1 where id = '${q2.quotation.id}'`);
@@ -522,12 +633,14 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         env,
         req({
           customerId: CUSTOMER_POSTPAID,
+          brand: "An Phat",
           productGroup: "laminated_pouch",
           printType: "no_print",
-          lines: [pouchSpec("Tui huy", 180)],
+          lines: [pouchSpec("Tui huy - An Phat", 180)],
         }),
       ),
     );
+    expect(q3.status).toBe(201);
     const cancelled = await read(await cancelQuotation(env, req({ reason: "khach ngung" }), q3.quotation.id));
     expect(cancelled.status).toBe(200);
     expect(cancelled.quotation.state).toBe("cancel");

@@ -292,6 +292,18 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
         name="sellingPrice"
         value={product?.sellingPrice ?? ""}
       />
+      <label className="field">
+        <span className="field__label">{TERM.material_spec_product}</span>
+        <input
+          className="field__input"
+          type="text"
+          name="materialSpec"
+          maxLength={200}
+          placeholder="Vd: PET / MPET / PE Sữa"
+          defaultValue={product?.materialSpec ?? ""}
+          data-testid={`${scope}-material-spec`}
+        />
+      </label>
     </div>
   );
 }

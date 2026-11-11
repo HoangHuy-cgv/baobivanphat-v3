@@ -82,6 +82,7 @@ export const decodeOrderLineView = obj<OrderLineView>({
   unitPrice: nullable(count),
   lineAmount: count,
   deliveryDate: nullable(text),
+  designFileKey: (value) => (value === undefined ? null : nullable(text)(value)),
   bomVersion: nullable(count),
   ledger: decodeLedger,
   lineFull: flag,

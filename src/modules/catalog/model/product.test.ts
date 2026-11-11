@@ -3,9 +3,11 @@ import { describe, expect, it } from "vitest";
 import {
   ProductError,
   accessorySteps,
+  hasBrandInName,
   isDuplicateStockProduct,
   lanesOf,
   parseProductInput,
+  physicalSpecsEqual,
   productChanges,
   productSavePlan,
   type ProductInput,
@@ -400,5 +402,39 @@ describe("productSavePlan", () => {
     const before = productInput();
     const after: ProductInput = { ...before, name: "Tên mới", sellingPrice: 9400 };
     expect(productSavePlan(before, after, { spec: true, price: true }).changes).toHaveLength(2);
+  });
+
+  it("tracks materialSpec changes and validates custom brand naming & spec equality", () => {
+    const base = parseProductInput({
+      ...stockProduct,
+      name: "Túi cà phê - Vạn Phát",
+      productGroup: "laminated_pouch",
+      sizeClass: null,
+      colour: null,
+      materialSpec: "PET / MPET / PE Sữa",
+    });
+    const variant = parseProductInput({
+      ...stockProduct,
+      name: "Túi trà xanh - Vạn Phát",
+      productGroup: "laminated_pouch",
+      sizeClass: null,
+      colour: null,
+      materialSpec: "PET / MPET / PE Sữa",
+    });
+    const differentSize = parseProductInput({
+      ...variant,
+      lengthMm: 300,
+    });
+    const { name: _n1, sellingPrice: _s1, customerId: _c1, pendingPlateFee: _p1, ...s1 } = base;
+    const { name: _n2, sellingPrice: _s2, customerId: _c2, pendingPlateFee: _p2, ...s2 } = variant;
+    const { name: _n3, sellingPrice: _s3, customerId: _c3, pendingPlateFee: _p3, ...s3 } = differentSize;
+
+    expect(hasBrandInName(base.name, "vạn phát")).toBe(true);
+    expect(hasBrandInName(base.name, "Khác")).toBe(false);
+    expect(physicalSpecsEqual(s1, s2)).toBe(true);
+    expect(physicalSpecsEqual(s1, s3)).toBe(false);
+    expect(productChanges(base, { ...base, materialSpec: "OPP / AL / PE Trong" })).toEqual([
+      { field: "material_spec", before: "PET / MPET / PE Sữa", after: "OPP / AL / PE Trong" },
+    ]);
   });
 });

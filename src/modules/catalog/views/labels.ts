@@ -176,6 +176,7 @@ export const TERM = {
   side_gusset: "Hông (mm)",
   size_class: "Cỡ",
   colour: "Màu",
+  material_spec_product: "Chất liệu / Cấu trúc màng",
   selling_price: "Giá bán",
   lanes: "Số làn",
   accessory_steps: "Phụ kiện",

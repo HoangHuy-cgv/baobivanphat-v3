@@ -73,6 +73,12 @@ export function ProductViewDrawer({
             <dt>Kiểu túi</dt>
             <dd>{product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}</dd>
           </div>
+          {product.materialSpec ? (
+            <div className="property-item">
+              <dt>Chất liệu</dt>
+              <dd>{product.materialSpec}</dd>
+            </div>
+          ) : null}
           <div className="property-item">
             <dt>Khổ màng / Khổ TP</dt>
             <dd>{product.webWidthMm ?? "—"} mm / {product.finishedWidthMm ?? "—"} mm</dd>

@@ -533,4 +533,42 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect((await answered(await cancelDraft(env, request(undefined), draft.id))).order.state).toBe("cancel");
     expect((await answered(await cancelConfirmed(env, request(undefined), draft.id))).status).toBe(400);
   });
+
+  it("enforces same physical spec across custom order lines while supporting per-line print designs", async () => {
+    db.exec(
+      `insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, material_spec, selling_price, customer_id, pending_plate_fee, status, created_at, updated_at) values ` +
+        `('pouch-v2-same', 'SP-00008', 'Tui ghep An Nhien Mau 2', 'tui ghep an nhien mau 2', 'laminated_pouch', 'rotogravure', 'three_side_seal', 'none', 'open', '[]', 'none', 200, 700, 350, 240, 160, 60, null, null, null, null, null, 5200, '${CUSTOMER_PREPAID}', 0, 'active', 1, 1), ` +
+        `('pouch-v3-diff', 'SP-00009', 'Tui ghep An Nhien Co Khac', 'tui ghep an nhien co khac', 'laminated_pouch', 'rotogravure', 'three_side_seal', 'none', 'open', '[]', 'none', 200, 700, 350, 300, 200, 60, null, null, null, null, null, 6000, '${CUSTOMER_PREPAID}', 0, 'active', 1, 1);`,
+    );
+    signIn("sales", SELLER);
+    const mixedSpec = await answered(
+      await createOrder(
+        env,
+        request({
+          customerId: CUSTOMER_PREPAID,
+          orderType: "new_print",
+          designFileKey: "design/shared.png",
+          lines: [
+            { productId: POUCH_ROTO, quantity: 500 },
+            { productId: "pouch-v3-diff", quantity: 500 },
+          ],
+        }),
+      ),
+    );
+    expect(mixedSpec.status).toBe(400);
+    expect(mixedSpec.error).toBe("mixed_spec");
+
+    const variants = await draftOf(
+      [
+        { productId: POUCH_ROTO, quantity: 500, designFileKey: "design/mau-1.png" },
+        { productId: "pouch-v2-same", quantity: 500, designFileKey: "design/mau-2.png" },
+      ],
+      { brand: null, designFileKey: null },
+    );
+    expect(variants.lines[0].designFileKey).toBe("design/mau-1.png");
+    expect(variants.lines[1].designFileKey).toBe("design/mau-2.png");
+    seedPostedReceipt(variants.id, CUSTOMER_PREPAID, 3_000_000, 1);
+    const confirmed = await answered(await confirmOrder(env, request(undefined), variants.id));
+    expect(confirmed.status).toBe(200);
+  });
 });
