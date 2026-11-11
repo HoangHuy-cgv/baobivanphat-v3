@@ -38,7 +38,8 @@ Usage
   node scripts/control-v3.mjs --help
 
 Commands
-  doctor       Probe the app and browser, print one JSON report. Exit 0 when usable.
+  doctor       Probe the app, the browser, and the database schema, print one JSON report.
+               Exit 0 when usable and no migration in drizzle/ is unapplied.
   open         Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
   snapshot     Navigate to <route>, optionally click a [data-testid] control, and write
                a PNG screenshot plus a JSON ARIA snapshot under test-results/evidence/control-v3/.
@@ -46,8 +47,9 @@ Commands
                Exit 1 when the page logged an error, because a correct screenshot is not a correct screen.
   network-log  Navigate to <route> and print every request that failed or answered 400 or worse.
                Exit 1 when there is one.
-  maintain     Open every route in turn and report the screen each one lands on. Exit 1 when a
-               route logs a page error or lands on no recognisable screen.
+  maintain     Discover every screen the signed-in account's sidebar offers, open each in turn
+               plus /sign-in, and report the screen it lands on. Exit 1 when a screen logs a page
+               error or lands on no recognisable screen.
 
 Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};

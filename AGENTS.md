@@ -63,6 +63,7 @@ a row once the mistake can no longer happen.
 | A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:80-92`, `roles.test.ts` |
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
+| The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-53` |
 | Every `file:line` in this table resolves to a real line | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:17-38`, `eslint.config.js:56-59` |

@@ -14,9 +14,11 @@ import {
   browserStatus,
   plan,
   reach,
+  shellScreens,
   unreachableMessage,
   withScreen,
 } from "./control-v3/browser.mjs";
+import { schemaDrift } from "./control-v3/schema.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const runDir = path.join(root, "test-results", "evidence", "control-v3");
@@ -33,16 +35,23 @@ async function runDoctor(rest) {
     throw new ControlError('doctor takes no arguments — run "node scripts/control-v3.mjs --help"');
   }
   const [reached, browser] = await Promise.all([reach(), browserStatus()]);
+  const schema = reached.reachable ? await schemaDrift(baseUrl) : { databaseId: null, applied: 0, pending: [] };
   const report = {
     url: baseUrl,
     reachable: reached.reachable,
     httpStatus: reached.status,
     browser,
-    usable: reached.reachable && browser.available,
+    schema,
+    usable: reached.reachable && browser.available && schema.pending.length === 0,
   };
   console.log(JSON.stringify(report, null, 2));
   if (!reached.reachable) fail(unreachableMessage());
   if (!browser.available) fail(browserMessage());
+  if (schema.pending.length > 0) {
+    fail(
+      `the database is ${schema.pending.length} migration(s) behind drizzle/: ${schema.pending.join(", ")} — run "node scripts/db-migrate.mjs", because every screen reading those columns fails to load`,
+    );
+  }
 }
 
 async function runOpen(rest) {
@@ -154,29 +163,47 @@ async function runNetworkLog(rest) {
   }
 }
 
-const MAINTAIN_ROUTES = [
-  { route: "/", phone: DEFAULT_PHONE },
-  { route: "/sign-in", phone: "none" },
-  { route: "/catalog", phone: DEFAULT_PHONE },
-  { route: "/quotations", phone: DEFAULT_PHONE },
-  { route: "/sales", phone: DEFAULT_PHONE },
-  { route: "/inventory", phone: DEFAULT_PHONE },
-  { route: "/production", phone: DEFAULT_PHONE },
-  { route: "/money", phone: DEFAULT_PHONE },
-  { route: "/me", phone: DEFAULT_PHONE },
+const MAINTAIN_ANCHORS = [
+  { route: "/", phone: DEFAULT_PHONE, screen: null, label: "home" },
+  { route: "/sign-in", phone: "none", screen: null, label: "sign in" },
 ];
 
 async function runMaintain(rest) {
-  const { flags } = parseArgs(rest, "maintain");
+  const { flags, options } = parseArgs(rest, "maintain");
   if (flags.has("help")) return printHelp();
   if (flags.has("dry-run")) {
-    console.log(JSON.stringify({ dryRun: true, routes: MAINTAIN_ROUTES }, null, 2));
+    console.log(
+      JSON.stringify(
+        {
+          dryRun: true,
+          discovery: "the sidebar links of the signed-in account",
+          anchors: MAINTAIN_ANCHORS,
+        },
+        null,
+        2,
+      ),
+    );
     return;
   }
   const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
+  const offered = await withScreen(
+    resolveTarget("/"),
+    { phone: options.phone, click: null },
+    async (page) => shellScreens(page),
+  );
+  const home = MAINTAIN_ANCHORS.filter((entry) => entry.route === "/");
+  const listed = offered
+    .filter((entry) => entry.route !== "/" && entry.route !== "/sign-in")
+    .map((entry) => ({ ...entry, phone: options.phone }));
+  const entries = [...home, ...listed, ...MAINTAIN_ANCHORS.filter((entry) => entry.route === "/sign-in")];
+  if (listed.length === 0) {
+    fail(
+      `the shell offered no screen to the account ${options.phone} — a maintain run that drives nothing is worse than no run`,
+    );
+  }
   const results = [];
-  for (const entry of MAINTAIN_ROUTES) {
+  for (const entry of entries) {
     const target = resolveTarget(entry.route);
     const landed = await withScreen(target, { phone: entry.phone, click: null }, async (
       _page,
@@ -185,6 +212,7 @@ async function runMaintain(rest) {
     ) => ({
       route: target.entryPath,
       phone: entry.phone,
+      declared: entry.label,
       url: result.url,
       screen: result.screen,
       screenSource: result.screenSource,
@@ -201,7 +229,7 @@ async function runMaintain(rest) {
   );
   if (broken.length > 0) {
     fail(
-      `${broken.length} route(s) landed on no screen or logged an error: ${broken
+      `${broken.length} screen(s) the shell offers landed on no screen or logged an error: ${broken
         .map((result) => result.route)
         .join(", ")} — a title fallback means the route refused or its loader failed`,
     );

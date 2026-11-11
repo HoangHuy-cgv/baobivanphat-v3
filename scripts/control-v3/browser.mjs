@@ -127,6 +127,25 @@ async function screenIdentity(page) {
   return { name: title === "" ? "unknown" : title, source: "title" };
 }
 
+/**
+ * Every screen the shell offers this account, read from the sidebar the user reads.
+ * A screen with no route cannot appear here, and a route nobody links is not a screen.
+ */
+export async function shellScreens(page) {
+  const links = await page.locator("aside.sidebar a[href^='/']").all();
+  const screens = [];
+  const seen = new Set();
+  for (const link of links) {
+    const href = await link.getAttribute("href");
+    if (href === null || seen.has(href)) continue;
+    seen.add(href);
+    const listed = await link.getAttribute("data-screen");
+    const label = (await link.innerText()).replace(/\s+/g, " ").trim();
+    screens.push({ route: href.split("?")[0], screen: listed, label });
+  }
+  return screens;
+}
+
 async function settle(page) {
   await page.waitForLoadState("networkidle");
   await page.evaluate(async () => {

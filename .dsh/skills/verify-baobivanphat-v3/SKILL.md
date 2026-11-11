@@ -45,8 +45,9 @@ One JSON report, exit `0` only when `usable` is `true`:
 - `url`: the instance it probed. For a look at the app this is `http://localhost:5173`. A set `CONTROL_BASE_URL` means the doctor is pointed at some other server, so unset it.
 - `reachable` + `httpStatus`: port owned and `/api/access/me` answering (`401` anonymous, `200` signed in).
 - `browser.available`: Chromium present. When it is `false`, run `pnpm exec playwright install chromium`.
+- `schema`: `databaseId`, how many files in `drizzle/` are applied, and `pending`. A non-empty `pending` means the code reads columns the database never grew, so every screen on them answers `500` while `reachable` stays `true`. The fix is named in the failure: `node scripts/db-migrate.mjs`. An instance with no local database reports `databaseId: null` and is not judged.
 
-The doctor answers "is this instance worth driving", nothing more. It does not check migrations or seed data: a fresh instance passes and then refuses `POST /api/dev/session` with `dev_seed_missing`.
+The doctor answers "is this instance worth driving". It does not check seed data: a fresh instance passes and then refuses `POST /api/dev/session` with `dev_seed_missing`.
 
 ## Drive
 
@@ -87,7 +88,9 @@ A fresh seed has 5 employees and 3 print tools and nothing else. Catalog journey
 
 ## Maintain
 
-`node scripts/control-v3.mjs maintain` opens every route and prints the screen each one lands on. Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`.
+`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens every screen that sidebar offers plus `/sign-in`. It prints the screen each one lands on, the label the sidebar promised (`declared`), and whether the two agree. Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass.
+
+The list is discovered, never written down: a screen the app does not offer cannot appear here, and a screen it starts offering appears on the next run.
 
 Run it before a driving session, and again after a module lands. It is the daily pass the map cannot do on its own.
 
