@@ -111,14 +111,14 @@ async function createDraft(
   label: string,
 ): Promise<{ code: string; id: string; lineId: string }> {
   await page.goto("/sales");
-  await page.getByTestId("sales-filter-all").click();
+  await page.getByTestId("sales-tab-open").click();
   await page.getByTestId("open-create-order").click();
   await expect(page.getByTestId("create-order")).toBeVisible();
   await page.getByTestId("create-order-customer").selectOption(customerId);
   await page.getByTestId("create-order-brand").fill("An Nhien");
-  const line = page.getByTestId("create-order-line").first();
-  await line.getByTestId("create-line-product").selectOption(productId);
-  await line.getByTestId("create-line-quantity").fill("1000");
+  await page.getByTestId("create-line-product").selectOption(productId);
+  await page.getByTestId("create-line-add").click();
+  await page.getByTestId("create-order-line").getByTestId("create-line-quantity").fill("1000");
   const [response] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
@@ -128,6 +128,20 @@ async function createDraft(
     page.getByTestId("create-order-submit").click(),
   ]);
   expect(response.status()).toBe(201);
+  const posted = response.request().postDataJSON() as {
+    customerId?: string;
+    brand?: string;
+    orderType?: string;
+    lines?: { productId: string; quantity: string; unitPrice: string }[];
+    note?: string;
+  };
+  expect(posted).toEqual({
+    customerId,
+    brand: "An Nhien",
+    orderType: "",
+    lines: [{ productId, quantity: "1000", unitPrice: "" }],
+  });
+  expect(posted.note).toBeUndefined();
   const body = (await response.json()) as { order: { code: string; id: string; lines: { id: string }[] } };
   expect(body.order.code).toMatch(/^DH-\d{4}-\d{3}$/);
   console.log(`${label}: draft ${response.status()} ${body.order.code}`);
@@ -157,17 +171,35 @@ test("S1-S2-S8-S9 draft to sale, white ledger, quantity lock", async ({ browser,
   const row = sales.locator(`[data-testid="sales-row"][data-order-code="${draft.code}"]`);
   await expect(row).toBeVisible();
   await expect(row.getByTestId("sales-row-state")).toContainText("Báo giá nháp");
+  await expect(sales.getByTestId("sales-tab-open")).toHaveText("Đang xử lý");
+  await expect(sales.getByTestId("sales-tab-done")).toHaveText("Hoàn thành");
+  await expect(sales.getByTestId("sales-tab-cancel")).toHaveText("Đã hủy");
+  await expect(sales.getByTestId("sales-search")).toHaveAttribute("placeholder", "Tìm khách hàng, nhãn, mã");
+  await expect(sales.getByRole("columnheader", { name: "STT" })).toHaveCount(0);
+  await expect(row.getByTestId("sales-row-name")).toContainText(`Tui NGCS do lon ${stamp}`);
+  await expect(row.getByTestId("sales-row-qty")).toContainText("1.000 túi");
+  await sales.getByTestId("sales-search").fill(draft.code);
+  await expect(row).toBeVisible();
   await shot(sales, "s1-list");
 
   await row.click();
   await expect(sales.getByTestId("sales-drawer")).toBeVisible();
-  await expect(sales.getByTestId("sales-detail-code")).toContainText(draft.code);
+  await expect(sales.getByTestId("sales-drawer")).toHaveAttribute("data-order-code", draft.code);
   const ledgerRow = sales.getByTestId("sales-ledger-row").first();
   await expect(ledgerRow.getByTestId("ledger-ordered")).toContainText("1.000");
-  await expect(ledgerRow.getByTestId("ledger-received")).toContainText("0");
-  await expect(ledgerRow.getByTestId("ledger-produced")).toContainText("0");
-  await expect(ledgerRow.getByTestId("ledger-delivered")).toContainText("0");
-  await expect(ledgerRow.getByTestId("ledger-remaining")).toContainText("1.000");
+  await expect(ledgerRow.getByText("Nhận")).toHaveCount(0);
+  await expect(sales.locator(".order-progress")).toHaveCount(0);
+  await sales.getByTestId("sales-detail-design").click();
+  await expect(sales.getByTestId("sales-design-zoom")).toBeVisible();
+  await sales.keyboard.press("Escape");
+  await expect(sales.getByTestId("sales-design-zoom")).toHaveCount(0);
+  await expect(sales.getByTestId("sales-drawer")).toBeVisible();
+  await expect(sales.getByTestId("sales-edit")).toBeVisible();
+  await expect(sales.getByRole("button", { name: "In" })).toBeVisible();
+  await sales.getByTestId("sales-edit").click();
+  await expect(sales.getByTestId("sales-edit-form")).toBeVisible();
+  await sales.getByTestId("sales-edit-cancel").click();
+  await expect(sales.getByTestId("sales-drawer")).toBeVisible();
   await shot(sales, "s8-white-ledger");
 
   const director2 = await newPage(browser, DIRECTOR_PHONE);
@@ -207,6 +239,13 @@ test("S1-S2-S8-S9 draft to sale, white ledger, quantity lock", async ({ browser,
   expect(confirmed.order.orderReceivable).toBe(10_152_000);
   console.log(`S2 confirm: 200 sale, receivable ${confirmed.order.orderReceivable}`);
   await expect(sales.getByTestId("sales-detail-state")).toContainText("Đã chốt");
+  await expect(sales.getByTestId("sales-edit")).toHaveCount(0);
+  await sales.keyboard.press("Escape");
+  await expect(sales.getByTestId("sales-drawer")).toBeHidden();
+  await sales.getByTestId("sales-tab-done").click();
+  await expect(sales.locator(`[data-testid="sales-row"][data-order-code="${draft.code}"]`)).toHaveCount(0);
+  await sales.getByTestId("sales-tab-open").click();
+  await expect(sales.locator(`[data-testid="sales-row"][data-order-code="${draft.code}"]`)).toBeVisible();
   await shot(sales, "s2-after-confirm");
 
   await sales.context().close();
@@ -375,7 +414,7 @@ test("sales refusals: gates, tiers, cancel rights, screen rights", async ({ brow
   console.log(`refusal: cancel with live child 409 live_children`);
 
   await director.goto("/sales");
-  await director.getByTestId("sales-filter-sale").click();
+  await director.getByTestId("sales-tab-open").click();
   const saleRow = director.locator(`[data-testid="sales-row"][data-order-id="${draft.id}"]`);
   await saleRow.click();
   await expect(director.getByTestId("sales-drawer")).toBeVisible();

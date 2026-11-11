@@ -40,6 +40,7 @@ export const salesIntents: SalesIntentTable = {
       JSON.stringify({
         reason: String(form.get("reason") ?? ""),
         brand: form.get("brand"),
+        customerId: String(form.get("customerId") ?? ""),
         lines: form.get("lines") === null ? undefined : linesOf(form),
       }),
   },

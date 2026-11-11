@@ -5,11 +5,13 @@ import "./kit.css";
 export function Drawer({
   isOpen,
   title,
+  status,
   onClose,
   children,
 }: {
   isOpen: boolean;
   title: string;
+  status?: ReactNode;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -20,7 +22,7 @@ export function Drawer({
     if (node === null) return;
     node.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close.current();
+      if (event.key === "Escape" && !event.defaultPrevented) close.current();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -44,6 +46,7 @@ export function Drawer({
             <h3 className="drawer-header__title" id={titleId}>
               {title}
             </h3>
+            {status}
           </div>
           <button
             type="button"

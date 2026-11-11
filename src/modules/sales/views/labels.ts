@@ -19,6 +19,13 @@ export const GROUP_LABEL: Record<ProductGroup, string> = {
   tui_ngcs: "Túi NGCS",
 };
 
+export const GROUP_UNIT: Record<ProductGroup, string> = {
+  laminated_pouch: "túi",
+  laminated_roll: "m",
+  single_film_pouch: "kg",
+  tui_ngcs: "túi",
+};
+
 export const ROUTE_LABEL: Record<Route, string> = {
   in_house: "Tự sản xuất",
   combine: "Kết hợp",

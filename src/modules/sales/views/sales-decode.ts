@@ -18,8 +18,18 @@ import {
   ROUTES,
   type OrderLineView,
   type OrderView,
+  type PrintType,
+  type ProductGroup,
 } from "../model/order.ts";
-import type { OptionCustomer, OptionProduct } from "./OrderCreate.tsx";
+
+export type OptionCustomer = { id: string; code: string; name: string };
+
+export type OptionProduct = {
+  id: string;
+  name: string;
+  productGroup: ProductGroup;
+  printType: PrintType;
+};
 
 export const decodeChangeRecord = obj<ChangeRecord>({
   actorId: text,
