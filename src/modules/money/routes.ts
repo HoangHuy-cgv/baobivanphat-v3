@@ -1,10 +1,14 @@
 import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
+import { moneyBoard } from "./service/board.ts";
+import { createCashRefund } from "./service/refunds.ts";
+import { cancelTransfer, createTransfer, listTransfers } from "./service/transfers.ts";
 import {
   allocateVoucherToOrder,
   approveVoucher,
   cancelVoucher,
+  createCashPaymentVoucher,
   createCashReceiptVoucher,
   listUnallocatedReceiptsRoute,
   unlinkVoucherLine,
@@ -13,6 +17,8 @@ import {
 export const gates: ApiGateEntry[] = [{ path: "/api/money/*", handler: passwordGuard }];
 
 export const routes: ApiRoute[] = [
+  { method: "GET", path: "/api/money/board", handler: (c) => moneyBoard(c.env, c.req.raw) },
+
   {
     method: "GET",
     path: "/api/money/unallocated",
@@ -22,6 +28,16 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/money/vouchers",
     handler: (c) => createCashReceiptVoucher(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/money/payments",
+    handler: (c) => createCashPaymentVoucher(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/money/refunds",
+    handler: (c) => createCashRefund(c.env, c.req.raw),
   },
   {
     method: "POST",
@@ -42,5 +58,17 @@ export const routes: ApiRoute[] = [
     method: "POST",
     path: "/api/money/voucher-lines/:lineId/unlink",
     handler: (c) => unlinkVoucherLine(c.env, c.req.raw, routeParam(c, "lineId")),
+  },
+
+  { method: "GET", path: "/api/money/transfers", handler: (c) => listTransfers(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/money/transfers",
+    handler: (c) => createTransfer(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/money/transfers/:id/cancel",
+    handler: (c) => cancelTransfer(c.env, c.req.raw, routeParam(c, "id")),
   },
 ];

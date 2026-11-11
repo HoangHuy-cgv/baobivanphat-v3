@@ -407,10 +407,7 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
   return id;
 }
 
-export async function listOrders(env: Env, request: Request): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (!mayOpen(session.role)) return forbidden();
+export async function listOrderViews(env: Env, onlySalesperson?: string): Promise<OrderView[]> {
   const db = dbFor(env);
   const rows = await db.select().from(salesOrder).orderBy(asc(salesOrder.code)).all();
   const customers = await listCustomers(env);
@@ -419,7 +416,8 @@ export async function listOrders(env: Env, request: Request): Promise<Response> 
     .reverse()
     .filter((row) => {
       const customer = byCustomer.get(row.customerId);
-      return ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null);
+      if (onlySalesperson !== undefined) return customer?.salespersonId === onlySalesperson;
+      return true;
     });
   const orderIds = visible.map((row) => row.id);
   const paidByOrder = await readPaidAmountsForOrders(env, orderIds);
@@ -470,7 +468,24 @@ export async function listOrders(env: Env, request: Request): Promise<Response> 
       },
     );
   });
-  return json({ orders: out }, 200);
+  return out;
+}
+
+export async function listOrders(env: Env, request: Request): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (!mayOpen(session.role)) return forbidden();
+  const orders = await listOrderViews(
+    env,
+    session.role === "sales" ? session.employeeId : undefined,
+  );
+  return json({ orders }, 200);
+}
+
+/** One order as the rest of the system sees it, without a role filter. */
+export async function loadOrderView(env: Env, orderId: string): Promise<OrderView | null> {
+  const bundle = await loadBundle(env, orderId);
+  return bundle === null ? null : viewOf(env, bundle);
 }
 
 export async function getOrder(env: Env, request: Request, orderId: string): Promise<Response> {

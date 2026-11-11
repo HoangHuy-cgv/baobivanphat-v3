@@ -48,6 +48,34 @@ export const cashVoucher = sqliteTable(
   ],
 );
 
+export const cashTransfer = sqliteTable(
+  "cash_transfer",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    fromAccount: text("from_account").notNull(),
+    toAccount: text("to_account").notNull(),
+    unit: text("unit").notNull().default("van_phat"),
+    amount: integer("amount").notNull(),
+    note: text("note"),
+    state: text("state").notNull().default("posted"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("cash_transfer_created").on(table.createdAt),
+    check(
+      "cash_transfer_accounts_allowed",
+      sql`${table.fromAccount} in ('cash', 'sacom', 'acb', 'vietcom') and ${table.toAccount} in ('cash', 'sacom', 'acb', 'vietcom')`,
+    ),
+    check("cash_transfer_accounts_differ", sql`${table.fromAccount} <> ${table.toAccount}`),
+    check("cash_transfer_amount_positive", sql`${table.amount} > 0`),
+    check("cash_transfer_unit_allowed", sql`${table.unit} in ('van_phat', 'blowing_machine')`),
+    check("cash_transfer_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+  ],
+);
+
 export const cashVoucherLine = sqliteTable(
   "cash_voucher_line",
   {

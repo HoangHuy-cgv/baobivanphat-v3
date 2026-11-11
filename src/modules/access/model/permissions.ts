@@ -241,6 +241,16 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
+  record_payment_voucher: {
+    label: "Record a money-out cash voucher",
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
+  record_cash_transfer: {
+    label: "Record a transfer between two cash accounts",
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
   see_every_draft_and_order: {
     label: "See every draft and order",
     allow: ["director", "workshop_manager", "accountant"],

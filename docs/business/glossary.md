@@ -480,6 +480,7 @@ Document prefixes:
 | `IN` | `print_job` |
 | `PT` | `cash_voucher` kind `receive` |
 | `PC` | `cash_voucher` kind `pay` |
+| `TR` | `cash_transfer` (moving cash between two accounts) |
 
 Never parse a code to infer an attribute. Read the stored field.
 

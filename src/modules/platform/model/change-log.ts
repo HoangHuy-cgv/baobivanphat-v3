@@ -10,6 +10,7 @@ export const CHANGE_ENTITIES = [
   "sales_order_line",
   "cash_voucher",
   "cash_voucher_line",
+  "cash_transfer",
 ] as const;
 
 export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];

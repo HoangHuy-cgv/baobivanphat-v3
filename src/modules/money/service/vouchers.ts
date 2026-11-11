@@ -1,7 +1,12 @@
 import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { readCustomer } from "../../catalog/public.ts";
+import { listEmployeeNames, readEmployee } from "../../access/public.ts";
+import {
+  listPartners,
+  readCustomer,
+  readPartner,
+} from "../../catalog/public.ts";
 import { allocateCode, recordChange, type Actor, type Env } from "../../platform/public.ts";
 import {
   ACCOUNTS,
@@ -16,6 +21,8 @@ import {
   type FinancialAccount,
   type OrderVoucherSummary,
   type UnallocatedReceiptSummary,
+  type VoucherCategory,
+  type VoucherKind,
   type VoucherLineInput,
   type VoucherState,
   type VoucherView,
@@ -625,5 +632,186 @@ export async function unlinkDraftOrderAllocations(
       after: null,
       reason,
     });
+  }
+}
+
+export type VoucherRow = {
+  id: string;
+  code: string;
+  kind: VoucherKind;
+  category: VoucherCategory;
+  partnerId: string | null;
+  partnerName: string | null;
+  employeeId: string | null;
+  employeeName: string | null;
+  account: FinancialAccount;
+  unit: "van_phat" | "blowing_machine";
+  amount: number;
+  allocatedAmount: number;
+  unallocatedAmount: number;
+  state: VoucherState;
+  note: string | null;
+  createdAt: string;
+  createdBy: string;
+};
+
+export const PAY_CATEGORIES: readonly VoucherCategory[] = [
+  "supplier_payment",
+  "salary",
+  "operations",
+  "logistics",
+  "other",
+];
+
+export function parseCategoryOf(
+  raw: unknown,
+  allowed: readonly VoucherCategory[],
+): VoucherCategory {
+  for (const category of allowed) {
+    if (raw === category) return category;
+  }
+  throw new MoneyError("invalid_category", `${String(raw)} is not a category this voucher can carry`);
+}
+
+/** Every voucher the finance screen lists, both directions, newest first. */
+export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
+  const db = dbFor(env);
+  const rows = await db.select().from(cashVoucher).all();
+  if (rows.length === 0) return [];
+  const lines = await db.select().from(cashVoucherLine).all();
+  const refunded = await env.DB.prepare(
+    "select cvl.reference_id as voucherId, coalesce(sum(cvl.allocated_amount), 0) as total " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' " +
+      "and cvl.reference_type = 'cash_voucher' group by cvl.reference_id",
+  ).all<{ voucherId: string; total: number }>();
+  const refundedBy = new Map(
+    (refunded.results ?? []).map((row) => [row.voucherId, Number(row.total ?? 0)]),
+  );
+  const partners = new Map((await listPartners(env)).map((partner) => [partner.id, partner.name]));
+  const people = new Map((await listEmployeeNames(env)).map((person) => [person.id, person.name]));
+
+  return [...rows]
+    .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
+    .map((row) => {
+      const allocatedAmount = lines
+        .filter((line) => line.cashVoucherId === row.id)
+        .reduce((sum, line) => sum + line.allocatedAmount, 0);
+      const unallocatedAmount =
+        row.state === "cancel"
+          ? 0
+          : computeUnallocatedAmount(
+              row.amount,
+              allocatedAmount,
+              row.kind === "receive" ? (refundedBy.get(row.id) ?? 0) : 0,
+            );
+      return {
+        id: row.id,
+        code: row.code,
+        kind: row.kind === "receive" ? ("receive" as const) : ("pay" as const),
+        category: row.category as VoucherCategory,
+        partnerId: row.partnerId,
+        partnerName: row.partnerId === null ? null : (partners.get(row.partnerId) ?? null),
+        employeeId: row.employeeId,
+        employeeName: row.employeeId === null ? null : (people.get(row.employeeId) ?? null),
+        account: parseAccount(row.account),
+        unit: parseAccountingUnit(row.unit) as "van_phat" | "blowing_machine",
+        amount: row.amount,
+        allocatedAmount,
+        unallocatedAmount,
+        state: parseVoucherState(row.state),
+        note: row.note,
+        createdAt: row.createdAt.toISOString(),
+        createdBy: row.createdBy,
+      };
+    });
+}
+
+export async function createCashPaymentVoucher(env: Env, request: Request): Promise<Response> {
+  const session = await sessionFor(env, request);
+  if (!session) return unauthorized();
+  if (permissionLevel(session, "record_payment_voucher") === "deny") return forbidden();
+
+  try {
+    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    if (!raw || typeof raw !== "object") {
+      throw new MoneyError("invalid_category", "a payment voucher names its category");
+    }
+    const category = parseCategoryOf(raw.category, PAY_CATEGORIES);
+    const amount = parseVoucherAmount(raw.amount);
+    const account = parseAccount(raw.account);
+    const unit = parseAccountingUnit(raw.unit);
+    const note = textOrNull(raw.note);
+    const partnerId = typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
+    const employeeId = typeof raw.employeeId === "string" ? raw.employeeId.trim() : "";
+
+    let partner: string | null = null;
+    let employee: string | null = null;
+
+    if (category === "salary") {
+      if (employeeId === "") {
+        throw new MoneyError("invalid_employee", "a salary voucher names the employee");
+      }
+      if (partnerId !== "") {
+        throw new MoneyError("invalid_partner", "a salary voucher carries no partner");
+      }
+      const person = await readEmployee(env, employeeId);
+      if (!person) throw new MoneyError("invalid_employee", `${employeeId} is not an employee`);
+      employee = person.id;
+    } else if (category === "supplier_payment") {
+      if (partnerId === "") {
+        throw new MoneyError("invalid_partner", "a supplier payment names the supplier");
+      }
+      const found = await readPartner(env, partnerId);
+      if (!found || !found.isSupplier) {
+        throw new MoneyError("invalid_partner", `${partnerId} is not a supplier`);
+      }
+      partner = found.id;
+    } else if (partnerId !== "") {
+      const found = await readPartner(env, partnerId);
+      if (!found) throw new MoneyError("invalid_partner", `${partnerId} names no partner`);
+      partner = found.id;
+    }
+
+    const state = initialVoucherState(session.role, category);
+    const id = crypto.randomUUID();
+    const allocated = await allocateCode(env, {
+      request: { kind: "document", prefix: "PC" },
+      requestId: `cash-voucher:${id}`,
+    });
+    const now = new Date();
+    const db = dbFor(env);
+    await db.insert(cashVoucher).values({
+      id,
+      code: allocated.code,
+      kind: "pay",
+      category,
+      partnerId: partner,
+      employeeId: employee,
+      account,
+      unit,
+      amount,
+      state,
+      note,
+      createdBy: session.employeeId,
+      postedBy: state === "posted" ? session.employeeId : null,
+      postedAt: state === "posted" ? now : null,
+      settlementMonth: null,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await recordChange(env, session.actor, {
+      entity: "cash_voucher",
+      entityId: id,
+      field: "state",
+      before: null,
+      after: state,
+    });
+    const stored = await db.select().from(cashVoucher).where(eq(cashVoucher.id, id)).get();
+    if (!stored) throw new MoneyError("voucher_not_found", id);
+    return json({ voucher: await buildVoucherView(env, stored) }, 201);
+  } catch (error) {
+    if (error instanceof MoneyError) return moneyFail(error);
+    throw error;
   }
 }

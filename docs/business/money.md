@@ -16,11 +16,10 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | :--- | :--- | :--- |
 | `code` | `string` | Unique document ID: `PT-YYMM-NNN` (Money-in) or `PC-YYMM-NNN` (Money-out). Never edited or reused. |
 | `kind` | `enum` | Direction: `receive` (Cash in) or `pay` (Cash out). |
-| `category` | `enum` | Purpose: `customer_receipt`, `customer_refund`, `supplier_payment`, `operations`, `salary`, `logistics`, `scrap_sale`, `transfer`, `other`. |
+| `category` | `enum` | Purpose: `customer_receipt`, `customer_refund`, `supplier_payment`, `operations`, `salary`, `logistics`, `scrap_sale`, `other`. |
 | `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier categories; null for `salary`). |
 | `employee_id` | `uuid` | Optional foreign key to `employee` (mandatory when `category = 'salary'`; null otherwise). |
-| `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. On a `transfer` this is the account the money leaves. |
-| `counter_account` | `enum` | Nullable, the same four accounts. Non-null exactly when `category = 'transfer'`, naming the account the money enters. Null on every other category. |
+| `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
 | `state` | `enum` | State: `draft` \| `posted` \| `cancel`. |
@@ -42,15 +41,24 @@ $$\sum \text{allocated\_amount} \le \text{amount}$$
 $$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount} - \sum \text{posted\_refund\_lines\_targeting\_pt}$$
 *Unallocated funds remain directly on the `PT` voucher (`category = 'customer_receipt'`) for future order allocation (`Accountant`/`Director` only). No separate `wallet` table exists.*
 
-### 1.3 Internal transfer (`Chuyển quỹ`)
+### 1.3 Internal transfer (`cash_transfer`, `TR`)
 
-A transfer moves cash between two accounts of the same unit. It earns nothing and spends nothing, so it is one document, not a receipt plus a payment.
+A transfer moves cash between two accounts of one unit. It earns nothing and spends nothing, so it is one document, not a receipt plus a payment, and it lives in its own table rather than borrowing a `cash_voucher` category. That way no total can drift into counting it: the revenue, expense, and fund sums below read `cash_voucher` only and are correct by construction.
 
-* Shape: `kind = 'pay'`, `category = 'transfer'`, `account` is the account the money leaves, `counter_account` is the account it enters, and `counter_account <> account`.
-* `partner_id` and `employee_id` are null, and the voucher carries no `cash_voucher_line`: nothing is allocated and no debt moves.
+| Field | Invariant & Semantic Meaning |
+| :--- | :--- |
+| `code` | `TR-YYMM-NNN`, unique, never reused. |
+| `from_account` | The account the money leaves: `cash`, `sacom`, `acb`, `vietcom`. |
+| `to_account` | The account the money enters. Must differ from `from_account`. |
+| `unit` | `van_phat` or `blowing_machine`, the same profit dimension a voucher carries. |
+| `amount` | Whole đồng, strictly greater than zero. |
+| `state` | `posted` or `cancel`. A transfer never waits in `draft`: it posts on create. |
+| `note` | Why the cash moved. |
+
+* A transfer carries no partner, no employee, and no allocation line: no debt moves.
 * A transfer never counts in `Doanh thu`, `Chi phí`, `Kết quả tháng`, or `Quỹ Máy thổi`, and it never satisfies Gate 1 or Gate 2.
-* A transfer posts immediately for `accountant` and `director`, and is refused for `sales`.
-* Cancelling a posted transfer follows the posted-voucher rule: `accountant` or `director`, reason written to `change_log`.
+* `accountant` and `director` record one. `sales` is refused.
+* Cancelling is the posted-voucher rule: `accountant` or `director`, with a reason written to `change_log`.
 
 ---
 
@@ -147,7 +155,7 @@ ERPNext Accounting Dimension tracking for monthly 50/50 profit/loss split betwee
 | HTTP Code | Error Key | Refusal Condition |
 | :--- | :--- | :--- |
 | `400` | `invalid_voucher_amount` | Voucher amount $\le 0$. |
-| `400` | `invalid_counter_account` | A transfer names the same account twice, or a non-transfer voucher carries a `counter_account`. |
+| `400` | `invalid_counter_account` | A transfer names the same account twice. |
 | `400` | `allocation_exceeds_amount` | Sum of line allocations exceeds voucher amount. |
 | `400` | `over_refund_exceeds_credit` | Customer refund exceeds available overpaid/unallocated balance. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |

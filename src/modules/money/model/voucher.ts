@@ -42,7 +42,12 @@ export type MoneyErrorCode =
   | "order_not_found"
   | "invalid_order_state"
   | "invalid_allocation"
+  | "invalid_category"
+  | "invalid_partner"
+  | "invalid_employee"
+  | "refund_target_missing"
   | "missing_reason"
+  | "invalid_counter_account"
   | "voucher_not_found";
 
 export class MoneyError extends Error {

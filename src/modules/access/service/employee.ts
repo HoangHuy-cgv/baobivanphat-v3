@@ -89,6 +89,10 @@ export async function listSalespeople(env: Env): Promise<{ id: string; name: str
     .orderBy(employee.name);
 }
 
+export async function listEmployeeNames(env: Env): Promise<{ id: string; name: string }[]> {
+  return dbFor(env).select({ id: employee.id, name: employee.name }).from(employee).orderBy(employee.name);
+}
+
 export async function checkAction(env: Env, request: Request): Promise<Response> {
   let body: unknown = null;
   try {

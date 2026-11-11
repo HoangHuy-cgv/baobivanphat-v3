@@ -34,6 +34,8 @@ export type CatalogPartner = {
   paymentMode: PaymentMode;
   salespersonId: string | null;
   brands: string[];
+  isCustomer: boolean;
+  isSupplier: boolean;
   active: boolean;
 };
 
@@ -57,6 +59,7 @@ type PartnerRow = {
   code: string;
   name: string;
   is_customer: number;
+  is_supplier: number;
   customer_payment_mode: PaymentMode | null;
   salesperson_id: string | null;
   brands_json: string;
@@ -92,7 +95,7 @@ type ProductRow = {
 };
 
 const PARTNER_COLUMNS =
-  "id, code, name, is_customer, customer_payment_mode, salesperson_id, brands_json, status";
+  "id, code, name, is_customer, is_supplier, customer_payment_mode, salesperson_id, brands_json, status";
 
 const PRODUCT_COLUMNS =
   "id, code, name, product_group, print_type, pouch_style, seal_type, closure, " +
@@ -105,6 +108,7 @@ const decodePartnerRow = obj<PartnerRow>({
   code: text,
   name: text,
   is_customer: count,
+  is_supplier: count,
   customer_payment_mode: nullable(oneOf(PAYMENT_MODES)),
   salesperson_id: nullable(text),
   brands_json: text,
@@ -168,7 +172,9 @@ function toPartner(row: PartnerRow): CatalogPartner {
     paymentMode: row.customer_payment_mode ?? "prepaid",
     salespersonId: row.salesperson_id,
     brands: parseBrandsJson(row.brands_json),
-    active: row.status === "active" && row.is_customer === 1,
+    isCustomer: row.is_customer === 1,
+    isSupplier: row.is_supplier === 1,
+    active: row.status === "active",
   };
 }
 
@@ -239,6 +245,22 @@ export async function listCustomers(env: Env): Promise<CatalogPartner[]> {
   const result = await env.DB.prepare(
     `select ${PARTNER_COLUMNS} from partner where is_customer = 1 order by code`,
   ).all<Record<string, unknown>>();
+  return (result.results ?? []).map((row) => toPartner(decodePartnerRow(row)));
+}
+
+/** Any partner, whichever roles it holds. A partner may be a customer, a supplier, or both. */
+export async function readPartner(env: Env, partnerId: string): Promise<CatalogPartner | null> {
+  const raw = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
+    .bind(partnerId)
+    .first<Record<string, unknown>>();
+  if (raw === null) return null;
+  return toPartner(decodePartnerRow(raw));
+}
+
+export async function listPartners(env: Env): Promise<CatalogPartner[]> {
+  const result = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner order by code`).all<
+    Record<string, unknown>
+  >();
   return (result.results ?? []).map((row) => toPartner(decodePartnerRow(row)));
 }
 
