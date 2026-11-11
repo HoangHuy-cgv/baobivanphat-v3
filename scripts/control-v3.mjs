@@ -251,7 +251,10 @@ async function withScreen(target, options, run) {
     throw new ControlError(browserMessage());
   }
   try {
-    const context = await browser.newContext({ ...devices["Desktop Chrome"] });
+    const context = await browser.newContext({
+      ...devices["Desktop Chrome"],
+      viewport: { width: 1920, height: 1080 },
+    });
     await signIn(context, options.phone);
     const page = await context.newPage();
     const url = new URL(target.entryPath, baseUrl).href;

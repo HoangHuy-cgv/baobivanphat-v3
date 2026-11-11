@@ -319,6 +319,9 @@ machine, not inside the report.
 | `amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `produced > 0 ? produced : ordered` for each line (`order_total` before production reports). |
 | `order_paid` | Đã thu | Net money received on `PT` vouchers linked to this order (minus any `PC` customer refund linked to this order). |
 | `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. |
+| `line_amount` | Thành tiền | Quantity times unit price on one line. |
+| `goods_amount` | Tổng tiền | Sum of `Thành tiền` before VAT. Tool cost is included here. |
+| `vat_amount` | VAT 8% | Document VAT. The rate is the fixed rate from `v3-vat-fixed-8-2026-11-02`, currently 8%. The label shows that rate. It is not an input on the order. |
 | `order_total` | — | Booked goods (`ordered * unit_price`) plus tool, plus VAT. |
 | `settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |

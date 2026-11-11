@@ -15,7 +15,7 @@ Sales (`Đơn hàng` / `/sales`) lets `sales` (own book), `accountant`, and `dir
 - *(Note: prior to Stage 3 `UI-SALES` cutover, `/sales` temporarily retains the legacy `Bán hàng` toolbar and filter IDs below for existing regression checks until rebuilt per `ui-list-drawer-contract.md` §5.1.)*
 - Open `/sales` (`Đơn hàng` after Stage 3; currently `Bán hàng` in pre-Stage-3 UI).
 - Choose `Tạo đơn hàng` (currently `+ Thêm đơn hàng` / `open-create-order`) on the toolbar to open the create drawer (`create-order`).
-- Choose any order row (`sales-row`) to open the `560px` drawer (`sales-drawer`) and inspect the lines table, `.summary-split`, dynamic `Bước tiếp theo` block, `<details> Chứng từ liên quan (n)` + `Đã xuất hóa đơn`, and `<details> Lịch sử sửa (n)`, or trigger `Chốt đơn` (`sales-confirm`) / `Hủy đơn` (`sales-cancel`).
+- Choose any order row (`sales-row`) to open the `540px` drawer (`sales-drawer`) and inspect the lines table, `.summary-split`, dynamic `Bước tiếp theo` block, `<details> Chứng từ liên quan (n)` + `Đã xuất hóa đơn`, and `<details> Lịch sử sửa (n)`, or trigger `Chốt đơn` (`sales-confirm`) / `Hủy đơn` (`sales-cancel`).
 
 ## Driving it with Playwright & control-v3
 
