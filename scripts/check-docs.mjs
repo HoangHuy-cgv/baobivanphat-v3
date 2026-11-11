@@ -100,6 +100,16 @@ for (const file of scans.flatMap((entry) => walk(entry))) {
         missingPath(candidate, fromRoot, `${relative}:${index + 1}`);
       }
     }
+
+    for (const match of line.matchAll(/(?:^|[\s(`"'])([A-Za-z0-9_-]+(?:\/[A-Za-z0-9_.-]+)+\/AGENTS\.md)\b/g)) {
+      const candidate = match[1];
+      pathCount += 1;
+      const fromRoot = path.resolve(root, candidate);
+      const fromFile = path.resolve(path.dirname(file), candidate);
+      if (!statSync(fromRoot, { throwIfNoEntry: false }) && !statSync(fromFile, { throwIfNoEntry: false })) {
+        missingPath(candidate, fromRoot, `${relative}:${index + 1}`);
+      }
+    }
   });
 }
 

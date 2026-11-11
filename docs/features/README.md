@@ -53,6 +53,6 @@ Keep implementation internals out of every feature file. That means no database 
 
 Two kinds of gap, kept apart on purpose.
 
-Shipped, no recipe yet: `/inventory` (`Kho & Mua hàng`) and `/me` (`Công và lương`) open for a role and render, but no spec proves them. Add a recipe when the flow ships with a spec, then name it in the table above.
+Shipped, no recipe yet: none. Every screen that opens for a role has a recipe in the table above.
 
-Planned, no route yet: `Sản xuất` (`/production`), `Kho tại xưởng` (`/floor/inventory`), `Công đoạn máy` (`/floor/job`). `src/modules/access/model/roles.ts` grants each one to a role, but `SCREEN_PATH` names no path, so the sidebar does not offer them and no URL serves them. A screen leaves this list when it earns a route, a spec, and a row in the table above.
+Planned, no screen yet: `Kho & Mua hàng` (`/inventory`), `Sản xuất` (`/production`), `Công và lương` (`/me`), `Kho tại xưởng` (`/floor/inventory`), and `Công đoạn máy` (`/floor/job`). `src/modules/access/model/roles.ts` grants them to a role, but no module owns an `entry.tsx` for them and `SCREEN_PATH` names no path for the floor pages, so the sidebar does not offer them and no URL serves them. A screen leaves this list when it earns a route, a spec, and a row in the table above.
