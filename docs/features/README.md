@@ -1,4 +1,4 @@
-# Bao bi van phat v3 feature map
+# Bao Bì Vạn Phát v3 feature map
 
 This directory is the user-facing verification map for Bao Bì Vạn Phát v3. An agent reads the index before it drives the live app. The map carries each screen's route and label, so the agent does not guess.
 
@@ -21,6 +21,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 - Capture the user action and the saved state it produced. A final frame alone is not proof.
 - Pair PNG screenshots with ARIA snapshots under `test-results/evidence/`. Both must show screen identity and values.
 - A create or edit needs a second read-only view of the stored value: the reopened drawer, the list row, and `Lịch sử sửa`.
+- Name the exact entry point you drove. A green spec proves what that spec covers, never a sibling entry point.
 - Report a skipped or unreachable path with the exact blocker and the missing prerequisite.
 
 ## Feature entry contract
@@ -36,9 +37,15 @@ Keep implementation internals out of every feature file. That means no database 
 
 ## Features
 
-- [Sign in, lockout, and account unlock](./access-sign-in.md) covers phone sign-in, first-login password change, lockout after failed tries, Director unlock, and screen entitlement refusals.
-- [Partner master and role authority](./catalog-partners.md) covers creating and editing customers, suppliers, and dual-role partners, role filtering, payment mode switching, and role-scoped visibility.
-- [Product spec and current BOM](./catalog-products.md) covers creating products across the four packaging groups, specification compatibility refusals, lane checks, and maintaining the active material BOM.
-- [Materials, print tools, and employees](./catalog-materials-and-tools.md) covers material master entries, customer cylinder tracking by engraving code and location, and employee hiring and offboarding.
-- [Sales quotations (`Xin giá`)](./sales-quotations.md) covers requesting pricing for custom or unpriced packaging, workshop unit price and MOQ quoting, rejection/cancellation, and converting priced quotes into orders.
-- [Sales order lifecycle (`Đơn hàng`)](./sales-order-create.md) covers creating draft catalog orders, collecting receipt vouchers (`PT`), confirming orders, choosing routes for laminated pouches, editing before execution, and cancelling orders.
+| Feature | Entry route (user POV) | Recipe | Specs | Drive |
+| :--- | :--- | :--- | :--- | :--- |
+| Sign in, lockout, and unlock | `/sign-in`, `/change-password`, `/catalog` (`Nhân viên`) | [access-sign-in.md](./access-sign-in.md) | `first-sign-in.spec.ts`, `sign-in-lockout.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`; `node scripts/control-v3.mjs open /sign-in --phone none` |
+| Partner master and role authority | `/catalog` (`Đối tác`) | [catalog-partners.md](./catalog-partners.md) | `partner-master.spec.ts`, `partner-authority.spec.ts` | `pnpm test:e2e tests/e2e/partner-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner` |
+| Product spec and BOM | `/catalog` (`Sản phẩm`) | [catalog-products.md](./catalog-products.md) | `product-master.spec.ts`, `product-bom.spec.ts` | `pnpm test:e2e tests/e2e/product-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product` |
+| Materials, print tools, and employees | `/catalog` (`Vật tư`, `Trục in`, `Nhân viên`) | [catalog-materials-and-tools.md](./catalog-materials-and-tools.md) | `material-master.spec.ts`, `print-tool-master.spec.ts`, `employee-master.spec.ts` | `pnpm test:e2e tests/e2e/material-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-material` |
+| Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
+| Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
+
+## Not yet mapped
+
+- `/inventory`, `/production`, `/money`, `/floor/inventory`, `/floor/job`, and `/me` have no recipe yet. Add one when the flow ships with a spec, then name it in the table above.

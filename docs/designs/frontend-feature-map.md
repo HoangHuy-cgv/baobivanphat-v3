@@ -1,6 +1,6 @@
 # Frontend delivery plan & staged dod
 
-> **Lưu ý phân biệt tài liệu:** Đây là **kế hoạch bàn giao kỹ thuật theo Stage 0–7 & quy tắc code UI cho lập trình viên** (tên tệp được giữ để không làm gãy tham chiếu hiện có). **Feature Map đúng chuẩn `pstack` (User POV, không chứa chi tiết kỹ thuật/DB)** nằm tại [docs/features/README.md](../features/README.md) và [features/README.md](../../.dsh/skills/verify-baobivanphat-v3/features/README.md). Mọi thay đổi giao diện đều phải bám đúng hợp đồng mẫu tại [ui-list-drawer-contract.md](ui-list-drawer-contract.md) và ảnh mẫu đã duyệt trong `scratch/order-frame/`.
+> **Lưu ý phân biệt tài liệu:** Đây là **kế hoạch bàn giao kỹ thuật theo Stage 0–7 & quy tắc code UI cho lập trình viên** (tên tệp được giữ để không làm gãy tham chiếu hiện có). **Feature Map đúng chuẩn `pstack` (User POV, không chứa chi tiết kỹ thuật/DB)** nằm tại [docs/features/README.md](../features/README.md). Mọi thay đổi giao diện đều phải bám đúng hợp đồng mẫu tại [ui-list-drawer-contract.md](ui-list-drawer-contract.md) và ảnh mẫu đã duyệt trong `scratch/order-frame/`.
 
 ---
 
@@ -49,5 +49,5 @@ A frontend stage is **DONE** only when all three gates pass on the real working 
 
 Whenever a stage ships or a screen layout/behavior changes:
 1. Update the corresponding **pure User-POV** recipe in `docs/features/` (no code/DB/stage details).
-2. Keep `.dsh/skills/verify-baobivanphat-v3/features/README.md` & `.dsh/skills/verify-baobivanphat-v3/SKILL.md` aligned with shipped routes and spec handles.
+2. Keep `docs/features/README.md` & `.dsh/skills/verify-baobivanphat-v3/SKILL.md` aligned with shipped routes and spec handles.
 3. Clean closed items in `docs/BACKLOG.md` (delete closed rows once verified; never mark done in place).

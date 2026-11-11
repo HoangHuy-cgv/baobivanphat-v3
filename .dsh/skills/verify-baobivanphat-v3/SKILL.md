@@ -7,7 +7,7 @@ description: "Launch, health-check, and drive the Bao Bì Vạn Phát v3 app (Re
 
 Office web app for a flexible-packaging factory: orders, buying, stock, production, delivery, money. Vietnamese labels, English codes. The surface a user touches is the browser UI at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`. This skill drives the browser. A database-level question is answered by the screen that shows it, not by querying D1 directly.
 
-Read `features/README.md` for the map, then the feature's recipe in `docs/features/`.
+Read `docs/features/README.md` for the map, then the feature's recipe in the same directory.
 
 ## Launch
 
@@ -122,6 +122,6 @@ Signatures and behavior of the five helpers are in [references/helpers.md](refer
 
 ## Feature map
 
-Read [features/README.md](features/README.md) first for the map index. Then open the matching User-POV feature recipe under `docs/features/` before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
+Read [docs/features/README.md](../../../docs/features/README.md) first for the map index. Then open the matching User-POV feature recipe in the same directory before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
 
-`features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. The prose recipe for each flow lives in `docs/features/`, which is the repo's maintained map (AGENTS.md §4) and the only copy. Keep it current instead of forking it here.
+`docs/features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. That directory is the repo's maintained map (AGENTS.md §4) and the only copy. Keep it current instead of forking it here.
