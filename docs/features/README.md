@@ -6,7 +6,9 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 
 - Start the app on `http://localhost:5173` with `pnpm dev`. Wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true`. A non-empty `schema.pending` means the running database is behind `drizzle/`; run `node scripts/db-migrate.mjs` before driving, or every screen on the new columns answers `500`.
 - Never drive or seed an instance you have not health-checked. Use `pnpm test:e2e` for an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
-- Never seed or wipe the operator's `5173` runtime state.
+- The build database is test data. Create the customers, orders, receipts, and payments a flow needs
+  in order to be driven, on `5173`, through the browser. `pnpm test:e2e` still owns its own state
+  directory so a spec run never depends on what a previous drive left behind.
 
 ## Driving conventions
 

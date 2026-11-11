@@ -24,12 +24,24 @@ counted rather than trusted. §1 is the working agreement. It is read, not enfor
 - **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI, especially `Xin giá`
   and `Đơn hàng`, follow the signed-off frames (`scratch/order-frame/`) and
   `docs/designs/ui-list-drawer-contract.md`. Organize modules, DocTypes, and state workflows after
-  **ERPNext v16** (per `docs/business/`, `docs/decisions.tsv`, `docs/tech/module-spec.md`). Whenever
-  layout details, missing fields, or divergences between a signed-off frame and the v3/ERPNext rules
-  leave ambiguity, **ask Sếp scenario-based questions** instead of inventing fields, reminders, or
-  layouts.
-- **Autonomy.** Do reversible work without asking. Ask only for irreversible: destructive DDL,
-  truncating storage, force-pushing a shared branch, wiping a state directory.
+  **ERPNext v16** (per `docs/business/`, `docs/decisions.tsv`, `docs/tech/module-spec.md`). Layout
+  detail, missing fields, and divergences from a signed-off frame are business questions, not
+  design freedom: use the ask rule below.
+- **Ask for the rule, decide the technique.** Stop and ask Sếp when two written sources disagree
+  about a business rule, or when the context is thin and a number he will read changes. Ask as a
+  scenario: both citations with file and line, the person at the desk, the amount, the day, and two
+  or three answers with what each costs. One question at a time. A detail only one source covers is
+  not a question — follow that source and keep going. Everything technical is the agent's own call:
+  module shape, state, queries, component split, naming, which branch to take, decided against
+  ERPNext v16 and `docs/tech/module-spec.md`. Handing a technical question to the operator is a
+  defect, not diligence. Where the simple path and the true behaviour disagree, take the complex
+  branch and say why; a rule that caps complexity caps correctness.
+- **Autonomy.** Ask only when a change leaves this repository: a shared branch another runtime is
+  working on, a paid service, or somebody else's data. Everything inside this repo is yours to move.
+- **Build-phase data is test data.** Every row in this repository's database is disposable. Seed
+  it, mutate it, reset it, drop a table, wipe `.cloudflare/state`, and drive the app at
+  `http://localhost:5173` through the browser to create the transactions a screen needs in order to
+  be proven. None of that needs permission.
 - **Done.** A change is done when `pnpm check` exits 0 **and**, for anything a user touches,
   `pnpm test:e2e` or `scripts/control-v3.mjs` produced evidence under `test-results/evidence/`, and
   the reply shows that evidence as images, one Vietnamese line each: which screen, what it shows,
@@ -37,8 +49,6 @@ counted rather than trusted. §1 is the working agreement. It is read, not enfor
 - **One intent per commit**, after the gate is green, never over a working file.
 - **Probe before trusting.** `node scripts/control-v3.mjs doctor` before driving any instance; an
   instance nobody health-checked can be the wrong one.
-- **The operator's runtime state is not a fixture.** Never seed 5173 and never wipe
-  `.cloudflare/state`; `pnpm test:e2e` owns its own state directory. The port rule itself lives in §2.
 
 ## 2. Rules a machine checks
 
@@ -83,8 +93,7 @@ list once the mistake it prevents can no longer be made.
 - Deleting or weakening a failing test to make a gate pass.
 - Keeping a legacy path and its replacement alive side by side.
 - Copying hooks, schemas, component code, or CSS from `baobivanphat-v1` instead of using it strictly for layout reference and organizing architecture after ERPNext.
-- Inventing drawer UI layouts, fields, or reminder copy when `baobivanphat-v1` layout / `docs/business/` leaves missing details instead of asking Sếp scenario-based questions.
-- Dropping tables, truncating storage, or running a destructive migration without approval.
+- Inventing drawer UI layouts, fields, or reminder copy when `baobivanphat-v1` layout / `docs/business/` leaves missing details instead of using the ask rule in §1.
 - Raw host calls scattered through views or models instead of one typed client: `fetch`, KV, storage,
   platform bindings.
 - Presenting a plan, a document, or a passing unit test as proof that a user-facing change works.
