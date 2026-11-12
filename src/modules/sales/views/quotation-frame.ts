@@ -475,11 +475,11 @@ function serializeSpecLine(
   productId: string | null = null,
 ): Record<string, unknown> {
   const isCustom = isCustomQuoteGroup(draft.productGroup);
-  let qty = Number(quantityRaw);
+  let qty: number;
   try {
     qty = parseQuoteQuantityMicros(quantityRaw, draft.productGroup) / 1_000_000;
   } catch {
-    // Keep raw numeric value so server returns canonical error code.
+    qty = Number(quantityRaw);
   }
   if (productId) {
     return { productId, quantity: qty };

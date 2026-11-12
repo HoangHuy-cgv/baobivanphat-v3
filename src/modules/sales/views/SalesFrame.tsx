@@ -239,8 +239,9 @@ export function SalesFrame({
         ];
         if (viewSeq.current === token) setHistoryState({ orderId, entries: combined });
       }
-    } catch {
-      // Transient load failure leaves drawer interactive without stale state.
+    } catch (error) {
+      console.warn("sales workspace/history load failed", { orderId, error });
+      if (viewSeq.current === token) setHistoryState({ orderId, entries: [] });
     }
   }
 
