@@ -247,11 +247,8 @@ export function SalesFrame({
 
   const allRows = projectOrders(orders, query);
   const rows = allRows.filter((row) => row.tab === tab);
-  const counts: Record<SalesTab, number> = {
-    open: allRows.filter((row) => row.tab === "open").length,
-    done: allRows.filter((row) => row.tab === "done").length,
-    cancel: allRows.filter((row) => row.tab === "cancel").length,
-  };
+  const counts: Record<SalesTab, number> = { open: 0, done: 0, cancel: 0 };
+  for (const entry of allRows) counts[entry.tab] += 1;
   const fitting = tab !== "open";
   const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
   const [page, setPage] = useState(1);
