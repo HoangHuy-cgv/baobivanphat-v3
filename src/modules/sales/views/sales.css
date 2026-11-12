@@ -250,6 +250,9 @@
 }
 
 .order-line-head {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
   color: var(--text-faint);
   font-size: 13px;
 }
@@ -990,4 +993,121 @@
 .quote-note-display {
   font-size: 14px;
   padding-top: 4px;
+}
+
+@media (max-width: 560px) {
+  .order-sheet {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .order-line-head {
+    display: none;
+  }
+
+  .order-sheet > .order-line-edit {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    row-gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .order-line-edit > .order-line-title,
+  .order-line-edit > span.num {
+    grid-column: 1 / -1;
+  }
+
+  .order-line-edit > span.num {
+    text-align: right;
+  }
+
+  .order-line-edit--tool {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .order-line-edit--tool > :nth-child(3) {
+    display: none;
+  }
+
+  .order-add {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-column: 1 / -1;
+  }
+
+  .order-add > select {
+    grid-column: 1 / -1;
+  }
+
+  .order-sheet > .sales-hint {
+    grid-column: 1 / -1;
+  }
+
+  .order-summary {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 8px;
+  }
+
+  .order-summary .order-thumb {
+    width: 72px;
+    align-self: start;
+  }
+
+  .order-summary .order-pay {
+    grid-column: 2;
+  }
+
+  .order-pay-sheet {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .order-pay-sheet .order-thumb {
+    width: 72px;
+    grid-row: auto;
+    justify-self: start;
+  }
+
+  .order-pay-sheet > .order-pay {
+    grid-column: 1;
+  }
+
+  .order-lines {
+    table-layout: fixed;
+  }
+
+  .order-lines th:nth-child(1),
+  .order-lines td:nth-child(1) {
+    width: 40%;
+  }
+
+  .order-lines th:nth-child(2),
+  .order-lines td:nth-child(2) {
+    width: 18%;
+  }
+
+  .order-lines th:nth-child(3),
+  .order-lines td:nth-child(3) {
+    width: 20%;
+  }
+
+  .order-lines th:nth-child(4),
+  .order-lines td:nth-child(4) {
+    width: 22%;
+  }
+
+  .order-line__name > div {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .quote-qty-grid,
+  .quote-media-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quote-qty-grid > .button {
+    width: 100%;
+  }
 }

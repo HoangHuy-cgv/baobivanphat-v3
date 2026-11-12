@@ -21,6 +21,8 @@ export const FIXTURE = {
   password: "VanPhat!2026",
 } as const;
 
+export const MOBILE_390 = { width: 390, height: 844 } as const;
+
 const guardedPages = new WeakSet<Page>();
 let runtimeErrors: string[] = [];
 
@@ -124,4 +126,55 @@ export async function expectViewportFit(
   if (options.minTapTargetPx !== undefined) {
     expect(metrics.smallTargets, `tap targets < ${options.minTapTargetPx}px`).toEqual([]);
   }
+}
+
+/** Signs a page in at the 390×844 phone viewport used by the mobile drawer checks. */
+export async function newMobilePage(browser: Browser, phone: string): Promise<Page> {
+  const context = await browser.newContext({ viewport: MOBILE_390 });
+  const page = await context.newPage();
+  await establishSession(page, phone);
+  return page;
+}
+
+/** Asserts an element is fully inside the viewport and receives the tap at its own center. */
+export async function expectTapTarget(
+  locator: Locator,
+  viewport: { width: number; height: number },
+): Promise<void> {
+  await locator.scrollIntoViewIfNeeded();
+  await expect(locator).toBeVisible();
+  const box = await locator.boundingBox();
+  expect(box, "element has no layout box").not.toBeNull();
+  expect(box!.x, "left edge inside viewport").toBeGreaterThanOrEqual(0);
+  expect(box!.y, "top edge inside viewport").toBeGreaterThanOrEqual(0);
+  expect(box!.x + box!.width, "right edge inside viewport").toBeLessThanOrEqual(viewport.width + 0.5);
+  expect(box!.y + box!.height, "bottom edge inside viewport").toBeLessThanOrEqual(viewport.height + 0.5);
+  const hit = await locator.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const target = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return target !== null && (target === element || element.contains(target));
+  });
+  expect(hit, "element center is covered by another element").toBe(true);
+}
+
+/** Asserts a scope has no descendant past the viewport's right edge and the page itself does not scroll sideways. */
+export async function expectNoHorizontalOverflow(page: Page, selector: string): Promise<void> {
+  const report = await page.evaluate((scope) => {
+    const root = document.querySelector(scope);
+    if (!root) return { missing: true, pageScrollWidth: 0, pageClientWidth: 0, past: [] as string[] };
+    const limit = window.innerWidth + 0.5;
+    const past = [...root.querySelectorAll("*")]
+      .filter((element) => element.getBoundingClientRect().right > limit)
+      .slice(0, 8)
+      .map((element) => `${element.tagName.toLowerCase()}.${String(element.className).slice(0, 40)}@${Math.round(element.getBoundingClientRect().right)}px`);
+    return {
+      missing: false,
+      pageScrollWidth: document.documentElement.scrollWidth,
+      pageClientWidth: document.documentElement.clientWidth,
+      past,
+    };
+  }, selector);
+  expect(report.missing, `${selector} was not rendered`).toBe(false);
+  expect(report.past, `elements past the viewport inside ${selector}`).toEqual([]);
+  expect(report.pageScrollWidth, "horizontal page overflow").toBeLessThanOrEqual(report.pageClientWidth);
 }
