@@ -9,7 +9,7 @@ import {
   readProducts,
   type CatalogProduct,
 } from "../../catalog/public.ts";
-import { readPaidAmountsForOrders } from "../../money/public.ts";
+import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import { allocateCode, type Env } from "../../platform/public.ts";
 import { quotation, salesOrder, salesOrderLine } from "../schema.ts";
 import {
@@ -30,6 +30,8 @@ import {
   validateToolCharge,
   type OrderType,
   type OrderView,
+  type PrintType,
+  type ProductGroup,
   type SalesErrorCode,
 } from "../model/order.ts";
 import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
@@ -354,21 +356,52 @@ async function parseCreateInput(
   return { customer, parsed, brand, note, orderType, designFileKey, tool };
 }
 
-async function persistOrder(env: Env, input: CreateInput): Promise<string> {
+export type PersistOrderLineInput = {
+  productId: string;
+  productName: string;
+  productGroup: ProductGroup;
+  printType: PrintType;
+  quantityMicros: number;
+  unitPrice: number | null;
+  deliveryDate: string | null;
+  designFileKey: string | null;
+  specJson: string;
+};
+
+export type PersistOrderInput = {
+  quotationId: string | null;
+  customerId: string;
+  brand: string | null;
+  paymentMode: "prepaid" | "postpaid";
+  orderType: OrderType | null;
+  designFileKey: string | null;
+  note: string | null;
+  tool: {
+    cylinderQuantity: number;
+    cylinderUnitPrice: number;
+    plateFee: number;
+  };
+  lines: readonly PersistOrderLineInput[];
+};
+
+export async function persistOrderRecord(
+  env: Env,
+  input: PersistOrderInput,
+  now: Date = new Date(),
+): Promise<{ id: string; code: string }> {
   const id = crypto.randomUUID();
   const allocated = await allocateCode(env, {
     request: { kind: "document", prefix: "DH" },
     requestId: `sales-order:${id}`,
   });
-  const now = new Date();
   const db = dbFor(env);
   await db.insert(salesOrder).values({
     id,
     code: allocated.code,
-    quotationId: null,
-    customerId: input.customer.id,
+    quotationId: input.quotationId,
+    customerId: input.customerId,
     brand: input.brand,
-    paymentMode: input.customer.paymentMode,
+    paymentMode: input.paymentMode,
     vatRate: 8,
     orderType: input.orderType,
     designFileKey: input.designFileKey,
@@ -384,27 +417,89 @@ async function persistOrder(env: Env, input: CreateInput): Promise<string> {
     createdAt: now,
     updatedAt: now,
   });
-  for (const line of input.parsed) {
+  for (const line of input.lines) {
     await db.insert(salesOrderLine).values({
       id: crypto.randomUUID(),
       orderId: id,
-      productId: line.product.id,
-      productName: line.product.name,
-      productGroup: line.product.productGroup,
-      printType: line.product.printType,
+      productId: line.productId,
+      productName: line.productName,
+      productGroup: line.productGroup,
+      printType: line.printType,
       route: null,
       quantity: Math.max(Number.MIN_VALUE, microsToQuantity(line.quantityMicros)),
       quantityMicros: line.quantityMicros,
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,
       designFileKey: line.designFileKey,
-      specJson: JSON.stringify(line.product.spec),
+      specJson: line.specJson,
       bomVersion: null,
       createdAt: now,
       updatedAt: now,
     });
   }
-  return id;
+  return { id, code: allocated.code };
+}
+
+export type OrderSnapshot = {
+  id: string;
+  code: string;
+  customerId: string;
+  state: string;
+};
+
+export async function readOrderSnapshot(env: Env, orderId: string): Promise<OrderSnapshot | null> {
+  const row = await dbFor(env)
+    .select({
+      id: salesOrder.id,
+      code: salesOrder.code,
+      customerId: salesOrder.customerId,
+      state: salesOrder.state,
+    })
+    .from(salesOrder)
+    .where(eq(salesOrder.id, orderId))
+    .get();
+  return row ?? null;
+}
+
+export async function readOrderCodes(
+  env: Env,
+  orderIds: readonly string[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(orderIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return out;
+  const rows = await dbFor(env)
+    .select({ id: salesOrder.id, code: salesOrder.code })
+    .from(salesOrder)
+    .where(inArray(salesOrder.id, unique))
+    .all();
+  for (const row of rows) out.set(row.id, row.code);
+  return out;
+}
+
+async function persistOrder(env: Env, input: CreateInput): Promise<string> {
+  const created = await persistOrderRecord(env, {
+    quotationId: null,
+    customerId: input.customer.id,
+    brand: input.brand,
+    paymentMode: input.customer.paymentMode,
+    orderType: input.orderType,
+    designFileKey: input.designFileKey,
+    note: input.note,
+    tool: input.tool,
+    lines: input.parsed.map((line) => ({
+      productId: line.product.id,
+      productName: line.product.name,
+      productGroup: line.product.productGroup,
+      printType: line.product.printType,
+      quantityMicros: line.quantityMicros,
+      unitPrice: line.unitPrice,
+      deliveryDate: line.deliveryDate,
+      designFileKey: line.designFileKey,
+      specJson: JSON.stringify(line.product.spec),
+    })),
+  });
+  return created.id;
 }
 
 export async function listOrderViews(env: Env, onlySalesperson?: string): Promise<OrderView[]> {

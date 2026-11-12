@@ -7,7 +7,7 @@ import {
   readCustomer,
   readProducts,
 } from "../../catalog/public.ts";
-import { readPaidAmountsForOrders } from "../../money/public.ts";
+import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError, STOCK_BULK_GROUPS, confirmGate, type OrderLineView } from "../model/order.ts";

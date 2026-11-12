@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { Drawer } from "../../../platform/public.ts";
-import type { LedgerAction } from "../../model/board.ts";
+import type { LedgerAction } from "../../../cash/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedLedgerFocus } from "../lens.ts";
 import { moneyErrorLabel, stateLabel } from "../labels.ts";

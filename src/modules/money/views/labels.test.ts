@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CASH_ACCOUNT_ORDER } from "../../platform/model/cash-account.ts";
-import { MONEY_ERROR_CODES } from "../model/voucher.ts";
+import { ACCOUNTS, MONEY_ERROR_CODES } from "../../cash/public.ts";
 import { ACCOUNT_CHOICES, categoryLabel, moneyErrorLabel } from "./labels.ts";
 
 describe("money error labels", () => {
@@ -27,7 +26,7 @@ describe("money labels", () => {
   });
 
   it("keeps the account choices in the shared display order", () => {
-    expect([...ACCOUNT_CHOICES]).toEqual([...CASH_ACCOUNT_ORDER]);
+    expect([...ACCOUNT_CHOICES]).toEqual([...ACCOUNTS]);
     expect([...ACCOUNT_CHOICES]).toEqual(["sacom", "acb", "vietcom", "cash"]);
   });
 });

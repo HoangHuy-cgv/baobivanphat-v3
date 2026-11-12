@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ACCOUNTS,
   MoneyError,
   assertAllocationsWithinAmount,
   computeUnallocatedAmount,
@@ -42,6 +43,7 @@ describe("money voucher model", () => {
   });
 
   it("validates supported bank/cash accounts", () => {
+    expect([...ACCOUNTS]).toEqual(["sacom", "acb", "vietcom", "cash"]);
     expect(parseAccount("sacom")).toBe("sacom");
     expect(parseAccount("cash")).toBe("cash");
     expect(() => parseAccount("momo")).toThrow(MoneyError);

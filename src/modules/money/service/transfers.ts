@@ -1,14 +1,18 @@
-import { desc, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
-
-import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
+import type { Env } from "../../platform/public.ts";
 import {
+  cancelTransferRecord,
+  createTransferRecord,
+  listTransferRecords,
   MoneyError,
-  parseAccountingUnit,
   parseAccount,
-} from "../model/voucher.ts";
-import { parseTransferInput, type TransferState, type TransferView } from "../model/transfer.ts";
-import { cashTransfer } from "../schema.ts";
+  parseAccountingUnit,
+  parseTransferInput,
+  readTransferRecord,
+  type CashTransferRow,
+  type TransferState,
+  type TransferView,
+} from "../../cash/public.ts";
+import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import {
   forbidden,
   json,
@@ -17,18 +21,13 @@ import {
   sessionFor,
   unauthorized,
 } from "./session.ts";
-import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import { moneyFail } from "./vouchers.ts";
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { cashTransfer } });
-}
 
 function textOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
-function toView(row: typeof cashTransfer.$inferSelect): TransferView {
+function toView(row: CashTransferRow): TransferView {
   return {
     id: row.id,
     code: row.code,
@@ -59,34 +58,19 @@ export async function createTransfer(
     }
     const input = parseTransferInput(raw);
     await assertBlowingMonthOpen(env, input.unit, now);
-    const id = crypto.randomUUID();
-    const allocated = await allocateCode(env, {
-      request: { kind: "document", prefix: "TR" },
-      requestId: `cash-transfer:${id}`,
-    });
-    const db = dbFor(env);
-    await db.insert(cashTransfer).values({
-      id,
-      code: allocated.code,
-      fromAccount: input.fromAccount,
-      toAccount: input.toAccount,
-      unit: input.unit,
-      amount: input.amount,
-      note: textOrNull(raw.note),
-      state: "posted",
-      createdBy: session.employeeId,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await recordChange(env, session.actor, {
-      entity: "cash_transfer",
-      entityId: id,
-      field: "state",
-      before: null,
-      after: "posted",
-    });
-    const stored = await db.select().from(cashTransfer).where(eq(cashTransfer.id, id)).get();
-    if (!stored) throw new MoneyError("voucher_not_found", id);
+    const stored = await createTransferRecord(
+      env,
+      session.actor,
+      {
+        fromAccount: input.fromAccount,
+        toAccount: input.toAccount,
+        unit: input.unit,
+        amount: input.amount,
+        note: textOrNull(raw.note),
+        createdBy: session.employeeId,
+      },
+      now,
+    );
     return json({ transfer: toView(stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
@@ -95,11 +79,7 @@ export async function createTransfer(
 }
 
 export async function listTransferRows(env: Env): Promise<TransferView[]> {
-  const rows = await dbFor(env)
-    .select()
-    .from(cashTransfer)
-    .orderBy(desc(cashTransfer.createdAt))
-    .all();
+  const rows = await listTransferRecords(env);
   return rows.map(toView);
 }
 
@@ -121,8 +101,7 @@ export async function cancelTransfer(
   if (permissionLevel(session, "record_cash_transfer") === "deny") return forbidden();
 
   try {
-    const db = dbFor(env);
-    const current = await db.select().from(cashTransfer).where(eq(cashTransfer.id, transferId)).get();
+    const current = await readTransferRecord(env, transferId);
     if (!current) throw new MoneyError("voucher_not_found", `${transferId} is not a transfer`);
     if (current.state === "cancel") {
       throw new MoneyError("invalid_voucher_state", "transfer is already cancelled");
@@ -133,24 +112,14 @@ export async function cancelTransfer(
     if (reason === null) {
       throw new MoneyError("missing_reason", "cancelling a posted transfer requires a reason");
     }
-    await db
-      .update(cashTransfer)
-      .set({ state: "cancel", updatedAt: now })
-      .where(eq(cashTransfer.id, current.id));
-    await recordChange(env, session.actor, {
-      entity: "cash_transfer",
-      entityId: current.id,
-      field: "state",
-      before: current.state,
-      after: "cancel",
+    const updated = await cancelTransferRecord(
+      env,
+      session.actor,
+      current.id,
+      current.state,
       reason,
-    });
-    const updated = await db
-      .select()
-      .from(cashTransfer)
-      .where(eq(cashTransfer.id, current.id))
-      .get();
-    if (!updated) throw new MoneyError("voucher_not_found", transferId);
+      now,
+    );
     return json({ transfer: toView(updated) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);

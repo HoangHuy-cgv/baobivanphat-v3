@@ -1,5 +1,3 @@
-import { CASH_ACCOUNT_ORDER, type CashAccountCode } from "../../platform/model/cash-account.ts";
-
 export const VOUCHER_KINDS = ["receive", "pay"] as const;
 export type VoucherKind = (typeof VOUCHER_KINDS)[number];
 
@@ -142,8 +140,8 @@ export const VOUCHER_CATEGORIES: readonly VoucherCategory[] = [
 
 export type ReceiveCategory = (typeof RECEIPT_CATEGORY_SPECS)[number]["code"];
 
-export const ACCOUNTS = CASH_ACCOUNT_ORDER;
-export type FinancialAccount = CashAccountCode;
+export const ACCOUNTS = ["sacom", "acb", "vietcom", "cash"] as const;
+export type FinancialAccount = (typeof ACCOUNTS)[number];
 
 export const ACCOUNTING_UNITS = ["van_phat", "blowing_machine"] as const;
 export type AccountingUnit = (typeof ACCOUNTING_UNITS)[number];

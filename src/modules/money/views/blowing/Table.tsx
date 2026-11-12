@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { Pagination, useTablePage } from "../../../platform/public.ts";
-import type { BlowingLine } from "../../model/board.ts";
+import type { BlowingLine } from "../../../cash/public.ts";
 import { accountLabel, categoryLabel, formatDong, formatMoneyDate, kindLabel } from "../labels.ts";
 
 export function BlowingTable({

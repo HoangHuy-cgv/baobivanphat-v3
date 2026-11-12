@@ -1,13 +1,13 @@
-import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
-
 import type { Env } from "../../platform/public.ts";
-import { hoChiMinhMonth } from "../model/board.ts";
 import {
+  createBlowingCloseRecord,
+  hoChiMinhMonth,
+  listDraftBlowingCreatedAts,
   MoneyError,
+  readCloseRow,
   type AccountingUnit,
-} from "../model/voucher.ts";
-import { blowingMonthClose } from "../schema.ts";
+  type BlowingCloseRow,
+} from "../../cash/public.ts";
 import {
   forbidden,
   json,
@@ -17,9 +17,7 @@ import {
   unauthorized,
 } from "./session.ts";
 
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { blowingMonthClose } });
-}
+export { readCloseRow };
 
 function fail(error: MoneyError): Response {
   if (error.code === "month_not_closed") return json({ error: error.code }, 404);
@@ -52,7 +50,7 @@ export type BlowingCloseView = {
   closedAt: string;
 };
 
-function toView(row: typeof blowingMonthClose.$inferSelect): BlowingCloseView {
+function toView(row: BlowingCloseRow): BlowingCloseView {
   return {
     month: row.month,
     revenue: row.revenue,
@@ -63,18 +61,6 @@ function toView(row: typeof blowingMonthClose.$inferSelect): BlowingCloseView {
     closedBy: row.closedBy,
     closedAt: row.closedAt.toISOString(),
   };
-}
-
-export async function readCloseRow(
-  env: Env,
-  month: string,
-): Promise<typeof blowingMonthClose.$inferSelect | null> {
-  const row = await dbFor(env)
-    .select()
-    .from(blowingMonthClose)
-    .where(eq(blowingMonthClose.month, month))
-    .get();
-  return row ?? null;
 }
 
 /** A blowing document dated in a closed month must not be written. Other units pass through. */
@@ -112,15 +98,12 @@ export async function closeBlowingMonth(
     const revenue = parseCloseAmount(raw?.revenue);
     const cost = parseCloseAmount(raw?.cost);
 
-    const db = dbFor(env);
     if (await readCloseRow(env, month)) {
       throw new MoneyError("already_settled", `blowing month ${month} is already closed`);
     }
-    const drafts = await env.DB.prepare(
-      "select created_at from cash_voucher where unit = 'blowing_machine' and state = 'draft'",
-    ).all<{ created_at: number }>();
-    for (const draft of drafts.results ?? []) {
-      if (hoChiMinhMonth(new Date(Number(draft.created_at) * 1000)) === month) {
+    const draftDates = await listDraftBlowingCreatedAts(env);
+    for (const draftAt of draftDates) {
+      if (hoChiMinhMonth(draftAt) === month) {
         throw new MoneyError(
           "draft_voucher_exists",
           `a draft blowing voucher is still open in ${month}`,
@@ -130,9 +113,9 @@ export async function closeBlowingMonth(
 
     const result = revenue - cost;
     const vpShare = Math.sign(result) * Math.ceil(Math.abs(result) / 2);
-    const inserted = await db
-      .insert(blowingMonthClose)
-      .values({
+    const stored = await createBlowingCloseRecord(
+      env,
+      {
         month,
         revenue,
         cost,
@@ -140,14 +123,9 @@ export async function closeBlowingMonth(
         vpShare,
         tnShare: result - vpShare,
         closedBy: session.employeeId,
-        closedAt: now,
-      })
-      .onConflictDoNothing();
-    if (inserted.meta.changes === 0) {
-      throw new MoneyError("already_settled", `blowing month ${month} is already closed`);
-    }
-    const stored = await readCloseRow(env, month);
-    if (!stored) throw new MoneyError("already_settled", `blowing month ${month} is already closed`);
+      },
+      now,
+    );
     return json({ close: toView(stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return fail(error);

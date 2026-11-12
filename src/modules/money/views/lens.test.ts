@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { MoneyBoard } from "../model/board.ts";
+import type { MoneyBoard } from "../../cash/public.ts";
 import type { MoneyDesk } from "./decode.ts";
 import { assemble, decodeLens, href, resolve, type MoneyRoute } from "./lens.ts";
 

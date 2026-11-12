@@ -1,6 +1,6 @@
 # Tài chính API contract (`/api/money`)
 
-The `/money` UI slice codes against this contract instead of inferring behavior from the current screen. Business rules live in [money.md](../business/money.md); layout lives in [ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md) §5.4. The domain types live in `src/modules/money/model/voucher.ts`, `src/modules/money/model/board.ts`, `src/modules/money/model/transfer.ts`, and `src/modules/money/model/refund.ts`.
+The `/money` UI slice codes against this contract instead of inferring behavior from the current screen. Business rules live in [money.md](../business/money.md); layout lives in [ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md) §5.4. The domain types live in `src/modules/cash/model/voucher.ts`, `src/modules/cash/model/board.ts`, `src/modules/cash/model/transfer.ts`, and `src/modules/money/model/refund.ts`.
 
 ## 1. Envelope and errors
 

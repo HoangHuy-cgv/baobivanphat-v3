@@ -31,6 +31,25 @@ export async function listChanges(
   return result.results ?? [];
 }
 
+export function prepareChangeStatement(
+  env: Env,
+  actorId: string,
+  entry: ChangeEntry,
+  atSec: number = Math.floor(Date.now() / 1000),
+): ReturnType<Env["DB"]["prepare"]> {
+  const change = assertChangeEntry(entry);
+  return env.DB.prepare(INSERT_CHANGE).bind(
+    change.entity,
+    change.entityId,
+    change.field,
+    change.before,
+    change.after,
+    change.reason,
+    actorId,
+    atSec,
+  );
+}
+
 export async function recordChange(
   env: Env,
   actor: Actor | null,
@@ -40,18 +59,12 @@ export async function recordChange(
   if (!actor || typeof actor.userId !== "string" || actor.userId.trim() === "") return null;
   const change = assertChangeEntry(entry);
   if (!isEdit(change)) return null;
-  const result = await env.DB.prepare(INSERT_CHANGE)
-    .bind(
-      change.entity,
-      change.entityId,
-      change.field,
-      change.before,
-      change.after,
-      change.reason,
-      actor.userId,
-      Math.floor(at.getTime() / 1000),
-    )
-    .run();
+  const result = await prepareChangeStatement(
+    env,
+    actor.userId,
+    change,
+    Math.floor(at.getTime() / 1000),
+  ).run();
   const id = Number(result.meta.last_row_id ?? 0);
   if (id === 0) throw new Error("change_log stored no row");
   return { id };

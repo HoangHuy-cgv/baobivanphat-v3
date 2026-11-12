@@ -3,7 +3,7 @@ import { useActionData, useLoaderData, useNavigate, useNavigation, useSearchPara
 
 import { ScreenRefusal } from "../../access/public.ts";
 import { SearchField } from "../../platform/public.ts";
-import { postedAmount, TIME_SPAN_IDS, type TimeSpan } from "../model/board.ts";
+import { postedAmount, TIME_SPAN_IDS, type TimeSpan } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
 import { BlowingTable } from "./blowing/Table.tsx";
 import { BlowingDrawer } from "./blowing/Drawer.tsx";

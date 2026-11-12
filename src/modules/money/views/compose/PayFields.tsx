@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { PayCategory } from "../../model/voucher.ts";
+import type { PayCategory } from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, PayDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { AccountUnit, CommandForm, Picker } from "./choices.tsx";

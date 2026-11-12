@@ -1,24 +1,20 @@
-import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
-
 import { readPartner } from "../../catalog/public.ts";
-import { allocateCode, type Env } from "../../platform/public.ts";
+import type { Env } from "../../platform/public.ts";
 import {
+  createVoucherRecord,
+  initialVoucherState,
+  listPostedBlowingSettlementRows,
+  MoneyError,
   ownerOfPartner,
   ownerShare,
+  parseAccount,
   parseOwner,
+  parseVoucherAmount,
+  readCloseRow,
   settlementEvent,
   settlementNote,
   settlementOf,
-} from "../model/blowing-payout.ts";
-import {
-  initialVoucherState,
-  MoneyError,
-  parseAccount,
-  parseVoucherAmount,
-} from "../model/voucher.ts";
-import { cashVoucher } from "../schema.ts";
-import { readCloseRow } from "./blowing-close.ts";
+} from "../../cash/public.ts";
 import {
   forbidden,
   json,
@@ -28,16 +24,6 @@ import {
   unauthorized,
 } from "./session.ts";
 import { buildVoucherView, moneyFail } from "./vouchers.ts";
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { cashVoucher } });
-}
-
-type SettlementRow = {
-  kind: string;
-  partner_id: string | null;
-  amount: number;
-};
 
 export async function createBlowingPayout(
   env: Env,
@@ -67,14 +53,9 @@ export async function createBlowingPayout(
       throw new MoneyError("month_not_closed", `blowing month ${month} has no close row`);
     }
 
-    const settled = await env.DB.prepare(
-      "select kind, partner_id, amount from cash_voucher " +
-        "where unit = 'blowing_machine' and settlement_month = ? and state = 'posted'",
-    )
-      .bind(month)
-      .all<SettlementRow>();
-    const rows = (settled.results ?? []).map((row) => ({
-      owner: ownerOfPartner(row.partner_id),
+    const settled = await listPostedBlowingSettlementRows(env, month);
+    const rows = settled.map((row) => ({
+      owner: ownerOfPartner(row.partnerId),
       kind: (row.kind === "receive" ? "receive" : "pay") as "receive" | "pay",
       amount: Number(row.amount),
     }));
@@ -104,33 +85,26 @@ export async function createBlowingPayout(
     }
 
     const voucherState = initialVoucherState(session.role, "other");
-    const id = crypto.randomUUID();
-    const allocated = await allocateCode(env, {
-      request: { kind: "document", prefix: event.kind === "pay" ? "PC" : "PT" },
-      requestId: `cash-voucher:${id}`,
-    });
-    const db = dbFor(env);
-    await db.insert(cashVoucher).values({
-      id,
-      code: allocated.code,
-      kind: event.kind,
-      category: "other",
-      partnerId: partner,
-      employeeId: null,
-      account,
-      unit: "blowing_machine",
-      amount,
-      state: voucherState,
-      note: settlementNote(event.kind, month),
-      createdBy: session.employeeId,
-      postedBy: voucherState === "posted" ? session.employeeId : null,
-      postedAt: voucherState === "posted" ? now : null,
-      settlementMonth: month,
-      createdAt: now,
-      updatedAt: now,
-    });
-    const stored = await db.select().from(cashVoucher).where(eq(cashVoucher.id, id)).get();
-    if (!stored) throw new MoneyError("voucher_not_found", id);
+    const stored = await createVoucherRecord(
+      env,
+      session.actor,
+      {
+        kind: event.kind,
+        category: "other",
+        partnerId: partner,
+        employeeId: null,
+        account,
+        unit: "blowing_machine",
+        amount,
+        state: voucherState,
+        note: settlementNote(event.kind, month),
+        createdBy: session.employeeId,
+        postedBy: voucherState === "posted" ? session.employeeId : null,
+        postedAt: voucherState === "posted" ? now : null,
+        settlementMonth: month,
+      },
+      now,
+    );
     return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);

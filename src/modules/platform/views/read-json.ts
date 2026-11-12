@@ -1,5 +1,24 @@
 import { type Decoder } from "../model/decode.ts";
 
+export type ApiRequestInit = Omit<RequestInit, "body"> & {
+  body?: BodyInit | null;
+  json?: unknown;
+};
+
+export function apiFetch(input: string, init: ApiRequestInit = {}): Promise<Response> {
+  const { json, headers, body, ...rest } = init;
+  const resolvedHeaders =
+    json !== undefined
+      ? { "content-type": "application/json", ...headers }
+      : headers;
+  return fetch(input, {
+    credentials: "include",
+    ...rest,
+    ...(resolvedHeaders === undefined ? {} : { headers: resolvedHeaders }),
+    ...(json !== undefined ? { body: JSON.stringify(json) } : body === undefined ? {} : { body }),
+  });
+}
+
 export class ResponseError extends Error {
   readonly status: number;
 

@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { Pagination, useTablePage } from "../../../platform/public.ts";
-import type { ReceivableLine, ReceivableOrder, ReceivablePartner } from "../../model/board.ts";
+import type { ReceivableLine, ReceivableOrder, ReceivablePartner } from "../../../cash/public.ts";
 import { formatDong, formatMoneyDate, orderStateLabel, roleLabel } from "../labels.ts";
 
 type Group = { partner: ReceivablePartner; orders: ReceivableOrder[] };

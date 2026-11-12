@@ -17,10 +17,9 @@ import {
   type ProductSpec,
 } from "../../catalog/public.ts";
 import { allocateCode, listChanges, type Env } from "../../platform/public.ts";
-import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
+import { quotation, quotationLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
-  QUANTITY_MICROS_SCALE,
   microsToQuantity,
   type PrintType,
   type ProductGroup,
@@ -42,7 +41,7 @@ import {
   type QuotationView,
 } from "../model/quotation.ts";
 import { recordFields } from "./order-view.ts";
-import { ownOrder } from "./orders.ts";
+import { ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
 import {
   allowedOnQuotations,
   forbidden,
@@ -54,7 +53,7 @@ import {
 } from "./session.ts";
 
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { quotation, quotationLine, salesOrder, salesOrderLine } });
+  return drizzle(env.DB, { schema: { quotation, quotationLine } });
 }
 
 function quotationFail(error: QuotationError): Response {
@@ -120,11 +119,7 @@ async function buildQuotationView(
   const salesperson = people.find((entry) => entry.id === customer?.salespersonId)?.name ?? null;
   let convertedOrderCode: string | null = null;
   if (row.convertedOrderId) {
-    const order = await dbFor(env)
-      .select({ code: salesOrder.code })
-      .from(salesOrder)
-      .where(eq(salesOrder.id, row.convertedOrderId))
-      .get();
+    const order = await readOrderSnapshot(env, row.convertedOrderId);
     convertedOrderCode = order?.code ?? null;
   }
   const state = parseQuotationState(row.state);
@@ -889,11 +884,6 @@ export async function convertQuotation(
       createdProducts.push({ line, productId: productRef.id });
     }
 
-    const orderId = crypto.randomUUID();
-    const allocated = await allocateCode(env, {
-      request: { kind: "document", prefix: "DH" },
-      requestId: `sales-order:${orderId}`,
-    });
     const now = new Date();
     const orderType =
       printType === "no_print"
@@ -907,58 +897,45 @@ export async function convertQuotation(
       printType === "rotogravure" && bundle.row.hasCylinder === false ? bundle.row.cylinderUnitPrice : 0;
     const plateFee = printType === "offset" ? bundle.row.plateFee : 0;
 
-    await db.insert(salesOrder).values({
-      id: orderId,
-      code: allocated.code,
-      quotationId: bundle.row.id,
-      customerId: customer.id,
-      brand,
-      paymentMode: customer.paymentMode,
-      vatRate: 8,
-      orderType,
-      designFileKey: bundle.row.designFileKey,
-      designFileAt: bundle.row.designFileKey ? now : null,
-      state: "draft",
-      purchaseNoted: false,
-      invoiced: false,
-      note: bundle.row.note,
-      cylinderQuantity,
-      cylinderUnitPrice,
-      plateFee,
-      createdAt: now,
-      updatedAt: now,
-    });
-
     const lineDesignOverrides =
       raw.designFileKeys !== null &&
       typeof raw.designFileKeys === "object" &&
       !Array.isArray(raw.designFileKeys)
         ? (raw.designFileKeys as Record<string, unknown>)
         : {};
+    const { id: orderId, code: orderCode } = await persistOrderRecord(
+      env,
+      {
+        quotationId: bundle.row.id,
+        customerId: customer.id,
+        brand,
+        paymentMode: customer.paymentMode,
+        orderType,
+        designFileKey: bundle.row.designFileKey,
+        note: bundle.row.note,
+        tool: { cylinderQuantity, cylinderUnitPrice, plateFee },
+        lines: createdProducts.map((item) => {
+          const qtyMicros = lineQuantities.get(item.line.id) ?? item.line.quantityMicros;
+          const lineDesign =
+            printType === "no_print"
+              ? null
+              : textOrNull(lineDesignOverrides[item.line.id]) ?? bundle.row.designFileKey;
+          return {
+            productId: item.productId,
+            productName: item.line.productName,
+            productGroup,
+            printType,
+            quantityMicros: qtyMicros,
+            unitPrice: item.line.unitPrice,
+            deliveryDate: null,
+            designFileKey: lineDesign,
+            specJson: item.line.specJson,
+          };
+        }),
+      },
+      now,
+    );
     for (const item of createdProducts) {
-      const qtyMicros = lineQuantities.get(item.line.id) ?? item.line.quantityMicros;
-      const lineDesign =
-        printType === "no_print"
-          ? null
-          : textOrNull(lineDesignOverrides[item.line.id]) ?? bundle.row.designFileKey;
-      await db.insert(salesOrderLine).values({
-        id: crypto.randomUUID(),
-        orderId,
-        productId: item.productId,
-        productName: item.line.productName,
-        productGroup,
-        printType,
-        route: null,
-        quantity: Math.max(Number.MIN_VALUE, qtyMicros / QUANTITY_MICROS_SCALE),
-        quantityMicros: qtyMicros,
-        unitPrice: item.line.unitPrice,
-        deliveryDate: null,
-        designFileKey: lineDesign,
-        specJson: item.line.specJson,
-        bomVersion: null,
-        createdAt: now,
-        updatedAt: now,
-      });
       await db
         .update(quotationLine)
         .set({ convertedProductId: item.productId, updatedAt: now })
@@ -971,7 +948,7 @@ export async function convertQuotation(
       .where(eq(quotation.id, quotationId));
     await recordFields(env, session.actor, "quotation", quotationId, [
       { field: "state", before: "priced", after: "converted" },
-      { field: "converted_order_id", before: null, after: allocated.code },
+      { field: "converted_order_id", before: null, after: orderCode },
     ]);
 
     const fresh = await loadQuotationBundle(env, quotationId);
@@ -980,7 +957,7 @@ export async function convertQuotation(
       {
         quotation: await buildQuotationView(env, fresh.row, fresh.lines),
         orderId,
-        orderCode: allocated.code,
+        orderCode,
       },
       201,
     );

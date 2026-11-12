@@ -20,7 +20,7 @@ vi.mock("./session.ts", async () => {
   };
 });
 
-import { parsePageQuery } from "../model/page.ts";
+import { parsePageQuery } from "../../cash/public.ts";
 import { createCashRefund, listRefundTargets } from "./refunds.ts";
 import {
   allocateVoucherToOrder,

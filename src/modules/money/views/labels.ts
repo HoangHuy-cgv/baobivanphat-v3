@@ -1,18 +1,19 @@
-import type { BlowingLine, LedgerRow, ReceivablePartner, TimeSpan } from "../model/board.ts";
-import type {
-  MoneyErrorCode,
-  PayCategory,
-  ReceiveCategory,
-  VoucherCategory,
-  VoucherKind,
-  VoucherState,
-} from "../model/voucher.ts";
 import {
   ACCOUNTS,
   ACCOUNTING_UNITS,
   type AccountingUnit,
+  type BlowingLine,
   type FinancialAccount,
-} from "../model/voucher.ts";
+  type LedgerRow,
+  type MoneyErrorCode,
+  type PayCategory,
+  type ReceivablePartner,
+  type ReceiveCategory,
+  type TimeSpan,
+  type VoucherCategory,
+  type VoucherKind,
+  type VoucherState,
+} from "../../cash/public.ts";
 
 export const MONEY_TABS = [
   { id: "receivable", label: "Phải thu", testId: "money-tab-receivable" },

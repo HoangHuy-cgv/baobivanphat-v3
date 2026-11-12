@@ -1,9 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DecodeError, obj, text } from "../model/decode.ts";
-import { ResponseError, readJson } from "./read-json.ts";
+import { apiFetch, ResponseError, readJson } from "./read-json.ts";
 
 const decodeCode = obj<{ code: string }>({ code: text });
+
+describe("apiFetch", () => {
+  it("sends credentials: include by default and encodes json payloads", async () => {
+    const mockFetch = vi.fn(async () => new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", mockFetch);
+    try {
+      await apiFetch("/api/test", { method: "POST", json: { ok: true } });
+      expect(mockFetch).toHaveBeenCalledWith("/api/test", {
+        credentials: "include",
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ok: true }),
+      });
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});
 
 describe("readJson", () => {
   it("returns the decoded payload for a 2xx json response", async () => {

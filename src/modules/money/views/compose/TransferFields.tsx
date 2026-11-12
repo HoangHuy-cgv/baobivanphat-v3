@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import type { AccountingUnit, FinancialAccount } from "../../model/voucher.ts";
+import type { AccountingUnit, FinancialAccount } from "../../../cash/public.ts";
 import type { ComposeContext, TransferDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../labels.ts";

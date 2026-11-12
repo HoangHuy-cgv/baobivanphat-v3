@@ -1,15 +1,15 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
 import { loadEmployees, readScreenMe } from "../../access/public.ts";
-import { DecodeError, count, listOf, nullable, obj, oneOf, readJson, text } from "../../platform/public.ts";
-import type { MoneyRole } from "../model/board.ts";
+import { apiFetch, DecodeError, count, listOf, nullable, obj, oneOf, readJson, text } from "../../platform/public.ts";
 import {
   ACCOUNTING_UNITS,
   ACCOUNTS,
   PAY_CATEGORIES,
   VOUCHER_KINDS,
   VOUCHER_STATES,
-} from "../model/voucher.ts";
+  type MoneyRole,
+} from "../../cash/public.ts";
 import { decodeBoard, decodePartyList, type MoneyDesk } from "./decode.ts";
 import { decodeLens, href } from "./lens.ts";
 import { routeAfter, type CommandAck, type MoneyActionData, type MoneyCommand } from "./commands.ts";
@@ -209,11 +209,9 @@ export async function submitCommand(
   | { status: "password" }
 > {
   const target = commandPath(command);
-  const response = await fetch(target.path, {
+  const response = await apiFetch(target.path, {
     method: "POST",
-    credentials: "include",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(target.body),
+    json: target.body,
   });
   if (response.status === 401) return { status: "unauthorized" };
   if (response.status === 409) return { status: "password" };
@@ -258,7 +256,7 @@ export async function submitCommand(
 }
 
 async function loadOk(path: string): Promise<Response> {
-  const response = await fetch(path, { credentials: "include" });
+  const response = await apiFetch(path);
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
   if (!response.ok) throw new Response(null, { status: response.status });

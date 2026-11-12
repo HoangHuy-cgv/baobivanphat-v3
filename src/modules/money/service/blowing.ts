@@ -1,5 +1,6 @@
 import type { Env } from "../../platform/public.ts";
 import {
+  listPostedBlowingRows,
   parseAccount,
   parseAccountingUnit,
   parseVoucherState,
@@ -7,7 +8,7 @@ import {
   type VoucherCategory,
   type VoucherKind,
   type VoucherState,
-} from "../model/voucher.ts";
+} from "../../cash/public.ts";
 
 export type BlowingRow = {
   id: string;
@@ -50,30 +51,10 @@ function monthOf(at: Date): string {
   return `${year}-${month}`;
 }
 
-type Row = {
-  id: string;
-  code: string;
-  kind: string;
-  category: string;
-  account: string;
-  amount: number;
-  note: string | null;
-  settlement_month: string | null;
-  created_at: number;
-};
-
-/**
- * The blowing machine keeps its own profit and loss. Operating totals skip settlement
- * transfers; the fund counts every posted blowing voucher, settlements included.
- */
 export async function blowingBoard(env: Env): Promise<BlowingBoard> {
-  const result = await env.DB.prepare(
-    "select id, code, kind, category, account, amount, note, settlement_month, created_at " +
-      "from cash_voucher where unit = 'blowing_machine' and state = 'posted' " +
-      "order by created_at desc",
-  ).all<Row>();
-  const rows: BlowingRow[] = (result.results ?? []).map((raw) => {
-    const createdAt = new Date(Number(raw.created_at) * 1000);
+  const rawRows = await listPostedBlowingRows(env);
+  const rows: BlowingRow[] = rawRows.map((raw) => {
+    const createdAt = new Date(Number(raw.createdAtSec) * 1000);
     return {
       id: raw.id,
       code: raw.code,
@@ -84,9 +65,9 @@ export async function blowingBoard(env: Env): Promise<BlowingBoard> {
       amount: Number(raw.amount),
       note: raw.note,
       state: parseVoucherState("posted"),
-      settlement: raw.settlement_month !== null,
+      settlement: raw.settlementMonth !== null,
       createdAt: createdAt.toISOString(),
-      month: raw.settlement_month ?? monthOf(createdAt),
+      month: raw.settlementMonth ?? monthOf(createdAt),
     };
   });
 

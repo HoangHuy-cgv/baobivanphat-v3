@@ -1,14 +1,18 @@
 import { count, flag, listOf, nullable, obj, oneOf, text } from "../../platform/public.ts";
-import type {
-  BlowingLine,
-  BlowingMonth,
-  LedgerRow,
-  MoneyBoard,
-  MoneyRole,
-  ReceivableOrder,
-  ReceivablePartner,
-} from "../model/board.ts";
-import { ACCOUNTS, ACCOUNTING_UNITS, VOUCHER_CATEGORIES, VOUCHER_KINDS, VOUCHER_STATES } from "../model/voucher.ts";
+import {
+  ACCOUNTS,
+  ACCOUNTING_UNITS,
+  VOUCHER_CATEGORIES,
+  VOUCHER_KINDS,
+  VOUCHER_STATES,
+  type BlowingLine,
+  type BlowingMonth,
+  type LedgerRow,
+  type MoneyBoard,
+  type MoneyRole,
+  type ReceivableOrder,
+  type ReceivablePartner,
+} from "../../cash/public.ts";
 
 export type PartyOption = {
   id: string;

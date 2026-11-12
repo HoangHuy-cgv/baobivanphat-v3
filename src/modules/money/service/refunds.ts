@@ -1,27 +1,21 @@
-import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
-
 import { readCustomer } from "../../catalog/public.ts";
-import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
-import { listOrderViews, loadOrderView } from "../../sales/public.ts";
-import type { RefundTarget } from "../model/refund.ts";
 import {
-  MoneyError,
+  createVoucherRecord,
   initialVoucherState,
+  listVoucherLines,
+  MoneyError,
   parseAccount,
   parseAccountingUnit,
   parseVoucherAmount,
-  type VoucherLineInput,
-} from "../model/voucher.ts";
-import { cashVoucher, cashVoucherLine } from "../schema.ts";
+  readVoucherRow,
+} from "../../cash/public.ts";
+import type { Env } from "../../platform/public.ts";
+import { listOrderViews, loadOrderView } from "../../sales/public.ts";
+import type { RefundTarget } from "../model/refund.ts";
 import { refundedAgainst } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 import { buildVoucherView, listUnallocatedCustomerReceipts, moneyFail } from "./vouchers.ts";
 import { assertBlowingMonthOpen } from "./blowing-close.ts";
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { cashVoucher, cashVoucherLine } });
-}
 
 function textOrNull(value: unknown): string | null {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
@@ -52,20 +46,12 @@ async function resolveTarget(
   }
 
   if (voucherId !== "") {
-    const found = await dbFor(env)
-      .select()
-      .from(cashVoucher)
-      .where(eq(cashVoucher.id, voucherId))
-      .get();
+    const found = await readVoucherRow(env, voucherId);
     if (!found) throw new MoneyError("voucher_not_found", `${voucherId} names no voucher`);
     if (found.kind !== "receive" || found.partnerId !== customerId) {
       throw new MoneyError("invalid_allocation", `${found.code} is not a receipt of this customer`);
     }
-    const lines = await dbFor(env)
-      .select()
-      .from(cashVoucherLine)
-      .where(eq(cashVoucherLine.cashVoucherId, found.id))
-      .all();
+    const lines = await listVoucherLines(env, found.id);
     const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
     const refunded = await refundedAgainst(env, "cash_voucher", found.id);
     return {
@@ -166,54 +152,33 @@ export async function createCashRefund(
     }
 
     const state = initialVoucherState(session.role, "customer_refund");
-    const id = crypto.randomUUID();
-    const allocated = await allocateCode(env, {
-      request: { kind: "document", prefix: "PC" },
-      requestId: `cash-voucher:${id}`,
-    });
-    const db = dbFor(env);
-    await db.insert(cashVoucher).values({
-      id,
-      code: allocated.code,
-      kind: "pay",
-      category: "customer_refund",
-      partnerId: customer.id,
-      employeeId: null,
-      account,
-      unit,
-      amount,
-      state,
-      note,
-      createdBy: session.employeeId,
-      postedBy: state === "posted" ? session.employeeId : null,
-      postedAt: state === "posted" ? now : null,
-      settlementMonth: null,
-      createdAt: now,
-      updatedAt: now,
-    });
-    const line: VoucherLineInput = {
-      referenceType: target.referenceType,
-      referenceId: target.referenceId,
-      allocatedAmount: amount,
-    };
-    await db.insert(cashVoucherLine).values({
-      id: crypto.randomUUID(),
-      cashVoucherId: id,
-      referenceType: line.referenceType,
-      referenceId: line.referenceId,
-      allocatedAmount: line.allocatedAmount,
-      createdAt: now,
-      updatedAt: now,
-    });
-    await recordChange(env, session.actor, {
-      entity: "cash_voucher",
-      entityId: id,
-      field: "state",
-      before: null,
-      after: state,
-    });
-    const stored = await db.select().from(cashVoucher).where(eq(cashVoucher.id, id)).get();
-    if (!stored) throw new MoneyError("voucher_not_found", id);
+    const stored = await createVoucherRecord(
+      env,
+      session.actor,
+      {
+        kind: "pay",
+        category: "customer_refund",
+        partnerId: customer.id,
+        employeeId: null,
+        account,
+        unit,
+        amount,
+        state,
+        note,
+        createdBy: session.employeeId,
+        postedBy: state === "posted" ? session.employeeId : null,
+        postedAt: state === "posted" ? now : null,
+        settlementMonth: null,
+        allocations: [
+          {
+            referenceType: target.referenceType,
+            referenceId: target.referenceId,
+            allocatedAmount: amount,
+          },
+        ],
+      },
+      now,
+    );
     return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);

@@ -1,15 +1,16 @@
-import { ordersForPartner, refundReceipts } from "../model/board.ts";
-import { parseTransferLegs } from "../model/transfer.ts";
 import {
-  MoneyError,
   assertAllocationsWithinAmount,
+  MoneyError,
+  ordersForPartner,
+  parseTransferLegs,
   parseVoucherAmount,
+  refundReceipts,
   type AccountingUnit,
   type FinancialAccount,
   type PayCategory,
   type VoucherKind,
   type VoucherState,
-} from "../model/voucher.ts";
+} from "../../cash/public.ts";
 import type { MoneyDesk, PartyOption, PersonOption } from "./decode.ts";
 import type { ComposeDocument, MoneyRoute } from "./lens.ts";
 

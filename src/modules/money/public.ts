@@ -11,11 +11,12 @@ export type {
   VoucherRefType,
   VoucherState,
   VoucherView,
-} from "./model/voucher.ts";
-export { ACCOUNTS, MoneyError } from "./model/voucher.ts";
+} from "../cash/public.ts";
 export {
+  ACCOUNTS,
+  MoneyError,
   listOrderVouchers,
   listUnallocatedCustomerReceipts,
   readPaidAmountsForOrders,
   unlinkDraftOrderAllocations,
-} from "./service/vouchers.ts";
+} from "../cash/public.ts";

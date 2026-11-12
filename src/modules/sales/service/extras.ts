@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import { can } from "../../access/public.ts";
 import { listCustomers, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
-import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../money/public.ts";
+import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/public.ts";
 import { listChanges, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";

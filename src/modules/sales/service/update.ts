@@ -7,7 +7,7 @@ import {
   readProducts,
   type CatalogProduct,
 } from "../../catalog/public.ts";
-import { readPaidAmountsForOrders } from "../../money/public.ts";
+import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {

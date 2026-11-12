@@ -1,8 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { Pagination, useTablePage } from "../../../platform/public.ts";
-import type { LedgerRow } from "../../model/board.ts";
-import type { VoucherKind } from "../../model/voucher.ts";
+import type { LedgerRow, VoucherKind } from "../../../cash/public.ts";
 import { accountLabel, categoryLabel, formatDong, formatMoneyDate, ledgerSubject, stateLabel } from "../labels.ts";
 
 export function LedgerTable({

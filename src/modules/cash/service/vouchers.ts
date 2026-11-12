@@ -1,0 +1,366 @@
+import { eq, inArray } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/d1";
+
+import { allocateCode, recordChange, type Actor, type Env } from "../../platform/public.ts";
+import {
+  ACCOUNTS,
+  MoneyError,
+  computeUnallocatedAmount,
+  parseAccount,
+  parseVoucherState,
+  type AccountingUnit,
+  type FinancialAccount,
+  type OrderVoucherSummary,
+  type UnallocatedReceiptSummary,
+  type VoucherCategory,
+  type VoucherKind,
+  type VoucherLineInput,
+  type VoucherRefType,
+  type VoucherState,
+} from "../model/voucher.ts";
+import { cashVoucher, cashVoucherLine } from "../schema.ts";
+
+export type CashVoucherRow = typeof cashVoucher.$inferSelect;
+export type CashVoucherLineRow = typeof cashVoucherLine.$inferSelect;
+
+export type CreateVoucherInput = {
+  kind: VoucherKind;
+  category: VoucherCategory;
+  partnerId: string | null;
+  employeeId: string | null;
+  account: FinancialAccount;
+  unit: AccountingUnit;
+  amount: number;
+  state: VoucherState;
+  note: string | null;
+  createdBy: string;
+  postedBy: string | null;
+  postedAt: Date | null;
+  settlementMonth: string | null;
+  allocations?: readonly VoucherLineInput[];
+};
+
+function dbFor(env: Env) {
+  return drizzle(env.DB, { schema: { cashVoucher, cashVoucherLine } });
+}
+
+/** Single durable writer for cash_voucher and its initial allocation lines. */
+export async function createVoucherRecord(
+  env: Env,
+  actor: Actor,
+  input: CreateVoucherInput,
+  now: Date = new Date(),
+): Promise<CashVoucherRow> {
+  const id = crypto.randomUUID();
+  const allocated = await allocateCode(env, {
+    request: { kind: "document", prefix: input.kind === "pay" ? "PC" : "PT" },
+    requestId: `cash-voucher:${id}`,
+  });
+  const db = dbFor(env);
+  await db.insert(cashVoucher).values({
+    id,
+    code: allocated.code,
+    kind: input.kind,
+    category: input.category,
+    partnerId: input.partnerId,
+    employeeId: input.employeeId,
+    account: input.account,
+    unit: input.unit,
+    amount: input.amount,
+    state: input.state,
+    note: input.note,
+    createdBy: input.createdBy,
+    postedBy: input.postedBy,
+    postedAt: input.postedAt,
+    settlementMonth: input.settlementMonth,
+    createdAt: now,
+    updatedAt: now,
+  });
+  for (const line of input.allocations ?? []) {
+    await db.insert(cashVoucherLine).values({
+      id: crypto.randomUUID(),
+      cashVoucherId: id,
+      referenceType: line.referenceType,
+      referenceId: line.referenceId,
+      allocatedAmount: line.allocatedAmount,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+  await recordChange(env, actor, {
+    entity: "cash_voucher",
+    entityId: id,
+    field: "state",
+    before: null,
+    after: input.state,
+  });
+  const stored = await db.select().from(cashVoucher).where(eq(cashVoucher.id, id)).get();
+  if (!stored) throw new MoneyError("voucher_not_found", id);
+  return stored;
+}
+
+export async function readVoucherRow(env: Env, voucherId: string): Promise<CashVoucherRow | null> {
+  const row = await dbFor(env).select().from(cashVoucher).where(eq(cashVoucher.id, voucherId)).get();
+  return row ?? null;
+}
+
+export async function listAllVoucherRows(env: Env): Promise<CashVoucherRow[]> {
+  return dbFor(env).select().from(cashVoucher).all();
+}
+
+export async function listVoucherLines(env: Env, voucherId: string): Promise<CashVoucherLineRow[]> {
+  return dbFor(env).select().from(cashVoucherLine).where(eq(cashVoucherLine.cashVoucherId, voucherId)).all();
+}
+
+export async function listAllVoucherLines(env: Env): Promise<CashVoucherLineRow[]> {
+  return dbFor(env).select().from(cashVoucherLine).all();
+}
+
+export async function readVoucherLine(env: Env, lineId: string): Promise<CashVoucherLineRow | null> {
+  const row = await dbFor(env).select().from(cashVoucherLine).where(eq(cashVoucherLine.id, lineId)).get();
+  return row ?? null;
+}
+
+export async function insertVoucherLine(
+  env: Env,
+  voucherId: string,
+  line: VoucherLineInput,
+  now: Date = new Date(),
+): Promise<string> {
+  const lineId = crypto.randomUUID();
+  await dbFor(env).insert(cashVoucherLine).values({
+    id: lineId,
+    cashVoucherId: voucherId,
+    referenceType: line.referenceType,
+    referenceId: line.referenceId,
+    allocatedAmount: line.allocatedAmount,
+    createdAt: now,
+    updatedAt: now,
+  });
+  return lineId;
+}
+
+export async function deleteVoucherLineById(env: Env, lineId: string): Promise<void> {
+  await dbFor(env).delete(cashVoucherLine).where(eq(cashVoucherLine.id, lineId));
+}
+
+export async function replaceVoucherLines(
+  env: Env,
+  voucherId: string,
+  lines: readonly VoucherLineInput[],
+  now: Date = new Date(),
+): Promise<void> {
+  const db = dbFor(env);
+  await db.delete(cashVoucherLine).where(eq(cashVoucherLine.cashVoucherId, voucherId));
+  for (const line of lines) {
+    await db.insert(cashVoucherLine).values({
+      id: crypto.randomUUID(),
+      cashVoucherId: voucherId,
+      referenceType: line.referenceType,
+      referenceId: line.referenceId,
+      allocatedAmount: line.allocatedAmount,
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+}
+
+export async function updateVoucherLineAmount(
+  env: Env,
+  lineId: string,
+  allocatedAmount: number,
+  now: Date = new Date(),
+): Promise<void> {
+  await dbFor(env)
+    .update(cashVoucherLine)
+    .set({ allocatedAmount, updatedAt: now })
+    .where(eq(cashVoucherLine.id, lineId));
+}
+
+export async function updateVoucherDraftFields(
+  env: Env,
+  voucherId: string,
+  patch: {
+    amount: number;
+    account: FinancialAccount;
+    unit: AccountingUnit;
+    note: string | null;
+  },
+  now: Date = new Date(),
+): Promise<void> {
+  await dbFor(env)
+    .update(cashVoucher)
+    .set({ ...patch, updatedAt: now })
+    .where(eq(cashVoucher.id, voucherId));
+}
+
+export async function updateVoucherStateRow(
+  env: Env,
+  voucherId: string,
+  patch: { state: VoucherState; postedBy?: string | null; postedAt?: Date | null },
+  now: Date = new Date(),
+): Promise<void> {
+  await dbFor(env)
+    .update(cashVoucher)
+    .set({ ...patch, updatedAt: now })
+    .where(eq(cashVoucher.id, voucherId));
+}
+
+export async function refundedAgainst(
+  env: Env,
+  referenceType: VoucherRefType,
+  referenceId: string,
+): Promise<number> {
+  const row = await env.DB.prepare(
+    "select coalesce(sum(cvl.allocated_amount), 0) as total " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' " +
+      "and cvl.reference_type = ? and cvl.reference_id = ?",
+  )
+    .bind(referenceType, referenceId)
+    .first<{ total: number }>();
+  return Number(row?.total ?? 0);
+}
+
+export async function refundedForVoucher(env: Env, voucherId: string): Promise<number> {
+  return refundedAgainst(env, "cash_voucher", voucherId);
+}
+
+export async function refundedByVoucherMap(env: Env): Promise<Map<string, number>> {
+  const refunded = await env.DB.prepare(
+    "select cvl.reference_id as voucherId, coalesce(sum(cvl.allocated_amount), 0) as total " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' " +
+      "and cvl.reference_type = 'cash_voucher' group by cvl.reference_id",
+  ).all<{ voucherId: string; total: number }>();
+  return new Map(
+    (refunded.results ?? []).map((row) => [row.voucherId, Number(row.total ?? 0)]),
+  );
+}
+
+export async function readPaidAmountsForOrders(
+  env: Env,
+  orderIds: string[],
+): Promise<Map<string, number>> {
+  const paid = new Map<string, number>();
+  if (orderIds.length === 0) return paid;
+  const marks = orderIds.map(() => "?").join(",");
+  const rows = await env.DB.prepare(
+    `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
+      `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
+      `where cv.kind = 'receive' and cv.state = 'posted' ` +
+      `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
+      `group by cvl.reference_id`,
+  )
+    .bind(...orderIds)
+    .all<{ orderId: string; total: number }>();
+  for (const row of rows.results ?? []) {
+    paid.set(row.orderId, Number(row.total ?? 0));
+  }
+  return paid;
+}
+
+export async function listOrderVouchers(
+  env: Env,
+  orderId: string,
+): Promise<OrderVoucherSummary[]> {
+  const rows = await env.DB.prepare(
+    "select cv.id as id, cvl.id as lineId, cv.code as code, cv.state as state, cv.account as account, " +
+      "cv.amount as amount, cvl.allocated_amount as allocatedAmount, cv.created_by as createdBy, " +
+      "cv.note as note, cv.created_at as createdAt " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cvl.reference_type = 'sales_order' and cvl.reference_id = ? " +
+      "and cv.state in ('draft', 'posted') " +
+      "order by cv.created_at desc",
+  )
+    .bind(orderId)
+    .all<{
+      id: string;
+      lineId: string;
+      code: string;
+      state: string;
+      account: string;
+      amount: number;
+      allocatedAmount: number;
+      createdBy: string;
+      note: string | null;
+      createdAt: number;
+    }>();
+  return (rows.results ?? []).map((row) => ({
+    id: row.id,
+    lineId: row.lineId,
+    code: row.code,
+    state: parseVoucherState(row.state),
+    account: (ACCOUNTS as readonly string[]).includes(row.account)
+      ? (row.account as FinancialAccount)
+      : "cash",
+    amount: Number(row.amount),
+    allocatedAmount: Number(row.allocatedAmount),
+    createdBy: row.createdBy,
+    note: row.note,
+    createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
+  }));
+}
+
+export async function listUnallocatedCustomerReceipts(
+  env: Env,
+  partnerId: string,
+): Promise<UnallocatedReceiptSummary[]> {
+  const db = dbFor(env);
+  const rows = await db.select().from(cashVoucher).where(eq(cashVoucher.partnerId, partnerId)).all();
+  const candidates = rows.filter(
+    (row) => row.kind === "receive" && row.category === "customer_receipt" && row.state === "posted",
+  );
+  if (candidates.length === 0) return [];
+  const allLines = await db
+    .select()
+    .from(cashVoucherLine)
+    .where(inArray(cashVoucherLine.cashVoucherId, candidates.map((row) => row.id)))
+    .all();
+  const out: UnallocatedReceiptSummary[] = [];
+  for (const row of candidates) {
+    const allocated = allLines
+      .filter((line) => line.cashVoucherId === row.id)
+      .reduce((sum, line) => sum + line.allocatedAmount, 0);
+    const refunded = await refundedForVoucher(env, row.id);
+    const unallocated = computeUnallocatedAmount(row.amount, allocated, refunded);
+    if (unallocated <= 0) continue;
+    out.push({
+      id: row.id,
+      code: row.code,
+      account: parseAccount(row.account),
+      amount: row.amount,
+      unallocatedAmount: unallocated,
+      note: row.note,
+      createdAt: row.createdAt.toISOString(),
+    });
+  }
+  return out;
+}
+
+export async function unlinkDraftOrderAllocations(
+  env: Env,
+  actor: Actor,
+  orderId: string,
+  reason: string,
+): Promise<void> {
+  const db = dbFor(env);
+  const rows = await env.DB.prepare(
+    "select cvl.id as lineId, cv.id as voucherId, cv.state as state, cvl.allocated_amount as allocatedAmount " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cvl.reference_type = 'sales_order' and cvl.reference_id = ? and cv.state = 'draft'",
+  )
+    .bind(orderId)
+    .all<{ lineId: string; voucherId: string; state: VoucherState; allocatedAmount: number }>();
+  for (const row of rows.results ?? []) {
+    await db.delete(cashVoucherLine).where(eq(cashVoucherLine.id, row.lineId));
+    await recordChange(env, actor, {
+      entity: "cash_voucher",
+      entityId: row.voucherId,
+      field: "allocation_unlink",
+      before: `sales_order:${orderId}:${row.allocatedAmount}`,
+      after: null,
+      reason,
+    });
+  }
+}

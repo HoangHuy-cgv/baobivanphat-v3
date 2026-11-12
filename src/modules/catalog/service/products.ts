@@ -5,6 +5,7 @@ import type { ActionCode } from "../../access/public.ts";
 import {
   allocateCode,
   listChanges,
+  prepareChangeStatement,
   recordChange,
   type Actor,
   type ChangeRecord,
@@ -462,10 +463,7 @@ function bomStatements(
 ): ReturnType<Env["DB"]["prepare"]>[] {
   const code = codes.get(change.materialId)?.code ?? "";
   const log = (before: string | null, after: string | null) =>
-    env.DB.prepare(
-      "insert into change_log (entity, entity_id, field, before, after, reason, actor_id, at) " +
-        "values (?, ?, ?, ?, ?, ?, ?, ?)",
-    ).bind("product", productId, "bom_line", before, after, null, actorId, at);
+    prepareChangeStatement(env, actorId, { entity: "product", entityId: productId, field: "bom_line", before, after }, at);
   switch (change.kind) {
     case "insert":
       return [

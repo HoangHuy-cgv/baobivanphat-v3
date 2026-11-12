@@ -7,6 +7,7 @@ import {
   ordersForPartner,
   receivableLines,
   sliceBlowing,
+  VOUCHER_STATES,
   type BlowingAction,
   type BlowingLine,
   type LedgerAction,
@@ -15,9 +16,8 @@ import {
   type MoneyRole,
   type ReceivableLine,
   type TimeSpan,
-} from "../model/board.ts";
-import type { VoucherKind } from "../model/voucher.ts";
-import { VOUCHER_STATES } from "../model/voucher.ts";
+  type VoucherKind,
+} from "../../cash/public.ts";
 import type { MoneyDesk } from "./decode.ts";
 import { blowingGrid, ledgerGrid, ledgerSubject, type GridField } from "./labels.ts";
 

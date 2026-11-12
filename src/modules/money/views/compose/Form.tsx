@@ -1,10 +1,12 @@
 import { useState } from "react";
 
 import { Drawer } from "../../../platform/public.ts";
-import type { PayCategory } from "../../model/voucher.ts";
-import { PAY_CATEGORIES } from "../../model/voucher.ts";
-import type { LedgerFilter } from "../../model/board.ts";
-import type { VoucherKind } from "../../model/voucher.ts";
+import {
+  PAY_CATEGORIES,
+  type LedgerFilter,
+  type PayCategory,
+  type VoucherKind,
+} from "../../../cash/public.ts";
 import {
   PAY_CHOICE_ORDER,
   chipOf,

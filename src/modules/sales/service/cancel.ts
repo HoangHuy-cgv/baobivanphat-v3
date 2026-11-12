@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { readCustomer } from "../../catalog/public.ts";
-import { readPaidAmountsForOrders, unlinkDraftOrderAllocations } from "../../money/public.ts";
+import { readPaidAmountsForOrders, unlinkDraftOrderAllocations } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { newestFirst, SalesError, type LiveChild } from "../model/order.ts";
