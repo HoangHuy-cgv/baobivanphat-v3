@@ -3,7 +3,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 
-const scans = ["README.md", "AGENTS.md", "docs", ".dsh/skills", ".cursor/skills", ".cursor/rules"];
+const scans = ["README.md", "AGENTS.md", "docs", ".dsh/skills", ".cursor/skills", ".cursor/rules", ".agents/skills"];
 
 const checkedExtensions = new Set([".md", ".mjs", ".ts", ".tsx", ".json", ".css", ".tsv", ".sql", ".yml"]);
 

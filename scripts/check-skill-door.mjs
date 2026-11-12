@@ -4,6 +4,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const procedureRel = ".cursor/skills/verify-baobivanphat-v3/SKILL.md";
 const doorRel = ".dsh/skills/verify-baobivanphat-v3.md";
+const agyDoorRel = ".agents/skills/verify-baobivanphat-v3/SKILL.md";
 
 function fail(message) {
   console.error(`skill door: ${message}`);
@@ -22,25 +23,30 @@ function field(source, key) {
 }
 
 const procedure = text(procedureRel);
-const door = text(doorRel);
 const procedureName = field(procedure, "name");
 const procedureDescription = field(procedure, "description");
 
 if (procedureName !== "verify-baobivanphat-v3" || procedureDescription === "") {
   fail(`${procedureRel} has no usable name and description`);
 }
-if (field(door, "name") !== procedureName || field(door, "description") !== procedureDescription) {
-  fail(`${doorRel} name or description differs from ${procedureRel}`);
+
+function verifyDoor(rel, linkPrefix, heading) {
+  const door = text(rel);
+  if (field(door, "name") !== procedureName || field(door, "description") !== procedureDescription) {
+    fail(`${rel} name or description differs from ${procedureRel}`);
+  }
+  const doorBody = door.split(/^---\s*$/m).slice(2).join("---").replaceAll("\r\n", "\n").trim();
+  const doorLink = `${linkPrefix}${procedureRel}`;
+  const expectedBody = [
+    heading,
+    "",
+    `Read [the procedure](${doorLink}) and follow it, including every reference it links.`,
+  ].join("\n");
+  if (doorBody !== expectedBody) fail(`${rel} body is not the door sentence`);
 }
 
-const doorBody = door.split(/^---\s*$/m).slice(2).join("---").replaceAll("\r\n", "\n").trim();
-const doorLink = `../../${procedureRel}`;
-const expectedBody = [
-  "# Verify Bao Bì Vạn Phát v3",
-  "",
-  `Read [the procedure](${doorLink}) and follow it, including every reference it links.`,
-].join("\n");
-if (doorBody !== expectedBody) fail(`${doorRel} body is not the door sentence`);
+verifyDoor(doorRel, "../../", "# Verify Bao Bì Vạn Phát v3");
+verifyDoor(agyDoorRel, "../../../", "# Verify Bao Bì Vạn Phát v3");
 
 for (const heading of ["## Launch", "## Doctor", "## Drive", "## Evidence", "## Cleanup"]) {
   if (!procedure.includes(heading)) fail(`${procedureRel} is missing ${heading}`);

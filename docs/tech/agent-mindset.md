@@ -98,9 +98,7 @@ Nghĩa: chuẩn của cô ấy cho một CLI dành cho agent. API ghép được
 Ousterhout. `--dry-run` cho mọi lệnh có thể phá. Subcommand để mở dần chức năng. Thông báo lỗi nói
 phải làm gì thay vào đó. `--help` đầy đủ. Output đọc được bằng máy, ví dụ JSON.
 
-Áp vào đây: `control-v3.mjs` đã đủ chuẩn đó. Ba lệnh, `--help` cho từng lệnh, `--dry-run`, lỗi nói
-rõ phải làm gì, exit `0`, `1`, `2`. Cái còn thiếu là `console` và `network-log`, để agent đọc lỗi
-runtime thay vì chỉ đọc ảnh.
+Áp vào đây: `control-v3.mjs` đã đủ chuẩn đó, gồm cả `console` và `network-log`, `--help` cho từng lệnh, `--dry-run`, lỗi nói rõ phải làm gì, exit `0`, `1`, `2`.
 
 ### 7. Volume is a vanity metric until quality holds. số lượng chỉ có nghĩa khi chất lượng giữ
 
@@ -129,5 +127,4 @@ nghĩa là chưa hiểu, và chưa duyệt.
 
 Nghĩa: verification rẻ khi app lái được từ một dòng lệnh. Đắt khi không.
 
-Áp vào đây: Cloudflare Workers với `wrangler` và `control-v3.mjs` là đúng hướng. Cái còn thiếu là
-`console` và `network-log`, nên agent chỉ nhìn được ảnh, chưa đọc được lỗi runtime.
+Áp vào đây: Cloudflare Workers với `cf` và `control-v3.mjs` (đã có `console` và `network-log`) giúp agent đọc được cả ảnh lẫn lỗi runtime từ một dòng lệnh.

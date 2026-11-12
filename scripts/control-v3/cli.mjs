@@ -1,6 +1,7 @@
 const ROUTE_ALIASES = {
   "sign-in": "/sign-in",
   catalog: "/catalog",
+  quotations: "/quotations",
   sales: "/sales",
   "sales-order-create": "/sales",
   money: "/money",
@@ -35,6 +36,7 @@ Usage
   node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--dry-run]
   node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--dry-run]
   node scripts/control-v3.mjs maintain [--dry-run]
+  node scripts/control-v3.mjs session [--phone <phone>] [--out <path>] [--dry-run]
   node scripts/control-v3.mjs --help
 
 Commands
@@ -50,11 +52,13 @@ Commands
   maintain     Discover every screen the signed-in account's sidebar offers, open each in turn
                plus /sign-in, and report the screen it lands on. Exit 1 when a screen logs a page
                error or lands on no recognisable screen.
+  session      Mint a dev session cookie for --phone and write storageState JSON (for agent-browser --state).
 
 Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
                     pass "none" for anonymous /sign-in checks).
   --click <testid>  Click [data-testid="<testid>"] before capturing a snapshot.
+  --out <path>      Output file path for session storageState JSON.
   --dry-run         Print the execution plan in JSON without launching Chromium or writing files.
   -h, --help        Show help.
 `);
@@ -62,7 +66,7 @@ Options
 
 export function parseArgs(rest, command) {
   const flags = new Set();
-  const options = { phone: DEFAULT_PHONE, click: null };
+  const options = { phone: DEFAULT_PHONE, click: null, out: null };
   const positionals = [];
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -77,6 +81,11 @@ export function parseArgs(rest, command) {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--click requires a data-testid value");
       options.click = next;
+      i += 1;
+    } else if (arg === "--out") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--out requires a file path");
+      options.out = next;
       i += 1;
     } else if (arg.startsWith("-")) {
       throw new ControlError(

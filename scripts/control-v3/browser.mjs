@@ -1,5 +1,6 @@
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync } from "node:fs";
 import net from "node:net";
+import path from "node:path";
 
 import { ControlError } from "./cli.mjs";
 
@@ -82,11 +83,11 @@ export function plan(target, options, extra) {
   };
 }
 
-async function signIn(context, phone) {
+async function postDevSession(apiRequest, phone) {
   if (phone === "none") return;
   let response;
   try {
-    response = await context.request.post(`${baseUrl}/api/dev/session`, {
+    response = await apiRequest.post(`${baseUrl}/api/dev/session`, {
       data: { phone },
       failOnStatusCode: false,
     });
@@ -109,6 +110,25 @@ async function signIn(context, phone) {
   throw new ControlError(
     `dev sign-in answered ${response.status()}${code === "" ? "" : ` ${code}`} — seed the dev database (POST /api/dev/seed) and run pnpm dev`,
   );
+}
+
+async function signIn(context, phone) {
+  return postDevSession(context.request, phone);
+}
+
+export async function exportSessionState(phone, outPath) {
+  const reached = await reach();
+  if (!reached.reachable) throw new ControlError(unreachableMessage());
+  const { request } = await import("@playwright/test");
+  const api = await request.newContext({ baseURL: baseUrl });
+  try {
+    await postDevSession(api, phone);
+    mkdirSync(path.dirname(outPath), { recursive: true });
+    await api.storageState({ path: outPath });
+    return { phone, url: baseUrl, statePath: outPath };
+  } finally {
+    await api.dispose();
+  }
 }
 
 async function screenIdentity(page) {

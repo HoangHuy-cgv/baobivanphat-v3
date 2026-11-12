@@ -51,7 +51,7 @@ The doctor answers "is this instance worth driving". It does not check seed data
 
 ## Drive
 
-Two first-party harnesses. Use the spec when a spec exists for the flow; use `control-v3` to look at a screen that has none.
+Three complementary ways to verify, usable from any AI runtime (`Cursor`, `DSH`, `agy`, CLI). Use the Playwright spec when an automated E2E spec owns the regression; use `control-v3` for health gates and single-screen captures; use `agent-browser` for interactive multi-step exploration, role handoffs, and visual debugging.
 
 ### Playwright specs (`tests/e2e/`)
 
@@ -59,21 +59,40 @@ Spec files under `tests/e2e/` cover auth, catalog masters, quotations (`Xin giá
 
 `establishSession` calls `POST /api/dev/session`, which mints a session without a password. That is a bypass, not a sign-in: prove sign-in, lockout, and first-password-change through `/sign-in` with the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do. `POST /api/dev/session` answers `404 not_dev` outside `pnpm dev`.
 
-### `scripts/control-v3.mjs`
+### `scripts/control-v3.mjs` (Health, audit & session bootstrap)
 
 ```powershell
 node scripts/control-v3.mjs open /sales --phone 0901000003
-node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click open-create-order
+node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open
+node scripts/control-v3.mjs session --phone 0901000004
 node scripts/control-v3.mjs open /sign-in --phone none --dry-run
 ```
 
 - `open` prints `{route, url, screen}`; the screen name is the `main h1`, else the current nav item, else the document title. A screen name you did not expect means the route refused or redirected.
 - `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, viewport, timestamp).
+- `session` calls `POST /api/dev/session` for `--phone` and writes Playwright/agent-browser `storageState` JSON to `test-results/evidence/control-v3/session-<phone>.json` (or `--out <path>`). Pair it with `agent-browser --state` so multi-step sessions run as the right role cleanly.
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for the resulting animations and network to go quiet before the artifact is written. Without that wait a drawer capture catches the slide-in mid-frame.
 - `--dry-run` prints the plan without launching Chromium or writing files.
 - `console <route>` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
 - `network-log <route>` prints every request that failed or answered `400` or worse, and exits `1` on any.
+
+### `agent-browser` (Multi-step interactive CLI for AI runtimes)
+
+Use Vercel's `agent-browser` (`npm install -g agent-browser`, first-time `agent-browser install`) whenever you need multi-step forms, role switching, DOM ref interactions (`@e1`), or interactive debugging against `http://localhost:5173`. Always close sessions cleanly (`agent-browser close --all`) when finished.
+
+```powershell
+node scripts/control-v3.mjs session --phone 0901000004
+agent-browser --session v3 --state test-results/evidence/control-v3/session-0901000004.json set viewport 1920 1080
+agent-browser --session v3 open http://localhost:5173/quotations
+agent-browser --session v3 snapshot -i
+agent-browser --session v3 click @e12
+agent-browser --session v3 screenshot test-results/evidence/control-v3/quote-step.png
+agent-browser --session v3 errors
+agent-browser --session v3 close --all
+```
+
+To inspect `agent-browser`'s full interactive workflow patterns and flags in any runtime, run `agent-browser skills get core`. On a role switch inside the same flow, mint the next role's state via `control-v3.mjs session --phone <next>` and run `agent-browser --session v3 state load <path>`, or use one `--session` per role (`--session sales`, `--session qlsx`).
 
 Fixture employees, their temporary password, and route aliases: [references/fixtures.md](references/fixtures.md).
 

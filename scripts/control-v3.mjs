@@ -11,7 +11,7 @@ import {
 import {
   baseUrl,
   browserMessage,
-  browserStatus,
+  browserStatus, exportSessionState,
   plan,
   reach,
   shellScreens,
@@ -236,6 +236,37 @@ async function runMaintain(rest) {
   }
 }
 
+async function runSession(rest) {
+  const { flags, options, positionals } = parseArgs(rest, "session");
+  if (flags.has("help")) return printHelp();
+  if (positionals.length > 0) {
+    throw new ControlError('session takes no positional arguments — run "node scripts/control-v3.mjs --help"');
+  }
+  const safePhone = options.phone.replace(/[^a-zA-Z0-9_-]+/g, "-");
+  const outPath = options.out ? path.resolve(root, options.out) : path.join(runDir, `session-${safePhone}.json`);
+  if (flags.has("dry-run")) {
+    console.log(
+      JSON.stringify(
+        {
+          dryRun: true,
+          phone: options.phone,
+          url: baseUrl,
+          statePath: outPath,
+          steps: [
+            options.phone === "none" ? "anonymous storageState" : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
+            `write ${outPath}`,
+          ],
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  const exported = await exportSessionState(options.phone, outPath);
+  console.log(JSON.stringify(exported, null, 2));
+}
+
 const [command, ...rest] = process.argv.slice(2);
 const commands = {
   doctor: runDoctor,
@@ -244,6 +275,7 @@ const commands = {
   console: runConsole,
   "network-log": runNetworkLog,
   maintain: runMaintain,
+  session: runSession,
 };
 
 if (command === undefined || command === "--help" || command === "-h") {
