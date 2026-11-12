@@ -14,6 +14,7 @@
     "lint": "eslint src app api tests",
     "verify": "node scripts/verify-acceptance.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
+    "clean": "node scripts/clean.mjs",
     "test": "vitest run",
     "test:e2e": "node scripts/run-e2e.mjs"
   },
