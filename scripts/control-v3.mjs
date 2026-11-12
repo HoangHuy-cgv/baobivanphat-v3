@@ -71,8 +71,9 @@ async function runSnapshot(rest) {
   if (flags.has("help")) return printHelp();
   const target = resolveTarget(positionals[0]);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const pngPath = path.join(runDir, `${target.slug}-${stamp}.png`);
-  const jsonPath = path.join(runDir, `${target.slug}-${stamp}.json`);
+  const viewportTag = options.viewport.name;
+  const pngPath = path.join(runDir, `${target.slug}-${viewportTag}-${stamp}.png`);
+  const jsonPath = path.join(runDir, `${target.slug}-${viewportTag}-${stamp}.json`);
   if (flags.has("dry-run")) {
     console.log(
       JSON.stringify(plan(target, options, [`write ${pngPath}`, `write ${jsonPath}`]), null, 2),
@@ -189,7 +190,7 @@ async function runMaintain(rest) {
   if (!reached.reachable) throw new ControlError(unreachableMessage());
   const offered = await withScreen(
     resolveTarget("/"),
-    { phone: options.phone, click: null },
+    { phone: options.phone, click: null, viewport: options.viewport },
     async (page) => shellScreens(page),
   );
   const home = MAINTAIN_ANCHORS.filter((entry) => entry.route === "/");
@@ -205,7 +206,10 @@ async function runMaintain(rest) {
   const results = [];
   for (const entry of entries) {
     const target = resolveTarget(entry.route);
-    const landed = await withScreen(target, { phone: entry.phone, click: null }, async (
+    const landed = await withScreen(
+      target,
+      { phone: entry.phone, click: null, viewport: options.viewport },
+      async (
       _page,
       result,
       sink,

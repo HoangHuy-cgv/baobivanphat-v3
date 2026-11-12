@@ -74,6 +74,7 @@ node scripts/control-v3.mjs open /sign-in --phone none --dry-run
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for the resulting animations and network to go quiet before the artifact is written. Without that wait a drawer capture catches the slide-in mid-frame.
 - `--dry-run` prints the plan without launching Chromium or writing files.
+- `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080` default, `mobile` = `390x844`, or custom `WxH`).
 - `console <route>` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
 - `network-log <route>` prints every request that failed or answered `400` or worse, and exits `1` on any.
 
@@ -129,7 +130,7 @@ The handover to the operator is visual. Capture every screen the change touches 
 
 `pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`. It seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It writes to the instance it runs against, so run it only on one whose state you own.
 
-What none of this sees: `pnpm check` proves types, lint and unit tests only. Playwright covers only the specs that exist. `control-v3` renders at 1920x1080 desktop only. Nothing here drives a phone, a printer, or a Cloudflare deploy.
+What none of this sees: `pnpm check` proves types, lint and unit tests only. Playwright covers only the specs that exist. `control-v3` renders at 1920x1080 desktop by default or 390x844 mobile with `--viewport mobile` (or custom `WxH`). Nothing here drives a physical phone, a printer, or a Cloudflare deploy.
 
 ## Cleanup
 

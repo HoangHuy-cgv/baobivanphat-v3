@@ -66,11 +66,13 @@ export function browserMessage() {
 
 export function plan(target, options, extra) {
   const entry = new URL(target.entryPath, baseUrl).href;
+  const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
   return {
     dryRun: true,
     route: target.entryPath,
     url: entry,
     phone: options.phone,
+    viewport: `${viewport.width}x${viewport.height}`,
     steps: [
       "launch chromium",
       options.phone === "none"
@@ -218,9 +220,11 @@ export async function withScreen(target, options, run) {
     throw new ControlError(browserMessage());
   }
   try {
+    const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
     const context = await browser.newContext({
       ...devices["Desktop Chrome"],
-      viewport: { width: 1920, height: 1080 },
+      viewport: { width: viewport.width, height: viewport.height },
+      ...(viewport.width < 768 ? { hasTouch: true } : {}),
     });
     await signIn(context, options.phone);
     const page = await context.newPage();

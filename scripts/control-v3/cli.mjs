@@ -13,6 +13,23 @@ const ROUTE_ALIASES = {
 
 export const DEFAULT_PHONE = "0901000003";
 
+export const VIEWPORT_PRESETS = {
+  desktop: { name: "desktop", width: 1920, height: 1080 },
+  mobile: { name: "mobile", width: 390, height: 844 },
+};
+
+function parseViewport(value) {
+  const preset = VIEWPORT_PRESETS[value];
+  if (preset) return preset;
+  const match = value.match(/^(\d+)x(\d+)$/i);
+  if (match) {
+    const width = Number(match[1]);
+    const height = Number(match[2]);
+    if (width >= 200 && height >= 200) return { name: `${width}x${height}`, width, height };
+  }
+  throw new ControlError('--viewport must be "desktop", "mobile", or "<width>x<height>" (min 200x200)');
+}
+
 export class ControlError extends Error {}
 
 export function resolveTarget(target) {
@@ -31,11 +48,11 @@ export function printHelp(stream = process.stdout) {
 
 Usage
   node scripts/control-v3.mjs doctor
-  node scripts/control-v3.mjs open <route> [--phone <phone>] [--dry-run]
-  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--dry-run]
-  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--dry-run]
-  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--dry-run]
-  node scripts/control-v3.mjs maintain [--dry-run]
+  node scripts/control-v3.mjs open <route> [--phone <phone>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--dry-run]
   node scripts/control-v3.mjs session [--phone <phone>] [--out <path>] [--dry-run]
   node scripts/control-v3.mjs --help
 
@@ -58,6 +75,8 @@ Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
                     pass "none" for anonymous /sign-in checks).
   --click <testid>  Click [data-testid="<testid>"] before capturing a snapshot.
+  --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, "mobile" 390x844,
+                    or "<width>x<height>").
   --out <path>      Output file path for session storageState JSON.
   --dry-run         Print the execution plan in JSON without launching Chromium or writing files.
   -h, --help        Show help.
@@ -66,7 +85,12 @@ Options
 
 export function parseArgs(rest, command) {
   const flags = new Set();
-  const options = { phone: DEFAULT_PHONE, click: null, out: null };
+  const options = {
+    phone: DEFAULT_PHONE,
+    click: null,
+    out: null,
+    viewport: VIEWPORT_PRESETS.desktop,
+  };
   const positionals = [];
   for (let i = 0; i < rest.length; i += 1) {
     const arg = rest[i];
@@ -81,6 +105,11 @@ export function parseArgs(rest, command) {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--click requires a data-testid value");
       options.click = next;
+      i += 1;
+    } else if (arg === "--viewport") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError('--viewport requires "desktop", "mobile", or "<width>x<height>"');
+      options.viewport = parseViewport(next);
       i += 1;
     } else if (arg === "--out") {
       const next = rest[i + 1];
