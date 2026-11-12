@@ -12,7 +12,6 @@ import {
   resetFixture,
   test,
   type Browser,
-  type Locator,
   type Page,
 } from "./fixture.ts";
 
@@ -118,7 +117,6 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
   await expect(sales.getByTestId("quote-create-open")).toBeVisible();
 
   let createdQuote: { id: string; code: string };
-  let row: Locator;
   let convertBody: { orderId: string; orderCode: string };
   await test.step("Sidebar order check: Xin giá stands right above Đơn hàng", async () => {
     const navHrefs = await sales
@@ -185,7 +183,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
       .quotation;
     expect(createdQuote.code).toMatch(/^BG-\d{4}-\d{3}$/);
 
-    row = sales.getByTestId(`quote-row-${createdQuote.code}`);
+    const row = sales.getByTestId(`quote-row-${createdQuote.code}`);
     await expect(row).toBeVisible();
     await captureEvidence(sales, "q1-sales-pending-list");
   });
