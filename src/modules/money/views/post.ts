@@ -1,7 +1,7 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
 import { loadEmployees, readScreenMe } from "../../access/public.ts";
-import { apiFetch, DecodeError, count, listOf, nullable, obj, oneOf, readJson, text } from "../../platform/public.ts";
+import { apiFetch, DecodeError, count, listOf, nullable, obj, oneOf, readJson, text, tryReadJson } from "../../platform/public.ts";
 import {
   ACCOUNTING_UNITS,
   ACCOUNTS,
@@ -216,17 +216,16 @@ export async function submitCommand(
   if (response.status === 401) return { status: "unauthorized" };
   if (response.status === 409) return { status: "password" };
   if (!response.ok) {
-    const payload: unknown = await response.json().catch(() => null);
     try {
-      return { status: "denied", code: decodeErrorBody(payload).error };
+      const payload = await tryReadJson(response, decodeErrorBody);
+      return { status: "denied", code: payload?.error ?? "invalid_voucher_state" };
     } catch (error) {
       if (error instanceof DecodeError) return { status: "denied", code: "invalid_voucher_state" };
       throw error;
     }
   }
-  const payload: unknown = await response.json();
   if (command.kind === "create-refund") {
-    const body = decodeRefundEnvelope(payload);
+    const body = await readJson(response, decodeRefundEnvelope);
     return {
       status: "ack",
       ack: {
@@ -239,10 +238,10 @@ export async function submitCommand(
     };
   }
   if (command.kind === "create-transfer") {
-    const body = decodeTransferEnvelope(payload);
+    const body = await readJson(response, decodeTransferEnvelope);
     return { status: "ack", ack: { document: "transfer", code: body.transfer.code } };
   }
-  const body = decodeVoucherEnvelope(payload);
+  const body = await readJson(response, decodeVoucherEnvelope);
   return {
     status: "ack",
     ack: {
@@ -282,7 +281,7 @@ export async function moneyLoader(): Promise<MoneyDesk> {
     screen: "open",
     role,
     board: await readJson(boardResponse, decodeBoard),
-    parties: decodePartyList(await partnerResponse.json()),
+    parties: await readJson(partnerResponse, decodePartyList),
     people: people.map((person) => ({ id: person.id, name: person.name })),
   };
 }

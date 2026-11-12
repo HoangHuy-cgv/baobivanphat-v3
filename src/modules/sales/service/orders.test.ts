@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
+import type { OrderView } from "../model/order.ts";
 
 const holders = vi.hoisted(() => ({
   session: null as { actor: Actor; role: Role; employeeId: string } | null,
@@ -123,20 +124,29 @@ function request(body: unknown): Request {
   });
 }
 
-async function answered(response: Response): Promise<{
+type TestAnswer = {
   status: number;
   error?: string;
-  order?: any;
-  orders?: any[];
+  order?: OrderView;
+  orders?: OrderView[];
   changed?: number;
-  children?: any[];
-  history?: any[];
+  children?: { kind: string; id: string | null; code: string | null }[];
+  history?: { field: string; before: unknown; after: unknown }[];
+  lines?: { lineId: string; history: unknown[] }[];
   nextStep?: string;
-  vouchers?: any[];
+  vouchers?: unknown[];
   permissions?: Record<string, unknown>;
-}> {
+  [key: string]: unknown;
+};
+
+function must<T>(value: T | undefined, label = "value"): T {
+  if (value === undefined) throw new Error(`missing ${label}`);
+  return value;
+}
+
+async function answered(response: Response): Promise<TestAnswer> {
   const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-  return { status: response.status, ...(body as object) } as any;
+  return { status: response.status, ...body };
 }
 
 function seedPostedReceipt(orderId: string, customerId: string, amount: number, seq = 1): void {
@@ -183,7 +193,7 @@ beforeEach(() => {
   seed();
 });
 
-async function draftOf(lines: unknown[], extra: Record<string, unknown> = {}): Promise<any> {
+async function draftOf(lines: unknown[], extra: Record<string, unknown> = {}): Promise<OrderView> {
   signIn("sales", SELLER);
   const response = await answered(
     await createOrder(
@@ -199,7 +209,7 @@ async function draftOf(lines: unknown[], extra: Record<string, unknown> = {}): P
     ),
   );
   expect(response.status).toBe(201);
-  return response.order;
+  return must(response.order, "order");
 }
 
 describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
@@ -238,9 +248,10 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     seedPostedReceipt(prepaid.id, CUSTOMER_PREPAID, 5_076_000, 1);
     const confirmedPre = await answered(await confirmOrder(env, request(undefined), prepaid.id));
     expect(confirmedPre.status).toBe(200);
-    expect(confirmedPre.order.state).toBe("sale");
-    expect(confirmedPre.order.orderPaid).toBe(5_076_000);
-    expect(confirmedPre.order.orderReceivable).toBe(5_076_000);
+    const confirmedPreOrder = must(confirmedPre.order, "order");
+    expect(confirmedPreOrder.state).toBe("sale");
+    expect(confirmedPreOrder.orderPaid).toBe(5_076_000);
+    expect(confirmedPreOrder.orderReceivable).toBe(5_076_000);
 
     // 2. Postpaid order bypasses Gate 1 AND opens orderReceivable = amountToCollect at sale
     signIn("sales", SELLER);
@@ -254,13 +265,15 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       ),
     );
     expect(postpaidRes.status).toBe(201);
-    expect(postpaidRes.order.lines[0].quantity).toBe(12.5);
-    expect(postpaidRes.order.lines[0].quantityMicros).toBe(12_500_000);
-    const confirmedPost = await answered(await confirmOrder(env, request(undefined), postpaidRes.order.id));
+    const postpaidOrder = must(postpaidRes.order, "order");
+    expect(postpaidOrder.lines[0]?.quantity).toBe(12.5);
+    expect(postpaidOrder.lines[0]?.quantityMicros).toBe(12_500_000);
+    const confirmedPost = await answered(await confirmOrder(env, request(undefined), postpaidOrder.id));
     expect(confirmedPost.status).toBe(200);
-    expect(confirmedPost.order.state).toBe("sale");
-    expect(confirmedPost.order.orderReceivable).toBe(confirmedPost.order.amountToCollect);
-    expect(confirmedPost.order.completed).toBe(false);
+    const confirmedPostOrder = must(confirmedPost.order, "order");
+    expect(confirmedPostOrder.state).toBe("sale");
+    expect(confirmedPostOrder.orderReceivable).toBe(confirmedPostOrder.amountToCollect);
+    expect(confirmedPostOrder.completed).toBe(false);
   });
 
   it("enforces print_tool_unpaid before gate1_prepaid_unpaid when rotogravure cylinders unpaid", async () => {
@@ -279,7 +292,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       ),
     );
     expect(created.status).toBe(201);
-    const order = created.order;
+    const order = must(created.order, "order");
     seedPostedReceipt(order.id, CUSTOMER_PREPAID, 5_000_000, 2); // < cylVat (10_800_000)
     const missingTool = await answered(await confirmOrder(env, request(undefined), order.id));
     expect(missingTool.status).toBe(400);
@@ -293,7 +306,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     seedPostedReceipt(order.id, CUSTOMER_PREPAID, 3_000_000, 4); // >= requiredDeposit (13_500_000)
     const ok = await answered(await confirmOrder(env, request(undefined), order.id));
     expect(ok.status).toBe(200);
-    expect(ok.order.state).toBe("sale");
+    expect(must(ok.order, "order").state).toBe("sale");
   });
 
   it("enforces cohesion (group, printType), customer product ownership, and decimals on kg/m", async () => {
@@ -354,8 +367,8 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       ),
     );
     expect(decimalKg.status).toBe(201);
-    expect(decimalKg.order.lines[0].quantity).toBe(12.25);
-    expect(decimalKg.order.lines[0].lineAmount).toBe(673_750);
+    expect(decimalKg.order?.lines[0]?.quantity).toBe(12.25);
+    expect(decimalKg.order?.lines[0]?.lineAmount).toBe(673_750);
   });
 
   it("blocks workshop_manager from creating/editing/cancelling Đơn hàng, while letting them set Tuyến", async () => {
@@ -381,7 +394,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(
       (
         await answered(
-          await updateOrder(env, request({ lines: [{ id: pouchDraft.lines[0].id, productId: POUCH_ROTO, quantity: 1100 }] }), pouchDraft.id),
+          await updateOrder(env, request({ lines: [{ id: must(pouchDraft.lines[0], "line0").id, productId: POUCH_ROTO, quantity: 1100 }] }), pouchDraft.id),
         )
       ).status,
     ).toBe(403);
@@ -397,7 +410,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       await selectOrderRoute(env, request({ route: "in_house" }), pouchDraft.id),
     );
     expect(routed.status).toBe(200);
-    expect(routed.order.route).toBe("in_house");
+    expect(routed.order?.route).toBe("in_house");
   });
 
   it("locks customerId on paid draft and sale, enforces amount_below_paid, and logs confirmed edits", async () => {
@@ -415,7 +428,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const dropBelowPaid = await answered(
       await updateOrder(
         env,
-        request({ lines: [{ id: draft.lines[0].id, productId: PRICED_NGCS, quantity: 100 }] }),
+        request({ lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 100 }] }),
         draft.id,
       ),
     );
@@ -452,7 +465,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "khach them 200 tui",
-          lines: [{ id: draft.lines[0].id, productId: PRICED_NGCS, quantity: 1200, unitPrice: 9500 }],
+          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1200, unitPrice: 9500 }],
         }),
         draft.id,
       ),
@@ -462,7 +475,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
 
     const inv = await answered(await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id));
     expect(inv.status).toBe(200);
-    expect(inv.order.invoiced).toBe(true);
+    expect(inv.order?.invoiced).toBe(true);
 
     // After PO note -> locked
     signIn("accountant");
@@ -473,7 +486,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "sau PO",
-          lines: [{ id: draft.lines[0].id, productId: PRICED_NGCS, quantity: 1300 }],
+          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1300 }],
         }),
         draft.id,
       ),
@@ -482,7 +495,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(lockedAfterPo.error).toBe("line_locked_by_child");
 
     const history = await answered(await orderHistory(env, request(undefined), draft.id));
-    expect((history as any).lines[0].history.length).toBeGreaterThanOrEqual(2);
+    expect(history.lines?.[0]?.history.length).toBeGreaterThanOrEqual(2);
   });
 
   it("lets sales attach design on reprint when no v3 history exists, and resolves prior sale design automatically", async () => {
@@ -501,7 +514,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     seedPostedReceipt(reprintAuto.id, CUSTOMER_PREPAID, 2_538_000, 2);
     const confirmedAuto = await answered(await confirmOrder(env, request(undefined), reprintAuto.id));
     expect(confirmedAuto.status).toBe(200);
-    expect(confirmedAuto.order.designFileKey).toBe("design/old.png");
+    expect(confirmedAuto.order?.designFileKey).toBe("design/old.png");
 
     // 2. Carried customer with NO v3 history for POUCH_ROTO -> missing_design_file if blank, succeeds if attached directly!
     const directReprint = await draftOf([{ productId: POUCH_ROTO, quantity: 1000 }], {
@@ -530,7 +543,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
 
     signIn("director");
     expect((await answered(await listOrders(env, request(undefined)))).orders?.length).toBe(1);
-    expect((await answered(await cancelDraft(env, request(undefined), draft.id))).order.state).toBe("cancel");
+    expect((await answered(await cancelDraft(env, request(undefined), draft.id))).order?.state).toBe("cancel");
     expect((await answered(await cancelConfirmed(env, request(undefined), draft.id))).status).toBe(400);
   });
 
@@ -565,8 +578,8 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
       ],
       { brand: null, designFileKey: null },
     );
-    expect(variants.lines[0].designFileKey).toBe("design/mau-1.png");
-    expect(variants.lines[1].designFileKey).toBe("design/mau-2.png");
+    expect(variants.lines[0]?.designFileKey).toBe("design/mau-1.png");
+    expect(variants.lines[1]?.designFileKey).toBe("design/mau-2.png");
     seedPostedReceipt(variants.id, CUSTOMER_PREPAID, 3_000_000, 1);
     const confirmed = await answered(await confirmOrder(env, request(undefined), variants.id));
     expect(confirmed.status).toBe(200);

@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
+import type { OrderView } from "../model/order.ts";
+import type { QuotationView } from "../model/quotation.ts";
 
 const holders = vi.hoisted(() => ({
   session: null as { actor: Actor; role: Role; employeeId: string } | null,
@@ -113,9 +115,26 @@ function req(body?: unknown, method = "POST"): Request {
   });
 }
 
-async function read(response: Response) {
+type TestQuotationReply = {
+  status: number;
+  error?: string;
+  quotation?: QuotationView;
+  quotations?: QuotationView[];
+  order?: OrderView;
+  orderId?: string;
+  orderCode?: string;
+  productCreated?: boolean;
+  [key: string]: unknown;
+};
+
+function must<T>(value: T | undefined, label = "value"): T {
+  if (value === undefined) throw new Error(`missing ${label}`);
+  return value;
+}
+
+async function read(response: Response): Promise<TestQuotationReply> {
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-  return { status: response.status, ...(data as object) } as any;
+  return { status: response.status, ...data };
 }
 
 describe("Xin giá (quotation) service & make_sales_order conversion", () => {
@@ -176,9 +195,12 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ),
     );
     expect(created.status).toBe(201);
-    expect(created.quotation.code).toMatch(/^BG-\d{4}-\d{3}$/);
-    expect(created.quotation.state).toBe("pending_price");
-    expect(created.quotation.lines.length).toBe(2);
+    const createdQuote = must(created.quotation, "quotation");
+    const line0 = must(createdQuote.lines[0], "line0");
+    const line1 = must(createdQuote.lines[1], "line1");
+    expect(createdQuote.code).toMatch(/^BG-\d{4}-\d{3}$/);
+    expect(createdQuote.state).toBe("pending_price");
+    expect(createdQuote.lines.length).toBe(2);
 
     // Sales cannot enter prices; Accountant cannot enter workshop quote price
     expect(
@@ -191,7 +213,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
               unitPrice: 4000,
               moq: 3000,
             }),
-            created.quotation.id,
+            createdQuote.id,
           ),
         )
       ).status,
@@ -208,7 +230,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
               unitPrice: 4000,
               moq: 3000,
             }),
-            created.quotation.id,
+            createdQuote.id,
           ),
         )
       ).status,
@@ -222,11 +244,11 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         req({
           cylinderUnitPrice: 2_500_000,
           lines: [
-            { lineId: created.quotation.lines[0].id, unitPrice: 4200, moq: 4000 },
-            { lineId: created.quotation.lines[1].id, unitPrice: 5100, moq: 4000 },
+            { lineId: line0.id, unitPrice: 4200, moq: 4000 },
+            { lineId: line1.id, unitPrice: 5100, moq: 4000 },
           ],
         }),
-        created.quotation.id,
+        createdQuote.id,
       ),
     );
     expect(mismatched.status).toBe(400);
@@ -241,13 +263,14 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
           unitPrice: 4500,
           moq: 4000,
         }),
-        created.quotation.id,
+        createdQuote.id,
       ),
     );
     expect(priced.status).toBe(200);
-    expect(priced.quotation.state).toBe("priced");
-    expect(priced.quotation.cylinderQuantity).toBe(5);
-    expect(priced.quotation.toolAmount).toBe(12_500_000);
+    const pricedQuote = must(priced.quotation, "quotation");
+    expect(pricedQuote.state).toBe("priced");
+    expect(pricedQuote.cylinderQuantity).toBe(5);
+    expect(pricedQuote.toolAmount).toBe(12_500_000);
 
     // Conversion refuses below MOQ
     signIn("sales", SELLER);
@@ -256,11 +279,11 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         env,
         req({
           quantities: {
-            [created.quotation.lines[0].id]: 4000,
-            [created.quotation.lines[1].id]: 3999,
+            [line0.id]: 4000,
+            [line1.id]: 3999,
           },
         }),
-        created.quotation.id,
+        createdQuote.id,
       ),
     );
     expect(belowMoq.status).toBe(400);
@@ -272,33 +295,34 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         env,
         req({
           designFileKeys: {
-            [created.quotation.lines[0].id]: "design/bun-bo.png",
-            [created.quotation.lines[1].id]: "design/hu-tieu.png",
+            [line0.id]: "design/bun-bo.png",
+            [line1.id]: "design/hu-tieu.png",
           },
         }),
-        created.quotation.id,
+        createdQuote.id,
       ),
     );
     expect(converted.status).toBe(201);
-    expect(converted.quotation.state).toBe("converted");
+    expect(converted.quotation?.state).toBe("converted");
     expect(converted.orderCode).toMatch(/^DH-\d{4}-\d{3}$/);
 
-    const orderRes = await read(await getOrder(env, req(undefined, "GET"), converted.orderId));
-    expect(orderRes.order.state).toBe("draft");
-    expect(orderRes.order.quotationId).toBe(created.quotation.id);
-    expect(orderRes.order.quotationCode).toBe(created.quotation.code);
-    expect(orderRes.order.orderType).toBe("new_print");
-    expect(orderRes.order.tool).toEqual({
+    const orderRes = await read(await getOrder(env, req(undefined, "GET"), must(converted.orderId, "orderId")));
+    const order = must(orderRes.order, "order");
+    expect(order.state).toBe("draft");
+    expect(order.quotationId).toBe(createdQuote.id);
+    expect(order.quotationCode).toBe(createdQuote.code);
+    expect(order.orderType).toBe("new_print");
+    expect(order.tool).toEqual({
       cylinderQuantity: 5,
       cylinderUnitPrice: 2_500_000,
       plateFee: 0,
     });
-    expect(orderRes.order.lines.length).toBe(2);
-    expect(orderRes.order.lines[0].designFileKey).toBe("design/bun-bo.png");
-    expect(orderRes.order.lines[1].designFileKey).toBe("design/hu-tieu.png");
+    expect(order.lines.length).toBe(2);
+    expect(order.lines[0]?.designFileKey).toBe("design/bun-bo.png");
+    expect(order.lines[1]?.designFileKey).toBe("design/hu-tieu.png");
 
     // Double conversion is refused cleanly
-    const secondConvert = await read(await convertQuotation(env, req({}), created.quotation.id));
+    const secondConvert = await read(await convertQuotation(env, req({}), createdQuote.id));
     expect(secondConvert.status).toBe(400);
     expect(secondConvert.error).toBe("quotation_not_convertible");
 
@@ -326,6 +350,7 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ),
     );
     expect(q.status).toBe(201);
+    const quote = must(q.quotation, "quotation");
     signIn("workshop_manager");
     await priceQuotation(
       env,
@@ -334,18 +359,19 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
         unitPrice: 3500,
         moq: 2000,
       }),
-      q.quotation.id,
+      quote.id,
     );
 
     signIn("sales", SELLER);
-    const conv = await read(await convertQuotation(env, req({}), q.quotation.id));
+    const conv = await read(await convertQuotation(env, req({}), quote.id));
     expect(conv.status).toBe(201);
-    const productId = conv.quotation.lines[0].convertedProductId;
+    const productId = must(conv.quotation?.lines[0]?.convertedProductId, "convertedProductId");
+    const convOrderId = must(conv.orderId, "orderId");
 
     // Subsequent direct order on Đơn hàng carries 0 plate fee (and rejects manual plateFee once first consumes it)
-    const firstOrder = await read(await getOrder(env, req(undefined, "GET"), conv.orderId));
-    expect(firstOrder.order.tool.plateFee).toBe(1_800_000);
-    expect(firstOrder.order.hasPendingPlateFee).toBe(true);
+    const firstOrder = await read(await getOrder(env, req(undefined, "GET"), convOrderId));
+    expect(firstOrder.order?.tool.plateFee).toBe(1_800_000);
+    expect(firstOrder.order?.hasPendingPlateFee).toBe(true);
 
     const directSecond = await read(
       await createOrder(
@@ -359,10 +385,10 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ),
     );
     expect(directSecond.status).toBe(201);
-    expect(directSecond.order.tool.plateFee).toBe(0);
+    expect(directSecond.order?.tool.plateFee).toBe(0);
 
     // Confirming first order clears pendingPlateFee on product so direct orders can never charge plateFee again
-    const confirmed = await read(await confirmOrder(env, req(undefined), conv.orderId));
+    const confirmed = await read(await confirmOrder(env, req(undefined), convOrderId));
     expect(confirmed.status).toBe(200);
     const remainingPending = (
       db.prepare("select pending_plate_fee as p from product where id = ?").get(productId) as { p: number }
@@ -492,27 +518,28 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(multiSizeBulk.status).toBe(201);
 
     signIn("workshop_manager");
+      const bulkQuote = must(multiSizeBulk.quotation, "quotation");
     const pricedBulk = await read(
       await priceQuotation(
         env,
         req({
           lines: [
-            { lineId: multiSizeBulk.quotation.lines[0].id, unitPrice: 52000, moq: 30 },
-            { lineId: multiSizeBulk.quotation.lines[1].id, unitPrice: 54000, moq: 40 },
+            { lineId: must(bulkQuote.lines[0], "line0").id, unitPrice: 52000, moq: 30 },
+            { lineId: must(bulkQuote.lines[1], "line1").id, unitPrice: 54000, moq: 40 },
           ],
         }),
-        multiSizeBulk.quotation.id,
+        bulkQuote.id,
       ),
     );
     expect(pricedBulk.status).toBe(200);
 
     signIn("sales", SELLER);
-    const missingBrand = await read(await convertQuotation(env, req({}), multiSizeBulk.quotation.id));
+    const missingBrand = await read(await convertQuotation(env, req({}), bulkQuote.id));
     expect(missingBrand.status).toBe(400);
     expect(missingBrand.error).toBe("missing_brand");
 
     const okConvert = await read(
-      await convertQuotation(env, req({ brand: "Tim Xanh" }), multiSizeBulk.quotation.id),
+      await convertQuotation(env, req({ brand: "Tim Xanh" }), bulkQuote.id),
     );
     expect(okConvert.status).toBe(201);
   });
@@ -543,7 +570,8 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ),
     );
     expect(q.status).toBe(201);
-    expect(q.quotation.lines[0].quantity).toBe(25.5);
+    const qQuote = must(q.quotation, "quotation");
+    expect(qQuote.lines[0]?.quantity).toBe(25.5);
 
     // Edit while pending_price
     const edited = await read(
@@ -571,20 +599,20 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
           },
           "PATCH",
         ),
-        q.quotation.id,
+        qQuote.id,
       ),
     );
     expect(edited.status).toBe(200);
-    expect(edited.quotation.lines[0].quantity).toBe(30.25);
+    expect(edited.quotation?.lines[0]?.quantity).toBe(30.25);
 
     // Workshop reject requires reason
     signIn("workshop_manager");
-    expect((await read(await rejectQuotation(env, req({}), q.quotation.id))).error).toBe("missing_reason");
+    expect((await read(await rejectQuotation(env, req({}), qQuote.id))).error).toBe("missing_reason");
     const rejected = await read(
-      await rejectQuotation(env, req({ reason: "khong du kho mang" }), q.quotation.id),
+      await rejectQuotation(env, req({ reason: "khong du kho mang" }), qQuote.id),
     );
     expect(rejected.status).toBe(200);
-    expect(rejected.quotation.state).toBe("rejected");
+    expect(rejected.quotation?.state).toBe("rejected");
 
     // Expired quote turns expired lazily and refuses conversion
     signIn("sales", SELLER);
@@ -609,19 +637,20 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ),
     );
     expect(q2.status).toBe(201);
+    const q2Quote = must(q2.quotation, "quotation");
     signIn("workshop_manager");
     await priceQuotation(
       env,
       req({ unitPrice: 45000, moq: 50 }),
-      q2.quotation.id,
+      q2Quote.id,
     );
-    db.exec(`update quotation set expires_at = 1 where id = '${q2.quotation.id}'`);
+    db.exec(`update quotation set expires_at = 1 where id = '${q2Quote.id}'`);
     signIn("sales", SELLER);
-    const expConvert = await read(await convertQuotation(env, req({}), q2.quotation.id));
+    const expConvert = await read(await convertQuotation(env, req({}), q2Quote.id));
     expect(expConvert.status).toBe(400);
     expect(expConvert.error).toBe("quotation_not_convertible");
-    const fetched = await read(await getQuotation(env, req(undefined, "GET"), q2.quotation.id));
-    expect(fetched.quotation.state).toBe("expired");
+    const fetched = await read(await getQuotation(env, req(undefined, "GET"), q2Quote.id));
+    expect(fetched.quotation?.state).toBe("expired");
 
     // Cancel quote & other sales book isolation
     signIn("sales", OTHER_SELLER);
@@ -641,8 +670,10 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ),
     );
     expect(q3.status).toBe(201);
-    const cancelled = await read(await cancelQuotation(env, req({ reason: "khach ngung" }), q3.quotation.id));
+    const cancelled = await read(
+      await cancelQuotation(env, req({ reason: "khach ngung" }), must(q3.quotation, "quotation").id),
+    );
     expect(cancelled.status).toBe(200);
-    expect(cancelled.quotation.state).toBe("cancel");
+    expect(cancelled.quotation?.state).toBe("cancel");
   });
 });

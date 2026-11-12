@@ -19,13 +19,11 @@ export function PrintToolViewDrawer({
   tool,
   partners,
   canEdit,
-  onClose,
   onEdit,
 }: {
   tool: PrintToolRow;
   partners: PartnerRow[];
   canEdit: boolean;
-  onClose: () => void;
   onEdit: () => void;
 }) {
   const customer = partners.find((partner) => partner.id === tool.partnerId);

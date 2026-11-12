@@ -11,12 +11,10 @@ import { MATERIAL_GROUP_LABEL, MATERIAL_UNIT_LABEL, TERM } from "../labels.ts";
 export function MaterialViewDrawer({
   material,
   canEdit,
-  onClose,
   onEdit,
 }: {
   material: MaterialRow;
   canEdit: boolean;
-  onClose: () => void;
   onEdit: () => void;
 }) {
   return (

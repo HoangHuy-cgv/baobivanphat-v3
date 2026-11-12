@@ -23,12 +23,29 @@ async function captureEvidence(page: Page, name: string): Promise<void> {
   );
 }
 
+type ApiReply = {
+  status: number;
+  error?: string;
+  employees?: { id: string; phone: string }[];
+  partner?: { id: string };
+  quotation?: { id: string; code: string; lines: { id: string }[] };
+  order?: { id: string; code: string; toolAmount: number };
+  orderId?: string;
+  orderCode?: string;
+  [key: string]: unknown;
+};
+
+function must<T>(value: T | undefined, label = "value"): T {
+  if (value === undefined) throw new Error(`missing ${label}`);
+  return value;
+}
+
 function api(
   page: Page,
   method: string,
   url: string,
   body?: unknown,
-): Promise<{ status: number; [key: string]: any }> {
+): Promise<ApiReply> {
   return page.evaluate(
     async ({ method: requestMethod, url: requestUrl, body: requestBody }) => {
       const response = await fetch(requestUrl, {
@@ -82,7 +99,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     salespersonId: sellerId,
   });
   expect(customerRes.status).toBe(201);
-  const customerId = customerRes.partner.id as string;
+  const customerId = must(customerRes.partner, "partner").id;
 
   const sales = await newPage(browser, SALES_PHONE);
   await sales.goto("/quotations");
@@ -275,7 +292,7 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
     salespersonId: sellerId,
   });
   expect(customerRes.status).toBe(201);
-  const customerId = customerRes.partner.id as string;
+  const customerId = must(customerRes.partner, "partner").id;
 
   // Offset bulk single_film_pouch multi-size quote & conversion
   const sales = await newPage(browser, SALES_PHONE);
@@ -301,11 +318,12 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
     ],
   });
   expect(offsetQuote.status).toBe(201);
-  const offsetQuoteId = offsetQuote.quotation.id as string;
+  const createdOffsetQuote = must(offsetQuote.quotation, "quotation");
+  const offsetQuoteId = createdOffsetQuote.id;
 
   const workshop = await newPage(browser, WORKSHOP_PHONE);
   const pricedOffset = await api(workshop, "POST", `/api/sales/quotations/${offsetQuoteId}/price`, {
-    lines: [{ lineId: offsetQuote.quotation.lines[0].id, unitPrice: 62000, moq: 10 }],
+    lines: [{ lineId: must(createdOffsetQuote.lines[0], "line").id, unitPrice: 62000, moq: 10 }],
     plateFee: 1_500_000,
   });
   expect(pricedOffset.status).toBe(200);
@@ -325,7 +343,7 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
   expect(convertOk.status).toBe(201);
   const convertedOrder = await api(sales, "GET", `/api/sales/orders/${convertOk.orderId}`);
   expect(convertedOrder.status).toBe(200);
-  expect(convertedOrder.order.toolAmount).toBe(1_500_000);
+  expect(must(convertedOrder.order, "order").toolAmount).toBe(1_500_000);
 
   // Confirm clears product pendingPlateFee so subsequent reorder takes 0
   const confirmed = await api(sales, "POST", `/api/sales/orders/${convertOk.orderId}/confirm`);
@@ -354,14 +372,15 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
     ],
   });
   expect(rejectQuote.status).toBe(201);
+  const createdRejectQuote = must(rejectQuote.quotation, "quotation");
   await workshop.goto("/quotations");
-  await workshop.getByTestId(`quote-row-${rejectQuote.quotation.code}`).click();
+  await workshop.getByTestId(`quote-row-${createdRejectQuote.code}`).click();
   await workshop.getByTestId("quote-reject-open").click();
   await workshop.getByTestId("quote-reject-reason").fill("Quá khổ máy ép");
   const [rejectRes] = await Promise.all([
     workshop.waitForResponse(
       (res) =>
-        new URL(res.url()).pathname === `/api/sales/quotations/${rejectQuote.quotation.id}/reject` &&
+        new URL(res.url()).pathname === `/api/sales/quotations/${createdRejectQuote.id}/reject` &&
         res.request().method() === "POST",
     ),
     workshop.getByTestId("quote-reject-submit").click(),

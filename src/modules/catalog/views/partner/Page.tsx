@@ -78,7 +78,6 @@ export function PartnerPage({
             canEdit={canEdit}
             canDeactivate={canDeactivate}
             redactSupplier={isSales}
-            onClose={() => setDrawer(null)}
             onEdit={() => setDrawer({ mode: "edit", partner: drawer.partner })}
           />
         ) : null}

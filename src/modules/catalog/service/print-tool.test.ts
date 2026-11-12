@@ -24,7 +24,6 @@ import {
   createPrintToolMaster,
   listPrintToolMaster,
   postPrintToolStock,
-  printToolHistory,
   updatePrintToolMaster,
 } from "./print-tool.ts";
 

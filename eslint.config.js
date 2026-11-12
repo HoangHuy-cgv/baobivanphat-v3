@@ -100,6 +100,45 @@ const noCrossModuleInternals = {
   },
 };
 
+const noRawViewJson = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      rawJson:
+        "Browser views cannot call raw response.json(). Use readJson or tryReadJson from platform/public.ts.",
+    },
+  },
+  create(context) {
+    return {
+      // #readJson
+      "CallExpression[callee.property.name='json']"(node) {
+        context.report({ node, messageId: "rawJson" });
+      },
+    };
+  },
+};
+
+const noTestSkip = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      skipped: "Do not skip, focus, or silence tests with .skip/.only/.todo.",
+    },
+  },
+  create(context) {
+    return {
+      // #no-test-skip
+      "CallExpression[callee.object.name=/^(test|it|describe)$/][callee.property.name=/^(skip|only|todo)$/]"(
+        node,
+      ) {
+        context.report({ node, messageId: "skipped" });
+      },
+    };
+  },
+};
+
 export default [
   {
     ignores: ["node_modules/**", ".cloudflare/**", "drizzle/**", "test-results/**", "public/**"],
@@ -117,6 +156,8 @@ export default [
         rules: {
           "no-suppressions": noSuppressions,
           "no-cross-module-internals": noCrossModuleInternals,
+          "no-raw-view-json": noRawViewJson,
+          "no-test-skip": noTestSkip,
         },
       },
     },
@@ -132,8 +173,14 @@ export default [
     },
     rules: {
       "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "error",
       "no-restricted-syntax": [
         "error",
+        {
+          // #no-explicit-any
+          selector: "TSAnyKeyword",
+          message: "Do not use 'any'. Model explicit types or decode 'unknown' with platform/decode.ts.",
+        },
         {
           selector: "CallExpression[callee.name='useEffect']",
           message:
@@ -251,9 +298,34 @@ export default [
     },
   },
   {
+    files: ["src/modules/*/views/**/*.{ts,tsx}"],
+    ignores: [
+      "src/modules/*/views/**/*.test.{ts,tsx}",
+      "src/modules/platform/views/read-json.ts",
+    ],
+    languageOptions,
+    rules: {
+      "local/no-raw-view-json": "error",
+    },
+  },
+  {
+    files: ["tests/**/*.{ts,tsx}", "src/**/*.test.{ts,tsx}", "api/**/*.test.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "local/no-test-skip": "error",
+    },
+  },
+  {
     files: ["tests/**/*.{ts,tsx}"],
     languageOptions,
     rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "TSAnyKeyword",
+          message: "Do not use 'any' in tests. Use domain types or 'unknown'.",
+        },
+      ],
       "no-debugger": "error",
       "no-restricted-imports": [
         "error",

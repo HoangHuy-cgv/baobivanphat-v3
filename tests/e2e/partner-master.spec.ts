@@ -52,7 +52,7 @@ async function createPartner(
   return body.partner;
 }
 
-async function saveRow(page: Page, code: string, partnerId: string) {
+async function saveRow(page: Page, partnerId: string) {
   const [response] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
@@ -111,7 +111,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   await director.getByRole("button", { name: "Sửa" }).click();
   const editForm = director.getByTestId("edit-partner");
   await editForm.locator('input[name="name"]').fill(editName);
-  const first = await saveRow(director, partner.code, partner.id);
+  const first = await saveRow(director, partner.id);
   expect(first.status()).toBe(200);
   await expect(editForm.locator('input[name="name"]')).toHaveValue(
     editName,
@@ -138,7 +138,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   await salesperson.selectOption(salespersonId ?? "");
   const secondEdit = `${secondName} sửa`;
   await secondForm.locator('input[name="name"]').fill(secondEdit);
-  const second = await saveRow(director, secondPartner.code, secondPartner.id);
+  const second = await saveRow(director, secondPartner.id);
   expect(second.status()).toBe(200);
   await expect(director.locator('[data-testid="change-log-row"]')).toHaveCount(2);
   const fields = await director.locator('[data-testid="change-log-row"] code').allInnerTexts();
@@ -149,14 +149,14 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   await director.reload();
   const modeForm = await openEdit(director, code);
   await modeForm.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
-  const promoted = await saveRow(director, partner.code, partner.id);
+  const promoted = await saveRow(director, partner.id);
   expect(promoted.status()).toBe(200);
   await expect(modeForm.getByTestId("edit-partner-customer-payment-mode")).toHaveValue("postpaid");
 
   await director.reload();
   const revertForm = await openEdit(director, code);
   await revertForm.getByTestId("edit-partner-customer-payment-mode").selectOption("prepaid");
-  const reverted = await saveRow(director, partner.code, partner.id);
+  const reverted = await saveRow(director, partner.id);
   expect(reverted.status()).toBe(200);
   const revertedBody = (await reverted.json()) as { partner: PartnerBody };
   expect(revertedBody.partner.customer?.paymentMode).toBe("prepaid");
@@ -213,7 +213,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   await accountantForm.getByTestId("edit-partner-role-supplier").check();
   await accountantForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
   await accountantForm.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
-  const refusedStep = await saveRow(accountant, customerHalf.code, customerHalf.id);
+  const refusedStep = await saveRow(accountant, customerHalf.id);
   expect(refusedStep.status()).toBe(403);
   expect((await refusedStep.json()) as { error?: string }).toMatchObject({ error: "no_permission" });
   await accountantContext.close();
@@ -226,7 +226,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   );
   await addSupplierForm.getByTestId("edit-partner-role-supplier").check();
   await addSupplierForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
-  const bothSaved = await saveRow(director, customerHalf.code, customerHalf.id);
+  const bothSaved = await saveRow(director, customerHalf.id);
   expect(bothSaved.status()).toBe(200);
   const both = ((await bothSaved.json()) as { partner: PartnerBody }).partner;
   expect(both.customer?.paymentMode).toBe("prepaid");
@@ -245,7 +245,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   const bothEdit = `${bothName} sửa`;
   const bothForm = await openEdit(director, both.code);
   await bothForm.locator('input[name="name"]').fill(bothEdit);
-  const directorEdit = await saveRow(director, both.code, both.id);
+  const directorEdit = await saveRow(director, both.id);
   expect(directorEdit.status()).toBe(200);
   await expect(bothForm.locator('input[name="name"]')).toHaveValue(bothEdit);
   console.log(`both roles edited by the Director: ${directorEdit.status()}`);
@@ -283,7 +283,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   await expect(taxForm.getByTestId("edit-partner-supplier-kind")).toHaveCount(0);
   const nextTaxCode = "0312345679";
   await taxForm.getByTestId("edit-partner-tax-code").fill(nextTaxCode);
-  const taxSaved = await saveRow(director, taxBody.partner.code, taxBody.partner.id);
+  const taxSaved = await saveRow(director, taxBody.partner.id);
   expect(taxSaved.status()).toBe(200);
   await expect(taxForm.getByTestId("edit-partner-tax-code")).toHaveValue(nextTaxCode);
   const taxLog = director.locator('[data-testid="change-log-row"]');

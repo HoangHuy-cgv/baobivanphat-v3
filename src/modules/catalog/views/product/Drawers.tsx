@@ -15,14 +15,12 @@ export function ProductViewDrawer({
   materials,
   partners = [],
   canEditProduct,
-  onClose,
   onEdit,
 }: {
   product: ProductRow;
   materials: MaterialRow[];
   partners?: readonly PartnerRow[];
   canEditProduct: boolean;
-  onClose: () => void;
   onEdit: () => void;
 }) {
   const owner = product.customerId

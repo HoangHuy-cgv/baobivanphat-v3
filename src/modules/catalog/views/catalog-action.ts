@@ -11,6 +11,7 @@ import {
   oneOf,
   readJson,
   text,
+  tryReadJson,
   type ChangeRecord,
 } from "../../platform/public.ts";
 import { PARTNER_STATUSES, type PartnerRow } from "../model/partner.ts";
@@ -113,8 +114,7 @@ export async function catalogAction({
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body,
   });
-  const payload: unknown = await response.json().catch(() => null);
-  const result = payload === null ? null : decodeActionReply(payload);
+  const result = await tryReadJson(response, decodeActionReply);
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");

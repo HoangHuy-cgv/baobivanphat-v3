@@ -11,9 +11,11 @@ const steps = [
   { name: "size", command: "node scripts/check-size.mjs" },
   { name: "dev port", command: "node scripts/check-dev-port.mjs" },
   { name: "skill door", command: "node scripts/check-skill-door.mjs" },
+  { name: "drizzle check", command: "pnpm exec drizzle-kit check" },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
+  { name: "build", command: "pnpm build" },
   { name: "unit tests", command: "pnpm exec vitest run" },
 ];
 

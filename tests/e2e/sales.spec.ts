@@ -23,12 +23,28 @@ async function captureEvidence(page: Page, name: string): Promise<void> {
   );
 }
 
+type ApiReply = {
+  status: number;
+  error?: string;
+  employees?: { id: string; phone: string }[];
+  partner?: { id: string };
+  material?: { id: string };
+  product?: { id: string };
+  order?: { id: string; code: string };
+  [key: string]: unknown;
+};
+
+function must<T>(value: T | undefined, label = "value"): T {
+  if (value === undefined) throw new Error(`missing ${label}`);
+  return value;
+}
+
 function api(
   page: Page,
   method: string,
   url: string,
   body?: unknown,
-): Promise<{ status: number; [key: string]: any }> {
+): Promise<ApiReply> {
   return page.evaluate(
     async ({ method: requestMethod, url: requestUrl, body: requestBody }) => {
       const response = await fetch(requestUrl, {
@@ -89,9 +105,9 @@ async function seedPricedNgcs(
     sellingPrice: price,
   });
   expect(product.status).toBe(201);
-  const productId = product.product.id as string;
+  const productId = must(product.product, "product").id;
   const bom = await api(director, "POST", `/api/catalog/products/${productId}/bom`, {
-    lines: [{ materialId: mat.material.id, quantity: "1" }],
+    lines: [{ materialId: must(mat.material, "material").id, quantity: "1" }],
   });
   expect(bom.status).toBe(200);
   return productId;
@@ -125,9 +141,9 @@ async function seedCustomRotoPouch(
     customerId,
   });
   expect(product.status).toBe(201);
-  const productId = product.product.id as string;
+  const productId = must(product.product, "product").id;
   const bom = await api(director, "POST", `/api/catalog/products/${productId}/bom`, {
-    lines: [{ materialId: mat.material.id, quantity: "1" }],
+    lines: [{ materialId: must(mat.material, "material").id, quantity: "1" }],
   });
   expect(bom.status).toBe(200);
   return productId;
@@ -148,7 +164,7 @@ async function seedCustomer(
     salespersonId,
   });
   expect(partner.status).toBe(201);
-  return partner.partner.id as string;
+  return must(partner.partner, "partner").id;
 }
 
 test.beforeAll(() => {
@@ -290,7 +306,7 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     lines: [{ productId: rotoCustA, quantity: 1000, unitPrice: 5000 }],
   });
   expect(rotoDraftRes.status).toBe(201);
-  const rotoId = rotoDraftRes.order.id as string;
+  const rotoId = must(rotoDraftRes.order, "order").id;
 
   // Goods 5,000,000 + cyl 4,000,000 -> VAT total 9,720,000; cylinder+VAT = 4,320,000
   const unpaidCylConfirm = await api(director, "POST", `/api/sales/orders/${rotoId}/confirm`);

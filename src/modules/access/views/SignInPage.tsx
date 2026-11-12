@@ -1,6 +1,6 @@
 import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-router";
 
-import { apiFetch, maybe, obj, text } from "../../platform/public.ts";
+import { apiFetch, maybe, obj, text, tryReadJson } from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
 import "./screens.css";
@@ -21,8 +21,8 @@ export async function signInAction({ request }: ActionFunctionArgs) {
     },
   });
   if (response.ok) return redirect("/");
-  const raw: unknown = await response.json();
-  const { error } = decodeErrorBody(raw);
+  const result = await tryReadJson(response, decodeErrorBody);
+  const error = result?.error;
   if (error === "account_locked") return { error } satisfies SignInActionData;
   if (error === "inactive_employee") return { error } satisfies SignInActionData;
   return { error: "wrong_credentials" } satisfies SignInActionData;

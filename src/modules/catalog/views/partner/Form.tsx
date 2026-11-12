@@ -10,7 +10,7 @@ import {
   type PaymentMode,
   type SupplierKind,
 } from "../../model/partner.ts";
-import { PAYMENT_LABEL, SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
+import { PAYMENT_LABEL, SUPPLIER_KIND_LABEL } from "../labels.ts";
 
 function PartnerIdentityFields({ scope, partner }: { scope: string; partner: PartnerRow | null }) {
   return (

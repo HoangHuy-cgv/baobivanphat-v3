@@ -66,7 +66,6 @@ export function PrintToolPage({
             tool={drawer.tool}
             partners={partners}
             canEdit={canEdit}
-            onClose={() => setDrawer(null)}
             onEdit={() => setDrawer({ mode: "edit", tool: drawer.tool })}
           />
         ) : null}

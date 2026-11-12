@@ -10,7 +10,6 @@ export function PartnerViewDrawer({
   canEdit,
   canDeactivate,
   redactSupplier = false,
-  onClose,
   onEdit,
 }: {
   partner: PartnerRow;
@@ -18,7 +17,6 @@ export function PartnerViewDrawer({
   canEdit: boolean;
   canDeactivate: boolean;
   redactSupplier?: boolean;
-  onClose: () => void;
   onEdit: () => void;
 }) {
   const salesperson = salespeople.find((p) => p.id === partner.customer?.salespersonId);

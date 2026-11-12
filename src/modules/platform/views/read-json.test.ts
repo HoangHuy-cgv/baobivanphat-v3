@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { DecodeError, obj, text } from "../model/decode.ts";
-import { apiFetch, ResponseError, readJson } from "./read-json.ts";
+import { apiFetch, ResponseError, readJson, tryReadJson } from "./read-json.ts";
 
 const decodeCode = obj<{ code: string }>({ code: text });
 
@@ -38,5 +38,14 @@ describe("readJson", () => {
   it("refuses a body that does not match the declared shape", async () => {
     const response = new Response(JSON.stringify({ code: 7 }), { status: 200 });
     await expect(readJson(response, decodeCode)).rejects.toThrow(DecodeError);
+  });
+});
+
+describe("tryReadJson", () => {
+  it("decodes 4xx error json payloads and returns null for non-json bodies", async () => {
+    const errRes = new Response(JSON.stringify({ code: "forbidden" }), { status: 403 });
+    await expect(tryReadJson(errRes, decodeCode)).resolves.toEqual({ code: "forbidden" });
+    const textRes = new Response("not-json", { status: 500 });
+    await expect(tryReadJson(textRes, decodeCode)).resolves.toBeNull();
   });
 });

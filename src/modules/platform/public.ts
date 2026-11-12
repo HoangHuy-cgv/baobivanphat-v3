@@ -19,7 +19,7 @@ export { computeFit, useFitPagination } from "./views/fit-page.ts";
 export { matchesQuery, useTablePage } from "./views/table-page.ts";
 export type { Decoder } from "./model/decode.ts";
 export { DecodeError, count, flag, listOf, maybe, nullable, obj, oneOf, text } from "./model/decode.ts";
-export { apiFetch, ResponseError, readJson, type ApiRequestInit } from "./views/read-json.ts";
+export { apiFetch, ResponseError, readJson, tryReadJson, type ApiRequestInit } from "./views/read-json.ts";
 export { prepareChangeStatement, recordChange } from "./service/change-log.ts";
 export { listChanges } from "./service/change-log.ts";
 export { hasImportMarker } from "./service/import-marker.ts";

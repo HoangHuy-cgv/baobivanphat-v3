@@ -333,7 +333,7 @@ test("C3 product master", async ({ browser, request }) => {
   });
   await expectRefused(page, "52", rollWithStyle, 400, "laminated_roll_has_no_pouch_style");
 
-  const beforeInjection = await page.getByTestId("product-row").count();
+
   const lanesPayload = {
     ...injectedPayload(stockProduct),
     name: `NGCS đen lớn ${stamp}`,

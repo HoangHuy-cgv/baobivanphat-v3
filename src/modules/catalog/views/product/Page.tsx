@@ -74,7 +74,6 @@ export function ProductPage({
             materials={materials}
             partners={partners}
             canEditProduct={canEdit}
-            onClose={() => setDrawer(null)}
             onEdit={() => setDrawer({ mode: "edit", product: drawer.product })}
           />
         ) : null}

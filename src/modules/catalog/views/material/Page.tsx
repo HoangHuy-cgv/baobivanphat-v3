@@ -62,7 +62,6 @@ export function MaterialPage({
           <MaterialViewDrawer
             material={drawer.material}
             canEdit={canEdit}
-            onClose={() => setDrawer(null)}
             onEdit={() => setDrawer({ mode: "edit", material: drawer.material })}
           />
         ) : null}

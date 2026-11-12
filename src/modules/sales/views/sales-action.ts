@@ -1,6 +1,6 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
-import { apiFetch, readJson, type ChangeRecord } from "../../platform/public.ts";
+import { apiFetch, readJson, tryReadJson, type ChangeRecord } from "../../platform/public.ts";
 import {
   decodeActionReply,
   decodeOrderHistory,
@@ -48,8 +48,7 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
       ? {}
       : { headers: { "content-type": "application/json" }, body }),
   });
-  const payload = await response.json().catch(() => null);
-  const result = payload === null ? null : decodeActionReply(payload);
+  const result = await tryReadJson(response, decodeActionReply);
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");
