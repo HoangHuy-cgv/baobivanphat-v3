@@ -26,6 +26,7 @@ type ApiReply = {
   error?: string;
   employees?: { id: string; phone: string }[];
   partner?: { id: string };
+  material?: { id: string; code: string };
   quotation?: { id: string; code: string; lines: { id: string }[] };
   order?: { id: string; code: string; toolAmount: number };
   orderId?: string;
@@ -268,6 +269,41 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
   await expect(sales.getByTestId("sales-pt-amount")).toBeVisible();
   await expect(sales.getByTestId("sales-pt-submit")).toBeVisible();
   await captureEvidence(sales, "q4-converted-order-view");
+
+  // Converted quote product shows "Chất liệu (tham khảo)" pre-BOM, then hides it once BOM is saved
+  const filmRes = await api(director, "POST", "/api/catalog/materials", {
+    name: `Màng PET ${stamp}`,
+    group: "film",
+    unit: "meter",
+  });
+  expect(filmRes.status).toBe(201);
+  const film = must(filmRes.material, "material");
+
+  await director.goto("/catalog");
+  await director.getByTestId("catalog-tab-product").click();
+  await director.getByTestId("catalog-search").fill(`Túi Bún Bò ${stamp}`);
+  await director.locator('[data-testid="product-row"]').first().click();
+  const drawerView = director.locator(".drawer-view");
+  await expect(drawerView).toContainText("Chất liệu (tham khảo)");
+  await expect(drawerView).toContainText("PET / MPET / PE Sữa");
+  await expect(director.getByTestId("bom-empty")).toBeVisible();
+  await captureEvidence(director, "q5-converted-product-pre-bom");
+
+  const editor = director.getByTestId("bom-editor");
+  await editor.getByTestId("bom-material-0").selectOption(film.id);
+  await editor.getByTestId("bom-quantity-0").fill("1.2");
+  const [bomRes] = await Promise.all([
+    director.waitForResponse(
+      (res) =>
+        new URL(res.url()).pathname.endsWith("/bom") && res.request().method() === "POST",
+    ),
+    editor.getByTestId("bom-save").click(),
+  ]);
+  expect(bomRes.status()).toBe(200);
+  await expect(director.getByTestId("bom-line")).toHaveCount(1);
+  await expect(director.getByTestId("bom-lines")).toContainText(film.code);
+  await expect(drawerView).not.toContainText("Chất liệu (tham khảo)");
+  await captureEvidence(director, "q6-converted-product-post-bom");
 
   await director.context().close();
   await sales.context().close();
