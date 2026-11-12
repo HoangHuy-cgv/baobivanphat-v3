@@ -1,6 +1,6 @@
 import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-router";
 
-import { maybe, obj, text } from "../../platform/public.ts";
+import { apiFetch, maybe, obj, text } from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
 import "./screens.css";
@@ -19,11 +19,9 @@ export async function changePasswordAction({ request }: ActionFunctionArgs) {
   if (newPassword !== confirmPassword) {
     return { error: "password_mismatch" } satisfies ChangePasswordActionData;
   }
-  const response = await fetch("/api/auth/change-password", {
+  const response = await apiFetch("/api/auth/change-password", {
     method: "POST",
-    credentials: "include",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ currentPassword, newPassword, revokeOtherSessions: false }),
+    json: { currentPassword, newPassword, revokeOtherSessions: false },
   });
   if (response.status === 401) return redirect("/sign-in");
   if (response.ok) return redirect("/");

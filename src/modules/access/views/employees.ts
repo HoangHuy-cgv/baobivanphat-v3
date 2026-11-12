@@ -1,4 +1,4 @@
-import { flag, listOf, nullable, obj, oneOf, readJson, text } from "../../platform/public.ts";
+import { apiFetch, flag, listOf, nullable, obj, oneOf, readJson, text } from "../../platform/public.ts";
 
 import { EMPLOYEE_STATUSES, type EmployeeWithLockout } from "../model/employee.ts";
 import { ROLE_CODES } from "../model/roles.ts";
@@ -21,7 +21,7 @@ const decodeEmployees = obj<{ employees: EmployeeWithLockout[] }>({
 });
 
 export async function loadEmployees(): Promise<EmployeeWithLockout[]> {
-  const response = await fetch(EMPLOYEES_ROUTE, { credentials: "include" });
+  const response = await apiFetch(EMPLOYEES_ROUTE);
   const body = await readJson(response, decodeEmployees);
   return body.employees;
 }

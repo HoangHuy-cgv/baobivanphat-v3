@@ -9,6 +9,7 @@ import {
   type Me,
 } from "../../access/public.ts";
 import {
+  apiFetch,
   ChangeLog,
   listOf,
   obj,
@@ -66,7 +67,7 @@ export type CatalogData =
   | { screen: "refused" };
 
 async function loadList(path: string): Promise<Response> {
-  const response = await fetch(path, { credentials: "include" });
+  const response = await apiFetch(path);
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
   if (!response.ok) throw new Response(null, { status: response.status });

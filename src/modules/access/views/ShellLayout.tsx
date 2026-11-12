@@ -1,6 +1,6 @@
 import { Form, Link, NavLink, Outlet, redirect, useLoaderData } from "react-router";
 
-import { maybe, obj, readJson } from "../../platform/public.ts";
+import { apiFetch, maybe, obj, readJson } from "../../platform/public.ts";
 
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
@@ -14,13 +14,13 @@ export type { Me } from "./me.ts";
 const decodeDevSession = obj<{ me?: Me }>({ me: maybe(decodeMe) });
 
 export async function shellLoader() {
-  let response = await fetch("/api/access/me", { credentials: "include" });
+  let response = await apiFetch("/api/access/me");
   if (response.status === 401) {
-    const opened = await fetch("/api/dev/session", { method: "POST", credentials: "include" });
+    const opened = await apiFetch("/api/dev/session", { method: "POST" });
     if (opened.ok) {
       const body = await readJson(opened, decodeDevSession);
       if (body.me !== undefined) return body.me;
-      response = await fetch("/api/access/me", { credentials: "include" });
+      response = await apiFetch("/api/access/me");
     }
   }
   if (response.status === 401) throw redirect("/sign-in");
@@ -30,11 +30,9 @@ export async function shellLoader() {
 }
 
 export async function signOutAction() {
-  await fetch("/api/auth/sign-out", {
+  await apiFetch("/api/auth/sign-out", {
     method: "POST",
-    credentials: "include",
-    headers: { "content-type": "application/json" },
-    body: "{}",
+    json: {},
   });
   return redirect("/sign-in");
 }

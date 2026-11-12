@@ -1,7 +1,7 @@
 import { redirect, useActionData, useLoaderData } from "react-router";
 
 import { readScreenMe, ScreenRefusal } from "../../access/public.ts";
-import { readJson } from "../../platform/public.ts";
+import { apiFetch, readJson } from "../../platform/public.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { QuotationFrame } from "./QuotationFrame.tsx";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
@@ -28,8 +28,8 @@ export async function quotationLoader(): Promise<QuotationData | Response> {
   const me = await readScreenMe("quotations");
   if (me === null) return { allowed: false };
   const [quotesResponse, optionsResponse] = await Promise.all([
-    fetch("/api/sales/quotations", { credentials: "include" }),
-    fetch("/api/sales/options", { credentials: "include" }),
+    apiFetch("/api/sales/quotations"),
+    apiFetch("/api/sales/options"),
   ]);
   if (quotesResponse.status === 401 || optionsResponse.status === 401) {
     return redirect("/sign-in");

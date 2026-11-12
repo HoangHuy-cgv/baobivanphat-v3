@@ -2,6 +2,7 @@ import { useId, useRef, useState } from "react";
 import { Form, Link, useNavigation } from "react-router";
 
 import {
+  apiFetch,
   ChangeLog,
   Drawer,
   Pagination,
@@ -125,7 +126,7 @@ export function QuotationFrame({
     const quote = quotations.find((entry) => entry.id === quoteId);
     setConvertBrand(quote?.brand ?? "");
     try {
-      const res = await fetch(`/api/sales/quotations/${quoteId}/history`, { credentials: "include" });
+      const res = await apiFetch(`/api/sales/quotations/${quoteId}/history`);
       if (res.ok) {
         const body = await readJson(res, decodeOrderHistory);
         if (seqRef.current === seq) setHistoryState({ quoteId, entries: body.history });

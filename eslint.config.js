@@ -1,5 +1,16 @@
+import path from "node:path";
+
 import babelParser from "@babel/eslint-parser";
 import reactHooks from "eslint-plugin-react-hooks";
+
+const MODULES_DIR = path.resolve(import.meta.dirname, "src", "modules");
+
+function moduleOf(filePath) {
+  const rel = path.relative(MODULES_DIR, filePath);
+  if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
+  const [mod] = rel.split(path.sep);
+  return mod || null;
+}
 
 const languageOptions = {
   parser: babelParser,
@@ -40,6 +51,55 @@ const noSuppressions = {
   },
 };
 
+const noCrossModuleInternals = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      internal:
+        "Cross-module imports must go through '../{{target}}/public.ts'. Do not import '{{rest}}'.",
+    },
+  },
+  create(context) {
+    const filename = context.filename;
+    const current = moduleOf(filename);
+    if (!current) return {};
+    const dir = path.dirname(filename);
+
+    function checkSource(node, source) {
+      if (!source || typeof source.value !== "string" || !source.value.startsWith(".")) return;
+      const resolved = path.resolve(dir, source.value);
+      const rel = path.relative(MODULES_DIR, resolved);
+      if (rel.startsWith("..") || path.isAbsolute(rel)) return;
+      const parts = rel.split(path.sep);
+      const target = parts[0];
+      if (!target || target === current) return;
+      const subpath = parts.slice(1).join("/");
+      if (subpath === "public.ts" || subpath === "public") return;
+      context.report({
+        node: source,
+        messageId: "internal",
+        data: { target, rest: `${target}/${subpath}` },
+      });
+    }
+
+    return {
+      ImportDeclaration(node) {
+        checkSource(node, node.source);
+      },
+      ExportNamedDeclaration(node) {
+        if (node.source) checkSource(node, node.source);
+      },
+      ExportAllDeclaration(node) {
+        checkSource(node, node.source);
+      },
+      ImportExpression(node) {
+        if (node.source.type === "Literal") checkSource(node, node.source);
+      },
+    };
+  },
+};
+
 export default [
   {
     ignores: ["node_modules/**", ".cloudflare/**", "drizzle/**", "test-results/**", "public/**"],
@@ -53,7 +113,12 @@ export default [
     ],
     languageOptions,
     plugins: {
-      local: { rules: { "no-suppressions": noSuppressions } },
+      local: {
+        rules: {
+          "no-suppressions": noSuppressions,
+          "no-cross-module-internals": noCrossModuleInternals,
+        },
+      },
     },
     rules: {
       "local/no-suppressions": "error",
@@ -93,6 +158,16 @@ export default [
           message:
             "Browser code cannot read process.env. Read import.meta.env, or move the value behind a server loader.",
         },
+        {
+          object: "window",
+          property: "fetch",
+          message: "Use apiFetch from platform/public.ts instead of raw window.fetch.",
+        },
+        {
+          object: "globalThis",
+          property: "fetch",
+          message: "Use apiFetch from platform/public.ts instead of raw globalThis.fetch.",
+        },
       ],
       eqeqeq: ["error", "smart"],
       "no-var": "error",
@@ -103,67 +178,27 @@ export default [
     },
   },
   {
+    files: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+    ignores: [
+      "src/modules/platform/views/read-json.ts",
+      "src/modules/platform/views/read-json.test.ts",
+    ],
+    languageOptions,
+    rules: {
+      "no-restricted-globals": [
+        "error",
+        {
+          name: "fetch",
+          message: "Use apiFetch from platform/public.ts instead of raw fetch().",
+        },
+      ],
+    },
+  },
+  {
     files: ["src/modules/**/*.{ts,tsx}"],
     languageOptions,
     rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: [
-                "../../*/{model,service,views,schema}*",
-                "*/platform/model*",
-                "*/platform/service*",
-                "*/platform/views*",
-                "*/platform/schema*",
-                "*/access/model*",
-                "*/access/service*",
-                "*/access/views*",
-                "*/access/schema*",
-                "*/catalog/model*",
-                "*/catalog/service*",
-                "*/catalog/views*",
-                "*/catalog/schema*",
-                "*/sales/model*",
-                "*/sales/service*",
-                "*/sales/views*",
-                "*/sales/schema*",
-                "*/money/model*",
-                "*/money/service*",
-                "*/money/views*",
-                "*/money/schema*",
-                "*/purchase/model*",
-                "*/purchase/service*",
-                "*/purchase/views*",
-                "*/purchase/schema*",
-                "*/production/model*",
-                "*/production/service*",
-                "*/production/views*",
-                "*/production/schema*",
-                "*/inventory/model*",
-                "*/inventory/service*",
-                "*/inventory/views*",
-                "*/inventory/schema*",
-                "*/delivery/model*",
-                "*/delivery/service*",
-                "*/delivery/views*",
-                "*/delivery/schema*",
-                "*/print/model*",
-                "*/print/service*",
-                "*/print/views*",
-                "*/print/schema*",
-                "*/unit/model*",
-                "*/unit/service*",
-                "*/unit/views*",
-                "*/unit/schema*",
-              ],
-              message:
-                "Cross-module imports must go through '../<module>/public.ts'. Do not import another module's internal model/, service/, views/, or schema.ts.",
-            },
-          ],
-        },
-      ],
+      "local/no-cross-module-internals": "error",
     },
   },
   {
@@ -183,16 +218,11 @@ export default [
           patterns: [
             {
               group: [
-                "**/service/*",
+                "**/service/**",
                 "**/service",
-                "**/schema/*",
+                "**/schema/**",
                 "**/schema",
-                "*/service/*",
-                "../service/*",
-                "./service/*",
-                "*/schema",
-                "../schema",
-                "./schema",
+                "**/schema.ts",
               ],
               message:
                 "Browser views cannot import server service/ or schema.ts directly. Fetch via HTTP routes ('../routes.ts') or import pure types/helpers from '../model/' or '../public.ts'.",
@@ -211,7 +241,7 @@ export default [
         {
           patterns: [
             {
-              group: ["*/views/*", "*/public*", "../public*", "./public*", "*.tsx"],
+              group: ["**/views/**", "**/public*", "**/*.tsx"],
               message:
                 "Pure domain model/ cannot import UI views, .tsx, or public barrels (Dune 1-way dependency).",
             },

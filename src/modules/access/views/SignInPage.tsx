@@ -1,6 +1,6 @@
 import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-router";
 
-import { maybe, obj, text } from "../../platform/public.ts";
+import { apiFetch, maybe, obj, text } from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
 import "./screens.css";
@@ -13,14 +13,12 @@ export type SignInActionData = {
 
 export async function signInAction({ request }: ActionFunctionArgs) {
   const form = await request.formData();
-  const response = await fetch("/api/auth/sign-in/phone-number", {
+  const response = await apiFetch("/api/auth/sign-in/phone-number", {
     method: "POST",
-    credentials: "include",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
+    json: {
       phoneNumber: String(form.get("phoneNumber") ?? ""),
       password: String(form.get("password") ?? ""),
-    }),
+    },
   });
   if (response.ok) return redirect("/");
   const raw: unknown = await response.json();

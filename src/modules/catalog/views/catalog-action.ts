@@ -1,6 +1,7 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
 import {
+  apiFetch,
   count,
   flag,
   listOf,
@@ -85,7 +86,7 @@ const INTENTS: CatalogIntentTable = {
 };
 
 async function readHistory(path: string): Promise<ChangeRecord[]> {
-  const response = await fetch(path, { credentials: "include" });
+  const response = await apiFetch(path);
   const body = await readJson(response, decodeHistoryBody);
   return body.history;
 }
@@ -107,9 +108,8 @@ export async function catalogAction({
   const spec = INTENTS[intent];
   if (spec === undefined) return { status: 400, error: "unknown_intent" };
   const body = spec.body === undefined ? undefined : spec.body(form);
-  const response = await fetch(spec.path(id), {
+  const response = await apiFetch(spec.path(id), {
     method: spec.method,
-    credentials: "include",
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body,
   });

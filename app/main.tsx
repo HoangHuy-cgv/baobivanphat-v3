@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider, type RouteObject } from "react-router";
 
+import { apiFetch } from "../src/modules/platform/public.ts";
+
 type ShellRoute = {
   Component: RouteObject["Component"];
   loader?: RouteObject["loader"];
@@ -24,7 +26,7 @@ const shell = modules.find((module) => module.shell !== undefined)?.shell;
 if (shell === undefined) throw new Error("no module owns the shell route");
 
 if (location.pathname !== "/sign-in") {
-  await fetch("/api/dev/session", { method: "POST", credentials: "include" }).catch(() => null);
+  await apiFetch("/api/dev/session", { method: "POST" }).catch(() => null);
 }
 
 const router = createBrowserRouter([

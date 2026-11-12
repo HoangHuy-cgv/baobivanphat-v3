@@ -1,5 +1,6 @@
 import { Form, redirect, useActionData, useLoaderData } from "react-router";
 
+import { apiFetch } from "../../platform/public.ts";
 import type { ActionCode } from "../model/permissions.ts";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import ScreenRefusal from "./ScreenRefusal.tsx";
@@ -18,11 +19,9 @@ export async function inventoryLoader(): Promise<InventoryData> {
 }
 
 export async function inventoryAction(): Promise<InventoryActionData | Response> {
-  const response = await fetch("/api/access/check-action", {
+  const response = await apiFetch("/api/access/check-action", {
     method: "POST",
-    credentials: "include",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ action: CHECKED_ACTION }),
+    json: { action: CHECKED_ACTION },
   });
   if (response.status === 401) return redirect("/sign-in");
   return { status: response.status };

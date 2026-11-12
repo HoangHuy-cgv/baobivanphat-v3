@@ -1,6 +1,6 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
-import { readJson, type ChangeRecord } from "../../platform/public.ts";
+import { apiFetch, readJson, type ChangeRecord } from "../../platform/public.ts";
 import {
   decodeActionReply,
   decodeOrderHistory,
@@ -23,13 +23,13 @@ export type SalesActionData = {
 };
 
 async function readHistory(path: string): Promise<ChangeRecord[]> {
-  const response = await fetch(path, { credentials: "include" });
+  const response = await apiFetch(path);
   const body = await readJson(response, decodeOrderHistory);
   return body.history;
 }
 
 async function readWorkspace(orderId: string): Promise<OrderWorkspaceBody | undefined> {
-  const response = await fetch(`/api/sales/orders/${orderId}/workspace`, { credentials: "include" });
+  const response = await apiFetch(`/api/sales/orders/${orderId}/workspace`);
   if (!response.ok) return undefined;
   return await readJson(response, decodeOrderWorkspace);
 }
@@ -42,9 +42,8 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
   const spec = salesIntents[intent];
   if (spec === undefined) return { status: 400, intent, orderId, error: "unknown_intent" };
   const body = spec.body === undefined ? undefined : spec.body(form);
-  const response = await fetch(spec.path(id), {
+  const response = await apiFetch(spec.path(id), {
     method: spec.method,
-    credentials: "include",
     ...(body === undefined
       ? {}
       : { headers: { "content-type": "application/json" }, body }),

@@ -1,7 +1,7 @@
 import { redirect, useActionData, useLoaderData, type LoaderFunctionArgs } from "react-router";
 
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
-import { readJson, type ChangeRecord } from "../../platform/public.ts";
+import { apiFetch, readJson, type ChangeRecord } from "../../platform/public.ts";
 import type { OrderView } from "../model/order.ts";
 import { SalesFrame } from "./SalesFrame.tsx";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
@@ -35,8 +35,8 @@ export async function salesLoader({ request }: LoaderFunctionArgs): Promise<Sale
   const me = await readScreenMe("sales");
   if (me === null) return { allowed: false };
   const [ordersResponse, optionsResponse] = await Promise.all([
-    fetch("/api/sales/orders", { credentials: "include" }),
-    fetch("/api/sales/options", { credentials: "include" }),
+    apiFetch("/api/sales/orders"),
+    apiFetch("/api/sales/options"),
   ]);
   if (ordersResponse.status === 401 || optionsResponse.status === 401) {
     return redirect("/sign-in");
@@ -59,8 +59,8 @@ export async function salesLoader({ request }: LoaderFunctionArgs): Promise<Sale
   let initialHistory: ChangeRecord[] | null = null;
   if (matchedOrder !== null) {
     const [wsRes, histRes] = await Promise.all([
-      fetch(`/api/sales/orders/${matchedOrder.id}/workspace`, { credentials: "include" }),
-      fetch(`/api/sales/orders/${matchedOrder.id}/history`, { credentials: "include" }),
+      apiFetch(`/api/sales/orders/${matchedOrder.id}/workspace`),
+      apiFetch(`/api/sales/orders/${matchedOrder.id}/history`),
     ]);
     if (wsRes.ok) initialWorkspace = await readJson(wsRes, decodeOrderWorkspace);
     if (histRes.ok) initialHistory = (await readJson(histRes, decodeOrderHistory)).history;

@@ -3,6 +3,7 @@ import { Form, useNavigation } from "react-router";
 
 import type { Role } from "../../access/public.ts";
 import {
+  apiFetch,
   ChangeLog,
   Drawer,
   Pagination,
@@ -217,8 +218,8 @@ export function SalesFrame({
     const lineNames = new Map((target?.lines ?? []).map((line) => [line.id, line.productName]));
     try {
       const [wsRes, histRes] = await Promise.all([
-        fetch(`/api/sales/orders/${orderId}/workspace`, { credentials: "include" }),
-        fetch(`/api/sales/orders/${orderId}/history`, { credentials: "include" }),
+        apiFetch(`/api/sales/orders/${orderId}/workspace`),
+        apiFetch(`/api/sales/orders/${orderId}/history`),
       ]);
       if (viewSeq.current !== token) return;
       if (wsRes.ok) {
