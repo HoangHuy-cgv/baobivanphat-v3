@@ -2,7 +2,12 @@ import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
-import { readSession } from "../../platform/public.ts";
+import {
+  jsonResponse as json,
+  readRequestJson,
+  readSession,
+  unauthorizedResponse as unauthorized,
+} from "../../platform/public.ts";
 import { ACTION_MATRIX, can, type ActionCode } from "../model/permissions.ts";
 import {
   parseRoleCode,
@@ -18,19 +23,7 @@ import { isPhoneLocked } from "./attempt.ts";
 
 export type EmployeeRef = { id: string; name: string; role: Role };
 
-
 const UNLOCK_ACTION: ActionCode = "unlock_locked_account";
-
-function json(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
-function unauthorized(): Response {
-  return json({ error: "unauthorized" }, 401);
-}
 
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { employee } });
@@ -93,12 +86,7 @@ export async function listEmployeeNames(env: Env): Promise<{ id: string; name: s
 }
 
 export async function checkAction(env: Env, request: Request): Promise<Response> {
-  let body: unknown = null;
-  try {
-    body = await request.json();
-  } catch {
-    body = null;
-  }
+  const body = await readRequestJson(request);
   const action =
     body !== null && typeof body === "object" && "action" in body ? body.action : null;
   if (typeof action !== "string" || !(action in ACTION_MATRIX)) {

@@ -5,9 +5,12 @@ import type { Actor, Env } from "../../platform/public.ts";
 import {
   allocateCode,
   createCredentialUser,
+  jsonResponse as json,
   listChanges,
+  readRequestJson,
   readSession,
   recordChange,
+  unauthorizedResponse as unauthorized,
   user,
 } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
@@ -31,17 +34,6 @@ export type EmployeeRow = {
   role: Role;
   status: EmployeeStatus;
 };
-
-function json(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
-
-function unauthorized(): Response {
-  return json({ error: "unauthorized" }, 401);
-}
 
 function forbidden(action: ActionCode): Response {
   return json({ error: "no_permission", action }, 403);
@@ -138,12 +130,7 @@ export async function createEmployeeMaster(env: Env, request: Request): Promise<
   const session = await actorRole(env, request);
   if (!session) return unauthorized();
   if (can(session.role, CREATE_ACTION) !== "allow") return forbidden(CREATE_ACTION);
-  let input: unknown = null;
-  try {
-    input = await request.json();
-  } catch {
-    input = null;
-  }
+  const input = await readRequestJson(request);
   const name = parseName(input);
   if (name === null) return json({ error: "invalid_employee_name" }, 400);
   const phone = parsePhone(input);
@@ -202,12 +189,7 @@ export async function updateEmployeeRole(
   const db = dbFor(env);
   const current = await db.select().from(employee).where(eq(employee.id, employeeId)).get();
   if (!current || current.status !== "active") return json({ error: "employee_not_found" }, 404);
-  let input: unknown = null;
-  try {
-    input = await request.json();
-  } catch {
-    input = null;
-  }
+  const input = await readRequestJson(request);
   const parsedRole = parseRole(input);
   if ("error" in parsedRole) return json({ error: parsedRole.error }, 400);
   if (parsedRole.role === current.role) return json({ employee: toRow(current), changed: 0 }, 200);

@@ -22,93 +22,110 @@ import {
 export const gates: ApiGateEntry[] = [{ path: "/api/money/*", handler: passwordGuard }];
 
 export const routes: ApiRoute[] = [
-  { method: "GET", path: "/api/money/board", handler: (c) => moneyBoard(c.env, c.req.raw) },
+  { method: "GET", path: "/api/money/board", access: "employee", handler: (c) => moneyBoard(c.env, c.req.raw) },
 
   {
     method: "GET",
     path: "/api/money/unallocated",
+    access: "employee",
     handler: (c) => listUnallocatedReceiptsRoute(c.env, c.req.raw),
   },
   {
     method: "GET",
     path: "/api/money/ledger",
+    access: "employee",
     handler: (c) => listVouchersRoute(c.env, c.req.raw),
   },
   {
     method: "GET",
     path: "/api/money/refund-targets",
+    access: "employee",
     handler: (c) => listRefundTargetsRoute(c.env, c.req.raw),
   },
   {
     method: "GET",
     path: "/api/money/vouchers/:id",
+    access: "employee",
     handler: (c) => getVoucher(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "PATCH",
     path: "/api/money/vouchers/:id",
+    access: "employee",
     handler: (c) => updateDraftVoucher(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/money/vouchers",
+    access: "employee",
     handler: (c) => createCashReceiptVoucher(c.env, c.req.raw),
   },
   {
     method: "POST",
     path: "/api/money/payments",
+    access: "employee",
     handler: (c) => createCashPaymentVoucher(c.env, c.req.raw),
   },
   {
     method: "POST",
     path: "/api/money/refunds",
+    access: "employee",
     handler: (c) => createCashRefund(c.env, c.req.raw),
   },
   {
     method: "POST",
     path: "/api/money/vouchers/:id/approve",
+    access: "employee",
     handler: (c) => approveVoucher(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/money/vouchers/:id/cancel",
+    access: "employee",
     handler: (c) => cancelVoucher(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/money/vouchers/:id/allocate",
+    access: "employee",
     handler: (c) => allocateVoucherToOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/money/voucher-lines/:lineId/unlink",
+    access: "employee",
     handler: (c) => unlinkVoucherLine(c.env, c.req.raw, routeParam(c, "lineId")),
   },
 
-  { method: "GET", path: "/api/money/transfers", handler: (c) => listTransfers(c.env, c.req.raw) },
+  { method: "GET", path: "/api/money/transfers", access: "employee", handler: (c) => listTransfers(c.env, c.req.raw) },
   {
     method: "POST",
     path: "/api/money/blowing/close",
+    access: "employee",
     handler: (c) => closeBlowingMonth(c.env, c.req.raw),
   },
   {
     method: "GET",
     path: "/api/money/blowing/close",
+    access: "employee",
     handler: (c) => readBlowingClose(c.env, c.req.raw),
   },
   {
     method: "POST",
     path: "/api/money/blowing/payouts",
+    access: "employee",
     handler: (c) => createBlowingPayout(c.env, c.req.raw),
   },
   {
     method: "POST",
     path: "/api/money/transfers",
+    access: "employee",
     handler: (c) => createTransfer(c.env, c.req.raw),
   },
   {
     method: "POST",
     path: "/api/money/transfers/:id/cancel",
+    access: "employee",
     handler: (c) => cancelTransfer(c.env, c.req.raw, routeParam(c, "id")),
   },
 ];

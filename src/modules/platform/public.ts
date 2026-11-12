@@ -1,5 +1,11 @@
-export type { ApiContext, ApiGate, ApiGateEntry, ApiHandler, ApiMethod, ApiRoute } from "./route.ts";
-export { routeParam } from "./route.ts";
+export type { ApiContext, ApiGate, ApiGateEntry, ApiHandler, ApiMethod, ApiRoute, RouteAccess } from "./route.ts";
+export {
+  forbiddenResponse,
+  jsonResponse,
+  readRequestJson,
+  routeParam,
+  unauthorizedResponse,
+} from "./route.ts";
 export type { Actor } from "./model/actor.ts";
 export type { ChangeEntry, ChangeEntity } from "./model/change-log.ts";
 export { CHANGE_ENTITIES } from "./model/change-log.ts";

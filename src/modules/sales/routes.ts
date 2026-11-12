@@ -29,101 +29,119 @@ import { updateOrder } from "./service/update.ts";
 export const gates: ApiGateEntry[] = [{ path: "/api/sales/*", handler: passwordGuard }];
 
 export const routes: ApiRoute[] = [
-  { method: "GET", path: "/api/sales/options", handler: (c) => salesOptions(c.env, c.req.raw) },
+  { method: "GET", path: "/api/sales/options", access: "employee", handler: (c) => salesOptions(c.env, c.req.raw) },
 
-  { method: "GET", path: "/api/sales/quotations", handler: (c) => listQuotations(c.env, c.req.raw) },
-  { method: "POST", path: "/api/sales/quotations", handler: (c) => createQuotation(c.env, c.req.raw) },
+  { method: "GET", path: "/api/sales/quotations", access: "employee", handler: (c) => listQuotations(c.env, c.req.raw) },
+  { method: "POST", path: "/api/sales/quotations", access: "employee", handler: (c) => createQuotation(c.env, c.req.raw) },
   {
     method: "GET",
     path: "/api/sales/quotations/:id",
+    access: "employee",
     handler: (c) => getQuotation(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "PATCH",
     path: "/api/sales/quotations/:id",
+    access: "employee",
     handler: (c) => updateQuotation(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/quotations/:id/price",
+    access: "employee",
     handler: (c) => priceQuotation(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/quotations/:id/reject",
+    access: "employee",
     handler: (c) => rejectQuotation(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/quotations/:id/cancel",
+    access: "employee",
     handler: (c) => cancelQuotation(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/quotations/:id/convert",
+    access: "employee",
     handler: (c) => convertQuotation(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
     path: "/api/sales/quotations/:id/history",
+    access: "employee",
     handler: (c) => quotationHistory(c.env, c.req.raw, routeParam(c, "id")),
   },
 
-  { method: "GET", path: "/api/sales/orders", handler: (c) => listOrders(c.env, c.req.raw) },
-  { method: "POST", path: "/api/sales/orders", handler: (c) => createOrder(c.env, c.req.raw) },
+  { method: "GET", path: "/api/sales/orders", access: "employee", handler: (c) => listOrders(c.env, c.req.raw) },
+  { method: "POST", path: "/api/sales/orders", access: "employee", handler: (c) => createOrder(c.env, c.req.raw) },
   {
     method: "GET",
     path: "/api/sales/orders/:id",
+    access: "employee",
     handler: (c) => getOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
     path: "/api/sales/orders/:id/workspace",
+    access: "employee",
     handler: (c) => getOrderWorkspace(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "PATCH",
     path: "/api/sales/orders/:id",
+    access: "employee",
     handler: (c) => updateOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/confirm",
+    access: "employee",
     handler: (c) => confirmOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/route",
+    access: "employee",
     handler: (c) => selectOrderRoute(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/invoiced",
+    access: "employee",
     handler: (c) => toggleOrderInvoiced(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/cancel-draft",
+    access: "employee",
     handler: (c) => cancelDraft(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/cancel",
+    access: "employee",
     handler: (c) => cancelConfirmed(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/design-file",
+    access: "employee",
     handler: (c) => attachDesignFile(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
     path: "/api/sales/orders/:id/history",
+    access: "employee",
     handler: (c) => orderHistory(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/sales/orders/:id/note-purchase",
+    access: "employee",
     handler: (c) => noteOrderPurchase(c.env, c.req.raw, routeParam(c, "id")),
   },
 ];

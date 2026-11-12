@@ -10,9 +10,35 @@ export type ApiHandler = (context: ApiContext) => Response | Promise<Response>;
 
 export type ApiGate = (context: ApiContext, next: Next) => Promise<Response | void>;
 
-export type ApiRoute = { method: ApiMethod; path: string; handler: ApiHandler };
+export type RouteAccess = "public" | "authenticated" | "employee";
+
+// #route-access: every route declares its auth tier so tsc rejects unannotated endpoints.
+export type ApiRoute = { method: ApiMethod; path: string; access: RouteAccess; handler: ApiHandler };
 
 export type ApiGateEntry = { path: string; handler: ApiGate };
+
+export function jsonResponse(body: unknown, status: number): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json" },
+  });
+}
+
+export function unauthorizedResponse(): Response {
+  return jsonResponse({ error: "unauthorized" }, 401);
+}
+
+export function forbiddenResponse(): Response {
+  return jsonResponse({ error: "no_permission" }, 403);
+}
+
+export async function readRequestJson(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
 
 export function routeParam(context: ApiContext, name: string): string {
   const value = context.req.param(name);

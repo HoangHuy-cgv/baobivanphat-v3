@@ -57,22 +57,28 @@ a row once the mistake can no longer happen.
 
 | Rule | Checked at |
 | :--- | :--- |
-| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:138-141#useEffect` |
-| Code and tests never import `baobivanphat-v1` or copy v1 `@/app/*` aliases | `eslint.config.js:143-151#baobivanphat-v1`, `eslint.config.js:258-263#baobivanphat-v1` |
-| Browser code never reads `process.env` | `eslint.config.js:155-160#process` |
-| App and module code never call raw `fetch()`; use `apiFetch` from `src/modules/platform/public.ts` | `eslint.config.js:161-170#apiFetch`, `eslint.config.js:180-196#apiFetch` |
-| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:197-203#no-cross-module-internals` |
-| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:205-234#drizzle-orm` |
-| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:236-252#Dune 1-way` |
-| TypeScript stays strict, with no unchecked index access | `tsconfig.json:8-9#noUncheckedIndexedAccess` |
+| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:184-188#useEffect` |
+| Code and tests never import `baobivanphat-v1` or copy v1 `@/app/*` aliases | `eslint.config.js:189-198#baobivanphat-v1`, `eslint.config.js:330-335#baobivanphat-v1` |
+| Browser code never reads `process.env` | `eslint.config.js:202-207#process` |
+| App and module code never call raw `fetch()`; use `apiFetch` from `src/modules/platform/public.ts` | `eslint.config.js:208-217#apiFetch`, `eslint.config.js:227-243#apiFetch` |
+| Browser views never call raw `response.json()`; decode via `readJson` / `tryReadJson` | `eslint.config.js:112-119#readJson`, `eslint.config.js:300-310#no-raw-view-json` |
+| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:244-250#no-cross-module-internals` |
+| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:251-281#drizzle-orm` |
+| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:282-298#Dune 1-way` |
+| TypeScript stays strict: no `any`, no unused locals/params, no unchecked index access | `tsconfig.json:8-14#noUnusedLocals`, `eslint.config.js:179-183#no-explicit-any`, `eslint.config.js:322-328#TSAnyKeyword` |
 | Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8#import.meta.glob`, `app/main.tsx:19-23#import.meta.glob` |
 | A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:84-98#SCREEN_ACCESS`, `roles.test.ts` |
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
+| E2E specs import from `tests/e2e/fixture.ts` so pageerror, HTTP 5xx, console.error, and viewport fit run automatically | `eslint.config.js:345-351#fixture-only`, `tests/e2e/fixture.ts:27-60#attachRuntimeGuard` |
+| Static lint, types, policy, architecture, and size run automatically on every commit | `.githooks/pre-commit:4#pre-commit` |
+| Tests never use `.skip`, `.only`, or `.todo` | `eslint.config.js:130-139#no-test-skip`, `eslint.config.js:311-317#no-test-skip` |
+| Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts:15-16#route-access`, `api/app.test.ts:25-34#employee-route-gates` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
+| Drizzle migrations stay consistent with schema and worker/client bundles build | `scripts/check.mjs:14#drizzle-kit check`, `scripts/check.mjs:18#pnpm build` |
 | The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-54#schema.pending` |
 | Every `file:line` in this table resolves to a real line and anchor | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
-| No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:123-125#no-suppressions` |
+| No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:164-166#no-suppressions` |
 | A shared, root, or new module file stays under 400 lines; legacy oversized module files never grow | `scripts/check-size.mjs:10-26#SIZE_CEILING` |
 | Every module declares `manifest.ts` forming an acyclic `depends` DAG, imports match `depends`, and each SQL table has one owner | `scripts/check-architecture.mjs:80#manifest-owned-tables`, `scripts/check-architecture.mjs:118#manifest-dag`, `scripts/check-architecture.mjs:149#manifest-depends` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
@@ -87,7 +93,7 @@ list once the mistake it prevents can no longer be made.
 
 - `git commit --no-verify`.
 - Narrative comments: changelog notes and story comments.
-- Deleting or weakening a failing test to make a gate pass.
+- Weakening assertions in a failing test (silencing via `.skip`/`.only`/`.todo` is already banned by ESLint).
 - Inventing drawer UI layouts, fields, or reminder copy when `baobivanphat-v1` layout / `docs/business/` leaves missing details instead of using the ask rule in §1.
 - Presenting a plan, a document, or a passing unit test as proof that a user-facing change works.
 

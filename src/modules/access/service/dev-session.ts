@@ -2,7 +2,11 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
-import { readSession, resetCredentialPassword } from "../../platform/public.ts";
+import {
+  jsonResponse as json,
+  readSession,
+  resetCredentialPassword,
+} from "../../platform/public.ts";
 import { employee } from "../schema.ts";
 import { readMe } from "./employee.ts";
 import { clearPasswordChangeRequired } from "./password.ts";
@@ -11,13 +15,6 @@ import { signIn } from "./sign-in.ts";
 const DEV_PHONE = "0901000003";
 
 const DEV_PASSWORD = "VanPhat!2026";
-
-function json(body: unknown, status: number): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
-}
 
 export async function openDevSession(env: Env, request: Request): Promise<Response> {
   if (env.DEV_AUTH_BYPASS !== "1") return json({ error: "not_dev" }, 404);

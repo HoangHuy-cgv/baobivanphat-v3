@@ -18,11 +18,13 @@ export const routes: ApiRoute[] = [
   {
     method: "POST",
     path: "/api/auth/sign-in/phone-number",
+    access: "public",
     handler: (c) => signIn(c.env, c.req.raw),
   },
   {
     method: "POST",
     path: "/api/auth/change-password",
+    access: "authenticated",
     handler: async (c) => {
       const actor = await readSession(c.env, c.req.raw);
       const response = await handleAuth(c.env, c.req.raw);
@@ -30,29 +32,53 @@ export const routes: ApiRoute[] = [
       return response;
     },
   },
-  { method: "GET", path: "/api/access/me", handler: (c) => readMe(c.env, c.req.raw) },
+  { method: "GET", path: "/api/access/me", access: "authenticated", handler: (c) => readMe(c.env, c.req.raw) },
   {
     method: "POST",
     path: "/api/dev/session",
+    access: "public",
     handler: (c) => openDevSession(c.env, c.req.raw),
   },
-  { method: "GET", path: "/api/access/employees", handler: (c) => listEmployees(c.env, c.req.raw) },
-  { method: "POST", path: "/api/access/employees", handler: (c) => createEmployeeMaster(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/access/employees",
+    access: "employee",
+    handler: (c) => listEmployees(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/access/employees",
+    access: "employee",
+    handler: (c) => createEmployeeMaster(c.env, c.req.raw),
+  },
   {
     method: "PATCH",
     path: "/api/access/employees/:id",
+    access: "employee",
     handler: (c) => updateEmployeeRole(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",
     path: "/api/access/employees/:id/deactivate",
+    access: "employee",
     handler: (c) => deactivateEmployeeMaster(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "GET",
     path: "/api/access/employees/:id/history",
+    access: "employee",
     handler: (c) => employeeHistory(c.env, c.req.raw, routeParam(c, "id")),
   },
-  { method: "POST", path: "/api/access/check-action", handler: (c) => checkAction(c.env, c.req.raw) },
-  { method: "POST", path: "/api/access/unlock", handler: (c) => unlockAccount(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/access/check-action",
+    access: "employee",
+    handler: (c) => checkAction(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/access/unlock",
+    access: "employee",
+    handler: (c) => unlockAccount(c.env, c.req.raw),
+  },
 ];

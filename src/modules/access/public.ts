@@ -4,6 +4,8 @@ export type { Role } from "./model/roles.ts";
 export { ASSIGNABLE_ROLES } from "./model/roles.ts";
 export { canOpenScreen } from "./model/roles.ts";
 export type { EmployeeWithLockout } from "./model/employee.ts";
+export type { EmployeeSession } from "./service/session.ts";
+export { resolveEmployeeSession } from "./service/session.ts";
 export { listEmployeeNames, listSalespeople, readEmployee } from "./service/employee.ts";
 export { LABEL } from "./views/labels.ts";
 export { EMPLOYEE_LABEL, ROLE_LABEL } from "./views/labels.ts";
