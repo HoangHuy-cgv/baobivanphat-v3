@@ -100,7 +100,7 @@ export function PrintToolForm({
             id={`${scope}-code`}
             name="code"
             required
-            pattern="[A-Za-z0-9_-]{1,32}"
+            pattern="[A-Za-z0-9_\-]{1,32}"
             maxLength={32}
             defaultValue={tool?.code ?? ""}
             placeholder="VD: G4010806, G401-0806"

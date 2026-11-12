@@ -1,6 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
-
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";

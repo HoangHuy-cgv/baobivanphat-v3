@@ -2,7 +2,17 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import type { APIRequestContext, Page } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Browser,
+  type Locator,
+  type Page,
+  type Response as PageResponse,
+} from "@playwright/test";
+
+export { expect, type APIRequestContext, type Browser, type Locator, type Page, type PageResponse };
 
 const root = path.resolve(import.meta.dirname, "../..");
 
@@ -10,6 +20,44 @@ export const FIXTURE = {
   phone: "0901000001",
   password: "VanPhat!2026",
 } as const;
+
+const guardedPages = new WeakSet<Page>();
+let runtimeErrors: string[] = [];
+
+function attachRuntimeGuard(page: Page): void {
+  if (guardedPages.has(page)) return;
+  guardedPages.add(page);
+  page.on("pageerror", (error) => {
+    runtimeErrors.push(`[pageerror] ${error.message}`);
+  });
+  page.on("response", (response) => {
+    if (response.status() >= 500) {
+      runtimeErrors.push(`[http ${response.status()}] ${response.request().method()} ${response.url()}`);
+    }
+  });
+  page.on("console", (message) => {
+    if (message.type() !== "error") return;
+    const text = message.text();
+    // 4xx refusal responses are explicitly tested in specs and logged by Chromium itself.
+    if (text.includes("the server responded with a status of 4")) return;
+    runtimeErrors.push(`[console.error] ${text}`);
+  });
+}
+
+export const test = base.extend({
+  page: async ({ page }, use) => {
+    attachRuntimeGuard(page);
+    await use(page);
+  },
+});
+
+test.beforeEach(() => {
+  runtimeErrors = [];
+});
+
+test.afterEach(() => {
+  expect(runtimeErrors, "Unexpected browser runtime, console.error, or HTTP 5xx errors").toEqual([]);
+});
 
 async function devSeedKey(): Promise<string> {
   const file = path.join(root, ".dev.vars");
@@ -36,9 +84,44 @@ export async function resetFixture(request: APIRequestContext): Promise<void> {
 }
 
 export async function establishSession(page: Page, phone: string): Promise<void> {
+  attachRuntimeGuard(page);
   const response = await page.request.post("/api/dev/session", { data: { phone } });
   if (!response.ok()) {
     throw new Error(`tests/e2e: dev session answered ${response.status()} for ${phone}`);
   }
   await page.goto("/");
+}
+
+/** Verifies zero horizontal overflow, fitted desktop frame, and optional mobile tap target minimums. */
+export async function expectViewportFit(
+  page: Page,
+  options: { allowPageScroll?: boolean; minTapTargetPx?: number } = {},
+): Promise<void> {
+  const metrics = await page.evaluate((minPx) => {
+    const doc = document.documentElement;
+    const smallTargets: string[] = [];
+    if (minPx !== undefined) {
+      for (const el of document.querySelectorAll("button, a, select, input")) {
+        const rect = el.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) continue;
+        if (rect.height < minPx) {
+          smallTargets.push(`${el.tagName.toLowerCase()}:${Math.round(rect.height)}px`);
+        }
+      }
+    }
+    return {
+      scrollWidth: doc.scrollWidth,
+      clientWidth: doc.clientWidth,
+      scrollHeight: doc.scrollHeight,
+      innerHeight: window.innerHeight,
+      smallTargets,
+    };
+  }, options.minTapTargetPx);
+  expect(metrics.scrollWidth, "horizontal overflow").toBeLessThanOrEqual(metrics.clientWidth);
+  if (options.allowPageScroll !== true) {
+    expect(metrics.scrollHeight, "vertical page overflow").toBeLessThanOrEqual(metrics.innerHeight);
+  }
+  if (options.minTapTargetPx !== undefined) {
+    expect(metrics.smallTargets, `tap targets < ${options.minTapTargetPx}px`).toEqual([]);
+  }
 }

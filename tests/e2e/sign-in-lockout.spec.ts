@@ -1,11 +1,7 @@
-import { expect, test } from "@playwright/test";
-
 import { LABEL } from "../../src/modules/access/views/labels.ts";
-import { FIXTURE, resetFixture } from "./fixture.ts";
+import { FIXTURE, expect, resetFixture, test, type Page } from "./fixture.ts";
 
-const SIGN_IN_ROUTE = "**/api/auth/sign-in/phone-number";
-
-async function submitSignIn(page: import("@playwright/test").Page, password: string): Promise<number> {
+async function submitSignIn(page: Page, password: string): Promise<number> {
   await page.locator("#password").fill(password);
   const [response] = await Promise.all([
     page.waitForResponse((candidate) => candidate.url().includes("/api/auth/sign-in/phone-number")),

@@ -1,7 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
 import { EMPLOYEE_LABEL, LABEL } from "../../src/modules/access/views/labels.ts";
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const WAREHOUSE_PHONE = "0901000001";
 const ACCOUNTANT_PHONE = "0901000002";

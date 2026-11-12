@@ -335,4 +335,24 @@ export default [
       ],
     },
   },
+  {
+    files: ["tests/e2e/*.spec.ts"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              // #fixture-only
+              name: "@playwright/test",
+              message:
+                "Import test, expect, and Playwright types from './fixture.ts' so runtime/5xx guards run automatically.",
+            },
+          ],
+          patterns: ["*baobivanphat-v1*", "@/app/**"],
+        },
+      ],
+    },
+  },
 ];

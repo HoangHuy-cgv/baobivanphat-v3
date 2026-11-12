@@ -1,16 +1,16 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
+import { FEATURES, type ProductRow } from "../../src/modules/catalog/model/product.ts";
 import {
+  establishSession,
   expect,
+  resetFixture,
   test,
   type Locator,
   type Page,
-  type Response as PageResponse,
-} from "@playwright/test";
-
-import { FEATURES, type ProductRow } from "../../src/modules/catalog/model/product.ts";
-import { establishSession, resetFixture } from "./fixture.ts";
+  type PageResponse,
+} from "./fixture.ts";
 
 const WORKSHOP_PHONE = "0901000005";
 const RUN_DIR = path.resolve(import.meta.dirname, "../../.opencode/runs/2026-11-04-c3-phase-2");

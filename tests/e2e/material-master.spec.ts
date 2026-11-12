@@ -1,6 +1,4 @@
-import { expect, test } from "@playwright/test";
-
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, resetFixture, test } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
 const ACCOUNTANT_NAME = "Lan";

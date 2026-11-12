@@ -1,7 +1,5 @@
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-
 import { PRINT_TOOL_LOCATIONS } from "../../src/modules/catalog/model/print-tool.ts";
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, resetFixture, test, type APIRequestContext, type Page } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";

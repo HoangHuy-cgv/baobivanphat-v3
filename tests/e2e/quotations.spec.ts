@@ -1,9 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Browser, type Page } from "@playwright/test";
-
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, expectViewportFit, resetFixture, test, type Browser, type Page } from "./fixture.ts";
 
 const WAREHOUSE_PHONE = "0901000001";
 const ACCOUNTANT_PHONE = "0901000002";
@@ -115,6 +113,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
   expect(sIdx).toBe(qIdx + 1);
 
   await expect(sales.getByRole("columnheader", { name: "STT" })).toHaveCount(0);
+  await expectViewportFit(sales);
   await sales.getByTestId("quote-create-open").click();
 
   // Túi NGCS must NOT appear in Xin giá (inventory + price list -> Đơn hàng only)

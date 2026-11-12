@@ -1,12 +1,10 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Locator, type Page } from "@playwright/test";
-
 import type { BomLineRow } from "../../src/modules/catalog/model/bom.ts";
 import type { MaterialRow } from "../../src/modules/catalog/model/material.ts";
 import type { ProductRow } from "../../src/modules/catalog/model/product.ts";
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, resetFixture, test, type Locator, type Page } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
 const WORKSHOP_PHONE = "0901000005";

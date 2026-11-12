@@ -1,6 +1,4 @@
-import { expect, test } from "@playwright/test";
-
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, expectViewportFit, resetFixture, test } from "./fixture.ts";
 
 const WAREHOUSE = "0901000001";
 const ACCOUNTANT = "0901000002";
@@ -22,6 +20,7 @@ test("director opens Tài chính on Phải thu and can read every tab", async ({
   await expect(page.getByTestId("money-tab-receive")).toBeVisible();
   await expect(page.getByTestId("money-tab-pay")).toBeVisible();
   await expect(page.getByTestId("money-tab-blowing")).toBeVisible();
+  await expectViewportFit(page);
   await page.screenshot({ path: "test-results/evidence/money-receivable.png", fullPage: true });
 
   await page.getByTestId("money-tab-receive").click();

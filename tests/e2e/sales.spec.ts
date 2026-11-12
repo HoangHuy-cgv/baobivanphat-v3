@@ -1,9 +1,7 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { expect, test, type Browser, type Page } from "@playwright/test";
-
-import { establishSession, resetFixture } from "./fixture.ts";
+import { establishSession, expect, expectViewportFit, resetFixture, test, type Browser, type Page } from "./fixture.ts";
 
 const WAREHOUSE_PHONE = "0901000001";
 const ACCOUNTANT_PHONE = "0901000002";
@@ -190,6 +188,7 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
   await sales.goto("/sales");
   await expect(sales.getByRole("columnheader", { name: "STT" })).toHaveCount(0);
   await expect(sales.getByRole("columnheader", { name: "Thương hiệu" })).toBeVisible();
+  await expectViewportFit(sales);
   await expect(sales.getByTestId("sales-search")).toHaveAttribute(
     "placeholder",
     "Tìm khách hàng, thương hiệu, sản phẩm, mã",
