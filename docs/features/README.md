@@ -56,4 +56,4 @@ Two kinds of gap, kept apart on purpose.
 
 Shipped, no recipe yet: none. Every screen that opens for a role has a recipe in the table above.
 
-Planned, no screen yet: `Kho & Mua hàng` (`/inventory`), `Sản xuất` (`/production`), `Công và lương` (`/me`), `Kho tại xưởng` (`/floor/inventory`), and `Công đoạn máy` (`/floor/job`). Role access rules already cover them, but their user screens and navigation entries have not shipped yet, so the sidebar hides them and visiting their URLs does not open a working screen. A screen leaves this list when it earns a live route, a browser spec, and a row in the table above.
+Planned, no business module yet: `Kho & Mua hàng` (`/inventory`) and `Công và lương` (`/me`) currently expose early Stage 1 placeholder shells in navigation, while `Sản xuất` (`/production`), `Kho tại xưởng` (`/floor/inventory`), and `Công đoạn máy` (`/floor/job`) have no route or screen yet. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop/phone evidence.

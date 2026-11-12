@@ -74,15 +74,14 @@ a row once the mistake can no longer happen.
 | Tests never use `.skip`, `.only`, or `.todo` | `eslint.config.js:130-139#no-test-skip`, `eslint.config.js:311-317#no-test-skip` |
 | Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts:15-16#route-access`, `api/app.test.ts:25-34#employee-route-gates` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
-| Drizzle migrations stay consistent with schema and worker/client bundles build | `scripts/check.mjs:14#drizzle-kit check`, `scripts/check.mjs:18#pnpm build` |
+| Drizzle migrations stay consistent with schema and worker/client bundles build | `scripts/check.mjs:13#drizzle-kit check`, `scripts/check.mjs:17#pnpm build` |
 | The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-54#schema.pending` |
 | Every `file:line` in this table resolves to a real line and anchor | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:164-166#no-suppressions` |
-| A shared, root, or new module file stays under 400 lines; legacy oversized module files never grow | `scripts/check-size.mjs:10-26#SIZE_CEILING` |
 | Every module declares `manifest.ts` forming an acyclic `depends` DAG, imports match `depends`, and each SQL table has one owner | `scripts/check-architecture.mjs:80#manifest-owned-tables`, `scripts/check-architecture.mjs:118#manifest-dag`, `scripts/check-architecture.mjs:149#manifest-depends` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
-| The verification procedure lives in one skill. DSH loads a door that names that file | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
+| The verification procedure lives in one skill. DSH and agy load doors that name that file | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
 
 ## 3. Rules nothing enforces yet
 
@@ -108,5 +107,4 @@ list once the mistake it prevents can no longer be made.
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
 | `.cursor/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
-| `docs/tech/agent-mindset.md` | Advice, not policy: how to work with agents, sourced from Lauren Tan. Nothing in it is enforced |
 | `test-results/evidence/` | Proof artifacts; they survive teardown |

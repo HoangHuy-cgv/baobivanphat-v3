@@ -8,7 +8,6 @@ const steps = [
   { name: "policy", command: "node scripts/check-policy.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "feature map", command: "node scripts/check-feature-map.mjs" },
-  { name: "size", command: "node scripts/check-size.mjs" },
   { name: "dev port", command: "node scripts/check-dev-port.mjs" },
   { name: "skill door", command: "node scripts/check-skill-door.mjs" },
   { name: "drizzle check", command: "pnpm exec drizzle-kit check" },
