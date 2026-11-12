@@ -40,8 +40,8 @@ function findByName(name) {
   return byName.get(name) ?? [];
 }
 
-function lineCount(rel) {
-  return readFileSync(path.join(root, rel), "utf8").split(/\r?\n/).length;
+function fileLines(rel) {
+  return readFileSync(path.join(root, rel), "utf8").split(/\r?\n/);
 }
 
 const header = lines.findIndex((line) => line.trim() === "| Rule | Checked at |");
@@ -73,11 +73,13 @@ for (const row of rows) {
   }
 
   for (const token of tokens) {
-    if (token.includes("*") || token.includes(" ")) continue;
-    const anchored = /^(.*):(\d+)(?:-(\d+))?$/.exec(token);
+    const [head] = token.split("#");
+    if (head.includes("*") || head.includes(" ")) continue;
+    const anchored = /^(.*):(\d+)(?:-(\d+))?(?:#(.+))?$/.exec(token);
     const target = anchored ? anchored[1] : token;
     const first = anchored ? Number(anchored[2]) : null;
     const last = anchored ? Number(anchored[3] ?? anchored[2]) : null;
+    const needle = anchored?.[4] ?? null;
 
     let rel = target;
     if (!statSync(path.join(root, rel), { throwIfNoEntry: false })) {
@@ -97,9 +99,18 @@ for (const row of rows) {
 
     if (first === null) continue;
     citations += 1;
-    const total = lineCount(rel);
-    if (first < 1 || last > total) {
-      fail(`AGENTS.md:${row.at} names ${token}; ${rel} has ${total} lines`);
+    const linesOfTarget = fileLines(rel);
+    if (first < 1 || last > linesOfTarget.length || first > last) {
+      fail(`AGENTS.md:${row.at} names ${token}; ${rel} has ${linesOfTarget.length} lines`);
+      continue;
+    }
+    if (needle === null || needle.trim() === "") {
+      fail(`AGENTS.md:${row.at} names ${token} without a #anchor text check`);
+      continue;
+    }
+    const slice = linesOfTarget.slice(first - 1, last).join("\n");
+    if (!slice.includes(needle)) {
+      fail(`AGENTS.md:${row.at} names ${token}, but ${rel}:${first}-${last} does not contain "${needle}"`);
     }
   }
 }

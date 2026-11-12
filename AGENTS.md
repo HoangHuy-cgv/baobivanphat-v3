@@ -57,24 +57,26 @@ a row once the mistake can no longer happen.
 
 | Rule | Checked at |
 | :--- | :--- |
-| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:31-35` |
-| Code and tests never import `baobivanphat-v1` or copy v1 `@/app/*` aliases | `eslint.config.js:36-45`, `eslint.config.js:187-192` |
-| Browser code never reads `process.env` | `eslint.config.js:47-55` |
-| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:68-125` |
-| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:129-163` |
-| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:165-181` |
-| TypeScript stays strict, with no unchecked index access | `tsconfig.json:8-9` |
-| Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8`, `app/main.tsx:17-24` |
-| A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:80-92`, `roles.test.ts` |
+| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:138-141#useEffect` |
+| Code and tests never import `baobivanphat-v1` or copy v1 `@/app/*` aliases | `eslint.config.js:143-151#baobivanphat-v1`, `eslint.config.js:258-263#baobivanphat-v1` |
+| Browser code never reads `process.env` | `eslint.config.js:155-160#process` |
+| App and module code never call raw `fetch()`; use `apiFetch` from `src/modules/platform/public.ts` | `eslint.config.js:161-170#apiFetch`, `eslint.config.js:180-196#apiFetch` |
+| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:197-203#no-cross-module-internals` |
+| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:205-234#drizzle-orm` |
+| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:236-252#Dune 1-way` |
+| TypeScript stays strict, with no unchecked index access | `tsconfig.json:8-9#noUncheckedIndexedAccess` |
+| Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8#import.meta.glob`, `app/main.tsx:19-23#import.meta.glob` |
+| A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:84-98#SCREEN_ACCESS`, `roles.test.ts` |
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs`, run first by `pnpm check` |
-| The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-53` |
-| Every `file:line` in this table resolves to a real line | `scripts/check-policy.mjs` |
+| The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-54#schema.pending` |
+| Every `file:line` in this table resolves to a real line and anchor | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
-| No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:17-38`, `eslint.config.js:56-59` |
-| A shared or root file stays under 400 lines; work beyond that belongs in a module | `scripts/check-size.mjs` |
-| The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16`, `scripts/run-e2e.mjs:22` |
-| The verification procedure lives in one skill. DSH loads a door that names that file | `scripts/check-skill-door.mjs:5-6` |
+| No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:123-125#no-suppressions` |
+| A shared, root, or new module file stays under 400 lines; legacy oversized module files never grow | `scripts/check-size.mjs:10-26#SIZE_CEILING` |
+| Every module declares `manifest.ts` forming an acyclic `depends` DAG, imports match `depends`, and each SQL table has one owner | `scripts/check-architecture.mjs:80#manifest-owned-tables`, `scripts/check-architecture.mjs:118#manifest-dag`, `scripts/check-architecture.mjs:149#manifest-depends` |
+| The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
+| The verification procedure lives in one skill. DSH loads a door that names that file | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
 
 ## 3. Rules nothing enforces yet
 
@@ -86,13 +88,8 @@ list once the mistake it prevents can no longer be made.
 - `git commit --no-verify`.
 - Narrative comments: changelog notes and story comments.
 - Deleting or weakening a failing test to make a gate pass.
-- Keeping a legacy path and its replacement alive side by side.
-- Copying hooks, schemas, component code, or CSS from `baobivanphat-v1` instead of using it strictly for layout reference and organizing architecture after ERPNext.
 - Inventing drawer UI layouts, fields, or reminder copy when `baobivanphat-v1` layout / `docs/business/` leaves missing details instead of using the ask rule in §1.
-- Raw host calls scattered through views or models instead of one typed client: `fetch`, KV, storage,
-  platform bindings.
 - Presenting a plan, a document, or a passing unit test as proof that a user-facing change works.
-- One study note in Vietnamese: `docs/tech/agent-mindset.md` is the operator's own reading, and no check reads a document's language.
 
 ## 4. Where things live
 
