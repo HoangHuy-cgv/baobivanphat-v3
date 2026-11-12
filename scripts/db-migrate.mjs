@@ -7,14 +7,18 @@ import {
   migrationFiles,
   runSql,
 } from "./control-v3/schema.mjs";
+import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const base = process.env.DB_BASE_URL ?? "http://localhost:5173";
+const databaseName = resolveDatabaseName();
 const migrationsDirectory = path.join(root, "drizzle");
 
-const databaseId = await databaseUuid(base);
+console.log(`db:migrate target ${base} database ${databaseName}`);
+
+const databaseId = await databaseUuid(base, databaseName);
 if (!databaseId) {
-  console.error(`db:migrate found no local database named DB at ${base}`);
+  console.error(`db:migrate found no local database named ${databaseName} at ${base}`);
   console.error("start the dev server first: pnpm dev");
   process.exit(1);
 }

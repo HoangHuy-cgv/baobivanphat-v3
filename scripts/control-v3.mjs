@@ -19,6 +19,7 @@ import {
   withScreen,
 } from "./control-v3/browser.mjs";
 import { schemaDrift } from "./control-v3/schema.mjs";
+import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const runDir = path.join(root, "test-results", "evidence", "control-v3");
@@ -38,6 +39,7 @@ async function runDoctor(rest) {
   const schema = reached.reachable ? await schemaDrift(baseUrl) : { databaseId: null, applied: 0, pending: [] };
   const report = {
     url: baseUrl,
+    databaseName: resolveDatabaseName(),
     reachable: reached.reachable,
     httpStatus: reached.status,
     browser,
