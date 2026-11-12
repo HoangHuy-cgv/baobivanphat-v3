@@ -143,16 +143,9 @@ export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = {
 };
 
 export const TERM = {
-  partner_name: "Tên đối tác",
-  tax_code: "Mã số thuế",
   create_partner: "Thêm đối tác",
-  partner_role: "Vai trò",
-  partner_kind: "Loại NCC",
   deactivate_partner: "Ngưng dùng",
-  payment_mode: "Hình thức trả",
-  salesperson_id: "Nhân viên phụ trách",
   save: "Lưu",
-  material_name: "Tên vật tư",
   material_group: "Nhóm",
   material_spec: "Quy cách",
   material_unit: "Đơn vị",
@@ -178,8 +171,6 @@ export const TERM = {
   colour: "Màu",
   material_spec_product_ref: "Chất liệu (tham khảo)",
   selling_price: "Giá bán",
-  lanes: "Số làn",
-  accessory_steps: "Phụ kiện",
   bom: "Định mức vật tư",
   bom_quantity: "Số lượng",
   bom_unit: "Đơn vị",

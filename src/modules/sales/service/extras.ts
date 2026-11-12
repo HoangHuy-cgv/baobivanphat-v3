@@ -4,10 +4,9 @@ import { drizzle } from "drizzle-orm/d1";
 import { can } from "../../access/public.ts";
 import { listCustomers, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
 import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/public.ts";
-import { listChanges, type Env } from "../../platform/public.ts";
+import { listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
-import { recordFields } from "./order-view.ts";
 import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
 import {
   allowed,
@@ -28,11 +27,6 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
 }
 
-function textOf(value: unknown): string | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  return value.trim();
-}
-
 export async function attachDesignFile(env: Env, request: Request, orderId: string): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -51,7 +45,7 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
       );
     }
     const body = (await readJson(request)) as Record<string, unknown> | null;
-    const key = body !== null && typeof body === "object" ? textOf(body.key) : null;
+    const key = body !== null && typeof body === "object" ? textOrNull(body.key) : null;
     if (key === null) throw new SalesError("missing_design_file", "a design file names its key");
     await dbFor(env)
       .update(salesOrder)

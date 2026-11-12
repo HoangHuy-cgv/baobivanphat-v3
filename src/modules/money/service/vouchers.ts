@@ -28,7 +28,6 @@ import {
   refundedForVoucher,
   replaceVoucherLines,
   TIME_SPAN_IDS,
-  unlinkDraftOrderAllocations,
   updateVoucherDraftFields,
   updateVoucherLineAmount,
   updateVoucherStateRow,
@@ -51,18 +50,13 @@ import {
   readCustomer,
   readPartner,
 } from "../../catalog/public.ts";
-import { listChanges, recordChange, type Env } from "../../platform/public.ts";
+import { listChanges, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import { readOrderCodes, readOrderSnapshot } from "../../sales/public.ts";
 import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 
-export {
-  listOrderVouchers,
-  listUnallocatedCustomerReceipts,
-  readPaidAmountsForOrders,
-  unlinkDraftOrderAllocations,
-};
+export { listOrderVouchers, listUnallocatedCustomerReceipts, readPaidAmountsForOrders };
 
 export function moneyFail(error: MoneyError): Response {
   if (error.code === "voucher_not_found" || error.code === "order_not_found") {
@@ -160,10 +154,6 @@ export async function buildVoucherView(
 function ownCustomer(role: string, employeeId: string, salespersonId: string | null): boolean {
   if (role !== "sales") return true;
   return salespersonId !== null && salespersonId === employeeId;
-}
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
 function parseOrderAllocations(raw: Record<string, unknown>, defaultAmount: number): VoucherLineInput[] {

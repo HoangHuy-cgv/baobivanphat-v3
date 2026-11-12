@@ -1,18 +1,12 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import {
-  physicalSpecsEqual,
-  readCustomer,
-  readProducts,
-  type CatalogProduct,
-} from "../../catalog/public.ts";
+import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import type { Env } from "../../platform/public.ts";
+import { recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
-  QUANTITY_MICROS_SCALE,
   SalesError,
   isPrinted,
   lineLedger,
@@ -29,8 +23,15 @@ import {
   type OrderType,
   type Route,
 } from "../model/order.ts";
-import { recordFields } from "./order-view.ts";
-import { fail, loadBundle, ownOrder, parseToolAmount, viewOf } from "./orders.ts";
+import {
+  assertSalesLinePrice,
+  fail,
+  hasMixedPhysicalSpecs,
+  loadBundle,
+  ownOrder,
+  parseToolAmount,
+  viewOf,
+} from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -70,23 +71,18 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
 }
 
-function textOf(value: unknown): string | null {
-  if (typeof value !== "string" || value.trim() === "") return null;
-  return value.trim();
-}
-
 function parseRawLine(raw: unknown): RawIncomingLine {
   if (raw === null || typeof raw !== "object") {
     throw new SalesError("invalid_quantity", "a line names a product and a quantity");
   }
   const body = raw as Record<string, unknown>;
   return {
-    id: typeof body.id === "string" && body.id.trim() !== "" ? body.id.trim() : null,
+    id: textOrNull(body.id),
     productId: typeof body.productId === "string" ? body.productId.trim() : "",
     rawQuantity: body.quantity,
     unitPrice: parseUnitPrice(body.unitPrice ?? null),
-    deliveryDate: textOf(body.deliveryDate),
-    designFileKey: textOf(body.designFileKey),
+    deliveryDate: textOrNull(body.deliveryDate),
+    designFileKey: textOrNull(body.designFileKey),
   };
 }
 
@@ -105,29 +101,7 @@ function resolveIncomingLine(
   if (!product.active) throw new SalesError("product_not_saleable", `${product.code} left the active list`);
   const quantityMicros = parseQuantityMicros(rawLine.rawQuantity, product.productGroup);
 
-  if (role === "sales") {
-    if (product.productGroup === "tui_ngcs") {
-      if (
-        rawLine.unitPrice !== null &&
-        product.sellingPrice !== null &&
-        rawLine.unitPrice < product.sellingPrice
-      ) {
-        throw new SalesError(
-          "invalid_unit_price",
-          "sales cannot price a tui_ngcs line below its catalog selling price",
-        );
-      }
-    } else if (
-      rawLine.unitPrice !== null &&
-      product.sellingPrice !== null &&
-      rawLine.unitPrice !== product.sellingPrice
-    ) {
-      throw new SalesError(
-        "invalid_unit_price",
-        "sales inherits catalog selling price on custom and bulk non-stock products",
-      );
-    }
-  }
+  assertSalesLinePrice(role, product, rawLine.unitPrice);
   const price = rawLine.unitPrice ?? existing?.unitPrice ?? product.sellingPrice;
   if (price === null || price <= 0) {
     throw new SalesError("line_missing_price", `${product.name} has no selling price`);
@@ -324,7 +298,7 @@ async function editSaleOrDraft(
     if (!allowed(session, DRAFT_ACTION)) return forbidden();
   }
 
-  const reason = textOf(body.reason);
+  const reason = textOrNull(body.reason);
   if (mode === "sale" && reason === null) {
     throw new SalesError("missing_reason", "an edit of a confirmed order carries its reason");
   }
@@ -415,13 +389,8 @@ async function editSaleOrDraft(
   const isCustomGroup = resolvedLines.some((line) =>
     (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.product.productGroup),
   );
-  if (isCustomGroup && resolvedLines.length > 1) {
-    const baseSpec = resolvedLines[0]!.product.spec;
-    for (let i = 1; i < resolvedLines.length; i += 1) {
-      if (!physicalSpecsEqual(baseSpec, resolvedLines[i]!.product.spec)) {
-        throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
-      }
-    }
+  if (isCustomGroup && hasMixedPhysicalSpecs(resolvedLines.map((line) => line.product.spec))) {
+    throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
   }
 
   const printType = orderPrintType(
@@ -434,7 +403,7 @@ async function editSaleOrDraft(
   const nextBrand = isCustomGroup
     ? null
     : "brand" in body
-      ? textOf(body.brand)
+      ? textOrNull(body.brand)
       : bundle.order.brand;
   if (
     needsBrand(resolvedLines.map((line) => ({ productGroup: line.product.productGroup }))) &&
@@ -454,7 +423,7 @@ async function editSaleOrDraft(
     printType === "no_print"
       ? null
       : "designFileKey" in body
-        ? textOf(body.designFileKey)
+        ? textOrNull(body.designFileKey)
         : bundle.order.designFileKey;
   if (
     mode === "sale" &&
@@ -487,7 +456,7 @@ async function editSaleOrDraft(
     );
   }
 
-  const nextNote = "note" in body ? textOf(body.note) : bundle.order.note;
+  const nextNote = "note" in body ? textOrNull(body.note) : bundle.order.note;
   const edits: { field: string; before: string | null; after: string | null }[] = [];
   const patch: Partial<typeof salesOrder.$inferInsert> = {};
 
@@ -557,5 +526,3 @@ async function editSaleOrDraft(
   if (!fresh) return fail(new SalesError("order_not_found", `${bundle.order.id} names no order`));
   return json({ order: await viewOf(env, fresh), changed }, 200);
 }
-
-export type _KeepMicroScale = typeof QUANTITY_MICROS_SCALE;

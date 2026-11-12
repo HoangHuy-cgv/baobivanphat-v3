@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { listSalespeople } from "../../access/public.ts";
@@ -10,13 +10,12 @@ import {
   listCustomers,
   mintOrPriceCatalogProductFromQuote,
   parseProductInput,
-  physicalSpecsEqual,
   readCustomer,
   readProducts,
   type ProductInput,
   type ProductSpec,
 } from "../../catalog/public.ts";
-import { allocateCode, listChanges, type Env } from "../../platform/public.ts";
+import { allocateCode, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -40,8 +39,7 @@ import {
   type QuotationState,
   type QuotationView,
 } from "../model/quotation.ts";
-import { recordFields } from "./order-view.ts";
-import { ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
+import { hasMixedPhysicalSpecs, ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
 import {
   allowedOnQuotations,
   forbidden,
@@ -60,10 +58,6 @@ function quotationFail(error: QuotationError): Response {
   if (error.code === "quotation_not_found") return json({ error: error.code }, 404);
   if (error.code === "duplicate_name") return json({ error: error.code }, 409);
   return json({ error: error.code }, 400);
-}
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
 }
 
 function parseJsonSpec(raw: string): Record<string, unknown> {
@@ -324,14 +318,11 @@ async function parseQuotePayload(
       const { name: _n, sellingPrice: _s, customerId: _c, pendingPlateFee: _p, ...spec } = input;
       return spec;
     };
-    const baseSpec = asSpec(parsedLines[0]!.specInput);
-    for (let i = 1; i < parsedLines.length; i += 1) {
-      if (!physicalSpecsEqual(baseSpec, asSpec(parsedLines[i]!.specInput))) {
-        throw new QuotationError(
-          "mixed_spec",
-          "custom quotation lines must share one physical spec (print variants only)",
-        );
-      }
+    if (hasMixedPhysicalSpecs(parsedLines.map((line) => asSpec(line.specInput)))) {
+      throw new QuotationError(
+        "mixed_spec",
+        "custom quotation lines must share one physical spec (print variants only)",
+      );
     }
   }
 
@@ -967,19 +958,4 @@ export async function convertQuotation(
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
     throw error;
   }
-}
-
-export async function readQuotationCodesByIds(
-  env: Env,
-  quotationIds: string[],
-): Promise<Map<string, string>> {
-  const out = new Map<string, string>();
-  if (quotationIds.length === 0) return out;
-  const rows = await dbFor(env)
-    .select({ id: quotation.id, code: quotation.code })
-    .from(quotation)
-    .where(inArray(quotation.id, quotationIds))
-    .all();
-  for (const row of rows) out.set(row.id, row.code);
-  return out;
 }

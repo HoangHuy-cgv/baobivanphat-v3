@@ -7,6 +7,7 @@ import {
   listChanges,
   prepareChangeStatement,
   recordChange,
+  recordFields,
   type Actor,
   type ChangeRecord,
   type Env,
@@ -227,25 +228,6 @@ function uniqueRefusal(error: unknown, input: ProductInput): Response | null {
   return null;
 }
 
-function recordFields(
-  env: Env,
-  actor: Actor,
-  productId: string,
-  changes: FieldChange[],
-): Promise<unknown> {
-  return Promise.all(
-    changes.map((change) =>
-      recordChange(env, actor, {
-        entity: ENTITY,
-        entityId: productId,
-        field: change.field,
-        before: change.before,
-        after: change.after,
-      }),
-    ),
-  );
-}
-
 export async function listProductMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -359,7 +341,7 @@ export async function updateProductMaster(
       if (refusal) return refusal;
       throw error;
     }
-    await recordFields(env, session.actor, productId, plan.changes);
+    await recordFields(env, session.actor, ENTITY, productId, plan.changes);
     const updated = await db.select().from(product).where(eq(product.id, productId)).get();
     return json(
       {
@@ -523,7 +505,7 @@ export async function deactivateProductMaster(
     .update(product)
     .set({ status: "inactive", updatedAt: new Date() })
     .where(eq(product.id, productId));
-  await recordFields(env, session.actor, productId, [
+  await recordFields(env, session.actor, ENTITY, productId, [
     { field: "status", before: current.status, after: "inactive" },
   ]);
   const updated = await productOrNull(env, productId);

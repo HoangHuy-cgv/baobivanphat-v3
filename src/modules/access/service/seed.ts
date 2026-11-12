@@ -2,9 +2,14 @@ import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
-import { createCredentialUser, resetCredentialPassword } from "../../platform/public.ts";
-import { reserveSeriesValues } from "../../platform/public.ts";
-import { type Role } from "../model/roles.ts";import { employee, signInAttempt } from "../schema.ts";
+import {
+  createCredentialUser,
+  jsonResponse,
+  reserveSeriesValues,
+  resetCredentialPassword,
+} from "../../platform/public.ts";
+import { type Role } from "../model/roles.ts";
+import { employee, signInAttempt } from "../schema.ts";
 
 const SEED_PASSWORD = "VanPhat!2026";
 
@@ -86,8 +91,5 @@ export async function seedEmployees(env: Env, _request: Request): Promise<Respon
     values: SEED_EMPLOYEES.map((_, index) => index + 1),
     requester: "seed:NV",
   });
-  return new Response(JSON.stringify({ created }), {
-    status: 200,
-    headers: { "content-type": "application/json" },
-  });
+  return jsonResponse({ created }, 200);
 }

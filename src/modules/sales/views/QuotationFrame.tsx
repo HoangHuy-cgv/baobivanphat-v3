@@ -30,6 +30,7 @@ import {
 import {
   QUOTATION_TABS,
   emptyQuoteDraft,
+  isCustomQuoteGroup,
   projectQuotations,
   quoteDraftFromView,
   type QuoteDraft,
@@ -170,8 +171,7 @@ export function QuotationFrame({
   );
 
   function buildPricePayload(quote: QuotationView): string {
-    const isCustom =
-      quote.productGroup === "laminated_pouch" || quote.productGroup === "laminated_roll";
+    const isCustom = isCustomQuoteGroup(quote.productGroup);
     const first = quote.lines[0];
     const lines = quote.lines.map((line) => {
       const sourceId = isCustom && first ? first.id : line.id;

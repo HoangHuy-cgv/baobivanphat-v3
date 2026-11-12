@@ -12,14 +12,6 @@ export type ProductGroup = (typeof PRODUCT_GROUPS)[number];
 export const PRINT_TYPES = ["no_print", "silk_screen", "rotogravure", "offset"] as const;
 export type PrintType = (typeof PRINT_TYPES)[number];
 
-export function isProductGroup(value: unknown): value is ProductGroup {
-  return typeof value === "string" && (PRODUCT_GROUPS as readonly string[]).includes(value);
-}
-
-export function isPrintType(value: unknown): value is PrintType {
-  return typeof value === "string" && (PRINT_TYPES as readonly string[]).includes(value);
-}
-
 export const POUCH_STYLES = [
   "stand_up_pouch",
   "three_side_seal",
@@ -306,15 +298,6 @@ function assertGroupRules(input: ProductInput): void {
     throw new ProductError(
       "invalid_customer_product",
       "a single_film_pouch bulk product cannot belong to one customer",
-    );
-  }
-}
-
-export function assertCustomerScopeForProduct(input: Pick<ProductInput, "productGroup" | "customerId">): void {
-  if ((input.productGroup === "tui_ngcs" || input.productGroup === "single_film_pouch") && input.customerId !== null) {
-    throw new ProductError(
-      "invalid_customer_product",
-      "bulk stock groups cannot carry a customer owner",
     );
   }
 }

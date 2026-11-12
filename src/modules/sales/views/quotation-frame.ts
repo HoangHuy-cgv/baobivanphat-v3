@@ -1,8 +1,12 @@
-import type { PrintType, ProductGroup } from "../model/order.ts";
 import {
-  QUOTATION_PRODUCT_GROUPS,
+  CUSTOM_OWNED_GROUPS,
   allowsDecimalQuantity,
   formatMicrosQuantity,
+  type PrintType,
+  type ProductGroup,
+} from "../model/order.ts";
+import {
+  QUOTATION_PRODUCT_GROUPS,
   parseQuoteQuantityMicros,
   type QuotationView,
 } from "../model/quotation.ts";
@@ -18,6 +22,22 @@ export const QUOTATION_TABS: readonly { id: QuotationTab; label: string; testId:
 ];
 
 export const QUOTATION_GROUPS: readonly ProductGroup[] = QUOTATION_PRODUCT_GROUPS;
+
+export function isCustomQuoteGroup(group: ProductGroup): boolean {
+  return CUSTOM_OWNED_GROUPS.includes(group);
+}
+
+export function needsBottomGusset(pouchStyle: string): boolean {
+  return pouchStyle === "stand_up_pouch" || pouchStyle === "flat_bottom_pouch";
+}
+
+export function needsSideGusset(pouchStyle: string): boolean {
+  return (
+    pouchStyle === "side_gusset" ||
+    pouchStyle === "flat_bottom_pouch" ||
+    pouchStyle === "quad_seal"
+  );
+}
 
 export const QUOTE_POUCH_STYLE_LABEL: Record<string, string> = {
   stand_up_pouch: "Túi đáy đứng",
@@ -277,22 +297,6 @@ export function formatQuoteSizeSummary(spec: Record<string, unknown>, group: Pro
   return dims.join(" ") || "—";
 }
 
-export function formatQuoteSpecSummary(
-  spec: Record<string, unknown>,
-  group: ProductGroup,
-): string {
-  const material = formatQuoteMaterial(spec);
-  const pouch = group === "laminated_roll" ? "" : formatQuotePouchSummary(spec, group);
-  const size = formatQuoteSizeSummary(spec, group);
-  return [
-    material !== "—" ? material : "",
-    pouch !== "—" ? pouch : "",
-    size !== "—" ? size : "",
-  ]
-    .filter(Boolean)
-    .join(" · ") || "—";
-}
-
 export type QuoteSpecDraft = {
   materialSpec: string;
   pouchStyle: string;
@@ -470,7 +474,7 @@ function serializeSpecLine(
   draft: QuoteDraft,
   productId: string | null = null,
 ): Record<string, unknown> {
-  const isCustom = draft.productGroup === "laminated_pouch" || draft.productGroup === "laminated_roll";
+  const isCustom = isCustomQuoteGroup(draft.productGroup);
   let qty = Number(quantityRaw);
   try {
     qty = parseQuoteQuantityMicros(quantityRaw, draft.productGroup) / 1_000_000;
@@ -492,12 +496,8 @@ function serializeSpecLine(
       thicknessMic: spec.thicknessMic || null,
     };
   }
-  const needsBottom =
-    spec.pouchStyle === "stand_up_pouch" || spec.pouchStyle === "flat_bottom_pouch";
-  const needsSide =
-    spec.pouchStyle === "side_gusset" ||
-    spec.pouchStyle === "flat_bottom_pouch" ||
-    spec.pouchStyle === "quad_seal";
+  const needsBottom = needsBottomGusset(spec.pouchStyle);
+  const needsSide = needsSideGusset(spec.pouchStyle);
   return {
     productName: finalName,
     quantity: qty,
@@ -516,7 +516,7 @@ function serializeSpecLine(
 }
 
 export function buildQuotePayload(draft: QuoteDraft): string {
-  const isCustom = draft.productGroup === "laminated_pouch" || draft.productGroup === "laminated_roll";
+  const isCustom = isCustomQuoteGroup(draft.productGroup);
   const effectiveLines =
     draft.lines.length > 0
       ? draft.lines.map((line) =>

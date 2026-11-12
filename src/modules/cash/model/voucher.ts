@@ -276,8 +276,6 @@ export type VoucherView = {
   history: VoucherHistoryEntry[];
 };
 
-export type VoucherDetail = VoucherView;
-
 export type OrderVoucherSummary = {
   id: string;
   lineId: string;

@@ -1,9 +1,4 @@
 import {
-  PRINT_TYPES,
-  PRODUCT_GROUPS,
-  QUANTITY_MICROS_SCALE,
-  allowsDecimalQuantity,
-  formatMicrosQuantity,
   parsePrintType,
   parseProductGroup,
   parseQuantityMicros,
@@ -11,8 +6,6 @@ import {
   type PrintType,
   type ProductGroup,
 } from "./order.ts";
-
-export { QUANTITY_MICROS_SCALE, allowsDecimalQuantity, formatMicrosQuantity, parseQuantityMicros };
 
 export const QUOTATION_STATES = [
   "pending_price",
@@ -210,15 +203,3 @@ export type QuotationView = {
   createdAt: string;
   lines: QuotationLineView[];
 };
-
-export function assertQuotationHeaderConsistent(
-  productGroup: ProductGroup,
-  printType: PrintType,
-): void {
-  if (!(PRODUCT_GROUPS as readonly string[]).includes(productGroup)) {
-    throw new QuotationError("mixed_product_group", "unsupported product group");
-  }
-  if (!(PRINT_TYPES as readonly string[]).includes(printType)) {
-    throw new QuotationError("mixed_print_type", "unsupported print type");
-  }
-}

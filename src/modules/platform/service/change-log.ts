@@ -69,3 +69,25 @@ export async function recordChange(
   if (id === 0) throw new Error("change_log stored no row");
   return { id };
 }
+
+export function recordFields(
+  env: Env,
+  actor: Actor,
+  entity: ChangeEntity,
+  entityId: string,
+  changes: { field: string; before: string | null; after: string | null }[],
+  reason?: string | null,
+): Promise<unknown> {
+  return Promise.all(
+    changes.map((change) =>
+      recordChange(env, actor, {
+        entity,
+        entityId,
+        field: change.field,
+        before: change.before,
+        after: change.after,
+        ...(reason === undefined || reason === null || reason === "" ? {} : { reason }),
+      }),
+    ),
+  );
+}

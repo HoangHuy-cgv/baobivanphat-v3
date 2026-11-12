@@ -46,7 +46,6 @@ export {
   listProducts,
   readCustomer,
   readPartner,
-  readProduct,
   readProducts,
 } from "./service/catalog-read.ts";
 export {

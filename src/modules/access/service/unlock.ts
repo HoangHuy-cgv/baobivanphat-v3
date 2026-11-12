@@ -4,13 +4,12 @@ import type { Env } from "../../platform/public.ts";
 import {
   jsonResponse as json,
   readRequestJson,
-  readSession,
   unauthorizedResponse as unauthorized,
 } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
-import { parseRoleCode } from "../model/roles.ts";
 import { employee, signInAttempt } from "../schema.ts";
 import { accessDb, isPhoneLocked } from "./attempt.ts";
+import { resolveEmployeeSession } from "./session.ts";
 
 const UNLOCK_ACTION: ActionCode = "unlock_locked_account";
 
@@ -22,18 +21,12 @@ function readPhone(input: unknown): string | null {
 }
 
 export async function unlockAccount(env: Env, request: Request): Promise<Response> {
-  const actor = await readSession(env, request);
-  if (!actor) return unauthorized();
-  const db = accessDb(env);
-  const actorRow = await db
-    .select({ role: employee.role })
-    .from(employee)
-    .where(eq(employee.userId, actor.userId))
-    .get();
-  if (!actorRow) return unauthorized();
-  if (can(parseRoleCode(actorRow.role), UNLOCK_ACTION) !== "allow") {
+  const session = await resolveEmployeeSession(env, request);
+  if (!session) return unauthorized();
+  if (can(session.role, UNLOCK_ACTION) !== "allow") {
     return json({ error: "no_permission", action: UNLOCK_ACTION }, 403);
   }
+  const db = accessDb(env);
   const phone = readPhone(await readRequestJson(request));
   if (phone === null) return json({ error: "bad_request" }, 400);
   if (!(await isPhoneLocked(env, phone))) return json({ unlocked: false }, 200);

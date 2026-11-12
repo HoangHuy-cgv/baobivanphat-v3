@@ -38,7 +38,6 @@ export type SalesErrorCode =
   | "mixed_product_group"
   | "mixed_print_type"
   | "mixed_spec"
-  | "mixed_route"
   | "missing_route"
   | "missing_design_file"
   | "missing_reason"
@@ -134,11 +133,10 @@ export function orderTotal(goods: number, tool: number): number {
   return withVat(goods + tool);
 }
 
-export function settlementTotal(
-  lines: { quantity: number; quantityMicros?: number; unitPrice: number }[],
-  tool: number,
+export function linesGoodsTotal(
+  lines: readonly { quantity: number; quantityMicros?: number; unitPrice: number }[],
 ): number {
-  const goods = lines.reduce(
+  return lines.reduce(
     (sum, line) =>
       sum +
       (line.quantityMicros !== undefined
@@ -146,7 +144,13 @@ export function settlementTotal(
         : lineGoods(line.quantity, line.unitPrice)),
     0,
   );
-  return orderTotal(goods, tool);
+}
+
+export function settlementTotal(
+  lines: readonly { quantity: number; quantityMicros?: number; unitPrice: number }[],
+  tool: number,
+): number {
+  return orderTotal(linesGoodsTotal(lines), tool);
 }
 
 export function requiredDeposit(
@@ -316,13 +320,6 @@ export type ConfirmContext = {
   orderPaid: number;
   products: Map<string, SaleProduct>;
 };
-
-export function requiresBom(line: RoutedLine, product: Pick<SaleProduct, "hasTag">): boolean {
-  if (line.productGroup === "single_film_pouch") return false;
-  if (line.productGroup === "laminated_roll" || line.productGroup === "tui_ngcs") return true;
-  if (line.route === "in_house" || line.route === "combine") return true;
-  return line.route === "trading" && product.hasTag;
-}
 
 export function validateOrderCohesion(
   lines: (RoutedLine & { productId: string })[],

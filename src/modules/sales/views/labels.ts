@@ -1,5 +1,4 @@
 import type {
-  OrderState,
   PrintType,
   ProductGroup,
   Route,
@@ -7,12 +6,6 @@ import type {
 } from "../model/order.ts";
 import type { QuotationErrorCode, QuotationState } from "../model/quotation.ts";
 import type { FinancialAccount } from "../../cash/public.ts";
-
-export const STATE_LABEL: Record<OrderState, string> = {
-  draft: "Nháp",
-  sale: "Đã chốt",
-  cancel: "Đã hủy",
-};
 
 export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = {
   pending_price: "Chờ tính giá",
@@ -93,7 +86,6 @@ export const SALES_ERROR_LABEL: Record<
   mixed_product_group: "Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm",
   mixed_print_type: "Một đơn hàng hoặc phiếu xin giá chỉ dùng duy nhất một kiểu in",
   mixed_spec: "Hàng đặt riêng trong cùng phiếu phải cùng một quy cách (chỉ khác mẫu in)",
-  mixed_route: "Các dòng hàng khác tuyến nhau",
   missing_route: "Thiếu tuyến gia công cho túi ghép",
   missing_design_file: "Đơn hàng có in cần có file thiết kế",
   missing_reason: "Vui lòng nhập lý do thực hiện",

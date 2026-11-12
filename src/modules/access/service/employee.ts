@@ -20,6 +20,7 @@ import { maySeeEmployees } from "./employee-master.ts";
 import { employee } from "../schema.ts";
 import { parseEmployeeStatus, type EmployeeWithLockout } from "../model/employee.ts";
 import { isPhoneLocked } from "./attempt.ts";
+import { resolveEmployeeSession } from "./session.ts";
 
 export type EmployeeRef = { id: string; name: string; role: Role };
 
@@ -92,15 +93,9 @@ export async function checkAction(env: Env, request: Request): Promise<Response>
   if (typeof action !== "string" || !(action in ACTION_MATRIX)) {
     return json({ error: "unknown_action" }, 400);
   }
-  const actor = await readSession(env, request);
-  if (!actor) return unauthorized();
-  const row = await dbFor(env)
-    .select({ role: employee.role })
-    .from(employee)
-    .where(eq(employee.userId, actor.userId))
-    .get();
-  if (!row) return unauthorized();
-  if (can(parseRoleCode(row.role), action as ActionCode) === "allow") {
+  const session = await resolveEmployeeSession(env, request);
+  if (!session) return unauthorized();
+  if (can(session.role, action as ActionCode) === "allow") {
     return json({ ok: true, action }, 200);
   }
   return json({ error: "no_permission", action }, 403);
@@ -131,16 +126,9 @@ export async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLo
 }
 
 export async function listEmployees(env: Env, request: Request): Promise<Response> {
-  const actor = await readSession(env, request);
-  if (!actor) return unauthorized();
-  const db = dbFor(env);
-  const actorRow = await db
-    .select({ role: employee.role })
-    .from(employee)
-    .where(eq(employee.userId, actor.userId))
-    .get();
-  if (!actorRow) return unauthorized();
-  if (!maySeeEmployees(parseRoleCode(actorRow.role))) {
+  const session = await resolveEmployeeSession(env, request);
+  if (!session) return unauthorized();
+  if (!maySeeEmployees(session.role)) {
     return json({ error: "no_permission", action: UNLOCK_ACTION }, 403);
   }
   const employees = await listEmployeesWithLockout(env);

@@ -1,13 +1,15 @@
 import { Form } from "react-router";
 
-import { allowsDecimalQuantity } from "../model/order.ts";
+import { allowsDecimalQuantity, withVat } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
+import { MediaThumb } from "./MediaThumb.tsx";
 import { formatAmount, orderDateLabel } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
 import {
   formatQuoteMaterial,
   formatQuotePouchSummary,
   formatQuoteSizeSummary,
+  isCustomQuoteGroup,
   quoteQtyLabel,
 } from "./quotation-frame.ts";
 
@@ -17,7 +19,7 @@ export function QuotationSpecCockpit({ quote }: { quote: QuotationView }) {
   const leadLine = quote.lines[0];
   const leadSpec = leadLine?.spec ?? {};
   const isRoll = quote.productGroup === "laminated_roll";
-  const isCustom = quote.productGroup === "laminated_pouch" || isRoll;
+  const isCustom = isCustomQuoteGroup(quote.productGroup);
   const printDetail =
     quote.printType === "rotogravure"
       ? `${PRINT_TYPE_LABEL[quote.printType]} (${
@@ -140,20 +142,12 @@ export function QuotationPriceBreakdown({ quote }: { quote: QuotationView }) {
       ? firstUnitPrice
       : null;
   const preVat = goodsTotal + quote.toolAmount;
-  const vat = Math.round(preVat * 0.08);
-  const grandTotal = preVat + vat;
+  const grandTotal = withVat(preVat);
+  const vat = grandTotal - preVat;
 
   return (
     <div className="quote-split-band">
-      <div className="order-thumb quote-media-thumb">
-        {quote.printType === "no_print" ? (
-          <span className="sales-hint">Không in</span>
-        ) : quote.designFileKey ? (
-          <span>{quote.designFileKey}</span>
-        ) : (
-          <span className="sales-hint">Hình chụp / mẫu</span>
-        )}
-      </div>
+      <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
 
       {hasPrice ? (
         <div className="quote-breakdown">
@@ -233,8 +227,7 @@ export function QuotationPricingPanel({
   onPlateFeeChange: (value: string) => void;
   onRejectReasonChange: (value: string) => void;
 }) {
-  const isCustom =
-    quote.productGroup === "laminated_pouch" || quote.productGroup === "laminated_roll";
+  const isCustom = isCustomQuoteGroup(quote.productGroup);
   const moqStep = allowsDecimalQuantity(quote.productGroup) ? "any" : "1";
   const editableLines = isCustom ? quote.lines.slice(0, 1) : quote.lines;
 
@@ -249,15 +242,7 @@ export function QuotationPricingPanel({
       <input type="hidden" name="id" value={quote.id} />
       <input type="hidden" name="payload" value={payload} />
 
-      <div className="order-thumb quote-media-thumb">
-        {quote.printType === "no_print" ? (
-          <span className="sales-hint">Không in</span>
-        ) : quote.designFileKey ? (
-          <span>{quote.designFileKey}</span>
-        ) : (
-          <span className="sales-hint">Hình chụp / mẫu</span>
-        )}
-      </div>
+      <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
 
       <div className="quote-pricing-stack">
         {editableLines.map((line, index) => (

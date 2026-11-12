@@ -6,7 +6,7 @@ import {
   allocateCode,
   listChanges,
   recordChange,
-  type Actor,
+  recordFields,
   type ChangeRecord,
   type Env,
 } from "../../platform/public.ts";
@@ -54,25 +54,6 @@ function inputOf(row: typeof material.$inferSelect): MaterialInput {
     spec: row.materialSpec,
     unit: row.materialUnit,
   };
-}
-
-function recordFields(
-  env: Env,
-  actor: Actor,
-  materialId: string,
-  changes: ReturnType<typeof materialChanges>,
-): Promise<unknown> {
-  return Promise.all(
-    changes.map((change) =>
-      recordChange(env, actor, {
-        entity: ENTITY,
-        entityId: materialId,
-        field: change.field,
-        before: change.before,
-        after: change.after,
-      }),
-    ),
-  );
 }
 
 export async function listMaterialMaster(env: Env, request: Request): Promise<Response> {
@@ -141,7 +122,7 @@ export async function updateMaterialMaster(
         updatedAt: new Date(),
       })
       .where(eq(material.id, materialId));
-    await recordFields(env, session.actor, materialId, changes);
+    await recordFields(env, session.actor, ENTITY, materialId, changes);
     const updated = await db.select().from(material).where(eq(material.id, materialId)).get();
     return json({ material: updated ? toRow(updated) : null, changed: changes.length }, 200);
   } catch (error) {

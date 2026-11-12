@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ApiGate, Env } from "../../platform/public.ts";
-import { readSession } from "../../platform/public.ts";
+import { jsonResponse, readSession } from "../../platform/public.ts";
 import { employee } from "../schema.ts";
 
 const MUST_CHANGE_PASSWORD = "must_change_password";
@@ -23,16 +23,10 @@ export async function refuseUntilPasswordChanged(
     .where(eq(employee.userId, actor.userId))
     .get();
   if (row && row.status !== "active") {
-    return new Response(JSON.stringify({ error: "inactive_employee" }), {
-      status: 403,
-      headers: { "content-type": "application/json" },
-    });
+    return jsonResponse({ error: "inactive_employee" }, 403);
   }
   if (!row?.mustChangePassword) return null;
-  return new Response(JSON.stringify({ error: MUST_CHANGE_PASSWORD }), {
-    status: 409,
-    headers: { "content-type": "application/json" },
-  });
+  return jsonResponse({ error: MUST_CHANGE_PASSWORD }, 409);
 }
 
 export const passwordGuard: ApiGate = async (context, next) => {

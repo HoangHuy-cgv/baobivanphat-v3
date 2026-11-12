@@ -8,11 +8,10 @@ import {
   readProducts,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import type { Env } from "../../platform/public.ts";
+import { recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
-import { SalesError, STOCK_BULK_GROUPS, confirmGate, type OrderLineView } from "../model/order.ts";
-import { recordFields } from "./order-view.ts";
-import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
+import { SalesError, STOCK_BULK_GROUPS, confirmGate } from "../model/order.ts";
+import { fail, loadBundle, scopedBundle, viewOf } from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -20,34 +19,12 @@ import {
   mayOpen,
   sessionFor,
   unauthorized,
-  type SalesSession,
 } from "./session.ts";
 
 const CONFIRM_ACTION = "confirm_sales_order" as const;
 
-type Bundle = NonNullable<Awaited<ReturnType<typeof loadBundle>>>;
-
-type ScopedBundle =
-  | { kind: "missing" }
-  | { kind: "outside"; bundle: Bundle }
-  | { kind: "ok"; bundle: Bundle };
-
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { salesOrder } });
-}
-
-async function scopedBundle(
-  env: Env,
-  session: SalesSession,
-  orderId: string,
-): Promise<ScopedBundle> {
-  const bundle = await loadBundle(env, orderId);
-  if (!bundle) return { kind: "missing" };
-  const customer = await readCustomer(env, bundle.order.customerId);
-  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
-    return { kind: "outside", bundle };
-  }
-  return { kind: "ok", bundle };
 }
 
 export async function findReprintLock(
@@ -204,5 +181,3 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
     throw error;
   }
 }
-
-export type _UnusedLineViewRef = OrderLineView;

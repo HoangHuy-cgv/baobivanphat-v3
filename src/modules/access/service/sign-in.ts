@@ -1,15 +1,12 @@
 import { eq } from "drizzle-orm";
 
 import type { Env } from "../../platform/public.ts";
-import { handleAuth } from "../../platform/public.ts";
+import { handleAuth, jsonResponse } from "../../platform/public.ts";
 import { employee, signInAttempt } from "../schema.ts";
 import { accessDb, isPhoneLocked } from "./attempt.ts";
 
 function jsonError(status: number, error: string): Response {
-  return new Response(JSON.stringify({ error }), {
-    status,
-    headers: { "content-type": "application/json" },
-  });
+  return jsonResponse({ error }, status);
 }
 
 function readCredentials(input: unknown): { phoneNumber: string; password: string } | null {

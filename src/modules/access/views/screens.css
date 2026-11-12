@@ -190,15 +190,6 @@
   font-weight: var(--sidebar-active-weight);
 }
 
-.nav__item--off {
-  color: var(--text-faint);
-  cursor: default;
-}
-
-.nav__item--off:hover {
-  background: transparent;
-}
-
 .nav__icon,
 .card__icon {
   display: flex;

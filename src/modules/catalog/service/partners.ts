@@ -5,8 +5,7 @@ import { listSalespeople, type ActionCode } from "../../access/public.ts";
 import {
   allocateCode,
   listChanges,
-  recordChange,
-  type Actor,
+  recordFields,
   type ChangeRecord,
   type Env,
 } from "../../platform/public.ts";
@@ -97,25 +96,6 @@ async function assertSalesperson(env: Env, salespersonId: string | null): Promis
   if (!people.some((person) => person.id === salespersonId)) {
     throw new PartnerError("invalid_salesperson", `${salespersonId} is not an active salesperson`);
   }
-}
-
-function recordFields(
-  env: Env,
-  actor: Actor,
-  partnerId: string,
-  changes: ReturnType<typeof partnerChanges>,
-): Promise<unknown> {
-  return Promise.all(
-    changes.map((change) =>
-      recordChange(env, actor, {
-        entity: ENTITY,
-        entityId: partnerId,
-        field: change.field,
-        before: change.before,
-        after: change.after,
-      }),
-    ),
-  );
 }
 
 export async function listPartnerMaster(env: Env, request: Request): Promise<Response> {
@@ -263,7 +243,7 @@ export async function updatePartnerMaster(
         updatedAt: new Date(),
       })
       .where(eq(partner.id, partnerId));
-    await recordFields(env, session.actor, partnerId, changes);
+    await recordFields(env, session.actor, ENTITY, partnerId, changes);
     const updated = await db.select().from(partner).where(eq(partner.id, partnerId)).get();
     return json(
       { partner: updated ? toRow(updated, session.role === "sales") : null, changed: changes.length },
@@ -293,7 +273,7 @@ export async function deactivatePartnerMaster(
     .update(partner)
     .set({ status: "inactive", updatedAt: new Date() })
     .where(eq(partner.id, partnerId));
-  await recordFields(env, session.actor, partnerId, [change]);
+  await recordFields(env, session.actor, ENTITY, partnerId, [change]);
   const updated = await db.select().from(partner).where(eq(partner.id, partnerId)).get();
   return json({ partner: updated ? toRow(updated) : null, changed: 1 }, 200);
 }

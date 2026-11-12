@@ -230,12 +230,6 @@ function fold(text: string): string {
   return text.normalize("NFC").trim().toLowerCase();
 }
 
-export function orderMatches(searchText: string, query: string): boolean {
-  const needle = fold(query);
-  if (needle === "") return true;
-  return searchText.includes(needle);
-}
-
 export function projectOrders(orders: OrderView[], query: string): OrderRowView[] {
   const needle = fold(query);
   const rows: OrderRowView[] = [];

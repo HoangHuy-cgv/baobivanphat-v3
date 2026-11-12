@@ -23,6 +23,10 @@ function fail(at: string, expected: string): never {
 export const text: Decoder<string> = (value) =>
   typeof value === "string" ? value : fail("payload", "text");
 
+export function textOrNull(value: unknown): string | null {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
+}
+
 export const count: Decoder<number> = (value) =>
   typeof value === "number" && Number.isFinite(value) ? value : fail("payload", "a number");
 

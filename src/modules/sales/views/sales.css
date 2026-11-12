@@ -45,8 +45,7 @@
   vertical-align: top;
 }
 
-.order-lines .num,
-.order-money .num {
+.order-lines .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -266,11 +265,6 @@
   min-width: 0;
 }
 
-.sales-cell-line {
-  display: block;
-  white-space: nowrap;
-}
-
 .sales-print {
   margin-left: auto;
   width: 40px;
@@ -436,12 +430,6 @@
   border: 1px solid #fecaca;
   color: #991b1b;
   font-size: var(--text-base);
-}
-
-.sales-alert--warn {
-  background: #fffbeb;
-  border-color: #fde68a;
-  color: #92400e;
 }
 
 .sales-alert--ok {

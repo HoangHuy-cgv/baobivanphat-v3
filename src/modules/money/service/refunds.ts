@@ -2,24 +2,18 @@ import { readCustomer } from "../../catalog/public.ts";
 import {
   createVoucherRecord,
   initialVoucherState,
-  listVoucherLines,
   MoneyError,
   parseAccount,
   parseAccountingUnit,
   parseVoucherAmount,
-  readVoucherRow,
 } from "../../cash/public.ts";
-import type { Env } from "../../platform/public.ts";
-import { listOrderViews, loadOrderView } from "../../sales/public.ts";
+import { textOrNull, type Env } from "../../platform/public.ts";
+import { listOrderViews } from "../../sales/public.ts";
 import type { RefundTarget } from "../model/refund.ts";
-import { refundedAgainst } from "./refund-credit.ts";
+import { refundCreditFor, refundedAgainst } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 import { buildVoucherView, listUnallocatedCustomerReceipts, moneyFail } from "./vouchers.ts";
 import { assertBlowingMonthOpen } from "./blowing-close.ts";
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
 
 type RefundSource = {
   referenceType: "sales_order" | "cash_voucher";
@@ -32,35 +26,22 @@ async function resolveTarget(
   raw: Record<string, unknown>,
   customerId: string,
 ): Promise<RefundSource> {
-  const orderId = typeof raw.orderId === "string" ? raw.orderId.trim() : "";
-  const voucherId = typeof raw.voucherId === "string" ? raw.voucherId.trim() : "";
-
+  const orderId = textOrNull(raw.orderId) ?? "";
+  const voucherId = textOrNull(raw.voucherId) ?? "";
   if (orderId !== "") {
-    const order = await loadOrderView(env, orderId);
-    if (!order) throw new MoneyError("order_not_found", `${orderId} names no sales order`);
-    if (order.customer.id !== customerId) {
-      throw new MoneyError("invalid_allocation", `${order.code} does not belong to this customer`);
-    }
-    const credit = order.refundDue - (await refundedAgainst(env, "sales_order", orderId));
-    return { referenceType: "sales_order", referenceId: orderId, credit };
-  }
-
-  if (voucherId !== "") {
-    const found = await readVoucherRow(env, voucherId);
-    if (!found) throw new MoneyError("voucher_not_found", `${voucherId} names no voucher`);
-    if (found.kind !== "receive" || found.partnerId !== customerId) {
-      throw new MoneyError("invalid_allocation", `${found.code} is not a receipt of this customer`);
-    }
-    const lines = await listVoucherLines(env, found.id);
-    const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
-    const refunded = await refundedAgainst(env, "cash_voucher", found.id);
     return {
-      referenceType: "cash_voucher",
-      referenceId: found.id,
-      credit: Math.max(0, found.amount - allocated - refunded),
+      referenceType: "sales_order",
+      referenceId: orderId,
+      credit: await refundCreditFor(env, customerId, "sales_order", orderId),
     };
   }
-
+  if (voucherId !== "") {
+    return {
+      referenceType: "cash_voucher",
+      referenceId: voucherId,
+      credit: await refundCreditFor(env, customerId, "cash_voucher", voucherId),
+    };
+  }
   throw new MoneyError("refund_target_missing", "a refund names the order or receipt it pays back");
 }
 

@@ -3,8 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 
 import {
   listChanges,
-  recordChange,
-  type Actor,
+  recordFields,
   type ChangeRecord,
   type Env,
 } from "../../platform/public.ts";
@@ -14,7 +13,6 @@ import {
   printToolChanges,
   refusePrintToolStockDocument,
   PrintToolError,
-  type FieldChange,
   type PrintToolRow,
 } from "../model/print-tool.ts";
 import { partner, printTool } from "../schema.ts";
@@ -47,25 +45,6 @@ async function customerHoldsRole(env: Env, partnerId: string): Promise<boolean> 
     .where(eq(partner.id, partnerId))
     .get();
   return row?.isCustomer === true;
-}
-
-function recordFields(
-  env: Env,
-  actor: Actor,
-  printToolId: string,
-  changes: FieldChange[],
-): Promise<unknown> {
-  return Promise.all(
-    changes.map((change) =>
-      recordChange(env, actor, {
-        entity: ENTITY,
-        entityId: printToolId,
-        field: change.field,
-        before: change.before,
-        after: change.after,
-      }),
-    ),
-  );
 }
 
 export async function listPrintToolMaster(env: Env, request: Request): Promise<Response> {
@@ -169,7 +148,7 @@ export async function updatePrintToolMaster(
         updatedAt: new Date(),
       })
       .where(eq(printTool.id, printToolId));
-    await recordFields(env, session.actor, printToolId, changes);
+    await recordFields(env, session.actor, ENTITY, printToolId, changes);
     const updated = await db.select().from(printTool).where(eq(printTool.id, printToolId)).get();
     return json({ printTool: updated ? toRow(updated) : null, changed: changes.length }, 200);
   } catch (error) {

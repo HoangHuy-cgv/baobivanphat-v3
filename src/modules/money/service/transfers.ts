@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { textOrNull, type Env } from "../../platform/public.ts";
 import {
   cancelTransferRecord,
   createTransferRecord,
@@ -22,10 +22,6 @@ import {
   unauthorized,
 } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
 
 function toView(row: CashTransferRow): TransferView {
   return {

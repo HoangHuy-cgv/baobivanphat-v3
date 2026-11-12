@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Form } from "react-router";
 
 import { PRINT_TYPES, allowsDecimalQuantity, type PrintType, type ProductGroup } from "../model/order.ts";
+import { MediaThumb } from "./MediaThumb.tsx";
 import type { FrameAlert } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
 import {
@@ -21,7 +22,10 @@ import {
   defaultSpecForGroup,
   emptyQuoteLine,
   formatQuoteSizeSummary,
+  isCustomQuoteGroup,
   nameHasBrand,
+  needsBottomGusset as hasBottomGusset,
+  needsSideGusset as hasSideGusset,
   parseLayerChips,
   quoteQtyLabel,
   toggleLaminatedMaterial,
@@ -56,8 +60,7 @@ export function QuotationFormDrawer({
   const [existingId, setExistingId] = useState("");
   const [existingQty, setExistingQty] = useState("1000");
 
-  const isCustomGroup =
-    draft.productGroup === "laminated_pouch" || draft.productGroup === "laminated_roll";
+  const isCustomGroup = isCustomQuoteGroup(draft.productGroup);
   const groupsLocked = draft.lines.length > 0;
   const spec = draft.spec;
 
@@ -165,12 +168,8 @@ export function QuotationFormDrawer({
   const seals = allowedSealsForStyle(spec.pouchStyle);
   const handles = allowedHandlesForStyle(spec.pouchStyle);
   const allowedFeatures = allowedFeaturesForSpec(draft.productGroup, spec.pouchStyle);
-  const needsBottomGusset =
-    spec.pouchStyle === "stand_up_pouch" || spec.pouchStyle === "flat_bottom_pouch";
-  const needsSideGusset =
-    spec.pouchStyle === "side_gusset" ||
-    spec.pouchStyle === "flat_bottom_pouch" ||
-    spec.pouchStyle === "quad_seal";
+  const needsBottomGusset = hasBottomGusset(spec.pouchStyle);
+  const needsSideGusset = hasSideGusset(spec.pouchStyle);
   const layerChips = parseLayerChips(spec.materialSpec);
   const qtyStep = allowsDecimalQuantity(draft.productGroup) ? "any" : "1";
   const qtyMin = allowsDecimalQuantity(draft.productGroup) ? "0.000001" : "1";
@@ -697,15 +696,7 @@ export function QuotationFormDrawer({
 
         <div className="quote-media-split">
           <div className="quote-media-left">
-            <div className="order-thumb quote-media-thumb">
-              {draft.printType === "no_print" ? (
-                <span className="sales-hint">Không in</span>
-              ) : draft.designFileKey ? (
-                <span>{draft.designFileKey}</span>
-              ) : (
-                <span className="sales-hint">Hình chụp / mẫu</span>
-              )}
-            </div>
+            <MediaThumb printType={draft.printType} designFileKey={draft.designFileKey} />
             {draft.printType !== "no_print" ? (
               <input
                 type="text"

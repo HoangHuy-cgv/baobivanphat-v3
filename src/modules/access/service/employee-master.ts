@@ -1,23 +1,22 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import type { Actor, Env } from "../../platform/public.ts";
+import type { Env } from "../../platform/public.ts";
 import {
   allocateCode,
   createCredentialUser,
   jsonResponse as json,
   listChanges,
   readRequestJson,
-  readSession,
   recordChange,
   unauthorizedResponse as unauthorized,
   user,
 } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
-import { parseRoleCode } from "../model/roles.ts";
 import { parseEmployeeStatus, type EmployeeStatus } from "../model/employee.ts";
-import { ASSIGNABLE_ROLES, type Role } from "../model/roles.ts";
+import { ASSIGNABLE_ROLES, parseRoleCode, type Role } from "../model/roles.ts";
 import { employee } from "../schema.ts";
+import { resolveEmployeeSession } from "./session.ts";
 
 const TEMP_PASSWORD = "VanPhat!2026";
 
@@ -43,19 +42,9 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { employee, user } });
 }
 
-async function actorRole(
-  env: Env,
-  request: Request,
-): Promise<{ actor: Actor; role: Role } | null> {
-  const actor = await readSession(env, request);
-  if (!actor) return null;
-  const row = await dbFor(env)
-    .select({ role: employee.role })
-    .from(employee)
-    .where(eq(employee.userId, actor.userId))
-    .get();
-  if (!row) return null;
-  return { actor, role: parseRoleCode(row.role) };
+async function actorRole(env: Env, request: Request) {
+  const session = await resolveEmployeeSession(env, request);
+  return session ? { actor: session.actor, role: session.role } : null;
 }
 
 function toRow(row: typeof employee.$inferSelect): EmployeeRow {

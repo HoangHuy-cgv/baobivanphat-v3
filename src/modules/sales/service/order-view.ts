@@ -1,20 +1,17 @@
-import type { Actor, ChangeEntity, Env } from "../../platform/public.ts";
-import { recordChange } from "../../platform/public.ts";
 import {
-  VAT_RATE,
   isCompleted,
   isLineFull,
   isPrinted,
   isSingleRoute,
   lineGoodsFromMicros,
   lineLedger,
+  linesGoodsTotal,
   microsToQuantity,
   needsBrand,
   orderPrintType,
   orderProductGroup,
   orderTotal,
   requiredDeposit,
-  settlementTotal,
   toolTotal,
   type OrderLineView,
   type OrderState,
@@ -114,21 +111,16 @@ export function buildOrderView(
   const priced = lines.filter(
     (line): line is StoredLine & { unitPrice: number } => line.unitPrice !== null,
   );
-  const goods = priced.reduce(
-    (sum, line) => sum + lineGoodsFromMicros(line.quantityMicros, line.unitPrice),
-    0,
-  );
-  const total = orderTotal(goods, toolAmount);
-  const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
-  const settled = settlementTotal(
+  const goods = linesGoodsTotal(
     priced.map((line) => ({
       quantity: microsToQuantity(line.quantityMicros),
       quantityMicros: line.quantityMicros,
       unitPrice: line.unitPrice,
     })),
-    toolAmount,
   );
-  const amountToCollect = settled;
+  const total = orderTotal(goods, toolAmount);
+  const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
+  const amountToCollect = total;
   const orderPaid = options.orderPaid ?? 0;
   // Open receivable applies to both prepaid and postpaid once confirmed to sale.
   const receivable = order.state === "sale" ? Math.max(0, amountToCollect - orderPaid) : 0;
@@ -167,7 +159,7 @@ export function buildOrderView(
     goods,
     toolAmount,
     orderTotal: total,
-    settlementTotal: settled,
+    settlementTotal: total,
     amountToCollect,
     orderPaid,
     orderReceivable: receivable,
@@ -180,30 +172,4 @@ export function buildOrderView(
     full: allFull,
     completed: isCompleted(allFull, receivable),
   };
-}
-
-export function vatRate(): number {
-  return VAT_RATE;
-}
-
-export function recordFields(
-  env: Env,
-  actor: Actor,
-  entity: ChangeEntity,
-  entityId: string,
-  changes: { field: string; before: string | null; after: string | null }[],
-  reason?: string | null,
-): Promise<unknown> {
-  return Promise.all(
-    changes.map((change) =>
-      recordChange(env, actor, {
-        entity,
-        entityId,
-        field: change.field,
-        before: change.before,
-        after: change.after,
-        ...(reason === undefined || reason === null || reason === "" ? {} : { reason }),
-      }),
-    ),
-  );
 }

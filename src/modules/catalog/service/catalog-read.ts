@@ -268,15 +268,6 @@ export async function listPartners(env: Env): Promise<CatalogPartner[]> {
   return (result.results ?? []).map((row) => toPartner(decodePartnerRow(row)));
 }
 
-export async function readProduct(env: Env, productId: string): Promise<CatalogProduct | null> {
-  const raw = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product where id = ?`)
-    .bind(productId)
-    .first<Record<string, unknown>>();
-  if (raw === null) return null;
-  const row = decodeProductRow(raw);
-  return toProduct(row, await productsWithBom(env, [row.id]));
-}
-
 export async function readProducts(
   env: Env,
   productIds: string[],

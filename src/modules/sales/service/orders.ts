@@ -8,9 +8,10 @@ import {
   readCustomer,
   readProducts,
   type CatalogProduct,
+  type ProductSpec,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { allocateCode, type Env } from "../../platform/public.ts";
+import { allocateCode, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -186,6 +187,25 @@ export function ownOrder(
   return salespersonId !== null && salespersonId === employeeId;
 }
 
+export type ScopedBundle<B = NonNullable<Awaited<ReturnType<typeof loadBundle>>>> =
+  | { kind: "missing" }
+  | { kind: "outside"; bundle: B }
+  | { kind: "ok"; bundle: B };
+
+export async function scopedBundle(
+  env: Env,
+  session: { role: string; employeeId: string },
+  orderId: string,
+): Promise<ScopedBundle> {
+  const bundle = await loadBundle(env, orderId);
+  if (!bundle) return { kind: "missing" };
+  const customer = await readCustomer(env, bundle.order.customerId);
+  if (!ownOrder(session.role, session.employeeId, customer?.salespersonId ?? null)) {
+    return { kind: "outside", bundle };
+  }
+  return { kind: "ok", bundle };
+}
+
 type ParsedLine = {
   product: CatalogProduct;
   quantityMicros: number;
@@ -216,6 +236,35 @@ function productIdOf(line: unknown): string {
   return typeof productId === "string" ? productId : "";
 }
 
+export function assertSalesLinePrice(
+  role: string,
+  product: CatalogProduct,
+  suppliedPrice: number | null,
+): void {
+  if (role !== "sales" || suppliedPrice === null || product.sellingPrice === null) return;
+  if (product.productGroup === "tui_ngcs") {
+    if (suppliedPrice < product.sellingPrice) {
+      throw new SalesError(
+        "invalid_unit_price",
+        "sales cannot price a tui_ngcs line below its catalog selling price",
+      );
+    }
+    return;
+  }
+  if (suppliedPrice !== product.sellingPrice) {
+    throw new SalesError(
+      "invalid_unit_price",
+      "sales inherits catalog selling price on custom and bulk non-stock products",
+    );
+  }
+}
+
+export function hasMixedPhysicalSpecs(specs: readonly ProductSpec[]): boolean {
+  const baseSpec = specs[0];
+  if (!baseSpec) return false;
+  return specs.slice(1).some((spec) => !physicalSpecsEqual(baseSpec, spec));
+}
+
 function parseLineInput(
   raw: unknown,
   products: Map<string, CatalogProduct>,
@@ -233,29 +282,7 @@ function parseLineInput(
   }
   const quantityMicros = parseQuantityMicros(body.quantity, product.productGroup);
   const suppliedPrice = parseUnitPrice(body.unitPrice ?? null);
-  if (role === "sales") {
-    if (product.productGroup === "tui_ngcs") {
-      if (
-        suppliedPrice !== null &&
-        product.sellingPrice !== null &&
-        suppliedPrice < product.sellingPrice
-      ) {
-        throw new SalesError(
-          "invalid_unit_price",
-          "sales cannot price a tui_ngcs line below its catalog selling price",
-        );
-      }
-    } else if (
-      suppliedPrice !== null &&
-      product.sellingPrice !== null &&
-      suppliedPrice !== product.sellingPrice
-    ) {
-      throw new SalesError(
-        "invalid_unit_price",
-        "sales inherits catalog selling price on custom and bulk non-stock products",
-      );
-    }
-  }
+  assertSalesLinePrice(role, product, suppliedPrice);
   const price = suppliedPrice ?? product.sellingPrice;
   if (price === null || price <= 0) {
     throw new SalesError("line_missing_price", `${product.name} has no catalog selling price yet`);
@@ -278,10 +305,6 @@ type CreateInput = {
   designFileKey: string | null;
   tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
 };
-
-function textOrNull(value: unknown): string | null {
-  return typeof value === "string" && value.trim() !== "" ? value.trim() : null;
-}
 
 async function parseCreateInput(
   env: Env,
@@ -319,14 +342,9 @@ async function parseCreateInput(
   if (
     group &&
     (CUSTOM_OWNED_GROUPS as readonly string[]).includes(group) &&
-    parsed.length > 1
+    hasMixedPhysicalSpecs(parsed.map((line) => line.product.spec))
   ) {
-    const baseSpec = parsed[0]!.product.spec;
-    for (let i = 1; i < parsed.length; i += 1) {
-      if (!physicalSpecsEqual(baseSpec, parsed[i]!.product.spec)) {
-        throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
-      }
-    }
+    throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
   }
 
   const printType = orderPrintType(

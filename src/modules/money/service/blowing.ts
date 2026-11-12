@@ -1,5 +1,6 @@
 import type { Env } from "../../platform/public.ts";
 import {
+  hoChiMinhMonth,
   listPostedBlowingRows,
   parseAccount,
   parseAccountingUnit,
@@ -38,19 +39,6 @@ export type BlowingBoard = {
   rows: BlowingRow[];
 };
 
-const MONTH_FORMAT = new Intl.DateTimeFormat("en-GB", {
-  timeZone: "Asia/Ho_Chi_Minh",
-  year: "numeric",
-  month: "2-digit",
-});
-
-function monthOf(at: Date): string {
-  const parts = MONTH_FORMAT.formatToParts(at);
-  const year = parts.find((part) => part.type === "year")?.value ?? "";
-  const month = parts.find((part) => part.type === "month")?.value ?? "";
-  return `${year}-${month}`;
-}
-
 export async function blowingBoard(env: Env): Promise<BlowingBoard> {
   const rawRows = await listPostedBlowingRows(env);
   const rows: BlowingRow[] = rawRows.map((raw) => {
@@ -67,7 +55,7 @@ export async function blowingBoard(env: Env): Promise<BlowingBoard> {
       state: parseVoucherState("posted"),
       settlement: raw.settlementMonth !== null,
       createdAt: createdAt.toISOString(),
-      month: raw.settlementMonth ?? monthOf(createdAt),
+      month: raw.settlementMonth ?? hoChiMinhMonth(createdAt),
     };
   });
 
