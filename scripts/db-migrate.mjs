@@ -12,7 +12,6 @@ import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const base = process.env.DB_BASE_URL ?? "http://localhost:5173";
 const databaseName = resolveDatabaseName();
-const migrationsDirectory = path.join(root, "drizzle");
 
 console.log(`db:migrate target ${base} database ${databaseName}`);
 
@@ -35,7 +34,7 @@ const files = await migrationFiles();
 let appliedCount = 0;
 for (const file of files) {
   if (applied.has(file)) continue;
-  const content = await readFile(path.join(migrationsDirectory, file), "utf8");
+  const content = await readFile(path.join(root, "drizzle", file), "utf8");
   const statements = content
     .split("--> statement-breakpoint")
     .map((statement) => statement.trim())

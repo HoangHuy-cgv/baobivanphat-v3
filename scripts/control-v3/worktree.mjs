@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
+import { baseUrl as defaultBaseUrl } from "./browser.mjs";
+
 export const DEFAULT_DATABASE_NAME = "DB";
 
 export function worktreeScope(root) {
@@ -11,13 +13,11 @@ export function worktreeScope(root) {
 export function resolveDatabaseName(options = {}) {
   const env = options.env ?? process.env;
   if (env.DB_NAME !== undefined && env.DB_NAME !== "") return env.DB_NAME;
-  const scoped = options.worktree ?? env.DB_WORKTREE === "1";
+  const scoped = options.worktree ?? (env.DB_WORKTREE === "1");
   if (!scoped) return DEFAULT_DATABASE_NAME;
   const root = path.resolve(options.root ?? env.WORKTREE_ROOT ?? process.cwd());
   return `${DEFAULT_DATABASE_NAME}_${worktreeScope(root)}`;
 }
-
-import { baseUrl as defaultBaseUrl } from "./browser.mjs";
 
 export function describeTarget(options = {}) {
   const env = options.env ?? process.env;
