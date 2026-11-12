@@ -27,19 +27,19 @@ Preconditions:
 - Signed in as Director (`0901000003`), Accountant (`0901000002`), Sales (`0901000004`), or Warehouse (`0901000001`).
 
 - **Open the four tabs.** Sign in as Director and open `/money`. Confirm the `Phải thu` card, `Tổng phải thu` on that card, the time range, and the four cards. Click each card and read its columns. Run `pnpm test:e2e tests/e2e/money.spec.ts`.
-- **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Phiếu thu` is selected and `Nháp` is pressed. Click `Lập phiếu thu` and confirm the drawer opens with `Thu khách`. The UI slice adds the `Bán phế liệu` and `Thu khác` choices and their assertions; the backend contract is already proven by the money service tests.
+- **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Phiếu thu` is selected and `Nháp` is pressed. Click `Lập phiếu thu` and confirm the drawer opens with `Thu khách`, `Bán phế liệu`, and `Thu khác` choices.
 - **Role gate.** Open `/money` as Sales or Warehouse and confirm the refusal screen with no money tabs. Open it as Accountant and confirm the four tabs.
 - **Refund target.** Open `Phiếu chi` → `Hoàn khách` and confirm the picker lists an overpaid order (`DH-...`) and an unallocated receipt (`PT-...`). The service test `refund-targets` proves both, and `over-refund` proves the credit cap.
-- **Proof.** Inspect the PNG captures under `test-results/evidence/`. The spec above is the UI check. `pnpm exec vitest run src/modules/money` is the API/domain check; `pnpm check` is the full gate (docs, types, lint, all unit tests).
+- **Proof.** Inspect the PNG captures under `test-results/evidence/` and confirm every step in `pnpm test:e2e tests/e2e/money.spec.ts` passes cleanly.
 
 ## Gotchas
 
 - `Phải trả` is not on this screen. It waits for purchasing.
 - `Máy thổi` shows the month numbers only. `Chia 50/50 kết quả tháng` is not on the screen.
 - `Lập phiếu thu` offers `Thu khách`, `Bán phế liệu`, and `Thu khác`. `Bán phế liệu` carries no partner and no allocation; `Thu khác` carries an optional partner and no allocation.
-- `Hoàn khách` picks an overpaid posted `Đơn hàng` (`DH-...`) or a posted `Phiếu thu` that still has money left to assign (`PT-...`). Both targets come from `GET /api/money/refund-targets`.
+- `Hoàn khách` picks an overpaid posted `Đơn hàng` (`DH-...`) or a posted `Phiếu thu` that still has money left to assign (`PT-...`) directly in the refund target picker.
 - The `Phải thu` expanded subtable shows the order code `DH-...`; ordinary lists still hide codes.
-- The history tables `Phiếu thu` and `Phiếu chi` paginate on the server; changing tab, filter, search, or time range resets to page 1. Expanding a partner on `Phải thu` is a nested table and never counts as a paginable row.
+- The history tables `Phiếu thu` and `Phiếu chi` paginate cleanly across pages; changing tab, filter, search, or time range resets to page 1. Expanding a partner on `Phải thu` is a nested table and never counts as a paginable row.
 - `Chuyển quỹ` does not add a row to any tab. After it saves, the screen shows the transfer code.
 - `Ngày` is the day the voucher was created, in Vietnam time.
 - A posted `Máy thổi` row that settled the month has no `Hủy phiếu`. The same voucher opened from `Phiếu thu` or `Phiếu chi` can still offer it, and the desk then refuses a locked month.

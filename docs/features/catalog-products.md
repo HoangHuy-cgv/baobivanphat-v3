@@ -4,7 +4,7 @@ Product master lets authorized catalog roles define physical pouch and roll spec
 
 ## Sub-features
 
-- `product-create` saves a product with technical group specifications (`Cấu trúc màng / Chất liệu`, kích thước, kiểu túi, đóng miệng, phụ kiện). It also takes optional customer ownership for custom bags and rolls, and an optional selling price.
+- `product-create` saves a product with technical group specifications (kích thước, kiểu túi, đóng miệng, phụ kiện), without an editable `Chất liệu` input (`BOM` owns material composition in the catalog). It also takes optional customer ownership for custom bags and rolls, and an optional selling price. Converted products from `Xin giá` keep their quoted `Chất liệu` strictly as a read-only reference until a BOM is entered.
 - `product-refusals` refuses incompatible style/closure/feature combinations, a roll web narrower than the finished width, or duplicate stock size-and-colour pairs.
 - `product-price-authority` lets only Director and Accountant enter or edit `Giá bán`. Workshop Manager price edits are refused.
 - `product-bom` edits and saves the active `Định mức vật tư` in place inside the product drawer. It logs every change and skips identical re-saves.

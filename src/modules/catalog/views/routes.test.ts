@@ -232,7 +232,6 @@ describe("catalog route data functions", () => {
       sideGussetMm: "",
       sizeClass: "large",
       colour: "red",
-      materialSpec: "",
       customerId: "",
       sellingPrice: "9400",
     });

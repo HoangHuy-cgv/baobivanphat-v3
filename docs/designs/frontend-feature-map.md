@@ -16,7 +16,7 @@
    - **Role & Gate state** (unauthorized actions hidden/refused cleanly; `ScreenRefusal` on forbidden URLs; Gate validation runs silently on submit and surfaces refusal copy only when clicked prematurely)
    - **Viewport fit** (zero horizontal overflow and zero page-level vertical scroll on `1920×1080` Desktop; zero horizontal overflow and `>= 48px` tap targets on `390×844` floor micro-pages `/floor/inventory`, `/floor/job/:id`, `/me`)
 4. **Module Hygiene:** Keep `views/` free of `drizzle-orm`, `schema.ts`, `service/`, raw `process.env`, unparsed `response.json()` `as` casts (use `readJson`), and derived-state `useEffect` (`AGENTS.md` §2).
-5. **Minimal Inline Action, Button Choices:** Two to four options (such as payment accounts `Tiền mặt | Sacombank | ACB | Vietcombank`, product groups, or routes) are clickable chips/buttons, never nested sub-view hops with dropdowns and explanatory paragraphs.
+5. **Minimal Inline Action, Button Choices:** Two to four options (such as payment accounts `Sacombank | ACB | Vietcombank | Tiền mặt`, product groups, or routes) are clickable chips/buttons, never nested sub-view hops with dropdowns and explanatory paragraphs.
 
 ---
 

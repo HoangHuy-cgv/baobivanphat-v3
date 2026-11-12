@@ -6,6 +6,7 @@ import {
   POUCH_STYLE_LABEL,
   PRINT_TYPE_LABEL,
   PRODUCT_GROUP_LABEL,
+  TERM,
 } from "../labels.ts";
 import { BomPanel } from "./BomPanel.tsx";
 
@@ -73,9 +74,9 @@ export function ProductViewDrawer({
             <dt>Kiểu túi</dt>
             <dd>{product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}</dd>
           </div>
-          {product.materialSpec ? (
+          {product.materialSpec && product.bom.length === 0 ? (
             <div className="property-item">
-              <dt>Chất liệu</dt>
+              <dt>{TERM.material_spec_product_ref}</dt>
               <dd>{product.materialSpec}</dd>
             </div>
           ) : null}

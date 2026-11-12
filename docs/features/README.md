@@ -4,7 +4,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 
 ## Baseline preconditions
 
-- Start the app on `http://localhost:5173` with `pnpm dev`. Wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true`. A non-empty `schema.pending` means the running database is behind `drizzle/`; run `node scripts/db-migrate.mjs` before driving, or every screen on the new columns answers `500`.
+- Start the app on `http://localhost:5173` with `pnpm dev`. Wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true`. A non-empty `schema.pending` means the running database needs migration (`node scripts/db-migrate.mjs`) before driving, or screens will fail on missing columns.
 - Never drive or seed an instance you have not health-checked. Use `pnpm test:e2e` for an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
 - The build database is test data. Create the customers, orders, receipts, and payments a flow needs
   in order to be driven, on `5173`, through the browser. `pnpm test:e2e` still owns its own state
@@ -48,6 +48,7 @@ Keep implementation internals out of every feature file. That means no database 
 | Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
 | Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
 | Tài chính | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
+| Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `quotations.spec.ts`, `sales.spec.ts`, `money.spec.ts`, `product-bom.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
 
 ## Not yet mapped
 
@@ -55,4 +56,4 @@ Two kinds of gap, kept apart on purpose.
 
 Shipped, no recipe yet: none. Every screen that opens for a role has a recipe in the table above.
 
-Planned, no screen yet: `Kho & Mua hàng` (`/inventory`), `Sản xuất` (`/production`), `Công và lương` (`/me`), `Kho tại xưởng` (`/floor/inventory`), and `Công đoạn máy` (`/floor/job`). `src/modules/access/model/roles.ts` grants them to a role, but no module owns an `entry.tsx` for them and `SCREEN_PATH` names no path for the floor pages, so the sidebar does not offer them and no URL serves them. A screen leaves this list when it earns a route, a spec, and a row in the table above.
+Planned, no screen yet: `Kho & Mua hàng` (`/inventory`), `Sản xuất` (`/production`), `Công và lương` (`/me`), `Kho tại xưởng` (`/floor/inventory`), and `Công đoạn máy` (`/floor/job`). Role access rules already cover them, but their user screens and navigation entries have not shipped yet, so the sidebar hides them and visiting their URLs does not open a working screen. A screen leaves this list when it earns a live route, a browser spec, and a row in the table above.
