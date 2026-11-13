@@ -372,7 +372,7 @@ The account is a note on the voucher and never an amount.
 | :--- | :--- | :--- |
 | `prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier role that pays at receipt is `prepaid`. A new customer role starts here. |
 | `postpaid` | Trả sau | Customer: production starts without a deposit, but the goods are paid in full before accessory attachment and before delivery. A `silk` supplier role is always `postpaid`. The Director moves a customer role here manually. |
-| `credit` | Ghi nợ | Customer only: both gates are bypassed, the goods leave with the receivable open, and the order completes when the receivable closes. Suppliers never use it. |
+| `credit` | Ghi nợ | Customer only: the 50% goods deposit is waived and Gate 2 is bypassed, but 100% of cylinder value is still prepaid for `rotogravure`. The goods leave with the receivable open and the order completes when the receivable closes. No credit limit and no due date are tracked. Suppliers never use it. |
 | `material` | NCC vật tư | Sells film, accessories, packaging. |
 | `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `postpaid`. |
 
@@ -404,9 +404,7 @@ Cylinder locations, last known only, no stock document. An offset plate has no l
 | `workshop_manager` | Quản lý xưởng |
 | `accountant` | Kế toán |
 | `sales` | Kinh doanh |
-| `warehouse` | Thủ kho |
 | `technician` | Kỹ thuật |
-| `worker` | Công nhân |
 
 Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 
@@ -607,7 +605,7 @@ Phone button labels. Codes are English and labels Vietnamese, as for every scree
 | `desktop_receipt_post` | Nhập kho |
 | `desktop_delivery_confirm` | Xác nhận giao |
 
-A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the label of job card `paused` (§2.3) and the supplier return button shows the label of `supplier_return` / `Phiếu trả hàng` (§2.4, §14). `warehouse` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `accountant` and `director` confirm `Nhập kho` and `Xác nhận giao` on Desktop.
+A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the label of job card `paused` (§2.3) and the supplier return button shows the label of `supplier_return` / `Phiếu trả hàng` (§2.4, §14). `accountant` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `director` confirms `Nhập kho` and `Xác nhận giao` on Desktop.
 
 The report label is Báo số lượng. Báo số tốt is not used.
 

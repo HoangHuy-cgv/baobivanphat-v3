@@ -123,7 +123,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    * `postpaid`: Bypasses Gate 1.
-   * `credit`: Bypasses Gate 1.
+   * `credit`: Bypasses the 50% goods deposit, but still prepays 100% of cylinder value including VAT when `print_type === 'rotogravure'`.
 
 ### 2.3 Order modification rules
 
@@ -187,7 +187,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `delivery_draft` | `Nháp phiếu giao`; `warehouse` drafts physical count + required `<= 5 MiB` proof photo on `/floor/inventory` (or created by Accountant/Director on Desktop); no stock deducted yet. |
+| `delivery_draft` | `Nháp phiếu giao`; `accountant` drafts the physical count + required `<= 5 MiB` proof photo on Desktop `/inventory` (the warehouse crew only counts and carries); no stock deducted yet. |
 | `delivery_done` | `Đã giao` (`Xác nhận giao`); strictly Accountant/Director confirms departure; requires `<= 5 MiB` proof photo; deducts stock & updates delivered ledger. Immutable once posted. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 

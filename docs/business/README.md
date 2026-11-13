@@ -7,16 +7,15 @@ Operational truth and domain boundary map for Bao bi Van Phat packaging factory.
 ## 1. Operating scale & core constraints
 
 * **Throughput**: 5–10 staff, processing **1–10 sales orders/day**.
+* **Rule changes are effective-dated**: a changed rule applies only to documents created on or after its stated date. Existing documents keep the rule they were created under, the same way a VAT change is dated.
 * **Methodology**: Musk Minimalism (question & subtract before adding) + Lauren Tan (`pstack`: State machines, type-driven invariants, prove-it-works).
 * **Reference Architecture**: Aligned with **ERPNext v16** core DocTypes (Quotation → `make_sales_order` → Sales Order Draft/Submit, Work Order, Delivery Note, Purchase Order, Purchase Receipt, Payment Entry).
-* **7 Concrete Roles**:
-  1. `director`: Executive authority. Commercial/financial overrides, pricing `Xin giá` (`quotation`), customer payment mode switches (`prepaid` ↔ `postpaid`), cash refund approval, cancellation of in-flight orders, P&L inspection.
+* **Five Concrete Roles**:
+  1. `director`: Executive authority. Commercial/financial overrides, pricing `Xin giá` (`quotation`), customer payment mode switches (`prepaid` / `postpaid` / `credit`), cash refund approval, cancellation of in-flight orders, P&L inspection.
   2. `accountant`: Financial ledger & supply chain. Creates/posts `PT` and `PC` cash vouchers, `Máy thổi` 50/50 month-end settlement, `PO` purchase orders, `IN` Thanh Tùng silk dispatch/returns, `PN`/`PX`/`Phiếu trả hàng` posting, pre-child confirmed `sale` edits, partner supplier role, and catalog selling prices.
   3. `sales`: Commercial frontend. Manages own customers (`Đối tác`), creates `Xin giá` (`quotation`) requests and converts priced quotes, creates `Đơn hàng` (`sales_order` in `draft`) from catalog products (`tui_ngcs >= selling_price`), collects Gate 1 deposit / submits `Chốt đơn`, drafts `PT` (`Nháp`), views `PX` read-only. Never sets custom product prices.
   4. `workshop_manager`: Factory floor coordinator (`Manufacturing User`, abbreviated `QLSX` / `Quản lý xưởng`). Prices `Xin giá` (`unit_price`, `MOQ`, cylinder price, plate fee) before catalog SKU exists, sets `Tuyến` (`laminated_pouch`), issues `SX` work orders, manages `Bước làm` cards, and maintains catalog products/BOM/tools/employees. Never creates/edits/cancels `Đơn hàng` lines or prices, and has zero `IN` access.
   5. `technician`: Machine operator (standalone phone `/floor/job`). Operates blowing, laminating, cutting, or accessory machines, claims `Bước làm` cards, reports good output and scrap.
-  6. `worker`: Floor helper (standalone phone `/me`). Operates floor equipment, views personal salary payouts (`/me`), receives salary via `PC` `salary` vouchers.
-  7. `warehouse`: Inventory keeper (standalone phone `/floor/inventory`). Physical counts and proof photos saved strictly as `receipt_draft`, `Phiếu trả hàng` draft, and `delivery_draft` for Accountant/Director approval; zero `IN` access.
 
 ---
 
@@ -60,7 +59,7 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
   ▼
 [2. Sales Order Draft & Gate 1: Đơn hàng (sales_order, DH-YYMM-NNN, Draft / Chờ cọc)]
   │  Only cataloged & priced products (multi-line strictly same product_group + print_type + customer scope).
-  │  - Draft collects PT deposit (prepaid), or passes Gate 1 immediately (`postpaid`), or passes both gates (`credit`).
+  │  - Draft collects PT deposit (prepaid), or passes Gate 1 immediately (`postpaid`), passes Gate 1 for the goods deposit and Gate 2 (`credit`).
   │  - Confirm / Submit (draft -> sale) requires:
   │      Prepaid : order_paid >= Gate 1 (50% goods+VAT + 100% cylinder+VAT for rotogravure;
   │                50% (goods+plate+VAT) for offset; 50% goods+VAT for silk/no_print)

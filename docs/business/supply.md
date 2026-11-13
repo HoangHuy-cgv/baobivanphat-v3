@@ -16,8 +16,8 @@ Accountant or Director creates purchase orders (`PO-YYMM-NNN`). Origins:
 
 ### 1.2 Physical receipts (`receipt`: `PN`)
 
-Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director verifies and posts on Desktop (`/inventory`):
-* **Draft then Post Workflow**: `warehouse` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and `<= 5 MiB` photo). Strictly `accountant` or `director` posts `receipt_draft -> receipt_done` (`Nhập kho` / return posting) to the stock ledger without a prepaid `PC` gate; `receipt_done` is immutable and only `receipt_draft` can cancel.
+The accountant records the count on Desktop (`/inventory`); the warehouse crew only counts, carries and receives the goods and holds no login. Director verifies and posts:
+* **Draft then Post Workflow**: the `accountant` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and `<= 5 MiB` photo). Strictly `accountant` or `director` posts `receipt_draft -> receipt_done` (`Nhập kho` / return posting) to the stock ledger without a prepaid `PC` gate; `receipt_done` is immutable and only `receipt_draft` can cancel.
 * **Supplier Variance Acceptance**: Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity.
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
   * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`.
@@ -43,7 +43,7 @@ Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 
 ## 3. Subcontracted silk screen printing (`print_job`: `IN`)
 
-Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/inventory`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` `IN` jobs and ready-to-deliver orders.
+Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/inventory`) by `accountant` and `director` (`workshop_manager` has zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` `IN` jobs and ready-to-deliver orders.
 
 ### 3.1 Lifecycle & state machine
 

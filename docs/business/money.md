@@ -135,7 +135,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
   where $\text{cylVat} = \text{round}(\text{cylinder} \times 1.08)$.
   **Refusal Precedence**: If `print_type === 'rotogravure' && cylVat > 0 && order_paid < cylVat`, refuse with `400 print_tool_unpaid`; otherwise if `order_paid < requiredDeposit`, refuse with `400 gate1_prepaid_unpaid`.
 * `postpaid` Customer: Bypasses Gate 1 at `Submit` (`Chốt đơn`), and must pay in full before accessory attachment and before delivery. Opens `order_receivable = amount_to_collect` on entering `sale`.
-* `credit` Customer: Bypasses Gate 1 and Gate 2. The receivable stays open after delivery and the order completes only when it is collected.
+* `credit` Customer: Bypasses the 50% goods deposit. The 100% cylinder prepayment still applies for `rotogravure` (`400 print_tool_unpaid`). Gate 2 is bypassed: the goods leave with the receivable open and the order completes only when it is collected.
 
 ### 3.3 Gate 2: delivery gate
 
