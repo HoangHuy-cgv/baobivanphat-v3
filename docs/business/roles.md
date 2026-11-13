@@ -55,7 +55,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Create / approve work order (`SX`) | yes | yes | no | no | no |
 | Claim / report machine `Bước làm` card (Desktop `/production` or `/floor/job`) | yes | yes | no | no | yes |
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | no |
-| Confirm delivery departure (`PX` `Xác nhận giao`) | yes | no | yes | no | no |
+| Mark a delivery note delivered (`PX`, attach the signed photo) | yes | no | yes | no | no |
 | View customer prices & order balances | yes | yes (`Xin giá` pricing; read-only on `DH`) | yes | own | no |
 | View supplier prices & payables | yes | no | yes | no | no |
 | Unlock locked employee account | yes | no | no | no | no |

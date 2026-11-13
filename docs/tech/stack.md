@@ -19,7 +19,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | :--- | :--- | :--- | :--- |
 | **1. Infrastructure (Nền móng)** | Edge Gateway & Routing | Cloudflare Edge + Static Assets | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker |
 | **1. Infrastructure (Nền móng)** | Relational Database | Cloudflare D1 (SQLite, 5 GB, 5M reads/day) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for 1–10 orders/day |
-| **1. Infrastructure (Nền móng)** | Object Storage | Cloudflare R2 (10 GB, zero egress fee) | Delivery photos (60-day lifecycle) and print design files (2-year lifecycle) never bloat the database |
+| **1. Infrastructure (Nền móng)** | Object Storage | Cloudflare R2 (10 GB, zero egress fee) | Delivery photos (90-day lifecycle) and print design files (2-year lifecycle) never bloat the database |
 | **1. Infrastructure (Nền móng)** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
 | **2. Backend (Trái tim xử lý)** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
 | **2. Backend (Trái tim xử lý)** | ORM & Migrations | Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead |
@@ -31,13 +31,13 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | Compute | Cloudflare Workers + Static Assets |
 | Database | D1, one database, one region |
 | ORM and migrations | Drizzle, including the better-auth tables |
-| Files | R2: delivery photos 60 days, design files 2 years |
+| Files | R2: delivery photos 90 days, design files 2 years |
 | Auth | better-auth, phone number plus password, lockout in the app |
 | UI | React, React Router data mode, plain CSS |
 | API router | Hono |
 | Package manager | pnpm 12.16.1, pinned in `package.json` |
 | Deploy | `cf` CLI |
-| Browser acceptance | Playwright Test (`tests/e2e/`), aligned with feature IDs in `docs/FEATURES.md`, user recipes in `docs/features/`, and UI stages in `docs/designs/frontend-feature-map.md` |
+| Browser acceptance | Playwright Test (`tests/e2e/`), aligned with the user recipes in `docs/features/` and the UI stages in `docs/designs/frontend-feature-map.md` |
 
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit, or self-hosted VPS/Docker/Postgres/Redis. Add one only with a decision row that names the need.
 
@@ -163,7 +163,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 1. **10 ms CPU.** No SSR and no heavy per-request work. Measure a cold request before adding middleware.
 2. **D1 reads.** The stock ledger is the largest table. Every filter gets an index; a report without one is a
    defect, not a slow page.
-3. **R2 lifecycle.** A missing rule turns 60-day photos into a permanent bill.
+3. **R2 lifecycle.** A missing rule turns 90-day photos into a permanent bill.
 4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
 5. **pnpm build scripts.** pnpm may block a dependency's install script. Approve only the package that needs
    it; never allow all. A blocked native binary shows up as a build error, not an install warning.

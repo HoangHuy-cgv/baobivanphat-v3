@@ -79,7 +79,7 @@ Payout and contribution:
 12. A payout above the remaining share refuses `payout_exceeds_share`.
 13. Several partial payouts accumulate; the last one may equal the remainder.
 14. A payout in a month with no close refuses `month_not_closed`.
-15. Sales and warehouse refuse with `403`.
+15. Sales and workshop_manager refuse with `403`.
 
 The six payout scenarios run in `src/modules/money/service/blowing-payouts.test.ts`.
 
