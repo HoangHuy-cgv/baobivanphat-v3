@@ -158,7 +158,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
   Opens identically for **every customer payment mode** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
 * **Gate 2 (Accessory Steps & Delivery `PX` Confirmation)**:
-  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total; final `PX` confirmation (`Xác nhận giao`) requires `order_receivable === 0` (`400 gate2_receivable_unpaid`).
+  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total; marking the final `PX` delivered (signed photo attached) requires `order_receivable === 0` (`400 gate2_receivable_unpaid`).
   * `postpaid`: Same block as `prepaid`: full payment before accessory attachment and before delivery (`400 gate2_receivable_unpaid`).
   * `credit`: Bypasses Gate 2; the goods leave with the receivable still open.
 * **Computed Completion Flags**:

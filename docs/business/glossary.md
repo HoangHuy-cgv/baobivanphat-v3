@@ -603,9 +603,8 @@ Phone button labels. Codes are English and labels Vietnamese, as for every scree
 | `phone_receipt_draft` | Nháp phiếu nhận |
 | `phone_delivery_draft` | Nháp phiếu giao |
 | `desktop_receipt_post` | Nhập kho |
-| `desktop_delivery_confirm` | Xác nhận giao |
 
-A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the label of job card `paused` (§2.3) and the supplier return button shows the label of `supplier_return` / `Phiếu trả hàng` (§2.4, §14). `accountant` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `director` confirms `Nhập kho` and `Xác nhận giao` on Desktop.
+A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the label of job card `paused` (§2.3) and the supplier return button shows the label of `supplier_return` / `Phiếu trả hàng` (§2.4, §14). `accountant` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`) and attaches the signed photo that marks a delivery note delivered; `director` confirms `Nhập kho` on Desktop.
 
 The report label is Báo số lượng. Báo số tốt is not used.
 
