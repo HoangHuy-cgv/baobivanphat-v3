@@ -8,7 +8,7 @@ Defines the supply chain domain model, purchase orders (`purchase_order`: `PO`),
 
 ### 1.1 Purchase orders (`purchase_order`: `PO`)
 
-Accountant or Director creates purchase orders (`PO-YYMM-NNN`). Origins:
+Accountant or Director creates purchase orders (`PO-YYMM-NNN`). There is no approval step: the accountant creates the order and the director reads the ledger. Origins:
 1. `order`: Sourced against a confirmed sales order (`sales_order_id`, `sales_order_line_id`). Enforces `Gate 1` and `missing_route`; pre-fills suggested quantities from BOM (+ 2% waste) strictly on `printed_film` (`in_house` / `laminated_roll`) and exact ordered qty on `pouch`. Accountant may adjust quantities to match supplier roll increments or MOQ.
 2. `stock`: Sourced for shared factory inventory (`plain_film` base rolls, resin pellets, spouts, handles, packaging). No Gate 1 check.
 
