@@ -75,8 +75,6 @@ export function obj<T>(shape: { [K in keyof T]: Decoder<T[K]> }): Decoder<T> {
         throw error;
       }
     }
-    // Each field was decoded against the declared type above, so the assembled
-    // record is T. TypeScript cannot express "every key of T was visited".
     return decoded as T;
   };
 }

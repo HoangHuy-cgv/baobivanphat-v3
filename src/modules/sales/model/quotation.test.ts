@@ -44,7 +44,7 @@ describe("quotation model", () => {
   });
 
   it("expires 15 calendar days after pricing in Asia/Ho_Chi_Minh", () => {
-    const pricedAt = new Date("2026-11-01T03:00:00Z"); // 2026-11-01 10:00 +07:00
+    const pricedAt = new Date("2026-11-01T03:00:00Z");
     const expiresAt = expiresAtFromPriced(pricedAt);
     expect(isQuotationExpired("priced", expiresAt, new Date("2026-11-16T16:59:59Z"))).toBe(false);
     expect(isQuotationExpired("priced", expiresAt, new Date("2026-11-16T17:00:01Z"))).toBe(true);

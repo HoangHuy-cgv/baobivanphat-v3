@@ -204,7 +204,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(createdQuote.state).toBe("pending_price");
     expect(createdQuote.lines.length).toBe(2);
 
-    // Sales cannot enter prices; Accountant cannot enter workshop quote price
     expect(
       (
         await read(
@@ -238,7 +237,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       ).status,
     ).toBe(403);
 
-    // Workshop manager cannot price identical physical spec variants differently
     signIn("workshop_manager");
     const mismatched = await read(
       await priceQuotation(
@@ -256,7 +254,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(mismatched.status).toBe(400);
     expect(mismatched.error).toBe("invalid_spec");
 
-    // Uniform pricing -> cylinderQuantity defaults from colorCount = 5
     const priced = await read(
       await priceQuotation(
         env,
@@ -274,7 +271,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(pricedQuote.cylinderQuantity).toBe(5);
     expect(pricedQuote.toolAmount).toBe(12_500_000);
 
-    // Conversion refuses below MOQ
     signIn("sales", SELLER);
     const belowMoq = await read(
       await convertQuotation(
@@ -291,7 +287,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(belowMoq.status).toBe(400);
     expect(belowMoq.error).toBe("below_moq");
 
-    // Clean conversion mints 2 customer-owned SP-NNNNN products + 1 draft DH with per-line design files!
     const converted = await read(
       await convertQuotation(
         env,
@@ -323,12 +318,10 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(order.lines[0]?.designFileKey).toBe("design/bun-bo.png");
     expect(order.lines[1]?.designFileKey).toBe("design/hu-tieu.png");
 
-    // Double conversion is refused cleanly
     const secondConvert = await read(await convertQuotation(env, req({}), createdQuote.id));
     expect(secondConvert.status).toBe(400);
     expect(secondConvert.error).toBe("quotation_not_convertible");
 
-    // Verify minted SP rows carry customer_id & material_spec
     const mintedRows = db
       .prepare("select customer_id, material_spec from product where customer_id = ?")
       .all(CUSTOMER_POSTPAID) as { customer_id: string; material_spec: string | null }[];
@@ -370,7 +363,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     const productId = must(conv.quotation?.lines[0]?.convertedProductId, "convertedProductId");
     const convOrderId = must(conv.orderId, "orderId");
 
-    // Subsequent direct order on Đơn hàng carries 0 plate fee (and rejects manual plateFee once first consumes it)
     const firstOrder = await read(await getOrder(env, req(undefined, "GET"), convOrderId));
     expect(firstOrder.order?.tool.plateFee).toBe(1_800_000);
     expect(firstOrder.order?.hasPendingPlateFee).toBe(true);
@@ -389,7 +381,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(directSecond.status).toBe(201);
     expect(directSecond.order?.tool.plateFee).toBe(0);
 
-    // Confirming first order clears pendingPlateFee on product so direct orders can never charge plateFee again
     const confirmed = await read(await confirmOrder(env, req(undefined), convOrderId));
     expect(confirmed.status).toBe(200);
     const remainingPending = (
@@ -400,7 +391,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
 
   it("blocks tui_ngcs completely, enforces custom brand-in-name + spec cohesion, and supports multi-size bulk single_film_pouch", async () => {
     signIn("sales", SELLER);
-    // Duplicate name clashes at create
     const dup = await read(
       await createQuotation(
         env,
@@ -416,7 +406,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(dup.status).toBe(409);
     expect(dup.error).toBe("duplicate_name");
 
-    // Brand-new AND existing tui_ngcs rejected completely on Xin giá
     const newStock = await read(
       await createQuotation(
         env,
@@ -445,7 +434,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(existingStock.status).toBe(400);
     expect(existingStock.error).toBe("mixed_product_group");
 
-    // Custom quote requires brand inside product name and identical physical spec across variants
     const missingBrandName = await read(
       await createQuotation(
         env,
@@ -479,7 +467,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(mixedCustomSpecs.status).toBe(400);
     expect(mixedCustomSpecs.error).toBe("mixed_spec");
 
-    // Multi-size bulk single_film_pouch under one shared brand prices per size cleanly
     const multiSizeBulk = await read(
       await createQuotation(
         env,
@@ -575,7 +562,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     const qQuote = must(q.quotation, "quotation");
     expect(qQuote.lines[0]?.quantity).toBe(25.5);
 
-    // Edit while pending_price
     const edited = await read(
       await updateQuotation(
         env,
@@ -607,7 +593,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(edited.status).toBe(200);
     expect(edited.quotation?.lines[0]?.quantity).toBe(30.25);
 
-    // Workshop reject requires reason
     signIn("workshop_manager");
     expect((await read(await rejectQuotation(env, req({}), qQuote.id))).error).toBe("missing_reason");
     const rejected = await read(
@@ -616,7 +601,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(rejected.status).toBe(200);
     expect(rejected.quotation?.state).toBe("rejected");
 
-    // Expired quote turns expired lazily and refuses conversion
     signIn("sales", SELLER);
     const q2 = await read(
       await createQuotation(
@@ -654,7 +638,6 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     const fetched = await read(await getQuotation(env, req(undefined, "GET"), q2Quote.id));
     expect(fetched.quotation?.state).toBe("expired");
 
-    // Cancel quote & other sales book isolation
     signIn("sales", OTHER_SELLER);
     expect((await read(await listQuotations(env, req(undefined, "GET")))).quotations).toEqual([]);
 

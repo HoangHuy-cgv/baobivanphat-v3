@@ -122,7 +122,6 @@ export function buildOrderView(
   const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
   const amountToCollect = total;
   const orderPaid = options.orderPaid ?? 0;
-  // Open receivable applies to both prepaid and postpaid once confirmed to sale.
   const receivable = order.state === "sale" ? Math.max(0, amountToCollect - orderPaid) : 0;
   const refundDue = order.state === "sale" ? Math.max(0, orderPaid - amountToCollect) : 0;
   const allFull = views.length > 0 && views.every((line) => line.lineFull);

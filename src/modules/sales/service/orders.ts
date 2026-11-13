@@ -424,7 +424,6 @@ export async function persistOrderRecord(
     orderType: input.orderType,
     designFileKey: input.designFileKey,
     designFileAt: input.designFileKey ? now : null,
-    // Always land in draft until Gate 1 + Confirm pass.
     state: "draft",
     purchaseNoted: false,
     invoiced: false,

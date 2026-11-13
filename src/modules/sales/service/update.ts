@@ -372,7 +372,6 @@ async function editSaleOrDraft(
     });
   }
 
-  // Enforce cohesion & customer-product match on complete proposed line set
   if (resolvedLines.length === 0) throw new SalesError("empty_order", "an order carries at least one line");
   const cohesion = validateOrderCohesion(
     resolvedLines.map((line) => ({
