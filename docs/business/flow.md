@@ -10,10 +10,10 @@ Every customer order walks the same five steps, in this order. A step starts onl
 1. **Chốt đơn hàng** — the order leaves `draft` for `sale` (Gate 1, `money.md §3`).
 2. **Quản lý xưởng phân luồng** — `Tuyến` is set for `laminated_pouch`; the active BOM names the materials and the machine steps.
 3. **Kế toán mua hàng** — a `PO` covers every missing material; the supplier delivers against it (`PN`).
-4. **Tồn kho đủ** — the quantity the BOM needs is physically in the ledger.
-5. **Phát lệnh sản xuất** — `SX` is issued only now; approving it issues the BOM materials.
+4. **Tồn kho đủ để bắt đầu** — the app compares the BOM need with the ledger, shows the shortfall, and opens the issue button once there is enough to start.
+5. **Phát lệnh sản xuất** — `SX` is issued only now; approving it issues the BOM materials, and the missing quantity stays on the purchase list.
 
-A missing material stops the chain at step 4: the order waits, the purchase completes, and the chain resumes. The app may show the next step as a suggestion at any point, but it never performs a later step early.
+A shortage never hides: the app shows needed against available and keeps the missing quantity on the purchase list while the run starts with what is on hand. Only an empty quantity blocks the start. The app may show the next step as a suggestion at any point, but it never performs a later step early.
 
 ---
 
@@ -169,7 +169,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 
 ## 3. Work order (`work_order`: `SX`)
 
-Represents workshop processing for one confirmed `sales` order line (`Gate 1` & `Tuyến` passed) or stock replenishment run. It is issued only once the BOM materials are physically in stock (`400 insufficient_raw_material`), per the chain in §0.
+Represents workshop processing for one confirmed `sales` order line (`Gate 1` & `Tuyến` passed) or stock replenishment run. It is issued once there is material enough to start; the shortfall stays visible and is bought in parallel (`400 insufficient_raw_material` only when nothing is available), per the chain in §0.
 
 ### 3.1 Origins
 
