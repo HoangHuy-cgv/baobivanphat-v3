@@ -36,7 +36,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Set product selling price | yes | no | yes | no | no |
 | Create / edit `print_tool` (`Trục in`) master | yes | yes | yes | no | no |
 | Deactivate partner / product / material | yes | no | no | no | no |
-| Hire / move role / deactivate employee (non-director) | yes | yes | yes | no | no |
+| Hire / move role / deactivate employee (non-director) | yes | no | no | no | no |
 | Attach / replace design file (before child `PO`/`IN`/`SX` or on `draft`) | yes | no | yes | own | no |
 | Edit confirmed `sale` order (before live child `PO`/`SX`/`IN`/`PX`) | yes | no | yes | no | no |
 | Set / switch `Tuyến` (`laminated_pouch` before live `PO`/`SX`) | yes | yes | no | no | no |
@@ -65,6 +65,13 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 ## 3. Screen access & mobile floor constraints
 
 Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Kho & Mua hàng` (`/inventory`: `director`, `accountant`), `Sản xuất` (`/production`: `director`, `workshop_manager`), `Tài chính` (`/money`: `director`, `accountant`), and `Công và lương` (`/me`: all five roles).
+
+### 3.0 Authority rules
+
+* **Only the director changes a role.** Nobody else can move an employee between roles, so no one can widen their own reach.
+* **The director may perform any action the accountant or the workshop manager performs.** Every action still records the employee who did it.
+* **A leaving employee is locked, never deleted.** The account stops signing in and every document they created keeps their name.
+* **Logging is minimal**: who, what, when, on every change. A free-text reason is required only where a rule asks for one (cancelling a posted voucher, a stocktake or cash adjustment).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
