@@ -116,12 +116,13 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 ### 3.1 Tooling billing & display rules
 
-* **VAT rate.** The VAT rate is one stored setting, default 8, edited in `Danh mục → Cài đặt` by the director or the accountant. Every total on every screen reads it; no order keeps its own copy.
+* **VAT rate.** One stored setting, default 8, edited in `Danh mục → Cài đặt` by the director or the accountant. Every total on every screen reads that value; no order keeps its own copy.
+
 
 * **Visibility inside `Đơn hàng` & `Tổng cần thanh toán`**: Tooling costs (`Trục in` for `rotogravure` `new_print`; `Khuôn in` for first converted `offset` order) render as explicit rows inside the order item table (with no production/delivery bars) and flow directly into:
   $$\text{Tổng tiền} = \sum \text{round}(\text{qty} \times \text{unit\_price}) + \text{Tiền trục/khuôn}$$
-  $$\text{VAT 8\%} = \text{round}\big(\text{Tổng tiền} \times 0.08\big)$$
-  $$\text{Tổng cần thanh toán} = \text{Tổng tiền} + \text{VAT 8\%}$$
+  $$\text{VAT} = \text{round}\big(\text{Tổng tiền} \times \text{VAT rate}/100\big)$$
+  $$\text{Tổng cần thanh toán} = \text{Tổng tiền} + \text{VAT}$$
   So accounting (`Kế toán`) always sees the exact full collectible amount without separate hidden charges.
 * **Rotogravure Cylinders (`print_tool`: `Trục in`).** Charged ONLY when `print_type === 'rotogravure'` and `order_type === 'new_print'` (converted from `Xin giá` `Chưa có trục` or entered by `accountant`/`director`). `reprint` and `reprint_edit` always add zero cylinder cost (`0`).
 * **Offset Plates (`plate`: `Khuôn in`).** Charged ONCE as a lump-sum fee on the **first `offset` order** converted from `Xin giá` (preserved via `product.pending_plate_fee` until confirmed to `sale`, preventing cancel-and-reorder fee bypass); subsequent direct orders on `Đơn hàng` carry `plate_fee = 0`.
