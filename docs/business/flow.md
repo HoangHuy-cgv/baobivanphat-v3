@@ -13,7 +13,7 @@ Every customer order walks the same five steps, in this order. A step starts onl
 4. **Tồn kho đủ để bắt đầu** — the app compares the BOM need with the ledger, shows the shortfall, and opens the issue button once there is enough to start.
 5. **Phát lệnh sản xuất** — `SX` is issued only now; approving it issues the BOM materials, and the missing quantity stays on the purchase list.
 
-A shortage never hides: the app shows needed against available and keeps the missing quantity on the purchase list while the run starts with what is on hand. Only an empty quantity blocks the start. The app may show the next step as a suggestion at any point, but it never performs a later step early.
+A shortage never hides: the app shows needed against available and keeps the missing quantity on the purchase list as a suggestion while the run starts with what is on hand; the accountant creates the purchase order. A zero balance blocks the start; any positive balance starts the run. The app may show the next step as a suggestion at any point, but it never performs a later step early.
 
 ---
 
