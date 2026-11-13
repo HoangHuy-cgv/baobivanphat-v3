@@ -20,9 +20,10 @@ import {
 } from "./control-v3/browser.mjs";
 import { schemaDrift } from "./control-v3/schema.mjs";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
+import { evidencePath } from "./evidence-path.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const runDir = path.join(root, "test-results", "evidence", "control-v3");
+const runDir = path.join(root, evidencePath("control-v3"));
 
 function fail(message) {
   console.error(`control-v3: ${message}`);

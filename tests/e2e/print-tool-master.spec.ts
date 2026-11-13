@@ -199,7 +199,7 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   );
   await expect(carriedRow).toBeVisible();
   await expect(carriedRow.getByTestId("print-tool-customer")).toHaveText("");
-  await carriedRow.screenshot({ path: "test-results/p10-null-customer.png" });
+  await carriedRow.screenshot({ path: ".audit/evidence/p10-null-customer.png" });
 
   const sales = await browser.newContext();
   const salesPage = await sales.newPage();
@@ -225,7 +225,7 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   console.log(
     `print tool ${toolCode}: product ${productName}, location vanphat -> at_customer, ` +
       `stock ${stock.status} ${stock.body.error}, sales ${refused.status} ${refused.body.error}, ` +
-      "carried row with no customer screenshot test-results/p10-null-customer.png",
+      "carried row with no customer screenshot .audit/evidence/p10-null-customer.png",
   );
 
   await sales.close();

@@ -21,7 +21,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 ## Proof and skip reporting
 
 - Capture the user action and the saved state it produced. A final frame alone is not proof.
-- Pair PNG screenshots with ARIA snapshots under `test-results/evidence/`. Both must show screen identity and values.
+- Pair PNG screenshots with ARIA snapshots under `.audit/evidence/`. Both must show screen identity and values.
 - A create or edit needs a second read-only view of the stored value: the reopened drawer, the list row, and `Lịch sử sửa`.
 - Name the exact entry point you drove. A green spec proves what that spec covers, never a sibling entry point.
 - Report a skipped or unreachable path with the exact blocker and the missing prerequisite.

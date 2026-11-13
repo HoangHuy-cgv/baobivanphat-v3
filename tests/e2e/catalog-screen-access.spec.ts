@@ -37,7 +37,7 @@ test("A3 screen refusal: the warehouse opens the catalog route and reads no cata
   await expect(page.getByTestId("partner-list")).toHaveCount(0);
   await expect(page.getByTestId("material-list")).toHaveCount(0);
   await expect(page.getByTestId("screen-refusal-back")).toHaveAttribute("href", "/");
-  await page.screenshot({ path: "test-results/evidence/47-catalog-refusal.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/47-catalog-refusal.png", fullPage: true });
 
   const data = await page.evaluate(async () => {
     const response = await fetch("/api/catalog/partners");
@@ -106,7 +106,7 @@ test("A1 unlock control: the director unlocks from the catalog screen and the ac
   await expect(control).toBeVisible();
   await director
     .getByTestId("unlock-section")
-    .screenshot({ path: "test-results/evidence/48-unlock-control.png" });
+    .screenshot({ path: ".audit/evidence/48-unlock-control.png" });
 
   const [unlocked] = await Promise.all([
     director.waitForResponse(
@@ -138,7 +138,7 @@ test("A1 unlock control: the director unlocks from the catalog screen and the ac
   });
   expect(layering.backdrop).toBeGreaterThan(layering.toolbar);
   expect(layering.border).toBe("0px");
-  await panel.screenshot({ path: "test-results/evidence/48-unlock-drawer.png" });
+  await panel.screenshot({ path: ".audit/evidence/48-unlock-drawer.png" });
   await panel.locator(".drawer-header__close").click();
   await expect(panel).toHaveCount(0);
 

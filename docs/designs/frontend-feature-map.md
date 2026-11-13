@@ -26,7 +26,7 @@ A frontend stage is **DONE** only when all three gates pass on the real working 
 
 1. **Gate 1: Static & Unit Gate.** `pnpm check` exits `0` (`check-docs.mjs`, `cf workers types`, `tsc --noEmit`, `eslint`, `vitest run`).
 2. **Gate 2: Behavioral E2E Gate.** `pnpm test:e2e` passes for the stage's spec, proving UI input -> persisted DB state -> reopened read-only drawer/list verification + `Lịch sử sửa` + explicit permission/validation refusals.
-3. **Gate 3: Visual Evidence Gate.** Fresh PNG + ARIA JSON captures under `test-results/evidence/<feature>/` at `1920×1080` (and `390×844` for floor micro-pages) matching the approved drawer template with zero text overlap, zero unsolicited explainer clutter, and zero untranslated labels.
+3. **Gate 3: Visual Evidence Gate.** Fresh PNG + ARIA JSON captures under `.audit/evidence/<feature>/` at `1920×1080` (and `390×844` for floor micro-pages) matching the approved drawer template with zero text overlap, zero unsolicited explainer clutter, and zero untranslated labels.
 
 ---
 

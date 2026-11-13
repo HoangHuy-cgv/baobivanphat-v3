@@ -41,7 +41,7 @@ Thay vì cố hiểu code hoặc soi từng dòng, người vận hành tập tr
 | :--- | :--- | :--- |
 | **1. Codebase** | Kiến trúc & cấu trúc dữ liệu | Thiết kế module rành mạch để agent không thể gọi nhầm luồng. Sửa cấu trúc trước khi vá chắp. |
 | **2. Static Analysis** | Công cụ kiểm có sẵn | **Ưu tiên dùng tối đa công cụ có sẵn** (`eslint`, `tsc`, `drizzle-kit`, CI/CD, unit test) thay vì bắt agent tự viết kiểm tra thủ công. |
-| **3. Verification** | Xác minh thực chứng | Agent tự chạy app thật như user (`http://localhost:5173`), dựa vào **Feature Map** (`docs/features/README.md`) để đi đúng đường đến màn hình/chức năng, xuất bằng chứng (`test-results/evidence/`). Agent khác chấm điểm dựa trên tiêu chí định lượng. |
+| **3. Verification** | Xác minh thực chứng | Agent tự chạy app thật như user (`http://localhost:5173`), dựa vào **Feature Map** (`docs/features/README.md`) để đi đúng đường đến màn hình/chức năng, xuất bằng chứng (`.audit/evidence/`). Agent khác chấm điểm dựa trên tiêu chí định lượng. |
 | **4. Prose** | Văn bản nhắc nhở | `AGENTS.md`, rules, skills. Chỉ là nơi tạm trú cho điều máy chưa kiểm được. |
 | **5. Human Review** | Người vận hành (Sếp) | Đáy nhọn của kim tự tháp: **chỉ xem bằng chứng (ảnh, video, số liệu, bảng quyết định)** và chốt câu hỏi nghiệp vụ. |
 
@@ -82,7 +82,7 @@ Tư duy của Lauren Tan đã được dựng sẵn thành hạ tầng trong rep
 | Công cụ dòng lệnh (CLI) cho agent tự lái app | `scripts/control-v3.mjs` (có `doctor`, `open`, `snapshot`, `console`, `network-log`) |
 | Bản đồ chức năng theo góc nhìn user | `docs/features/README.md` (Feature Map kiểm tra chéo với `tests/e2e/`) |
 | Skill tự kiểm tra app thật như user | `.agents/skills/verify-baobivanphat-v3/SKILL.md` |
-| Nghiệm thu bằng bằng chứng, không tin lời nói | `AGENTS.md` §1 (**Done**): bắt buộc ảnh/ARIA trong `test-results/evidence/` |
+| Nghiệm thu bằng bằng chứng, không tin lời nói | `AGENTS.md` §1 (**Done**): bắt buộc ảnh/ARIA trong `.audit/evidence/` |
 | Chốt nguồn sự thật nghiệp vụ, không bịa | `AGENTS.md` §1 (**Read order**), `docs/decisions.tsv` |
 
 ---
@@ -148,7 +148,7 @@ Chỉ dùng khi Sếp đã chạy thử bằng tay hoặc chứng kiến agent t
 
 ```text
 /poteto-mode làm tiếp các mục còn lại của luồng X.
-Done when: pnpm check pass và toàn bộ spec E2E liên quan pass, có ảnh bằng chứng lưu trong test-results/evidence/.
+Done when: pnpm check pass và toàn bộ spec E2E liên quan pass, có ảnh bằng chứng lưu trong .audit/evidence/.
 Ghi lại mọi quyết định quan trọng (decision log). Nếu kẹt thật sự không qua được thì dừng lại và giải thích lý do.
 /goal until done
 ```

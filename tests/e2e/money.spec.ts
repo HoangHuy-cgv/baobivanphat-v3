@@ -21,7 +21,7 @@ test("director opens Tài chính on Phải thu and can read every tab", async ({
   await expect(page.getByTestId("money-tab-pay")).toBeVisible();
   await expect(page.getByTestId("money-tab-blowing")).toBeVisible();
   await expectViewportFit(page);
-  await page.screenshot({ path: "test-results/evidence/money-receivable.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/money-receivable.png", fullPage: true });
 
   await page.getByTestId("money-tab-receive").click();
   for (const name of RECEIVE_COLUMNS) {
@@ -41,7 +41,7 @@ test("director opens Tài chính on Phải thu and can read every tab", async ({
   await expect(page.getByText("Chi phí", { exact: false })).toBeVisible();
   await expect(page.getByText("Kết quả tháng", { exact: false })).toBeVisible();
   await expect(page.getByText("Quỹ Máy thổi", { exact: false })).toBeVisible();
-  await page.screenshot({ path: "test-results/evidence/money-blowing.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/money-blowing.png", fullPage: true });
 });
 
 test("a draft link opens Phiếu thu and the create drawer opens", async ({ page, request }) => {
@@ -55,7 +55,7 @@ test("a draft link opens Phiếu thu and the create drawer opens", async ({ page
   await page.getByRole("button", { name: "Lập phiếu thu", exact: true }).click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByText("Thu khách", { exact: true })).toBeVisible();
-  await page.screenshot({ path: "test-results/evidence/money-receive-draft.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/money-receive-draft.png", fullPage: true });
 });
 
 test("sales and warehouse are refused, and the accountant sees the four tabs", async ({ browser, request }) => {
@@ -82,6 +82,6 @@ test("sales and warehouse are refused, and the accountant sees the four tabs", a
   await expect(page.getByTestId("money-tab-receive")).toBeVisible();
   await expect(page.getByTestId("money-tab-pay")).toBeVisible();
   await expect(page.getByTestId("money-tab-blowing")).toBeVisible();
-  await page.screenshot({ path: "test-results/evidence/money-accountant.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/money-accountant.png", fullPage: true });
   await context.close();
 });

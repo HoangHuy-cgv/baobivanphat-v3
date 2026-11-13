@@ -20,7 +20,7 @@ End-to-end user journeys that span multiple screens, roles, and modules. Read th
 
 - **Full multi-role handoffs in E2E:** Run `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts tests/e2e/product-bom.spec.ts tests/e2e/catalog-screen-access.spec.ts`.
 - **Role checks:** Verify `Kinh doanh` (`0901000004`) cannot open `/catalog` tabs other than `Đối tác` and cannot approve `Phiếu thu` or edit `Xin giá` pricing; verify `QLSX` (`0901000006`) cannot open `Tạo đơn hàng` or `Sửa đơn`.
-- **Proof:** Capture `test-results/evidence/` screenshots at each role handoff (`Xin giá` converted -> `Đơn hàng` draft -> `Chốt đơn` -> `/money` `Phải thu` -> `/catalog` `Sản phẩm` pre-BOM vs with-BOM).
+- **Proof:** Capture `.audit/evidence/` screenshots at each role handoff (`Xin giá` converted -> `Đơn hàng` draft -> `Chốt đơn` -> `/money` `Phải thu` -> `/catalog` `Sản phẩm` pre-BOM vs with-BOM).
 
 ## Gotchas
 

@@ -21,7 +21,7 @@ const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 const WORKSHOP_PHONE = "0901000005";
 
-const RUN_DIR = path.resolve(import.meta.dirname, "../../test-results/evidence/quotations");
+const RUN_DIR = path.resolve(import.meta.dirname, "../../.audit/evidence/quotations");
 
 async function captureEvidence(page: Page, name: string): Promise<void> {
   if (!existsSync(RUN_DIR)) mkdirSync(RUN_DIR, { recursive: true });

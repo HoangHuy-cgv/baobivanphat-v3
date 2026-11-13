@@ -38,7 +38,7 @@ counted rather than trusted. §1 is the working agreement. It is read, not enfor
   `.cloudflare/state`, and drive `http://localhost:5173` to create whatever a screen needs proving.
   No permission needed.
 - **Done.** A change is done when `pnpm check` exits 0 **and**, for anything a user touches,
-  `pnpm test:e2e` or `scripts/control-v3.mjs` produced evidence under `test-results/evidence/`, and
+  `pnpm test:e2e` or `scripts/control-v3.mjs` produced evidence under `.audit/evidence/`, and
   the reply shows that evidence as images, one Vietnamese line each: which screen, what it shows,
   and what still does not work. A self-report, a timestamp, or a green unit test alone is not done.
 - **One intent per commit**, after the gate is green, never over a working file.
@@ -78,6 +78,7 @@ a row once the mistake can no longer happen.
 | The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-54#schema.pending` |
 | Every `file:line` in this table resolves to a real line and anchor | `scripts/check-policy.mjs` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs` |
+| Proof lives in `.audit/evidence`, outside every directory `pnpm clean` removes, and no file under `tests/` writes to `test-results` | `scripts/check-evidence-path.mjs` |
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:164-166#no-suppressions` |
 | Every module declares `manifest.ts` forming an acyclic `depends` DAG, imports match `depends`, and each SQL table has one owner | `scripts/check-architecture.mjs:80#manifest-owned-tables`, `scripts/check-architecture.mjs:118#manifest-dag`, `scripts/check-architecture.mjs:149#manifest-depends` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
@@ -107,4 +108,4 @@ list once the mistake it prevents can no longer be made.
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
 | `.agents/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
-| `test-results/evidence/` | Proof artifacts; they survive teardown |
+| `.audit/evidence/` | Proof artifacts. They survive `pnpm clean`, not `git clean -xfd`; ignored, so they never travel with a clone or a GitHub review |

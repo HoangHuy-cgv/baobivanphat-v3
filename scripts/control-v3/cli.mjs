@@ -1,3 +1,5 @@
+import { EVIDENCE_DIR } from "../evidence-path.mjs";
+
 const ROUTE_ALIASES = {
   "sign-in": "/sign-in",
   catalog: "/catalog",
@@ -61,7 +63,7 @@ Commands
                Exit 0 when usable and no migration in drizzle/ is unapplied.
   open         Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
   snapshot     Navigate to <route>, optionally click a [data-testid] control, and write
-               a PNG screenshot plus a JSON ARIA snapshot under test-results/evidence/control-v3/.
+               a PNG screenshot plus a JSON ARIA snapshot under ${EVIDENCE_DIR}/control-v3/.
   console      Navigate to <route> and print the console messages and page errors it logged.
                Exit 1 when the page logged an error, because a correct screenshot is not a correct screen.
   network-log  Navigate to <route> and print every request that failed or answered 400 or worse.

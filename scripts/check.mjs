@@ -16,6 +16,7 @@ const steps = [
   { name: "lint", command: "pnpm lint" },
   { name: "build", command: "pnpm build" },
   { name: "unit tests", command: "pnpm exec vitest run" },
+  { name: "evidence path", command: "node scripts/check-evidence-path.mjs" },
 ];
 
 const results = [];

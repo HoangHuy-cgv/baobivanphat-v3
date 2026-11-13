@@ -30,7 +30,7 @@ Preconditions:
 - **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Phiếu thu` is selected and `Nháp` is pressed. Click `Lập phiếu thu` and confirm the drawer opens with `Thu khách`, `Bán phế liệu`, and `Thu khác` choices.
 - **Role gate.** Open `/money` as Sales or Warehouse and confirm the refusal screen with no money tabs. Open it as Accountant and confirm the four tabs.
 - **Refund target.** Open `Phiếu chi` → `Hoàn khách` and confirm the picker lists an overpaid order (`DH-...`) and an unallocated receipt (`PT-...`). The service test `refund-targets` proves both, and `over-refund` proves the credit cap.
-- **Proof.** Inspect the PNG captures under `test-results/evidence/` and confirm every step in `pnpm test:e2e tests/e2e/money.spec.ts` passes cleanly.
+- **Proof.** Inspect the PNG captures under `.audit/evidence/` and confirm every step in `pnpm test:e2e tests/e2e/money.spec.ts` passes cleanly.
 
 ## Gotchas
 

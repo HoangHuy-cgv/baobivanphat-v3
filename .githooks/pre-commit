@@ -7,3 +7,4 @@ pnpm exec tsc --noEmit
 node scripts/check-docs.mjs
 node scripts/check-policy.mjs
 node scripts/check-architecture.mjs
+node scripts/check-evidence-path.mjs
