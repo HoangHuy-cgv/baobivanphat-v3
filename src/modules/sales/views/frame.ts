@@ -1,4 +1,5 @@
 import {
+  DEFAULT_VAT_RATE,
   formatMicrosQuantity,
   lineGoodsFromMicros,
   microsToQuantity,
@@ -325,7 +326,7 @@ function toolRowLabel(printType: PrintType | null): string {
 export function drawerMoney(
   order: Pick<
     OrderView,
-    "goods" | "toolAmount" | "printType" | "orderTotal" | "orderPaid" | "orderReceivable" | "refundDue"
+    "goods" | "toolAmount" | "printType" | "orderTotal" | "orderPaid" | "orderReceivable" | "refundDue" | "vatRate"
   >,
 ): MoneyLine[] {
   const preVat = order.goods + order.toolAmount;
@@ -335,7 +336,7 @@ export function drawerMoney(
     rows.push({ label: toolRowLabel(order.printType), value: formatMoney(order.toolAmount), strong: false });
   }
   rows.push(
-    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
+    { label: `VAT ${order.vatRate}%`, value: formatMoney(vat), strong: false, underline: true },
     { label: "Tổng cần thanh toán", value: formatMoney(order.orderTotal), strong: true, testId: "sales-money-total" },
     { label: "Đã thu", value: formatMoney(order.orderPaid), strong: false, underline: true, testId: "sales-money-paid" },
     { label: "Còn phải thu", value: formatMoney(order.orderReceivable), strong: true, testId: "sales-money-receivable" },
@@ -407,9 +408,10 @@ export function createPreview(
   printType: PrintType | null = null,
   paid = 0,
   state: OrderState = "draft",
+  vatRate = DEFAULT_VAT_RATE,
 ): MoneyLine[] {
   const goods = lines.reduce((sum, line) => sum + linePreviewAmount(line, group), 0);
-  const total = orderTotal(goods, toolAmount);
+  const total = orderTotal(goods, toolAmount, vatRate);
   const vat = total - (goods + toolAmount);
   const receivable = state === "sale" ? Math.max(0, total - paid) : 0;
   const refundDue = state === "sale" ? Math.max(0, paid - total) : 0;
@@ -418,7 +420,7 @@ export function createPreview(
     rows.push({ label: toolRowLabel(printType), value: formatMoney(toolAmount), strong: false });
   }
   rows.push(
-    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
+    { label: `VAT ${vatRate}%`, value: formatMoney(vat), strong: false, underline: true },
     { label: "Tổng cần thanh toán", value: formatMoney(total), strong: true },
     { label: "Đã thu", value: formatMoney(paid), strong: false, underline: true },
     { label: "Còn phải thu", value: formatMoney(receivable), strong: true },

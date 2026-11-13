@@ -28,3 +28,4 @@ export { DecodeError, count, flag, listOf, maybe, nullable, obj, oneOf, text, te
 export { apiFetch, ResponseError, readJson, tryReadJson, type ApiRequestInit } from "./views/read-json.ts";
 export { listChanges, prepareChangeStatement, recordChange, recordFields } from "./service/change-log.ts";
 export { hasImportMarker } from "./service/import-marker.ts";
+export { parseVatRate, readVatRate, writeVatRate } from "./service/setting.ts";

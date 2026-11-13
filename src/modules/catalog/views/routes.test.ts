@@ -6,6 +6,7 @@ const me = {
   employee: { name: "Bảo", role: "director", roleLabel: "Giám đốc" },
   screens: ["catalog"],
   actions: ["unlock_locked_account"],
+  vatRate: 8,
 };
 
 function stubFetch(handler: (request: Request) => Response) {
@@ -91,6 +92,7 @@ describe("catalog route data functions", () => {
           employee: { name: "Sale", role: "sales", roleLabel: "Kinh doanh" },
           screens: ["me", "catalog", "quotations", "sales"],
           actions: [],
+          vatRate: 8,
         });
       }
       if (path === "/api/catalog/partners") {

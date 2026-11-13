@@ -11,6 +11,7 @@ import {
 import { clearPasswordChangeRequired, passwordGuard } from "./service/password.ts";
 import { signIn } from "./service/sign-in.ts";
 import { unlockAccount } from "./service/unlock.ts";
+import { readSettings, updateSettings } from "./service/settings.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/access/*", handler: passwordGuard }];
 
@@ -33,6 +34,8 @@ export const routes: ApiRoute[] = [
     },
   },
   { method: "GET", path: "/api/access/me", access: "authenticated", handler: (c) => readMe(c.env, c.req.raw) },
+  { method: "GET", path: "/api/settings", access: "authenticated", handler: (c) => readSettings(c.env, c.req.raw) },
+  { method: "PATCH", path: "/api/settings", access: "authenticated", handler: (c) => updateSettings(c.env, c.req.raw) },
   {
     method: "POST",
     path: "/api/dev/session",

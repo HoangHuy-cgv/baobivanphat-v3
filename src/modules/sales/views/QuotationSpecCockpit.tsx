@@ -1,3 +1,5 @@
+import { useOutletContext } from "react-router";
+import { DEFAULT_VAT_RATE } from "../model/order.ts";
 import { Form } from "react-router";
 
 import { allowsDecimalQuantity, withVat } from "../model/order.ts";
@@ -142,7 +144,8 @@ export function QuotationPriceBreakdown({ quote }: { quote: QuotationView }) {
       ? firstUnitPrice
       : null;
   const preVat = goodsTotal + quote.toolAmount;
-  const grandTotal = withVat(preVat);
+  const me = useOutletContext<{ vatRate?: number } | undefined>();
+  const grandTotal = withVat(preVat, me?.vatRate ?? DEFAULT_VAT_RATE);
   const vat = grandTotal - preVat;
 
   return (

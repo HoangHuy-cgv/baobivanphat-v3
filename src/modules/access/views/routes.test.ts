@@ -9,6 +9,7 @@ const me = {
   employee: { name: "Kho", role: "warehouse", roleLabel: "Thủ kho" },
   screens: ["inventory"],
   actions: ["draft_receipt"],
+  vatRate: 8,
 };
 
 function stubFetch(handler: (request: Request) => Response) {

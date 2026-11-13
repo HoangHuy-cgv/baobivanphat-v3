@@ -1,6 +1,11 @@
 import type { Role } from "./roles.ts";
 
 export const ACTION_MATRIX = {
+  manage_settings: {
+    label: "Change application settings",
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
   create_or_edit_quotation: {
     label: "Create or edit a quotation",
     allow: ["director", "accountant", "sales"],

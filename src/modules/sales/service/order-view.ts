@@ -95,7 +95,8 @@ export function buildOrderView(
     quotationCode?: string | null;
     orderPaid?: number;
     hasPendingPlateFee?: boolean;
-  } = {},
+    vatRate: number;
+  },
 ): OrderView {
   const tool = {
     cylinderQuantity: order.cylinderQuantity,
@@ -118,7 +119,7 @@ export function buildOrderView(
       unitPrice: line.unitPrice,
     })),
   );
-  const total = orderTotal(goods, toolAmount);
+  const total = orderTotal(goods, toolAmount, options.vatRate);
   const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
   const amountToCollect = total;
   const orderPaid = options.orderPaid ?? 0;
@@ -142,7 +143,7 @@ export function buildOrderView(
     salesperson,
     brand: order.brand,
     paymentMode: order.paymentMode,
-    vatRate: order.vatRate,
+    vatRate: options.vatRate,
     productGroup: group,
     printType,
     route,
@@ -164,7 +165,7 @@ export function buildOrderView(
     orderPaid,
     orderReceivable: receivable,
     refundDue,
-    requiredDeposit: requiredDeposit(printType, goods, toolAmount),
+    requiredDeposit: requiredDeposit(printType, goods, toolAmount, options.vatRate),
     missingPrice: lines.some((line) => line.unitPrice === null),
     singleRoute: lines.length === 0 || isSingleRoute(routed),
     needsBrand: needsBrand(routed),

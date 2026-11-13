@@ -1,4 +1,4 @@
-export const VAT_RATE = 8;
+export const DEFAULT_VAT_RATE = 8;
 
 export const QUANTITY_MICROS_SCALE = 1_000_000;
 
@@ -125,12 +125,12 @@ export function toolTotal(tool: ToolCharge): number {
   return tool.cylinderQuantity * tool.cylinderUnitPrice + tool.plateFee;
 }
 
-export function withVat(exVat: number): number {
-  return Math.round(exVat * (1 + VAT_RATE / 100));
+export function withVat(exVat: number, vatRate: number = DEFAULT_VAT_RATE): number {
+  return Math.round(exVat * (1 + vatRate / 100));
 }
 
-export function orderTotal(goods: number, tool: number): number {
-  return withVat(goods + tool);
+export function orderTotal(goods: number, tool: number, vatRate: number = DEFAULT_VAT_RATE): number {
+  return withVat(goods + tool, vatRate);
 }
 
 export function linesGoodsTotal(
@@ -149,23 +149,25 @@ export function linesGoodsTotal(
 export function settlementTotal(
   lines: readonly { quantity: number; quantityMicros?: number; unitPrice: number }[],
   tool: number,
+  vatRate: number = DEFAULT_VAT_RATE,
 ): number {
-  return orderTotal(linesGoodsTotal(lines), tool);
+  return orderTotal(linesGoodsTotal(lines), tool, vatRate);
 }
 
 export function requiredDeposit(
   printType: PrintType | null,
   goods: number,
   tool: number,
+  vatRate: number = DEFAULT_VAT_RATE,
 ): number | null {
   if (printType === null) return null;
-  const goodsVat = withVat(goods);
+  const goodsVat = withVat(goods, vatRate);
   if (printType === "rotogravure") {
-    const cylVat = withVat(tool);
+    const cylVat = withVat(tool, vatRate);
     return Math.round(goodsVat / 2) + cylVat;
   }
   if (printType === "offset") {
-    return Math.round(withVat(goods + tool) / 2);
+    return Math.round(withVat(goods + tool, vatRate) / 2);
   }
   return Math.round(goodsVat / 2);
 }
@@ -176,12 +178,13 @@ export function gate1Refusal(
   goods: number,
   tool: number,
   paid: number,
+  vatRate: number = DEFAULT_VAT_RATE,
 ): SalesErrorCode | null {
   if (paymentMode === "postpaid") return null;
-  const deposit = requiredDeposit(printType, goods, tool);
+  const deposit = requiredDeposit(printType, goods, tool, vatRate);
   if (deposit === null) return null;
   if (printType === "rotogravure" && tool > 0) {
-    const cylVat = withVat(tool);
+    const cylVat = withVat(tool, vatRate);
     if (paid < cylVat) return "print_tool_unpaid";
   }
   if (paid < deposit) return "gate1_prepaid_unpaid";

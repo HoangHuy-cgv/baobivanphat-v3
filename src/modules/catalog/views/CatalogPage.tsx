@@ -32,6 +32,7 @@ import { PartnerPage } from "./partner/Page.tsx";
 import { PartnerToolbar } from "./partner/Toolbar.tsx";
 import { PrintToolPage } from "./print-tool/Page.tsx";
 import { PrintToolToolbar } from "./print-tool/Toolbar.tsx";
+import { SettingsTab } from "./SettingsTab.tsx";
 import { ProductPage } from "./product/Page.tsx";
 import { ProductToolbar } from "./product/Toolbar.tsx";
 import "./catalog.css";
@@ -120,6 +121,7 @@ const CATALOG_TABS = [
   { id: "product", label: LABEL.product, testId: "catalog-tab-product" },
   { id: "print-tool", label: LABEL.printTool, testId: "catalog-tab-print-tool" },
   { id: "employee", label: "Nhân viên", testId: "catalog-tab-employee" },
+  { id: "settings", label: "Cài đặt", testId: "catalog-tab-settings" },
 ] as const;
 
 type CatalogTab = (typeof CATALOG_TABS)[number]["id"];
@@ -157,6 +159,7 @@ export default function CatalogPage() {
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
           {CATALOG_TABS.filter((item) => {
             if (isSales) return item.id === "partner";
+            if (item.id === "settings") return actions.includes("manage_settings");
             return item.id !== "employee" || canManageEmployee;
           }).map((item) => (
             <button
@@ -214,7 +217,7 @@ export default function CatalogPage() {
             canCreate={canEditPrintTool}
             partners={data.partners}
           />
-        ) : (
+        ) : tab === "employee" ? (
           <EmployeeToolbar
             key={tabReset}
             actionData={actionData}
@@ -222,7 +225,7 @@ export default function CatalogPage() {
             onQuery={setQuery}
             canCreate={actions.includes("create_employee")}
           />
-        )}
+        ) : null}
       </div>
 
       {actionData ? <ActionStrip actionData={actionData} /> : null}
@@ -264,7 +267,7 @@ export default function CatalogPage() {
             query={query}
             canEdit={canEditPrintTool}
           />
-        ) : (
+        ) : tab === "employee" ? (
           <EmployeePage
             key={tabReset}
             employees={data.employees}
@@ -272,6 +275,8 @@ export default function CatalogPage() {
             canEdit={actions.includes("change_employee_role")}
             canUnlock={canUnlock}
           />
+        ) : (
+          <SettingsTab vatRate={me.vatRate} canEdit={actions.includes("manage_settings")} />
         )}
         <ChangeLog history={actionData?.history} />
       </div>

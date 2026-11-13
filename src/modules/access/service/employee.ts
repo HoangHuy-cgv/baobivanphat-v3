@@ -6,6 +6,7 @@ import {
   jsonResponse as json,
   readRequestJson,
   readSession,
+  readVatRate,
   unauthorizedResponse as unauthorized,
 } from "../../platform/public.ts";
 import { ACTION_MATRIX, can, type ActionCode } from "../model/permissions.ts";
@@ -55,6 +56,7 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
       },
       screens,
       actions,
+      vatRate: await readVatRate(env),
     },
     200,
   );

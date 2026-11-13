@@ -1,3 +1,5 @@
+import { useOutletContext } from "react-router";
+import { DEFAULT_VAT_RATE } from "../model/order.ts";
 import { Fragment, useId, useState } from "react";
 import { Form, Link } from "react-router";
 
@@ -215,6 +217,7 @@ export function OrderFormBody({
     onDraft({ ...draft, orderType: nextType, plateFee: nextPlateFee });
   }
 
+  const me = useOutletContext<{ vatRate?: number } | undefined>();
   const previewLines = createPreview(
     draft.lines,
     activeGroup,
@@ -222,6 +225,7 @@ export function OrderFormBody({
     activePrint,
     orderPaid,
     mode === "edit" ? (editDraft?.state ?? "draft") : "draft",
+    me?.vatRate ?? DEFAULT_VAT_RATE,
   );
 
   return (

@@ -92,3 +92,10 @@ export const importMarker = sqliteTable(
   },
   (table) => [check("import_marker_single", sql`${table.id} = 1`)],
 );
+
+export const appSetting = sqliteTable("app_setting", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  updatedBy: text("updated_by").notNull(),
+});
