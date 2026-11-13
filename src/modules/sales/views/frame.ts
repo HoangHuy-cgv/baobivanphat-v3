@@ -6,6 +6,7 @@ import {
   parseQuantityMicros,
   toolTotal,
   type OrderType,
+  type OrderState,
   type OrderView,
   type PrintType,
   type ProductGroup,
@@ -129,6 +130,7 @@ export type EditLine = CreateLine & {
 
 export type EditDraft = {
   orderId: string;
+  state: OrderState;
   customerId: string;
   lockCustomer: boolean;
   brand: string;
@@ -404,11 +406,13 @@ export function createPreview(
   toolAmount = 0,
   printType: PrintType | null = null,
   paid = 0,
+  state: OrderState = "draft",
 ): MoneyLine[] {
   const goods = lines.reduce((sum, line) => sum + linePreviewAmount(line, group), 0);
   const total = orderTotal(goods, toolAmount);
   const vat = total - (goods + toolAmount);
-  const receivable = Math.max(0, total - paid);
+  const receivable = state === "sale" ? Math.max(0, total - paid) : 0;
+  const refundDue = state === "sale" ? Math.max(0, paid - total) : 0;
   const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatMoney(goods), strong: false }];
   if (toolAmount > 0) {
     rows.push({ label: toolRowLabel(printType), value: formatMoney(toolAmount), strong: false });
@@ -419,6 +423,9 @@ export function createPreview(
     { label: "Đã thu", value: formatMoney(paid), strong: false, underline: true },
     { label: "Còn phải thu", value: formatMoney(receivable), strong: true },
   );
+  if (refundDue > 0) {
+    rows.push({ label: "Cần hoàn khách", value: formatMoney(refundDue), strong: true });
+  }
   return rows;
 }
 
@@ -487,6 +494,7 @@ export function editFormFields(
 export function draftFromOrder(order: OrderView): EditDraft {
   return {
     orderId: order.id,
+    state: order.state,
     customerId: order.customer.id,
     lockCustomer: order.state === "sale" || order.orderPaid > 0,
     brand: order.brand ?? "",

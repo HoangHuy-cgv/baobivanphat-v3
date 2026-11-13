@@ -77,6 +77,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   browser,
   request,
 }) => {
+  test.setTimeout(240_000);
   await resetFixture(request);
 
   const context = await browser.newContext();

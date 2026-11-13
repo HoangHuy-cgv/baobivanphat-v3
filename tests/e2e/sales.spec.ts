@@ -195,102 +195,112 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
   const prepaidCustomer = await seedCustomer(director, stamp, sellerId, "prepaid", "An Nhiên");
   await director.context().close();
 
-  // Sales creates prepaid draft via 8-column UI (always lands draft -> Chờ cọc)
-  const sales = await newPage(browser, SALES_PHONE);
-  await sales.goto("/sales");
-  await expect(sales.getByRole("columnheader", { name: "STT" })).toHaveCount(0);
-  await expect(sales.getByRole("columnheader", { name: "Thương hiệu" })).toBeVisible();
-  await expectViewportFit(sales);
-  await expect(sales.getByTestId("sales-search")).toHaveAttribute(
-    "placeholder",
-    "Tìm khách hàng, thương hiệu, sản phẩm, mã",
-  );
+  let sales: Page;
+  let draftOrder: { id: string; code: string };
+  let ptVoucher: { code: string };
+  let accountant: Page;
+  await test.step("Sales creates prepaid draft via 8-column UI (always lands draft -> Chờ cọc)", async () => {
+    sales = await newPage(browser, SALES_PHONE);
+    await sales.goto("/sales");
+    await expect(sales.getByRole("columnheader", { name: "STT" })).toHaveCount(0);
+    await expect(sales.getByRole("columnheader", { name: "Thương hiệu" })).toBeVisible();
+    await expectViewportFit(sales);
+    await expect(sales.getByTestId("sales-search")).toHaveAttribute(
+      "placeholder",
+      "Tìm khách hàng, thương hiệu, sản phẩm, mã",
+    );
 
-  await sales.getByTestId("sales-create-open").click();
-  await sales.getByTestId("sales-customer-select").selectOption(prepaidCustomer);
-  await sales.getByTestId("sales-group-tui_ngcs").click();
-  await sales.getByTestId("sales-brand-input").fill("An Nhiên");
-  await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
-  await sales.getByTestId("sales-add-qty").fill("1000");
-  await sales.getByTestId("sales-add-line").click();
-  await expect(sales.getByTestId("sales-group-laminated_pouch")).toBeDisabled();
-  await sales.getByTestId("sales-design-input").fill("design/tui-ngcs-a.png");
+    await sales.getByTestId("sales-create-open").click();
+    await sales.getByTestId("sales-customer-select").selectOption(prepaidCustomer);
+    await sales.getByTestId("sales-group-tui_ngcs").click();
+    await sales.getByTestId("sales-brand-input").fill("An Nhiên");
+    await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
+    await sales.getByTestId("sales-add-qty").fill("1000");
+    await sales.getByTestId("sales-add-line").click();
+    await expect(sales.getByTestId("sales-group-laminated_pouch")).toBeDisabled();
+    await sales.getByTestId("sales-design-input").fill("design/tui-ngcs-a.png");
 
-  const [createRes] = await Promise.all([
-    sales.waitForResponse(
-      (res) => new URL(res.url()).pathname === "/api/sales/orders" && res.request().method() === "POST",
-    ),
-    sales.getByTestId("sales-create-save").click(),
-  ]);
-  expect(createRes.status()).toBe(201);
-  const draftOrder = ((await createRes.json()) as { order: { id: string; code: string } }).order;
-  expect(draftOrder.code).toMatch(/^DH-\d{4}-\d{3}$/);
+    const [createRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) => new URL(res.url()).pathname === "/api/sales/orders" && res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-create-save").click(),
+    ]);
+    expect(createRes.status()).toBe(201);
+    draftOrder = ((await createRes.json()) as { order: { id: string; code: string } }).order;
+    expect(draftOrder.code).toMatch(/^DH-\d{4}-\d{3}$/);
 
-  await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
-  await expect(sales.getByTestId("sales-gate-banner")).toHaveCount(0);
-  await expect(sales.getByTestId("sales-view-lines")).toContainText("Túi NGCS đỏ lớn");
-  await expect(sales.getByTestId("sales-view-lines")).toContainText("An Nhiên");
-  await captureEvidence(sales, "s1-prepaid-cho-coc-view");
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
+    await expect(sales.getByTestId("sales-gate-banner")).toHaveCount(0);
+    await expect(sales.getByTestId("sales-view-lines")).toContainText("Túi NGCS đỏ lớn");
+    await expect(sales.getByTestId("sales-view-lines")).toContainText("An Nhiên");
+    await captureEvidence(sales, "s1-prepaid-cho-coc-view");
+  });
 
-  // Attempting Chốt đơn before Gate 1 PT returns 400 gate1_prepaid_unpaid
-  const [gateRefused] = await Promise.all([
-    sales.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname === `/api/sales/orders/${draftOrder.id}/confirm` &&
-        res.request().method() === "POST",
-    ),
-    sales.getByTestId("sales-confirm").click(),
-  ]);
-  expect(gateRefused.status()).toBe(400);
-  await expect(sales.getByTestId("sales-alert")).toBeVisible();
+  await test.step("Attempting Chốt đơn before Gate 1 PT returns 400 gate1_prepaid_unpaid", async () => {
+    const [gateRefused] = await Promise.all([
+      sales.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${draftOrder.id}/confirm` &&
+          res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-confirm").click(),
+    ]);
+    expect(gateRefused.status()).toBe(400);
+    await expect(sales.getByTestId("sales-alert")).toBeVisible();
+  });
 
-  // Sales drafts PT inline using 4 account chips + amount + Lập phiếu thu (does not satisfy Gate 1 yet!)
-  await sales.getByTestId("sales-pt-account-acb").click();
-  await sales.getByTestId("sales-pt-amount").fill("5076000");
-  const [ptDraftRes] = await Promise.all([
-    sales.waitForResponse(
-      (res) => new URL(res.url()).pathname === "/api/money/vouchers" && res.request().method() === "POST",
-    ),
-    sales.getByTestId("sales-pt-submit").click(),
-  ]);
-  expect(ptDraftRes.status()).toBe(201);
-  const ptVoucher = ((await ptDraftRes.json()) as { voucher: { code: string } }).voucher;
-  await expect(sales.getByTestId(`sales-voucher-row-${ptVoucher.code}`)).toContainText("Nháp");
-  await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
+  await test.step("Sales drafts PT inline using 4 account chips + amount + Lập phiếu thu (does not satisfy Gate 1 yet!)", async () => {
+    await sales.getByTestId("sales-pt-account-acb").click();
+    await sales.getByTestId("sales-pt-amount").fill("5076000");
+    const [ptDraftRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) => new URL(res.url()).pathname === "/api/money/vouchers" && res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-pt-submit").click(),
+    ]);
+    expect(ptDraftRes.status()).toBe(201);
+    ptVoucher = ((await ptDraftRes.json()) as { voucher: { code: string } }).voucher;
+    await expect(sales.getByTestId(`sales-voucher-row-${ptVoucher.code}`)).toContainText("Nháp");
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
+  });
 
-  // Accountant opens the order, sees Chứng từ liên quan pending PT, approves (Ghi sổ)
-  const accountant = await newPage(browser, ACCOUNTANT_PHONE);
-  await accountant.goto(`/sales?open=${draftOrder.id}`);
-  await expect(accountant.getByTestId(`sales-pt-approve-${ptVoucher.code}`)).toBeVisible();
-  const [approveRes] = await Promise.all([
-    accountant.waitForResponse(
-      (res) =>
-        res.url().includes("/api/money/vouchers/") &&
-        res.url().endsWith("/approve") &&
-        res.request().method() === "POST",
-    ),
-    accountant.getByTestId(`sales-pt-approve-${ptVoucher.code}`).click(),
-  ]);
-  expect(approveRes.status()).toBe(200);
-  await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Nháp");
-  await expect(accountant.getByTestId("sales-money-paid")).toHaveText("5.076.000 đ");
+  await test.step("Accountant opens the order, sees Chứng từ liên quan pending PT, approves (Ghi sổ)", async () => {
+    accountant = await newPage(browser, ACCOUNTANT_PHONE);
+    await accountant.goto(`/sales?open=${draftOrder.id}`);
+    await expect(accountant.getByTestId(`sales-pt-approve-${ptVoucher.code}`)).toBeVisible();
+    const [approveRes] = await Promise.all([
+      accountant.waitForResponse(
+        (res) =>
+          res.url().includes("/api/money/vouchers/") &&
+          res.url().endsWith("/approve") &&
+          res.request().method() === "POST",
+      ),
+      accountant.getByTestId(`sales-pt-approve-${ptVoucher.code}`).click(),
+    ]);
+    expect(approveRes.status()).toBe(200);
+    await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Nháp");
+    await expect(accountant.getByTestId("sales-money-paid")).toHaveText("5.076.000 đ");
+  });
 
-  // Confirm succeeds cleanly -> Đã chốt
-  const [confirmRes] = await Promise.all([
-    accountant.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname === `/api/sales/orders/${draftOrder.id}/confirm` &&
-        res.request().method() === "POST",
-    ),
-    accountant.getByTestId("sales-confirm").click(),
-  ]);
-  expect(confirmRes.status()).toBe(200);
-  await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
-  await expect(accountant.getByTestId("sales-money-receivable")).toHaveText("5.076.000 đ");
-  await captureEvidence(accountant, "s2-confirmed-order");
+  await test.step("Confirm succeeds cleanly -> Đã chốt", async () => {
+    const [confirmRes] = await Promise.all([
+      accountant.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${draftOrder.id}/confirm` &&
+          res.request().method() === "POST",
+      ),
+      accountant.getByTestId("sales-confirm").click(),
+    ]);
+    expect(confirmRes.status()).toBe(200);
+    await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
+    await expect(accountant.getByTestId("sales-money-receivable")).toHaveText("5.076.000 đ");
+    await captureEvidence(accountant, "s2-confirmed-order");
 
-  await sales.context().close();
-  await accountant.context().close();
+    await sales.context().close();
+    await accountant.context().close();
+  });
+
 });
 
 test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", async ({
@@ -307,114 +317,128 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
   const custB = await seedCustomer(director, stamp + 1, sellerId, "postpaid", "Khách B");
   const rotoCustA = await seedCustomRotoPouch(director, stamp, custA, "Túi Màng Ghép A", "5000");
 
-  // Direct rotogravure new_print with 2 cylinders * 2,000,000
-  const rotoDraftRes = await api(director, "POST", "/api/sales/orders", {
-    customerId: custA,
-    orderType: "new_print",
-    designFileKey: "design/roto-bag.png",
-    cylinderQuantity: 2,
-    cylinderUnitPrice: 2_000_000,
-    lines: [{ productId: rotoCustA, quantity: 1000, unitPrice: 5000 }],
+  let rotoId: string;
+  let workshop: Page;
+  let accountant: Page;
+  let sales: Page;
+  await test.step("Direct rotogravure new_print with 2 cylinders * 2,000,000", async () => {
+    const rotoDraftRes = await api(director, "POST", "/api/sales/orders", {
+      customerId: custA,
+      orderType: "new_print",
+      designFileKey: "design/roto-bag.png",
+      cylinderQuantity: 2,
+      cylinderUnitPrice: 2_000_000,
+      lines: [{ productId: rotoCustA, quantity: 1000, unitPrice: 5000 }],
+    });
+    expect(rotoDraftRes.status).toBe(201);
+    rotoId = must(rotoDraftRes.order, "order").id;
   });
-  expect(rotoDraftRes.status).toBe(201);
-  const rotoId = must(rotoDraftRes.order, "order").id;
 
-  // Goods 5,000,000 + cyl 4,000,000 -> VAT total 9,720,000; cylinder+VAT = 4,320,000
-  const unpaidCylConfirm = await api(director, "POST", `/api/sales/orders/${rotoId}/confirm`);
-  expect(unpaidCylConfirm.status).toBe(400);
-  expect(unpaidCylConfirm.error).toBe("print_tool_unpaid");
-
-  // Pay cylinder VAT 4,320,000 -> still < 50% goods VAT (2,700,000) + cyl VAT (4,320,000) = 7,020,000 -> gate1_prepaid_unpaid
-  const pt1 = await api(director, "POST", "/api/money/vouchers", {
-    partnerId: custA,
-    orderId: rotoId,
-    account: "sacom",
-    amount: 4_320_000,
+  await test.step("Goods 5,000,000 + cyl 4,000,000 -> VAT total 9,720,000; cylinder+VAT = 4,320,000", async () => {
+    const unpaidCylConfirm = await api(director, "POST", `/api/sales/orders/${rotoId}/confirm`);
+    expect(unpaidCylConfirm.status).toBe(400);
+    expect(unpaidCylConfirm.error).toBe("print_tool_unpaid");
   });
-  expect(pt1.status).toBe(201);
-  const partialConfirm = await api(director, "POST", `/api/sales/orders/${rotoId}/confirm`);
-  expect(partialConfirm.status).toBe(400);
-  expect(partialConfirm.error).toBe("gate1_prepaid_unpaid");
 
-  // Top up remaining 2,700,000 -> Confirm succeeds!
-  const pt2 = await api(director, "POST", "/api/money/vouchers", {
-    partnerId: custA,
-    orderId: rotoId,
-    account: "sacom",
-    amount: 2_700_000,
+  await test.step("Pay cylinder VAT 4,320,000 -> still < 50% goods VAT (2,700,000) + cyl VAT (4,320,000) = 7,020,000 -> gate1_prepaid_unpaid", async () => {
+    const pt1 = await api(director, "POST", "/api/money/vouchers", {
+      partnerId: custA,
+      orderId: rotoId,
+      account: "sacom",
+      amount: 4_320_000,
+    });
+    expect(pt1.status).toBe(201);
+    const partialConfirm = await api(director, "POST", `/api/sales/orders/${rotoId}/confirm`);
+    expect(partialConfirm.status).toBe(400);
+    expect(partialConfirm.error).toBe("gate1_prepaid_unpaid");
   });
-  expect(pt2.status).toBe(201);
-  const confirmed = await api(director, "POST", `/api/sales/orders/${rotoId}/confirm`);
-  expect(confirmed.status).toBe(200);
 
-  // QLSX opens /sales: NO Tạo đơn hàng, NO Sửa, NO Hủy đơn, YES 3-button Tuyến!
-  const workshop = await newPage(browser, WORKSHOP_PHONE);
-  await workshop.goto(`/sales?open=${rotoId}`);
-  await expect(workshop.getByTestId("sales-create-open")).toHaveCount(0);
-  await expect(workshop.getByTestId("sales-edit-start")).toHaveCount(0);
-  await expect(workshop.getByTestId("sales-cancel-start")).toHaveCount(0);
-  await expect(workshop.getByTestId("sales-route-block")).toBeVisible();
-
-  const [routeRes] = await Promise.all([
-    workshop.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/route` &&
-        res.request().method() === "POST",
-    ),
-    workshop.getByTestId("sales-route-combine").click(),
-  ]);
-  expect(routeRes.status()).toBe(200);
-  await expect(workshop.getByTestId("sales-route-combine")).toHaveClass(/is-on/);
-  await captureEvidence(workshop, "s3-workshop-route-selector");
-
-  // QLSX cannot create/edit orders via API either (403)
-  expect(
-    (
-      await api(workshop, "POST", "/api/sales/orders", {
-        customerId: custB,
-        lines: [{ productId: rotoCustA, quantity: 100 }],
-      })
-    ).status,
-  ).toBe(403);
-
-  // Accountant toggles Đã xuất hóa đơn
-  const accountant = await newPage(browser, ACCOUNTANT_PHONE);
-  await accountant.goto(`/sales?open=${rotoId}`);
-  await accountant.getByTestId("sales-linked-docs").locator("summary").click();
-  await expect(accountant.getByTestId("sales-toggle-invoiced")).toBeVisible();
-  const [invRes] = await Promise.all([
-    accountant.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/invoiced` &&
-        res.request().method() === "POST",
-    ),
-    accountant.getByTestId("sales-toggle-invoiced").click(),
-  ]);
-  expect(invRes.status()).toBe(200);
-  await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("Đã xuất hóa đơn");
-
-  // Customer product ownership enforcement: rotoCustA owned by custA refused on custB
-  const sales = await newPage(browser, SALES_PHONE);
-  const crossCust = await api(sales, "POST", "/api/sales/orders", {
-    customerId: custB,
-    orderType: "new_print",
-    designFileKey: "design/x.png",
-    lines: [{ productId: rotoCustA, quantity: 500 }],
+  await test.step("Top up remaining 2,700,000 -> Confirm succeeds!", async () => {
+    const pt2 = await api(director, "POST", "/api/money/vouchers", {
+      partnerId: custA,
+      orderId: rotoId,
+      account: "sacom",
+      amount: 2_700_000,
+    });
+    expect(pt2.status).toBe(201);
+    const confirmed = await api(director, "POST", `/api/sales/orders/${rotoId}/confirm`);
+    expect(confirmed.status).toBe(200);
   });
-  expect(crossCust.status).toBe(400);
-  expect(crossCust.error).toBe("invalid_customer_product");
 
-  // Warehouse refused on /sales
-  const warehouse = await newPage(browser, WAREHOUSE_PHONE);
-  await warehouse.goto("/sales");
-  await expect(warehouse.getByTestId("screen-refusal")).toBeVisible();
-  expect((await api(warehouse, "GET", "/api/sales/orders")).status).toBe(403);
+  await test.step("QLSX opens /sales: NO Tạo đơn hàng, NO Sửa, NO Hủy đơn, YES 3-button Tuyến!", async () => {
+    workshop = await newPage(browser, WORKSHOP_PHONE);
+    await workshop.goto(`/sales?open=${rotoId}`);
+    await expect(workshop.getByTestId("sales-create-open")).toHaveCount(0);
+    await expect(workshop.getByTestId("sales-edit-start")).toHaveCount(0);
+    await expect(workshop.getByTestId("sales-cancel-start")).toHaveCount(0);
+    await expect(workshop.getByTestId("sales-route-block")).toBeVisible();
 
-  await director.context().close();
-  await workshop.context().close();
-  await accountant.context().close();
-  await sales.context().close();
-  await warehouse.context().close();
+    const [routeRes] = await Promise.all([
+      workshop.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/route` &&
+          res.request().method() === "POST",
+      ),
+      workshop.getByTestId("sales-route-combine").click(),
+    ]);
+    expect(routeRes.status()).toBe(200);
+    await expect(workshop.getByTestId("sales-route-combine")).toHaveClass(/is-on/);
+    await captureEvidence(workshop, "s3-workshop-route-selector");
+  });
+
+  await test.step("QLSX cannot create/edit orders via API either (403)", async () => {
+    expect(
+      (
+        await api(workshop, "POST", "/api/sales/orders", {
+          customerId: custB,
+          lines: [{ productId: rotoCustA, quantity: 100 }],
+        })
+      ).status,
+    ).toBe(403);
+  });
+
+  await test.step("Accountant toggles Đã xuất hóa đơn", async () => {
+    accountant = await newPage(browser, ACCOUNTANT_PHONE);
+    await accountant.goto(`/sales?open=${rotoId}`);
+    await accountant.getByTestId("sales-linked-docs").locator("summary").click();
+    await expect(accountant.getByTestId("sales-toggle-invoiced")).toBeVisible();
+    const [invRes] = await Promise.all([
+      accountant.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/invoiced` &&
+          res.request().method() === "POST",
+      ),
+      accountant.getByTestId("sales-toggle-invoiced").click(),
+    ]);
+    expect(invRes.status()).toBe(200);
+    await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("Đã xuất hóa đơn");
+  });
+
+  await test.step("Customer product ownership enforcement: rotoCustA owned by custA refused on custB", async () => {
+    sales = await newPage(browser, SALES_PHONE);
+    const crossCust = await api(sales, "POST", "/api/sales/orders", {
+      customerId: custB,
+      orderType: "new_print",
+      designFileKey: "design/x.png",
+      lines: [{ productId: rotoCustA, quantity: 500 }],
+    });
+    expect(crossCust.status).toBe(400);
+    expect(crossCust.error).toBe("invalid_customer_product");
+  });
+
+  await test.step("Warehouse refused on /sales", async () => {
+    const warehouse = await newPage(browser, WAREHOUSE_PHONE);
+    await warehouse.goto("/sales");
+    await expect(warehouse.getByTestId("screen-refusal")).toBeVisible();
+    expect((await api(warehouse, "GET", "/api/sales/orders")).status).toBe(403);
+
+    await director.context().close();
+    await workshop.context().close();
+    await accountant.context().close();
+    await sales.context().close();
+    await warehouse.context().close();
+  });
+
 });
 
 test("S4 Mobile 390 create drawer line row and Chốt đơn stay legible and tappable", async ({

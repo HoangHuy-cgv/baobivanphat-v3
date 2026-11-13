@@ -128,22 +128,20 @@ export function QuotationFrame({
     setConvertBrand(quote?.brand ?? "");
     try {
       const res = await apiFetch(`/api/sales/quotations/${quoteId}/history`);
-      if (res.ok) {
-        const body = await readJson(res, decodeOrderHistory);
-        if (seqRef.current === seq) setHistoryState({ quoteId, entries: body.history });
-      }
-    } catch {
-      // Keep drawer interactive if history load fails transiently.
+      if (!res.ok) return;
+      const body = await readJson(res, decodeOrderHistory);
+      if (seqRef.current !== seq) return;
+      setHistoryState({ quoteId, entries: body.history });
+    } catch (error) {
+      console.warn("quotation history load failed", { quoteId, error });
+      if (seqRef.current === seq) setHistoryState({ quoteId, entries: [] });
     }
   }
 
   const allRows = projectQuotations(quotations, query);
   const rows = allRows.filter((row) => row.tab === tab);
-  const counts: Record<QuotationTab, number> = {
-    pending_price: allRows.filter((entry) => entry.tab === "pending_price").length,
-    priced: allRows.filter((entry) => entry.tab === "priced").length,
-    history: allRows.filter((entry) => entry.tab === "history").length,
-  };
+  const counts: Record<QuotationTab, number> = { pending_price: 0, priced: 0, history: 0 };
+  for (const entry of allRows) counts[entry.tab] += 1;
   const fitting = tab !== "pending_price";
   const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
   const [page, setPage] = useState(1);

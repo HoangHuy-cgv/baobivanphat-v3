@@ -15,3 +15,6 @@ playwright-report/
 
 # Working trails: plans, decision logs, verification output.
 .audit/
+
+# Scratch captures: local screenshots and shooting rigs, never tracked.
+scratch/

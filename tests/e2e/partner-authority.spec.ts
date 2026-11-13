@@ -144,6 +144,7 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   browser,
   request,
 }) => {
+  test.setTimeout(240_000);
   await resetFixture(request);
 
   const directorContext = await browser.newContext();

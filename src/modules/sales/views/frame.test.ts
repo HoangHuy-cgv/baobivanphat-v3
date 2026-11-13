@@ -252,6 +252,44 @@ describe("sales frame projection and role gates", () => {
     expect(preview[3]).toMatchObject({ label: "Tổng cần thanh toán", value: "2.295.000 đ" });
   });
 
+  it("gates createPreview receivable on sale so draft edit matches the view drawer", () => {
+    const draftPreview = createPreview(
+      [{ quantity: "1000", unitPrice: "9400" }],
+      "tui_ngcs",
+      0,
+      "silk_screen",
+      0,
+      "draft",
+    );
+    expect(draftPreview.find((line) => line.label === "Còn phải thu")?.value).toBe("0 đ");
+
+    const salePreview = createPreview(
+      [{ quantity: "1000", unitPrice: "9400" }],
+      "tui_ngcs",
+      0,
+      "silk_screen",
+      5_076_000,
+      "sale",
+    );
+    expect(salePreview.find((line) => line.label === "Tổng cần thanh toán")?.value).toBe(
+      "10.152.000 đ",
+    );
+    expect(salePreview.find((line) => line.label === "Còn phải thu")?.value).toBe("5.076.000 đ");
+
+    const overpaidPreview = createPreview(
+      [{ quantity: "1000", unitPrice: "9400" }],
+      "tui_ngcs",
+      0,
+      "silk_screen",
+      11_000_000,
+      "sale",
+    );
+    expect(overpaidPreview.find((line) => line.label === "Còn phải thu")?.value).toBe("0 đ");
+    expect(overpaidPreview.find((line) => line.label === "Cần hoàn khách")?.value).toBe(
+      "848.000 đ",
+    );
+  });
+
   it("round-trips draftFromOrder, createFormFields, and editFormFields with customer lock when paid", () => {
     const paidDraft = makeOrder({
       state: "draft",

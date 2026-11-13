@@ -18,11 +18,11 @@ export function pendingNames(files, applied) {
 }
 
 /** The local D1 uuid, or null when this instance exposes no database explorer. */
-export async function databaseUuid(base) {
+export async function databaseUuid(base, name = "DB") {
   try {
     const response = await fetch(new URL(explorerPath, base));
     const listing = await response.json();
-    const database = (listing.result ?? []).find((entry) => entry.name === "DB");
+    const database = (listing.result ?? []).find((entry) => entry.name === name);
     return database?.uuid ?? null;
   } catch {
     return null;
