@@ -177,8 +177,8 @@ describe("blowing month close", () => {
         `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1)`,
     );
     db.exec(
-      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
-        `('${ORDER_1}', 'DH-2609-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1)`,
+      `insert into sales_order (id, code, customer_id, payment_mode, state, created_at, updated_at) values ` +
+        `('${ORDER_1}', 'DH-2609-001', '${CUSTOMER}', 'prepaid', 'draft', 1, 1)`,
     );
   });
 

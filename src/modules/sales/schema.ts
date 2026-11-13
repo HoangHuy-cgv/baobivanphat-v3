@@ -83,7 +83,6 @@ export const salesOrder = sqliteTable(
     customerId: text("customer_id").notNull(),
     brand: text("brand"),
     paymentMode: text("payment_mode").notNull(),
-    vatRate: integer("vat_rate").notNull().default(8),
     orderType: text("order_type"),
     designFileKey: text("design_file_key"),
     designFileAt: integer("design_file_at", { mode: "timestamp" }),
@@ -111,7 +110,6 @@ export const salesOrder = sqliteTable(
       "sales_order_type_allowed",
       sql`${table.orderType} is null or ${table.orderType} in ('new_print', 'reprint', 'reprint_edit')`,
     ),
-    check("sales_order_vat_rate", sql`${table.vatRate} = 8`),
     check(
       "sales_order_tool_amounts",
       sql`${table.cylinderQuantity} >= 0 and ${table.cylinderUnitPrice} >= 0 and ${table.plateFee} >= 0`,

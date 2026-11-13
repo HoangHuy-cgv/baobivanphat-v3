@@ -29,7 +29,6 @@ export type StoredOrder = {
   customerId: string;
   brand: string | null;
   paymentMode: "prepaid" | "postpaid";
-  vatRate: number;
   orderType: OrderType | null;
   designFileKey: string | null;
   state: OrderState;

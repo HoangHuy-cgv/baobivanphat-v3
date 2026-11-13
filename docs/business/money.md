@@ -116,6 +116,8 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 ### 3.1 Tooling billing & display rules
 
+* **VAT rate.** The VAT rate is one stored setting, default 8, edited in `Danh mục → Cài đặt` by the director or the accountant. Every total on every screen reads it; no order keeps its own copy.
+
 * **Visibility inside `Đơn hàng` & `Tổng cần thanh toán`**: Tooling costs (`Trục in` for `rotogravure` `new_print`; `Khuôn in` for first converted `offset` order) render as explicit rows inside the order item table (with no production/delivery bars) and flow directly into:
   $$\text{Tổng tiền} = \sum \text{round}(\text{qty} \times \text{unit\_price}) + \text{Tiền trục/khuôn}$$
   $$\text{VAT 8\%} = \text{round}\big(\text{Tổng tiền} \times 0.08\big)$$

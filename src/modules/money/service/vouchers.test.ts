@@ -169,10 +169,10 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
         `('${OTHER_CUSTOMER}', 'DT-00002', 'Khach B', 'khach b', 1, 'prepaid', '${OTHER_SELLER}', 0, 'active', 1, 1)`,
     );
     db.exec(
-      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
-        `('${ORDER_1}', 'DH-2611-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1), ` +
-        `('${ORDER_2}', 'DH-2611-002', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1), ` +
-        `('${ORDER_CANCEL}', 'DH-2611-003', '${CUSTOMER}', 'prepaid', 8, 'cancel', 1, 1)`,
+      `insert into sales_order (id, code, customer_id, payment_mode, state, created_at, updated_at) values ` +
+        `('${ORDER_1}', 'DH-2611-001', '${CUSTOMER}', 'prepaid', 'draft', 1, 1), ` +
+        `('${ORDER_2}', 'DH-2611-002', '${CUSTOMER}', 'prepaid', 'draft', 1, 1), ` +
+        `('${ORDER_CANCEL}', 'DH-2611-003', '${CUSTOMER}', 'prepaid', 'cancel', 1, 1)`,
     );
   });
 
