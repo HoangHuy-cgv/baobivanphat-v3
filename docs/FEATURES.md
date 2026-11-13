@@ -52,7 +52,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | P2 | Stock purchase | Replenish shared stock | `origin=stock` carries no sales order (`material_id` or `product_id`) | Purchase order with no order link | [supply.md §1.1](business/supply.md) |
 | P3 | Material need | Show the BOM need on the PO creation drawer | Suggested quantities pre-filled from BOM (+2% on `printed_film`); accountant edits PO lines directly | PO drawer with BOM suggestion | [supply.md §1.1](business/supply.md) |
 | P4 | Goods receipt | Received quantity enters stock and opens payable | Records actual received quantity (including roll/film delivery variances); partial keeps the line open | Receipt posted + partial receipt | [supply.md §1.2](business/supply.md), [flow.md §4](business/flow.md) |
-| P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts on `/floor/inventory` or Accountant creates; Accountant or Director posts (`receipt_done`) so stock and payable both drop | Return posted, both numbers move | [supply.md §1.2](business/supply.md), [money.md §2](business/money.md) |
+| P5 | Supplier return | Wrong material goes back, payable shrinks | The accountant creates; the accountant or Director posts (`receipt_done`) so stock and payable both drop | Return posted, both numbers move | [supply.md §1.2](business/supply.md), [money.md §2](business/money.md) |
 | P6 | Computed PO status | Status follows receipts, never an edit | 1 of 2 received shows `partial_receipt`; `PO` cancel blocked while `receipt_done` `PN` exists | Purchase order with one partial receipt | [supply.md §1.1](business/supply.md) |
 
 ## Print
@@ -70,7 +70,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| M1 | Sales work order | One line, run size chosen by QLSX | Skip set frozen at creation; several work orders per line is normal | Two work orders from one line | [flow.md §3](business/flow.md), [supply.md §4](business/supply.md) |
+| M1 | Sales work order | One work order per order, split into stages | Stages are ghep, cat, gan phu kien; a stage the order does not need is skipped; a delivery cuts from the same work order | Two work orders from one line | [flow.md §3](business/flow.md), [supply.md §4](business/supply.md) |
 | M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output posts `production_in` to stock | Stock work order after an informal report | [glossary.md §4](business/glossary.md), [flow.md §3.1](business/flow.md) |
 | M3 | Issue on submit | No negative stock | Submitting checks and issues BOM materials (film and accessories); if stock cannot cover it the submit is refused and the order stays `draft` | Refused submit, then a successful one | [flow.md §3.2](business/flow.md) |
 | M4 | Report step | The technician reports output, not waste | Good quantity entered, waste computed against theoretical target | Step report with waste | [supply.md §4.2](business/supply.md) |
@@ -85,7 +85,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| D1 | Delivery note | Proof that goods left | Warehouse drafts (`delivery_draft` + `<= 5 MiB` photo) on `/floor/inventory` or Accountant/Director creates; strictly Accountant/Director confirms (`delivery_done`) | Draft photo save + Accountant confirmation | [flow.md §4.1](business/flow.md), [roles.md §2](business/roles.md) |
+| D1 | Delivery note | Proof that goods left | The accountant writes the note, the warehouse issues against it, the driver signs, and the accountant attaches the photo which marks it delivered | Draft photo save + Accountant confirmation | [flow.md §4.1](business/flow.md), [roles.md §2](business/roles.md) |
 | D2 | Delivery caps & readiness | Physical tolerance + finished readiness | Remainder uses `settled_qty` (minus net delivered & non-return drafts); `Chờ giao` requires `in_returned_good_qty` / `produced_qty` so `PX` never bypasses `IN`/`SX`; Gate 2 enforced | Over-cap or unready `PX` rejected | [flow.md §4.1](business/flow.md) |
 | D3 | Many deliveries | One order ships in parts | Several delivery notes per order (`Phiếu thu hồi hàng` `is_return` reduces net delivered cleanly) | 3 notes, ledger sums them | [flow.md §4.2](business/flow.md) |
 | D4 | Overpayment refund | Customer is not charged for bags that never came | Excess `order_paid - amount_to_collect` (`Cần hoàn khách`) refunded via Director-approved `PC` (`customer_refund`) or `PT` cancel/re-allocation | Refund voucher created and approved | [money.md §4](business/money.md) |
@@ -110,7 +110,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | Y4 | Pay supplier (`PC`) | One voucher, one or many purchase/print documents | Partial payment allowed; never exceeds open payable | Over-payment rejected | [money.md §2](business/money.md) |
 | Y5 | Customer refund (`PC`) | Overpayment goes back with Director approval | Accountant creates `customer_refund` as `draft`, Director approves to `posted` (or Director creates as `posted` in 1 step) | Refund waiting for approval, then posted | [money.md §2](business/money.md) |
 | Y6 | Cancel voucher | Fix erroneous vouchers without negative numbers or hard deletes | Accountant or Director cancels (`posted → cancel`) with a reason in `change_log` (forbidden in `Máy thổi` settled months & on settlement vouchers) | Cancelled voucher + updated `order_paid` | [money.md §2](business/money.md) |
-| Y7 | Receivables | Know who owes what | `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`; a dual-role partner is never netted. `Phải trả` and aging are deferred until purchase documents exist | Partner totals plus expanded order rows on `/money` | [money.md §1](business/money.md) |
+| Y7 | Receivables | Know who owes what | `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`; a dual-role partner is never netted. `Phải trả` is deferred until purchase documents exist; no aging report is planned | Partner totals plus expanded order rows on `/money` | [money.md §1](business/money.md) |
 | Y8 | Invoice flag | Track, do not issue | Flag toggles on order and purchase order (`accountant`/`director` only); no number, no date, no PDF | Toggled flag on order and purchase order | [glossary.md §10](business/glossary.md) |
 | Y9 | Accounting-ready data | No migration when the accounting module arrives | Every field in `money.md §1` is stored (`employee_id` included for `salary`) and survives a round trip | Export of one month matching stored voucher fields | [money.md §1](business/money.md) |
 
@@ -125,8 +125,8 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | ID | Feature | Goal | Done when | See what | Doc |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | 5 failed attempts → locked row, then Director unlock row | [roles.md §3](business/roles.md) |
-| A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`) | Denied action returns 403 | [roles.md §2](business/roles.md) |
-| A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/me`, and 2 standalone phone views (`/floor/inventory`, `/floor/job`) gated per [roles.md §3](business/roles.md) | Roles see entitled links & `403` refusal page on forbidden URLs | [roles.md §3](business/roles.md) |
+| A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`) | Denied action returns 403 | [roles.md §2](business/roles.md) |
+| A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/me`, and 1 standalone phone view (`/floor/job`) gated per [roles.md §3](business/roles.md) | Roles see entitled links & `403` refusal page on forbidden URLs | [roles.md §3](business/roles.md) |
 | A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | Cross-read denied (`403`) | [roles.md §2](business/roles.md) |
 
 ## Platform
@@ -139,12 +139,12 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Build order
 
-Delivered across Stages 0–7 (`UI-CONTRACT`..`UI-ME-HOME`) in [docs/designs/frontend-feature-map.md](designs/frontend-feature-map.md), organizing Desktop navigation into 6 hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`):
+Delivered across Stages 0–7 (`UI-CONTRACT`..`UI-ME-HOME`) in [docs/designs/frontend-feature-map.md](designs/frontend-feature-map.md), organizing Desktop navigation into 6 hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`), footer `/me` (`Công và lương`), and 1 standalone Telegram-linked phone micro-page (`/floor/job`):
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
 2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping
 3. `quotations` + `sales`: `Xin giá` (`BG`, pricing + MOQ + conversion) then `Đơn hàng` (`DH` root hub, `Chờ cọc` then Gate 1 then `Chốt đơn`, `Tuyến` routing)
-4. `inventory`: unified `Kho & Mua hàng` (`PO`, `PN`, `PX`, `IN`, `/floor/inventory`)
+4. `inventory`: unified `Kho & Mua hàng` (`PO`, `PN`, `PX`, `IN`)
 5. `money`: `PT`/`PC` (`Payment Entry`), order settlement, `Hoàn khách`, `Máy thổi` 50/50
 6. `production`: workshop Kanban/SX (`Lệnh sản xuất`), `/floor/job/:id`, auto-settlement
 7. `me` + `/` landing: personal `Công và lương` and role-scoped landing strip

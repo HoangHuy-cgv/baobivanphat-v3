@@ -23,7 +23,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | **1. Infrastructure (Nền móng)** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
 | **2. Backend (Trái tim xử lý)** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
 | **2. Backend (Trái tim xử lý)** | ORM & Migrations | Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead |
-| **3. Frontend (Mặt tiền)** | Internal Admin & Mobile Floor UI | React 19 + Vite SPA + React Router + plain CSS | Internal ERP needs no SEO/SSR; serves both desktop office screens and mobile phone views (`warehouse`, `technician`, `worker`) |
+| **3. Frontend (Mặt tiền)** | Internal Admin & Mobile Floor UI | React 19 + Vite SPA + React Router + plain CSS | Internal ERP needs no SEO/SSR; serves desktop office screens and the technician phone view |
 | **4. Security & Observability (Giám sát & Bảo mật)** | Auth, Edge Protection & Audit | Cloudflare WAF/DDoS + `better-auth` (phone + password lockout) + Workers Logs + D1 `change_log` & `sign_in_attempt` | Built-in bot/spam protection at Cloudflare Edge plus append-only business audit trail inside D1 |
 
 | Layer | Choice |
