@@ -12,9 +12,11 @@ Accountant or Director creates purchase orders (`PO-YYMM-NNN`). Origins:
 1. `order`: Sourced against a confirmed sales order (`sales_order_id`, `sales_order_line_id`). Enforces `Gate 1` and `missing_route`; pre-fills suggested quantities from BOM (+ 2% waste) strictly on `printed_film` (`in_house` / `laminated_roll`) and exact ordered qty on `pouch`. Accountant may adjust quantities to match supplier roll increments or MOQ.
 2. `stock`: Sourced for shared factory inventory (`plain_film` base rolls, resin pellets, spouts, handles, packaging). No Gate 1 check.
 
-**Computed Status**: `ordered`, `partial_receipt`, `received`, `cancel`. Cancelling a `PO` is blocked while any `receipt_done` `PN` exists until `Phiếu trả hàng` (`is_return`) reverses the received qty.
+**Computed Status**: `ordered`, `partial_receipt`, `received`, `closed`, `cancel`. A supplier may deliver across several receipts, so `partial_receipt` is a normal working state. The accountant may **close** a PO with an unreceived balance: the received quantities stay, the open balance is cancelled, and nothing further can be received against it. Cancelling a `PO` is blocked while any `receipt_done` `PN` exists until `Phiếu trả hàng` (`is_return`) reverses the received qty.
 
 ### 1.2 Physical receipts (`receipt`: `PN`)
+
+* **A purchase order comes first.** No receipt is posted without an open `PO` for that supplier and item.
 
 * **Purchases always pass through stock.** Goods bought for one order still post a receipt (`PN`) and are then issued to that order, so the ledger shows the goods arrive and leave and the order carries its own cost. No purchase path skips the ledger.
 
@@ -33,6 +35,8 @@ Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 * References either `material_id` (raw film, chemicals, accessories, packaging, scrap) or `product_id` (semi-finished pouches, finished pouches).
 * Finished converting output from `SX` (`laminate` on `laminated_roll`, terminal `cut` on `laminated_pouch` `in_house` or `tui_ngcs` `stock` run) posts positive `product_id` stock via `production_in` (`Nhập từ sản xuất`). Accessory-only `SX` (`combine`, `trading` with tag, `tui_ngcs` `sales`) never increments `product_id` stock (`combine` already enters via `PN` `receipt`).
 * Quantity precision follows `quantity_micros` (`1_000_000` scale, up to 6 decimals): integer multiples only for `piece` lines (`PX`, `tui_ngcs`, `laminated_pouch` finished goods & `cut`/accessory cards); positive decimals allowed for `meter` (`printed_film` `PO`/`PN`, `laminated_roll`, `laminate` cards) and `kg` (`single_film_pouch`, `scrap`).
+* **No minimum stock level and no reorder alert.** The stock ledger is the only signal; the accountant decides when to buy. Nothing suggests or creates a purchase automatically.
+
 * **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`).
