@@ -326,7 +326,7 @@ export function QuotationFrame({
 
       <Drawer
         isOpen={drawer.kind === "create"}
-        title="Tạo báo giá"
+        title="Tạo xin giá"
         onClose={() => setDrawer({ kind: "closed" })}
       >
         <QuotationFormDrawer
@@ -343,7 +343,7 @@ export function QuotationFrame({
 
       <Drawer
         isOpen={drawer.kind === "edit" && activeQuote !== null}
-        title={activeQuote ? `Sửa · ${activeQuote.lines[0]?.productName ?? activeQuote.customer.name}` : "Sửa báo giá"}
+        title={activeQuote ? `Sửa · ${activeQuote.lines[0]?.productName ?? activeQuote.customer.name}` : "Sửa xin giá"}
         onClose={() => {
           if (activeQuote) setDrawer({ kind: "view", quoteId: activeQuote.id });
           else setDrawer({ kind: "closed" });
@@ -379,8 +379,8 @@ export function QuotationFrame({
                 <button
                   type="button"
                   className="sales-print"
-                  aria-label="In phiếu báo giá"
-                  title="In phiếu báo giá"
+                  aria-label="In phiếu xin giá"
+                  title="In phiếu xin giá"
                   onClick={() => window.print()}
                 >
                   In
