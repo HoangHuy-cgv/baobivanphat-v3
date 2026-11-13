@@ -72,7 +72,8 @@ Rotogravure printing cylinders owned by customers. (Offset `Khuôn in` is never 
 * `code`: Physical cylinder engraving code (`Mã khắc trục`, matching `[A-Z0-9_-]`, unique). Editable if mistyped; shown directly on lists.
 * `product_name`: Target printed product. Multiple cylinders may share a product name.
 * `customer_id`: Owning customer (`null` allowed for carried-over sets pending assignment).
-* `current_location`: One of the 5 locations (`Kho Vạn Phát`, `Trang Tín`, `Kiến Tâm`, `Tuệ Nhi`, `Khách đang giữ`, where `Trang Tín`, `Kiến Tâm`, `Tuệ Nhi` are external gravure/lamination partners).
+* `current_location`: one of five places — `Vạn Phát`, `NCC Kiến Tâm`, `Tuệ Nhi`, `Trang Tín`, `Đã trả khách`. The location answers one question: where must the next print order be sent, and where the cylinder must be picked up from.
+* **Cylinders never enter a stock ledger.** The location is a plain field on the cylinder; moving it is an edit, not a receipt or an issue. There is no cylinder in/out document and no cylinder stock count.
 
 ### 3.2 Invariants
 * Cylinder engraving fee (`Số trục × Đơn giá trục`) requires 100% customer payment before cylinder procurement (`Gate 1` `print_tool_unpaid`).
