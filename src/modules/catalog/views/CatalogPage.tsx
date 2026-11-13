@@ -11,6 +11,7 @@ import {
 import {
   apiFetch,
   ChangeLog,
+  count,
   listOf,
   obj,
   readJson,
@@ -32,7 +33,7 @@ import { PartnerPage } from "./partner/Page.tsx";
 import { PartnerToolbar } from "./partner/Toolbar.tsx";
 import { PrintToolPage } from "./print-tool/Page.tsx";
 import { PrintToolToolbar } from "./print-tool/Toolbar.tsx";
-import { SettingsTab } from "./SettingsTab.tsx";
+import { SettingsTab, type VatPeriodRow } from "./SettingsTab.tsx";
 import { ProductPage } from "./product/Page.tsx";
 import { ProductToolbar } from "./product/Toolbar.tsx";
 import "./catalog.css";
@@ -55,6 +56,11 @@ const decodeProductBody = obj({ products: listOf(decodeProductRow) });
 
 const decodePrintToolBody = obj({ printTools: listOf(decodePrintToolRow) });
 
+const decodeSettingsBody = obj({
+  vatRate: count,
+  periods: listOf(obj({ effectiveFrom: text, rate: count })),
+});
+
 export type CatalogData =
   | {
       screen: "ok";
@@ -64,6 +70,7 @@ export type CatalogData =
       products: ProductRow[];
       printTools: PrintToolRow[];
       employees: EmployeeWithLockout[];
+      settings: { vatRate: number; periods: VatPeriodRow[] } | null;
     }
   | { screen: "refused" };
 
@@ -89,20 +96,23 @@ export async function catalogLoader(): Promise<CatalogData> {
       products: [],
       printTools: [],
       employees: [],
+      settings: null,
     };
   }
-  const [partnerResponse, materialResponse, productResponse, printToolResponse, employees] =
+  const [partnerResponse, materialResponse, productResponse, printToolResponse, employees, settingsResponse] =
     await Promise.all([
       loadList("/api/catalog/partners"),
       loadList("/api/catalog/materials"),
       loadList("/api/catalog/products"),
       loadList("/api/catalog/print-tools"),
       loadEmployees(),
+      loadList("/api/settings"),
     ]);
   const partnerBody = await readJson(partnerResponse, decodePartnerBody);
   const materialBody = await readJson(materialResponse, decodeMaterialBody);
   const productBody = await readJson(productResponse, decodeProductBody);
   const printToolBody = await readJson(printToolResponse, decodePrintToolBody);
+  const settingsBody = await readJson(settingsResponse, decodeSettingsBody);
 
   return {
     screen: "ok",
@@ -112,6 +122,7 @@ export async function catalogLoader(): Promise<CatalogData> {
     products: productBody.products,
     printTools: printToolBody.printTools,
     employees,
+    settings: settingsBody,
   };
 }
 
@@ -276,7 +287,11 @@ export default function CatalogPage() {
             canUnlock={canUnlock}
           />
         ) : (
-          <SettingsTab vatRate={me.vatRate} canEdit={actions.includes("manage_settings")} />
+          <SettingsTab
+            vatRate={data.settings?.vatRate ?? 0}
+            periods={data.settings?.periods ?? []}
+            canEdit={actions.includes("manage_settings")}
+          />
         )}
         <ChangeLog history={actionData?.history} />
       </div>

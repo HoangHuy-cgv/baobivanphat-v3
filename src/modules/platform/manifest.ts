@@ -9,7 +9,7 @@ export const manifest = {
     "code_allocation",
     "change_log",
     "import_marker",
-    "app_setting",
+    "vat_rate_period",
   ],
   docPath: "docs/business/glossary.md",
 } as const;

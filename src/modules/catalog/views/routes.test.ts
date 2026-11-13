@@ -70,6 +70,9 @@ describe("catalog route data functions", () => {
       if (path === "/api/catalog/products") return json({ products: [] });
       if (path === "/api/catalog/print-tools") return json({ printTools: [] });
       if (path === "/api/access/employees") return json({ employees: [] });
+      if (path === "/api/settings") {
+        return json({ vatRate: 8, periods: [{ effectiveFrom: "2020-01-01", rate: 8 }] });
+      }
       return json({ materials: [] });
     });
     await expect(catalogLoader()).resolves.toEqual({
@@ -80,6 +83,7 @@ describe("catalog route data functions", () => {
       products: [],
       printTools: [],
       employees: [],
+      settings: { vatRate: 8, periods: [{ effectiveFrom: "2020-01-01", rate: 8 }] },
     });
     vi.unstubAllGlobals();
   });

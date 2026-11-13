@@ -1,12 +1,14 @@
 import {
   forbiddenResponse,
   jsonResponse,
-  parseVatRate,
+  parseVatPeriod,
+  rateOn,
   readRequestJson,
   readSession,
-  readVatRate,
+  readVatPeriods,
+  todayInVietnam,
   unauthorizedResponse,
-  writeVatRate,
+  writeVatPeriod,
   type Env,
 } from "../../platform/public.ts";
 import { can } from "../model/permissions.ts";
@@ -14,10 +16,15 @@ import { parseRoleCode } from "../model/roles.ts";
 
 const READ_ROLE = "select role from employee where user_id = ?";
 
+async function settingsBody(env: Env): Promise<{ vatRate: number; periods: unknown }> {
+  const periods = await readVatPeriods(env);
+  return { vatRate: rateOn(periods, todayInVietnam()), periods };
+}
+
 export async function readSettings(env: Env, request: Request): Promise<Response> {
   const actor = await readSession(env, request);
   if (!actor) return unauthorizedResponse();
-  return jsonResponse({ vatRate: await readVatRate(env) }, 200);
+  return jsonResponse(await settingsBody(env), 200);
 }
 
 export async function updateSettings(env: Env, request: Request): Promise<Response> {
@@ -26,8 +33,8 @@ export async function updateSettings(env: Env, request: Request): Promise<Respon
   const row = await env.DB.prepare(READ_ROLE).bind(actor.userId).first<{ role: string }>();
   if (row === null) return unauthorizedResponse();
   if (can(parseRoleCode(row.role), "manage_settings") !== "allow") return forbiddenResponse();
-  const vatRate = parseVatRate(await readRequestJson(request));
-  if (vatRate === null) return jsonResponse({ error: "invalid_vat_rate" }, 400);
-  await writeVatRate(env, vatRate, actor.userId);
-  return jsonResponse({ vatRate }, 200);
+  const parsed = parseVatPeriod(await readRequestJson(request));
+  if (parsed === null) return jsonResponse({ error: "invalid_vat_period" }, 400);
+  await writeVatPeriod(env, parsed.rate, parsed.effectiveFrom, actor.userId);
+  return jsonResponse(await settingsBody(env), 200);
 }

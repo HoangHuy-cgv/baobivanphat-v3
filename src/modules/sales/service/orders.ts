@@ -11,7 +11,7 @@ import {
   type ProductSpec,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { allocateCode, readVatRate, textOrNull, type Env } from "../../platform/public.ts";
+import { allocateCode, dateOnly, rateOn, readVatPeriods, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -173,7 +173,7 @@ export async function viewOf(
       orderPaid: paidMap.get(bundle.order.id) ?? 0,
       quotationCode: bundle.order.quotationId ? (quoteCodes.get(bundle.order.quotationId) ?? null) : null,
       hasPendingPlateFee,
-      vatRate: await readVatRate(env),
+      vatRate: rateOn(await readVatPeriods(env), dateOnly(bundle.order.createdAt)),
     },
   );
 }
@@ -555,7 +555,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
   const productCodes = new Map<string, string>();
   for (const [id, product] of allProducts) productCodes.set(id, product.code);
 
-  const vatRate = await readVatRate(env);
+  const vatPeriods = await readVatPeriods(env);
   const out: OrderView[] = visible.map((row) => {
     const order = asOrder(row);
     const customer = byCustomer.get(order.customerId);
@@ -578,7 +578,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
         orderPaid: paidByOrder.get(order.id) ?? 0,
         quotationCode: order.quotationId ? (quoteCodes.get(order.quotationId) ?? null) : null,
         hasPendingPlateFee,
-        vatRate,
+        vatRate: rateOn(vatPeriods, dateOnly(order.createdAt)),
       },
     );
   });

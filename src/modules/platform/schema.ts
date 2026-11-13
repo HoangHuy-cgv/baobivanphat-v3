@@ -93,9 +93,13 @@ export const importMarker = sqliteTable(
   (table) => [check("import_marker_single", sql`${table.id} = 1`)],
 );
 
-export const appSetting = sqliteTable("app_setting", {
-  key: text("key").primaryKey(),
-  value: text("value").notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
-  updatedBy: text("updated_by").notNull(),
-});
+export const vatRatePeriod = sqliteTable(
+  "vat_rate_period",
+  {
+    effectiveFrom: text("effective_from").primaryKey(),
+    rate: integer("rate").notNull(),
+    updatedBy: text("updated_by").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [check("vat_rate_period_rate_allowed", sql`${table.rate} >= 0 and ${table.rate} <= 100`)],
+);
