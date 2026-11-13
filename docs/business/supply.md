@@ -16,6 +16,8 @@ Accountant or Director creates purchase orders (`PO-YYMM-NNN`). Origins:
 
 ### 1.2 Physical receipts (`receipt`: `PN`)
 
+* **Purchases always pass through stock.** Goods bought for one order still post a receipt (`PN`) and are then issued to that order, so the ledger shows the goods arrive and leave and the order carries its own cost. No purchase path skips the ledger.
+
 The accountant records the count on Desktop (`/inventory`); the warehouse crew only counts, carries and receives the goods and holds no login. Director verifies and posts:
 * **Draft then Post Workflow**: the `accountant` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and `<= 5 MiB` photo). Strictly `accountant` or `director` posts `receipt_draft -> receipt_done` (`Nhập kho` / return posting) to the stock ledger without a prepaid `PC` gate; `receipt_done` is immutable and only `receipt_draft` can cancel.
 * **Supplier Variance Acceptance**: Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity.
@@ -34,6 +36,12 @@ Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 * **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`).
+
+### Stocktake (`adjustment`)
+
+* The factory counts at least monthly; a weekly count is allowed for a material that moves fast.
+* Each count posts an adjustment voucher (`adjustment`) for the difference, with a written reason (hao hụt, cân sai, mất), and the balance moves to the counted quantity.
+* A count never deletes or rewrites an earlier movement; the difference is a new ledger line.
 
 ### Factory scrap (`scrap`)
 * Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms.
