@@ -89,7 +89,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 
 | State (`state`) | Semantic Meaning | UI Label Logic |
 | :--- | :--- | :--- |
-| `draft` | Created (or converted from `Xin giá`) with priced catalog products; accepts `PT` deposit allocations on `prepaid`, blocked from `Tuyến`/`PO`/`IN`/`SX`. | Shows `Chờ cọc` while `prepaid` Gate 1 deposit is unpaid; shows `Nháp` (ready for `Chốt đơn`) on `postpaid` or once Gate 1 deposit clears. |
+| `draft` | Created (or converted from `Xin giá`) with priced catalog products; accepts `PT` deposit allocations on `prepaid`, blocked from `Tuyến`/`PO`/`IN`/`SX`. | Shows `Chờ cọc` while `prepaid` Gate 1 deposit is unpaid; shows `Nháp` (ready for `Chốt đơn`) on `postpaid` or `credit`, or once the `prepaid` Gate 1 deposit clears. |
 | `sale` | Confirm + Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens and downstream fulfillment unlocks. | `Đã chốt` (until `full` / `completed`). |
 | `cancel` | Terminal state. Record cannot be revived or edited. `DH` code never reused. | `Đã hủy`. |
 
@@ -122,7 +122,8 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
    * `reprint`: Auto-resolves `design_file_key` from the latest `sale`/`completed` order matching `(customer_id, product_id)` (plus `brand` for bulk stock items). If no prior design exists in v3 history (e.g., carried v1 customers), user may attach/enter `design_file_key` directly on the order; still empty at Confirm refuses with `400 missing_design_file`.
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
-   * `postpaid`: Bypasses Gate 1 unconditionally at `CONFIRM_ORDER`.
+   * `postpaid`: Bypasses Gate 1.
+   * `credit`: Bypasses Gate 1.
 
 ### 2.3 Order modification rules
 
@@ -142,13 +143,14 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
   $$\text{amount\_to\_collect} = \text{round}\big((\sum \text{line\_amount}(\text{settled\_qty}, \text{unit\_price}) + \text{tool\_cost}) \times (1 + \text{VAT\_RATE}/100)\big)$$
 * **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
-  Opens identically for **both `prepaid` and `postpaid`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
+  Opens identically for **every customer payment mode** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
 * **Gate 2 (Accessory Steps & Delivery `PX` Confirmation)**:
   * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total; final `PX` confirmation (`Xác nhận giao`) requires `order_receivable === 0` (`400 gate2_receivable_unpaid`).
-  * `postpaid`: Bypasses Gate 2 unconditionally.
+  * `postpaid`: Same block as `prepaid`: full payment before accessory attachment and before delivery (`400 gate2_receivable_unpaid`).
+  * `credit`: Bypasses Gate 2; the goods leave with the receivable still open.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
-  * `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `postpaid` order with `order_receivable > 0` remains in `Đang xử lý` until paid in full.
+  * `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `credit` order with `order_receivable > 0` remains in `Đang xử lý` until paid in full.
 
 ---
 

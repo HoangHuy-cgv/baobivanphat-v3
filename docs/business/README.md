@@ -60,7 +60,7 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
   ▼
 [2. Sales Order Draft & Gate 1: Đơn hàng (sales_order, DH-YYMM-NNN, Draft / Chờ cọc)]
   │  Only cataloged & priced products (multi-line strictly same product_group + print_type + customer scope).
-  │  - Draft collects PT deposit (prepaid) or passes Gate 1 immediately (postpaid).
+  │  - Draft collects PT deposit (prepaid), or passes Gate 1 immediately (`postpaid`), or passes both gates (`credit`).
   │  - Confirm / Submit (draft -> sale) requires:
   │      Prepaid : order_paid >= Gate 1 (50% goods+VAT + 100% cylinder+VAT for rotogravure;
   │                50% (goods+plate+VAT) for offset; 50% goods+VAT for silk/no_print)
@@ -85,7 +85,7 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
   │  - Warehouse drafts delivery (delivery_draft + photo); Accountant or Director confirms PX (delivery_done) -> Stock deducted.
   ▼
 [7. Settlement & Completion (Hoàn thành)]
-     - Both prepaid and postpaid orders remain in Đang xử lý until full === true AND order_receivable === 0.
+     - Orders in every customer payment mode remain in Đang xử lý until full === true AND order_receivable === 0.
      - Accountant allocates PT cash vouchers to clear order_receivable -> order enters Hoàn thành.
      - Monthly operating P&L calculated for unit = blowing_machine; settled 50/50 between Vạn Phát and Tuệ Nhi (odd 1đ to Vạn Phát), locking the settled month permanently.
 ```

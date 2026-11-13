@@ -63,8 +63,8 @@ States are prefixed by document where the same word would otherwise mean two thi
 | :--- | :--- | :--- |
 | `draft` | Chờ cọc | Commercial order (ERPNext `Draft`, docstatus 0) for already-cataloged, priced products awaiting Gate 1 deposit / `Chốt đơn`. Never used as an unpriced inquiry or quotation. |
 | `sale` | Đã chốt | Customer ordered and Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens; child `PO`/`IN`/`SX` unlocked. |
-| `full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đang xử lý` while money is still owed (`order_receivable > 0`), including `postpaid`. |
-| `completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0` (for both `prepaid` and `postpaid`). Only this closes it. |
+| `full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đang xử lý` while money is still owed (`order_receivable > 0`), including `credit`. |
+| `completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0` (for every customer payment mode). Only this closes it. |
 | `cancel` | Đã hủy | Terminal. |
 
 A rejected or unconverted customer inquiry stays on `Xin giá` (`quotation`) and never creates a `sales_order`.
@@ -213,7 +213,7 @@ Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.
 
-A `sales`-origin work order carries accessory steps once Gate 2 (`order_receivable = 0` for `prepaid`, or `postpaid`) is satisfied. A `stock`-origin order never does; accessories belong to the customer's order.
+A `sales`-origin work order carries accessory steps once Gate 2 (`order_receivable = 0` for `prepaid` and `postpaid`; `credit` is exempt) is satisfied. A `stock`-origin order never does; accessories belong to the customer's order.
 
 QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
 
@@ -320,9 +320,9 @@ machine, not inside the report.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `settled_qty` per line (`order_total` before production settles). Includes goods, applicable `Trục in` / `Khuôn in`, and `VAT 8%`. |
+| `amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `settled_qty` per line (`order_total` before production settles). Includes goods, applicable `Trục in` / `Khuôn in`, and VAT at the rate set in Cài đặt. |
 | `order_paid` | Đã thu | Net money received strictly on **`state === 'posted'`** `PT` vouchers linked to this order (minus any posted `PC` customer refund linked to this order). Unapproved `draft` `PT`s never count. |
-| `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for both `prepaid` and `postpaid` once confirmed (`sale`) until settled to `0`. |
+| `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for every customer payment mode once confirmed (`sale`) until settled to `0`. |
 | `line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
 | `goods_amount` | Tổng tiền | Sum of product `Thành tiền` plus tool row (`Trục in` / `Khuôn in`) before VAT. |
 | `vat_amount` | VAT 8% | Document VAT. The rate is the fixed rate from `v3-vat-fixed-8-2026-11-02`, currently 8%. The label shows that rate. It is not an input on the order. |
@@ -371,7 +371,8 @@ The account is a note on the voucher and never an amount.
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier role that pays at receipt is `prepaid`. A new customer role starts here. |
-| `postpaid` | Trả sau | Goods received first, payment later. A `silk` supplier role is always `postpaid`. The Director moves a customer role here manually. |
+| `postpaid` | Trả sau | Customer: production starts without a deposit, but the goods are paid in full before accessory attachment and before delivery. A `silk` supplier role is always `postpaid`. The Director moves a customer role here manually. |
+| `credit` | Ghi nợ | Customer only: both gates are bypassed, the goods leave with the receivable open, and the order completes when the receivable closes. Suppliers never use it. |
 | `material` | NCC vật tư | Sells film, accessories, packaging. |
 | `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `postpaid`. |
 
@@ -508,7 +509,7 @@ These words never appear in v3 code, docs, or UI:
 | `nhãn hàng`, `nhãn hiệu` | `Thương hiệu` |
 | `Báo giá nháp` for `sales_order.draft` | `Chờ cọc` (`sales_order.draft`) or `Xin giá` (`quotation`) |
 | `cái` as a unit code | `piece` |
-| `credit`, `immediate` as supplier payment terms | `prepaid`, `postpaid` |
+| `credit`, `immediate` as **supplier** payment terms | `prepaid`, `postpaid` (customer `credit` is a separate customer mode, never a supplier term) |
 | `KH`, `NCC` as master prefixes | `DT` |
 | "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng" | "Còn phải thu" |
 | `TD` voucher prefix | `PT` |

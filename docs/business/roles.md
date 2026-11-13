@@ -44,7 +44,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Set / switch `Tuyến` (`laminated_pouch` before live `PO`/`SX`) | yes | yes | no | no | no | no | no |
 | Cancel `draft` `DH` / Cancel `draft` `SX` | yes | `SX` only | `DH` only | own `DH` | no | no | no |
 | Cancel confirmed `sale` order (`DH`) | yes | no | no | no | no | no | no |
-| Switch customer payment mode (`prepaid` ↔ `postpaid`) | yes | no | no | no | no | no | no |
+| Switch customer payment mode (`prepaid` / `postpaid` / `credit`) | yes | no | no | no | no | no | no |
 | Record money-in cash voucher (`PT`) | yes | no | yes | draft only | no | no | no |
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no | no | no |
 | Record / approve cash out voucher (`PC`) & `Máy thổi` 50/50 | yes | no | yes | no | no | no | no |

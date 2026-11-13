@@ -17,7 +17,7 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 | `full_name` | No | Legal corporate entity name for invoices and contracts. Fallback to `name`. |
 | `tax_code` | No | Corporate tax identification number. |
 | `role` | Yes | Bitmask or set: `customer`, `supplier`, or `both`. |
-| `customer_payment_mode` | Customer | `prepaid` (default) or `postpaid`. **Director authority exclusively required to switch mode**. |
+| `customer_payment_mode` | Customer | `prepaid` (default), `postpaid`, or `credit`. **Director authority exclusively required to switch mode**. |
 | `assigned_salesperson` | Customer | Employee ID of the commercial account owner (`sales` views/edits own customers and locks this field to self). |
 | `supplier_kind` | Supplier | `material` (raw film/resin/parts) or `silk` (Thanh Tung silk shop). |
 | `supplier_payment_mode` | Supplier | `prepaid` or `postpaid` (`silk` is always `postpaid`). |

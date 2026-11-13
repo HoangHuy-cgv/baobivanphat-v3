@@ -134,14 +134,16 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
   $$\text{order\_paid} \ge \begin{cases} \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) + \text{cylVat} & \text{if } \text{print\_type} = \text{rotogravure} \\ \text{round}\big(\text{round}((\text{goods} + \text{plate}) \times 1.08) \times 0.5\big) & \text{if } \text{print\_type} = \text{offset} \\ \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) & \text{if } \text{silk\_screen} \lor \text{no\_print} \end{cases}$$
   where $\text{cylVat} = \text{round}(\text{cylinder} \times 1.08)$.
   **Refusal Precedence**: If `print_type === 'rotogravure' && cylVat > 0 && order_paid < cylVat`, refuse with `400 print_tool_unpaid`; otherwise if `order_paid < requiredDeposit`, refuse with `400 gate1_prepaid_unpaid`.
-* `postpaid` Customer: Bypasses Gate 1 unconditionally at `Submit` (`Chốt đơn`), and opens `order_receivable = amount_to_collect` upon entering `sale`.
+* `postpaid` Customer: Bypasses Gate 1 at `Submit` (`Chốt đơn`), and must pay in full before accessory attachment and before delivery. Opens `order_receivable = amount_to_collect` on entering `sale`.
+* `credit` Customer: Bypasses Gate 1 and Gate 2. The receivable stays open after delivery and the order completes only when it is collected.
 
 ### 3.3 Gate 2: delivery gate
 
 * `prepaid` Customer: Blocked unless:
   $$\text{order\_receivable} == 0$$
   *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`.
-* `postpaid` Customer: Bypasses Gate 2 unconditionally (stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`).
+* `postpaid` Customer: Blocked exactly like `prepaid`; full payment is required before accessory attachment and before delivery (`400 gate2_receivable_unpaid`).
+* `credit` Customer: Bypasses Gate 2. The order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
 
 ---
 
