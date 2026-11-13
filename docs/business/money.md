@@ -61,6 +61,12 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 * `accountant` and `director` record one. `sales` is refused.
 * Cancelling is the posted-voucher rule: `accountant` or `director`, with a reason written to `change_log`.
 
+**Cash is counted monthly.** The accountant counts the safe and each bank balance against the ledger, and a difference posts an adjustment voucher with a written reason, the same way a stocktake posts one. No balance is edited in place.
+
+**Bank movements are typed in.** There is no statement import and no bank connection; the accountant records each movement as a voucher.
+
+**Voucher photos are optional.** Only a delivery or receipt photo is mandatory. A cash voucher never requires an attachment.
+
 **E-invoice is a status, not a document.** The app records only whether an order has its electronic invoice issued. Invoicing itself runs in a third-party app; the app never issues, signs, or stores a tax invoice.
 
 **No aging buckets.** A customer's debt is read as one open receivable total; there is no 30/60/90 report and no credit block.
