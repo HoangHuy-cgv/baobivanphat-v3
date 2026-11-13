@@ -215,7 +215,14 @@ export function OrderFormBody({
     onDraft({ ...draft, orderType: nextType, plateFee: nextPlateFee });
   }
 
-  const previewLines = createPreview(draft.lines, activeGroup, toolAmount, activePrint, orderPaid);
+  const previewLines = createPreview(
+    draft.lines,
+    activeGroup,
+    toolAmount,
+    activePrint,
+    orderPaid,
+    mode === "edit" ? (editDraft?.state ?? "draft") : "draft",
+  );
 
   return (
     <Form method="post" className="order-create" onSubmit={onSubmitClick}>
