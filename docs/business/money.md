@@ -61,6 +61,8 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 * `accountant` and `director` record one. `sales` is refused.
 * Cancelling is the posted-voucher rule: `accountant` or `director`, with a reason written to `change_log`.
 
+**E-invoice is a status, not a document.** The app records only whether an order has its electronic invoice issued. Invoicing itself runs in a third-party app; the app never issues, signs, or stores a tax invoice.
+
 **No aging buckets.** A customer's debt is read as one open receivable total; there is no 30/60/90 report and no credit block.
 
 ### 1.4 Cash category registry
@@ -185,7 +187,7 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 * Loss share: each owner's half is a cash call of the same size. `Vạn Phát` has already advanced the operating cash, so its half is an internal `PT` that recognises the advance, and `Tuệ Nhi`'s half is a real `PT` collected from her. With an 80 triệu loss, each side contributes 40 triệu and `Tuệ Nhi` pays 40 triệu to `Vạn Phát`, which returns the fund to zero.
 * A payout or contribution never changes the closed result, and it cannot exceed the owner's remaining share.
 
-**Bridge until trade documents exist.** Revenue and cost come from the purchase and sales documents between the three parties. Those documents are not built yet, so the first close accepts revenue and cost entered by the accountant for the month and stores them. The target derives both numbers from documents; the manual entry is a bridge and is removed when the documents land.
+**Bridge until trade documents exist.** Revenue and cost come from the purchase and sales documents between the three parties. Those documents are not built yet, so the first close accepts revenue and cost entered by the accountant for the month and stores them. Both sides are entered **by category**, using the same registry as `Vạn Phát` (§1.4) with `unit = blowing_machine`; there is no separate blowing category list. The target derives both numbers from documents; the manual entry is a bridge and is removed when the documents land.
 
 ---
 
