@@ -2,6 +2,19 @@
 
 Defines the domain model, state machines, invariants, and refusal conditions for Quotations (`quotation`: `BG`, screen `Xin giá`), Sales Orders (`sales_order`: `DH`, screen `Đơn hàng`), Work Orders (`work_order`: `SX`), and Delivery Notes (`delivery`: `PX`).
 
+
+## 0. The order-to-production chain
+
+Every customer order walks the same five steps, in this order. A step starts only after the step before it is satisfied:
+
+1. **Chốt đơn hàng** — the order leaves `draft` for `sale` (Gate 1, `money.md §3`).
+2. **Quản lý xưởng phân luồng** — `Tuyến` is set for `laminated_pouch`; the active BOM names the materials and the machine steps.
+3. **Kế toán mua hàng** — a `PO` covers every missing material; the supplier delivers against it (`PN`).
+4. **Tồn kho đủ** — the quantity the BOM needs is physically in the ledger.
+5. **Phát lệnh sản xuất** — `SX` is issued only now; approving it issues the BOM materials.
+
+A missing material stops the chain at step 4: the order waits, the purchase completes, and the chain resumes. The app may show the next step as a suggestion at any point, but it never performs a later step early.
+
 ---
 
 ## 1. Quotation (`quotation`: `BG` / `Xin giá`)
@@ -156,7 +169,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 
 ## 3. Work order (`work_order`: `SX`)
 
-Represents workshop processing for one confirmed `sales` order line (`Gate 1` & `Tuyến` passed) or stock replenishment run.
+Represents workshop processing for one confirmed `sales` order line (`Gate 1` & `Tuyến` passed) or stock replenishment run. It is issued only once the BOM materials are physically in stock (`400 insufficient_raw_material`), per the chain in §0.
 
 ### 3.1 Origins
 
@@ -172,6 +185,8 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 | `in_progress` | `Đang làm`; technician claimed `Bước làm` card; machine actively running. |
 | `done` | `Xong`; terminal `Bước làm` actual good output (`produced_qty`) verified. |
 | `cancel` | `Đã hủy`; allowed from `draft` or from `ready` before any `Bước làm` output is recorded (executing atomic `issue_return`). |
+
+* **Output reporting**: a technician reports good output and end-of-run scrap when the run finishes, or at the end of the working day when one run spans several days. The workshop manager may correct a report the same day, and every correction is written to `change_log`.
 
 Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
 
