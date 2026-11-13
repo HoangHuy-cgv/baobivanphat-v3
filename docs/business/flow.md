@@ -183,12 +183,13 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 | `draft` | `Nháp lệnh` created by Workshop Manager / Director; editable BOM issue quantities. |
 | `ready` | `Sẵn sàng` (`Duyệt / Xuất vật tư` immediately issues BOM materials). |
 | `in_progress` | `Đang làm`; technician claimed `Bước làm` card; machine actively running. |
-| `done` | `Xong`; terminal `Bước làm` actual good output (`produced_qty`) verified. |
+| `done` | `Xong`; the last stage's reported good output (`produced_qty`) closes the work order automatically. The report is trusted; no separate approval step exists. |
 | `cancel` | `Đã hủy`; allowed from `draft` or from `ready` before any `Bước làm` output is recorded (executing atomic `issue_return`). |
 
+* **Stages run in one sequence**: `ghép` -> `cắt` -> `gắn phụ kiện`. A stage the order does not need is skipped. Each stage is claimed and reported by that machine's lead (`trưởng máy`); there is no separate assignment step.
 * **Output reporting**: a technician reports good output and end-of-run scrap when the run finishes, or at the end of the working day when one run spans several days. The workshop manager may correct a report the same day, and every correction is written to `change_log`.
 
-Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
+Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills). **Rework is an internal cost**: the customer price never changes because a run failed.
 
 ---
 
