@@ -1,96 +1,44 @@
-# Catalog specification (partners, products, materials, BOM & tooling)
+# Business: Product Catalog & Dual-Entry Taxonomy
 
-Defines master records, naming invariants, single active BOM, tooling, and pouch specification matrices.
+## 1. Hai dòng sản phẩm cốt lõi
 
----
+### Dòng 1: Túi dập có sẵn (In-stock Spout Pouch / Túi NGCS)
+- **Đặc điểm:** Hàng có sẵn trong kho xưởng, phục vụ nhu cầu giao ngay và đơn hàng số lượng vừa/nhỏ.
+- **Quy cách cố định:**
+  - Kiểu dáng: Túi đáy đứng (`stand_up_pouch`).
+  - Dung tích/Kích cỡ: 1 Lít, 2 Lít, 3 Lít (và các phôi màu có sẵn: Đỏ, Đen, Vàng, Trắng, Trong suốt...).
+  - Phụ kiện gia công tùy biến:
+    - Vòi 10 mm gắn giữa (`spout_10_center`).
+    - Vòi 16 mm gắn góc 45 độ (`spout_16_corner`).
+    - Vòi 22 mm (`spout_22`).
+    - Dập quai xách nhựa (`fit_handle`).
+    - In lụa thương hiệu riêng của khách lên phôi túi có sẵn.
+- **Hành vi trên web:** Xem hình ảnh thực tế, chọn dung tích + loại vòi, bấm "Nhận bảng giá sỉ qua Zalo" hoặc gọi Hotline.
 
-## 1. Partner master (`partner`: `DT-NNNNN`)
-
-One row per party, holding role `customer`, role `supplier`, or `both`.
-
-### 1.1 Schema & invariants
-
-| Field | Required | Invariant & Semantic Meaning |
-| :--- | :--- | :--- |
-| `code` | Yes | Unique ID: `DT-NNNNN` (5 digits). System-allocated, immutable. |
-| `name` | Yes | Short trading name, max 200 chars. Unique after folding whitespace and case. |
-| `full_name` | No | Legal corporate entity name for invoices and contracts. Fallback to `name`. |
-| `tax_code` | No | Corporate tax identification number. |
-| `role` | Yes | Bitmask or set: `customer`, `supplier`, or `both`. |
-| `customer_payment_mode` | Customer | `prepaid` (default) or `postpaid`. **Director authority exclusively required to switch mode**. |
-| `assigned_salesperson` | Customer | Employee ID of the commercial account owner (`sales` views/edits own customers and locks this field to self). |
-| `supplier_kind` | Supplier | `material` (raw film/resin/parts) or `silk` (Thanh Tung silk shop). |
-| `supplier_payment_mode` | Supplier | `prepaid` or `postpaid` (`silk` is always `postpaid`). |
-| `status` | Yes | `active` or `inactive`. Deactivation preserves row history; hard deletes forbidden. |
-
-### 1.2 Operational rules
-1. **Decoupled Balances**: Customer receivables and supplier payables operate independently and never auto-net.
-2. **Director Role Switch**: Director may create or toggle both roles (`both`) in a single atomic transaction.
-3. **Role-Scoped Partial Edits (`C2`)**: `sales` views/edits `customer` fields on own customers + shared identity; `accountant` views/edits `supplier` fields + shared identity. Client omits unowned fields; server preserves unowned columns on dual-role partners and refuses `403 no_permission` if an unowned field is submitted.
-4. **Audit Trail**: Every field modification writes a before/after entry to `change_log` (supplier-section `change_log` rows are stripped for `sales`).
+### Dòng 2: Túi đặt riêng & Cuộn màng tự động (Custom Laminated Pouches & Rolls)
+- **Đặc điểm:** Sản xuất may đo theo thiết kế thương hiệu của khách hàng, in trục ống đồng từ 1 - 8 màu.
+- **Kiểu dáng chế tạo:**
+  - Túi đáy đứng (`stand_up_pouch`).
+  - Túi 8 cạnh đáy phẳng (`flat_bottom_pouch`).
+  - Túi 3 biên (`three_side_seal`).
+  - Túi 4 biên / xếp hông (`side_gusset` / `quad_seal`).
+  - Cuộn màng đóng gói tự động (`laminated_roll`).
+- **Cấu trúc màng ghép phổ biến:**
+  - `BOPP/PE`, `BOPP/MPET/PE`, `PET/AL/PE`, `PA/PE` (hút chân không).
+- **Hành vi trên web:** Xem thư viện mẫu túi thực tế theo ngành, tải bảng thông số kỹ thuật, gửi form yêu cầu báo giá (kích thước, số lượng, file maquette).
 
 ---
 
-## 2. Products (`product`: `SP-NNNNN`) & materials (`material`: `NVL-NNNNN`)
+## 2. Mô hình phân loại Hai lối vào (Dual-Entry Taxonomy)
 
-### 2.1 Customer ownership (`customer_id`), material structure (`material_spec`), first-order tool lock, status & name invariants
-* **Customer Scope (`PartySpecificItem`)**: Custom packaging products (`laminated_pouch`, `laminated_roll`) belong strictly to **one owning customer** (`product.customer_id` FK to `partner`; populated automatically on `Xin giá` conversion or set when creating/editing in `/catalog`; bulk items `tui_ngcs` & `single_film_pouch` must keep `customer_id = null`). Order pickers filter to `product.customer_id === selectedCustomerId` OR shared bulk items. Legacy imported custom rows (`customer_id = null`) remain editable in `/catalog` so an operator can assign their owning customer (`customer_id` locks once referenced on any `sales_order`), and confirming a custom item without `customer_id` auto-binds or refuses until assigned per `flow.md §2.2`.
-* **Material Structure (`material_spec`)**: Free-text/normalized layer string (max 200 chars, e.g. `PET / MPET / PE Sữa` for laminated items from 4-layer selection `PET|OPP / AL|MPET / PA / PE Sữa|PE Trong|CPP|MCPP`, or `HD`, `PP`, `PE Sữa`, `PE Trong`, `OPP` for single film), captured strictly on `Xin giá` so Sales supplies missing layer information for workshop pricing. When a quote converts to `product` (`SP-NNNNN`), `product.material_spec` is preserved strictly as an initial read-only reference while no active BOM exists (`bom.length === 0`), and `Danh mục -> Sản phẩm` create/edit forms omit `material_spec` so `BOM` (§2.2) is the single editable source of truth once in the catalog (`v3-material-spec-bom-single-truth-2026-11-12`).
-* **Custom Brand Naming**: Newly minted custom SKUs (`laminated_pouch`, `laminated_roll`) belong exclusively to one customer and must contain the customer `Thương hiệu` inside `product.name`.
-* **First-Order Offset Plate Protection**: When an `offset` `Xin giá` converts to `Product` + draft `Đơn hàng`, `product.pending_plate_fee` preserves the quoted lump-sum `Khuôn in` until an order carrying it confirms to `sale` (preventing bypass via cancelling the converted draft and opening a zero-fee direct order); once confirmed to `sale`, `pending_plate_fee` clears to `0` so all future reorders carry `0` plate charge.
-* **Active Status**: Products and materials carry `status` (`active` or `inactive`; only `director` deactivates). Inactive items leave active order/quote pickers without deleting history.
-* **Case-Preservation**: User casing is stored exactly as typed to preserve technical abbreviations (`PE`, `HDPE`, `OPP`, `PA`, `MPET`, `TNHH`, `CP`) and mixed-case brands (`PET K560 12mic`). Automatic title-casing is banned.
-* **Uniqueness via Folded Key**: Case and extra whitespace are collapsed to a folded key. Clashing names refuse with `409 duplicate_name`.
+### Lối vào 1: Phân loại theo Ứng Dụng (Application-First)
+1. **Nước giặt, Nước xả & Hóa mỹ phẩm:** Túi nước giặt có sẵn kèm vòi góc/vòi giữa, túi can 2L-3L chịu rơi va đập.
+2. **Gạo & Nông sản:** Túi gạo 1kg, 2kg, 5kg có quai xách, túi hút chân không chống ẩm mốc.
+3. **Thực phẩm & Bánh kẹo:** Túi zipper đáy đứng, túi 8 cạnh, màng ghép an toàn thực phẩm.
+4. **Cà phê & Trà:** Túi van 1 chiều, túi nhôm cản sáng và giữ mùi tuyệt đối.
+5. **Cuộn màng đóng gói tự động:** Dành cho các nhà máy có dây chuyền đóng gói công nghiệp tự động.
 
-### 2.2 Single active BOM architecture (`bom`)
-* **Single Editable BOM**: Each product maintains one current active BOM (`product_component`, storing decimal quantities per finished unit in `quantity_micros` scale `1_000_000`).
-* **In-Place Modification**: Component changes update current lines directly and log to `change_log`. Immutable multi-versioning (`v1, v2, v3`) is deleted.
-* **Order Snapshot**: Sales orders and work orders snapshot the active BOM at confirmation/kickoff time, isolating existing production runs from subsequent catalog edits.
-* **Mandatory BOM Scope**: Required at `Chốt đơn` (`confirmGate`) for stocked `tui_ngcs` (`400 product_not_saleable`; `single_film_pouch` needs no BOM). Custom converted/catalog groups (`laminated_pouch` when `workshop_manager`/`director` picks `in_house`/`combine`/`trading+tag` via `POST /route`, and `laminated_roll`) enforce an active BOM before starting `PO` or `SX` (`400 product_not_saleable`), avoiding deposit/confirmation deadlocks on newly converted `Xin giá` SKUs.
-
----
-
-## 3. Tooling master (`print_tool`)
-
-Rotogravure printing cylinders owned by customers. (Offset `Khuôn in` is never registered here.)
-
-### 3.1 Schema
-* `code`: Physical cylinder engraving code (`Mã khắc trục`, matching `[A-Z0-9_-]`, unique). Editable if mistyped; shown directly on lists.
-* `product_name`: Target printed product. Multiple cylinders may share a product name.
-* `customer_id`: Owning customer (`null` allowed for carried-over sets pending assignment).
-* `current_location`: One of the 5 locations (`Kho Vạn Phát`, `Trang Tín`, `Kiến Tâm`, `Tuệ Nhi`, `Khách đang giữ`, where `Trang Tín`, `Kiến Tâm`, `Tuệ Nhi` are external gravure/lamination partners).
-
-### 3.2 Invariants
-* Cylinder engraving fee (`Số trục × Đơn giá trục`) requires 100% customer payment before cylinder procurement (`Gate 1` `print_tool_unpaid`).
-* Physical `print_tool` rows are recorded in `/catalog` once physical engraving codes (`G4010806`) arrive; quote conversion never invents placeholder engraving codes. Tooling records never interact with warehouse stock ledgers (`TRUC-NNNNN`, circumference, and color-count fields were removed from the tool master by `v3-print-tool-real-fit-2026-11-05`).
-
----
-
-## 4. Pouch specification matrix (synced with `product.ts` & `schema.ts`)
-
-| Pouch Style (`pouch_style`) | Seal Type (`seal_type`) | Closure (`closure`) | Features (`features`) | Handle (`handle_type`) |
-| :--- | :--- | :--- | :--- | :--- |
-| `stand_up_pouch` | `none`, `back_center`, `back_offset` | `open`, `zipper`, `zipper_slider`, `spout` | `tear_notch`, `hang_hole`, `tag` | `none`, `fit_handle` |
-| `three_side_seal` | `none` | `open`, `zipper` | `tear_notch`, `hang_hole`, `tag` | `none` |
-| `side_gusset` | `back_center`, `back_offset` | `open`, `spout` | `tear_notch`, `tag` | `none`, `fit_handle` |
-| `flat_bottom_pouch` | `none` | `open`, `zipper`, `zipper_slider` | `tear_notch`, `tag` | `none`, `fit_handle` |
-| `quad_seal` | `none` | `open`, `spout` | `tear_notch`, `tag` | `none`, `fit_handle` *(requires `side_gusset_mm`)* |
-| `pillow_bag` | `back_center`, `back_offset` | `open`, `adhesive_tape` | `tear_notch`, `fold_over_header` *(single film only)*, `tag` | `none` |
-| `t_shirt_bag` | `none` | `open` | `none` | `none` *(carrier handles integrated)* |
-| `die_cut_handle` | `none` | `open` | `fold_over_header` | `none` *(single film `kg` carrier bag)* |
-
-* `laminated_roll` carries `pouch_style = null`, `web_width_mm`, `finished_width_mm`, and `cut_pitch_mm = null`; derived `lanes = Math.floor(web_width_mm / finished_width_mm) >= 1`.
-* `cut_pitch_mm` (`Bước cắt (mm)`): Bag cut repeat length along the web used for theoretical bag yield on pouches (`supply.md §4.2`).
-
----
-
-## 5. Refusal cases summary
-
-| HTTP Code | Error Key | Refusal Condition |
-| :--- | :--- | :--- |
-| `409` | `duplicate_name` | Name clashes with existing row after folding case and spacing. |
-| `400` | `invalid_partner_role` | Attempting to create a partner with zero roles. |
-| `400` | `invalid_customer_product` | Custom product missing `customer_id` (new) or assigned to wrong role/bulk product. |
-| `403` | `no_permission_postpaid` | Non-Director attempting to assign `postpaid` mode to customer. |
-| `400` | `product_not_saleable` | Manufactured product lacks an active BOM (`missing_bom` retired alias). |
-| `400` | `invalid_tool_code` | Cylinder code contains characters outside `[A-Z0-9_-]`. |
+### Lối vào 2: Phân loại theo Quy Cách Kỹ Thuật (Spec-First)
+- Kiểu dáng: Đáy đứng, 8 cạnh, 3 biên, Xếp hông, Cuộn màng.
+- Phụ kiện: Vòi chiết rót, Khóa zipper, Quai xách, Rãnh xé.
+- Hình thức: Có sẵn giao ngay vs. Đặt in ống đồng theo yêu cầu.

@@ -1,7 +1,7 @@
 # Bao Bì Vạn Phát v3 agent policy
 
-One policy file, read by every agent runtime (Cursor, DSH, CLI). A runtime adapter such as
-`.cursor/rules/dune.mdc` may say where this file is; it restates no rule. One text, several doors.
+One policy file, read by every AI agent operating in this repository.
+It restates no rule: one text, one single source of truth.
 
 This file states only what **this repository** requires. Agent style comes from the runtime's own
 plugin: pstack and every other installed skill. Load a skill by name and let it speak. Nothing from a
@@ -81,7 +81,7 @@ a row once the mistake can no longer happen.
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:164-166#no-suppressions` |
 | Every module declares `manifest.ts` forming an acyclic `depends` DAG, imports match `depends`, and each SQL table has one owner | `scripts/check-architecture.mjs:80#manifest-owned-tables`, `scripts/check-architecture.mjs:118#manifest-dag`, `scripts/check-architecture.mjs:149#manifest-depends` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
-| The verification procedure lives in one skill. DSH and agy load doors that name that file | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
+| The verification procedure lives in `.agents/skills/verify-baobivanphat-v3/` | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
 
 ## 3. Rules nothing enforces yet
 
@@ -106,5 +106,5 @@ list once the mistake it prevents can no longer be made.
 | `docs/features/` | The verification map: one file per shipped flow, linked from its README |
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
-| `.cursor/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
+| `.agents/skills/verify-baobivanphat-v3/` | How to launch, doctor, drive, and capture proof |
 | `test-results/evidence/` | Proof artifacts; they survive teardown |

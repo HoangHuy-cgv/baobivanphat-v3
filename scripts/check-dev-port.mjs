@@ -22,13 +22,14 @@ if (!text("scripts/verify-acceptance.mjs").includes("verify refuses port 5173"))
 
 function walk(rel) {
   const full = path.join(root, rel);
+  if (!statSync(full, { throwIfNoEntry: false })) return [];
   const stat = statSync(full);
   if (stat.isFile()) return [rel];
   return readdirSync(full).flatMap((entry) => walk(path.join(rel, entry)));
 }
 
 const hits = [];
-for (const rel of ["AGENTS.md", "docs", ".dsh/skills", ".cursor/skills"].flatMap((rel) => walk(rel))) {
+for (const rel of ["AGENTS.md", "docs", ".agents/skills"].flatMap((rel) => walk(rel))) {
   if (!rel.endsWith(".md") && !rel.endsWith(".tsv")) continue;
   text(rel)
     .split(/\r?\n/)
