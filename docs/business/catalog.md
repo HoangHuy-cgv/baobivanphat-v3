@@ -60,7 +60,7 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 
 * Every price — a sale price and a purchase price — is entered **before VAT**. VAT is added once on the order total at the rate in force.
 * One catalog price per product. A customer needing a different price for a custom product gets their own product code, because a custom product already belongs to one customer.
-* For bulk stock items (`tui_ngcs`, `single_film_pouch`) the catalog price is a **floor**: staff sell at or above it, never below.
+* For bulk stock items (`tui_ngcs` = túi nước giặt có sẵn, `single_film_pouch`) the catalog price is a **floor**: staff sell at or above it, never below. Example: a product listed at 9.400đ may be sold at 9.500đ or 9.600đ, never at 9.300đ. There is no per-customer bulk price table, and no discount below the floor.
 
 ## 3. Tooling master (`print_tool`)
 

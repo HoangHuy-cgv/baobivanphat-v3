@@ -26,7 +26,7 @@ Factory operates internal equipment (PE/HDPE blowing machines, cutting lines, sp
 | Group (`product_group`) | Vietnamese Name | Ownership & Unit | Sourcing & Production Flow |
 | :--- | :--- | :--- | :--- |
 | `single_film_pouch` | Túi màng đơn | Shared (`kg`, decimals allowed) | Purchased plain per order (`PO`) -> Sent to Thanh Tung for silk print (`IN`) when printed -> Delivered (`PX`). No workshop `SX`. |
-| `tui_ngcs` | Túi NGCS | Shared (`piece`, whole integer) | Stocked blank finished goods (`stock_pouch`). Issued from stock -> Sent to Thanh Tung for customer brand silk print (`IN`) -> Accessories fitted (`SX`) -> Delivered (`PX`). |
+| `tui_ngcs` | Túi nước giặt có sẵn (NGCS) | Shared (`piece`, whole integer) | Stocked blank finished goods (`stock_pouch`). Issued from stock -> Sent to Thanh Tung for customer brand silk print (`IN`) -> Accessories fitted (`SX`) -> Delivered (`PX`). |
 | `laminated_pouch` | Túi màng ghép | 1 Customer (`customer_id`, `piece`, whole integer) | Route chosen (`Tự sản xuất | Kết hợp | Thương mại`) by QLSX/Director after Gate 1 -> Printed film/semi-finished bags bought via customer cylinder (`PO`) -> Cut/accessories in-house (`SX`) -> Delivered (`PX`). |
 | `laminated_roll` | Cuộn màng ghép | 1 Customer (`customer_id`, `meter`, decimals allowed) | Rotogravure/offset printed film purchased externally (`PO`) -> Laminate/slit to specified `finished_width_mm` inside `laminate` step (`SX`) -> Delivered as continuous rolls (`PX`). |
 

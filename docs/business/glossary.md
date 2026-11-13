@@ -154,7 +154,7 @@ A return carries one reason and one photo, whichever side it comes from
 | `laminated_pouch` | Túi màng ghép | `piece` | Integer (`micros % 1_000_000 === 0`) | 1 owning `customer` (`customer_id`) | Depends on `Tuyến` (`route`) |
 | `laminated_roll` | Cuộn màng ghép | `meter` | Decimals `> 0` (up to 6 decimal places) | 1 owning `customer` (`customer_id`) | Laminate, slitting inside `laminate` step |
 | `single_film_pouch` | Túi màng đơn | `kg` | Decimals `> 0` (up to 6 decimal places) | Shared (`customer_id = null`) | None |
-| `tui_ngcs` | Túi NGCS | `piece` | Integer (`micros % 1_000_000 === 0`) | Shared (`customer_id = null`) | Accessory only, or stock replenishment |
+| `tui_ngcs` | Túi nước giặt có sẵn (NGCS) | `piece` | Integer (`micros % 1_000_000 === 0`) | Shared (`customer_id = null`) | Accessory only, or stock replenishment |
 
 Multi-line rule: both `Xin giá` and `Đơn hàng` allow **multiple product lines** strictly sharing **one `product_group`** and **one `print_type`** (on `Đơn hàng`, also one cohesive `route` when `laminated_pouch` is routed, and pickers filter to items owned by the selected `customer` plus shared bulk items). On the UI, once the first line is added, other group chips lock until lines are cleared.
 
