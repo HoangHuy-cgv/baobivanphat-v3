@@ -203,14 +203,15 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `delivery_draft` | `Nháp phiếu giao`; `accountant` drafts the physical count + required `<= 5 MiB` proof photo on Desktop `/inventory` (the warehouse crew only counts and carries); no stock deducted yet. |
-| `delivery_done` | `Đã giao` (`Xác nhận giao`); strictly Accountant/Director confirms departure; requires `<= 5 MiB` proof photo; deducts stock & updates delivered ledger. Immutable once posted. |
+| `delivery_draft` | `Phiếu xuất kho`; the `accountant` writes the quantity on Desktop. The warehouse issues exactly that quantity against the note and the driver signs it. No stock deducted yet. |
+| `delivery_done` | `Đã giao`; the accountant attaches the signed note's photo (`<= 5 MiB`) and the note becomes delivered in that one action. There is no separate "confirm departure" step. Stock leaves and the delivered ledger updates; immutable once posted. If the order is already fully paid, it is complete. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 
 * Defective or rejected goods are returned via a `PX` with `is_return = true` (`return_qty <= delivered - prior_returns`) pointing to `return_against` on a `delivery_done` `PX`, requiring `Lý do trả` and `<= 5 MiB` photo.
 * Re-enters warehouse stock, reduces `net_delivered` count on sales order, and reduces receivable / opens `Cần hoàn khách` without cancelling the original sales order.
+* **Printed goods never return to saleable stock.** Anything already carrying the customer's print is scrapped and sold as scrap; only unprinted or unopened goods may re-enter stock. The receiver records good or damaged at the moment of return.
 
 ---
 
