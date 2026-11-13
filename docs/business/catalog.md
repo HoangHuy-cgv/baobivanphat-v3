@@ -33,6 +33,12 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 
 ## 2. Products (`product`: `SP-NNNNN`) & materials (`material`: `NVL-NNNNN`)
 
+### 2.0 Units of measure
+
+* Film is counted in **metres** everywhere: purchase (`PO` / `PN`), stock ledger, BOM and sale. A **roll** is packaging, not a unit: one PE roll holds a stated length (for example `6000 m/roll`), and entering whole rolls converts at that stated length.
+* Resin and chemicals count in **kg**. Accessories and packaging count in **piece**. Finished `single_film_pouch` sells in **kg**; the other finished pouches sell in **piece**; `laminated_roll` sells in **metre**.
+* One item keeps one unit. There is no kg ↔ m² ↔ metre conversion; the only conversion is a roll to its stated length.
+
 ### 2.1 Customer ownership (`customer_id`), material structure (`material_spec`), first-order tool lock, status & name invariants
 * **Customer Scope (`PartySpecificItem`)**: Custom packaging products (`laminated_pouch`, `laminated_roll`) belong strictly to **one owning customer** (`product.customer_id` FK to `partner`; populated automatically on `Xin giá` conversion or set when creating/editing in `/catalog`; bulk items `tui_ngcs` & `single_film_pouch` must keep `customer_id = null`). Order pickers filter to `product.customer_id === selectedCustomerId` OR shared bulk items. Legacy imported custom rows (`customer_id = null`) remain editable in `/catalog` so an operator can assign their owning customer (`customer_id` locks once referenced on any `sales_order`), and confirming a custom item without `customer_id` auto-binds or refuses until assigned per `flow.md §2.2`.
 * **Material Structure (`material_spec`)**: Free-text/normalized layer string (max 200 chars, e.g. `PET / MPET / PE Sữa` for laminated items from 4-layer selection `PET|OPP / AL|MPET / PA / PE Sữa|PE Trong|CPP|MCPP`, or `HD`, `PP`, `PE Sữa`, `PE Trong`, `OPP` for single film), captured strictly on `Xin giá` so Sales supplies missing layer information for workshop pricing. When a quote converts to `product` (`SP-NNNNN`), `product.material_spec` is preserved strictly as an initial read-only reference while no active BOM exists (`bom.length === 0`), and `Danh mục -> Sản phẩm` create/edit forms omit `material_spec` so `BOM` (§2.2) is the single editable source of truth once in the catalog (`v3-material-spec-bom-single-truth-2026-11-12`).
