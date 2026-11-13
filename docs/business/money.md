@@ -19,7 +19,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | `category` | `enum` | Purpose: the closed registry in §1.4. `receive` carries `customer_receipt`, `scrap_sale`, `other`; `pay` carries `customer_refund`, `supplier_payment`, `salary`, `operations`, `logistics`, `other`. |
 | `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier categories; null for `salary`). |
 | `employee_id` | `uuid` | Optional foreign key to `employee` (mandatory when `category = 'salary'`; null otherwise). |
-| `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
+| `account` | list | Financial account, chosen from the account list edited in `Danh mục → Cài đặt`. Seeded with `cash` (factory safe), `sacom`, `acb`, `vietcom`; adding, renaming, or retiring an account needs no code change. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
 | `state` | `enum` | State: `draft` \| `posted` \| `cancel`. |
@@ -49,8 +49,8 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 | Field | Invariant & Semantic Meaning |
 | :--- | :--- |
 | `code` | `TR-YYMM-NNN`, unique, never reused. |
-| `from_account` | The account the money leaves: `cash`, `sacom`, `acb`, `vietcom`. |
-| `to_account` | The account the money enters. Must differ from `from_account`. |
+| `from_account` | The account the money leaves, from the editable account list. |
+| `to_account` | The account the money enters, from the same editable list. Must differ from `from_account`. |
 | `unit` | `van_phat` or `blowing_machine`, the same profit dimension a voucher carries. |
 | `amount` | Whole đồng, strictly greater than zero. |
 | `state` | `posted` or `cancel`. A transfer never waits in `draft`: it posts on create. |
@@ -60,6 +60,8 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 * A transfer never counts in `Doanh thu`, `Chi phí`, `Kết quả tháng`, or `Quỹ Máy thổi`, and it never satisfies Gate 1 or Gate 2.
 * `accountant` and `director` record one. `sales` is refused.
 * Cancelling is the posted-voucher rule: `accountant` or `director`, with a reason written to `change_log`.
+
+**No aging buckets.** A customer's debt is read as one open receivable total; there is no 30/60/90 report and no credit block.
 
 ### 1.4 Cash category registry
 
@@ -176,7 +178,7 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 $$\text{Kết quả tháng} = \text{doanh thu hóa đơn bán màng cho Vạn Phát và Tuệ Nhi} - \text{chi phí hóa đơn (nhựa, điện, nước, lương, khác)}$$
 Money collected or paid in the month does not change the result. `Quỹ Máy thổi` is the running balance of `posted` `PT` minus `PC` tagged `blowing_machine`, including payouts and contributions. It is a fund balance, not a bank balance, and it does not have to reach zero.
 
-**Close locks the numbers.** `Director` or `Accountant` closes one month after it ends, when no `draft` `blowing_machine` voucher exists in it. The close stores revenue, cost, result, and each owner's 50/50 share (odd `1đ` to `Vạn Phát`), then locks the month against creating, posting, editing, cancelling, or unlinking `blowing_machine` documents dated in it. A zero-result month still closes and locks. Closing creates no cash voucher and changes no fund. The closed numbers never change afterwards.
+**Close locks the numbers.** The `accountant` closes one month after it ends, alone, so the close never waits for a second signature, when no `draft` `blowing_machine` voucher exists in it. The close stores revenue, cost, result, and each owner's 50/50 share (odd `1đ` to `Vạn Phát`), then locks the month against creating, posting, editing, cancelling, or unlinking `blowing_machine` documents dated in it. A zero-result month still closes and locks. Closing creates no cash voucher and changes no fund. The closed numbers never change afterwards.
 
 **Payout and contribution are separate cash events.**
 * Profit share: each owner's half is a `due-to`. A payout is a `PC` (`other`) tagged `blowing_machine` and `settlement_month`. `Vạn Phát`'s payout is an internal reallocation; `Tuệ Nhi`'s payout is real cash leaving the account. A payout may be smaller than the share, and the rest stays due.
@@ -201,7 +203,7 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
 | `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice. |
-| `400` | `invalid_account` | Account is not one of `cash`, `sacom`, `acb`, `vietcom`. |
+| `400` | `invalid_account` | Account is not in the editable account list. |
 | `400` | `invalid_unit` | Accounting unit is not `van_phat` or `blowing_machine`. |
 | `400` | `invalid_category` | Category is not in the registry for this voucher kind. |
 | `400` | `invalid_kind` | A ledger filter names a kind other than `receive` or `pay`. |
