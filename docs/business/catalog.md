@@ -56,6 +56,12 @@ One row per party, holding role `customer`, role `supplier`, or `both`.
 
 ---
 
+### 2.3 Pricing
+
+* Every price — a sale price and a purchase price — is entered **before VAT**. VAT is added once on the order total at the rate in force.
+* One catalog price per product. A customer needing a different price for a custom product gets their own product code, because a custom product already belongs to one customer.
+* For bulk stock items (`tui_ngcs`, `single_film_pouch`) the catalog price is a **floor**: staff sell at or above it, never below.
+
 ## 3. Tooling master (`print_tool`)
 
 Rotogravure printing cylinders owned by customers. (Offset `Khuôn in` is never registered here.)
