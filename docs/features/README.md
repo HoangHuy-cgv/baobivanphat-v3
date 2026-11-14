@@ -1,30 +1,31 @@
 # Bao Bì Vạn Phát v3 feature map
 
-This directory is the user-facing verification map for Bao Bì Vạn Phát v3. An agent reads the index before it drives the live app. The map carries each screen's route and label, so the agent does not guess.
+This directory is the user-facing verification map for Bao Bì Vạn Phát v3. An agent reads this index before it drives the live app: each screen's route, recipe, and proof command is here, so nothing is guessed. Every screen the app serves today has exactly one entry on this page — a row in the feature table, or a named item in the placeholder list.
 
 ## Baseline preconditions
 
-- Start the app on `http://localhost:5173` with `pnpm dev`. Wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true`. A non-empty `schema.pending` means the running database needs migration (`node scripts/db-migrate.mjs`) before driving, or screens will fail on missing columns.
-- Never drive or seed an instance you have not health-checked. Use `pnpm test:e2e` for an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
-- The build database is test data. Create the customers, orders, receipts, and payments a flow needs
-  in order to be driven, on `5173`, through the browser. `pnpm test:e2e` still owns its own state
-  directory so a spec run never depends on what a previous drive left behind.
+- Start the app on `http://localhost:5173` with `pnpm dev`. Wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true`.
+- A non-empty `schema.pending` means the running database is behind `drizzle/`. Stop and report it: `.cloudflare/state` holds imported data that cannot be regenerated, so the dev database is never migrated or reseeded by hand while a flow is being driven.
+- The dev database is test data, but it is *the operator's* test data. Create the customers, products, orders, receipts, and payments a flow needs on `5173` through the screen itself, and leave the rows you created where the next reader can reopen them.
+- `pnpm test:e2e` starts its own server with its own isolated state, refuses the dev port `5173`, and reseeds five employees plus three baseline print tools, so a spec run never disturbs and never depends on what a live drive left behind.
+- The five seeded employees are the only accounts a recipe may assume: `0901000001` Hùng (`Thủ kho`), `0901000002` Lan (`Kế toán`), `0901000003` Bảo (`Giám đốc`), `0901000004` Hồng (`Kinh doanh`), `0901000005` Nam (`Quản lý xưởng`). Every seeded account must change its password on first sign-in.
 
 ## Driving conventions
 
 - Start every recipe from its stated preconditions. Navigate through real menus, tabs, buttons, and inputs.
-- Address screens by accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles. Never use visual coordinates or CSS classes.
+- Address screens by accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles. Never use visual coordinates or CSS classes. Where a screen carries no testid (`/sign-in`, `/change-password`, `/`, `/inventory`, `/luong`), address its controls by label or role instead.
 - Run scripted journeys with `pnpm test:e2e <spec-file>`. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`.
-- Pass `--phone <phone>` whenever behavior depends on the role. Pass `--phone none` on public screens.
+- Pass `--phone <phone>` whenever behavior depends on the role, and `--phone none` when the screen must be seen signed out (`/sign-in` only).
 - Keep every proof artifact after cleanup.
 
 ## Proof and skip reporting
 
 - Capture the user action and the saved state it produced. A final frame alone is not proof.
 - Pair PNG screenshots with ARIA snapshots under `test-results/evidence/`. Both must show screen identity and values.
-- A create or edit needs a second read-only view of the stored value: the reopened drawer, the list row, and `Lịch sử sửa`.
+- A create or edit needs a second read-only view of the stored value: the reopened drawer and the list row.
 - Name the exact entry point you drove. A green spec proves what that spec covers, never a sibling entry point.
 - Report a skipped or unreachable path with the exact blocker and the missing prerequisite.
+- Two things are not proof: a passing unit test, and a self-report. A screen is proven by a browser capture or a browser spec.
 
 ## Feature entry contract
 
@@ -39,21 +40,27 @@ Keep implementation internals out of every feature file. That means no database 
 
 ## Features
 
+Each row owns its route. A route appears in exactly one row, and `node scripts/control-v3.mjs maintain` is the authority on which routes exist: it opens `/`, `/sign-in`, and every sidebar screen the signed-in account is offered. Today it prints eight routes — `/`, `/sign-in`, `/catalog`, `/quotations`, `/sales`, `/inventory`, `/money`, `/luong` — and all eight are accounted for below, six in the table and two in the placeholder list. `/change-password` only exists while a password change is forced, so `maintain` never lists it; the first row owns it. If `maintain` prints a route that is in neither this table nor the placeholder list, this page is wrong, not the app.
+
 | Feature | Entry route (user POV) | Recipe | Specs | Drive |
 | :--- | :--- | :--- | :--- | :--- |
-| Sign in, lockout, and unlock | `/sign-in`, `/change-password`, `/catalog` (`Nhân viên`) | [access-sign-in.md](./access-sign-in.md) | `first-sign-in.spec.ts`, `sign-in-lockout.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`; `node scripts/control-v3.mjs open /sign-in --phone none` |
-| Partner master and role authority | `/catalog` (`Đối tác`) | [catalog-partners.md](./catalog-partners.md) | `partner-master.spec.ts`, `partner-authority.spec.ts` | `pnpm test:e2e tests/e2e/partner-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner` |
-| Product spec and BOM | `/catalog` (`Sản phẩm`) | [catalog-products.md](./catalog-products.md) | `product-master.spec.ts`, `product-bom.spec.ts` | `pnpm test:e2e tests/e2e/product-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product` |
-| Materials, print tools, and employees | `/catalog` (`Vật tư`, `Trục in`, `Nhân viên`) | [catalog-materials-and-tools.md](./catalog-materials-and-tools.md) | `material-master.spec.ts`, `print-tool-master.spec.ts`, `employee-master.spec.ts` | `pnpm test:e2e tests/e2e/material-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-material` |
-| Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
-| Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
-| Tài chính | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
-| Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `quotations.spec.ts`, `sales.spec.ts`, `money.spec.ts`, `product-bom.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
+| Sign in, first password change, home screen, and screen access | `/sign-in`, `/change-password`, `/` | [access-sign-in.md](./access-sign-in.md) | `first-sign-in.spec.ts`, `sign-in-lockout.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`; `node scripts/control-v3.mjs open /sign-in --phone none` |
+| `Danh mục`: partners, products, materials, print tools, employees, settings | `/catalog` | [catalog.md](./catalog.md) | `partner-master.spec.ts`, `partner-authority.spec.ts`, `product-master.spec.ts`, `product-bom.spec.ts`, `material-master.spec.ts`, `print-tool-master.spec.ts`, `employee-master.spec.ts` | `pnpm test:e2e tests/e2e/partner-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product` |
+| `Xin giá`: quotation request, workshop pricing, conversion | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
+| `Đơn hàng`: draft, receipt, confirmation, route, cancellation | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
+| `Tài chính`: receivables, cash vouchers, `Máy thổi` | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
 
-## Not yet mapped
+## Placeholders: a route exists, the flow does not
 
-Two kinds of gap, kept apart on purpose.
+These two routes open for a role and appear in `maintain`, so they are accounted for here rather than left out. They get no row in the table above, because a row would claim a recipe and a spec the screen does not have.
 
-Shipped, no recipe yet: none. Every screen that opens for a role has a recipe in the table above.
+- **`/inventory` — `Kho & Mua hàng`.** What exists: the screen title, and one `post_receipt` button that answers `ok` for the two roles the screen is open to (`Giám đốc`, `Kế toán`). That button proves the permission gate and nothing else. Missing: any receipt, purchase order, or stock list, any drawer, a browser spec, and therefore a recipe. Do not describe a warehouse flow here until one is on the screen.
+- **`/luong` — `Công và lương`.** What exists: the screen title, reached from the sidebar for every role. Missing: attendance, shifts, pay periods, any data or control, a browser spec, and therefore a recipe.
 
-Planned, no business module yet: `Kho & Mua hàng` (`/inventory`) and `Công và lương` (`/luong`) currently expose early Stage 1 placeholder shells in navigation, while `Sản xuất` (`/production`), `Kho tại xưởng` (`/floor/inventory`), and `Công đoạn máy` (`/floor/job`) have no route or screen yet. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop/phone evidence.
+## No screen yet
+
+`Sản xuất` (`/production`), `Kho tại xưởng` (`/floor/inventory`), and `Công đoạn máy` (`/floor/job`) have no route and no screen. A role that holds one of them sees a greyed, non-clickable card with that label on `/`, and the sidebar hides it. They leave this list when each earns a route, a screenshot, a spec, and a recipe row above.
+
+## Companion docs
+
+- [cross-cutting-flows.md](./cross-cutting-flows.md) — journeys that hand work from one screen to another. It is not a route row: every route it names is owned by the table above, and it adds no screen of its own.
