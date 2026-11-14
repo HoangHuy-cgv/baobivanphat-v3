@@ -15,4 +15,4 @@ that file — this page does not repeat them.
 Temporary password `VanPhat!2026` until changed.
 
 Route aliases accepted by `control-v3`: `sign-in`, `catalog`, `sales`, `money`, `purchase`,
-`production`, `inventory`, `me`.
+`production`, `inventory`, `luong`.

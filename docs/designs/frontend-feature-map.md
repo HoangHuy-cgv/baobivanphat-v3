@@ -14,7 +14,7 @@
    - **Pending state** (primary submit buttons lock while a request is in flight)
    - **Refusal / Error state** (HTTP `400`/`403`/`409`/`423` errors render mapped Vietnamese copy from `docs/business/glossary.md` §25 strictly when an action fails. Never hang unsolicited Gate reminder banners in idle view.)
    - **Role & Gate state** (unauthorized actions hidden/refused cleanly; `ScreenRefusal` on forbidden URLs; Gate validation runs silently on submit and surfaces refusal copy only when clicked prematurely)
-   - **Viewport fit** (zero horizontal overflow and zero page-level vertical scroll on `1920×1080` Desktop; zero horizontal overflow and `>= 48px` tap targets on `390×844` floor micro-pages `/floor/inventory`, `/floor/job/:id`, `/me`)
+   - **Viewport fit** (zero horizontal overflow and zero page-level vertical scroll on `1920×1080` Desktop; zero horizontal overflow and `>= 48px` tap targets on `390×844` floor micro-pages `/floor/inventory`, `/floor/job/:id`, `/luong`)
 4. **Module Hygiene:** Keep `views/` free of `drizzle-orm`, `schema.ts`, `service/`, raw `process.env`, unparsed `response.json()` `as` casts (use `readJson`), and derived-state `useEffect` (`AGENTS.md` §2).
 5. **Minimal Inline Action, Button Choices:** Two to four options (such as payment accounts `Sacombank | ACB | Vietcombank | Tiền mặt`, product groups, or routes) are clickable chips/buttons, never nested sub-view hops with dropdowns and explanatory paragraphs.
 
@@ -41,7 +41,7 @@ A frontend stage is **DONE** only when all three gates pass on the real working 
 | **4** | `UI-INVENTORY` | Unified `Kho & Mua hàng` (`/inventory` 5 Desktop tabs + `/floor/inventory` `390×844`) + wire `PO`/`IN`/`PX` actions inside `Đơn hàng`. | `pnpm check` exits `0`; E2E spec passes at `1920×1080` and `390×844`. |
 | **5** | `UI-MONEY` | `/money` 4-tab UI (`Phải thu \| Phiếu thu \| Phiếu chi \| Máy thổi`; `Máy thổi` shows numbers only, the 50/50 settlement CTA is deferred) + advance allocation & `Hoàn khách` workflows. `Phải trả` waits for purchasing. | `pnpm check` exits `0`; `money` E2E spec proves the four tabs, the `?status=draft` deep link, refund authority, and the role gate. |
 | **6** | `UI-PRODUCTION` | Production module (`SX` Kanban/`Lệnh sản xuất` Desktop 2 tabs + `/floor/job/:id` `390×844` technician card flow) + auto-settlement. | `pnpm check` exits `0`; `production` E2E spec passes on Desktop and Phone. |
-| **7** | `UI-ME-HOME` | Build `/me` (`Công và lương`) + role-scoped landing strip on `/` + redirect floor roles to `/floor/*`. | `pnpm check` exits `0`; full `pnpm test:e2e` green across all roles and viewports. |
+| **7** | `UI-ME-HOME` | Build `/luong` (`Công và lương`) + role-scoped landing strip on `/` + redirect floor roles to `/floor/*`. | `pnpm check` exits `0`; full `pnpm test:e2e` green across all roles and viewports. |
 
 ---
 

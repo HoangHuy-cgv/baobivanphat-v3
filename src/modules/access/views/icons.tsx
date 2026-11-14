@@ -68,7 +68,7 @@ export function ScreenIcon({ screen }: { screen: ScreenCode }) {
           <path d="M12 22V12" />
         </svg>
       );
-    case "me":
+    case "luong":
       return (
         <svg {...ICON} aria-hidden>
           <circle cx="12" cy="8" r="4" />

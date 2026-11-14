@@ -64,7 +64,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 
 ## 3. Screen access & mobile floor constraints
 
-Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Kho & Mua hàng` (`/inventory`: `director`, `accountant`), `Sản xuất` (`/production`: `director`, `workshop_manager`), `Tài chính` (`/money`: `director`, `accountant`), and `Công và lương` (`/me`: all five roles).
+Desktop screens (`6` nav hubs + payroll `/luong`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Kho & Mua hàng` (`/inventory`: `director`, `accountant`), `Sản xuất` (`/production`: `director`, `workshop_manager`), `Tài chính` (`/money`: `director`, `accountant`), and `Công và lương` (`/luong`: all five roles).
 
 ### 3.0 Authority rules
 

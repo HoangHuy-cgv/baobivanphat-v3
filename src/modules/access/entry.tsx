@@ -20,6 +20,6 @@ export const shell = {
 
 export const routes: RouteObject[] = [
   { index: true, Component: HomePage },
-  { path: "me", Component: MePage },
+  { path: "luong", Component: MePage },
   { path: "inventory", Component: InventoryPage, loader: inventoryLoader, action: inventoryAction },
 ];

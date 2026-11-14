@@ -94,7 +94,7 @@ describe("catalog route data functions", () => {
       if (path === "/api/access/me") {
         return json({
           employee: { name: "Sale", role: "sales", roleLabel: "Kinh doanh" },
-          screens: ["me", "catalog", "quotations", "sales"],
+          screens: ["catalog", "quotations", "sales", "luong"],
           actions: [],
           vatRate: 8,
         });

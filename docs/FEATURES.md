@@ -126,7 +126,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | 5 failed attempts → locked row, then Director unlock row | [roles.md §3](business/roles.md) |
 | A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`) | Denied action returns 403 | [roles.md §2](business/roles.md) |
-| A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/me`, and 1 standalone phone view (`/floor/job`) gated per [roles.md §3](business/roles.md) | Roles see entitled links & `403` refusal page on forbidden URLs | [roles.md §3](business/roles.md) |
+| A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/luong`, and 1 standalone phone view (`/floor/job`) gated per [roles.md §3](business/roles.md) | Roles see entitled links & `403` refusal page on forbidden URLs | [roles.md §3](business/roles.md) |
 | A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | Cross-read denied (`403`) | [roles.md §2](business/roles.md) |
 
 ## Platform
@@ -139,7 +139,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Build order
 
-Delivered across Stages 0–7 (`UI-CONTRACT`..`UI-ME-HOME`) in [docs/designs/frontend-feature-map.md](designs/frontend-feature-map.md), organizing Desktop navigation into 6 hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`), footer `/me` (`Công và lương`), and 1 standalone Telegram-linked phone micro-page (`/floor/job`):
+Delivered across Stages 0–7 (`UI-CONTRACT`..`UI-ME-HOME`) in [docs/designs/frontend-feature-map.md](designs/frontend-feature-map.md), organizing Desktop navigation into 6 hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`), `/luong` (`Công và lương`), and 1 standalone Telegram-linked phone micro-page (`/floor/job`):
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
 2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping

@@ -8,22 +8,22 @@ const actions = Object.keys(ACTION_MATRIX) as ActionCode[];
 describe("screens by role", () => {
   it("gives a worker one screen and nothing else", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("worker", screen));
-    expect(open).toEqual(["me"]);
+    expect(open).toEqual(["luong"]);
   });
 
   it("gives the warehouse the floor inventory screen and no desktop screen", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("warehouse", screen));
-    expect(open).toEqual(["me", "floor_inventory"]);
+    expect(open).toEqual(["luong", "floor_inventory"]);
   });
 
   it("gives the technician the floor job screen and no desktop screen", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("technician", screen));
-    expect(open).toEqual(["me", "floor_job"]);
+    expect(open).toEqual(["luong", "floor_job"]);
   });
 
-  it("gives sales access to me, catalog, quotations, and sales only", () => {
+  it("gives sales access to the personal screen, catalog, quotations, and sales only", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("sales", screen));
-    expect(open).toEqual(["me", "catalog", "quotations", "sales"]);
+    expect(open).toEqual(["catalog", "quotations", "sales", "luong"]);
   });
 
   it("orders quotations directly before sales in screen codes", () => {
@@ -34,7 +34,7 @@ describe("screens by role", () => {
   });
 
   it("gives every role the personal screen", () => {
-    for (const role of ROLE_CODES) expect(canOpenScreen(role, "me")).toBe(true);
+    for (const role of ROLE_CODES) expect(canOpenScreen(role, "luong")).toBe(true);
   });
 });
 

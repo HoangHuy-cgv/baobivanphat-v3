@@ -46,13 +46,13 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 
 export const SCREEN_CODES = [
-  "me",
   "catalog",
   "quotations",
   "sales",
   "inventory",
   "production",
   "money",
+  "luong",
   "floor_inventory",
   "floor_job",
 ] as const;
@@ -60,7 +60,7 @@ export const SCREEN_CODES = [
 export type ScreenCode = (typeof SCREEN_CODES)[number];
 
 export const SCREEN_LABEL: Record<ScreenCode, string> = {
-  me: "Công và lương",
+  luong: "Công và lương",
   catalog: "Danh mục",
   quotations: "Xin giá",
   sales: "Đơn hàng",
@@ -82,7 +82,7 @@ const EVERY_ROLE: readonly Role[] = [
 ];
 
 export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
-  me: EVERY_ROLE,
+  luong: EVERY_ROLE,
   catalog: ["director", "workshop_manager", "accountant", "sales"],
   quotations: ["director", "workshop_manager", "sales", "accountant"],
   sales: ["director", "workshop_manager", "sales", "accountant"],

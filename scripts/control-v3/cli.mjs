@@ -8,7 +8,7 @@ const ROUTE_ALIASES = {
   purchase: "/purchase",
   production: "/production",
   inventory: "/inventory",
-  me: "/me",
+  luong: "/luong",
 };
 
 export const DEFAULT_PHONE = "0901000003";

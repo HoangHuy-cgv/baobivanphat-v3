@@ -15,4 +15,4 @@ its proof lands; do not mark a row done.
 | Rule changes are effective-dated | Only the VAT rate is dated; every other rule change still applies to old documents | a dated change leaves documents created earlier untouched |
 | Inter-party trade documents | No purchase or sales document exists between Vạn Phát, Máy thổi and Tuệ Nhi, so the [money.md §6](business/money.md) close takes accountant-entered revenue and cost as a bridge | one document per trade direction and the close derives both numbers from them |
 | `Xin giá` purge | Expiry exists, but expired and cancelled quotations are never removed | a purge that deletes expired or cancelled Xin giá and never a converted one |
-| `/me` (`Công và lương`) | Title-only page, scheduled last | month card and posted `Lương` list with E2E proof |
+| `/luong` (`Công và lương`) | Title-only page, scheduled last | month card and posted `Lương` list with E2E proof |
