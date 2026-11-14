@@ -3,7 +3,9 @@ import path from "node:path";
 
 import {
   appliedMigrations,
+  applyMigration,
   databaseUuid,
+  foreignKeyViolations,
   migrationFiles,
   runSql,
 } from "./control-v3/schema.mjs";
@@ -29,6 +31,13 @@ await runSql(
 );
 const applied = new Set(await appliedMigrations(base, databaseId));
 
+const violations = await foreignKeyViolations(base, databaseId);
+if (violations > 0) {
+  console.error(`db:migrate refused: ${databaseId} already has ${violations} row(s) pointing at a missing parent`);
+  console.error("repair the data first; a migration cannot make that referential check pass");
+  process.exit(1);
+}
+
 const files = await migrationFiles();
 
 let appliedCount = 0;
@@ -39,15 +48,12 @@ for (const file of files) {
     .split("--> statement-breakpoint")
     .map((statement) => statement.trim())
     .filter((statement) => statement.length > 0);
-  for (const statement of statements) {
-    try {
-      await runSql(base, databaseId, statement);
-    } catch (error) {
-      console.error(`db:migrate failed in ${file}: ${error.message}`);
-      process.exit(1);
-    }
+  try {
+    await applyMigration(base, databaseId, file, statements);
+  } catch (error) {
+    console.error(`db:migrate failed in ${file}: ${error.message}`);
+    process.exit(1);
   }
-  await runSql(base, databaseId, `insert into d1_migrations (name) values ('${file.replaceAll("'", "''")}')`);
   appliedCount += 1;
   console.log(`applied ${file} (${statements.length} statements)`);
 }
