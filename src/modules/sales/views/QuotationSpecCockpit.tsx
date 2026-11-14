@@ -1,6 +1,6 @@
 import { Form } from "react-router";
 
-import { allowsDecimalQuantity, withVat } from "../model/order.ts";
+import { withVat } from "../model/order.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import { formatAmount, orderDateLabel } from "./frame.ts";
@@ -15,7 +15,28 @@ import {
 
 export type PriceInputRow = { unitPrice: string; moq: string };
 
-export function QuotationSpecCockpit({ quote }: { quote: QuotationView }) {
+export function formatThousands(val: string | number): string {
+  if (val === "" || val === undefined || val === null) return "";
+  const digits = String(val).replace(/\D/g, "");
+  if (digits === "") return "";
+  const num = Number(digits);
+  return isNaN(num) ? "" : num.toLocaleString("vi-VN");
+}
+
+export function parseThousands(val: string | number): number {
+  if (val === "" || val === undefined || val === null) return 0;
+  const cleaned = String(val).replace(/\./g, "").replace(/,/g, "");
+  const num = Number(cleaned);
+  return isNaN(num) ? 0 : num;
+}
+
+export function QuotationSpecCockpit({
+  quote,
+  hideLines = false,
+}: {
+  quote: QuotationView;
+  hideLines?: boolean;
+}) {
   const leadLine = quote.lines[0];
   const leadSpec = leadLine?.spec ?? {};
   const isRoll = quote.productGroup === "laminated_roll";
@@ -67,60 +88,51 @@ export function QuotationSpecCockpit({ quote }: { quote: QuotationView }) {
         <span className="quote-cockpit__label">In ấn:</span>
         <span className="quote-cockpit__value">{printDetail}</span>
       </div>
-      {quote.lines.length === 1 && leadLine ? (
-        <>
-          <div className="quote-cockpit__row">
-            <span className="quote-cockpit__label">SL khách đặt:</span>
-            <span className="quote-cockpit__value num">
-              {quoteQtyLabel(leadLine.quantity, quote.productGroup)}
-            </span>
-          </div>
-          <div className="quote-cockpit__row">
-            <span className="quote-cockpit__label">SL tối thiểu:</span>
-            <span className="quote-cockpit__value num">
-              {leadLine.moq !== null
-                ? quoteQtyLabel(leadLine.moq, quote.productGroup)
-                : "Chưa xác định"}
-            </span>
-          </div>
-        </>
-      ) : null}
       <div className="quote-cockpit__row">
         <span className="quote-cockpit__label">Tạo bởi:</span>
         <span className="quote-cockpit__value">{creatorValue}</span>
       </div>
 
-      {quote.lines.length > 1 ? (
+      {!hideLines && quote.lines.length > 0 ? (
         <table className="order-lines quote-variant-table" data-testid="quote-view-lines">
           <thead>
             <tr>
               <th>{isCustom ? "Mẫu in / Sản phẩm" : "Sản phẩm / Quy cách"}</th>
-              <th className="num">SL đặt</th>
+              <th className="num">SL dự kiến</th>
               <th className="num">MOQ</th>
               <th className="num">Đơn giá</th>
             </tr>
           </thead>
           <tbody>
-            {quote.lines.map((line) => (
-              <tr key={line.id}>
-                <td>
-                  <div className="order-line__name">{line.productName}</div>
-                  {!isCustom ? (
-                    <div className="sales-hint">
-                      {formatQuotePouchSummary(line.spec, quote.productGroup)} ·{" "}
-                      {formatQuoteSizeSummary(line.spec, quote.productGroup)}
+            {quote.lines.map((line) => {
+              const brandSuffix = quote.brand ? ` - ${quote.brand.trim()}` : "";
+              const shortName = line.productName.endsWith(brandSuffix)
+                ? line.productName.slice(0, -brandSuffix.length)
+                : line.productName;
+              return (
+                <tr key={line.id}>
+                  <td>
+                    <div className="order-line__name">
+                      <strong>{shortName}</strong>
+                      <span className="quote-line-brand-hidden">{line.productName}</span>
                     </div>
-                  ) : null}
-                </td>
-                <td className="num">{quoteQtyLabel(line.quantity, quote.productGroup)}</td>
-                <td className="num">
-                  {line.moq !== null ? quoteQtyLabel(line.moq, quote.productGroup) : "—"}
-                </td>
-                <td className="num">
-                  {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
-                </td>
-              </tr>
-            ))}
+                    {!isCustom ? (
+                      <div className="sales-hint">
+                        {formatQuotePouchSummary(line.spec, quote.productGroup)} ·{" "}
+                        {formatQuoteSizeSummary(line.spec, quote.productGroup)}
+                      </div>
+                    ) : null}
+                  </td>
+                  <td className="num">{quoteQtyLabel(line.quantity, quote.productGroup)}</td>
+                  <td className="num">
+                    {line.moq !== null ? quoteQtyLabel(line.moq, quote.productGroup) : "—"}
+                  </td>
+                  <td className="num">
+                    {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       ) : null}
@@ -228,119 +240,184 @@ export function QuotationPricingPanel({
   onRejectReasonChange: (value: string) => void;
 }) {
   const isCustom = isCustomQuoteGroup(quote.productGroup);
-  const moqStep = allowsDecimalQuantity(quote.productGroup) ? "any" : "1";
-  const editableLines = isCustom ? quote.lines.slice(0, 1) : quote.lines;
+  const firstLine = quote.lines[0];
+  const defaultUnitPrice = firstLine ? (priceInputs[firstLine.id]?.unitPrice ?? "") : "";
 
   return (
     <Form
       id={formId}
       method="post"
-      className="quote-split-band"
+      className="quote-pricing-form"
       data-testid="quote-workshop-price-form"
     >
       <input type="hidden" name="intent" value="price-quote" />
       <input type="hidden" name="id" value={quote.id} />
       <input type="hidden" name="payload" value={payload} />
 
-      <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
+      <table className="order-lines quote-pricing-table" data-testid="quote-view-lines">
+        <thead>
+          <tr>
+            <th>{isCustom ? "Mẫu in / Sản phẩm" : "Sản phẩm / Quy cách"}</th>
+            <th className="num">SL dự kiến</th>
+            <th className="num">MOQ</th>
+            <th className="num">Đơn giá</th>
+          </tr>
+        </thead>
+        <tbody>
+          {quote.lines.map((line, index) => {
+            const brandSuffix = quote.brand ? ` - ${quote.brand.trim()}` : "";
+            const shortName = line.productName.endsWith(brandSuffix)
+              ? line.productName.slice(0, -brandSuffix.length)
+              : line.productName;
+            const currentPrice = priceInputs[line.id]?.unitPrice;
+            const displayPrice =
+              currentPrice !== undefined
+                ? currentPrice
+                : index > 0 && isCustom
+                  ? defaultUnitPrice
+                  : "";
+            const currentMoq = priceInputs[line.id]?.moq;
+            const displayMoq =
+              currentMoq !== undefined
+                ? currentMoq
+                : String(line.quantity || 1000);
 
-      <div className="quote-pricing-stack">
-        {editableLines.map((line, index) => (
-          <div key={line.id} className="quote-pricing-group">
-            {!isCustom && quote.lines.length > 1 ? (
-              <div className="sales-hint">{line.productName}</div>
-            ) : null}
-            <div className="quote-boxed-row">
-              <span className="quote-boxed-row__label">Giá chưa VAT:</span>
-              <input
-                type="number"
-                min={1}
-                step={1}
-                aria-label={`Đơn giá ${line.productName}`}
-                data-testid={`quote-price-input-${index}`}
-                className="quote-boxed-row__input num"
-                value={priceInputs[line.id]?.unitPrice ?? ""}
-                onChange={(event) => onPriceChange(line.id, { unitPrice: event.target.value })}
-              />
-            </div>
-            <div className="quote-boxed-row">
-              <span className="quote-boxed-row__label">SL tối thiểu:</span>
-              <input
-                type="number"
-                min={allowsDecimalQuantity(quote.productGroup) ? "0.000001" : "1"}
-                step={moqStep}
-                aria-label={`MOQ ${line.productName}`}
-                data-testid={`quote-moq-input-${index}`}
-                className="quote-boxed-row__input num"
-                value={priceInputs[line.id]?.moq ?? String(line.quantity)}
-                onChange={(event) => onPriceChange(line.id, { moq: event.target.value })}
-              />
-            </div>
+            return (
+              <tr key={line.id}>
+                <td>
+                  <div className="order-line__name">
+                    <strong>{shortName}</strong>
+                    <span className="quote-line-brand-hidden">{line.productName}</span>
+                  </div>
+                  {!isCustom ? (
+                    <div className="sales-hint">
+                      {formatQuotePouchSummary(line.spec, quote.productGroup)} ·{" "}
+                      {formatQuoteSizeSummary(line.spec, quote.productGroup)}
+                    </div>
+                  ) : null}
+                </td>
+                <td className="num">
+                  {line.quantity > 0 ? quoteQtyLabel(line.quantity, quote.productGroup) : "—"}
+                </td>
+                <td className="num">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={`MOQ ${line.productName}`}
+                    data-testid={`quote-moq-input-${index}`}
+                    className="quote-table-input num"
+                    value={formatThousands(displayMoq)}
+                    onChange={(event) =>
+                      onPriceChange(line.id, { moq: formatThousands(event.target.value) })
+                    }
+                  />
+                </td>
+                <td className="num">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label={`Đơn giá ${line.productName}`}
+                    data-testid={`quote-price-input-${index}`}
+                    className="quote-table-input num"
+                    placeholder="Nhập giá..."
+                    value={formatThousands(displayPrice)}
+                    onChange={(event) => {
+                      const val = formatThousands(event.target.value);
+                      onPriceChange(line.id, { unitPrice: val });
+                      if (index === 0 && isCustom) {
+                        for (let i = 1; i < quote.lines.length; i++) {
+                          const other = quote.lines[i];
+                          if (
+                            other &&
+                            (priceInputs[other.id]?.unitPrice === undefined ||
+                              priceInputs[other.id]?.unitPrice === "")
+                          ) {
+                            onPriceChange(other.id, { unitPrice: val });
+                          }
+                        }
+                      }
+                    }}
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+
+      {quote.designFileKey ? (
+        <div className="quote-pricing-thumb-card">
+          <div className="quote-pricing-thumb-card__preview">
+            <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
           </div>
-        ))}
+          <div className="quote-pricing-thumb-card__info">
+            <span className="quote-boxed-row__label">Mẫu thiết kế đính kèm</span>
+            <span className="sales-hint">{quote.designFileKey}</span>
+          </div>
+        </div>
+      ) : null}
 
-        {quote.printType === "rotogravure" && quote.hasCylinder === false ? (
-          <>
-            <div className="quote-boxed-row">
-              <span className="quote-boxed-row__label">Trục chưa VAT:</span>
-              <input
-                type="number"
-                min={0}
-                step={1}
-                aria-label="Đơn giá trục"
-                data-testid="quote-price-cyl-unit"
-                className="quote-boxed-row__input num"
-                value={cylPriceInput}
-                onChange={(event) => onCylPriceChange(event.target.value)}
-              />
-            </div>
-            <div className="quote-boxed-row">
-              <span className="quote-boxed-row__label">SL trục:</span>
-              <input
-                type="number"
-                min={1}
-                step={1}
-                aria-label="Số lượng trục"
-                data-testid="quote-price-cyl-qty"
-                className="quote-boxed-row__input num"
-                value={cylQtyInput || String(quote.colorCount ?? 1)}
-                onChange={(event) => onCylQtyChange(event.target.value)}
-              />
-            </div>
-          </>
-        ) : null}
+      {quote.printType === "rotogravure" && quote.hasCylinder === false ? (
+        <div className="quote-pricing-tool-row">
+          <div className="quote-boxed-row">
+            <span className="quote-boxed-row__label">Trục chưa VAT:</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              aria-label="Đơn giá trục"
+              data-testid="quote-price-cyl-unit"
+              className="quote-boxed-row__input num"
+              value={formatThousands(cylPriceInput)}
+              onChange={(event) => onCylPriceChange(formatThousands(event.target.value))}
+            />
+          </div>
+          <div className="quote-boxed-row">
+            <span className="quote-boxed-row__label">SL trục:</span>
+            <input
+              type="number"
+              min={1}
+              step={1}
+              aria-label="Số lượng trục"
+              data-testid="quote-price-cyl-qty"
+              className="quote-boxed-row__input num"
+              value={cylQtyInput || String(quote.colorCount ?? 1)}
+              onChange={(event) => onCylQtyChange(event.target.value)}
+            />
+          </div>
+        </div>
+      ) : null}
 
-        {quote.printType === "offset" ? (
+      {quote.printType === "offset" ? (
+        <div className="quote-pricing-tool-row">
           <div className="quote-boxed-row">
             <span className="quote-boxed-row__label">Phí khuôn in:</span>
             <input
-              type="number"
-              min={0}
-              step={1}
+              type="text"
+              inputMode="numeric"
               aria-label="Phí khuôn in"
               data-testid="quote-price-plate-fee"
               className="quote-boxed-row__input num"
-              value={plateFeeInput}
-              onChange={(event) => onPlateFeeChange(event.target.value)}
+              value={formatThousands(plateFeeInput)}
+              onChange={(event) => onPlateFeeChange(formatThousands(event.target.value))}
             />
           </div>
-        ) : null}
+        </div>
+      ) : null}
 
-        {rejectOpen ? (
-          <div className="quote-boxed-row quote-boxed-row--danger">
-            <span className="quote-boxed-row__label">Lý do từ chối:</span>
-            <input
-              type="text"
-              aria-label="Lý do từ chối"
-              data-testid="quote-reject-reason"
-              className="quote-boxed-row__input"
-              placeholder="Nhập lý do từ chối..."
-              value={rejectReason}
-              onChange={(event) => onRejectReasonChange(event.target.value)}
-            />
-          </div>
-        ) : null}
-      </div>
+      {rejectOpen ? (
+        <div className="quote-boxed-row quote-boxed-row--danger">
+          <span className="quote-boxed-row__label">Lý do từ chối:</span>
+          <input
+            type="text"
+            aria-label="Lý do từ chối"
+            data-testid="quote-reject-reason"
+            className="quote-boxed-row__input"
+            placeholder="Nhập lý do từ chối..."
+            value={rejectReason}
+            onChange={(event) => onRejectReasonChange(event.target.value)}
+          />
+        </div>
+      ) : null}
     </Form>
   );
 }

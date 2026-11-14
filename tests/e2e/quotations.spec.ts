@@ -514,17 +514,7 @@ test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create dra
   await sales.getByTestId("quote-spec-thickness").fill("80");
   await sales.getByTestId("quote-new-name").fill(`Túi Mobile ${stamp}`);
   await sales.getByTestId("quote-new-qty").fill("3000");
-  const qtyRows = await sales.locator(".quote-qty-grid .quote-boxed-row").evaluateAll((rows) =>
-    rows.map((row) => {
-      const rect = row.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom };
-    }),
-  );
-  expect(qtyRows, "Số màu and SL đặt rows").toHaveLength(2);
-  const [colorRow, qtyRow] = qtyRows;
-  expect(colorRow, "Số màu row").toBeTruthy();
-  expect(qtyRow, "SL đặt row").toBeTruthy();
-  expect(colorRow!.bottom, "Số màu row sits above SL đặt row").toBeLessThanOrEqual(qtyRow!.top + 0.5);
+  await expect(sales.locator(".quote-new-line-row")).toBeVisible();
   await sales.getByTestId("quote-add-new-btn").click();
   await expect(sales.getByTestId("quote-line-item-0")).toContainText(`Túi Mobile ${stamp}`);
 

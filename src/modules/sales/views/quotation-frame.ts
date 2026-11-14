@@ -360,7 +360,7 @@ export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
     materialSpec: "PET / MPET / PE Sữa",
     pouchStyle: "stand_up_pouch",
     sealType: "none",
-    closure: "zipper",
+    closure: "open",
     features: [],
     handleType: "none",
     lengthMm: "220",
@@ -476,10 +476,15 @@ function serializeSpecLine(
 ): Record<string, unknown> {
   const isCustom = isCustomQuoteGroup(draft.productGroup);
   let qty: number;
+  const rawClean = quantityRaw?.trim() ?? "";
   try {
-    qty = parseQuoteQuantityMicros(quantityRaw, draft.productGroup) / 1_000_000;
+    qty =
+      parseQuoteQuantityMicros(
+        rawClean || (allowsDecimalQuantity(draft.productGroup) ? "50" : "1000"),
+        draft.productGroup,
+      ) / 1_000_000;
   } catch {
-    qty = Number(quantityRaw);
+    qty = Number(rawClean) || (allowsDecimalQuantity(draft.productGroup) ? 50 : 1000);
   }
   if (productId) {
     return { productId, quantity: qty };

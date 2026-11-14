@@ -19,6 +19,7 @@ import {
   QuotationPriceBreakdown,
   QuotationPricingPanel,
   QuotationSpecCockpit,
+  parseThousands,
   type PriceInputRow,
 } from "./QuotationSpecCockpit.tsx";
 import { formatAmount, frameAlert } from "./frame.ts";
@@ -171,12 +172,28 @@ export function QuotationFrame({
   function buildPricePayload(quote: QuotationView): string {
     const isCustom = isCustomQuoteGroup(quote.productGroup);
     const first = quote.lines[0];
+    const defaultUnitPrice = first ? parseThousands(priceInputs[first.id]?.unitPrice ?? "") : 0;
+    const defaultMoq = first ? parseThousands(priceInputs[first.id]?.moq ?? String(first.quantity || 1000)) : 1000;
+
     const lines = quote.lines.map((line) => {
-      const sourceId = isCustom && first ? first.id : line.id;
+      const explicitPrice = priceInputs[line.id]?.unitPrice;
+      const explicitMoq = priceInputs[line.id]?.moq;
+      const priceNum =
+        explicitPrice !== undefined && explicitPrice !== ""
+          ? parseThousands(explicitPrice)
+          : isCustom
+            ? defaultUnitPrice
+            : 0;
+      const moqNum =
+        explicitMoq !== undefined && explicitMoq !== ""
+          ? parseThousands(explicitMoq)
+          : isCustom
+            ? defaultMoq || line.quantity || 1000
+            : line.quantity || 1000;
       return {
         lineId: line.id,
-        unitPrice: priceInputs[sourceId]?.unitPrice ?? "",
-        moq: priceInputs[sourceId]?.moq ?? String(line.quantity),
+        unitPrice: priceNum > 0 ? priceNum : "",
+        moq: moqNum > 0 ? moqNum : line.quantity || 1000,
       };
     });
     return JSON.stringify({
@@ -184,10 +201,10 @@ export function QuotationFrame({
       ...(quote.printType === "rotogravure" && quote.hasCylinder === false
         ? {
             cylinderQuantity: cylQtyInput || quote.colorCount || 1,
-            cylinderUnitPrice: cylPriceInput || 0,
+            cylinderUnitPrice: parseThousands(cylPriceInput),
           }
         : {}),
-      ...(quote.printType === "offset" ? { plateFee: plateFeeInput || 0 } : {}),
+      ...(quote.printType === "offset" ? { plateFee: parseThousands(plateFeeInput) } : {}),
     });
   }
 
@@ -204,10 +221,15 @@ export function QuotationFrame({
   }
 
   const isBulkQuote = activeQuote?.productGroup === "single_film_pouch";
+  const leadProductName = activeQuote?.lines[0]?.productName ?? "";
+  const brandSuffix = activeQuote?.brand ? ` - ${activeQuote.brand.trim()}` : "";
+  const cleanTitle = leadProductName.endsWith(brandSuffix)
+    ? leadProductName.slice(0, -brandSuffix.length)
+    : leadProductName;
   const viewTitle = activeQuote
     ? convertOpen
       ? "Chuyển thành đơn hàng"
-      : activeQuote.lines[0]?.productName ?? activeQuote.customer.name
+      : cleanTitle || activeQuote.customer.name
     : "";
 
   return (
@@ -326,7 +348,7 @@ export function QuotationFrame({
 
       <Drawer
         isOpen={drawer.kind === "create"}
-        title="Tạo báo giá"
+        title="Tạo xin giá"
         onClose={() => setDrawer({ kind: "closed" })}
       >
         <QuotationFormDrawer
@@ -343,7 +365,7 @@ export function QuotationFrame({
 
       <Drawer
         isOpen={drawer.kind === "edit" && activeQuote !== null}
-        title={activeQuote ? `Sửa · ${activeQuote.lines[0]?.productName ?? activeQuote.customer.name}` : "Sửa báo giá"}
+        title={activeQuote ? `Sửa · ${cleanTitle || activeQuote.customer.name}` : "Sửa xin giá"}
         onClose={() => {
           if (activeQuote) setDrawer({ kind: "view", quoteId: activeQuote.id });
           else setDrawer({ kind: "closed" });
@@ -379,8 +401,8 @@ export function QuotationFrame({
                 <button
                   type="button"
                   className="sales-print"
-                  aria-label="In phiếu báo giá"
-                  title="In phiếu báo giá"
+                  aria-label="In phiếu xin giá"
+                  title="In phiếu xin giá"
                   onClick={() => window.print()}
                 >
                   In
@@ -497,7 +519,10 @@ export function QuotationFrame({
                 </Form>
               ) : (
                 <>
-                  <QuotationSpecCockpit quote={activeQuote} />
+                  <QuotationSpecCockpit
+                    quote={activeQuote}
+                    hideLines={activeQuote.effectiveState === "pending_price" && allowPriceOrReject}
+                  />
 
                   {activeQuote.effectiveState === "pending_price" && allowPriceOrReject ? (
                     <QuotationPricingPanel
