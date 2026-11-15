@@ -1,4 +1,3 @@
-import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -18,6 +17,7 @@ import {
   unreachableMessage,
   withScreen,
 } from "./control-v3/browser.mjs";
+import { evidenceStem, record } from "./control-v3/evidence.mjs";
 import { schemaDrift } from "./control-v3/schema.mjs";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 import { evidencePath } from "./evidence-path.mjs";
@@ -25,9 +25,23 @@ import { evidencePath } from "./evidence-path.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const runDir = path.join(root, evidencePath("control-v3"));
 
-function fail(message) {
-  console.error(`control-v3: ${message}`);
-  process.exit(1);
+function describe(error) {
+  if (error instanceof ControlError) return error.message;
+  if (error instanceof Error) return `unexpected failure: ${error.message}`;
+  return `unexpected failure: ${String(error)}`;
+}
+
+function outDir(options) {
+  return options.out === null ? runDir : path.resolve(root, options.out);
+}
+
+function stemFor(command, target, options) {
+  return evidenceStem({
+    command,
+    slug: target === null ? null : target.slug,
+    phone: options.phone,
+    viewport: options.viewportGiven ? options.viewport.name : null,
+  });
 }
 
 async function runDoctor(rest) {
@@ -51,15 +65,15 @@ async function runDoctor(rest) {
       reached.reachable && browser.available && schema.pending.length === 0 && schema.missing.length === 0,
   };
   console.log(JSON.stringify(report, null, 2));
-  if (!reached.reachable) fail(unreachableMessage());
-  if (!browser.available) fail(browserMessage());
+  if (!reached.reachable) throw new ControlError(unreachableMessage());
+  if (!browser.available) throw new ControlError(browserMessage());
   if (schema.pending.length > 0) {
-    fail(
+    throw new ControlError(
       `the database is ${schema.pending.length} migration(s) behind drizzle/: ${schema.pending.join(", ")} — run "node scripts/db-migrate.mjs", because every screen reading those columns fails to load`,
     );
   }
   if (schema.missing.length > 0) {
-    fail(
+    throw new ControlError(
       `the running database is missing ${schema.missing.length} column(s) that src/modules/*/schema.ts reads: ${schema.missing.join(", ")} — src/modules/*/schema.ts is the contract, and a migration already marked applied will not add them, so these screens cannot load until the database has every column the schema reads`,
     );
   }
@@ -81,98 +95,88 @@ async function runSnapshot(rest) {
   const { flags, options, positionals } = parseArgs(rest, "snapshot");
   if (flags.has("help")) return printHelp();
   const target = resolveTarget(positionals[0]);
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  const viewportTag = options.viewport.name;
-  const pngPath = path.join(runDir, `${target.slug}-${viewportTag}-${stamp}.png`);
-  const jsonPath = path.join(runDir, `${target.slug}-${viewportTag}-${stamp}.json`);
-  if (flags.has("dry-run")) {
-    console.log(
-      JSON.stringify(plan(target, options, [`write ${pngPath}`, `write ${jsonPath}`]), null, 2),
-    );
-    return;
-  }
-  const captured = await withScreen(target, options, async (page, landed) => {
-    mkdirSync(runDir, { recursive: true });
-    await page.screenshot({ path: pngPath });
-    const aria = await page.ariaSnapshotJSON();
-    const document = {
-      route: target.entryPath,
-      url: landed.url,
-      screen: landed.screen,
-      capturedAt: new Date().toISOString(),
-      viewport: page.viewportSize(),
-      aria,
-    };
-    writeFileSync(jsonPath, `${JSON.stringify(document, null, 2)}\n`, "utf8");
-    return { png: pngPath, json: jsonPath, ...landed };
+  return record({
+    dir: outDir(options),
+    stem: stemFor("snapshot", target, options),
+    dryRun: flags.has("dry-run"),
+    plan: plan(target, options, ["collect the ARIA snapshot", "capture the screenshot"]),
+    summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+    run: async ({ files }) => {
+      const captured = await withScreen(target, options, async (page, landed) => {
+        await page.screenshot({ path: files.png });
+        const aria = await page.ariaSnapshotJSON();
+        return {
+          route: target.entryPath,
+          url: landed.url,
+          screen: landed.screen,
+          capturedAt: new Date().toISOString(),
+          viewport: page.viewportSize(),
+          aria,
+        };
+      });
+      return { report: { ...captured, png: files.png, json: files.json }, code: 0 };
+    },
   });
-  console.log(
-    JSON.stringify(
-      {
-        route: target.entryPath,
-        url: captured.url,
-        screen: captured.screen,
-        png: captured.png,
-        json: captured.json,
-      },
-      null,
-      2,
-    ),
-  );
 }
 
 async function runConsole(rest) {
   const { flags, options, positionals } = parseArgs(rest, "console");
   if (flags.has("help")) return printHelp();
   const target = resolveTarget(positionals[0]);
-  if (flags.has("dry-run")) {
-    console.log(
-      JSON.stringify(
-        plan(target, options, ["collect console messages", "collect page errors"]),
-        null,
-        2,
-      ),
-    );
-    return;
-  }
-  const report = await withScreen(target, options, async (_page, landed, sink) => ({
-    route: target.entryPath,
-    url: landed.url,
-    screen: landed.screen,
-    messages: sink.console,
-    pageErrors: sink.pageErrors,
-  }));
-  console.log(JSON.stringify(report, null, 2));
-  const errors = report.messages.filter((message) => message.type === "error").length;
-  if (errors > 0 || report.pageErrors.length > 0) {
-    fail(
-      `${target.entryPath} logged ${errors} console error(s) and ${report.pageErrors.length} page error(s) — a correct screenshot is not a correct screen`,
-    );
-  }
+  return record({
+    dir: outDir(options),
+    stem: stemFor("console", target, options),
+    dryRun: flags.has("dry-run"),
+    plan: plan(target, options, ["collect console messages", "collect page errors"]),
+    summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+    run: async ({ summary }) => {
+      const report = await withScreen(target, options, async (_page, landed, sink) => ({
+        route: target.entryPath,
+        url: landed.url,
+        screen: landed.screen,
+        messages: sink.console,
+        pageErrors: sink.pageErrors,
+      }));
+      const errors = report.messages.filter((message) => message.type === "error").length;
+      const failed = errors > 0 || report.pageErrors.length > 0;
+      return {
+        report,
+        code: failed ? 1 : 0,
+        reason: failed
+          ? `${summary.route} logged ${errors} console error(s) and ${report.pageErrors.length} page error(s) — a correct screenshot is not a correct screen`
+          : undefined,
+      };
+    },
+  });
 }
 
 async function runNetworkLog(rest) {
   const { flags, options, positionals } = parseArgs(rest, "network-log");
   if (flags.has("help")) return printHelp();
   const target = resolveTarget(positionals[0]);
-  if (flags.has("dry-run")) {
-    console.log(
-      JSON.stringify(plan(target, options, ["collect failed and 4xx/5xx requests"]), null, 2),
-    );
-    return;
-  }
-  const report = await withScreen(target, options, async (_page, landed, sink) => ({
-    route: target.entryPath,
-    url: landed.url,
-    screen: landed.screen,
-    requests: sink.requests,
-  }));
-  console.log(JSON.stringify(report, null, 2));
-  if (report.requests.length > 0) {
-    fail(
-      `${target.entryPath} made ${report.requests.length} request(s) that failed or answered 400 or worse`,
-    );
-  }
+  return record({
+    dir: outDir(options),
+    stem: stemFor("network-log", target, options),
+    dryRun: flags.has("dry-run"),
+    plan: plan(target, options, ["collect failed and 4xx/5xx requests"]),
+    summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
+    run: async ({ summary }) => {
+      const report = await withScreen(target, options, async (_page, landed, sink) => ({
+        route: target.entryPath,
+        url: landed.url,
+        screen: landed.screen,
+        requests: sink.requests,
+      }));
+      const failed = report.requests.length > 0;
+      return {
+        report,
+        code: failed ? 1 : 0,
+        reason: failed
+          ? `${summary.route} made ${report.requests.length} request(s) that failed or answered 400 or worse`
+          : undefined,
+      };
+    },
+  });
 }
 
 const MAINTAIN_ANCHORS = [
@@ -210,7 +214,7 @@ async function runMaintain(rest) {
     .map((entry) => ({ ...entry, phone: options.phone }));
   const entries = [...home, ...listed, ...MAINTAIN_ANCHORS.filter((entry) => entry.route === "/sign-in")];
   if (listed.length === 0) {
-    fail(
+    throw new ControlError(
       `the shell offered no screen to the account ${options.phone} — a maintain run that drives nothing is worse than no run`,
     );
   }
@@ -243,7 +247,7 @@ async function runMaintain(rest) {
       result.pageErrors > 0 || result.screenSource === "title" || result.screen === "unknown",
   );
   if (broken.length > 0) {
-    fail(
+    throw new ControlError(
       `${broken.length} screen(s) the shell offers landed on no screen or logged an error: ${broken
         .map((result) => result.route)
         .join(", ")} — a title fallback means the route refused or its loader failed`,
@@ -257,29 +261,26 @@ async function runSession(rest) {
   if (positionals.length > 0) {
     throw new ControlError('session takes no positional arguments — run "node scripts/control-v3.mjs --help"');
   }
-  const safePhone = options.phone.replace(/[^a-zA-Z0-9_-]+/g, "-");
-  const outPath = options.out ? path.resolve(root, options.out) : path.join(runDir, `session-${safePhone}.json`);
-  if (flags.has("dry-run")) {
-    console.log(
-      JSON.stringify(
-        {
-          dryRun: true,
-          phone: options.phone,
-          url: baseUrl,
-          statePath: outPath,
-          steps: [
-            options.phone === "none" ? "anonymous storageState" : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
-            `write ${outPath}`,
-          ],
-        },
-        null,
-        2,
-      ),
-    );
-    return;
-  }
-  const exported = await exportSessionState(options.phone, outPath);
-  console.log(JSON.stringify(exported, null, 2));
+  return record({
+    dir: outDir(options),
+    stem: stemFor("session", null, options),
+    dryRun: flags.has("dry-run"),
+    plan: {
+      dryRun: true,
+      phone: options.phone,
+      url: baseUrl,
+      steps: [
+        options.phone === "none"
+          ? "anonymous storageState"
+          : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
+      ],
+    },
+    summary: { phone: options.phone, url: baseUrl },
+    run: async ({ files }) => {
+      const exported = await exportSessionState(options.phone, files.json);
+      return { report: exported, code: 0, keepsJson: true };
+    },
+  });
 }
 
 const [command, ...rest] = process.argv.slice(2);
@@ -306,7 +307,8 @@ if (run === undefined) {
 }
 
 try {
-  await run(rest);
+  process.exitCode = (await run(rest)) ?? 0;
 } catch (error) {
-  fail(error instanceof ControlError ? error.message : `unexpected failure: ${error.message}`);
+  console.error(`control-v3: ${describe(error)}`);
+  process.exitCode = 1;
 }

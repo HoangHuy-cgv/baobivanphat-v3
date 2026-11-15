@@ -1,4 +1,4 @@
-import { EVIDENCE_DIR } from "../evidence-path.mjs";
+import { DEFAULT_OUT } from "./evidence.mjs";
 
 const ROUTE_ALIASES = {
   "sign-in": "/sign-in",
@@ -51,11 +51,11 @@ export function printHelp(stream = process.stdout) {
 Usage
   node scripts/control-v3.mjs doctor
   node scripts/control-v3.mjs open <route> [--phone <phone>] [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs session [--phone <phone>] [--out <path>] [--dry-run]
+  node scripts/control-v3.mjs session [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs --help
 
 Commands
@@ -63,7 +63,7 @@ Commands
                Exit 0 when usable and no migration in drizzle/ is unapplied.
   open         Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
   snapshot     Navigate to <route>, optionally click a [data-testid] control, and write
-               a PNG screenshot plus a JSON ARIA snapshot under ${EVIDENCE_DIR}/control-v3/.
+               a PNG screenshot plus a JSON ARIA snapshot.
   console      Navigate to <route> and print the console messages and page errors it logged.
                Exit 1 when the page logged an error, because a correct screenshot is not a correct screen.
   network-log  Navigate to <route> and print every request that failed or answered 400 or worse.
@@ -73,13 +73,23 @@ Commands
                error or lands on no recognisable screen.
   session      Mint a dev session cookie for --phone and write storageState JSON (for agent-browser --state).
 
+Every run of snapshot, console, network-log, and session writes four files under --out:
+  <stem>.json     the report that was printed, or session's storageState
+  <stem>.stderr   exactly what went to stderr, empty when nothing did
+  <stem>.exit     the process's own exit code, 0 or 1, with a trailing newline
+  <stem>.png      the screenshot, snapshot only
+The stem is <slug>-<command>[-<viewport>]-<stamp>, or session-<phone>[-<viewport>]-<stamp>.
+A rerun adds a stem; nothing is overwritten.
+
 Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
                     pass "none" for anonymous /sign-in checks).
   --click <testid>  Click [data-testid="<testid>"] before capturing a snapshot.
   --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, "mobile" 390x844,
                     or "<width>x<height>").
-  --out <path>      Output file path for session storageState JSON.
+  --out <dir>       Directory for this run's evidence, relative to the repo root
+                    (default ${DEFAULT_OUT}). Written by snapshot, console, network-log,
+                    and session; session's <stem>.json is its storageState.
   --dry-run         Print the execution plan in JSON without launching Chromium or writing files.
   -h, --help        Show help.
 `);
@@ -92,6 +102,7 @@ export function parseArgs(rest, command) {
     click: null,
     out: null,
     viewport: VIEWPORT_PRESETS.desktop,
+    viewportGiven: false,
   };
   const positionals = [];
   for (let i = 0; i < rest.length; i += 1) {
@@ -112,10 +123,11 @@ export function parseArgs(rest, command) {
       const next = rest[i + 1];
       if (!next) throw new ControlError('--viewport requires "desktop", "mobile", or "<width>x<height>"');
       options.viewport = parseViewport(next);
+      options.viewportGiven = true;
       i += 1;
     } else if (arg === "--out") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--out requires a file path");
+      if (!next) throw new ControlError("--out requires a directory");
       options.out = next;
       i += 1;
     } else if (arg.startsWith("-")) {

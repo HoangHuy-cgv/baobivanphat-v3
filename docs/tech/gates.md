@@ -24,7 +24,8 @@ resolving or has no `#needle`.
 | Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts:15-16#route-access`, `api/app.test.ts:25-34#employee-route-gates` |
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs#missing anchor` |
 | Drizzle migrations stay consistent with schema and worker/client bundles build | `scripts/check.mjs:14#drizzle-kit check`, `scripts/check.mjs:18#pnpm build` |
-| The running database has every file in `drizzle/` applied and every column `src/modules/*/schema.ts` reads | `scripts/control-v3.mjs:56-60#schema.pending`, `scripts/control-v3.mjs:61-64#schema.missing` |
+| The running database has every file in `drizzle/` applied and every column `src/modules/*/schema.ts` reads | `scripts/control-v3.mjs:70-74#schema.pending`, `scripts/control-v3.mjs:75-79#schema.missing` |
+| `control-v3` writes its own evidence: a run leaves `<stem>.json`, `<stem>.stderr`, and `<stem>.exit` in `--out`, and the exit file carries the process's own code | `tests/unit/control-v3-evidence.test.ts#writes json, stderr, and the real exit code` |
 | Every citation in this file resolves to a real line and anchor | `scripts/check-policy.mjs#does not contain` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs#feature map` |
 | Proof lives in `.audit/evidence`, outside every directory `pnpm clean` removes, and no file under `tests/` writes to `test-results` | `scripts/check-evidence-path.mjs#evidence path` |

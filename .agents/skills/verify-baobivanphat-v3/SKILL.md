@@ -70,14 +70,16 @@ node scripts/control-v3.mjs open /sign-in --phone none --dry-run
 ```
 
 - `open` prints `{route, url, screen}`; the screen name is the `main h1`, else the current nav item, else the document title. A screen name you did not expect means the route refused or redirected.
-- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, viewport, timestamp).
-- `session` calls `POST /api/dev/session` for `--phone` and writes Playwright/agent-browser `storageState` JSON to `.audit/evidence/control-v3/session-<phone>.json` (or `--out <path>`). Pair it with `agent-browser --state` so multi-step sessions run as the right role cleanly.
+- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, viewport, timestamp), plus the run's `.stderr` and `.exit`.
+- `session` calls `POST /api/dev/session` for `--phone` and writes Playwright/agent-browser `storageState` JSON to `<--out>/session-<phone>[-<viewport>]-<stamp>.json` (default `--out` is `.audit/evidence/control-v3`). Pair it with `agent-browser --state` so multi-step sessions run as the right role cleanly.
+- `--out <dir>` is a directory for `snapshot`, `console`, `network-log`, and `session`; a relative path resolves at the repo root. Every run writes `<stem>.json`, `<stem>.stderr`, and `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. The stem is `<slug>-<command>[-<viewport>]-<stamp>` (`session-<phone>[-<viewport>]-<stamp>` for `session`), it is printed on stdout, and a rerun adds a stem instead of overwriting one.
+- Run the command and read `<stem>.exit`: nothing writes that file by hand, so a `.exit` of `1` is the process's own code and a `.stderr` that names the failure is the real stream. A screen that decodes wrongly writes its `DecodeError` into `<stem>.json`, which is why the JSON stands alone without the terminal.
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for the resulting animations and network to go quiet before the artifact is written. Without that wait a drawer capture catches the slide-in mid-frame.
-- `--dry-run` prints the plan without launching Chromium or writing files.
+- `--dry-run` prints the plan and every path it would write without launching Chromium or writing files.
 - `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080` default, `mobile` = `390x844`, or custom `WxH`).
 - `console <route>` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
-- `network-log <route>` prints every request that failed or answered `400` or worse, and exits `1` on any.
+- `network-log <route>` prints every request that failed or answered `400` or worse, and exits `1` on any. A server that answers `200` with wrong rows leaves this command at `0`: the decode failure shows up in `console` and in the JSON, not here.
 
 ### `agent-browser` (Multi-step interactive CLI for AI runtimes)
 
@@ -117,7 +119,7 @@ Run it before a driving session, and again after a module lands. It is the daily
 
 ## Evidence
 
-Write proof to `.audit/evidence/<feature>/`. `control-v3 snapshot` writes `.audit/evidence/control-v3/<slug>-<ISO stamp>.png|.json`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. Do not point evidence at `test-results/`, which `scripts/check-evidence-path.mjs` rejects, and do not "clean up" `.audit/evidence/`.
+Write proof to `.audit/evidence/<feature>/`. `control-v3 snapshot` writes `.audit/evidence/control-v3/<slug>-snapshot[-<viewport>]-<stamp>.png|.json`, beside the run's `.stderr` and `.exit`; pass `--out <dir>` to collect a proof under `.audit/evidence/<feature>/` instead. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. Do not point evidence at `test-results/`, which `scripts/check-evidence-path.mjs` rejects, and do not "clean up" `.audit/evidence/`.
 
 What counts as proof:
 
