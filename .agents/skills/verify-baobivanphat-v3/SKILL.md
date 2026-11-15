@@ -70,7 +70,7 @@ node scripts/control-v3.mjs open /sign-in --phone none --dry-run
 
 - `open` prints `{route, url, screen}`; the screen name is the `main h1`, else the current nav item, else the document title. A screen name you did not expect means the route refused or redirected.
 - `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, viewport, timestamp).
-- `session` calls `POST /api/dev/session` for `--phone` and writes Playwright/agent-browser `storageState` JSON to `test-results/evidence/control-v3/session-<phone>.json` (or `--out <path>`). Pair it with `agent-browser --state` so multi-step sessions run as the right role cleanly.
+- `session` calls `POST /api/dev/session` for `--phone` and writes Playwright/agent-browser `storageState` JSON to `.audit/evidence/control-v3/session-<phone>.json` (or `--out <path>`). Pair it with `agent-browser --state` so multi-step sessions run as the right role cleanly.
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for the resulting animations and network to go quiet before the artifact is written. Without that wait a drawer capture catches the slide-in mid-frame.
 - `--dry-run` prints the plan without launching Chromium or writing files.
@@ -84,11 +84,11 @@ Use Vercel's `agent-browser` (`npm install -g agent-browser`, first-time `agent-
 
 ```powershell
 node scripts/control-v3.mjs session --phone 0901000004
-agent-browser --session v3 --state test-results/evidence/control-v3/session-0901000004.json set viewport 1920 1080
+agent-browser --session v3 --state .audit/evidence/control-v3/session-0901000004.json set viewport 1920 1080
 agent-browser --session v3 open http://localhost:5173/quotations
 agent-browser --session v3 snapshot -i
 agent-browser --session v3 click @e12
-agent-browser --session v3 screenshot test-results/evidence/control-v3/quote-step.png
+agent-browser --session v3 screenshot .audit/evidence/control-v3/quote-step.png
 agent-browser --session v3 errors
 agent-browser --session v3 close --all
 ```
@@ -116,7 +116,7 @@ Run it before a driving session, and again after a module lands. It is the daily
 
 ## Evidence
 
-Write proof to `test-results/evidence/<feature>/`. `control-v3 snapshot` writes `test-results/evidence/control-v3/<slug>-<ISO stamp>.png|.json`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. Do not point evidence at `.audit/`, and do not "clean up" `test-results/`.
+Write proof to `.audit/evidence/<feature>/`. `control-v3 snapshot` writes `.audit/evidence/control-v3/<slug>-<ISO stamp>.png|.json`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. Do not point evidence at `test-results/`, which `scripts/check-evidence-path.mjs` rejects, and do not "clean up" `.audit/evidence/`.
 
 What counts as proof:
 
@@ -126,7 +126,7 @@ What counts as proof:
 - the command, its exit code, and the artifact path in the handover;
 - every entry point the feature map lists. One convenient entry point is not coverage when the map names others.
 
-The handover to the operator is visual. Capture every screen the change touches with `snapshot`, keep the PNG under `test-results/evidence/<feature>/`, and attach it in the reply with one line per image, in Vietnamese: which screen this is, what it shows now, and what still does not work. The operator reads the picture, not the diff.
+The handover to the operator is visual. Capture every screen the change touches with `snapshot`, keep the PNG under `.audit/evidence/<feature>/`, and attach it in the reply with one line per image, in Vietnamese: which screen this is, what it shows now, and what still does not work. The operator reads the picture, not the diff.
 
 `pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`. It seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It writes to the instance it runs against, so run it only on one whose state you own.
 
@@ -137,7 +137,7 @@ What none of this sees: `pnpm check` proves types, lint and unit tests only. Pla
 - Kill what you started, by job id or PID tree (`taskkill /PID <pid> /T /F`). Never kill by image name. The dev server, the e2e server, and the user's own editor all run `node`.
 - `pnpm test:e2e` stops its own server. It leaves `.cloudflare/state-e2e` on disk, which the next run wipes.
 - Do not create a second state directory or a second dev server to look at the app.
-- Leave `test-results/` and everything under it alone. Proof outlives the teardown.
+- Leave `.audit/evidence/` and everything under it alone. Proof outlives the teardown.
 
 ## Helpers
 
