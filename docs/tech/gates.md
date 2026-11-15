@@ -1,0 +1,36 @@
+# Gates
+
+Every rule in `AGENTS.md` section 2, with the file and line that proves it. A rule is only a rule when
+a citation here resolves. `scripts/check-policy.mjs` fails when a citation stops resolving, when one has
+no `#needle`, or when this list and `AGENTS.md` disagree.
+
+| Rule | Checked at |
+| :--- | :--- |
+| `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js:184-188#useEffect` |
+| Code and tests never import `baobivanphat-v1` or copy v1 `@/app/*` aliases | `eslint.config.js:189-198#baobivanphat-v1`, `eslint.config.js:330-335#baobivanphat-v1` |
+| Browser code never reads `process.env` | `eslint.config.js:202-207#process` |
+| App and module code never call raw `fetch()`; use `apiFetch` from `src/modules/platform/public.ts` | `eslint.config.js:208-217#apiFetch`, `eslint.config.js:227-243#apiFetch` |
+| Browser views never call raw `response.json()`; decode via `readJson` / `tryReadJson` | `eslint.config.js:112-119#readJson`, `eslint.config.js:300-310#no-raw-view-json` |
+| A module reaches another module only through `../<module>/public.ts` | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:244-250#no-cross-module-internals` |
+| A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:251-281#drizzle-orm` |
+| Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:282-298#Dune 1-way` |
+| TypeScript stays strict: no `any`, no unused locals/params, no unchecked index access | `tsconfig.json:8-14#noUnusedLocals`, `eslint.config.js:179-183#no-explicit-any`, `eslint.config.js:322-328#TSAnyKeyword` |
+| Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8#import.meta.glob`, `app/main.tsx:19-23#import.meta.glob` |
+| A role opens only its screens; one employee holds one role | `src/modules/access/model/roles.ts:68-81#SCREEN_ACCESS`, `roles.test.ts` |
+| A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
+| E2E specs import from `tests/e2e/fixture.ts` so pageerror, HTTP 5xx, console.error, and viewport fit run automatically | `eslint.config.js:345-351#fixture-only`, `tests/e2e/fixture.ts:27-60#attachRuntimeGuard` |
+| Static lint, types, policy, architecture, and size run automatically on every commit | `.githooks/pre-commit:4#pre-commit` |
+| Tests never use `.skip`, `.only`, or `.todo` | `eslint.config.js:130-139#no-test-skip`, `eslint.config.js:311-317#no-test-skip` |
+| Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts:15-16#route-access`, `api/app.test.ts:25-34#employee-route-gates` |
+| Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs#missing anchor` |
+| Drizzle migrations stay consistent with schema and worker/client bundles build | `scripts/check.mjs:14#drizzle-kit check`, `scripts/check.mjs:18#pnpm build` |
+| The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-54#schema.pending` |
+| Every `file:line` in this table resolves to a real line and anchor | `scripts/check-policy.mjs#does not contain` |
+| Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs#feature map` |
+| Proof lives in `.audit/evidence`, outside every directory `pnpm clean` removes, and no file under `tests/` writes to `test-results` | `scripts/check-evidence-path.mjs#evidence path` |
+| No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:164-166#no-suppressions` |
+| Every module declares `manifest.ts` forming an acyclic `depends` DAG, imports match `depends`, and each SQL table has one owner | `scripts/check-architecture.mjs:80#manifest-owned-tables`, `scripts/check-architecture.mjs:118#manifest-dag`, `scripts/check-architecture.mjs:149#manifest-depends` |
+| The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
+| The verification procedure lives in `.agents/skills/verify-baobivanphat-v3/` | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
+| A label is declared once in the glossary, the registry is generated from it, and no view or service holds a second copy | `scripts/check-labels.mjs#also appears on line`, `scripts/check-labels.mjs#is shared by keys`, `scripts/check-labels.mjs#duplicates registered text`, `scripts/check-labels.mjs#JSX text` |
+| Every namespace marked shipped is rendered, and a planned one is not rendered yet | `scripts/check-labels.mjs#mark it planned`, `scripts/check-labels.mjs#flip its Status cell to shipped` |
