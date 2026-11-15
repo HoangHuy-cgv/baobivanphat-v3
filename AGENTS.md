@@ -18,7 +18,9 @@ counted rather than trusted. §1 is the working agreement. It is read, not enfor
 
 - **Language.** Address the operator as **"Sếp"**, in Vietnamese, and call yourself **"em"**.
   Code, tests, commit messages, documents, and every inter-agent message are English. User-facing
-  labels are Vietnamese and come from `docs/business/glossary.md`.
+  labels are Vietnamese and come from `docs/business/glossary.md`, whose label rows carry a
+  `namespace/code` key. `src/labels/glossary.gen.ts` is generated from those rows and a view reads a
+  label only through `src/labels/index.ts`; `docs/tech/labels.md` owns the pipeline.
 - **Read order.** `docs/business/` → `docs/decisions.tsv` → `docs/tech/` → source. A business rule
   no document owns is never invented in code: stop, ask Sếp one concrete question, then continue.
 - **UI layout vs ERPNext architecture (zero invention).** For drawer and screen UI, especially `Xin giá`
@@ -83,6 +85,8 @@ a row once the mistake can no longer happen.
 | Every module declares `manifest.ts` forming an acyclic `depends` DAG, imports match `depends`, and each SQL table has one owner | `scripts/check-architecture.mjs:80#manifest-owned-tables`, `scripts/check-architecture.mjs:118#manifest-dag`, `scripts/check-architecture.mjs:149#manifest-depends` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
 | The verification procedure lives in `.agents/skills/verify-baobivanphat-v3/` | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
+| A label is declared once in the glossary, the registry is generated from it, and no view or service holds a second copy | `scripts/check-labels.mjs#also appears on line`, `scripts/check-labels.mjs#is shared by keys`, `scripts/check-labels.mjs#duplicates registered text`, `scripts/check-labels.mjs#JSX text` |
+| Every namespace marked shipped is rendered, and a planned one is not rendered yet | `scripts/check-labels.mjs#mark it planned`, `scripts/check-labels.mjs#flip its Status cell to shipped` |
 
 ## 3. Rules nothing enforces yet
 
@@ -96,6 +100,7 @@ list once the mistake it prevents can no longer be made.
 - Weakening assertions in a failing test (silencing via `.skip`/`.only`/`.todo` is already banned by ESLint).
 - Inventing drawer UI layouts, fields, or reminder copy when `baobivanphat-v1` layout / `docs/business/` leaves missing details instead of using the ask rule in §1.
 - Presenting a plan, a document, or a passing unit test as proof that a user-facing change works.
+- A brand new concept whose Vietnamese appears in exactly one view and nowhere else. The label gate catches a literal that repeats a registered text or recurs across files, so a one-off name in one file needs the reviewer.
 
 ## 4. Where things live
 
@@ -103,7 +108,7 @@ list once the mistake it prevents can no longer be made.
 | :--- | :--- |
 | `docs/business/` | The rule itself: glossary, roles, flow, money, supply, catalog |
 | `docs/decisions.tsv` | Why a rule exists, dated, with the answer that settled it |
-| `docs/tech/` | Code shape: module spec, stack, runtime limits |
+| `docs/tech/` | Code shape: module spec, stack, runtime limits, and the label pipeline in `docs/tech/labels.md` |
 | `docs/features/` | The verification map: one file per shipped flow, linked from its README |
 | `docs/designs/` | `docs/designs/ui-list-drawer-contract.md` (UI rules) & `docs/designs/frontend-feature-map.md` (staged DoD) |
 | `../baobivanphat-v1-audit/` | Visual layout reference only for existing drawers (`Xin giá`, `Đơn hàng`); zero code reused |
