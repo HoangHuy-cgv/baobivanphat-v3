@@ -37,7 +37,9 @@ async function runDoctor(rest) {
     throw new ControlError('doctor takes no arguments — run "node scripts/control-v3.mjs --help"');
   }
   const [reached, browser] = await Promise.all([reach(), browserStatus()]);
-  const schema = reached.reachable ? await schemaDrift(baseUrl) : { databaseId: null, applied: 0, pending: [] };
+  const schema = reached.reachable
+    ? await schemaDrift(baseUrl)
+    : { databaseId: null, applied: 0, pending: [], missing: [] };
   const report = {
     url: baseUrl,
     databaseName: resolveDatabaseName(),
@@ -45,7 +47,8 @@ async function runDoctor(rest) {
     httpStatus: reached.status,
     browser,
     schema,
-    usable: reached.reachable && browser.available && schema.pending.length === 0,
+    usable:
+      reached.reachable && browser.available && schema.pending.length === 0 && schema.missing.length === 0,
   };
   console.log(JSON.stringify(report, null, 2));
   if (!reached.reachable) fail(unreachableMessage());
@@ -53,6 +56,11 @@ async function runDoctor(rest) {
   if (schema.pending.length > 0) {
     fail(
       `the database is ${schema.pending.length} migration(s) behind drizzle/: ${schema.pending.join(", ")} — run "node scripts/db-migrate.mjs", because every screen reading those columns fails to load`,
+    );
+  }
+  if (schema.missing.length > 0) {
+    fail(
+      `the running database is missing ${schema.missing.length} column(s) that src/modules/*/schema.ts reads: ${schema.missing.join(", ")} — src/modules/*/schema.ts is the contract, and a migration already marked applied will not add them, so these screens cannot load until the database has every column the schema reads`,
     );
   }
 }

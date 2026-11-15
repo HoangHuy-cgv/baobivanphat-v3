@@ -46,6 +46,7 @@ One JSON report, exit `0` only when `usable` is `true`:
 - `reachable` + `httpStatus`: port owned and `/api/access/me` answering (`401` anonymous, `200` signed in).
 - `browser.available`: Chromium present. When it is `false`, run `pnpm exec playwright install chromium`.
 - `schema`: `databaseId`, how many files in `drizzle/` are applied, and `pending`. A non-empty `pending` means the code reads columns the database never grew, so every screen on them answers `500` while `reachable` stays `true`. The fix is named in the failure: `node scripts/db-migrate.mjs`. An instance with no local database reports `databaseId: null` and is not judged.
+- `schema.missing`: `table.column` for every column `src/modules/*/schema.ts` reads and the running database lacks; a non-empty list also fails the doctor, and `db:migrate` cannot fix it, because a migration already marked applied adds no column.
 
 The doctor answers "is this instance worth driving". It does not check seed data: a fresh instance passes and then refuses `POST /api/dev/session` with `dev_seed_missing`.
 
