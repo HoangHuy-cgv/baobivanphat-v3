@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { labelFor } from "../../../../labels/index.ts";
 import type { ComposeContext, MoneyFields, ReceiveDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { AccountUnit, CommandForm, Picker } from "./choices.tsx";
@@ -26,10 +27,10 @@ export function ReceiveFields({ ctx, submitting }: { ctx: ComposeContext; submit
     <CommandForm
       command={result.ok ? result.command : null}
       disabled={submitting}
-      label="Lập phiếu thu"
+      label={labelFor("action", "create_receive_voucher")}
     >
       <Picker
-        label="Đối tác"
+        label={labelFor("entity", "partner")}
         testId="money-receive-partner"
         value={partnerId}
         options={customers.map((party) => ({ id: party.id, label: party.name }))}

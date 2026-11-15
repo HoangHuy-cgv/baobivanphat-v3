@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Drawer } from "../../../platform/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedBlowingFocus } from "../lens.ts";
 import { moneyErrorLabel } from "../labels.ts";
@@ -19,7 +20,7 @@ export function BlowingDrawer({
 }) {
   const cancel = focus.actions.find((action) => action.type === "cancel");
   return (
-    <Drawer isOpen title={focus.row.code} status={<span>Đã ghi sổ</span>} onClose={onClose}>
+    <Drawer isOpen title={focus.row.code} status={<span>{labelFor("cash_voucher_state", "posted")}</span>} onClose={onClose}>
       <div className="drawer-view">
         <div className="drawer-view__body">
           <p>{focus.row.note ?? ""}</p>
@@ -49,7 +50,12 @@ function CancelFields({ voucherId, submitting }: { voucherId: string; submitting
   const command: MoneyCommand | null =
     trimmed === "" ? null : { kind: "cancel", voucherId, reason: trimmed };
   return (
-    <CommandForm command={command} disabled={submitting} label="Hủy phiếu" danger>
+    <CommandForm
+      command={command}
+      disabled={submitting}
+      label={labelFor("action", "cancel_voucher")}
+      danger
+    >
       <label className="field">
         Lý do
         <input className="field__input" value={reason} required onChange={(event) => setReason(event.target.value)} />

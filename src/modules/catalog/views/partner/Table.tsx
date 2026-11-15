@@ -1,6 +1,8 @@
 import type { CSSProperties, RefObject } from "react";
 
 import { rolesOf, type PartnerRow } from "../../model/partner.ts";
+import { labelFor } from "../../../../labels/index.ts";
+import { LABEL } from "../labels.ts";
 import { PARTNER_LIST_LABEL, partnerListClass, partnerTermsLabel } from "./list.ts";
 
 export function PartnerTable({
@@ -32,8 +34,8 @@ export function PartnerTable({
         <thead>
           <tr>
             <th style={{ width: "56px", textAlign: "center" }}>STT</th>
-            <th>Đối tác</th>
-            <th>Phân loại</th>
+            <th>{LABEL.partner}</th>
+            <th>{labelFor("field", "partner_class")}</th>
             <th style={{ width: "150px" }}>Điều khoản</th>
             <th style={{ width: "180px" }}>Phụ trách</th>
           </tr>

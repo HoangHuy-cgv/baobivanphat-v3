@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { Pagination, useTablePage } from "../../../platform/public.ts";
 import type { BlowingLine } from "../../../cash/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, formatDong, formatMoneyDate, kindLabel } from "../labels.ts";
 
 export function BlowingTable({
@@ -55,9 +56,9 @@ export function BlowingTable({
             <tr>
               <th>Ngày</th>
               <th>Loại</th>
-              <th>Phân loại</th>
-              <th>Số tiền</th>
-              <th>Tài khoản</th>
+              <th>{labelFor("field", "cash_category")}</th>
+              <th>{labelFor("field", "amount")}</th>
+              <th>{labelFor("field", "account")}</th>
               <th>Nội dung</th>
             </tr>
           </thead>

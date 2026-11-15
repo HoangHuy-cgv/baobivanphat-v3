@@ -1,6 +1,7 @@
 import { Form } from "react-router";
 
 import { withVat } from "../model/order.ts";
+import { labelFor } from "../../../labels/index.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import { formatAmount, orderDateLabel } from "./frame.ts";
@@ -57,7 +58,7 @@ export function QuotationSpecCockpit({
   return (
     <div className="quote-cockpit" data-testid="quote-spec-cockpit">
       <div className="quote-cockpit__row">
-        <span className="quote-cockpit__label">Khách hàng:</span>
+        <span className="quote-cockpit__label">{labelFor("entity", "customer")}:</span>
         <span className="quote-cockpit__value">{customerValue}</span>
       </div>
       <div className="quote-cockpit__row">
@@ -180,7 +181,7 @@ export function QuotationPriceBreakdown({ quote }: { quote: QuotationView }) {
             <div className="quote-breakdown__row">
               <span className="sales-hint">
                 {quote.printType === "offset"
-                  ? "Phí khuôn in:"
+                  ? `${labelFor("field", "plate_fee")}:`
                   : `Phí trục (${formatAmount(quote.cylinderUnitPrice)} × ${quote.cylinderQuantity} cây):`}
               </span>
               <span className="num">{formatAmount(quote.toolAmount)}</span>
@@ -364,7 +365,7 @@ export function QuotationPricingPanel({
             <input
               type="text"
               inputMode="numeric"
-              aria-label="Đơn giá trục"
+              aria-label={labelFor("field", "print_tool_price")}
               data-testid="quote-price-cyl-unit"
               className="quote-boxed-row__input num"
               value={formatThousands(cylPriceInput)}
@@ -390,11 +391,11 @@ export function QuotationPricingPanel({
       {quote.printType === "offset" ? (
         <div className="quote-pricing-tool-row">
           <div className="quote-boxed-row">
-            <span className="quote-boxed-row__label">Phí khuôn in:</span>
+            <span className="quote-boxed-row__label">{labelFor("field", "plate_fee")}:</span>
             <input
               type="text"
               inputMode="numeric"
-              aria-label="Phí khuôn in"
+              aria-label={labelFor("field", "plate_fee")}
               data-testid="quote-price-plate-fee"
               className="quote-boxed-row__input num"
               value={formatThousands(plateFeeInput)}
@@ -406,10 +407,10 @@ export function QuotationPricingPanel({
 
       {rejectOpen ? (
         <div className="quote-boxed-row quote-boxed-row--danger">
-          <span className="quote-boxed-row__label">Lý do từ chối:</span>
+          <span className="quote-boxed-row__label">{labelFor("field", "rejection_reason")}:</span>
           <input
             type="text"
-            aria-label="Lý do từ chối"
+            aria-label={labelFor("field", "rejection_reason")}
             data-testid="quote-reject-reason"
             className="quote-boxed-row__input"
             placeholder="Nhập lý do từ chối..."

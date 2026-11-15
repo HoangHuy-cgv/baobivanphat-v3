@@ -2,6 +2,7 @@ import { Fragment, useId, useState } from "react";
 import { Form, Link } from "react-router";
 
 import type { Role } from "../../access/public.ts";
+import { labelFor } from "../../../labels/index.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   ORDER_TYPES,
@@ -256,7 +257,7 @@ export function OrderFormBody({
 
         <div className="order-pair">
           <div className="field">
-            <span className="field__label">Khách hàng</span>
+            <span className="field__label">{labelFor("entity", "customer")}</span>
             {lockCustomer ? (
               <div className="sales-readonly-box" data-testid="sales-customer-locked">
                 {selectedCustomer
@@ -269,7 +270,7 @@ export function OrderFormBody({
             ) : (
               <select
                 className="field__input"
-                aria-label="Khách hàng"
+                aria-label={labelFor("entity", "customer")}
                 data-testid="sales-customer-select"
                 value={draft.customerId}
                 onChange={(event) => updateCustomer(event.target.value)}
@@ -286,11 +287,11 @@ export function OrderFormBody({
 
           {showBulkBrand ? (
             <div className="field">
-              <span className="field__label">Thương hiệu</span>
+              <span className="field__label">{labelFor("entity", "brand")}</span>
               <input
                 type="text"
                 className="field__input"
-                aria-label="Thương hiệu"
+                aria-label={labelFor("entity", "brand")}
                 data-testid="sales-brand-input"
                 list={customerBrands.length > 0 ? brandListId : undefined}
                 placeholder="Nhập thương hiệu"
@@ -354,10 +355,10 @@ export function OrderFormBody({
 
         <div className="order-sheet">
           <div className="order-line-head">
-            <span>Tên sản phẩm</span>
-            <span>Số lượng</span>
+            <span>{labelFor("field", "product_name")}</span>
+            <span>{labelFor("field", "quantity")}</span>
             <span className="num">Đơn giá</span>
-            <span className="num">Thành tiền</span>
+            <span className="num">{labelFor("money", "line_amount")}</span>
           </div>
 
           {draft.lines.map((line, index) => {
@@ -407,7 +408,7 @@ export function OrderFormBody({
                     type="number"
                     min={allowsDecimalQuantity(product?.productGroup ?? "tui_ngcs") ? "0.000001" : "1"}
                     step={formatLineStep(product?.productGroup ?? null)}
-                    aria-label="Số lượng"
+                    aria-label={labelFor("field", "quantity")}
                     data-testid={`sales-line-qty-${index}`}
                     className="field__input num"
                     value={line.quantity}
@@ -434,7 +435,7 @@ export function OrderFormBody({
 
           {toolAmount > 0 ? (
             <div className="order-line-edit order-line-edit--tool" data-testid="sales-tool-preview-row">
-              <span>{activePrint === "offset" ? "Khuôn in" : `Trục in (${draft.cylinderQuantity} trục)`}</span>
+              <span>{activePrint === "offset" ? labelFor("work_tool", "plate") : `Trục in (${draft.cylinderQuantity} trục)`}</span>
               <span className="sales-hint">—</span>
               <span className="num">—</span>
               <span className="num">{formatAmount(toolAmount)}</span>
@@ -515,7 +516,7 @@ export function OrderFormBody({
                 min={0}
                 step={1}
                 className="field__input num"
-                aria-label="Đơn giá trục"
+                aria-label={labelFor("field", "print_tool_price")}
                 data-testid="sales-cyl-price"
                 value={draft.cylinderUnitPrice}
                 readOnly={!canEditTool}
@@ -534,7 +535,7 @@ export function OrderFormBody({
                 min={0}
                 step={1}
                 className="field__input num"
-                aria-label="Phí khuôn in"
+                aria-label={labelFor("field", "plate_fee")}
                 data-testid="sales-plate-fee"
                 value={draft.plateFee}
                 readOnly={!canEditTool}
@@ -555,7 +556,7 @@ export function OrderFormBody({
                   <span className="sales-hint">
                     {draft.orderType === "reprint"
                       ? "Tái bản: tự lấy tệp đơn trước"
-                      : "Chưa có tệp thiết kế"}
+                      : labelFor("field", "design_file_empty")}
                   </span>
                 )}
               </div>
@@ -624,7 +625,7 @@ export function OrderFormBody({
           onClick={onCancel}
           disabled={pending}
         >
-          Hủy
+          {labelFor("action", "cancel")}
         </button>
         <button
           type="submit"
@@ -632,7 +633,7 @@ export function OrderFormBody({
           className="button button--primary"
           disabled={pending || draft.lines.length === 0 || draft.customerId === ""}
         >
-          {mode === "edit" ? "Lưu" : "Lưu đơn nháp"}
+          {mode === "edit" ? labelFor("action", "save") : "Lưu đơn nháp"}
         </button>
       </div>
     </Form>

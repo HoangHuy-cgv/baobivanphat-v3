@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { AccountingUnit, FinancialAccount } from "../../../cash/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import type { ComposeContext, TransferDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../labels.ts";
@@ -15,30 +16,34 @@ export function TransferFields({ ctx, submitting }: { ctx: ComposeContext; submi
   const draft: TransferDraft = { document: "transfer", fromAccount, toAccount, unit, amount, note };
   const result = commandFromDraft(draft, ctx);
   return (
-    <CommandForm command={result.ok ? result.command : null} disabled={submitting} label="Chuyển quỹ">
+    <CommandForm
+      command={result.ok ? result.command : null}
+      disabled={submitting}
+      label={labelFor("action", "transfer_voucher")}
+    >
       <ChoiceButtons
-        label="Tài khoản"
+        label={labelFor("field", "account")}
         testId="money-transfer-from"
         value={fromAccount}
         options={ACCOUNT_CHOICES.map((id) => ({ id, label: accountLabel(id) }))}
         onChange={setFromAccount}
       />
       <ChoiceButtons
-        label="Tài khoản nhận"
+        label={labelFor("field", "counter_account")}
         testId="money-transfer-to"
         value={toAccount}
         options={ACCOUNT_CHOICES.map((id) => ({ id, label: accountLabel(id) }))}
         onChange={setToAccount}
       />
       <ChoiceButtons
-        label="Đơn vị"
+        label={labelFor("accounting_unit", "unit")}
         testId="money-transfer-unit"
         value={unit}
         options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
         onChange={setUnit}
       />
       <label className="field">
-        Số tiền
+        {labelFor("field", "amount")}
         <input
           className="field__input"
           inputMode="numeric"

@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef, type ReactNode } from "react";
 
+import { labelFor } from "../../../labels/index.ts";
 import "./kit.css";
 
 export function Drawer({
@@ -52,8 +53,8 @@ export function Drawer({
             type="button"
             className="drawer-header__close"
             onClick={onClose}
-            aria-label="Đóng"
-            title="Đóng (Esc)"
+            aria-label={labelFor("action", "close")}
+            title={`${labelFor("action", "close")} (Esc)`}
           >
             <svg
               width="22"

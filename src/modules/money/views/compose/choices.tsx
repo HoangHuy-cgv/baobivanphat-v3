@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Form } from "react-router";
 
+import { labelFor } from "../../../../labels/index.ts";
 import type { AccountingUnit, FinancialAccount } from "../../../cash/public.ts";
 import type { MoneyCommand, MoneyFields } from "../commands.ts";
 import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../labels.ts";
@@ -79,21 +80,21 @@ export function AccountUnit({
   return (
     <>
       <ChoiceButtons
-        label="Tài khoản"
+        label={labelFor("field", "account")}
         testId={`${testId}-account`}
         value={fields.account}
         options={ACCOUNT_CHOICES.map((id) => ({ id, label: accountLabel(id) }))}
         onChange={(account: FinancialAccount) => onChange({ ...fields, account })}
       />
       <ChoiceButtons
-        label="Đơn vị"
+        label={labelFor("accounting_unit", "unit")}
         testId={`${testId}-unit`}
         value={fields.unit}
         options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
         onChange={(unit: AccountingUnit) => onChange({ ...fields, unit })}
       />
       <label className="field">
-        Số tiền
+        {labelFor("field", "amount")}
         <input
           className="field__input"
           inputMode="numeric"

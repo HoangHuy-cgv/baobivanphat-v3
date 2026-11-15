@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Drawer } from "../../../platform/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerAction } from "../../../cash/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedLedgerFocus } from "../lens.ts";
@@ -84,7 +85,12 @@ function CancelFields({
     reason: trimmed === "" ? null : trimmed,
   };
   return (
-    <CommandForm command={blocked ? null : command} disabled={submitting} label="Hủy phiếu" danger>
+    <CommandForm
+      command={blocked ? null : command}
+      disabled={submitting}
+      label={labelFor("action", "cancel_voucher")}
+      danger
+    >
       <label className="field">
         Lý do
         <input
@@ -116,14 +122,14 @@ function AllocateFields({
   return (
     <CommandForm command={command} disabled={submitting} label="Phân bổ">
       <Picker
-        label="Đơn hàng"
+        label={labelFor("entity", "sales_order")}
         testId="money-allocate-order"
         value={orderId}
         options={action.orders.map((order) => ({ id: order.id, label: order.code }))}
         onChange={setOrderId}
       />
       <label className="field">
-        Số tiền
+        {labelFor("field", "amount")}
         <input
           className="field__input"
           inputMode="numeric"

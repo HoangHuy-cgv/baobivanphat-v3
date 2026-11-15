@@ -10,7 +10,8 @@ import {
   type PaymentMode,
   type SupplierKind,
 } from "../../model/partner.ts";
-import { PAYMENT_LABEL, SUPPLIER_KIND_LABEL } from "../labels.ts";
+import { labelFor } from "../../../../labels/index.ts";
+import { LABEL, PAYMENT_LABEL, SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
 
 function PartnerIdentityFields({ scope, partner }: { scope: string; partner: PartnerRow | null }) {
   return (
@@ -48,7 +49,7 @@ function PartnerIdentityFields({ scope, partner }: { scope: string; partner: Par
 
       <div className="guideline-input">
         <label htmlFor={`${scope}-tax-code`} className="guideline-input__label">
-          Mã số thuế
+          {labelFor("field", "tax_code")}
         </label>
         <input
           className="guideline-input__field"
@@ -88,7 +89,7 @@ function PartnerRolePicker({
           data-testid={`${scope}-role-customer`}
           style={{ marginRight: 6 }}
         />
-        Khách hàng
+        {LABEL.customer}
       </label>
       <label
         className={`option-btn ${roles.includes("supplier") ? "option-btn--active" : ""}`}
@@ -104,7 +105,7 @@ function PartnerRolePicker({
           data-testid={`${scope}-role-supplier`}
           style={{ marginRight: 6 }}
         />
-        Nhà cung cấp
+        {LABEL.supplier}
       </label>
     </div>
   );
@@ -373,17 +374,17 @@ export function PartnerForm({
       <div className="drawer-footer">
         {onCancel ? (
           <button type="button" className="button button--ghost" onClick={onCancel}>
-            Hủy
+            {labelFor("action", "cancel")}
           </button>
         ) : null}
         <button
           className="button button--primary"
           type="submit"
-          aria-label={creating ? "Thêm" : "Lưu"}
-          title={creating ? "Thêm" : "Lưu"}
+          aria-label={creating ? "Thêm" : TERM.save}
+          title={creating ? "Thêm" : TERM.save}
           data-testid={creating ? "create-partner-submit" : "save-partner"}
         >
-          {creating ? "Thêm" : "Lưu"}
+          {creating ? "Thêm" : TERM.save}
         </button>
       </div>
     </Form>

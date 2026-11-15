@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { labelFor } from "../../../../labels/index.ts";
 import type { PayCategory } from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, PayDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
@@ -23,10 +24,14 @@ export function PayFields({
   const draft = payDraft(category, fields, partnerId, employeeId);
   const result = draft === null ? { ok: false as const } : commandFromDraft(draft, ctx);
   return (
-    <CommandForm command={result.ok ? result.command : null} disabled={submitting} label="Tạo phiếu chi">
+    <CommandForm
+      command={result.ok ? result.command : null}
+      disabled={submitting}
+      label={labelFor("action", "create_pay_voucher")}
+    >
       {category === "salary" ? (
         <Picker
-          label="Nhân viên"
+          label={labelFor("entity", "employee")}
           testId="money-pay-employee"
           value={employeeId}
           options={ctx.people.map((person) => ({ id: person.id, label: person.name }))}
@@ -34,7 +39,7 @@ export function PayFields({
         />
       ) : (
         <Picker
-          label="Đối tác"
+          label={labelFor("entity", "partner")}
           testId="money-pay-partner"
           value={partnerId}
           options={

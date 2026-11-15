@@ -1,6 +1,7 @@
 import { Form, Link, NavLink, Outlet, redirect, useLoaderData } from "react-router";
 
 import { apiFetch, maybe, obj, readJson } from "../../platform/public.ts";
+import { labelFor } from "../../../labels/index.ts";
 
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
@@ -45,7 +46,7 @@ export default function ShellLayout() {
         <div className="sidebar__top">
           <Link className="sidebar__brand" to="/">
             <img className="sidebar__mark" src="/brand/logo-vanphat-mark.svg" alt="" aria-hidden />
-            <span className="sidebar__wordmark">Vạn Phát</span>
+            <span className="sidebar__wordmark">{labelFor("accounting_unit", "van_phat")}</span>
           </Link>
           <nav className="nav">
             {me.screens.map((screen) => {

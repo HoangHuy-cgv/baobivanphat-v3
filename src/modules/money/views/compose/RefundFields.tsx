@@ -1,6 +1,7 @@
 import { useState } from "react";
 
-import { formatDong } from "../labels.ts";
+import { labelFor } from "../../../../labels/index.ts";
+import { formatDong, kindLabel } from "../labels.ts";
 import type { ComposeContext, MoneyFields, RefundDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { AccountUnit, CommandForm, Picker } from "./choices.tsx";
@@ -17,16 +18,20 @@ export function RefundFields({ ctx, submitting }: { ctx: ComposeContext; submitt
   const draft: RefundDraft = { document: "refund", fields, partnerId, voucherId: selected };
   const result = commandFromDraft(draft, ctx);
   return (
-    <CommandForm command={result.ok ? result.command : null} disabled={submitting} label="Tạo phiếu chi">
+    <CommandForm
+      command={result.ok ? result.command : null}
+      disabled={submitting}
+      label={labelFor("action", "create_pay_voucher")}
+    >
       <Picker
-        label="Đối tác"
+        label={labelFor("entity", "partner")}
         testId="money-refund-partner"
         value={partnerId}
         options={customers.map((party) => ({ id: party.id, label: party.name }))}
         onChange={setPartnerId}
       />
       <Picker
-        label="Phiếu thu"
+        label={kindLabel("receive")}
         testId="money-refund-receipt"
         value={selected}
         options={receipts.map((receipt) => ({

@@ -6,6 +6,7 @@ import {
   SPEC_LIMIT,
   type MaterialRow,
 } from "../../model/material.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import { MATERIAL_GROUP_LABEL, MATERIAL_UNIT_LABEL, TERM } from "../labels.ts";
 
 export function MaterialViewDrawer({
@@ -28,7 +29,7 @@ export function MaterialViewDrawer({
             </dd>
           </div>
           <div className="property-item">
-            <dt>Tên vật tư</dt>
+            <dt>{labelFor("field", "material_name")}</dt>
             <dd className="property-item__name">{material.name}</dd>
           </div>
           <div className="property-item">
@@ -91,7 +92,7 @@ export function MaterialForm({
       <div className="drawer-form__body">
         <div className="guideline-input">
           <label htmlFor={`${scope}-name`} className="guideline-input__label">
-            Tên vật tư
+            {labelFor("field", "material_name")}
           </label>
           <input
             className="guideline-input__field"
@@ -166,7 +167,7 @@ export function MaterialForm({
       <div className="drawer-footer">
         {onCancel ? (
           <button type="button" className="button button--ghost" onClick={onCancel}>
-            Hủy
+            {labelFor("action", "cancel")}
           </button>
         ) : null}
         <button

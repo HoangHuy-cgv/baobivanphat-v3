@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Drawer } from "../../../platform/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import {
   PAY_CATEGORIES,
   type LedgerFilter,
@@ -13,7 +14,7 @@ import {
   type ComposeContext,
 } from "../commands.ts";
 import type { ComposeDocument, MoneyRoute } from "../lens.ts";
-import { categoryLabel, moneyErrorLabel } from "../labels.ts";
+import { categoryLabel, kindLabel, moneyErrorLabel } from "../labels.ts";
 import { ChoiceButtons } from "./choices.tsx";
 import { PayFields } from "./PayFields.tsx";
 import { ReceiveFields } from "./ReceiveFields.tsx";
@@ -21,15 +22,15 @@ import { RefundFields } from "./RefundFields.tsx";
 import { TransferFields } from "./TransferFields.tsx";
 
 const CHIPS = [
-  { id: "receive", label: "Phiếu thu" },
-  { id: "pay", label: "Phiếu chi" },
-  { id: "transfer", label: "Chuyển quỹ" },
+  { id: "receive", label: kindLabel("receive") },
+  { id: "pay", label: kindLabel("pay") },
+  { id: "transfer", label: labelFor("action", "transfer_voucher") },
 ] as const;
 
 function titleOf(document: ComposeDocument): string {
-  if (document === "receive") return "Lập phiếu thu";
-  if (document === "transfer") return "Chuyển quỹ";
-  return "Tạo phiếu chi";
+  if (document === "receive") return labelFor("action", "create_receive_voucher");
+  if (document === "transfer") return labelFor("action", "transfer_voucher");
+  return labelFor("action", "create_pay_voucher");
 }
 
 function routeFor(
@@ -70,7 +71,7 @@ export function ComposeForm({
     <Drawer isOpen title={titleOf(document)} onClose={onClose}>
       <div className="drawer-form__body" data-testid="money-compose">
         <ChoiceButtons
-          label="Loại phiếu"
+          label={labelFor("field", "cash_kind")}
           testId="money-document"
           value={chipOf(document)}
           options={CHIPS}
@@ -79,10 +80,10 @@ export function ComposeForm({
             onRoute(routeFor(kind, state, next));
           }}
         />
-        {document === "receive" ? <p data-testid="money-receive-category">Thu khách</p> : null}
+        {document === "receive" ? <p data-testid="money-receive-category">{labelFor("cash_category", "customer_receipt")}</p> : null}
         {document === "pay" || document === "refund" ? (
           <label className="field">
-            Phân loại
+            {labelFor("field", "cash_category")}
             <select
               className="field__input"
               data-testid="money-pay-category"
@@ -100,7 +101,7 @@ export function ComposeForm({
             >
               {PAY_CHOICE_ORDER.map((item) => (
                 <option key={item.document === "refund" ? "refund" : item.category} value={item.document === "refund" ? "refund" : item.category}>
-                  {item.document === "refund" ? "Hoàn khách" : categoryLabel(item.category)}
+                  {item.document === "refund" ? labelFor("cash_category", "customer_refund") : categoryLabel(item.category)}
                 </option>
               ))}
             </select>

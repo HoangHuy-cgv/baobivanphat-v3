@@ -1,6 +1,7 @@
 import { Form } from "react-router";
 
 import type { PartnerRow } from "../../model/partner.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import { SUPPLIER_KIND_LABEL, STATUS_LABEL, TERM } from "../labels.ts";
 import { PARTNER_LIST_LABEL, partnerListClass, partnerTermsLabel } from "./list.ts";
 
@@ -33,7 +34,7 @@ export function PartnerViewDrawer({
             </dd>
           </div>
           <div className="property-item">
-            <dt>Trạng thái</dt>
+            <dt>{labelFor("field", "status")}</dt>
             <dd>
               <span className={`status-badge status-badge--${partner.status}`}>
                 {STATUS_LABEL[partner.status]}
@@ -41,7 +42,7 @@ export function PartnerViewDrawer({
             </dd>
           </div>
           <div className="property-item">
-            <dt>Tên ngắn</dt>
+            <dt>{labelFor("field", "partner_name")}</dt>
             <dd className="property-item__name">{partner.name}</dd>
           </div>
           <div className="property-item">
@@ -49,11 +50,11 @@ export function PartnerViewDrawer({
             <dd>{partner.fullName || "—"}</dd>
           </div>
           <div className="property-item">
-            <dt>Mã số thuế</dt>
+            <dt>{labelFor("field", "tax_code")}</dt>
             <dd>{partner.taxCode ?? "—"}</dd>
           </div>
           <div className="property-item">
-            <dt>Phân loại</dt>
+            <dt>{labelFor("field", "partner_class")}</dt>
             <dd>
               <span>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</span>
             </dd>
@@ -81,7 +82,7 @@ export function PartnerViewDrawer({
 
           {!redactSupplier && partner.supplier ? (
             <div className="property-item">
-              <dt>Loại NCC</dt>
+              <dt>{labelFor("field", "partner_kind")}</dt>
               <dd>{SUPPLIER_KIND_LABEL[partner.supplier.kind]}</dd>
             </div>
           ) : null}
@@ -101,7 +102,7 @@ export function PartnerViewDrawer({
                 title={TERM.deactivate_partner}
                 data-testid="deactivate-partner"
               >
-                Ngưng dùng
+                {TERM.deactivate_partner}
               </button>
             </Form>
           ) : null}

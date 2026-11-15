@@ -6,6 +6,7 @@ import {
   PRINT_TOOL_PRODUCT_LIMIT,
   type PrintToolRow,
 } from "../../model/print-tool.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import { LABEL, PRINT_TOOL_LOCATION_LABEL, TERM } from "../labels.ts";
 
 export function printToolCustomers(
@@ -174,7 +175,7 @@ export function PrintToolForm({
       <div className="drawer-footer">
         {onCancel ? (
           <button type="button" className="button button--ghost" onClick={onCancel}>
-            Hủy
+            {labelFor("action", "cancel")}
           </button>
         ) : null}
         <button

@@ -1,6 +1,7 @@
 import type { CSSProperties, RefObject } from "react";
 
 import { type MaterialRow } from "../../model/material.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import { MATERIAL_GROUP_LABEL, MATERIAL_UNIT_LABEL } from "../labels.ts";
 
 export function MaterialTable({
@@ -28,10 +29,10 @@ export function MaterialTable({
         <thead>
           <tr>
             <th style={{ width: "56px", textAlign: "center" }}>STT</th>
-            <th>Tên vật tư</th>
-            <th>Nhóm</th>
-            <th>Quy cách</th>
-            <th>Đơn vị</th>
+            <th>{labelFor("field", "material_name")}</th>
+            <th>{labelFor("field", "material_group")}</th>
+            <th>{labelFor("field", "material_spec")}</th>
+            <th>{labelFor("field", "unit")}</th>
           </tr>
         </thead>
         <tbody>

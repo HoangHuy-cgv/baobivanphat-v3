@@ -11,13 +11,14 @@ import {
   type QuotationView,
 } from "../model/quotation.ts";
 import { orderDateLabel } from "./frame.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL, QUOTATION_STATE_LABEL } from "./labels.ts";
 
 export type QuotationTab = "pending_price" | "priced" | "history";
 
 export const QUOTATION_TABS: readonly { id: QuotationTab; label: string; testId: string }[] = [
-  { id: "pending_price", label: "Chờ tính giá", testId: "quote-tab-pending" },
-  { id: "priced", label: "Đã có giá", testId: "quote-tab-priced" },
+  { id: "pending_price", label: QUOTATION_STATE_LABEL.pending_price, testId: "quote-tab-pending" },
+  { id: "priced", label: QUOTATION_STATE_LABEL.priced, testId: "quote-tab-priced" },
   { id: "history", label: "Lịch sử", testId: "quote-tab-history" },
 ];
 
@@ -40,39 +41,39 @@ export function needsSideGusset(pouchStyle: string): boolean {
 }
 
 export const QUOTE_POUCH_STYLE_LABEL: Record<string, string> = {
-  stand_up_pouch: "Túi đáy đứng",
-  three_side_seal: "Túi 3 biên",
-  pillow_bag: "Túi lưng giữa",
-  side_gusset: "Túi xếp hông",
-  flat_bottom_pouch: "Túi 8 cạnh",
-  quad_seal: "Túi 4 biên",
-  t_shirt_bag: "Túi quai thỏ",
-  die_cut_handle: "Túi hột xoài",
+  stand_up_pouch: labelFor("pouch_style", "stand_up_pouch"),
+  three_side_seal: labelFor("pouch_style", "three_side_seal"),
+  pillow_bag: labelFor("pouch_style", "pillow_bag"),
+  side_gusset: labelFor("pouch_style", "side_gusset"),
+  flat_bottom_pouch: labelFor("pouch_style", "flat_bottom_pouch"),
+  quad_seal: labelFor("pouch_style", "quad_seal"),
+  t_shirt_bag: labelFor("pouch_style", "t_shirt_bag"),
+  die_cut_handle: labelFor("pouch_style", "die_cut_handle"),
 };
 
 export const QUOTE_SEAL_TYPE_LABEL: Record<string, string> = {
-  back_center: "Hàn lưng giữa",
-  back_offset: "Hàn lưng lệch",
-  none: "Không hàn dọc",
+  back_center: labelFor("seal_type", "back_center"),
+  back_offset: labelFor("seal_type", "back_offset"),
+  none: labelFor("seal_type", "none"),
 };
 
 export const QUOTE_CLOSURE_LABEL: Record<string, string> = {
-  open: "Miệng hở",
-  zipper: "Zipper bấm",
-  zipper_slider: "Zipper kéo",
-  adhesive_tape: "Dán keo",
-  spout: "Vòi",
+  open: labelFor("closure", "open"),
+  zipper: labelFor("closure", "zipper"),
+  zipper_slider: labelFor("closure", "zipper_slider"),
+  adhesive_tape: labelFor("closure", "adhesive_tape"),
+  spout: labelFor("closure", "spout"),
 };
 
 export const QUOTE_HANDLE_LABEL: Record<string, string> = {
   none: "Không quai",
-  fit_handle: "Dập quai",
+  fit_handle: labelFor("handle_type", "fit_handle"),
 };
 
 export const QUOTE_FEATURE_LABEL: Record<string, string> = {
-  tear_notch: "Rãnh xé",
-  hang_hole: "Lỗ treo",
-  fold_over_header: "Ép đầu gập",
+  tear_notch: labelFor("feature", "tear_notch"),
+  hang_hole: labelFor("feature", "hang_hole"),
+  fold_over_header: labelFor("feature", "fold_over_header"),
   tag: "Tem",
 };
 
@@ -252,7 +253,7 @@ export function formatQuoteMaterial(spec: Record<string, unknown>): string {
 }
 
 export function formatQuotePouchSummary(spec: Record<string, unknown>, group: ProductGroup): string {
-  if (group === "laminated_roll") return "Cuộn màng ghép";
+  if (group === "laminated_roll") return labelFor("product_group", "laminated_roll");
   const parts: string[] = [];
   if (typeof spec.pouchStyle === "string" && spec.pouchStyle !== "") {
     parts.push(QUOTE_POUCH_STYLE_LABEL[spec.pouchStyle] ?? spec.pouchStyle);

@@ -14,6 +14,7 @@ import {
   type ChangeRecord,
 } from "../../platform/public.ts";
 import type { OrderLineView, OrderView, ProductGroup } from "../model/order.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
@@ -293,7 +294,7 @@ export function SalesFrame({
           <SearchField
             testId="sales-search"
             searchLabel="Tìm đơn hàng"
-            placeholder="Tìm khách hàng, thương hiệu, sản phẩm, mã"
+            placeholder={labelFor("field", "search_hint")}
             query={query}
             onQuery={(next) => {
               setQuery(next);
@@ -326,13 +327,13 @@ export function SalesFrame({
             <thead>
               <tr>
                 <th>Ngày</th>
-                <th>Khách hàng</th>
-                <th>Thương hiệu</th>
-                <th className="num">Số lượng</th>
-                <th>Trạng thái</th>
-                <th className="num">Tổng cần thanh toán</th>
-                <th className="num">Đã thu</th>
-                <th className="num">Còn phải thu</th>
+                <th>{labelFor("entity", "customer")}</th>
+                <th>{labelFor("entity", "brand")}</th>
+                <th className="num">{labelFor("field", "quantity")}</th>
+                <th>{labelFor("field", "status")}</th>
+                <th className="num">{labelFor("money", "amount_to_collect")}</th>
+                <th className="num">{labelFor("money", "order_paid")}</th>
+                <th className="num">{labelFor("money", "order_receivable")}</th>
               </tr>
             </thead>
             <tbody>
@@ -462,10 +463,10 @@ export function SalesFrame({
               <table className="order-lines" data-testid="sales-view-lines">
                 <thead>
                   <tr>
-                    <th>Tên sản phẩm</th>
-                    <th className="num">Số lượng</th>
+                    <th>{labelFor("field", "product_name")}</th>
+                    <th className="num">{labelFor("field", "quantity")}</th>
                     <th className="num">Đơn giá</th>
-                    <th className="num">Thành tiền</th>
+                    <th className="num">{labelFor("money", "line_amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -506,7 +507,7 @@ export function SalesFrame({
                     <tr className="order-line--tool" data-testid="sales-view-tool-row">
                       <td className="order-line__name">
                         {activeOrder.printType === "offset"
-                          ? "Khuôn in"
+                          ? labelFor("work_tool", "plate")
                           : `Trục in (${activeOrder.tool.cylinderQuantity} trục)`}
                       </td>
                       <td className="num">—</td>
@@ -527,7 +528,7 @@ export function SalesFrame({
                         if (activeOrder.designFileKey) setZoomKey(activeOrder.designFileKey);
                       }}
                     >
-                      {activeOrder.designFileKey ?? "Chưa có tệp thiết kế"}
+                      {activeOrder.designFileKey ?? labelFor("field", "design_file_empty")}
                     </button>
                     {viewActions(activeOrder, actions).design ? (
                       <button
@@ -538,7 +539,7 @@ export function SalesFrame({
                           setDesignEdit((open) => !open);
                         }}
                       >
-                        {designEdit ? "Đóng" : "Đổi tệp"}
+                        {designEdit ? labelFor("action", "close") : "Đổi tệp"}
                       </button>
                     ) : null}
                   </div>
@@ -602,7 +603,7 @@ export function SalesFrame({
                     <dd>{activeOrder.productGroup ? GROUP_LABEL[activeOrder.productGroup] : "—"}</dd>
                   </div>
                   <div>
-                    <dt>Kiểu in</dt>
+                    <dt>{labelFor("field", "print_type")}</dt>
                     <dd>{activeOrder.printType ? PRINT_TYPE_LABEL[activeOrder.printType] : "—"}</dd>
                   </div>
                   <div>
@@ -611,7 +612,7 @@ export function SalesFrame({
                   </div>
                   {activeOrder.brand ? (
                     <div>
-                      <dt>Thương hiệu</dt>
+                      <dt>{labelFor("entity", "brand")}</dt>
                       <dd>{activeOrder.brand}</dd>
                     </div>
                   ) : null}
@@ -660,7 +661,7 @@ export function SalesFrame({
           <div className="design-zoom__frame" onClick={(event) => event.stopPropagation()}>
             <p>{zoomKey}</p>
             <button type="button" className="button" onClick={() => setZoomKey(null)}>
-              Đóng
+              {labelFor("action", "close")}
             </button>
           </div>
         </div>

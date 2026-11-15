@@ -1,3 +1,4 @@
+import { labelFor, labelMap } from "../../../labels/index.ts";
 import type {
   PrintType,
   ProductGroup,
@@ -7,109 +8,70 @@ import type {
 import type { QuotationErrorCode, QuotationState } from "../model/quotation.ts";
 import type { FinancialAccount } from "../../cash/public.ts";
 
-export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = {
-  pending_price: "Chờ tính giá",
-  priced: "Đã có giá",
-  converted: "Đã chuyển đơn",
-  rejected: "Từ chối",
-  expired: "Hết hạn",
-  cancel: "Đã hủy",
-};
+export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = labelMap("quotation_state");
 
-export const GROUP_LABEL: Record<ProductGroup, string> = {
-  laminated_pouch: "Túi màng ghép",
-  laminated_roll: "Cuộn màng ghép",
-  single_film_pouch: "Túi màng đơn",
-  tui_ngcs: "Túi NGCS",
-};
+export const GROUP_LABEL: Record<ProductGroup, string> = labelMap("product_group");
 
-export const GROUP_UNIT: Record<ProductGroup, string> = {
-  laminated_pouch: "túi",
-  laminated_roll: "m",
-  single_film_pouch: "kg",
-  tui_ngcs: "túi",
-};
+export const GROUP_UNIT: Record<ProductGroup, string> = labelMap("product_group_unit");
 
-export const ROUTE_LABEL: Record<Route, string> = {
-  in_house: "Tự sản xuất",
-  combine: "Kết hợp",
-  trading: "Thương mại",
-};
+export const ROUTE_LABEL: Record<Route, string> = labelMap("route");
 
-export const PRINT_TYPE_LABEL: Record<PrintType, string> = {
-  no_print: "Không in",
-  silk_screen: "In lụa",
-  rotogravure: "In trục",
-  offset: "In offset",
-};
+export const PRINT_TYPE_LABEL: Record<PrintType, string> = labelMap("print_type");
 
-export const PAYMENT_LABEL: Record<"prepaid" | "postpaid", string> = {
-  prepaid: "Trả trước",
-  postpaid: "Trả sau",
-};
+export const PAYMENT_LABEL: Record<"prepaid" | "postpaid", string> = labelMap("payment_mode");
 
-export const ACCOUNT_LABEL = {
-  sacom: "Sacombank",
-  acb: "ACB",
-  vietcom: "Vietcombank",
-  cash: "Tiền mặt",
-} as const satisfies Record<FinancialAccount, string>;
+export const ACCOUNT_LABEL = labelMap("account") satisfies Record<FinancialAccount, string>;
 
-export const ORDER_TYPE_LABEL = {
-  reprint: "Tái bản",
-  reprint_edit: "Chỉnh sửa",
-  new_print: "In mới",
-} as const;
+export const ORDER_TYPE_LABEL = labelMap("order_type");
 
-// glossary.md §25 exact refusal copy
 export const SALES_ERROR_LABEL: Record<
   SalesErrorCode | QuotationErrorCode | "unknown_intent" | "no_permission" | "allocation_exceeds_amount" | "invalid_voucher_amount" | "missing_reason",
   string
 > = {
-  quotation_not_found: "Không tìm thấy phiếu xin giá",
-  invalid_quotation_state: "Trạng thái phiếu xin giá không cho phép thao tác",
-  quotation_not_convertible: "Phiếu xin giá chưa có giá, đã hết hạn hoặc đã chuyển đơn",
-  invalid_moq: "Số lượng tối thiểu (MOQ) không hợp lệ",
-  below_moq: "Số lượng đặt nhỏ hơn số lượng tối thiểu (MOQ) đã có giá",
-  duplicate_name: "Tên đã tồn tại trong hệ thống",
-  invalid_color_count: "Số màu trục in phải là số nguyên lớn hơn 0",
-  invalid_spec: "Thông số quy cách sản phẩm không hợp lệ",
-  invalid_customer: "Khách hàng không hợp lệ hoặc đã ngừng hoạt động",
-  invalid_customer_product: "Sản phẩm thiết kế riêng thuộc về khách hàng khác",
-  invalid_quantity: "Số lượng phải lớn hơn 0 (túi phải là số nguyên)",
-  invalid_unit_price: "Đơn giá phải là số nguyên lớn hơn 0 và không thấp hơn giá niêm yết (với Túi NGCS của Kinh doanh)",
-  invalid_route: "Tuyến hàng phải là Tự sản xuất, Kết hợp hoặc Thương mại",
-  product_not_found: "Không tìm thấy sản phẩm",
-  product_not_saleable: "Sản phẩm sản xuất chưa có định mức BOM",
-  line_missing_price: "Dòng hàng chưa có đơn giá",
-  missing_brand: "Thiếu thông tin thương hiệu in ấn",
-  mixed_product_group: "Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm",
-  mixed_print_type: "Một đơn hàng hoặc phiếu xin giá chỉ dùng duy nhất một kiểu in",
-  mixed_spec: "Hàng đặt riêng trong cùng phiếu phải cùng một quy cách (chỉ khác mẫu in)",
-  missing_route: "Thiếu tuyến gia công cho túi ghép",
-  missing_design_file: "Đơn hàng có in cần có file thiết kế",
-  missing_reason: "Vui lòng nhập lý do thực hiện",
-  amount_below_paid: "Tổng cần thanh toán không được thấp hơn số tiền đã thu",
-  print_tool_unpaid: "Bắt buộc thanh toán 100% tiền trục in trước khi làm trục",
-  gate1_prepaid_unpaid: "Khách trả trước chưa thanh toán đủ tiền cọc Gate 1",
-  live_children: "Cần hủy các chứng từ con đang hoạt động trước khi hủy đơn",
-  line_locked_by_child: "Dòng đơn hàng đã phát sinh lệnh SX, PO, gửi in hoặc giao hàng",
-  invalid_order_type: "Loại đơn không hợp lệ cho kiểu in hiện tại",
-  invalid_tool_charge: "Phí trục hoặc khuôn in không hợp lệ cho loại đơn này",
-  empty_order: "Đơn hàng hoặc phiếu xin giá phải có ít nhất 1 dòng sản phẩm",
-  order_not_found: "Không tìm thấy đơn hàng",
-  line_not_found: "Không tìm thấy dòng hàng",
-  invalid_order_state: "Trạng thái đơn không cho phép",
-  allocation_exceeds_amount: "Tổng tiền phân bổ vượt quá số tiền của phiếu",
-  invalid_voucher_amount: "Số tiền chứng từ phải lớn hơn 0",
-  unknown_intent: "Thao tác không xác định",
-  no_permission: "Bạn không có quyền thực hiện hành động này",
+  quotation_not_found: labelFor("error", "quotation_not_found"),
+  invalid_quotation_state: labelFor("error", "invalid_quotation_state"),
+  quotation_not_convertible: labelFor("error", "quotation_not_convertible"),
+  invalid_moq: labelFor("error", "invalid_moq"),
+  below_moq: labelFor("error", "below_moq"),
+  duplicate_name: labelFor("error", "duplicate_name"),
+  invalid_color_count: labelFor("error", "invalid_color_count"),
+  invalid_spec: labelFor("error", "invalid_spec"),
+  invalid_customer: labelFor("error", "invalid_customer"),
+  invalid_customer_product: labelFor("error", "invalid_customer_product"),
+  invalid_quantity: labelFor("error", "invalid_quantity"),
+  invalid_unit_price: labelFor("error", "invalid_unit_price"),
+  invalid_route: labelFor("error", "invalid_route"),
+  product_not_found: labelFor("error", "product_not_found"),
+  product_not_saleable: labelFor("error", "product_not_saleable"),
+  line_missing_price: labelFor("error", "line_missing_price"),
+  missing_brand: labelFor("error", "missing_brand"),
+  mixed_product_group: labelFor("error", "mixed_product_group"),
+  mixed_print_type: labelFor("error", "mixed_print_type"),
+  mixed_spec: labelFor("error", "mixed_spec"),
+  missing_route: labelFor("error", "missing_route"),
+  missing_design_file: labelFor("error", "missing_design_file"),
+  missing_reason: labelFor("error", "missing_reason"),
+  amount_below_paid: labelFor("error", "amount_below_paid"),
+  print_tool_unpaid: labelFor("error", "print_tool_unpaid"),
+  gate1_prepaid_unpaid: labelFor("error", "gate1_prepaid_unpaid"),
+  live_children: labelFor("error", "live_children"),
+  line_locked_by_child: labelFor("error", "line_locked_by_child"),
+  invalid_order_type: labelFor("error", "invalid_order_type"),
+  invalid_tool_charge: labelFor("error", "invalid_tool_charge"),
+  empty_order: labelFor("error", "empty_order"),
+  order_not_found: labelFor("error", "order_not_found"),
+  line_not_found: labelFor("error", "line_not_found"),
+  invalid_order_state: labelFor("error", "invalid_order_state"),
+  allocation_exceeds_amount: labelFor("error", "allocation_exceeds_amount"),
+  invalid_voucher_amount: labelFor("error", "invalid_voucher_amount"),
+  unknown_intent: labelFor("error", "unknown_intent"),
+  no_permission: labelFor("error", "no_permission"),
 };
 
 export const CHILD_LABEL: Record<string, string> = {
-  delivery: "Phiếu giao hàng",
-  print_job_line: "Dòng in",
-  work_order: "Lệnh sản xuất",
-  purchase_order: "Đơn mua hàng",
-  receipt: "Phiếu nhận hàng",
+  delivery: labelFor("entity", "delivery"),
+  print_job_line: labelFor("entity", "print_job_line"),
+  work_order: labelFor("entity", "work_order"),
+  purchase_order: labelFor("entity", "purchase_order"),
+  receipt: labelFor("entity", "receipt"),
 };

@@ -13,6 +13,7 @@ import {
   type ChangeRecord,
 } from "../../platform/public.ts";
 import { allowsDecimalQuantity } from "../model/order.ts";
+import { labelFor } from "../../../labels/index.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { QuotationFormDrawer } from "./QuotationFormDrawer.tsx";
 import {
@@ -258,7 +259,7 @@ export function QuotationFrame({
           <SearchField
             testId="quote-search"
             searchLabel="Tìm phiếu xin giá"
-            placeholder="Tìm khách hàng, thương hiệu, sản phẩm, mã"
+            placeholder={labelFor("field", "search_hint")}
             query={query}
             onQuery={(next) => {
               setQuery(next);
@@ -290,12 +291,12 @@ export function QuotationFrame({
             <thead>
               <tr>
                 <th>Ngày</th>
-                <th>Khách hàng</th>
+                <th>{labelFor("entity", "customer")}</th>
                 <th>Nhóm hàng</th>
-                <th>Kiểu in</th>
-                <th>Sản phẩm</th>
+                <th>{labelFor("field", "print_type")}</th>
+                <th>{labelFor("entity", "product")}</th>
                 <th>Hạn xin giá</th>
-                <th>Trạng thái</th>
+                <th>{labelFor("field", "status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -458,7 +459,7 @@ export function QuotationFrame({
                       </span>
                     </div>
                     <div className="quote-cockpit__row">
-                      <span className="quote-cockpit__label">Khách hàng:</span>
+                      <span className="quote-cockpit__label">{labelFor("entity", "customer")}:</span>
                       <span className="quote-cockpit__value">{activeQuote.customer.name}</span>
                     </div>
                     {activeQuote.lines[0]?.unitPrice ? (
@@ -473,7 +474,7 @@ export function QuotationFrame({
 
                   {isBulkQuote ? (
                     <div className="quote-boxed-row">
-                      <span className="quote-boxed-row__label">Thương hiệu:</span>
+                      <span className="quote-boxed-row__label">{labelFor("entity", "brand")}:</span>
                       <input
                         type="text"
                         aria-label="Thương hiệu đơn hàng"
@@ -562,10 +563,10 @@ export function QuotationFrame({
 
                   {rejectOpen && activeQuote.effectiveState === "priced" ? (
                     <div className="quote-boxed-row quote-boxed-row--danger">
-                      <span className="quote-boxed-row__label">Lý do từ chối:</span>
+                      <span className="quote-boxed-row__label">{labelFor("field", "rejection_reason")}:</span>
                       <input
                         type="text"
-                        aria-label="Lý do từ chối"
+                        aria-label={labelFor("field", "rejection_reason")}
                         data-testid="quote-reject-reason"
                         className="quote-boxed-row__input"
                         placeholder="Nhập lý do khách từ chối..."
@@ -621,7 +622,7 @@ export function QuotationFrame({
                         className="button button--danger"
                         disabled={pending}
                       >
-                        Hủy phiếu
+                        {labelFor("action", "cancel_voucher")}
                       </button>
                     </Form>
                   ) : null}
@@ -635,7 +636,7 @@ export function QuotationFrame({
                       className="button button--ghost"
                       onClick={() => setRejectOpen(true)}
                     >
-                      Từ chối
+                      {labelFor("quotation_state", "rejected")}
                     </button>
                   ) : null}
 

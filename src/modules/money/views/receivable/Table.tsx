@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 
 import { Pagination, useTablePage } from "../../../platform/public.ts";
 import type { ReceivableLine, ReceivableOrder, ReceivablePartner } from "../../../cash/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import { formatDong, formatMoneyDate, orderStateLabel, roleLabel } from "../labels.ts";
 
 type Group = { partner: ReceivablePartner; orders: ReceivableOrder[] };
@@ -43,11 +44,11 @@ export function ReceivableTable({
         <table className="catalog-table" data-testid="money-receivable-table">
           <thead>
             <tr>
-              <th>Đối tác</th>
-              <th>Vai trò</th>
+              <th>{labelFor("entity", "partner")}</th>
+              <th>{labelFor("field", "role")}</th>
               <th>Tổng phát sinh</th>
-              <th>Đã thu</th>
-              <th>Còn phải thu</th>
+              <th>{labelFor("money", "order_paid")}</th>
+              <th>{labelFor("money", "order_receivable")}</th>
             </tr>
           </thead>
           <tbody>
@@ -113,8 +114,8 @@ function PartnerRows({
                 <tr>
                   <th>Mã</th>
                   <th>Ngày</th>
-                  <th>Còn phải thu</th>
-                  <th>Trạng thái</th>
+                  <th>{labelFor("money", "order_receivable")}</th>
+                  <th>{labelFor("field", "status")}</th>
                 </tr>
               </thead>
               <tbody>

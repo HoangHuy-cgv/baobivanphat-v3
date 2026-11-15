@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+import { labelFor } from "../../../labels/index.ts";
+
 export function MediaThumb({
   printType,
   designFileKey,
@@ -16,7 +18,7 @@ export function MediaThumb({
   if (printType === "no_print") {
     return (
       <div className="order-thumb quote-media-thumb">
-        <span className="sales-hint">Không in</span>
+        <span className="sales-hint">{labelFor("print_type", "no_print")}</span>
       </div>
     );
   }

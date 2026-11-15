@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useActionData, useLoaderData, useNavigate, useNavigation, useSearchParams } from "react-router";
 
 import { ScreenRefusal } from "../../access/public.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { SearchField } from "../../platform/public.ts";
 import { postedAmount, TIME_SPAN_IDS, type TimeSpan } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
@@ -11,7 +12,7 @@ import { ComposeForm } from "./compose/Form.tsx";
 import { LedgerDrawer } from "./ledger/Drawer.tsx";
 import { LedgerTable } from "./ledger/Table.tsx";
 import { assemble, decodeLens, href, resolve, type MoneyRoute } from "./lens.ts";
-import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel } from "./labels.ts";
+import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel, stateLabel } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
 import { ReceivableTable } from "./receivable/Table.tsx";
 import "./money.css";
@@ -69,19 +70,19 @@ export default function MoneyPage() {
       id: "receive" as const,
       tone: "in",
       amount: postedAmount(desk.board.vouchers, "receive"),
-      caption: "Đã ghi sổ",
+      caption: stateLabel("posted"),
     },
     {
       id: "pay" as const,
       tone: "out",
       amount: postedAmount(desk.board.vouchers, "pay"),
-      caption: "Đã ghi sổ",
+      caption: stateLabel("posted"),
     },
     {
       id: "blowing" as const,
       tone: "fund",
       amount: desk.board.blowing.fund,
-      caption: "Quỹ Máy thổi",
+      caption: labelFor("accounting_unit", "blowing_fund"),
     },
   ];
 
@@ -148,12 +149,14 @@ export default function MoneyPage() {
                 })
               }
             >
-              {resolved.kind === "receive" ? "Lập phiếu thu" : "Tạo phiếu chi"}
+              {resolved.kind === "receive"
+                ? labelFor("action", "create_receive_voucher")
+                : labelFor("action", "create_pay_voucher")}
             </button>
           ) : null}
         </div>
       </div>
-      <div className="money-kpis" role="tablist" aria-label="Tài chính">
+      <div className="money-kpis" role="tablist" aria-label={labelFor("screen", "money")}>
         {cards.map((card) => {
           const tab = MONEY_TABS.find((item) => item.id === card.id);
           if (tab === undefined) return null;

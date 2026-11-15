@@ -1,3 +1,4 @@
+import { labelFor, labelMap, type TextOf } from "../../../labels/index.ts";
 import {
   ACCOUNTS,
   ACCOUNTING_UNITS,
@@ -16,103 +17,88 @@ import {
 } from "../../cash/public.ts";
 
 export const MONEY_TABS = [
-  { id: "receivable", label: "Phải thu", testId: "money-tab-receivable" },
-  { id: "receive", label: "Phiếu thu", testId: "money-tab-receive" },
-  { id: "pay", label: "Phiếu chi", testId: "money-tab-pay" },
-  { id: "blowing", label: "Máy thổi", testId: "money-tab-blowing" },
+  { id: "receivable", label: labelFor("money", "receivable"), testId: "money-tab-receivable" },
+  { id: "receive", label: labelFor("cash_kind", "receive"), testId: "money-tab-receive" },
+  { id: "pay", label: labelFor("cash_kind", "pay"), testId: "money-tab-pay" },
+  { id: "blowing", label: labelFor("accounting_unit", "blowing_machine"), testId: "money-tab-blowing" },
 ] as const;
 
-export const TIME_SPAN_LABEL = {
-  today: "Hôm nay",
-  week: "7 ngày",
-  month: "Tháng này",
-  all: "Tất cả",
-} as const satisfies Record<TimeSpan, string>;
+export const TIME_SPAN_LABEL = labelMap("time_span") satisfies Record<TimeSpan, string>;
 
-const STATE_LABEL = {
-  draft: "Nháp",
-  posted: "Đã ghi sổ",
-  cancel: "Đã hủy",
-} as const satisfies Record<VoucherState, string>;
+const STATE_LABEL = labelMap("cash_voucher_state") satisfies Record<VoucherState, string>;
+
+const CASH_KIND_LABEL = labelMap("cash_kind");
 
 const RECEIPT_CATEGORY_LABEL = {
-  customer_receipt: "Thu khách",
-  scrap_sale: "Bán phế liệu",
-  other: "Thu khác",
+  customer_receipt: labelFor("cash_category", "customer_receipt"),
+  scrap_sale: labelFor("cash_category", "scrap_sale"),
+  other: labelFor("cash_category", "receive_other"),
 } as const satisfies Record<ReceiveCategory, string>;
 
 const PAYMENT_CATEGORY_LABEL = {
-  supplier_payment: "Trả tiền NCC",
-  customer_refund: "Hoàn khách",
-  salary: "Lương",
-  operations: "Vận hành",
-  logistics: "Vận chuyển",
-  other: "Chi khác",
+  supplier_payment: labelFor("cash_category", "supplier_payment"),
+  customer_refund: labelFor("cash_category", "customer_refund"),
+  salary: labelFor("cash_category", "salary"),
+  operations: labelFor("cash_category", "operations"),
+  logistics: labelFor("cash_category", "logistics"),
+  other: labelFor("cash_category", "pay_other"),
 } as const satisfies Record<PayCategory | "customer_refund", string>;
 
-const ACCOUNT_LABEL = {
-  sacom: "Sacombank",
-  acb: "ACB",
-  vietcom: "Vietcombank",
-  cash: "Tiền mặt",
-} as const satisfies Record<FinancialAccount, string>;
+const ACCOUNT_LABEL = labelMap("account") satisfies Record<FinancialAccount, string>;
 
-const UNIT_LABEL = {
-  van_phat: "Vạn Phát",
-  blowing_machine: "Máy thổi",
-} as const satisfies Record<AccountingUnit, string>;
+const UNIT_LABEL = labelMap("accounting_unit") satisfies Record<AccountingUnit, string>;
 
 const ROLE_LABEL = {
-  customer: "Khách hàng",
-  supplier: "Nhà cung cấp",
-  both: "Khách hàng / Nhà cung cấp",
+  customer: labelFor("entity", "customer"),
+  supplier: labelFor("entity", "supplier"),
+  both: labelFor("partner_role", "both"),
 } as const satisfies Record<ReceivablePartner["role"], string>;
 
 const ORDER_STATE_LABEL: Record<string, string> = {
-  draft: "Chờ cọc",
-  sale: "Đã chốt",
-  cancel: "Đã hủy",
+  draft: labelFor("sales_order_state", "draft"),
+  sale: labelFor("sales_order_state", "sale"),
+  cancel: labelFor("sales_order_state", "cancel"),
 };
 
 type UiErrorCode = MoneyErrorCode | "no_permission" | "unauthorized";
 
 const ERROR_LABEL: Record<UiErrorCode, string> = {
-  invalid_voucher_amount: "Số tiền chứng từ phải lớn hơn 0",
-  allocation_exceeds_amount: "Tổng tiền phân bổ vượt quá số tiền của phiếu",
-  over_refund_exceeds_credit: "Số tiền hoàn vượt quá số thu dư hoặc chưa phân bổ",
-  no_permission_refund: "Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc",
-  invalid_voucher_state: "Trạng thái phiếu không cho phép thao tác này",
-  settled_month_locked: "Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại",
-  invalid_customer: "Khách hàng không hợp lệ hoặc đã ngừng hoạt động",
-  missing_reason: "Vui lòng nhập lý do thực hiện",
-  order_not_found: "Không tìm thấy đơn hàng",
-  invalid_order_state: "Đơn hàng không cho phép thao tác này",
-  invalid_allocation: "Phân bổ không hợp lệ",
-  invalid_category: "Phân loại phiếu không hợp lệ cho loại phiếu này",
-  invalid_partner: "Đối tác không hợp lệ",
-  invalid_employee: "Nhân viên không hợp lệ",
-  refund_target_missing: "Vui lòng chọn đơn hàng hoặc phiếu thu cần hoàn",
-  invalid_counter_account: "Tài khoản nhận phải khác tài khoản xuất",
-  voucher_not_found: "Không tìm thấy phiếu",
-  invalid_account: "Tài khoản không hợp lệ",
-  invalid_unit: "Đơn vị không hợp lệ",
-  invalid_kind: "Loại phiếu không hợp lệ",
-  voucher_not_editable: "Chỉ sửa được phiếu nháp",
-  invalid_page: "Số trang hoặc số dòng không hợp lệ",
-  invalid_span: "Khoảng thời gian không hợp lệ",
-  invalid_reference: "Chứng từ tham chiếu không hợp lệ",
-  invalid_month: "Tháng kết sổ không hợp lệ hoặc không trước tháng hiện tại",
-  already_settled: "Tháng này đã kết sổ",
-  draft_voucher_exists: "Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ",
-  month_not_closed: "Tháng này chưa kết sổ",
-  invalid_close_amount: "Doanh thu và chi phí phải là số nguyên không âm",
-  payout_exceeds_share: "Số tiền vượt quá phần còn lại của chủ sở hữu",
-  invalid_owner: "Chủ sở hữu không hợp lệ",
-  no_permission: "Bạn không có quyền thực hiện hành động này",
-  unauthorized: "Phiên đăng nhập đã hết hạn",
+  invalid_voucher_amount: labelFor("error", "invalid_voucher_amount"),
+  allocation_exceeds_amount: labelFor("error", "allocation_exceeds_amount"),
+  over_refund_exceeds_credit: labelFor("error", "over_refund_exceeds_credit"),
+  no_permission_refund: labelFor("error", "no_permission_refund"),
+  invalid_voucher_state: labelFor("error", "invalid_voucher_state"),
+  settled_month_locked: labelFor("error", "settled_month_locked"),
+  invalid_customer: labelFor("error", "invalid_customer"),
+  missing_reason: labelFor("error", "missing_reason"),
+  order_not_found: labelFor("error", "order_not_found"),
+  invalid_order_state: labelFor("error", "invalid_order_state"),
+  invalid_allocation: labelFor("error", "invalid_allocation"),
+  invalid_category: labelFor("error", "invalid_category"),
+  invalid_partner: labelFor("error", "invalid_partner"),
+  invalid_employee: labelFor("error", "invalid_employee"),
+  refund_target_missing: labelFor("error", "refund_target_missing"),
+  invalid_counter_account: labelFor("error", "invalid_counter_account"),
+  voucher_not_found: labelFor("error", "voucher_not_found"),
+  invalid_account: labelFor("error", "invalid_account"),
+  invalid_unit: labelFor("error", "invalid_unit"),
+  invalid_kind: labelFor("error", "invalid_kind"),
+  voucher_not_editable: labelFor("error", "voucher_not_editable"),
+  invalid_page: labelFor("error", "invalid_page"),
+  invalid_span: labelFor("error", "invalid_span"),
+  invalid_reference: labelFor("error", "invalid_reference"),
+  invalid_month: labelFor("error", "invalid_month"),
+  already_settled: labelFor("error", "already_settled"),
+  draft_voucher_exists: labelFor("error", "draft_voucher_exists"),
+  month_not_closed: labelFor("error", "month_not_closed"),
+  invalid_close_amount: labelFor("error", "invalid_close_amount"),
+  payout_exceeds_share: labelFor("error", "payout_exceeds_share"),
+  invalid_owner: labelFor("error", "invalid_owner"),
+  no_permission: labelFor("error", "no_permission"),
+  unauthorized: labelFor("error", "unauthorized"),
 };
 
-const UNKNOWN_ERROR = "Đã xảy ra lỗi. Vui lòng thử lại.";
+const UNKNOWN_ERROR = labelFor("refusal", "unknown_error");
 
 const DONG = new Intl.NumberFormat("vi-VN");
 const MONEY_DAY = new Intl.DateTimeFormat("vi-VN", {
@@ -139,14 +125,14 @@ export function formatMoneyDate(iso: string): string {
   return MONEY_DAY.format(at);
 }
 
-export function stateLabel(state: VoucherState): "Nháp" | "Đã ghi sổ" | "Đã hủy" {
+export function stateLabel(state: VoucherState): TextOf<"cash_voucher_state"> {
   return STATE_LABEL[state];
 }
 
 export function categoryLabel(category: VoucherCategory, kind?: VoucherKind): string {
   if (kind === "receive") return RECEIPT_CATEGORY_LABEL[category as ReceiveCategory] ?? category;
   if (kind === "pay") return PAYMENT_CATEGORY_LABEL[category as PayCategory | "customer_refund"] ?? category;
-  if (category === "other") return "Khác";
+  if (category === "other") return labelFor("cash_category", "unspecified");
   return (
     RECEIPT_CATEGORY_LABEL[category as ReceiveCategory] ??
     PAYMENT_CATEGORY_LABEL[category as PayCategory | "customer_refund"] ??
@@ -170,8 +156,8 @@ export function orderStateLabel(state: string): string {
   return ORDER_STATE_LABEL[state] ?? state;
 }
 
-export function kindLabel(kind: LedgerRow["kind"]): "Phiếu thu" | "Phiếu chi" {
-  return kind === "receive" ? "Phiếu thu" : "Phiếu chi";
+export function kindLabel(kind: LedgerRow["kind"]): TextOf<"cash_kind"> {
+  return CASH_KIND_LABEL[kind];
 }
 
 export function ledgerSubject(row: LedgerRow): string {
@@ -182,22 +168,22 @@ export function ledgerSubject(row: LedgerRow): string {
 
 export function ledgerGrid(row: LedgerRow): readonly GridField[] {
   return [
-    { label: "Loại phiếu", value: kindLabel(row.kind) },
-    { label: "Phân loại", value: categoryLabel(row.category) },
-    { label: "Đơn vị", value: unitLabel(row.unit) },
-    { label: "Tài khoản", value: accountLabel(row.account) },
-    { label: "Số tiền", value: formatDong(row.amount) },
-    { label: "Còn chưa phân bổ", value: formatDong(row.unallocatedAmount) },
+    { label: labelFor("field", "cash_kind"), value: kindLabel(row.kind) },
+    { label: labelFor("field", "cash_category"), value: categoryLabel(row.category) },
+    { label: labelFor("accounting_unit", "unit"), value: unitLabel(row.unit) },
+    { label: labelFor("field", "account"), value: accountLabel(row.account) },
+    { label: labelFor("field", "amount"), value: formatDong(row.amount) },
+    { label: labelFor("field", "unallocated_amount"), value: formatDong(row.unallocatedAmount) },
   ];
 }
 
 export function blowingGrid(row: BlowingLine): readonly GridField[] {
   return [
-    { label: "Loại phiếu", value: kindLabel(row.kind) },
-    { label: "Phân loại", value: categoryLabel(row.category) },
-    { label: "Đơn vị", value: unitLabel(row.unit) },
-    { label: "Tài khoản", value: accountLabel(row.account) },
-    { label: "Số tiền", value: formatDong(row.amount) },
+    { label: labelFor("field", "cash_kind"), value: kindLabel(row.kind) },
+    { label: labelFor("field", "cash_category"), value: categoryLabel(row.category) },
+    { label: labelFor("accounting_unit", "unit"), value: unitLabel(row.unit) },
+    { label: labelFor("field", "account"), value: accountLabel(row.account) },
+    { label: labelFor("field", "amount"), value: formatDong(row.amount) },
   ];
 }
 
@@ -206,8 +192,8 @@ export const ACCOUNT_CHOICES = ACCOUNTS;
 export const UNIT_CHOICES = ACCOUNTING_UNITS;
 
 export const LEDGER_FILTERS = [
-  { id: "all", label: "Tất cả" },
-  { id: "draft", label: "Nháp" },
-  { id: "posted", label: "Đã ghi sổ" },
-  { id: "cancel", label: "Đã hủy" },
+  { id: "all", label: labelFor("time_span", "all") },
+  { id: "draft", label: labelFor("cash_voucher_state", "draft") },
+  { id: "posted", label: labelFor("cash_voucher_state", "posted") },
+  { id: "cancel", label: labelFor("cash_voucher_state", "cancel") },
 ] as const;

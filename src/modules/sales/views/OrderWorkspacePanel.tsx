@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Form, Link } from "react-router";
 
 import { ROUTES, type OrderView, type Route } from "../model/order.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { formatAmount } from "./frame.ts";
 import { ACCOUNT_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
 import type { OrderVoucherRow, OrderWorkspaceBody } from "./sales-decode.ts";
@@ -12,9 +13,9 @@ export type DrawerSubView =
   | { kind: "voucher-view"; voucher: OrderVoucherRow };
 
 const VOUCHER_STATE_LABEL: Record<OrderVoucherRow["state"], string> = {
-  draft: "Nháp",
-  posted: "Đã ghi sổ",
-  cancel: "Đã hủy",
+  draft: labelFor("cash_voucher_state", "draft"),
+  posted: labelFor("cash_voucher_state", "posted"),
+  cancel: labelFor("cash_voucher_state", "cancel"),
 };
 
 type AccountCode = keyof typeof ACCOUNT_LABEL;
@@ -129,7 +130,7 @@ export function OrderWorkspacePanel({
             </label>
             <div className="drawer-footer">
               <button type="button" className="button button--ghost" onClick={() => onSubView(null)}>
-                Hủy
+                {labelFor("action", "cancel")}
               </button>
               <button
                 type="submit"
@@ -163,11 +164,11 @@ export function OrderWorkspacePanel({
         </div>
         <dl className="property-list">
           <div className="property-item">
-            <dt>Trạng thái</dt>
+            <dt>{labelFor("field", "status")}</dt>
             <dd>{VOUCHER_STATE_LABEL[voucher.state]}</dd>
           </div>
           <div className="property-item">
-            <dt>Tài khoản</dt>
+            <dt>{labelFor("field", "account")}</dt>
             <dd>{accountLabel(voucher.account)}</dd>
           </div>
           <div className="property-item">
@@ -245,7 +246,11 @@ export function OrderWorkspacePanel({
               <input type="hidden" name="partnerId" value={order.customer.id} />
               <input type="hidden" name="account" value={account} />
               <input type="hidden" name="note" value="" />
-              <div className="order-choices sales-account-chips" role="group" aria-label="Tài khoản nhận">
+              <div
+                className="order-choices sales-account-chips"
+                role="group"
+                aria-label={labelFor("field", "counter_account")}
+              >
                 {(Object.entries(ACCOUNT_LABEL) as [AccountCode, string][]).map(([code, label]) => (
                   <button
                     key={code}
@@ -277,7 +282,7 @@ export function OrderWorkspacePanel({
                   className="button button--primary"
                   disabled={pending || Number(amount) <= 0}
                 >
-                  Lập phiếu thu
+                  {labelFor("action", "create_receive_voucher")}
                 </button>
               </div>
             </Form>
@@ -322,7 +327,7 @@ export function OrderWorkspacePanel({
           <div className="sales-doc-row" data-testid="sales-invoiced-row">
             <span>
               Hóa đơn GTGT:{" "}
-              <strong>{order.invoiced ? "Đã xuất hóa đơn" : "Chưa xuất hóa đơn"}</strong>
+              <strong>{order.invoiced ? labelFor("money", "invoiced") : "Chưa xuất hóa đơn"}</strong>
             </span>
             {permissions.canToggleInvoiced ? (
               <Form method="post">
@@ -402,7 +407,7 @@ export function OrderWorkspacePanel({
                           data-testid={`sales-pt-cancel-${voucher.code}`}
                           disabled={pending}
                         >
-                          Hủy phiếu
+                          {labelFor("action", "cancel_voucher")}
                         </button>
                       </Form>
                     ) : null}

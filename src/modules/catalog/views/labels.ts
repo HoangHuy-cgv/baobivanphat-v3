@@ -1,3 +1,4 @@
+import { labelFor, labelMap } from "../../../labels/index.ts";
 import type { BomUnit } from "../model/bom.ts";
 import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
 import type { PartnerStatus, PaymentMode, SupplierKind } from "../model/partner.ts";
@@ -16,170 +17,95 @@ import type {
 } from "../model/product.ts";
 
 export const LABEL = {
-  partner: "Đối tác",
-  customer: "Khách hàng",
-  supplier: "Nhà cung cấp",
-  material: "Vật tư",
-  product: "Sản phẩm",
-  printTool: "Trục in",
+  partner: labelFor("entity", "partner"),
+  customer: labelFor("entity", "customer"),
+  supplier: labelFor("entity", "supplier"),
+  material: labelFor("entity", "material"),
+  product: labelFor("entity", "product"),
+  printTool: labelFor("entity", "print_tool"),
+  employee: labelFor("entity", "employee"),
 } as const;
 
-export const PRINT_TOOL_LOCATION_LABEL: Record<PrintToolLocation, string> = {
-  vanphat: "Kho Vạn Phát",
-  trang_tin: "Trang Tín",
-  kien_tam: "Kiến Tâm",
-  tue_nhi: "Tuệ Nhi",
-  at_customer: "Khách đang giữ",
-};
+export const PRINT_TOOL_LOCATION_LABEL: Record<PrintToolLocation, string> = labelMap("location");
 
-export const PAYMENT_LABEL: Record<PaymentMode, string> = {
-  prepaid: "Trả trước",
-  postpaid: "Trả sau",
-};
+export const PAYMENT_LABEL: Record<PaymentMode, string> = labelMap("payment_mode");
 
-export const SUPPLIER_KIND_LABEL: Record<SupplierKind, string> = {
-  material: "NCC vật tư",
-  silk: "Cơ sở in lụa",
-};
+export const SUPPLIER_KIND_LABEL: Record<SupplierKind, string> = labelMap("supplier_kind");
 
-export const STATUS_LABEL: Record<PartnerStatus, string> = {
-  active: "Đang dùng",
-  inactive: "Đã ngưng",
-};
+export const STATUS_LABEL: Record<PartnerStatus, string> = labelMap("partner_status");
 
-export const PRODUCT_GROUP_LABEL: Record<ProductGroup, string> = {
-  laminated_pouch: "Túi màng ghép",
-  laminated_roll: "Cuộn màng ghép",
-  single_film_pouch: "Túi màng đơn",
-  tui_ngcs: "Túi NGCS",
-};
+export const PRODUCT_GROUP_LABEL: Record<ProductGroup, string> = labelMap("product_group");
 
-export const PRINT_TYPE_LABEL: Record<PrintType, string> = {
-  no_print: "Không in",
-  silk_screen: "In lụa",
-  rotogravure: "In trục",
-  offset: "In offset",
-};
+export const PRINT_TYPE_LABEL: Record<PrintType, string> = labelMap("print_type");
 
-export const POUCH_STYLE_LABEL: Record<PouchStyle, string> = {
-  stand_up_pouch: "Túi đáy đứng",
-  three_side_seal: "Túi 3 biên",
-  side_gusset: "Túi xếp hông",
-  flat_bottom_pouch: "Túi 8 cạnh",
-  quad_seal: "Túi 4 biên",
-  pillow_bag: "Túi lưng giữa",
-  t_shirt_bag: "Túi quai thỏ",
-  die_cut_handle: "Túi hột xoài",
-};
+export const POUCH_STYLE_LABEL: Record<PouchStyle, string> = labelMap("pouch_style");
 
-export const SEAL_TYPE_LABEL: Record<SealType, string> = {
-  back_center: "Hàn lưng giữa",
-  back_offset: "Hàn lưng lệch",
-  none: "Không hàn dọc",
-};
+export const SEAL_TYPE_LABEL: Record<SealType, string> = labelMap("seal_type");
 
-export const CLOSURE_LABEL: Record<Closure, string> = {
-  open: "Miệng hở",
-  zipper: "Zipper bấm",
-  zipper_slider: "Zipper kéo",
-  adhesive_tape: "Dán keo",
-  spout: "Vòi",
-};
+export const CLOSURE_LABEL: Record<Closure, string> = labelMap("closure");
 
-export const FEATURE_LABEL: Record<Feature, string> = {
-  tear_notch: "Rãnh xé",
-  hang_hole: "Lỗ treo",
-  fold_over_header: "Ép đầu gập",
-  tag: "Tem",
-};
+export const FEATURE_LABEL: Record<Feature, string> = labelMap("feature");
 
-export const HANDLE_TYPE_LABEL: Record<HandleType, string> = {
-  none: "Không",
-  fit_handle: "Dập quai",
-};
+export const HANDLE_TYPE_LABEL: Record<HandleType, string> = labelMap("handle_type");
 
-export const SIZE_CLASS_LABEL: Record<SizeClass, string> = {
-  large: "Lớn",
-  medium: "Vừa",
-  small: "Nhỏ",
-};
+export const SIZE_CLASS_LABEL: Record<SizeClass, string> = labelMap("size_class");
 
-export const COLOUR_LABEL: Record<Colour, string> = {
-  red: "Đỏ",
-  black: "Đen",
-  yellow: "Vàng",
-  pink: "Hồng",
-  purple: "Tím",
-  blue: "Xanh Dương",
-  white: "Trắng",
-  silver: "Bạc",
-};
+export const COLOUR_LABEL: Record<Colour, string> = labelMap("colour");
 
-export const BOM_UNIT_LABEL: Record<BomUnit, string> = {
-  kg: "kg",
-  meter: "m",
-  piece: "cái",
-};
+export const BOM_UNIT_LABEL: Record<BomUnit, string> = labelMap("unit");
 
 export const MATERIAL_GROUP_LABEL: Record<MaterialGroup, string> = {
-  film: "Màng",
-  chemical: "Keo và hóa chất",
-  accessory: "Phụ kiện",
-  packaging: "Bao bì đóng gói",
-  scrap: "Phế liệu",
+  film: labelFor("material_group", "film"),
+  chemical: labelFor("material_group", "chemical"),
+  packaging: labelFor("material_group", "packaging"),
+  // A material's group reuses the stock-group row of the same name; the glossary declares accessory
+  // and scrap that way instead of giving them a material_group row of their own.
+  accessory: labelFor("stock_group", "accessory"),
+  scrap: labelFor("stock_group", "scrap"),
 };
 
-export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> = {
-  meter: "m",
-  kg: "kg",
-  piece: "cái",
-  roll: "cuộn",
-};
+export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> = labelMap("unit");
 
-export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = {
-  fit_spout: "Đóng vòi",
-  fit_handle: "Dập quai",
-  fit_tag: "Dán tem",
-};
+export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = labelMap("work_step");
 
 export const TERM = {
-  create_partner: "Thêm đối tác",
-  deactivate_partner: "Ngưng dùng",
-  save: "Lưu",
-  material_group: "Nhóm",
-  material_spec: "Quy cách",
-  material_unit: "Đơn vị",
-  create_material: "Thêm vật tư",
-  product_name: "Tên sản phẩm",
-  create_product: "Thêm sản phẩm",
-  product_group: "Nhóm sản phẩm",
-  print_type: "Kiểu in",
-  pouch_style: "Kiểu túi",
-  seal_type: "Hàn dọc",
-  closure: "Miệng",
-  features: "Tính năng",
-  handle_type: "Quai",
-  cut_pitch: "Bước cắt (mm)",
-  web_width: "Khổ nguyên liệu (mm)",
-  finished_width: "Khổ thành phẩm (mm)",
-  length: "Chiều dài (mm)",
-  width: "Chiều rộng (mm)",
-  thickness: "Độ dày (µm)",
-  bottom_gusset: "Đáy (mm)",
-  side_gusset: "Hông (mm)",
-  size_class: "Cỡ",
-  colour: "Màu",
-  material_spec_product_ref: "Chất liệu (tham khảo)",
-  selling_price: "Giá bán",
-  bom: "Định mức vật tư",
-  bom_quantity: "Số lượng",
-  bom_unit: "Đơn vị",
-  bom_empty: "Chưa có định mức",
-  bom_add_line: "Thêm dòng",
-  bom_remove_line: "Xoá dòng",
-  bom_save: "Lưu định mức",
-  price_refused: "Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá.",
-  print_tool_code: "Mã trục",
-  print_tool_location: "Vị trí",
-  create_print_tool: "Thêm trục in",
+  create_partner: labelFor("action", "create_partner"),
+  deactivate_partner: labelFor("action", "deactivate_partner"),
+  save: labelFor("action", "save"),
+  material_group: labelFor("field", "material_group"),
+  material_spec: labelFor("field", "material_spec"),
+  material_unit: labelFor("field", "unit"),
+  create_material: labelFor("action", "create_material"),
+  product_name: labelFor("field", "product_name"),
+  create_product: labelFor("action", "create_product"),
+  product_group: labelFor("field", "product_group"),
+  print_type: labelFor("field", "print_type"),
+  pouch_style: labelFor("field", "pouch_style"),
+  seal_type: labelFor("field", "seal_type"),
+  closure: labelFor("field", "closure"),
+  features: labelFor("field", "features"),
+  handle_type: labelFor("field", "handle_type"),
+  cut_pitch: labelFor("field", "cut_pitch_mm"),
+  web_width: labelFor("field", "web_width_mm"),
+  finished_width: labelFor("field", "finished_width_mm"),
+  length: labelFor("field", "length_mm"),
+  width: labelFor("field", "width_mm"),
+  thickness: labelFor("field", "thickness_um"),
+  bottom_gusset: labelFor("field", "bottom_gusset_mm"),
+  side_gusset: labelFor("field", "side_gusset_mm"),
+  size_class: labelFor("field", "size_class"),
+  colour: labelFor("field", "colour"),
+  material_spec_product_ref: labelFor("field", "material_spec_product_ref"),
+  selling_price: labelFor("field", "selling_price"),
+  bom: labelFor("entity", "bom"),
+  bom_quantity: labelFor("field", "quantity"),
+  bom_unit: labelFor("field", "unit"),
+  bom_empty: labelFor("field", "bom_empty"),
+  bom_add_line: labelFor("action", "bom_add_line"),
+  bom_remove_line: labelFor("action", "bom_remove_line"),
+  bom_save: labelFor("action", "bom_save"),
+  price_refused: labelFor("refusal", "price_refused"),
+  print_tool_code: labelFor("field", "print_tool_code"),
+  print_tool_location: labelFor("field", "print_tool_location"),
+  create_print_tool: labelFor("action", "create_print_tool"),
 } as const;

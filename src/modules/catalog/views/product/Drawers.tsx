@@ -1,6 +1,7 @@
 import type { MaterialRow } from "../../model/material.ts";
 import type { PartnerRow } from "../../model/partner.ts";
 import type { ProductRow } from "../../model/product.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import {
   ACCESSORY_STEP_LABEL,
   POUCH_STYLE_LABEL,
@@ -37,11 +38,11 @@ export function ProductViewDrawer({
             </dd>
           </div>
           <div className="property-item">
-            <dt>Tên sản phẩm</dt>
+            <dt>{TERM.product_name}</dt>
             <dd className="property-item__name">{product.name}</dd>
           </div>
           <div className="property-item">
-            <dt>Nhóm sản phẩm</dt>
+            <dt>{TERM.product_group}</dt>
             <dd>{PRODUCT_GROUP_LABEL[product.productGroup]}</dd>
           </div>
           {product.customerId ? (
@@ -51,7 +52,7 @@ export function ProductViewDrawer({
             </div>
           ) : null}
           <div className="property-item">
-            <dt>Số làn</dt>
+            <dt>{labelFor("field", "lanes")}</dt>
             <dd>{product.lanes ?? "—"}</dd>
           </div>
           <div className="property-item">
@@ -65,11 +66,11 @@ export function ProductViewDrawer({
             </dd>
           </div>
           <div className="property-item">
-            <dt>Kiểu in</dt>
+            <dt>{TERM.print_type}</dt>
             <dd>{PRINT_TYPE_LABEL[product.printType]}</dd>
           </div>
           <div className="property-item">
-            <dt>Kiểu túi</dt>
+            <dt>{TERM.pouch_style}</dt>
             <dd>{product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}</dd>
           </div>
           {product.materialSpec && product.bom.length === 0 ? (
@@ -83,7 +84,7 @@ export function ProductViewDrawer({
             <dd>{product.webWidthMm ?? "—"} mm / {product.finishedWidthMm ?? "—"} mm</dd>
           </div>
           <div className="property-item">
-            <dt>Giá bán</dt>
+            <dt>{TERM.selling_price}</dt>
             <dd>
               {product.sellingPrice !== null && product.sellingPrice !== undefined
                 ? `${product.sellingPrice.toLocaleString("vi-VN")} đ`

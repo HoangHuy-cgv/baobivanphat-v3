@@ -3,6 +3,7 @@
 One concept, one English code, one Vietnamese label. Backend and agent text use the code. The UI shows the label.
 
 A row is the only place a name is decided. Renaming anything here needs a new row in `docs/decisions.tsv`.
+Every label row follows §0, which is what makes this file the machine-readable source of the UI text.
 
 Read this file before naming anything. Do not invent a second label for a concept that already has a row.
 
@@ -13,34 +14,116 @@ Read this file before naming anything. Do not invent a second label for a concep
 | `settled` | decided and usable |
 | `pending` | needs an operator decision before code uses it |
 
+## 0. How a label is declared
+
+A label row is the only place a printed Vietnamese string is decided, and every label row is machine
+readable. A row in a table whose header carries a `Code` cell and a `Label` cell declares one label.
+
+- The code cell is `namespace/code`, lower snake case on both sides. A bare code is never a key,
+  because `sales` is a role, a screen, and a work order origin at once.
+- The label cell is the exact text the UI prints, with no leading or trailing space. `—` means the
+  concept has no printed text and produces no label.
+- The label cell carries a unit inside the text, as in `Bước cắt (mm)`. No view appends a unit.
+- One code, one row. One text, one spelling. Two keys may share one text only when a row in
+  [`label-collisions.tsv`](label-collisions.tsv) states why, and that row cites the section here that
+  already allows the share.
+
+`src/labels/glossary.gen.ts` is generated from these rows by `scripts/gen-labels.mjs`, and
+`scripts/check-labels.mjs` fails the build when the two disagree. A view reads a label through
+`src/labels/index.ts`. No view holds a Vietnamese label of its own, and no service sends one.
+
+### 0.1 Namespaces
+
+One row per namespace. `shipped` means the app renders it today and at least one call site must exist;
+`planned` means the vocabulary is settled but no screen renders it yet, and `scripts/check-labels.mjs`
+fails when a `shipped` namespace has no call site or a `planned` one has a call site and was not
+flipped.
+
+| Namespace | Names | Why it is its own namespace | Status |
+| :--- | :--- | :--- | :--- |
+| `account` | bank and cash accounts | §10 | shipped |
+| `accounting_unit` | accounting units and their results | §22 | shipped |
+| `action` | buttons and links | §10, §18, §19, §20, §23, §28 | shipped |
+| `cash_category` | voucher categories | §10 | shipped |
+| `cash_kind` | receipt and payment voucher kinds | §10 | shipped |
+| `cash_voucher_state` | cash voucher states | §2.3 | shipped |
+| `closure` | pouch closure values | §6 | shipped |
+| `code_pattern` | document and master code patterns | §15 | planned |
+| `collection` | collection labels | §10 | planned |
+| `colour` | stocked colours | §3 | shipped |
+| `delivery_state` | delivery states | §2.3 | planned |
+| `employee_status` | employee statuses | §28 | shipped |
+| `entity` | documents, masters, and their lines | A document label is `Đơn | Phiếu | Lệnh` plus its object (§2.4) | shipped |
+| `error` | system refusal codes | §25 | shipped |
+| `feature` | pouch feature values | §6 | shipped |
+| `field` | form field labels | §2.1, §3, §7, §8, §10, §13, §20, §21, §24, §27 | shipped |
+| `handle_type` | pouch handle values | §6 | shipped |
+| `job_card_state` | job card states | §2.3 | planned |
+| `location` | cylinder locations | §12 | shipped |
+| `material_group` | material groups | §24 | shipped |
+| `money` | computed order amounts | §10 | shipped |
+| `order_type` | order types | §8 | shipped |
+| `partner_role` | a partner that holds both roles | §20 | shipped |
+| `partner_status` | partner statuses | §20 | shipped |
+| `payment_mode` | prepaid and postpaid | §11 | shipped |
+| `phone_button` | phone floor buttons | §19 | planned |
+| `pouch_style` | pouch styles | §5 | shipped |
+| `print_job_state` | print job states | §2.3 | planned |
+| `print_type` | print types | §7 | shipped |
+| `product_group` | the four product groups | §3 | shipped |
+| `product_group_unit` | the counting unit of each product group | §3; the printed word differs per group | shipped |
+| `purchase_line_kind` | purchase line kinds | §7 | planned |
+| `purchase_order_state` | purchase order states | §2.3 | planned |
+| `quotation_state` | quotation states | §2.1 | shipped |
+| `receipt_state` | receipt states | §2.3 | planned |
+| `refusal` | refusal and status messages | §18, §23, §28 | shipped |
+| `return_reason` | return reasons | §2.5 | planned |
+| `role` | employee roles | §13 | shipped |
+| `route` | laminated pouch routes | §3 | shipped |
+| `sales_order_state` | order states | §2.2, prefixed because `draft` and `cancel` are shared words | shipped |
+| `screen` | screens | §13; `sales` is a role and a screen | shipped |
+| `seal_type` | pouch seal values | §6 | shipped |
+| `size_class` | bulk pouch size classes | §27 | shipped |
+| `spout` | spout sizes | §6 | planned |
+| `stock_group` | stock groups | §14 | shipped |
+| `stock_move` | ledger movement kinds | §14 | planned |
+| `supplier_kind` | material and silk suppliers | §11 | shipped |
+| `time_span` | ledger time filters | §10 | shipped |
+| `unit` | measurement units | §3, shared by BOM and material | shipped |
+| `work_order_origin` | work order origins | §4 | planned |
+| `work_order_state` | work order states | §2.3 | planned |
+| `work_step` | workshop steps | §9 | shipped |
+| `work_tool` | cylinder and plate fees | §7 | shipped |
+
 ## 1. Core entities
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
-| `quotation` | Phiếu xin giá | Request for price on uncataloged or unpriced products (UI screen: `Xin giá`, code `BG-YYMM-NNN`). Converts via `make_sales_order` into catalog `product` row(s) and a `sales_order`. | settled |
-| `quotation_line` | Dòng xin giá | One product spec requested on a `quotation` before catalog SKU creation. | settled |
-| `sales_order` | Đơn hàng | The root commercial order for already-cataloged, priced products. One `DH` code from creation. Holds commercial terms and owns child documents. Carries `quotation_id` when converted from `Xin giá` and `amended_from` when replacing a cancelled order. | settled |
-| `sales_order_line` | Dòng hàng | One catalog product on one order. Carries the spec snapshot, unit price, and the quantity ledger. | settled |
-| `purchase_order` | Đơn mua hàng | Material bought from one supplier. Origin is `order` or `stock`. | settled |
-| `receipt` | Phiếu nhận hàng | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`. | settled |
-| `delivery` | Phiếu giao hàng | Goods leaving to the customer. Needs a proof photo. | settled |
-| `work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
-| `job_card` | Bước làm | One work step on one work order. The unit a technician claims and reports on. | settled |
-| `print_job` | Phiếu gửi in | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order. | settled |
-| `cash_voucher` | Phiếu thu / Phiếu chi | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`). | settled |
-| `stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
-| `stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
-| `partner` | Đối tác | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code. | settled |
-| `customer` | Khách hàng | The customer role of a partner. The buyer of an order. Holds its own payment mode and salesperson. | settled |
-| `supplier` | Nhà cung cấp | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and payment mode. The cylinder maker is not a v3 supplier. | settled |
-| `product` | Sản phẩm | Something sold to a customer. Owns spec, `selling_price`, and BOM. Custom groups (`laminated_pouch`, `laminated_roll`) belong to one owning `customer` (`customer_id`); stocked/bulk groups (`tui_ngcs`, `single_film_pouch`) remain shared (`customer_id = null`). | settled |
-| `product_spec` | Quy cách sản phẩm | The product's physical spec: group, style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths. The order line copies it at creation. | settled |
-| `bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
-| `product_component` | Dòng định mức | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row. | settled |
-| `material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
-| `print_tool` | Trục in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. Applied only on `rotogravure` (`new_print` / no existing cylinder). An offset `plate` (`Khuôn in`) is never a row here. | settled |
-| `brand` | Thương hiệu | Single brand attribute on bulk stocked orders (`tui_ngcs`, `single_film_pouch`). One order/quotation carries one brand; `partner.brands_json` stores suggestions only. Never call it `nhãn hàng` or `nhãn hiệu`. | settled |
-| `employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
+| `entity/quotation` | Phiếu xin giá | Request for price on uncataloged or unpriced products (UI screen: `Xin giá`, code `BG-YYMM-NNN`). Converts via `make_sales_order` into catalog `product` row(s) and a `sales_order`. | settled |
+| `entity/quotation_line` | Dòng xin giá | One product spec requested on a `quotation` before catalog SKU creation. | settled |
+| `entity/sales_order` | Đơn hàng | The root commercial order for already-cataloged, priced products. One `DH` code from creation. Holds commercial terms and owns child documents. Carries `quotation_id` when converted from `Xin giá` and `amended_from` when replacing a cancelled order. | settled |
+| `entity/sales_order_line` | Dòng hàng | One catalog product on one order. Carries the spec snapshot, unit price, and the quantity ledger. | settled |
+| `entity/purchase_order` | Đơn mua hàng | Material bought from one supplier. Origin is `order` or `stock`. | settled |
+| `entity/receipt` | Phiếu nhận hàng | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`. | settled |
+| `entity/delivery` | Phiếu giao hàng | Goods leaving to the customer. Needs a proof photo. | settled |
+| `entity/work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
+| `entity/job_card` | Bước làm | One work step on one work order. The unit a technician claims and reports on. | settled |
+| `entity/print_job_line` | Dòng in | One order line sent on one `print_job`. | settled |
+| `entity/print_job` | Phiếu gửi in | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order. | settled |
+| `entity/cash_voucher` | Phiếu thu / Phiếu chi | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`). | settled |
+| `entity/stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
+| `entity/stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
+| `entity/partner` | Đối tác | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code. | settled |
+| `entity/customer` | Khách hàng | The customer role of a partner. The buyer of an order. Holds its own payment mode and salesperson. | settled |
+| `entity/supplier` | Nhà cung cấp | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and payment mode. The cylinder maker is not a v3 supplier. | settled |
+| `entity/product` | Sản phẩm | Something sold to a customer. Owns spec, `selling_price`, and BOM. Custom groups (`laminated_pouch`, `laminated_roll`) belong to one owning `customer` (`customer_id`); stocked/bulk groups (`tui_ngcs`, `single_film_pouch`) remain shared (`customer_id = null`). | settled |
+| `entity/product_spec` | Quy cách sản phẩm | The product's physical spec: group, style, seal, closure, features, dimensions, print type, accessories, cut pitch, both widths. The order line copies it at creation. | settled |
+| `entity/bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
+| `entity/product_component` | Dòng định mức | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row. | settled |
+| `entity/material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
+| `entity/print_tool` | Trục in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. Applied only on `rotogravure` (`new_print` / no existing cylinder). An offset `plate` (`Khuôn in`) is never a row here. | settled |
+| `entity/brand` | Thương hiệu | Single brand attribute on bulk stocked orders (`tui_ngcs`, `single_film_pouch`). One order/quotation carries one brand; `partner.brands_json` stores suggestions only. Never call it `nhãn hàng` or `nhãn hiệu`. | settled |
+| `entity/employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
 
 ## 2. Document states
 
@@ -50,59 +133,65 @@ States are prefixed by document where the same word would otherwise mean two thi
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `pending_price` | Chờ tính giá | Sales, Accountant, or Director submitted product specs; awaiting QLSX (`workshop_manager`) or Director pricing, MOQ, and cylinder/plate fee. |
-| `priced` | Đã có giá | Prices, MOQ, and first-order cylinder/plate charges entered; ready for customer review and conversion to `Product` + `Đơn hàng`. |
-| `converted` | Đã chuyển đơn | Terminal. Converted via `make_sales_order` into catalog product(s) (`SP-NNNNN`) and a draft `Đơn hàng` (`DH-YYMM-NNN`). |
-| `rejected` | Từ chối | Terminal. Rejected during pricing or declined by customer; remains on `Xin giá`. |
-| `expired` | Hết hạn | Terminal 15 days after pricing if unconverted; remains on `Xin giá`. |
-| `cancel` | Đã hủy | Terminal manual close; remains on `Xin giá`. |
+| `quotation_state/pending_price` | Chờ tính giá | Sales, Accountant, or Director submitted product specs; awaiting QLSX (`workshop_manager`) or Director pricing, MOQ, and cylinder/plate fee. |
+| `quotation_state/priced` | Đã có giá | Prices, MOQ, and first-order cylinder/plate charges entered; ready for customer review and conversion to `Product` + `Đơn hàng`. |
+| `quotation_state/converted` | Đã chuyển đơn | Terminal. Converted via `make_sales_order` into catalog product(s) (`SP-NNNNN`) and a draft `Đơn hàng` (`DH-YYMM-NNN`). |
+| `quotation_state/rejected` | Từ chối | Terminal. Rejected during pricing or declined by customer; remains on `Xin giá`. |
+| `quotation_state/expired` | Hết hạn | Terminal 15 days after pricing if unconverted; remains on `Xin giá`. |
+| `quotation_state/cancel` | Đã hủy | Terminal manual close; remains on `Xin giá`. |
+
+A rejected quotation carries one reason:
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/rejection_reason` | Lý do từ chối | The free-text reason a quotation carries when it is rejected. |
 
 ### 2.2 Sales order (`Đơn hàng`)
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `draft` | Chờ cọc | Commercial order (ERPNext `Draft`, docstatus 0) for already-cataloged, priced products awaiting Gate 1 deposit / `Chốt đơn`. Never used as an unpriced inquiry or quotation. |
-| `sale` | Đã chốt | Customer ordered and Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens; child `PO`/`IN`/`SX` unlocked. |
-| `full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đang xử lý` while money is still owed (`order_receivable > 0`), including `postpaid`. |
-| `completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0` (for both `prepaid` and `postpaid`). Only this closes it. |
-| `cancel` | Đã hủy | Terminal. |
+| `sales_order_state/draft` | Chờ cọc | Commercial order (ERPNext `Draft`, docstatus 0) for already-cataloged, priced products awaiting Gate 1 deposit / `Chốt đơn`. Never used as an unpriced inquiry or quotation. |
+| `sales_order_state/sale` | Đã chốt | Customer ordered and Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens; child `PO`/`IN`/`SX` unlocked. |
+| `sales_order_state/full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đang xử lý` while money is still owed (`order_receivable > 0`), including `postpaid`. |
+| `sales_order_state/completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0` (for both `prepaid` and `postpaid`). Only this closes it. |
+| `sales_order_state/cancel` | Đã hủy | Terminal. |
 
 A rejected or unconverted customer inquiry stays on `Xin giá` (`quotation`) and never creates a `sales_order`.
 
 ### 2.3 Document states (`purchase_order`, `receipt`, `delivery`, `print_job`, `work_order`, `cash_voucher`, `job_card`)
 
-| Document | Code | Label |
-| :--- | :--- | :--- |
-| purchase_order | `ordered` | Đã đặt |
-| purchase_order | `partial_receipt` | Nhận một phần |
-| purchase_order | `received` | Đã nhận đủ |
-| purchase_order | `cancel` | Đã hủy |
-| receipt | `receipt_draft` | Nháp phiếu nhận |
-| receipt | `receipt_done` | Đã nhập |
-| receipt | `cancel` | Đã hủy |
-| delivery | `delivery_draft` | Nháp phiếu giao |
-| delivery | `delivery_done` | Đã giao |
-| delivery | `cancel` | Đã hủy |
-| print_job | `job_draft` | Nháp phiếu in |
-| print_job | `sent` | Đã gửi |
-| print_job | `partial` | Nhận một phần |
-| print_job | `closed` | Đã đóng |
-| print_job | `cancel` | Đã hủy |
-| work_order | `draft` | Nháp lệnh |
-| work_order | `ready` | Sẵn sàng |
-| work_order | `in_progress` | Đang làm |
-| work_order | `done` | Xong |
-| work_order | `cancel` | Đã hủy |
-| cash_voucher | `draft` | Nháp |
-| cash_voucher | `posted` | Đã ghi sổ |
-| cash_voucher | `cancel` | Đã hủy |
-| job_card | `open` | Chờ nhận |
-| job_card | `claimed` | Đã nhận |
-| job_card | `paused` | Tạm dừng |
-| job_card | `running` | Đang làm |
-| job_card | `finished` | Xong |
-| job_card | `cancel` | Đã hủy |
-| job_card | `priority` | — |
+| Code | Label |
+| :--- | :--- |
+| `purchase_order_state/ordered` | Đã đặt |
+| `purchase_order_state/partial_receipt` | Nhận một phần |
+| `purchase_order_state/received` | Đã nhận đủ |
+| `purchase_order_state/cancel` | Đã hủy |
+| `receipt_state/receipt_draft` | Nháp phiếu nhận |
+| `receipt_state/receipt_done` | Đã nhập |
+| `receipt_state/cancel` | Đã hủy |
+| `delivery_state/delivery_draft` | Nháp phiếu giao |
+| `delivery_state/delivery_done` | Đã giao |
+| `delivery_state/cancel` | Đã hủy |
+| `print_job_state/job_draft` | Nháp phiếu in |
+| `print_job_state/sent` | Đã gửi |
+| `print_job_state/partial` | Nhận một phần |
+| `print_job_state/closed` | Đã đóng |
+| `print_job_state/cancel` | Đã hủy |
+| `work_order_state/draft` | Nháp lệnh |
+| `work_order_state/ready` | Sẵn sàng |
+| `work_order_state/in_progress` | Đang làm |
+| `work_order_state/done` | Xong |
+| `work_order_state/cancel` | Đã hủy |
+| `cash_voucher_state/draft` | Nháp |
+| `cash_voucher_state/posted` | Đã ghi sổ |
+| `cash_voucher_state/cancel` | Đã hủy |
+| `job_card_state/open` | Chờ nhận |
+| `job_card_state/claimed` | Đã nhận |
+| `job_card_state/paused` | Tạm dừng |
+| `job_card_state/running` | Đang làm |
+| `job_card_state/finished` | Xong |
+| `job_card_state/cancel` | Đã hủy |
+| `job_card_state/priority` | — |
 
 `full`, `done`, `closed`, `received`, and `completed` are five different words and are never interchangeable.
 `full` means the goods went out. `completed` means the goods went out and the money came in.
@@ -121,20 +210,14 @@ Every document label is `Đơn | Phiếu | Lệnh` plus its object (screen menu 
 
 | Code | Label | Never call it |
 | :--- | :--- | :--- |
-| `quotation` | Phiếu xin giá | Báo giá nháp (screen label is `Xin giá`) |
-| `sales_order` | Đơn hàng | Phiếu bán, Hồ sơ bán |
-| `purchase_order` | Đơn mua hàng | Phiếu mua |
-| `receipt` | Phiếu nhận hàng | Phiếu nhập, Phiếu nhận |
-| `delivery` | Phiếu giao hàng | Phiếu xuất, Phiếu giao |
-| `cash_voucher` kind `receive` | Phiếu thu | Phiếu thu tiền mặt |
-| `cash_voucher` kind `pay` | Phiếu chi | Phiếu chi tiền mặt |
-| `print_job` | Phiếu gửi in | Lô gửi in, Phiếu in |
-| `work_order` | Lệnh sản xuất | Phiếu sản xuất, Lệnh SX |
-| `job_card` | Bước làm | Công đoạn |
-| `receipt` with `is_return` | Phiếu trả hàng | Phiếu trả NCC |
-| `delivery` with `is_return` | Phiếu thu hồi hàng | Phiếu trả hàng, Phiếu nhập lại |
+| `cash_kind/receive` | Phiếu thu | Phiếu thu tiền mặt |
+| `cash_kind/pay` | Phiếu chi | Phiếu chi tiền mặt |
+| `entity/receipt_return` | Phiếu trả hàng | Phiếu trả NCC |
+| `entity/delivery_return` | Phiếu thu hồi hàng | Phiếu trả hàng, Phiếu nhập lại |
 
-A cash voucher is one document with a `kind`. There is no separate "phiếu thu tiền mặt" and "phiếu thu chuyển khoản"; the account is a note on the voucher.
+Every other document in this table takes its label from its `entity/*` row in §1, and this table only
+adds the wording to avoid. A cash voucher is one document with a `kind`; there is no separate "phiếu
+thu tiền mặt" and "phiếu thu chuyển khoản", the account is a note on the voucher.
 
 ### 2.5 Return reasons
 
@@ -143,18 +226,18 @@ A return carries one reason and one photo, whichever side it comes from
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `wrong_spec` | Sai quy cách | The goods do not match the agreed spec. |
-| `damaged` | Hư hỏng | The goods arrived damaged. |
-| `print_error` | Lỗi in | A print defect on the goods. |
+| `return_reason/wrong_spec` | Sai quy cách | The goods do not match the agreed spec. |
+| `return_reason/damaged` | Hư hỏng | The goods arrived damaged. |
+| `return_reason/print_error` | Lỗi in | A print defect on the goods. |
 
 ## 3. Product groups, units, routes
 
 | Code | Label | Unit | Precision (`quantity_micros` scale `1_000_000`) | Customer Scope | Workshop |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `laminated_pouch` | Túi màng ghép | `piece` | Integer (`micros % 1_000_000 === 0`) | 1 owning `customer` (`customer_id`) | Depends on `Tuyến` (`route`) |
-| `laminated_roll` | Cuộn màng ghép | `meter` | Decimals `> 0` (up to 6 decimal places) | 1 owning `customer` (`customer_id`) | Laminate, slitting inside `laminate` step |
-| `single_film_pouch` | Túi màng đơn | `kg` | Decimals `> 0` (up to 6 decimal places) | Shared (`customer_id = null`) | None |
-| `tui_ngcs` | Túi NGCS | `piece` | Integer (`micros % 1_000_000 === 0`) | Shared (`customer_id = null`) | Accessory only, or stock replenishment |
+| `product_group/laminated_pouch` | Túi màng ghép | `piece` | Integer (`micros % 1_000_000 === 0`) | 1 owning `customer` (`customer_id`) | Depends on `Tuyến` (`route`) |
+| `product_group/laminated_roll` | Cuộn màng ghép | `meter` | Decimals `> 0` (up to 6 decimal places) | 1 owning `customer` (`customer_id`) | Laminate, slitting inside `laminate` step |
+| `product_group/single_film_pouch` | Túi màng đơn | `kg` | Decimals `> 0` (up to 6 decimal places) | Shared (`customer_id = null`) | None |
+| `product_group/tui_ngcs` | Túi NGCS | `piece` | Integer (`micros % 1_000_000 === 0`) | Shared (`customer_id = null`) | Accessory only, or stock replenishment |
 
 Multi-line rule: both `Xin giá` and `Đơn hàng` allow **multiple product lines** strictly sharing **one `product_group`** and **one `print_type`** (on `Đơn hàng`, also one cohesive `route` when `laminated_pouch` is routed, and pickers filter to items owned by the selected `customer` plus shared bulk items). On the UI, once the first line is added, other group chips lock until lines are cleared.
 
@@ -164,26 +247,35 @@ The difference from a custom pouch, in one line: `tui_ngcs` is a standard factor
 
 | Unit code | Label | Used for | Quantity Precision |
 | :--- | :--- | :--- | :--- |
-| `piece` | túi / cái | bags and counted pieces (`laminated_pouch`, `tui_ngcs`) | Positive whole integer only (`quantity_micros % 1_000_000 === 0`) |
-| `meter` | m | film and rolls, always metres (`laminated_roll`, `printed_film`, `laminate` cards) | Positive number (up to 6 decimals via `quantity_micros`) |
-| `kg` | kg | `single_film_pouch` & `scrap` | Positive number (up to 6 decimals via `quantity_micros`) |
+| `unit/piece` | cái | counted pieces | Positive whole integer only (`quantity_micros % 1_000_000 === 0`) |
+| `unit/meter` | m | film and rolls, always metres (`laminated_roll`, `printed_film`, `laminate` cards) | Positive number (up to 6 decimals via `quantity_micros`) |
+| `unit/kg` | kg | `single_film_pouch` & `scrap` | Positive number (up to 6 decimals via `quantity_micros`) |
 
 `cái` is banned as a code. It survives only as a label word. No product group uses a roll unit.
 
+A product line prints the counting word of its own group, which is not the same as its measurement unit:
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `product_group_unit/laminated_pouch` | túi | A counted pouch line reads `túi`. |
+| `product_group_unit/laminated_roll` | m | A roll line reads metres. |
+| `product_group_unit/single_film_pouch` | kg | A single-film line reads kilograms. |
+| `product_group_unit/tui_ngcs` | túi | A stock pouch line reads `túi`. |
+
 | Route code | Label | Meaning |
 | :--- | :--- | :--- |
-| `in_house` | Tự sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
-| `combine` | Kết hợp | Buy semi-finished printed pouches, accessory steps only. |
-| `trading` | Thương mại | Buy finished pouches. Only a tag puts it through the workshop. |
+| `route/in_house` | Tự sản xuất | Buy printed film for this order, take plain film from stock, run laminate then cut. |
+| `route/combine` | Kết hợp | Buy semi-finished printed pouches, accessory steps only. |
+| `route/trading` | Thương mại | Buy finished pouches. Only a tag puts it through the workshop. |
 
 ### Run widths & cut pitch
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `web_width_mm` | Khổ nguyên liệu | Width of the film the machine takes in; the parent roll. |
-| `finished_width_mm` | Khổ thành phẩm | Width the customer receives, fixed by the product spec. |
-| `lanes` | Số làn | Derived, never typed: `Math.floor(web_width_mm / finished_width_mm) >= 1`. |
-| `cut_pitch_mm` | Bước cắt | Cut repeat length per bag in millimetres (`PO`/`SX` theoretical yield = `finished_meter * 1000 / cut_pitch_mm`). |
+| `field/web_width_mm` | Khổ nguyên liệu (mm) | Width of the film the machine takes in; the parent roll. |
+| `field/finished_width_mm` | Khổ thành phẩm (mm) | Width the customer receives, fixed by the product spec. |
+| `field/lanes` | Số làn | Derived, never typed: `Math.floor(web_width_mm / finished_width_mm) >= 1`. |
+| `field/cut_pitch_mm` | Bước cắt (mm) | Cut repeat length per bag in millimetres (`PO`/`SX` theoretical yield = `finished_meter * 1000 / cut_pitch_mm`). |
 
 `Khổ nguyên liệu` and `Khổ thành phẩm` are printed as adjacent rows on Vietnamese slitting-machine
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
@@ -193,14 +285,14 @@ Stocked colours, for `tui_ngcs` only (`catalog.md §4` / `decisions.tsv` `v3-ngc
 
 | Code | Label |
 | :--- | :--- |
-| `red` | Đỏ |
-| `black` | Đen |
-| `yellow` | Vàng |
-| `pink` | Hồng |
-| `purple` | Tím |
-| `blue` | Xanh Dương |
-| `white` | Trắng |
-| `silver` | Bạc |
+| `colour/red` | Đỏ |
+| `colour/black` | Đen |
+| `colour/yellow` | Vàng |
+| `colour/pink` | Hồng |
+| `colour/purple` | Tím |
+| `colour/blue` | Xanh Dương |
+| `colour/white` | Trắng |
+| `colour/silver` | Bạc |
 
 Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at `Chốt đơn`). QLSX (`workshop_manager`) or `director` selects/switches it after `Gate 1` and before any `PO` or `SX` starts, at which point it locks. Every other group has a fixed branch: `laminated_roll` buys printed film, `single_film_pouch` buys plain pouches against the order, `tui_ngcs` issues stock from Vạn Phát and buys nothing per order.
 
@@ -208,8 +300,8 @@ Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at
 
 | Origin | Label | Belongs to | Input | Output | Trigger |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `sales` | Lệnh cho đơn | One `sales_order_line` | Material issued for that order | Delivered to the customer | QLSX creates it when material is in stock |
-| `stock` | Lệnh bổ sung tồn | Warehouse report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; warehouse reports; accountant buys; QLSX creates the order |
+| `work_order_origin/sales` | Lệnh cho đơn | One `sales_order_line` | Material issued for that order | Delivered to the customer | QLSX creates it when material is in stock |
+| `work_order_origin/stock` | Lệnh bổ sung tồn | Warehouse report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; warehouse reports; accountant buys; QLSX creates the order |
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.
 
@@ -227,35 +319,55 @@ The pouch is five fields, not one. Full matrix and compatibility rules: `docs/bu
 
 | Code | Label | Status |
 | :--- | :--- | :--- |
-| `stand_up_pouch` | Túi đáy đứng | settled |
-| `three_side_seal` | Túi 3 biên | settled |
-| `side_gusset` | Túi xếp hông | settled |
-| `flat_bottom_pouch` | Túi 8 cạnh | settled |
-| `quad_seal` | Túi 4 biên | settled |
-| `pillow_bag` | Túi lưng giữa | settled |
-| `t_shirt_bag` | Túi quai thỏ | settled |
-| `die_cut_handle` | Túi hột xoài | settled |
+| `pouch_style/stand_up_pouch` | Túi đáy đứng | settled |
+| `pouch_style/three_side_seal` | Túi 3 biên | settled |
+| `pouch_style/side_gusset` | Túi xếp hông | settled |
+| `pouch_style/flat_bottom_pouch` | Túi 8 cạnh | settled |
+| `pouch_style/quad_seal` | Túi 4 biên | settled |
+| `pouch_style/pillow_bag` | Túi lưng giữa | settled |
+| `pouch_style/t_shirt_bag` | Túi quai thỏ | settled |
+| `pouch_style/die_cut_handle` | Túi hột xoài | settled |
 
 `tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group. See `catalog.md`.
 
 ## 6. Seal, closure, features
 
-Three dimensions, deliberately separate from the style.
+Three dimensions, deliberately separate from the style, plus the handle.
 
-| Dimension | Codes |
+| Code | Label |
 | :--- | :--- |
-| `seal_type` | `back_center` (Hàn lưng giữa), `back_offset` (Hàn lưng lệch), `none` (Không hàn dọc) |
-| `closure` | `open` (Miệng hở), `zipper` (Zipper bấm), `zipper_slider` (Zipper kéo), `adhesive_tape` (Dán keo), `spout` (Vòi) |
-| `features` | `tear_notch` (Rãnh xé), `hang_hole` (Lỗ treo), `fold_over_header` (Ép đầu gập), `tag` (Tem) |
+| `seal_type/back_center` | Hàn lưng giữa |
+| `seal_type/back_offset` | Hàn lưng lệch |
+| `seal_type/none` | Không hàn dọc |
+
+| Code | Label |
+| :--- | :--- |
+| `closure/open` | Miệng hở |
+| `closure/zipper` | Zipper bấm |
+| `closure/zipper_slider` | Zipper kéo |
+| `closure/adhesive_tape` | Dán keo |
+| `closure/spout` | Vòi |
+
+| Code | Label |
+| :--- | :--- |
+| `feature/tear_notch` | Rãnh xé |
+| `feature/hang_hole` | Lỗ treo |
+| `feature/fold_over_header` | Ép đầu gập |
+| `feature/tag` | Tem |
+
+| Code | Label |
+| :--- | :--- |
+| `handle_type/none` | Không |
+| `handle_type/fit_handle` | Dập quai |
 
 Spouts are inner diameter. `spout_16_corner` is a corner spout set at 45 degrees in the top edge, not a
 45-degree cone, and its flange is 52 mm.
 
 | Code | Label | Note |
 | :--- | :--- | :--- |
-| `spout_10_center` | Vòi 10 | 10 mm ID, centre |
-| `spout_16_corner` | Vòi 16 góc | 16 mm ID, 18 mm OD, 52 mm flange, corner at 45 degrees |
-| `spout_22` | Vòi 22 | 22 mm ID |
+| `spout/spout_10_center` | Vòi 10 | 10 mm ID, centre |
+| `spout/spout_16_corner` | Vòi 16 góc | 16 mm ID, 18 mm OD, 52 mm flange, corner at 45 degrees |
+| `spout/spout_22` | Vòi 22 | 22 mm ID |
 
 `tui_ngcs` requires a spout. A missing spout is a validation error, never a silent skip.
 
@@ -267,15 +379,19 @@ Vạn Phát owns no rotogravure or offset press.
 
 | Code | Label | Where it happens |
 | :--- | :--- | :--- |
-| `no_print` | Không in | Plain goods. |
-| `silk_screen` | In lụa | Cơ sở in Thanh Tùng, outside the factory; tracked by a `print_job`. Goods stay on hand. |
-| `rotogravure` | In trục | Supplier prints; inside the purchase order. |
-| `offset` | In offset | Supplier prints; inside the purchase order. |
+| `print_type/no_print` | Không in | Plain goods. |
+| `print_type/silk_screen` | In lụa | Cơ sở in Thanh Tùng, outside the factory; tracked by a `print_job`. Goods stay on hand. |
+| `print_type/rotogravure` | In trục | Supplier prints; inside the purchase order. |
+| `print_type/offset` | In offset | Supplier prints; inside the purchase order. |
+
+A rotogravure cylinder is the `entity/print_tool` row in §1 and gets no second label here. The lump-sum
+offset fee is the only other tool:
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `cylinder` | Trục in | The physical tool for `rotogravure`. Stored as a `print_tool` (`Chưa có trục` / `new_print` only; `reprint` and `reprint_edit` add zero cylinder cost). |
-| `plate` | Khuôn in | The lump-sum offset fee charged once on the first `offset` order converted from `Xin giá -> Đơn hàng` (`0` on subsequent direct reorders). Not a `print_tool` and not a stored location. |
+| `work_tool/plate` | Khuôn in | The lump-sum offset fee charged once on the first `offset` order converted from `Xin giá -> Đơn hàng` (`0` on subsequent direct reorders). Not a `print_tool` and not a stored location. |
+| `field/print_tool_price` | Đơn giá trục | The cylinder's unit price on a tool row: `Số trục × Đơn giá trục` (`entity/print_tool`). |
+| `field/plate_fee` | Phí khuôn in | The lump-sum offset fee entered on the first converted `offset` order (`work_tool/plate`). |
 
 A `rotogravure` `new_print` order (or `Chưa có trục` quotation) uses a `cylinder`. A first converted `offset` order carries a `plate` fee and no `print_tool`. The choice follows the print type automatically and is never made manually. `silk_screen` and `no_print` hide and skip both.
 
@@ -290,9 +406,10 @@ A `rotogravure` `new_print` order (or `Chưa có trục` quotation) uses a `cyli
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `new_print` | In mới | New design, needs a new design file and (when `rotogravure` without existing cylinders) a cylinder set. |
-| `reprint` | Tái bản | Reprint with existing tools (`0` cylinder/plate fee), auto-reusing the latest design file of that customer/product (plus brand on bulk) or accepting direct design attachment if none exists yet in v3. |
-| `reprint_edit` | Tái bản chỉnh sửa | Revised design file (`0` cylinder/plate fee; to engrave a new cylinder set, request `Xin giá` `Chưa có trục`). |
+| `order_type/new_print` | In mới | New design, needs a new design file and (when `rotogravure` without existing cylinders) a cylinder set. |
+| `order_type/reprint` | Tái bản | Reprint with existing tools (`0` cylinder/plate fee), auto-reusing the latest design file of that customer/product (plus brand on bulk) or accepting direct design attachment if none exists yet in v3. |
+| `order_type/reprint_edit` | Tái bản chỉnh sửa | Revised design file (`0` cylinder/plate fee; to engrave a new cylinder set, request `Xin giá` `Chưa có trục`). |
+| `field/design_file_empty` | Chưa có tệp thiết kế | Shown in place of a missing design file on an order or quotation. |
 
 The type (`order_type`) is required on every printed order (`rotogravure`, `offset`, `silk_screen`) and only those three exist. An order with `no_print` hides `Loại đơn`, requires no design file, and adds no tool charge. A new cylinder set may be recorded at any time, with no reason and no approval.
 
@@ -300,11 +417,11 @@ The type (`order_type`) is required on every printed order (`rotogravure`, `offs
 
 | Code | Label | Unit of report | Consumes |
 | :--- | :--- | :--- | :--- |
-| `laminate` | Ghép màng | meter at the finished width | Printed film + plain film |
-| `cut` | Cắt túi | piece | Laminated film at the finished width |
-| `fit_spout` | Đóng vòi | piece | Cut bags |
-| `fit_handle` | Dập quai | piece | Cut bags |
-| `fit_tag` | Dán tem | piece | Cut bags |
+| `work_step/laminate` | Ghép màng | meter at the finished width | Printed film + plain film |
+| `work_step/cut` | Cắt túi | piece | Laminated film at the finished width |
+| `work_step/fit_spout` | Đóng vòi | piece | Cut bags |
+| `work_step/fit_handle` | Dập quai | piece | Cut bags |
+| `work_step/fit_tag` | Dán tem | piece | Cut bags |
 
 A plastic handle is `fit_handle`. There is no separate `quai_nhua` code and no `gan_quai_nhua` step.
 
@@ -320,60 +437,88 @@ machine, not inside the report.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `settled_qty` per line (`order_total` before production settles). Includes goods, applicable `Trục in` / `Khuôn in`, and `VAT 8%`. |
-| `order_paid` | Đã thu | Net money received strictly on **`state === 'posted'`** `PT` vouchers linked to this order (minus any posted `PC` customer refund linked to this order). Unapproved `draft` `PT`s never count. |
-| `order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for both `prepaid` and `postpaid` once confirmed (`sale`) until settled to `0`. |
-| `line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
-| `goods_amount` | Tổng tiền | Sum of product `Thành tiền` plus tool row (`Trục in` / `Khuôn in`) before VAT. |
-| `vat_amount` | VAT 8% | Document VAT. The rate is the fixed rate from `v3-vat-fixed-8-2026-11-02`, currently 8%. The label shows that rate. It is not an input on the order. |
-| `order_total` | — | Booked goods (`ordered * unit_price`) plus tool (`Trục in` or `Khuôn in`), plus VAT. |
-| `settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
-| `invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
+| `money/amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `settled_qty` per line (`order_total` before production settles). Includes goods, applicable `Trục in` / `Khuôn in`, and `VAT 8%`. |
+| `money/order_paid` | Đã thu | Net money received strictly on **`state === 'posted'`** `PT` vouchers linked to this order (minus any posted `PC` customer refund linked to this order). Unapproved `draft` `PT`s never count. |
+| `money/order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for both `prepaid` and `postpaid` once confirmed (`sale`) until settled to `0`. |
+| `money/line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
+| `money/goods_amount` | Tổng tiền | Sum of product `Thành tiền` plus tool row (`Trục in` / `Khuôn in`) before VAT. |
+| `money/vat_amount` | VAT 8% | Document VAT. The rate is the fixed rate from `v3-vat-fixed-8-2026-11-02`, currently 8%. The label shows that rate. It is not an input on the order. |
+| `money/order_total` | — | Booked goods (`ordered * unit_price`) plus tool (`Trục in` or `Khuôn in`), plus VAT. |
+| `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
+| `money/invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
+| `money/receivable` | Phải thu | The money screen tab and drawer title for open customer debt. |
 
 Collection labels, read from the three amounts and never stored:
 
-| Label | Shown when |
-| :--- | :--- |
-| Chưa thu | nothing received on the order |
-| Đã cọc | partially paid before delivery |
-| Đã thu một phần | partially paid after delivery |
-| Đã thu đủ | paid equals the amount to collect |
-| Hoàn tiền | money was refunded |
+| Code | Label | Shown when |
+| :--- | :--- | :--- |
+| `collection/chua_thu` | Chưa thu | nothing received on the order |
+| `collection/da_coc` | Đã cọc | partially paid before delivery |
+| `collection/da_thu_mot_phan` | Đã thu một phần | partially paid after delivery |
+| `collection/da_thu_du` | Đã thu đủ | paid equals the amount to collect |
+| `collection/hoan_tien` | Hoàn tiền | money was refunded |
 
-Cash kinds: `receive` (Phiếu thu), `pay` (Phiếu chi). Never `receipt` and never `payment`: those two words belong to goods and to nothing else in v3.
+Cash kinds are `cash_kind/receive` (Phiếu thu) and `cash_kind/pay` (Phiếu chi), declared in §2.4. Never
+`receipt` and never `payment`: those two words belong to goods and to nothing else in v3.
 
 Voucher prefixes: `PT` for money in, `PC` for money out.
 
 | Cash category | Label |
 | :--- | :--- |
-| `customer_receipt` | Thu khách |
-| `supplier_payment` | Trả tiền NCC |
-| `customer_refund` | Hoàn khách |
-| `scrap_sale` | Bán phế liệu |
-| `salary` | Lương |
-| `operations` | Vận hành |
-| `logistics` | Vận chuyển |
-| `other` | Thu khác / Chi khác |
+| `cash_category/customer_receipt` | Thu khách |
+| `cash_category/supplier_payment` | Trả tiền NCC |
+| `cash_category/customer_refund` | Hoàn khách |
+| `cash_category/scrap_sale` | Bán phế liệu |
+| `cash_category/salary` | Lương |
+| `cash_category/operations` | Vận hành |
+| `cash_category/logistics` | Vận chuyển |
+| `cash_category/receive_other` | Thu khác |
+| `cash_category/pay_other` | Chi khác |
 
-`other` reads `Thu khác` on a `PT` and `Chi khác` on a `PC`. The closed list per kind, and which categories take a partner or an allocation, is [money.md](money.md) §1.4.
+A receipt and a payment each carry their own `other`, so one code never prints two texts. The closed
+list per kind, and which categories take a partner or an allocation, is [money.md](money.md) §1.4.
+
+Ledger time filters:
+
+| Code | Label |
+| :--- | :--- |
+| `time_span/today` | Hôm nay |
+| `time_span/week` | 7 ngày |
+| `time_span/month` | Tháng này |
+| `time_span/all` | Tất cả |
 
 The account is a note on the voucher and never an amount.
 
 | Account | Label |
 | :--- | :--- |
-| `sacom` | Sacombank |
-| `acb` | ACB |
-| `vietcom` | Vietcombank |
-| `cash` | Tiền mặt |
+| `account/sacom` | Sacombank |
+| `account/acb` | ACB |
+| `account/vietcom` | Vietcombank |
+| `account/cash` | Tiền mặt |
+
+Ledger and voucher field labels. The grid's `Đơn vị` field takes its label from `accounting_unit/unit`.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/cash_kind` | Loại phiếu | The voucher kind field, one of the two `cash_kind` values. |
+| `field/cash_category` | Phân loại | The voucher category field, one of the `cash_category` values. |
+| `field/account` | Tài khoản | The account field, one of the four `account` values. |
+| `field/counter_account` | Tài khoản nhận | The account money arrives in: `paid_to` on a receipt and the target account of an internal transfer. |
+| `field/amount` | Số tiền | The voucher amount field. |
+| `field/unallocated_amount` | Còn chưa phân bổ | The part of a posted `PT` not yet allocated to a document. |
+| `cash_category/unspecified` | Khác | The neutral category text when a category is printed with no kind. A receipt and a payment still each carry their own `other`. |
+| `action/create_receive_voucher` | Lập phiếu thu | The button that opens the compose drawer for a `PT` receipt voucher. |
+| `action/create_pay_voucher` | Tạo phiếu chi | The button that opens the compose drawer for a `PC` payment voucher. |
+| `action/transfer_voucher` | Chuyển quỹ | The chip, title, and submit label of the internal transfer drawer (`cash_transfer` in [money.md §1.3](money.md)). |
 
 ## 11. Parties
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier role that pays at receipt is `prepaid`. A new customer role starts here. |
-| `postpaid` | Trả sau | Goods received first, payment later. A `silk` supplier role is always `postpaid`. The Director moves a customer role here manually. |
-| `material` | NCC vật tư | Sells film, accessories, packaging. |
-| `silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `postpaid`. |
+| `payment_mode/prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier role that pays at receipt is `prepaid`. A new customer role starts here. |
+| `payment_mode/postpaid` | Trả sau | Goods received first, payment later. A `silk` supplier role is always `postpaid`. The Director moves a customer role here manually. |
+| `supplier_kind/material` | NCC vật tư | Sells film, accessories, packaging. |
+| `supplier_kind/silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `postpaid`. |
 
 Brand (`Thương hiệu`) is a JSON list on the partner, not a table: `partner.brands_json`. That list is only a suggestion
 when typing a quotation or order. Always use `Thương hiệu` in Vietnamese labels; never use `nhãn hàng` or `nhãn hiệu`.
@@ -389,37 +534,45 @@ Cylinder locations, last known only, no stock document. An offset plate has no l
 
 | Code | Label |
 | :--- | :--- |
-| `vanphat` | Kho Vạn Phát |
-| `trang_tin` | Trang Tín |
-| `kien_tam` | Kiến Tâm |
-| `tue_nhi` | Tuệ Nhi |
-| `at_customer` | Khách đang giữ |
+| `location/vanphat` | Kho Vạn Phát |
+| `location/trang_tin` | Trang Tín |
+| `location/kien_tam` | Kiến Tâm |
+| `location/tue_nhi` | Tuệ Nhi |
+| `location/at_customer` | Khách đang giữ |
 
 ## 13. Roles and screens
 
 | Code | Label |
 | :--- | :--- |
-| `director` | Giám đốc |
-| `workshop_manager` | Quản lý xưởng |
-| `accountant` | Kế toán |
-| `sales` | Kinh doanh |
-| `warehouse` | Thủ kho |
-| `technician` | Kỹ thuật |
-| `worker` | Công nhân |
+| `role/director` | Giám đốc |
+| `role/workshop_manager` | Quản lý xưởng |
+| `role/accountant` | Kế toán |
+| `role/sales` | Kinh doanh |
+| `role/warehouse` | Thủ kho |
+| `role/technician` | Kỹ thuật |
+| `role/worker` | Công nhân |
 
 Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 
 | Screen code | Label |
 | :--- | :--- |
-| `me` | Công và lương |
-| `catalog` | Danh mục |
-| `quotations` | Xin giá |
-| `sales` | Đơn hàng |
-| `production` | Sản xuất |
-| `inventory` | Kho & Mua hàng |
-| `money` | Tài chính |
-| `floor_inventory` | Kho điện thoại (`/floor/inventory`) |
-| `floor_job` | Việc máy điện thoại (`/floor/job`) |
+| `screen/me` | Công và lương |
+| `screen/catalog` | Danh mục |
+| `screen/quotations` | Xin giá |
+| `screen/sales` | Đơn hàng |
+| `screen/production` | Sản xuất |
+| `screen/inventory` | Kho & Mua hàng |
+| `screen/money` | Tài chính |
+| `screen/floor_inventory` | Kho điện thoại |
+| `screen/floor_job` | Việc máy điện thoại |
+
+The two phone screens route at `/floor/inventory` and `/floor/job`.
+
+A list screen's search box uses one placeholder, so neither list carries its own copy:
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/search_hint` | Tìm khách hàng, thương hiệu, sản phẩm, mã | The placeholder of a list screen's search box; it names the four things a row carries. |
 
 Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints).
 
@@ -429,15 +582,15 @@ The v2 screen codes `orders` and `finance`, and separate `purchase` nav link (me
 
 | Code | Label | Triggered by |
 | :--- | :--- | :--- |
-| `receipt` | Nhập hàng | Goods receipt posted |
-| `production_in` | Nhập từ sản xuất | Finished converting output from `SX` (`laminate` on `laminated_roll` or terminal `cut`) |
-| `issue` | Xuất kho | Material consumed by a work order |
-| `issue_return` | Nhập lại | Unused material returned from a work order |
-| `scrap_in` | Nhập phế liệu | Scrap weighed at the end of a run |
-| `delivery` | Xuất giao | A delivery posted with goods leaving; a return posts no movement |
-| `supplier_return` | Trả hàng NCC | Supplier return posted |
-| `adjustment` | Điều chỉnh | Manual count correction |
-| `print_writeoff` | Hủy khi in | Print job write-off |
+| `stock_move/receipt` | Nhập hàng | Goods receipt posted |
+| `stock_move/production_in` | Nhập từ sản xuất | Finished converting output from `SX` (`laminate` on `laminated_roll` or terminal `cut`) |
+| `stock_move/issue` | Xuất kho | Material consumed by a work order |
+| `stock_move/issue_return` | Nhập lại | Unused material returned from a work order |
+| `stock_move/scrap_in` | Nhập phế liệu | Scrap weighed at the end of a run |
+| `stock_move/delivery` | Xuất giao | A delivery posted with goods leaving; a return posts no movement |
+| `stock_move/supplier_return` | Trả hàng NCC | Supplier return posted |
+| `stock_move/adjustment` | Điều chỉnh | Manual count correction |
+| `stock_move/print_writeoff` | Hủy khi in | Print job write-off |
 
 Stock is tracked in a single workshop ledger (`stock_ledger_entry`), referencing either `material_id` or `product_id`. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run.
 
@@ -445,10 +598,10 @@ Stock groups:
 
 | Stock group | Label |
 | :--- | :--- |
-| `stock_pouch` | Túi tồn |
-| `material` | Nguyên vật liệu |
-| `accessory` | Phụ kiện |
-| `scrap` | Phế liệu |
+| `stock_group/stock_pouch` | Túi tồn |
+| `stock_group/material` | Nguyên vật liệu |
+| `stock_group/accessory` | Phụ kiện |
+| `stock_group/scrap` | Phế liệu |
 
 Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
 what it holds.
@@ -457,8 +610,8 @@ what it holds.
 
 | Code | Label | Pattern | Reset |
 | :--- | :--- | :--- | :--- |
-| `master_code` | Mã danh mục | `PREFIX-NNNNN` | never |
-| `document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly (`00:00 Asia/Ho_Chi_Minh`) |
+| `code_pattern/master_code` | Mã danh mục | `PREFIX-NNNNN` | never |
+| `code_pattern/document_code` | Mã chứng từ | `PREFIX-YYMM-NNN` | monthly (`00:00 Asia/Ho_Chi_Minh`) |
 
 Master prefixes:
 
@@ -575,21 +728,21 @@ Vietnamese, like every other screen label.
 
 | Code | Label |
 | :--- | :--- |
-| `sign_in` | Đăng nhập |
-| `sign_out` | Đăng xuất |
-| `phone_number` | Số điện thoại |
-| `password` | Mật khẩu |
-| `wrong_credentials` | Sai số điện thoại hoặc mật khẩu |
-| `account_locked` | Tài khoản đã bị khoá |
-| `no_permission` | Không có quyền |
-| `change_password` | Đổi mật khẩu |
-| `current_password` | Mật khẩu hiện tại |
-| `new_password` | Mật khẩu mới |
-| `confirm_password` | Xác nhận mật khẩu mới |
-| `must_change_password` | Bạn phải đổi mật khẩu trước khi tiếp tục |
-| `password_mismatch` | Mật khẩu xác nhận không khớp |
-| `current_password_wrong` | Mật khẩu hiện tại không đúng |
-| `change_password_failed` | Không đổi được mật khẩu |
+| `action/sign_in` | Đăng nhập |
+| `action/sign_out` | Đăng xuất |
+| `field/phone_number` | Số điện thoại |
+| `field/password` | Mật khẩu |
+| `refusal/wrong_credentials` | Sai số điện thoại hoặc mật khẩu |
+| `refusal/account_locked` | Tài khoản đã bị khoá |
+| `refusal/no_permission` | Không có quyền |
+| `action/change_password` | Đổi mật khẩu |
+| `field/current_password` | Mật khẩu hiện tại |
+| `field/new_password` | Mật khẩu mới |
+| `field/confirm_password` | Xác nhận mật khẩu mới |
+| `refusal/must_change_password` | Bạn phải đổi mật khẩu trước khi tiếp tục |
+| `refusal/password_mismatch` | Mật khẩu xác nhận không khớp |
+| `refusal/current_password_wrong` | Mật khẩu hiện tại không đúng |
+| `refusal/change_password_failed` | Không đổi được mật khẩu |
 
 ## 19. Phone labels
 
@@ -597,14 +750,14 @@ Phone button labels. Codes are English and labels Vietnamese, as for every scree
 
 | Code | Label |
 | :--- | :--- |
-| `phone_claim` | Nhận thẻ |
-| `phone_resume` | Tiếp tục |
-| `phone_report` | Báo số lượng |
-| `phone_complete_step` | Hoàn thành bước |
-| `phone_receipt_draft` | Nháp phiếu nhận |
-| `phone_delivery_draft` | Nháp phiếu giao |
-| `desktop_receipt_post` | Nhập kho |
-| `desktop_delivery_confirm` | Xác nhận giao |
+| `phone_button/phone_claim` | Nhận thẻ |
+| `phone_button/phone_resume` | Tiếp tục |
+| `phone_button/phone_report` | Báo số lượng |
+| `phone_button/phone_complete_step` | Hoàn thành bước |
+| `phone_button/phone_receipt_draft` | Nháp phiếu nhận |
+| `phone_button/phone_delivery_draft` | Nháp phiếu giao |
+| `action/desktop_receipt_post` | Nhập kho |
+| `action/desktop_delivery_confirm` | Xác nhận giao |
 
 A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the label of job card `paused` (§2.3) and the supplier return button shows the label of `supplier_return` / `Phiếu trả hàng` (§2.4, §14). `warehouse` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `accountant` and `director` confirm `Nhập kho` and `Xác nhận giao` on Desktop.
 
@@ -614,25 +767,26 @@ The report label is Báo số lượng. Báo số tốt is not used.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `partner_name` | Tên đối tác | The party's name on the partner master. Acts as the daily short-name. |
-| `full_name` | Tên pháp lý đầy đủ | The party's legal full name for official documents, contracts, and e-invoices. Optional shared identity on the partner. |
-| `tax_code` | Mã số thuế | The party's tax code. Optional shared identity on the partner; an empty value is valid. |
-| `partner_role` | Vai trò | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows. |
-| `partner_kind` | Loại NCC | The supplier role's `material` or `silk` kind. |
-| `create_partner` | Thêm đối tác | The button that stores a new partner. |
-| `deactivate_partner` | Ngưng dùng | The button that removes a partner from the active list. |
-| `payment_mode` | Hình thức trả | One payment mode, stored per role; the customer role and the supplier role each carry one. |
-| `salesperson_id` | Nhân viên phụ trách | The employee who owns the customer role. |
-| `save` | Lưu | The button that stores an edit. |
-| `active` | Đang dùng | A partner that appears in the active list. |
-| `inactive` | Đã ngưng | A partner that left the active list. |
+| `field/partner_name` | Tên đối tác | The party's name on the partner master. Acts as the daily short-name. |
+| `field/full_name` | Tên pháp lý đầy đủ | The party's legal full name for official documents, contracts, and e-invoices. Optional shared identity on the partner. |
+| `field/tax_code` | Mã số thuế | The party's tax code. Optional shared identity on the partner; an empty value is valid. |
+| `field/role` | Vai trò | The `customer` or `supplier` role of the partner. The checkboxes reuse the `customer` and `supplier` rows. |
+| `field/partner_kind` | Loại NCC | The supplier role's `material` or `silk` kind. |
+| `action/create_partner` | Thêm đối tác | The button that stores a new partner. |
+| `action/deactivate_partner` | Ngưng dùng | The button that removes a partner from the active list. |
+| `field/payment_mode` | Hình thức trả | One payment mode, stored per role; the customer role and the supplier role each carry one. |
+| `field/salesperson_id` | Nhân viên phụ trách | The employee who owns the customer role. |
+| `action/save` | Lưu | The button that stores an edit. |
+| `partner_status/active` | Đang dùng | A partner that appears in the active list. |
+| `partner_status/inactive` | Đã ngưng | A partner that left the active list. |
+| `partner_role/both` | Khách hàng / Nhà cung cấp | One partner that holds both roles, as the money ledger's partner filter prints it. |
 
 ## 21. Material labels
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `material_name` | Tên vật tư | The material's name on the material master. |
-| `create_material` | Thêm vật tư | The button that stores a new material. |
+| `field/material_name` | Tên vật tư | The material's name on the material master. |
+| `action/create_material` | Thêm vật tư | The button that stores a new material. |
 
 ## 22. Accounting unit
 
@@ -640,22 +794,22 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
-| `unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
-| `van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the bank/cash accounts and shares monthly `Máy thổi` P&L 50/50 (taking the odd `1đ` remainder). | settled |
-| `blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows, splitting monthly operating P&L 50/50 with `Vạn Phát` / `Tuệ Nhi`. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
-| `unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs. Split 50/50 (odd `1đ` to `Vạn Phát`), then locked by a close row. Cash collected or paid does not change it and closing creates no voucher. | settled |
-| `blowing_fund` | Quỹ Máy thổi | The running balance of `posted` `blowing_machine` `PT` minus `PC`, including payouts and contributions. It is a fund balance, not a bank balance, it can be negative while `Vạn Phát` has advanced costs, and it does not have to reach zero. | settled |
-| `blowing_close` | Chốt sổ Máy thổi | The month lock that stores revenue, cost, result, and each owner's share, then blocks every `blowing_machine` document dated in that month. It creates no cash voucher and changes no fund. | planned |
-| `blowing_payout` | Rút lãi Máy thổi | A real cash event after the close: `PC` (`other`) tagged `blowing_machine` and `settlement_month`, one per owner, never above the remaining share. `Vạn Phát`'s part is an internal reallocation; `Tuệ Nhi`'s part is real cash. | planned |
+| `accounting_unit/unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
+| `accounting_unit/van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the bank/cash accounts and shares monthly `Máy thổi` P&L 50/50 (taking the odd `1đ` remainder). | settled |
+| `accounting_unit/blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows, splitting monthly operating P&L 50/50 with `Vạn Phát` / `Tuệ Nhi`. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
+| `accounting_unit/unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs. Split 50/50 (odd `1đ` to `Vạn Phát`), then locked by a close row. Cash collected or paid does not change it and closing creates no voucher. | settled |
+| `accounting_unit/blowing_fund` | Quỹ Máy thổi | The running balance of `posted` `blowing_machine` `PT` minus `PC`, including payouts and contributions. It is a fund balance, not a bank balance, it can be negative while `Vạn Phát` has advanced costs, and it does not have to reach zero. | settled |
+| `accounting_unit/blowing_close` | Chốt sổ Máy thổi | The month lock that stores revenue, cost, result, and each owner's share, then blocks every `blowing_machine` document dated in that month. It creates no cash voucher and changes no fund. | planned |
+| `accounting_unit/blowing_payout` | Rút lãi Máy thổi | A real cash event after the close: `PC` (`other`) tagged `blowing_machine` and `settlement_month`, one per owner, never above the remaining share. `Vạn Phát`'s part is an internal reallocation; `Tuệ Nhi`'s part is real cash. | planned |
 
 ## 23. Screen refusal and unlock labels
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `back_to_home` | Về trang chủ | The link on a refusal page that returns to the employee's own screens. |
-| `unlock_locked_account` | Mở khoá tài khoản | The Director's one-click action on the locked row of the `employee` tab of the `catalog` screen. It unlocks that employee's phone. |
-| `unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
-| `unlock_not_locked` | Tài khoản không bị khoá | The result when the row holds no lock by the time the unlock lands, so nothing is written. |
+| `action/back_to_home` | Về trang chủ | The link on a refusal page that returns to the employee's own screens. |
+| `action/unlock_locked_account` | Mở khoá tài khoản | The Director's one-click action on the locked row of the `employee` tab of the `catalog` screen. It unlocks that employee's phone. |
+| `refusal/unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
+| `refusal/unlock_not_locked` | Tài khoản không bị khoá | The result when the row holds no lock by the time the unlock lands, so nothing is written. |
 
 The screen refusal is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints) and the unlock action by [roles.md §1–§2](roles.md).
 
@@ -666,13 +820,13 @@ Optional descriptive fields on the `material` master, owned by
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `material_group` | Nhóm | The usage group of a material. One of the five group codes below. Process loss is never a group: waste is computed on the run and enters no stock (§14). |
-| `material_spec` | Quy cách | The free-text spec of a material, trimmed, at most 200 characters. |
-| `material_unit` | Đơn vị tính | The measurement unit a material is counted in (`m/kg/cái/cuộn`), disambiguated from accounting unit `Đơn vị` (`unit` in §22). |
-| `film` | Màng | Film and sheet goods. A `material_group` value. |
-| `chemical` | Keo và hóa chất | Glue and chemicals. A `material_group` value. |
-| `packaging` | Bao bì đóng gói | Packing goods. A `material_group` value. |
-| `roll` | cuộn | A roll of material. A `material_unit` value alongside `meter`, `kg`, and `piece` from §3. Never a product group unit. |
+| `field/material_group` | Nhóm | The usage group of a material. One of the five group codes below. Process loss is never a group: waste is computed on the run and enters no stock (§14). |
+| `field/material_spec` | Quy cách | The free-text spec of a material, trimmed, at most 200 characters. |
+| `field/unit` | Đơn vị tính | The measurement unit a material or a BOM line is counted in (`m/kg/cái/cuộn`), disambiguated from accounting unit `Đơn vị` (`accounting_unit/unit` in §22). |
+| `material_group/film` | Màng | Film and sheet goods. A `material_group` value. |
+| `material_group/chemical` | Keo và hóa chất | Glue and chemicals. A `material_group` value. |
+| `material_group/packaging` | Bao bì đóng gói | Packing goods. A `material_group` value. |
+| `unit/roll` | cuộn | A roll of material. A `material_unit` value alongside `meter`, `kg`, and `piece` from §3. Never a product group unit. |
 
 `accessory` (Phụ kiện) and `scrap` (Phế liệu) are `material_group` values through their existing
 rows in §7 and §17; `meter` (m), `kg` (kg), and `piece` (cái) are `material_unit` values through
@@ -684,78 +838,85 @@ Every business rejection maps one English code to one Vietnamese refusal message
 
 | Code | Vietnamese UI Label / Error Message | Meaning |
 | :--- | :--- | :--- |
-| `quotation_not_found` | Không tìm thấy phiếu xin giá | Quotation ID does not exist |
-| `invalid_quotation_state` | Trạng thái phiếu xin giá không cho phép thao tác | Action disallowed in current quotation state |
-| `quotation_not_convertible` | Phiếu xin giá chưa có giá, đã hết hạn hoặc đã chuyển đơn | Quotation cannot convert outside `priced` or past expiry |
-| `invalid_moq` | Số lượng tối thiểu (MOQ) không hợp lệ | MOQ must be positive (and integer for `piece`) |
-| `below_moq` | Số lượng đặt nhỏ hơn số lượng tối thiểu (MOQ) đã có giá | Order/conversion quantity is below quoted MOQ |
-| `invalid_customer` | Khách hàng không hợp lệ hoặc đã ngừng hoạt động | Customer does not exist or status is inactive |
-| `invalid_customer_product` | Sản phẩm thiết kế riêng thuộc về khách hàng khác | Custom `laminated_pouch`/`laminated_roll` product belongs to another customer |
-| `empty_order` | Đơn hàng hoặc phiếu xin giá phải có ít nhất 1 dòng sản phẩm | Order or quotation has no lines |
-| `line_missing_price` | Dòng hàng chưa có đơn giá | Order/quotation line lacks unit price |
-| `invalid_quantity` | Số lượng phải lớn hơn 0 (túi phải là số nguyên) | Quantity `<= 0` or fractional on integer `piece` group |
-| `invalid_unit_price` | Đơn giá phải là số nguyên lớn hơn 0 và không thấp hơn giá niêm yết (với Túi NGCS của Kinh doanh) | Invalid unit price or `tui_ngcs` below `selling_price` |
-| `invalid_tool_charge` | Phí trục hoặc khuôn in không hợp lệ cho loại đơn này | Cylinder/plate fee invalid for current `print_type` / `order_type` |
-| `mixed_product_group` | Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm | Lines mix incompatible `product_group` values |
-| `mixed_print_type` | Một đơn hàng hoặc phiếu xin giá chỉ dùng duy nhất một kiểu in | Lines mix incompatible `print_type` values |
-| `mixed_spec` | Hàng đặt riêng trong cùng phiếu phải cùng một quy cách (chỉ khác mẫu in) | Custom `laminated_pouch`/`laminated_roll` lines mix incompatible physical specs |
-| `product_not_saleable` | Sản phẩm sản xuất chưa có định mức BOM | Manufactured product lacks active BOM (at confirm for `tui_ngcs` or `/route`/`PO`/`SX` for custom items) |
-| `missing_brand` | Thiếu thông tin thương hiệu in ấn | Stock bulk line requires `Thương hiệu` |
-| `missing_route` | Thiếu tuyến gia công cho túi ghép | Laminated pouch missing `Tuyến` before `PO`/`SX`, or invalid `combine`/`trading` rule |
-| `missing_design_file` | Đơn hàng có in cần có file thiết kế | Printed order missing `design_file_key` at Confirm (including `reprint` when no prior history exists) |
-| `missing_reason` | Vui lòng nhập lý do thực hiện | Missing required reason on confirmed edit, reject, or cancel |
-| `amount_below_paid` | Tổng cần thanh toán không được thấp hơn số tiền đã thu | Edit attempts to drop order value below collected `order_paid` |
-| `print_tool_unpaid` | Bắt buộc thanh toán 100% tiền trục in trước khi làm trục | 100% cylinder cost must be paid before Gate 1 passes |
-| `gate1_prepaid_unpaid` | Khách trả trước chưa thanh toán đủ tiền cọc Gate 1 | Gate 1 deposit required before Submit (`draft -> sale`) / `PO` / `SX` |
-| `gate2_receivable_unpaid` | Khách trả trước còn công nợ chưa thanh toán | Gate 2 requires 0 receivable before accessory steps / delivery confirmation |
-| `line_locked_by_child` | Dòng đơn hàng đã phát sinh lệnh SX, PO, gửi in hoặc giao hàng | Line/design locked because live child documents exist |
-| `live_children` | Cần hủy các chứng từ con đang hoạt động trước khi hủy đơn | Confirmed `sale` order cannot cancel while live children exist |
-| `negative_stock` | Tồn kho không đủ để xuất | Stock balance cannot go negative |
-| `silk_job_pending` | Túi vẫn đang ở xưởng in lụa, chưa thể giao | Delivery blocked while silk print job is out |
-| `invalid_lanes` | Khổ màng vào nhỏ hơn khổ thành phẩm | Input web width narrower than finished width |
-| `invalid_return_qty` | Số lượng trả/hủy vượt quá số lượng cho phép | Return/damage quantity exceeds received, delivered, or sent allowance |
-| `insufficient_raw_material` | Không đủ vật tư trong kho để khởi động lệnh | BOM materials missing in warehouse |
-| `duplicate_name` | Tên đã tồn tại trong hệ thống | Name folded key clashes |
-| `invalid_partner_role` | Đối tác phải có ít nhất 1 vai trò | Partner requires customer or supplier role |
-| `no_permission_postpaid` | Chỉ Giám đốc mới có quyền đổi sang trả sau | Only Director changes customer payment mode |
-| `invalid_tool_code` | Mã trục in chỉ chấp nhận [A-Z0-9_-] | Tool code contains illegal characters |
-| `no_permission` | Bạn không có quyền thực hiện hành động này | User lacks action permission |
-| `second_role` | Mỗi nhân viên chỉ được giữ đúng 1 vai trò | User cannot hold multiple roles |
-| `duplicate_phone` | Số điện thoại đã được đăng ký | Phone number taken |
-| `director_not_assignable` | Không thể gán vai trò Giám đốc từ màn hình | Director chair cannot be assigned |
-| `invalid_voucher_amount` | Số tiền chứng từ phải lớn hơn 0 | Voucher amount must be positive |
-| `allocation_exceeds_amount` | Tổng tiền phân bổ vượt quá số tiền của phiếu | Sum of allocations exceeds voucher amount |
-| `over_refund_exceeds_credit` | Số tiền hoàn vượt quá số thu dư hoặc chưa phân bổ | Refund exceeds available unallocated/overpaid balance |
-| `no_permission_refund` | Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc | Only Director approves refund PC |
-| `invalid_voucher_state` | Trạng thái phiếu không cho phép thao tác này | Voucher state does not allow the action |
-| `settled_month_locked` | Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại | Settled `blowing_machine` month and settlement vouchers are permanently locked |
-| `invalid_month` | Tháng kết sổ không hợp lệ hoặc không trước tháng hiện tại | `month` is not `YYYY-MM`, or not earlier than the current ICT month |
-| `already_settled` | Tháng này đã kết sổ | A close row already exists for the month |
-| `draft_voucher_exists` | Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ | A `draft` `blowing_machine` voucher exists in the month being closed |
-| `month_not_closed` | Tháng này chưa kết sổ | A close read or a payout names a month with no close row |
-| `invalid_close_amount` | Doanh thu và chi phí phải là số nguyên không âm | Close revenue or cost is not a non-negative integer |
-| `payout_exceeds_share` | Số tiền vượt quá phần còn lại của chủ sở hữu | Payout or contribution is above the owner's remaining share |
-| `invalid_owner` | Chủ sở hữu không hợp lệ | Owner is not `van_phat` or `tue_nhi` |
-| `invalid_account` | Tài khoản không hợp lệ | Account is not one of cash, sacom, acb, vietcom |
-| `invalid_unit` | Đơn vị không hợp lệ | Accounting unit is not van_phat or blowing_machine |
-| `invalid_category` | Phân loại phiếu không hợp lệ cho loại phiếu này | Category is not in the registry for this kind |
-| `invalid_kind` | Loại phiếu không hợp lệ | Ledger filter kind is not receive or pay |
-| `voucher_not_editable` | Chỉ sửa được phiếu nháp | Edit attempted on a posted or cancelled voucher |
-| `invalid_page` | Số trang hoặc số dòng không hợp lệ | Page or limit is outside the accepted range |
-| `invalid_span` | Khoảng thời gian không hợp lệ | Ledger time span is not today, week, month, or all |
-| `invalid_reference` | Chứng từ tham chiếu không hợp lệ | Allocation reference type cannot be resolved |
-| `invalid_allocation` | Phân bổ không hợp lệ | Allocation is malformed or names another partner |
-| `invalid_partner` | Đối tác không hợp lệ | Partner is missing, inactive, or the wrong role |
-| `invalid_employee` | Nhân viên không hợp lệ | Salary voucher names no employee |
-| `refund_target_missing` | Vui lòng chọn đơn hàng hoặc phiếu thu cần hoàn | Refund names neither an order nor a receipt |
-| `invalid_counter_account` | Tài khoản nhận phải khác tài khoản xuất | Transfer names the same account twice |
-| `order_not_found` | Không tìm thấy đơn hàng | Sales order does not exist |
-| `invalid_order_state` | Đơn hàng không cho phép thao tác này | Order is cancelled for this action |
-| `voucher_not_found` | Không tìm thấy phiếu | Voucher does not exist |
-| `unauthorized` | Phiên đăng nhập đã hết hạn | No signed-in session |
-| `po_has_posted_receipts` | Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng | `PO` cannot cancel while `receipt_done` `PN` exists |
-| `work_order_has_output` | Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh | Ready/running `SX` cannot cancel after step output is recorded |
-| `print_job_has_returns` | Phiếu gửi in đã ghi nhận trả/hư hỏng, không thể hủy phiếu | Sent `IN` cannot cancel after returns or write-offs are recorded |
+| `error/quotation_not_found` | Không tìm thấy phiếu xin giá | Quotation ID does not exist |
+| `error/invalid_quotation_state` | Trạng thái phiếu xin giá không cho phép thao tác | Action disallowed in current quotation state |
+| `error/quotation_not_convertible` | Phiếu xin giá chưa có giá, đã hết hạn hoặc đã chuyển đơn | Quotation cannot convert outside `priced` or past expiry |
+| `error/invalid_moq` | Số lượng tối thiểu (MOQ) không hợp lệ | MOQ must be positive (and integer for `piece`) |
+| `error/below_moq` | Số lượng đặt nhỏ hơn số lượng tối thiểu (MOQ) đã có giá | Order/conversion quantity is below quoted MOQ |
+| `error/invalid_customer` | Khách hàng không hợp lệ hoặc đã ngừng hoạt động | Customer does not exist or status is inactive |
+| `error/invalid_customer_product` | Sản phẩm thiết kế riêng thuộc về khách hàng khác | Custom `laminated_pouch`/`laminated_roll` product belongs to another customer |
+| `error/empty_order` | Đơn hàng hoặc phiếu xin giá phải có ít nhất 1 dòng sản phẩm | Order or quotation has no lines |
+| `error/line_missing_price` | Dòng hàng chưa có đơn giá | Order/quotation line lacks unit price |
+| `error/invalid_quantity` | Số lượng phải lớn hơn 0 (túi phải là số nguyên) | Quantity `<= 0` or fractional on integer `piece` group |
+| `error/invalid_unit_price` | Đơn giá phải là số nguyên lớn hơn 0 và không thấp hơn giá niêm yết (với Túi NGCS của Kinh doanh) | Invalid unit price or `tui_ngcs` below `selling_price` |
+| `error/invalid_tool_charge` | Phí trục hoặc khuôn in không hợp lệ cho loại đơn này | Cylinder/plate fee invalid for current `print_type` / `order_type` |
+| `error/mixed_product_group` | Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm | Lines mix incompatible `product_group` values |
+| `error/mixed_print_type` | Một đơn hàng hoặc phiếu xin giá chỉ dùng duy nhất một kiểu in | Lines mix incompatible `print_type` values |
+| `error/mixed_spec` | Hàng đặt riêng trong cùng phiếu phải cùng một quy cách (chỉ khác mẫu in) | Custom `laminated_pouch`/`laminated_roll` lines mix incompatible physical specs |
+| `error/product_not_saleable` | Sản phẩm sản xuất chưa có định mức BOM | Manufactured product lacks active BOM (at confirm for `tui_ngcs` or `/route`/`PO`/`SX` for custom items) |
+| `error/missing_brand` | Thiếu thông tin thương hiệu in ấn | Stock bulk line requires `Thương hiệu` |
+| `error/missing_route` | Thiếu tuyến gia công cho túi ghép | Laminated pouch missing `Tuyến` before `PO`/`SX`, or invalid `combine`/`trading` rule |
+| `error/missing_design_file` | Đơn hàng có in cần có file thiết kế | Printed order missing `design_file_key` at Confirm (including `reprint` when no prior history exists) |
+| `error/missing_reason` | Vui lòng nhập lý do thực hiện | Missing required reason on confirmed edit, reject, or cancel |
+| `error/amount_below_paid` | Tổng cần thanh toán không được thấp hơn số tiền đã thu | Edit attempts to drop order value below collected `order_paid` |
+| `error/print_tool_unpaid` | Bắt buộc thanh toán 100% tiền trục in trước khi làm trục | 100% cylinder cost must be paid before Gate 1 passes |
+| `error/gate1_prepaid_unpaid` | Khách trả trước chưa thanh toán đủ tiền cọc Gate 1 | Gate 1 deposit required before Submit (`draft -> sale`) / `PO` / `SX` |
+| `error/gate2_receivable_unpaid` | Khách trả trước còn công nợ chưa thanh toán | Gate 2 requires 0 receivable before accessory steps / delivery confirmation |
+| `error/line_locked_by_child` | Dòng đơn hàng đã phát sinh lệnh SX, PO, gửi in hoặc giao hàng | Line/design locked because live child documents exist |
+| `error/live_children` | Cần hủy các chứng từ con đang hoạt động trước khi hủy đơn | Confirmed `sale` order cannot cancel while live children exist |
+| `error/negative_stock` | Tồn kho không đủ để xuất | Stock balance cannot go negative |
+| `error/silk_job_pending` | Túi vẫn đang ở xưởng in lụa, chưa thể giao | Delivery blocked while silk print job is out |
+| `error/invalid_lanes` | Khổ màng vào nhỏ hơn khổ thành phẩm | Input web width narrower than finished width |
+| `error/invalid_return_qty` | Số lượng trả/hủy vượt quá số lượng cho phép | Return/damage quantity exceeds received, delivered, or sent allowance |
+| `error/insufficient_raw_material` | Không đủ vật tư trong kho để khởi động lệnh | BOM materials missing in warehouse |
+| `error/duplicate_name` | Tên đã tồn tại trong hệ thống | Name folded key clashes |
+| `error/invalid_partner_role` | Đối tác phải có ít nhất 1 vai trò | Partner requires customer or supplier role |
+| `error/no_permission_postpaid` | Chỉ Giám đốc mới có quyền đổi sang trả sau | Only Director changes customer payment mode |
+| `error/invalid_tool_code` | Mã trục in chỉ chấp nhận [A-Z0-9_-] | Tool code contains illegal characters |
+| `error/no_permission` | Bạn không có quyền thực hiện hành động này | User lacks action permission |
+| `error/second_role` | Mỗi nhân viên chỉ được giữ đúng 1 vai trò | User cannot hold multiple roles |
+| `error/duplicate_phone` | Số điện thoại đã được đăng ký | Phone number taken |
+| `error/director_not_assignable` | Không thể gán vai trò Giám đốc từ màn hình | Director chair cannot be assigned |
+| `error/invalid_voucher_amount` | Số tiền chứng từ phải lớn hơn 0 | Voucher amount must be positive |
+| `error/allocation_exceeds_amount` | Tổng tiền phân bổ vượt quá số tiền của phiếu | Sum of allocations exceeds voucher amount |
+| `error/over_refund_exceeds_credit` | Số tiền hoàn vượt quá số thu dư hoặc chưa phân bổ | Refund exceeds available unallocated/overpaid balance |
+| `error/no_permission_refund` | Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc | Only Director approves refund PC |
+| `error/invalid_voucher_state` | Trạng thái phiếu không cho phép thao tác này | Voucher state does not allow the action |
+| `error/settled_month_locked` | Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại | Settled `blowing_machine` month and settlement vouchers are permanently locked |
+| `error/invalid_month` | Tháng kết sổ không hợp lệ hoặc không trước tháng hiện tại | `month` is not `YYYY-MM`, or not earlier than the current ICT month |
+| `error/already_settled` | Tháng này đã kết sổ | A close row already exists for the month |
+| `error/draft_voucher_exists` | Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ | A `draft` `blowing_machine` voucher exists in the month being closed |
+| `error/month_not_closed` | Tháng này chưa kết sổ | A close read or a payout names a month with no close row |
+| `error/invalid_close_amount` | Doanh thu và chi phí phải là số nguyên không âm | Close revenue or cost is not a non-negative integer |
+| `error/payout_exceeds_share` | Số tiền vượt quá phần còn lại của chủ sở hữu | Payout or contribution is above the owner's remaining share |
+| `error/invalid_owner` | Chủ sở hữu không hợp lệ | Owner is not `van_phat` or `tue_nhi` |
+| `error/invalid_account` | Tài khoản không hợp lệ | Account is not one of cash, sacom, acb, vietcom |
+| `error/invalid_unit` | Đơn vị không hợp lệ | Accounting unit is not van_phat or blowing_machine |
+| `error/invalid_category` | Phân loại phiếu không hợp lệ cho loại phiếu này | Category is not in the registry for this kind |
+| `error/invalid_kind` | Loại phiếu không hợp lệ | Ledger filter kind is not receive or pay |
+| `error/voucher_not_editable` | Chỉ sửa được phiếu nháp | Edit attempted on a posted or cancelled voucher |
+| `error/invalid_page` | Số trang hoặc số dòng không hợp lệ | Page or limit is outside the accepted range |
+| `error/invalid_span` | Khoảng thời gian không hợp lệ | Ledger time span is not today, week, month, or all |
+| `error/invalid_reference` | Chứng từ tham chiếu không hợp lệ | Allocation reference type cannot be resolved |
+| `error/invalid_allocation` | Phân bổ không hợp lệ | Allocation is malformed or names another partner |
+| `error/invalid_partner` | Đối tác không hợp lệ | Partner is missing, inactive, or the wrong role |
+| `error/invalid_employee` | Nhân viên không hợp lệ | Salary voucher names no employee |
+| `error/refund_target_missing` | Vui lòng chọn đơn hàng hoặc phiếu thu cần hoàn | Refund names neither an order nor a receipt |
+| `error/invalid_counter_account` | Tài khoản nhận phải khác tài khoản xuất | Transfer names the same account twice |
+| `error/order_not_found` | Không tìm thấy đơn hàng | Sales order does not exist |
+| `error/invalid_order_state` | Đơn hàng không cho phép thao tác này | Order is cancelled for this action |
+| `error/voucher_not_found` | Không tìm thấy phiếu | Voucher does not exist |
+| `error/unauthorized` | Phiên đăng nhập đã hết hạn | No signed-in session |
+| `error/po_has_posted_receipts` | Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng | `PO` cannot cancel while `receipt_done` `PN` exists |
+| `error/work_order_has_output` | Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh | Ready/running `SX` cannot cancel after step output is recorded |
+| `error/print_job_has_returns` | Phiếu gửi in đã ghi nhận trả/hư hỏng, không thể hủy phiếu | Sent `IN` cannot cancel after returns or write-offs are recorded |
+| `error/invalid_color_count` | Số màu trục in phải là số nguyên lớn hơn 0 | Cylinder colour count is not a positive integer |
+| `error/invalid_spec` | Thông số quy cách sản phẩm không hợp lệ | The product spec is incomplete or internally contradictory |
+| `error/invalid_route` | Tuyến hàng phải là Tự sản xuất, Kết hợp hoặc Thương mại | Route is not one of the three §3 values |
+| `error/invalid_order_type` | Loại đơn không hợp lệ cho kiểu in hiện tại | `order_type` is not allowed for the line's `print_type` |
+| `error/product_not_found` | Không tìm thấy sản phẩm | Product does not exist or belongs to another customer |
+| `error/line_not_found` | Không tìm thấy dòng hàng | The named order or quotation line does not exist |
+| `error/unknown_intent` | Thao tác không xác định | The request names no known action |
 
 ## 26. Name fields
 
@@ -766,4 +927,70 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `code` | Machine code | Backend links and joins; hidden on UI except the `DH`, `PT`, `PN`, `TR` labels the money drawer and `Phải thu` subtable already allow |
 
 No table keeps a second short-name column. The employee table drops `short_name`: its old `name` becomes `full_name`, its old `short_name` becomes `name`, and the seed and sidebar read `name`. Adding a `short_name` column to a new table is a regression.
+
+## 27. Catalog form labels
+
+The product, print tool, and BOM forms. Field order follows the drawer.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/product_name` | Tên sản phẩm | The product's name on the product master. |
+| `action/create_product` | Thêm sản phẩm | The button that opens the product drawer. |
+| `field/product_group` | Nhóm sản phẩm | The product group, one of the four §3 values. |
+| `field/print_type` | Kiểu in | The line's print type, one of the four §7 values. |
+| `field/pouch_style` | Kiểu túi | The pouch style, one of the eight §5 values. |
+| `field/seal_type` | Hàn dọc | The seal dimension, one of the three §6 values. |
+| `field/closure` | Miệng | The closure dimension, one of the five §6 values. |
+| `field/features` | Tính năng | The feature dimension, one of the four §6 values. |
+| `field/handle_type` | Quai | The handle dimension, one of the two §6 values. |
+| `field/length_mm` | Chiều dài (mm) | Pouch length in millimetres. |
+| `field/width_mm` | Chiều rộng (mm) | Pouch width in millimetres. |
+| `field/thickness_um` | Độ dày (µm) | Film thickness in micrometres. |
+| `field/bottom_gusset_mm` | Đáy (mm) | Bottom gusset in millimetres. |
+| `field/side_gusset_mm` | Hông (mm) | Side gusset in millimetres. |
+| `field/size_class` | Cỡ | The bulk pouch size class, one of the three values below. |
+| `field/colour` | Màu | The stocked colour, one of the eight §3 values. |
+| `field/material_spec_product_ref` | Chất liệu (tham khảo) | The read-only structure copied from the quotation until BOM rows exist. |
+| `field/selling_price` | Giá bán | The product's catalogue price. |
+| `field/quantity` | Số lượng | A quantity: the material quantity per unit on a BOM row, or the quantity on an order line. |
+| `field/partner_class` | Phân loại | The partner's classification column, distinct from the voucher category that also prints `Phân loại`. |
+| `field/colour_count_suffix` | màu | The lowercase counting word printed after the colour-count input, as in `4 màu`. |
+| `field/bom_empty` | Chưa có định mức | Shown in place of an empty BOM. |
+| `action/bom_add_line` | Thêm dòng | Adds one BOM row. |
+| `action/bom_remove_line` | Xoá dòng | Removes one BOM row. |
+| `action/bom_save` | Lưu định mức | Stores the whole BOM. |
+| `refusal/price_refused` | Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá. | Shown when a role without pricing rights edits the price. |
+| `field/print_tool_code` | Mã trục | The cylinder's code on the print tool master. |
+| `field/print_tool_location` | Vị trí | The cylinder's last known location, one of the five §12 values. |
+| `action/create_print_tool` | Thêm trục in | The button that opens the print tool drawer. |
+
+| Code | Label |
+| :--- | :--- |
+| `size_class/large` | Lớn |
+| `size_class/medium` | Vừa |
+| `size_class/small` | Nhỏ |
+
+## 28. Employee master and shared actions
+
+The employee's legal name reuses `field/full_name` in §20, so one concept keeps one label.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/employee_name` | Tên ngắn | The employee's short name, the one the UI shows. |
+| `field/status` | Trạng thái | The status column of a master table. |
+| `field/action` | Hành động | The action column of a master table. |
+| `field/new_role` | Vai mới | The role a `Đổi vai` action assigns. |
+| `employee_status/active` | Hoạt động | An employee who can sign in. |
+| `employee_status/locked` | Bị khóa | An employee whose phone is locked by failed sign-ins. |
+| `employee_status/inactive` | Đã ngưng | An employee who has left. |
+| `action/create_employee` | Thêm nhân viên | The button that creates an employee. |
+| `action/change_role` | Đổi vai | The action that changes one employee's role. |
+| `action/deactivate_employee` | Cho nghỉ | The action that takes an employee out of service. |
+| `action/unlock` | Mở khóa | The row action that clears a phone lock. |
+| `action/cancel` | Hủy | The button that closes a drawer without saving. It is never a state; every document state is `Đã hủy`. |
+| `action/cancel_voucher` | Hủy phiếu | The button that cancels a posted document with a reason, on the money drawer and on the `Xin giá` drawer. It is not `action/cancel` and not a state. |
+| `action/close` | Đóng | The button that closes a drawer, a zoom frame, or an inline panel without changing anything. |
+| `refusal/inactive_employee` | Tài khoản đã ngưng hoạt động | Shown at sign-in for an employee who has left. |
+| `refusal/empty_employee_list` | Không có dữ liệu nhân viên | Shown when the employee list has no row. |
+| `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | Shown when a refusal code has no `error/*` row. |
 

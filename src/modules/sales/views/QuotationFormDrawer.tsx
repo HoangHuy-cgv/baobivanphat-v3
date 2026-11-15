@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import { Form } from "react-router";
 
 import { PRINT_TYPES, allowsDecimalQuantity, type PrintType, type ProductGroup } from "../model/order.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import type { FrameAlert } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
@@ -187,7 +188,7 @@ export function QuotationFormDrawer({
     accessoryChips.push(
       {
         key: "zipper",
-        label: "Zipper bấm",
+        label: labelFor("closure", "zipper"),
         testId: "quote-closure-zipper",
         active: spec.closure === "zipper",
         onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
@@ -201,7 +202,7 @@ export function QuotationFormDrawer({
       },
       {
         key: "tear_notch",
-        label: "Rãnh xé",
+        label: labelFor("feature", "tear_notch"),
         testId: "quote-feature-tear_notch",
         active: spec.features.includes("tear_notch"),
         onToggle: () =>
@@ -213,7 +214,7 @@ export function QuotationFormDrawer({
       },
       {
         key: "hang_hole",
-        label: "Lỗ treo",
+        label: labelFor("feature", "hang_hole"),
         testId: "quote-feature-hang_hole",
         active: spec.features.includes("hang_hole"),
         onToggle: () =>
@@ -228,7 +229,7 @@ export function QuotationFormDrawer({
     accessoryChips.push(
       {
         key: "tear_notch",
-        label: "Rãnh xé",
+        label: labelFor("feature", "tear_notch"),
         testId: "quote-feature-tear_notch",
         active: spec.features.includes("tear_notch"),
         onToggle: () =>
@@ -240,7 +241,7 @@ export function QuotationFormDrawer({
       },
       {
         key: "hang_hole",
-        label: "Lỗ treo",
+        label: labelFor("feature", "hang_hole"),
         testId: "quote-feature-hang_hole",
         active: spec.features.includes("hang_hole"),
         onToggle: () =>
@@ -252,7 +253,7 @@ export function QuotationFormDrawer({
       },
       {
         key: "zipper",
-        label: "Zipper bấm",
+        label: labelFor("closure", "zipper"),
         testId: "quote-closure-zipper",
         active: spec.closure === "zipper",
         onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
@@ -262,7 +263,7 @@ export function QuotationFormDrawer({
     accessoryChips.push(
       {
         key: "zipper",
-        label: "Zipper bấm",
+        label: labelFor("closure", "zipper"),
         testId: "quote-closure-zipper",
         active: spec.closure === "zipper",
         onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
@@ -277,7 +278,7 @@ export function QuotationFormDrawer({
       },
       {
         key: "tear_notch",
-        label: "Rãnh xé",
+        label: labelFor("feature", "tear_notch"),
         testId: "quote-feature-tear_notch",
         active: spec.features.includes("tear_notch"),
         onToggle: () =>
@@ -292,7 +293,7 @@ export function QuotationFormDrawer({
     accessoryChips.push(
       {
         key: "back_center",
-        label: "Hàn lưng giữa",
+        label: labelFor("seal_type", "back_center"),
         testId: "quote-seal-back_center",
         active: spec.sealType === "back_center",
         onToggle: () =>
@@ -300,7 +301,7 @@ export function QuotationFormDrawer({
       },
       {
         key: "back_offset",
-        label: "Hàn lưng lệch",
+        label: labelFor("seal_type", "back_offset"),
         testId: "quote-seal-back_offset",
         active: spec.sealType === "back_offset",
         onToggle: () =>
@@ -326,7 +327,7 @@ export function QuotationFormDrawer({
       },
       {
         key: "tear_notch",
-        label: "Rãnh xé",
+        label: labelFor("feature", "tear_notch"),
         testId: "quote-feature-tear_notch",
         active: spec.features.includes("tear_notch"),
         onToggle: () =>
@@ -387,7 +388,7 @@ export function QuotationFormDrawer({
               data-testid="quote-brand-input"
               className="quote-boxed-row__input"
               list={customerBrands.length > 0 ? brandListId : undefined}
-              placeholder={isCustomGroup ? "Thương hiệu (bắt buộc)..." : "Thương hiệu..."}
+              placeholder={isCustomGroup ? "Thương hiệu (bắt buộc)..." : `${labelFor("entity", "brand")}...`}
               value={draft.brand}
               onChange={(event) => onDraft({ ...draft, brand: event.target.value })}
             />
@@ -418,7 +419,7 @@ export function QuotationFormDrawer({
 
         {draft.productGroup !== "laminated_roll" ? (
           <>
-            <div className="quote-chips-3" role="group" aria-label="Kiểu túi">
+            <div className="quote-chips-3" role="group" aria-label={labelFor("field", "pouch_style")}>
               {pouchOptions.map((style) => (
                 <button
                   key={style}
@@ -508,7 +509,7 @@ export function QuotationFormDrawer({
                   value={draft.colorCount}
                   onChange={(event) => onDraft({ ...draft, colorCount: event.target.value })}
                 />
-                <span className="quote-boxed-row__unit">màu</span>
+                <span className="quote-boxed-row__unit">{labelFor("field", "colour_count_suffix")}</span>
               </div>
             ) : null}
           </div>

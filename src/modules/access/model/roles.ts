@@ -1,3 +1,5 @@
+import { labelMap } from "../../../labels/index.ts";
+
 export const ROLE_CODES = [
   "director",
   "workshop_manager",
@@ -35,15 +37,7 @@ export const ROLE_RANK: Record<Role, number> = {
   worker: 5,
 };
 
-export const ROLE_LABEL: Record<Role, string> = {
-  director: "Giám đốc",
-  workshop_manager: "Quản lý xưởng",
-  accountant: "Kế toán",
-  sales: "Kinh doanh",
-  warehouse: "Thủ kho",
-  technician: "Kỹ thuật",
-  worker: "Công nhân",
-};
+export const ROLE_LABEL: Record<Role, string> = labelMap("role");
 
 export const SCREEN_CODES = [
   "me",
@@ -59,17 +53,7 @@ export const SCREEN_CODES = [
 
 export type ScreenCode = (typeof SCREEN_CODES)[number];
 
-export const SCREEN_LABEL: Record<ScreenCode, string> = {
-  me: "Công và lương",
-  catalog: "Danh mục",
-  quotations: "Xin giá",
-  sales: "Đơn hàng",
-  inventory: "Kho & Mua hàng",
-  production: "Sản xuất",
-  money: "Tài chính",
-  floor_inventory: "Kho tại xưởng",
-  floor_job: "Công đoạn máy",
-};
+export const SCREEN_LABEL: Record<ScreenCode, string> = labelMap("screen");
 
 const EVERY_ROLE: readonly Role[] = [
   "director",

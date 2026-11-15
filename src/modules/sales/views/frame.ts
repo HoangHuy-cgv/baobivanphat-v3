@@ -12,6 +12,7 @@ import {
   type ProductGroup,
 } from "../model/order.ts";
 import { GROUP_UNIT, SALES_ERROR_LABEL } from "./labels.ts";
+import { labelFor } from "../../../labels/index.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import type { OptionProduct } from "./sales-decode.ts";
 
@@ -28,18 +29,18 @@ export type OrderFace =
 export type Placement = { tab: SalesTab; face: OrderFace };
 
 export const FACE_LABEL: Record<OrderFace, string> = {
-  pending_deposit: "Chờ cọc",
-  draft: "Nháp",
-  sale: "Đã chốt",
-  delivered: "Đã giao đủ",
-  done: "Hoàn thành",
-  cancel: "Đã hủy",
+  pending_deposit: labelFor("sales_order_state", "draft"),
+  draft: labelFor("cash_voucher_state", "draft"),
+  sale: labelFor("sales_order_state", "sale"),
+  delivered: labelFor("sales_order_state", "full"),
+  done: labelFor("sales_order_state", "completed"),
+  cancel: labelFor("sales_order_state", "cancel"),
 };
 
 export const SALES_TABS: readonly { id: SalesTab; label: string; testId: string }[] = [
   { id: "open", label: "Đang xử lý", testId: "sales-tab-open" },
-  { id: "done", label: "Hoàn thành", testId: "sales-tab-done" },
-  { id: "cancel", label: "Đã hủy", testId: "sales-tab-cancel" },
+  { id: "done", label: labelFor("sales_order_state", "completed"), testId: "sales-tab-done" },
+  { id: "cancel", label: labelFor("sales_order_state", "cancel"), testId: "sales-tab-cancel" },
 ];
 
 export type ListLine = { name: string; quantityLabel: string };
@@ -319,7 +320,7 @@ export function frameAlert(action: SalesActionData | undefined, drawer: FrameDra
 }
 
 function toolRowLabel(printType: PrintType | null): string {
-  return printType === "offset" ? "Khuôn in" : "Trục in";
+  return printType === "offset" ? labelFor("work_tool", "plate") : labelFor("entity", "print_tool");
 }
 
 export function drawerMoney(
@@ -336,9 +337,25 @@ export function drawerMoney(
   }
   rows.push(
     { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
-    { label: "Tổng cần thanh toán", value: formatMoney(order.orderTotal), strong: true, testId: "sales-money-total" },
-    { label: "Đã thu", value: formatMoney(order.orderPaid), strong: false, underline: true, testId: "sales-money-paid" },
-    { label: "Còn phải thu", value: formatMoney(order.orderReceivable), strong: true, testId: "sales-money-receivable" },
+    {
+      label: labelFor("money", "amount_to_collect"),
+      value: formatMoney(order.orderTotal),
+      strong: true,
+      testId: "sales-money-total",
+    },
+    {
+      label: labelFor("money", "order_paid"),
+      value: formatMoney(order.orderPaid),
+      strong: false,
+      underline: true,
+      testId: "sales-money-paid",
+    },
+    {
+      label: labelFor("money", "order_receivable"),
+      value: formatMoney(order.orderReceivable),
+      strong: true,
+      testId: "sales-money-receivable",
+    },
   );
   if (order.refundDue > 0) {
     rows.push({
@@ -419,9 +436,9 @@ export function createPreview(
   }
   rows.push(
     { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
-    { label: "Tổng cần thanh toán", value: formatMoney(total), strong: true },
-    { label: "Đã thu", value: formatMoney(paid), strong: false, underline: true },
-    { label: "Còn phải thu", value: formatMoney(receivable), strong: true },
+    { label: labelFor("money", "amount_to_collect"), value: formatMoney(total), strong: true },
+    { label: labelFor("money", "order_paid"), value: formatMoney(paid), strong: false, underline: true },
+    { label: labelFor("money", "order_receivable"), value: formatMoney(receivable), strong: true },
   );
   if (refundDue > 0) {
     rows.push({ label: "Cần hoàn khách", value: formatMoney(refundDue), strong: true });

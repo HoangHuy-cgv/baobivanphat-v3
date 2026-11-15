@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 
 import { Pagination, useTablePage } from "../../../platform/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerRow, VoucherKind } from "../../../cash/public.ts";
 import { accountLabel, categoryLabel, formatDong, formatMoneyDate, ledgerSubject, stateLabel } from "../labels.ts";
 
@@ -28,11 +29,11 @@ export function LedgerTable({
           <thead>
             <tr>
               <th>Ngày</th>
-              <th>{kind === "receive" ? "Đối tác" : "Đối tượng / Nội dung"}</th>
-              <th>Phân loại</th>
-              <th>Số tiền</th>
-              <th>Tài khoản</th>
-              <th>Trạng thái</th>
+              <th>{kind === "receive" ? labelFor("entity", "partner") : "Đối tượng / Nội dung"}</th>
+              <th>{labelFor("field", "cash_category")}</th>
+              <th>{labelFor("field", "amount")}</th>
+              <th>{labelFor("field", "account")}</th>
+              <th>{labelFor("field", "status")}</th>
             </tr>
           </thead>
           <tbody>

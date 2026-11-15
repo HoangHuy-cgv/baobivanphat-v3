@@ -1,7 +1,7 @@
 import type { CSSProperties, RefObject } from "react";
 
 import type { ProductRow } from "../../model/product.ts";
-import { ACCESSORY_STEP_LABEL, PRODUCT_GROUP_LABEL } from "../labels.ts";
+import { ACCESSORY_STEP_LABEL, LABEL, PRODUCT_GROUP_LABEL, TERM } from "../labels.ts";
 
 export function ProductTable({
   products,
@@ -28,8 +28,8 @@ export function ProductTable({
         <thead>
           <tr>
             <th style={{ width: "56px", textAlign: "center" }}>STT</th>
-            <th>Sản phẩm</th>
-            <th>Nhóm sản phẩm</th>
+            <th>{LABEL.product}</th>
+            <th>{TERM.product_group}</th>
             <th style={{ width: "100px", textAlign: "center" }}>Lanes</th>
             <th style={{ width: "220px" }}>Bước phụ kiện</th>
           </tr>

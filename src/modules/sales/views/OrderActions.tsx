@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Form } from "react-router";
 
 import type { OrderView } from "../model/order.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { viewActions } from "./frame.ts";
 
 export function OrderActions({
@@ -81,7 +82,7 @@ export function OrderActions({
               }}
               disabled={pending}
             >
-              Đóng
+              {labelFor("action", "close")}
             </button>
           </Form>
         ) : null}

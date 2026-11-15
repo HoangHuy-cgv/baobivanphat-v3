@@ -119,7 +119,7 @@ const CATALOG_TABS = [
   { id: "material", label: LABEL.material, testId: "catalog-tab-material" },
   { id: "product", label: LABEL.product, testId: "catalog-tab-product" },
   { id: "print-tool", label: LABEL.printTool, testId: "catalog-tab-print-tool" },
-  { id: "employee", label: "Nhân viên", testId: "catalog-tab-employee" },
+  { id: "employee", label: LABEL.employee, testId: "catalog-tab-employee" },
 ] as const;
 
 type CatalogTab = (typeof CATALOG_TABS)[number]["id"];
