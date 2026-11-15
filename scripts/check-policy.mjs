@@ -73,13 +73,15 @@ for (const row of rows) {
   }
 
   for (const token of tokens) {
-    const [head] = token.split("#");
-    if (head.includes("*") || head.includes(" ")) continue;
-    const anchored = /^(.*):(\d+)(?:-(\d+))?(?:#(.+))?$/.exec(token);
-    const target = anchored ? anchored[1] : token;
+    if (token.includes(" ")) continue;
+    const hash = token.indexOf("#");
+    if (hash < 0) continue;
+    const head = token.slice(0, hash);
+    const needle = token.slice(hash + 1);
+    const anchored = /^(.*):(\d+)(?:-(\d+))?$/.exec(head);
+    const target = anchored ? anchored[1] : head;
     const first = anchored ? Number(anchored[2]) : null;
     const last = anchored ? Number(anchored[3] ?? anchored[2]) : null;
-    const needle = anchored?.[4] ?? null;
 
     let rel = target;
     if (!statSync(path.join(root, rel), { throwIfNoEntry: false })) {
@@ -97,15 +99,21 @@ for (const row of rows) {
       rel = matches[0];
     }
 
-    if (first === null) continue;
+    if (needle.trim() === "") {
+      fail(`AGENTS.md:${row.at} names ${token} without a #anchor text check`);
+      continue;
+    }
     citations += 1;
+    if (first === null) {
+      const text = fileLines(rel).join("\n");
+      if (!text.includes(needle)) {
+        fail(`AGENTS.md:${row.at} names ${token}, but ${rel} does not contain "${needle}"`);
+      }
+      continue;
+    }
     const linesOfTarget = fileLines(rel);
     if (first < 1 || last > linesOfTarget.length || first > last) {
       fail(`AGENTS.md:${row.at} names ${token}; ${rel} has ${linesOfTarget.length} lines`);
-      continue;
-    }
-    if (needle === null || needle.trim() === "") {
-      fail(`AGENTS.md:${row.at} names ${token} without a #anchor text check`);
       continue;
     }
     const slice = linesOfTarget.slice(first - 1, last).join("\n");
