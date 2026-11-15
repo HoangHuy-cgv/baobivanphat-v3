@@ -61,7 +61,7 @@ export async function cancelDraft(env: Env, request: Request, orderId: string): 
       env,
       session.actor,
       bundle.order.id,
-      `Hủy đơn hàng nháp ${bundle.order.code}`,
+      bundle.order.code,
     );
     await dbFor(env)
       .update(salesOrder)

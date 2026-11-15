@@ -154,7 +154,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
       env,
       session.actor,
       bundle.lines.map((line) => line.productId),
-      `Chốt đơn ${bundle.order.code}`,
+      bundle.order.code,
     );
     await bindCustomProductCustomerIfNull(
       env,

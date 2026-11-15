@@ -67,11 +67,11 @@ export function parseQuoteProductGroup(value: unknown): ProductGroup {
   try {
     const group = parseProductGroup(value);
     if (!QUOTATION_PRODUCT_GROUPS.includes(group)) {
-      throw new Error("tui_ngcs excluded from Xin giá");
+      throw new Error("tui_ngcs is not allowed on a quotation");
     }
     return group;
   } catch {
-    throw new QuotationError("mixed_product_group", `${String(value)} is not allowed on Xin giá`);
+    throw new QuotationError("mixed_product_group", `${String(value)} is not allowed on a quotation`);
   }
 }
 

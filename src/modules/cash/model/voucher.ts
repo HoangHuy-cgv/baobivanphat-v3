@@ -12,7 +12,6 @@ export type CategorySpec = {
   allocation: CategoryAllocation;
   manual: boolean;
   erpnextPartyType: ErpnextPartyType;
-  accountingReason: string;
 };
 
 export const RECEIPT_CATEGORY_SPECS = [
@@ -23,7 +22,6 @@ export const RECEIPT_CATEGORY_SPECS = [
     allocation: "sales_order",
     manual: true,
     erpnextPartyType: "Customer",
-    accountingReason: "Thu khách",
   },
   {
     code: "scrap_sale",
@@ -32,7 +30,6 @@ export const RECEIPT_CATEGORY_SPECS = [
     allocation: "none",
     manual: true,
     erpnextPartyType: null,
-    accountingReason: "Bán phế liệu",
   },
   {
     code: "other",
@@ -41,7 +38,6 @@ export const RECEIPT_CATEGORY_SPECS = [
     allocation: "none",
     manual: true,
     erpnextPartyType: null,
-    accountingReason: "Thu khác",
   },
 ] as const satisfies readonly CategorySpec[];
 
@@ -53,7 +49,6 @@ export const PAYMENT_CATEGORY_SPECS = [
     allocation: "none",
     manual: true,
     erpnextPartyType: "Supplier",
-    accountingReason: "Trả tiền NCC",
   },
   {
     code: "customer_refund",
@@ -62,7 +57,6 @@ export const PAYMENT_CATEGORY_SPECS = [
     allocation: "refund",
     manual: false,
     erpnextPartyType: "Customer",
-    accountingReason: "Hoàn khách",
   },
   {
     code: "salary",
@@ -71,7 +65,6 @@ export const PAYMENT_CATEGORY_SPECS = [
     allocation: "none",
     manual: true,
     erpnextPartyType: "Employee",
-    accountingReason: "Lương",
   },
   {
     code: "operations",
@@ -80,7 +73,6 @@ export const PAYMENT_CATEGORY_SPECS = [
     allocation: "none",
     manual: true,
     erpnextPartyType: null,
-    accountingReason: "Vận hành",
   },
   {
     code: "logistics",
@@ -89,7 +81,6 @@ export const PAYMENT_CATEGORY_SPECS = [
     allocation: "none",
     manual: true,
     erpnextPartyType: null,
-    accountingReason: "Vận chuyển",
   },
   {
     code: "other",
@@ -98,7 +89,6 @@ export const PAYMENT_CATEGORY_SPECS = [
     allocation: "none",
     manual: true,
     erpnextPartyType: null,
-    accountingReason: "Chi khác",
   },
 ] as const satisfies readonly CategorySpec[];
 

@@ -239,7 +239,7 @@ async function parseQuotePayload(
       if (existing.sellingPrice !== null) {
         throw new QuotationError(
           "invalid_spec",
-          `${existing.name} already has a catalog selling price — order directly on Đơn hàng`,
+          `${existing.name} already has a catalog selling price - order directly on a sales order`,
         );
       }
       if (existing.productGroup !== productGroup) {
@@ -291,12 +291,12 @@ async function parseQuotePayload(
     }
     if (isCustomGroup) {
       if (brand === null) {
-        throw new QuotationError("missing_brand", "custom quotation requires customer Thương hiệu");
+        throw new QuotationError("missing_brand", "custom quotation requires a customer brand");
       }
       if (!hasBrandInName(specInput.name, brand)) {
         throw new QuotationError(
           "invalid_spec",
-          `product name "${specInput.name}" must contain Thương hiệu "${brand}"`,
+          `product name "${specInput.name}" must contain the brand "${brand}"`,
         );
       }
     }
@@ -870,7 +870,7 @@ export async function convertQuotation(
         specInput,
         sellingPrice: line.unitPrice!,
         pendingPlateFee: index === 0 && printType === "offset" ? bundle.row.plateFee : 0,
-        reason: `Chuyển đổi từ ${bundle.row.code}`,
+        reason: bundle.row.code,
       });
       createdProducts.push({ line, productId: productRef.id });
     }
