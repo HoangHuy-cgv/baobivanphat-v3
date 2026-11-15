@@ -14,6 +14,7 @@ resolving or has no `#needle`.
 | A module reaches another module only through `<module>/public.ts` for code and `<module>/public.css` for stylesheets | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:244-250#no-cross-module-internals`, `scripts/check-architecture.mjs:241#public.css-surface` |
 | A `.ts`/`.tsx` file under `src/modules` imports a stylesheet only as `<module>/public.css` from its own `entry.tsx` | `scripts/check-architecture.mjs:260#stylesheet-entry` |
 | A published `<module>/public.css` is imported once, from its `entry.tsx`; `src/modules/platform/public.css` is imported once by `app/main.tsx` | `scripts/check-architecture.mjs:320#stylesheet-loaded` |
+| A published `<module>/public.css` is loaded by the running app, not merely imported in source | `tests/e2e/stylesheets.spec.ts:42-47#data-vite-dev-id`, `scripts/evidence-runtime-stylesheets.mjs#red-dead-import` |
 | Design tokens live in `src/modules/platform/public.css`; no other stylesheet declares a custom property | `scripts/check-architecture.mjs:282#design-tokens` |
 | Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs:298#tests-public-surface` |
 | A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:251-281#drizzle-orm` |
