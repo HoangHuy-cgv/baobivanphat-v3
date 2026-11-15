@@ -184,7 +184,7 @@ export default [
         {
           selector: "CallExpression[callee.name='useEffect']",
           message:
-            "useEffect is banned in Dune. Derive state during render or in pure calculators; trigger side effects in event handlers. (Lauren Tan, Talk 21/09/2026)",
+            "useEffect is banned here. Load data in a React Router loader, write in an action, derive state during render or in pure calculators, and run side effects in event handlers. (Lauren Tan, Talk 21/09/2026)",
         },
         {
           selector: "ImportDeclaration[source.value=/baobivanphat-v1|^@\\/app\\//]",
