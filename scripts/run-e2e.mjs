@@ -59,10 +59,6 @@ async function start() {
       console.error(`e2e server exited early with code ${child.exitCode}`);
       process.exit(1);
     }
-    try {
-      const r = await fetch(`${state.baseUrl}/api/access/me`);
-      if (r) break;
-    } catch {}
     if (Date.now() > deadline) {
       console.error(`e2e server did not answer at ${state.baseUrl} within 120s`);
       if (process.platform === "win32") {
@@ -74,6 +70,12 @@ async function start() {
       }
       process.exit(1);
     }
+    try {
+      // A probe that cannot itself hang: without the signal one stalled connection blocks the
+      // loop forever and the deadline above is never reached.
+      const r = await fetch(`${state.baseUrl}/api/access/me`, { signal: AbortSignal.timeout(2000) });
+      if (r) break;
+    } catch {}
     await sleep(1000);
   }
   return child;
@@ -91,7 +93,9 @@ function migrate() {
 }
 async function dbInfo(base) {
   try {
-    const r = await fetch(`${base}/cdn-cgi/local/explorer/api/d1/database`);
+    const r = await fetch(`${base}/cdn-cgi/local/explorer/api/d1/database`, {
+      signal: AbortSignal.timeout(2000),
+    });
     if (!r.ok) return null;
     const payload = await r.json();
     const db = (payload.result ?? []).find((e) => e.name === "DB") ?? payload.result?.[0];
@@ -112,8 +116,10 @@ async function test() {
     cwd: root,
     shell,
     stdio: "inherit",
+    timeout: 30 * 60 * 1000,
     env: { ...process.env, VERIFY_BASE_URL: state.baseUrl },
   });
+  if (r.signal) console.error(`e2e playwright hit the 30 minute cap and was killed (${r.signal})`);
   return r.status ?? 1;
 }
 async function stop(child) {
