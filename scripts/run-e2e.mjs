@@ -112,10 +112,11 @@ async function test() {
   const dev = await dbInfo("http://localhost:5173");
   if (dev) console.log(`dev db ${dev.name} ${dev.uuid}`);
   const args = process.argv.slice(2);
-  // Playwright owns the clock: --global-timeout fails the run, names the spec that was still
-  // running, and writes the trace, where killing the process leaves no report at all. Ten minutes
-  // is roughly twice the full suite on this machine; per-test timeouts stay at the Playwright default.
-  const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 10 * 60 * 1000);
+  // Playwright owns the clock. --global-timeout fails the run, names the spec that was still
+  // running, and writes the trace, where killing the process leaves no report at all. This guards a
+  // suite-level hang, never a duration budget: on 2026-11-15 the full suite took 614s and a ten
+  // minute guard cut it off after 18 of 21 tests, so any value near a healthy run silently drops specs.
+  const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 25 * 60 * 1000);
   const r = spawnSync(
     "pnpm",
     ["exec", "playwright", "test", "--global-timeout", String(globalTimeout), ...args],
