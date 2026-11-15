@@ -1,8 +1,8 @@
 # Gates
 
-Every rule in `AGENTS.md` section 2, with the file and line that proves it. A rule is only a rule when
-a citation here resolves. `scripts/check-policy.mjs` fails when a citation stops resolving, when one has
-no `#needle`, or when this list and `AGENTS.md` disagree.
+Every enforced rule, with the file and line that proves it. This file is the rulebook; `AGENTS.md`
+states the few things a gate cannot see. `scripts/check-policy.mjs` fails when a citation stops
+resolving or has no `#needle`.
 
 | Rule | Checked at |
 | :--- | :--- |
@@ -25,7 +25,7 @@ no `#needle`, or when this list and `AGENTS.md` disagree.
 | Every document link, anchor, and repo path resolves | `scripts/check-docs.mjs#missing anchor` |
 | Drizzle migrations stay consistent with schema and worker/client bundles build | `scripts/check.mjs:14#drizzle-kit check`, `scripts/check.mjs:18#pnpm build` |
 | The running database has every file in `drizzle/` applied | `scripts/control-v3.mjs:50-54#schema.pending` |
-| Every `file:line` in this table resolves to a real line and anchor | `scripts/check-policy.mjs#does not contain` |
+| Every citation in this file resolves to a real line and anchor | `scripts/check-policy.mjs#does not contain` |
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs#feature map` |
 | Proof lives in `.audit/evidence`, outside every directory `pnpm clean` removes, and no file under `tests/` writes to `test-results` | `scripts/check-evidence-path.mjs#evidence path` |
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:164-166#no-suppressions` |
