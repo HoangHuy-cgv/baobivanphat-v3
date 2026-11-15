@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { slug } from "./lib/markdown.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
+const root = path.resolve(process.argv[2] ?? path.resolve(import.meta.dirname, ".."));
 
 const scans = ["README.md", "AGENTS.md", "docs", ".dsh/skills", ".cursor/skills", ".cursor/rules", ".agents/skills"];
 
@@ -84,10 +84,11 @@ for (const file of scans.flatMap((entry) => walk(entry))) {
       const candidate = match[1];
       if (!candidate.includes("/")) continue;
       if (/[<>*{}]/.test(candidate)) continue;
-      if (!checkedExtensions.has(path.extname(candidate))) continue;
+      const target = candidate.split("#")[0].replace(/:\d+(?:-\d+)?$/, "");
+      if (!checkedExtensions.has(path.extname(target))) continue;
       pathCount += 1;
-      const fromRoot = path.resolve(root, candidate);
-      const fromFile = path.resolve(path.dirname(file), candidate);
+      const fromRoot = path.resolve(root, target);
+      const fromFile = path.resolve(path.dirname(file), target);
       if (!statSync(fromRoot, { throwIfNoEntry: false }) && !statSync(fromFile, { throwIfNoEntry: false })) {
         missingPath(candidate, fromRoot, `${relative}:${index + 1}`);
       }
@@ -103,6 +104,32 @@ for (const file of scans.flatMap((entry) => walk(entry))) {
       }
     }
   });
+}
+
+// A decision names the file it depends on in prose, so the log is read without backticks.
+const decisionLog = path.join(root, "docs/decisions.tsv");
+const decisionPath = /(?:^|[^A-Za-z0-9_@./-])((?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9]+)(?![A-Za-z0-9_/-])/g;
+const topLevel = new Set(
+  readdirSync(root, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name),
+);
+
+for (const [index, line] of readFileSync(decisionLog, "utf8").split(/\r?\n/).entries()) {
+  const ticked = [...line.matchAll(/`[^`]*`/g)].map((match) => [match.index, match.index + match[0].length]);
+  for (const match of line.matchAll(decisionPath)) {
+    const candidate = match[1];
+    const at = match.index + match[0].indexOf(candidate);
+    if (ticked.some(([start, end]) => at >= start && at < end)) continue;
+    if (!checkedExtensions.has(path.extname(candidate))) continue;
+    if (!topLevel.has(candidate.split("/")[0])) continue;
+    pathCount += 1;
+    const fromRoot = path.resolve(root, candidate);
+    const fromFile = path.resolve(path.dirname(decisionLog), candidate);
+    if (!statSync(fromRoot, { throwIfNoEntry: false }) && !statSync(fromFile, { throwIfNoEntry: false })) {
+      missingPath(candidate, fromRoot, `docs/decisions.tsv:${index + 1}`);
+    }
+  }
 }
 
 for (const [key] of allowlist) {
