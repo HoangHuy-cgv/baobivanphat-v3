@@ -75,7 +75,7 @@ const noCrossModuleInternals = {
       const target = parts[0];
       if (!target || target === current) return;
       const subpath = parts.slice(1).join("/");
-      if (subpath === "public.ts" || subpath === "public") return;
+      if (subpath === "public.ts" || subpath === "public" || subpath === "public.css") return;
       context.report({
         node: source,
         messageId: "internal",

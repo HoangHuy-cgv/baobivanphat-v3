@@ -57,16 +57,28 @@ function extractRelativeImports(src) {
   return [...specs];
 }
 
-function walkTs(dir, out = []) {
+function stripCssComments(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, " "));
+}
+
+function walkFiles(dir, test, out = []) {
   for (const entry of readdirSync(dir)) {
     const full = path.join(dir, entry);
     if (statSync(full).isDirectory()) {
-      walkTs(full, out);
-    } else if (/\.(ts|tsx)$/.test(entry)) {
+      walkFiles(full, test, out);
+    } else if (test(entry)) {
       out.push(full);
     }
   }
   return out;
+}
+
+function extractCssImports(src) {
+  const clean = stripCssComments(src);
+  return [...clean.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/g)].map((match) => ({
+    spec: match[1],
+    index: match.index,
+  }));
 }
 
 const failures = [];
@@ -157,7 +169,7 @@ for (const mod of manifests.keys()) {
   const modRoot = path.join(modulesDir, mod);
   const allowedDeps = new Set(manifests.get(mod).depends);
   const importedModules = new Set();
-  for (const file of walkTs(modRoot)) {
+  for (const file of walkFiles(modRoot, (entry) => /\.(ts|tsx)$/.test(entry))) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
     for (const spec of extractRelativeImports(src)) {
@@ -188,6 +200,25 @@ for (const mod of manifests.keys()) {
           );
         }
       }
+    }
+  }
+  // #public.css-surface: a stylesheet reaches another module only through <module>/public.css
+  for (const file of walkFiles(modRoot, (entry) => entry.endsWith(".css"))) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const src = readFileSync(file, "utf8");
+    for (const { spec, index } of extractCssImports(src)) {
+      if (!spec.startsWith(".")) continue;
+      const target = path.resolve(path.dirname(file), spec);
+      const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
+      if (relToModules.startsWith("..")) continue;
+      const targetMod = relToModules.split("/")[0];
+      if (!targetMod || targetMod === mod) continue;
+      importedModules.add(targetMod);
+      if (relToModules === `${targetMod}/public.css`) continue;
+      const line = src.slice(0, index).split("\n").length;
+      failures.push(
+        `${rel}:${line}: imports "${relToModules}", but another module's stylesheet may only be imported as "${targetMod}/public.css". Import the published surface or move the shared rules.`,
+      );
     }
   }
   for (const dep of allowedDeps) {

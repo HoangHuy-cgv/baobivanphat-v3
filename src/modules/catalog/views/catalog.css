@@ -282,7 +282,7 @@
   min-height: 0;
 }
 
-/* S10: .button--ghost and .button--danger live in platform/views/kit.css. */
+/* S10: .button--ghost and .button--danger live in platform/public.css. */
 
 /* Unlock bar */
 .unlock-panel {

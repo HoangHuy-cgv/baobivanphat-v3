@@ -1,7 +1,7 @@
 import { useCallback, useId, useRef, type ReactNode } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import "./kit.css";
+import "../public.css";
 
 export function Drawer({
   isOpen,

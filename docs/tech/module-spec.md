@@ -21,7 +21,8 @@ src/modules/<name>/
   model/        Pure algebraic domain types, state machines, math formulas (ZERO DB/HTTP I/O)
   service/      Database reads/writes, transactional consistency, and storage calls
   views/        React screens (List + RecordDrawer using platform UI kit; no DB/service imports)
-  public.ts     Explicit cross-module contract (the ONLY file other modules may import)
+  public.ts     Explicit cross-module code contract (the ONLY TypeScript file other modules may import)
+  public.css    Explicit cross-module stylesheet surface (the ONLY stylesheet other modules may import)
 ```
 
 Current shipped modules (acyclic DAG verified by `check-architecture.mjs`): `platform` (shared helpers, no `entry.tsx`), `access`, `cash` (shared cash/transfer/close persistence, no `routes.ts`/`entry.tsx`/`views/`), `catalog`, `money` (`/money` UI & workflows, no `schema.ts`), `sales` (`Xin giá` & `Đơn hàng`). Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or persistence surface.
