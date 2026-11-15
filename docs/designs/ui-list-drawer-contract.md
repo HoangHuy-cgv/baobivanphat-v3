@@ -3,7 +3,7 @@
 Single source of truth for frontend layout, design tokens, shared UI primitives, and screen-by-screen specifications in Bao Bì Vạn Phát v3.
 No UI screen, table, or drawer may invent columns, tabs, or chrome outside this contract.
 
-Domain terms, states, and business rules follow [glossary.md](../business/glossary.md), [flow.md](../business/flow.md), [roles.md](../business/roles.md), [money.md](../business/money.md), [catalog.md](../business/catalog.md), and [decisions.tsv](../decisions.tsv). Technical stages live in [frontend-feature-map.md](frontend-feature-map.md).
+Domain terms, states, and business rules follow [glossary.md](../business/glossary.md), [flow.md](../business/flow.md), [roles.md](../business/roles.md), [money.md](../business/money.md), [catalog.md](../business/catalog.md), and [decisions.tsv](../decisions.tsv).
 
 ---
 
@@ -26,6 +26,23 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 8. **Dynamic 1-Tier Accessories:** Finishing accessories adapt dynamically to the selected pouch style (3–4 chips max: `Zipper bấm`, `Vòi`, `Rãnh xé`, `Lỗ treo`, `Băng keo dán`), eliminating redundant layers like "Miệng hở", "Không hàn dọc", or "Dập quai".
 9. **Resilient Media / Artwork Preview:** Compact preview card with stand-up pouch SVG mockup fallback; never render an empty, broken dashed void.
 10. **Progressive Drawer (540px, Zero Noise):** Show only fields and actions relevant to the current state. Inactive downstream stages and completed historical documents collapse into `<details>` or remain hidden until reached.
+
+### 1.3 Six states, every screen
+
+Every screen handles all six explicitly.
+
+- **Happy path.** A create or edit updates the visible list without a manual reload.
+- **Empty.** A meaningful Vietnamese message when zero rows match.
+- **Pending.** Primary submit buttons lock while a request is in flight.
+- **Refusal.** HTTP `400`/`403`/`409`/`423` render the mapped Vietnamese copy from `docs/business/glossary.md` §25, only when an action fails. No unsolicited Gate reminder banner in idle view.
+- **Role and Gate.** Unauthorized actions are hidden or refused cleanly, `ScreenRefusal` covers forbidden URLs, and Gate validation runs silently until a premature click needs the refusal copy.
+- **Viewport.** Zero horizontal overflow and zero page-level vertical scroll at `1920×1080`; zero horizontal overflow and `>= 48px` targets at `390×844` on `/floor/*` and `/me`.
+
+### 1.4 Done for a screen
+
+1. `pnpm check` exits 0.
+2. Its `tests/e2e` spec passes, proving input, persisted state, a reopened read-only view, and each refusal.
+3. A PNG and ARIA capture under `.audit/evidence/` at the viewport the screen ships for, with no text overlap and no untranslated label.
 
 ---
 

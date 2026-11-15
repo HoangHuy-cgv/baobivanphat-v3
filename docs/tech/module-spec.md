@@ -28,7 +28,7 @@ Current shipped modules (acyclic DAG verified by `check-architecture.mjs`): `pla
 
 ## 2.1 Name fields
 
-`name` is the short name on every UI surface. `full_name` is the legal name used on printed documents, contracts, and e-invoices, falling back to `name` when empty. `code` is the machine identifier used for backend links and is hidden on UI except the document codes the money drawer and `Phải thu` subtable allow. No table keeps a second short-name column. The employee table drops `short_name`; its old `name` becomes `full_name`, its old `short_name` becomes `name`, and the seed and sidebar read `name`.
+`name`, `full_name`, and `code` are owned by [glossary.md §26](../business/glossary.md#26-name-fields).
 
 ## 2.2 File organization (cohesion & Locality of Behavior)
 
@@ -42,6 +42,7 @@ No hard line-count ceiling applies to source files. Avoid artificial file fragme
 
 All layout rules, responsive breakpoints (`>= 1024px` desktop and `390px` standalone floor phone views), design tokens, shared UI kit primitives, and screen-by-screen list/drawer specifications are owned by [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md).
 
-Implementation delivery stages, the six mandatory UI states, and the three Definition of Done gates are owned by [docs/designs/frontend-feature-map.md](../designs/frontend-feature-map.md).
+The six mandatory UI states and the Definition of Done for a screen are owned by
+[docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md) §1.3 and §1.4.
 
 * **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs and `scripts/control-v3.mjs`.

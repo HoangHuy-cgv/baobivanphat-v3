@@ -45,13 +45,6 @@ no text scan of the model.
 4. `pnpm check`. A browser spec that asserts the old text fails until it is updated, which is the
    outside observer that catches a rename nobody approved.
 
-## Why a code carries a namespace
-
-The glossary already gives one word to several concepts. `sales` is a role, a screen, and a work order
-origin. `cancel` is a button and nine document states. `none` is a seal and a handle. A bare code can
-therefore never be one key, so the key is `namespace/code` and the namespace is the concept, not the
-module that renders it.
-
 ## What the gate fails on
 
 | Id | Fails when |

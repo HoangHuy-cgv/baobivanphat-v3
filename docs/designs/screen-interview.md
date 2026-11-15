@@ -1,6 +1,6 @@
 # Screen contracts: settled answers
 
-Status: **Settled & Revised 2026-11-11 (`v3-separate-quotation-screen-xin-gia-2026-11-11`).** All layout rules, tabs, columns, and drawer contracts are owned by [ui-list-drawer-contract.md](ui-list-drawer-contract.md) and [frontend-feature-map.md](frontend-feature-map.md).
+Status: **Settled & Revised 2026-11-11 (`v3-separate-quotation-screen-xin-gia-2026-11-11`).** All layout rules, tabs, columns, and drawer contracts are owned by [ui-list-drawer-contract.md](ui-list-drawer-contract.md).
 
 ## Settled per-screen summary
 
