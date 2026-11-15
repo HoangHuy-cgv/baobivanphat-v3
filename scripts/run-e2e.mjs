@@ -112,14 +112,24 @@ async function test() {
   const dev = await dbInfo("http://localhost:5173");
   if (dev) console.log(`dev db ${dev.name} ${dev.uuid}`);
   const args = process.argv.slice(2);
-  const r = spawnSync("pnpm", ["exec", "playwright", "test", ...args], {
-    cwd: root,
-    shell,
-    stdio: "inherit",
-    timeout: 30 * 60 * 1000,
-    env: { ...process.env, VERIFY_BASE_URL: state.baseUrl },
-  });
-  if (r.signal) console.error(`e2e playwright hit the 30 minute cap and was killed (${r.signal})`);
+  // Playwright owns the clock: --global-timeout fails the run, names the spec that was still
+  // running, and writes the trace, where killing the process leaves no report at all. Ten minutes
+  // is roughly twice the full suite on this machine; per-test timeouts stay at the Playwright default.
+  const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 10 * 60 * 1000);
+  const r = spawnSync(
+    "pnpm",
+    ["exec", "playwright", "test", "--global-timeout", String(globalTimeout), ...args],
+    {
+      cwd: root,
+      shell,
+      stdio: "inherit",
+      timeout: globalTimeout + 120000,
+      env: { ...process.env, VERIFY_BASE_URL: state.baseUrl },
+    },
+  );
+  if (r.signal) {
+    console.error(`e2e playwright did not exit ${globalTimeout / 1000}s after its own global timeout and was killed (${r.signal})`);
+  }
   return r.status ?? 1;
 }
 async function stop(child) {
