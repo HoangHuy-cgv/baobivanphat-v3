@@ -81,6 +81,26 @@ function extractCssImports(src) {
   }));
 }
 
+function lineAt(src, index) {
+  return src.slice(0, index).split("\n").length;
+}
+
+function rootBlocks(src) {
+  const blocks = [];
+  for (const match of src.matchAll(/:root\b[^{}]*\{/g)) {
+    const bodyStart = match.index + match[0].length;
+    let depth = 1;
+    let end = bodyStart;
+    while (end < src.length && depth > 0) {
+      if (src[end] === "{") depth += 1;
+      else if (src[end] === "}") depth -= 1;
+      end += 1;
+    }
+    blocks.push({ bodyStart, body: src.slice(bodyStart, Math.max(bodyStart, end - 1)) });
+  }
+  return blocks;
+}
+
 const failures = [];
 const moduleDirs = readdirSync(modulesDir).filter((entry) =>
   statSync(path.join(modulesDir, entry)).isDirectory(),
@@ -226,6 +246,22 @@ for (const mod of manifests.keys()) {
     failures.push(
       `src/modules/${mod}/manifest.ts: depends lists "${dep}", but no file under src/modules/${mod} imports it. Delete the stale edge.`,
     );
+  }
+}
+
+// #design-tokens: only platform/public.css declares :root custom properties
+const tokenOwner = "src/modules/platform/public.css";
+for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(entry))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (rel === tokenOwner) continue;
+  const src = stripCssComments(readFileSync(file, "utf8"));
+  for (const { bodyStart, body } of rootBlocks(src)) {
+    for (const decl of body.matchAll(/(--[\w-]+)\s*:/g)) {
+      const token = decl[1];
+      failures.push(
+        `${rel}:${lineAt(src, bodyStart + decl.index)}: declares design token "${token}" in :root. Design tokens live in ${tokenOwner}; import that file and use var(${token}).`,
+      );
+    }
   }
 }
 

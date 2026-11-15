@@ -48,13 +48,13 @@ Every screen handles all six explicitly.
 
 ## 2. Design tokens baseline
 
-Visual palette and base font tokens live in [theme.css](../../src/modules/access/views/theme.css) (VP Warm Dark) and [public.css](../../src/modules/platform/public.css).
+Visual palette, typography, and geometry tokens live in one owner: [public.css](../../src/modules/platform/public.css) (VP Warm Dark). No other module declares `:root` tokens; `scripts/check-architecture.mjs` rejects one that does.
 
 | Token Group | Owning File | Tokens & Values | Agent Rule |
 | :--- | :--- | :--- | :--- |
-| **Surfaces** | `theme.css` | `--canvas` (`#110f0d`), `--card` (`#161412`), `--section` (`#1a1714`), `--border` (`rgba(255,255,255,0.08)`), `--border-hairline` (`rgba(255,255,255,0.06)`) | Never use pure black (`#000`) or white surfaces in dark mode. |
-| **Typography** | `theme.css` | `"Be Vietnam Pro"` (`--font`); `--text-xl` (`20px` page title), `--text-lg` (`18px` drawer title), `--text-base` (`14px` body/table), `--text-compact` (`13px` hints/subtle) | All numeric quantities, currency `đ`, and dates must use `.num-tabular` (`tabular-nums`). |
-| **Semantic & Actions** | `theme.css` | `--primary` (`#2563eb`), `--brand` (`#ec1c24`), `--success` (`#34d399`), `--warning` (`#fbbf24`), `--danger` (`#f87171`) | Action buttons use primary/ghost; status text uses semantic tokens. |
+| **Surfaces** | `public.css` | `--canvas` (`#110f0d`), `--card` (`#161412`), `--section` (`#1a1714`), `--border` (`rgba(255,255,255,0.08)`), `--border-hairline` (`rgba(255,255,255,0.06)`) | Never use pure black (`#000`) or white surfaces in dark mode. |
+| **Typography** | `public.css` | `"Be Vietnam Pro"` (`--font`); `--text-xl` (`20px` page title), `--text-lg` (`18px` drawer title), `--text-base` (`14px` body/table), `--text-compact` (`13px` hints/subtle) | All numeric quantities, currency `đ`, and dates must use `.num-tabular` (`tabular-nums`). |
+| **Semantic & Actions** | `public.css` | `--primary` (`#2563eb`), `--brand` (`#ec1c24`), `--success` (`#34d399`), `--warning` (`#fbbf24`), `--danger` (`#f87171`) | Action buttons use primary/ghost; status text uses semantic tokens. |
 | **Geometry** | `public.css` | `--sidebar-w` (`200px`), `--drawer-w` (`540px`), `--control-h` (`38px` toolbar), `--space-2` (`8px`), `--space-3` (`12px`), `--space-4` (`16px`), `--space-6` (`24px`) | Sidebar width is fixed at `200px`; drawer width is `540px`. |
 
 ---

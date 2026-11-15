@@ -1,4 +1,3 @@
-@import "./theme.css";
 /* S10: the shared .button* kit lives in platform/public.css; this import
    keeps the sign-in wall styled from the single home without a second copy. */
 @import "../../platform/public.css";
