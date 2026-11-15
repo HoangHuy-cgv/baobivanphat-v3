@@ -156,6 +156,7 @@ const sqlTableRe =
 for (const mod of manifests.keys()) {
   const modRoot = path.join(modulesDir, mod);
   const allowedDeps = new Set(manifests.get(mod).depends);
+  const importedModules = new Set();
   for (const file of walkTs(modRoot)) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
@@ -166,6 +167,7 @@ for (const mod of manifests.keys()) {
       if (relToModules.startsWith("..")) continue;
       const targetMod = relToModules.split("/")[0];
       if (!targetMod || targetMod === mod) continue;
+      importedModules.add(targetMod);
       if (!allowedDeps.has(targetMod)) {
         failures.push(
           `${rel}: imports "${targetMod}" (${spec}), which is not listed in src/modules/${mod}/manifest.ts depends. Fix the module boundary or declare the acyclic edge.`,
@@ -187,6 +189,12 @@ for (const mod of manifests.keys()) {
         }
       }
     }
+  }
+  for (const dep of allowedDeps) {
+    if (importedModules.has(dep)) continue;
+    failures.push(
+      `src/modules/${mod}/manifest.ts: depends lists "${dep}", but no file under src/modules/${mod} imports it. Delete the stale edge.`,
+    );
   }
 }
 
