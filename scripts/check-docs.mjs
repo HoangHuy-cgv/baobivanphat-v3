@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { slug } from "./lib/markdown.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 
@@ -17,15 +18,6 @@ function walk(target) {
   }
   if (stat.isFile()) return [full];
   return readdirSync(full).flatMap((entry) => walk(path.join(target, entry)));
-}
-
-function slug(heading) {
-  return heading
-    .trim()
-    .toLowerCase()
-    .replace(/[`*_[\]()]/g, "")
-    .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/ /g, "-");
 }
 
 function headings(file) {
