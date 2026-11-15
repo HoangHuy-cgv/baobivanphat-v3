@@ -18,11 +18,6 @@ Sales orders (`/sales`) manage live customer orders for priced catalog products.
 
 ## Driving it with Playwright & control-v3
 
-Preconditions:
-
-- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Signed in as Director (`0901000003`), Accountant (`0901000002`), Sales (`0901000004`), Workshop Manager (`0901000005`), or Warehouse (`0901000001`).
-
 - **Open list and create drawer.** Open `/sales` and click `Tạo đơn hàng`. Run `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open`. Confirm no `STT` column renders and the drawer follows the signed-off template.
 - **Draft creation, inline receipt collection, approval, and confirm.** Create a prepaid draft as Sales (`0901000004`) and attempt `Chốt đơn` prematurely, which is refused. Create a draft `PT` (`Sacombank` / `ACB` / `Vietcombank` / `Tiền mặt`). Approve `Ghi sổ` as Accountant (`0901000002`), then click `Chốt đơn`. Verify `Đã chốt` and the updated `Đã thu` and `Còn phải thu`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`.
 - **Cylinder deposit order, Workshop Manager route switch, invoice flag, and refusals.** Confirm a rotogravure cylinder order. Verify Workshop Manager sees no create/edit/cancel buttons while switching `Tuyến` (`Kết hợp`). Toggle `Đã xuất hóa đơn` as Accountant. Confirm the cross-customer custom product refusal and that Warehouse sees `Không có quyền`. Run `pnpm test:e2e tests/e2e/sales.spec.ts -g "S3 Rotogravure"`.

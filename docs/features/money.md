@@ -21,11 +21,6 @@
 
 ## Driving it with Playwright & control-v3
 
-Preconditions:
-
-- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Signed in as Director (`0901000003`), Accountant (`0901000002`), Sales (`0901000004`), or Warehouse (`0901000001`).
-
 - **Open the four tabs.** Sign in as Director and open `/money`. Confirm the `Phải thu` card, `Tổng phải thu` on that card, the time range, and the four cards. Click each card and read its columns. Run `pnpm test:e2e tests/e2e/money.spec.ts`.
 - **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Phiếu thu` is selected and `Nháp` is pressed. Click `Lập phiếu thu` and confirm the drawer opens with `Thu khách`, `Bán phế liệu`, and `Thu khác` choices.
 - **Role gate.** Open `/money` as Sales or Warehouse and confirm the refusal screen with no money tabs. Open it as Accountant and confirm the four tabs.

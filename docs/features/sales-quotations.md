@@ -18,11 +18,6 @@ Sales quotations (`Xin giá` at `/quotations`, positioned directly above `Đơn 
 
 ## Driving it with Playwright & control-v3
 
-Preconditions:
-
-- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Signed in as Sales (`0901000004`), Workshop Manager (`0901000005`), Accountant (`0901000002`), Director (`0901000003`), or Warehouse (`0901000001`).
-
 - **Open quotations workspace and inspect sidebar order.** Open `/quotations` as Sales (`0901000004`). Confirm `Xin giá` sits right above `Đơn hàng` and that no `STT` column renders. Confirm `Túi NGCS` is omitted from the group chips. Run `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open`.
 - **Create multi-variant custom quote, workshop price, enforce MOQ, and convert.** As Sales, fill `Khách hàng + Thương hiệu` and pick `Túi màng ghép`, the closure/feature chips, `In trục (Chưa có trục)`, the dimensions, and the film structure. Add two design variants that share the physical spec (`Gửi tính giá →`). Confirm `Túi NGCS` is excluded from `Xin giá` group options (and refused if requested). As Workshop Manager, inspect the Spec Cockpit (`Cấu trúc màng`, `Quy cách túi`, `Kích thước`) and enter the shared `Giá chưa VAT`, `MOQ`, and `Trục chưa VAT` (`✓ Duyệt giá`). As Sales, inspect the 5-row price breakdown and click `Chuyển thành đơn`. Verify a below-MOQ conversion refuses, then convert at `>= MOQ` and open the new draft `Đơn hàng`. That draft shows zero idle reminders and the inline 4 account chips + amount + `Lập phiếu thu`. Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`.
 - **Offset fee carry, rejection, cancellation, and refusals.** Verify the one-time offset plate fee converts on `Túi màng đơn`. Verify Workshop Manager rejection with a reason. Verify the Warehouse refusal (`Không có quyền`). Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q2 Offset"`.

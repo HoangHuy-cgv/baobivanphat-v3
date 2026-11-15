@@ -17,11 +17,6 @@ Sign in lets an employee open the app with a phone number and password. A first 
 
 ## Driving it with Playwright & control-v3
 
-Preconditions:
-
-- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Seeded employees exist (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc).
-
 - **Open sign-in screen.** Navigate anonymously to `/sign-in`. Run `node scripts/control-v3.mjs open /sign-in --phone none`. The `Đăng nhập` form renders `Số điện thoại` (`sign-in-phone`) and `Mật khẩu` (`sign-in-password`).
 - **First sign-in password change.** Sign in with the temporary password, attempt navigation before changing password (blocked), submit the new password on `/change-password`, and land on `/`. Run `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`.
 - **Lockout and Director unlock.** Submit five wrong passwords, confirm the sixth attempt with the valid password refuses with `Tài khoản đã bị khoá`, then unlock as Director on `/catalog` tab `Nhân viên`. Run `pnpm test:e2e tests/e2e/sign-in-lockout.spec.ts`. The locked badge clears, `Đã mở khoá` appears, and the employee signs in again.

@@ -32,7 +32,7 @@ Each feature file opens with an H1 title and one short paragraph about user-visi
 
 1. `Sub-features`: one short bullet per observable behavior. Each bullet names an `id` and one sentence.
 2. `How to get to it (user POV)`: every menu item, URL, tab, button, and drawer entry point a user uses.
-3. `Driving it with Playwright & control-v3`: opens with `Preconditions:`, then labeled action bullets. Each bullet pairs the user input, the exact command, and the observable result. The bullet list ends with `Proof`.
+3. `Driving it with Playwright & control-v3`: labeled action bullets, one line each, after the shared baseline above. Each bullet pairs the user input, the exact command, and the observable result. The bullet list ends with `Proof`.
 4. `Gotchas`: real behavioral traps, or known gaps between the approved template and the current screen.
 
 Keep implementation internals out of every feature file. That means no database schemas, column names, HTTP endpoints, React or CSS component names, and no engineering stage checklists.

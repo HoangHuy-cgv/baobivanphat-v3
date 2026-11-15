@@ -17,11 +17,6 @@ Product master lets authorized catalog roles define physical pouch and roll spec
 
 ## Driving it with Playwright & control-v3
 
-Preconditions:
-
-- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Signed in as Director (`0901000003`), Workshop Manager (`0901000005`), or Accountant (`0901000002`).
-
 - **Open product list and create drawer.** Navigate to `Danh mục`, switch to `Sản phẩm`, and run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product`.
 - **Exercise all four groups and spec rules.** Create one product per group. Verify the invalid matrix refusals, and that `Số làn` is computed from membrane widths (a narrower web width is refused). Verify stock duplicate rejection, and the Workshop Manager price refusal. Run `pnpm test:e2e tests/e2e/product-master.spec.ts`.
 - **Edit current BOM.** Create materials and save two BOM lines inside the product drawer. Update quantities and re-save identical lines, which adds no duplicate log. Test the unknown material refusal. Run `pnpm test:e2e tests/e2e/product-bom.spec.ts`.

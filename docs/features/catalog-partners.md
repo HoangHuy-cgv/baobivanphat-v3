@@ -19,11 +19,6 @@ Partner master lets authorized users create and edit customers, suppliers, or du
 
 ## Driving it with Playwright & control-v3
 
-Preconditions:
-
-- App is healthy at `http://localhost:5173` (`node scripts/control-v3.mjs doctor` reports `usable: true`).
-- Signed in as Director (`0901000003`), Accountant (`0901000002`), or Sales (`0901000004`).
-
 - **Open partner creation drawer.** Open `Danh mục` and choose `Thêm đối tác`. Run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner`. The drawer renders `Tên đối tác`, `Tên pháp lý đầy đủ`, `Mã số thuế`, suggested `Thương hiệu`, role checkboxes, and payment modes.
 - **Create, filter, edit, switch payment mode, and deactivate.** Create a customer, add a supplier role in a second step, filter by `Khách hàng` and `Nhà cung cấp`, toggle payment mode as Director, and verify `Lịch sử sửa`. Run `pnpm test:e2e tests/e2e/partner-master.spec.ts`.
 - **Verify role boundaries.** Confirm Accountant is refused when touching customer fields or dual-role creation. Confirm Director keeps both roles intact. Confirm Sales sees only own customers on tab `Đối tác`, with no supplier tabs or supplier history. Run `pnpm test:e2e tests/e2e/partner-authority.spec.ts`.
