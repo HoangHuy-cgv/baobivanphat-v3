@@ -16,27 +16,34 @@ const ctx: ComposeContext = {
 const fields = { account: "cash" as const, unit: "van_phat" as const, amount: "100", note: "" };
 
 describe("commandFromDraft", () => {
-  it("builds a receipt with no category and refuses an allocation past the amount", () => {
+  it("builds a customer receipt and refuses an allocation past the amount", () => {
     const ok = commandFromDraft(
-      { document: "receive", fields: { ...fields, amount: "80" }, partnerId: "c1", allocations: [] },
+      {
+        document: "receive",
+        category: "customer_receipt",
+        fields: { ...fields, amount: "80" },
+        partnerId: "c1",
+        allocations: [{ orderId: "o1", amount: "50" }],
+      },
       ctx,
     );
     expect(ok).toEqual({
       ok: true,
       command: {
         kind: "create-receipt",
+        category: "customer_receipt",
         partnerId: "c1",
         account: "cash",
         unit: "van_phat",
         amount: 80,
         note: null,
-        allocations: [],
+        allocations: [{ orderId: "o1", allocatedAmount: 50 }],
       },
     });
-    expect(ok.ok && ok.command).not.toHaveProperty("category");
     const over = commandFromDraft(
       {
         document: "receive",
+        category: "customer_receipt",
         fields,
         partnerId: "c1",
         allocations: [{ orderId: "o1", amount: "150" }],
@@ -44,6 +51,59 @@ describe("commandFromDraft", () => {
       ctx,
     );
     expect(over).toEqual({ ok: false });
+  });
+
+  it("carries scrap with no partner and other with an optional one", () => {
+    const scrap = commandFromDraft(
+      {
+        document: "receive",
+        category: "scrap_sale",
+        fields: { ...fields, amount: "20" },
+        partnerId: "c1",
+        allocations: [],
+      },
+      ctx,
+    );
+    expect(scrap).toMatchObject({
+      ok: true,
+      command: { kind: "create-receipt", category: "scrap_sale", partnerId: null, allocations: [] },
+    });
+    const other = commandFromDraft(
+      {
+        document: "receive",
+        category: "other",
+        fields: { ...fields, amount: "20" },
+        partnerId: "",
+        allocations: [],
+      },
+      ctx,
+    );
+    expect(other).toMatchObject({
+      ok: true,
+      command: { kind: "create-receipt", category: "other", partnerId: null, allocations: [] },
+    });
+    const scrapWithPartnerOrder = commandFromDraft(
+      {
+        document: "receive",
+        category: "scrap_sale",
+        fields,
+        partnerId: "c1",
+        allocations: [{ orderId: "o1", amount: "10" }],
+      },
+      ctx,
+    );
+    expect(scrapWithPartnerOrder).toEqual({ ok: false });
+    const otherWithOrder = commandFromDraft(
+      {
+        document: "receive",
+        category: "other",
+        fields,
+        partnerId: "c1",
+        allocations: [{ orderId: "o1", amount: "10" }],
+      },
+      ctx,
+    );
+    expect(otherWithOrder).toEqual({ ok: false });
   });
 
   it("refuses a refund past the receipt and a transfer between one account", () => {
@@ -80,6 +140,7 @@ describe("routeAfter", () => {
   it("opens the new voucher on its ledger with the state filter cleared", () => {
     const command: MoneyCommand = {
       kind: "create-receipt",
+      category: "customer_receipt",
       partnerId: "c1",
       account: "cash",
       unit: "van_phat",

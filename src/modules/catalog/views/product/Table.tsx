@@ -30,7 +30,7 @@ export function ProductTable({
             <th style={{ width: "56px", textAlign: "center" }}>STT</th>
             <th>Sản phẩm</th>
             <th>Nhóm sản phẩm</th>
-            <th style={{ width: "100px", textAlign: "center" }}>Lanes</th>
+            <th style={{ width: "100px", textAlign: "center" }}>Số làn</th>
             <th style={{ width: "220px" }}>Bước phụ kiện</th>
           </tr>
         </thead>

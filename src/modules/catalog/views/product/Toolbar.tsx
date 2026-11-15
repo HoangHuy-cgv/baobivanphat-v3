@@ -34,7 +34,7 @@ export function ProductToolbar({
           onClick={openCreate}
           data-testid="open-create-product"
         >
-          + {TERM.create_product}
+          {TERM.create_product}
         </button>
       ) : null}
       <Drawer isOpen={open} title={TERM.create_product} onClose={closeCreate}>

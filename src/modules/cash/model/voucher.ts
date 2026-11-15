@@ -106,7 +106,7 @@ export type VoucherCategory =
   | (typeof RECEIPT_CATEGORY_SPECS)[number]["code"]
   | (typeof PAYMENT_CATEGORY_SPECS)[number]["code"];
 
-export const RECEIVE_CATEGORIES: readonly VoucherCategory[] = RECEIPT_CATEGORY_SPECS.map(
+export const RECEIVE_CATEGORIES: readonly ReceiveCategory[] = RECEIPT_CATEGORY_SPECS.map(
   (spec) => spec.code,
 );
 

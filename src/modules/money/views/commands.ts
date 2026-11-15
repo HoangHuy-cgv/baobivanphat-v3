@@ -8,6 +8,7 @@ import {
   type AccountingUnit,
   type FinancialAccount,
   type PayCategory,
+  type ReceiveCategory,
   type VoucherKind,
   type VoucherState,
 } from "../../cash/public.ts";
@@ -23,10 +24,17 @@ export type MoneyFields = {
 
 export type ReceiveDraft = {
   document: "receive";
+  category: ReceiveCategory;
   fields: MoneyFields;
   partnerId: string;
   allocations: readonly { orderId: string; amount: string }[];
 };
+
+export const RECEIVE_CHOICE_ORDER: readonly ReceiveCategory[] = [
+  "customer_receipt",
+  "scrap_sale",
+  "other",
+];
 
 export type PayDraft = { document: "pay"; fields: MoneyFields } & (
   | { category: "salary"; employeeId: string }
@@ -73,7 +81,8 @@ void PAY_CHOICES_COVERED;
 export type MoneyCommand =
   | {
       kind: "create-receipt";
-      partnerId: string;
+      category: ReceiveCategory;
+      partnerId: string | null;
       account: FinancialAccount;
       unit: AccountingUnit;
       amount: number;
@@ -180,6 +189,28 @@ function commandFromDraftUnchecked(draft: ComposeDraft, ctx: ComposeContext): Co
 }
 
 function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number): ComposeResult {
+  const shared = {
+    kind: "create-receipt" as const,
+    category: draft.category,
+    account: draft.fields.account,
+    unit: draft.fields.unit,
+    amount,
+    note: noteOf(draft.fields.note),
+  };
+  if (draft.category === "scrap_sale") {
+    if (draft.allocations.length > 0) return { ok: false };
+    return { ok: true, command: { ...shared, partnerId: null, allocations: [] } };
+  }
+  if (draft.category === "other") {
+    if (draft.allocations.length > 0) return { ok: false };
+    if (draft.partnerId !== "" && !ctx.parties.some((item) => item.id === draft.partnerId)) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      command: { ...shared, partnerId: draft.partnerId === "" ? null : draft.partnerId, allocations: [] },
+    };
+  }
   const partner = ctx.parties.find((item) => item.id === draft.partnerId);
   if (partner === undefined || !partner.stands.includes("customer")) return { ok: false };
   const allocations: { orderId: string; allocatedAmount: number }[] = [];
@@ -191,18 +222,7 @@ function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number
     allocations.push({ orderId: line.orderId, allocatedAmount: allocated });
   }
   assertAllocationsWithinAmount(amount, allocations);
-  return {
-    ok: true,
-    command: {
-      kind: "create-receipt",
-      partnerId: draft.partnerId,
-      account: draft.fields.account,
-      unit: draft.fields.unit,
-      amount,
-      note: noteOf(draft.fields.note),
-      allocations,
-    },
-  };
+  return { ok: true, command: { ...shared, partnerId: draft.partnerId, allocations } };
 }
 
 function payCommand(draft: PayDraft, ctx: ComposeContext, amount: number): ComposeResult {

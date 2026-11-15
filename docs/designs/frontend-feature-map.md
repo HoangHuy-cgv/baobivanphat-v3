@@ -1,5 +1,6 @@
 # Frontend delivery plan & staged dod
 
+> **Lịch sử, không phải hiện trạng.** Trang này ghi lại Stage 0–7 đã dựng app như thế nào. Nó **không** mô tả app hôm nay: bản đồ màn hình đang chạy nằm ở [docs/features/README.md](../features/README.md), còn việc chưa làm nằm ở [docs/FEATURES.md](../FEATURES.md). Đọc trang này khi cần biết một quyết định đến từ giai đoạn nào; đừng đọc nó để biết màn nào đã có.
 > **Lưu ý phân biệt tài liệu:** Đây là **kế hoạch bàn giao kỹ thuật theo Stage 0–7 & quy tắc code UI cho lập trình viên** (tên tệp được giữ để không làm gãy tham chiếu hiện có). **Feature Map đúng chuẩn `pstack` (User POV, không chứa chi tiết kỹ thuật/DB)** nằm tại [docs/features/README.md](../features/README.md). Mọi thay đổi giao diện đều phải bám đúng hợp đồng mẫu tại [ui-list-drawer-contract.md](ui-list-drawer-contract.md) và ảnh mẫu đã duyệt trong `scratch/order-frame/`.
 
 ---

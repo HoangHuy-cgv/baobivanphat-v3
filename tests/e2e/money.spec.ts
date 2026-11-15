@@ -44,7 +44,10 @@ test("director opens Tài chính on Phải thu and can read every tab", async ({
   await page.screenshot({ path: "test-results/evidence/money-blowing.png", fullPage: true });
 });
 
-test("a draft link opens Phiếu thu and the create drawer opens", async ({ page, request }) => {
+test("a draft link opens Phiếu thu, and a receipt offers the three categories the rules own", async ({
+  page,
+  request,
+}) => {
   await resetFixture(request);
   await establishSession(page, DIRECTOR);
   await page.goto("/money?status=draft");
@@ -54,8 +57,34 @@ test("a draft link opens Phiếu thu and the create drawer opens", async ({ page
 
   await page.getByRole("button", { name: "Lập phiếu thu", exact: true }).click();
   const drawer = page.getByRole("dialog");
-  await expect(drawer.getByText("Thu khách", { exact: true })).toBeVisible();
+  const category = drawer.getByTestId("money-receive-category");
+  await expect(category.getByRole("button")).toHaveText(["Thu khách", "Bán phế liệu", "Thu khác"]);
+  await expect(category.getByRole("button", { name: "Thu khách", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(drawer.getByTestId("money-receive-partner")).toBeVisible();
   await page.screenshot({ path: "test-results/evidence/money-receive-draft.png", fullPage: true });
+
+  await category.getByRole("button", { name: "Bán phế liệu", exact: true }).click();
+  await expect(category.getByRole("button", { name: "Bán phế liệu", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(drawer.getByTestId("money-receive-partner")).toHaveCount(0);
+  await drawer.getByTestId("money-receive-amount").fill("250000");
+  await drawer.getByRole("button", { name: "Lập phiếu thu", exact: true }).click();
+  await expect(page.getByText("Bán phế liệu", { exact: true }).first()).toBeVisible();
+
+  await page.goto("/money?status=draft");
+  await page.getByTestId("money-open-receive").click();
+  const next = page.getByRole("dialog");
+  await next.getByTestId("money-receive-category").getByRole("button", { name: "Thu khác", exact: true }).click();
+  await expect(next.getByTestId("money-receive-partner")).toBeVisible();
+  await expect(next.getByTestId("money-receive-partner").locator("option").first()).toHaveText(
+    "Không chọn đối tác",
+  );
+  await page.screenshot({ path: "test-results/evidence/money-receive-categories.png", fullPage: true });
 });
 
 test("sales and warehouse are refused, and the accountant sees the four tabs", async ({ browser, request }) => {

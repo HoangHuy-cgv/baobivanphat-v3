@@ -16,7 +16,7 @@
 
 - Open `Xin giá` (`/quotations`) from the sidebar, directly above `Đơn hàng`.
 - Switch tabs `Chờ tính giá (n)` (`quote-tab-pending`), `Đã có giá (n)` (`quote-tab-priced`), and `Lịch sử (n)` (`quote-tab-history`); the number is the row count.
-- Choose `Tạo xin giá` (`quote-create-open`) to open the `Tạo xin giá` drawer: a customer picker (`Chọn khách hàng…`), `Thương hiệu:`, the group chips, the style/closure/feature chips, the print chips, the dimension strip in `mm`, `Dày` in `mic`, the film structure, `Chất liệu:`, `Số màu:` in `màu`, `SL đặt:` in `túi`, `+ Thêm dòng`, the design frame (`Hình chụp mẫu`), a note, `Hủy bỏ`, and `Gửi tính giá →`.
+- Choose `Tạo xin giá` (`quote-create-open`) to open the `Tạo xin giá` drawer: a customer picker (`Chọn khách hàng…`), `Thương hiệu:`, the group chips, the style/closure/feature chips, the print chips, the dimension strip in `mm`, `Dày` in `mic`, the film structure, `Chất liệu:`, `Số màu:` in `màu`, `SL đặt:` in `túi`, `Thêm dòng`, the design frame (`Hình chụp mẫu`), a note, `Hủy bỏ`, and `Gửi tính giá →`.
 - Click a row in the list (`Ngày | Khách hàng | Nhóm hàng | Kiểu in | Sản phẩm | Hạn xin giá | Trạng thái`) to open its drawer: the priced specification, the pricing inputs or the price breakdown, `Từ chối`, `Chuyển thành đơn`, `In`, and `Lịch sử sửa`.
 - On a priced request, `Chuyển thành đơn` opens the conversion step with `Số lượng đặt` per line and `✓ Xác nhận chuyển đơn`.
 
@@ -28,7 +28,7 @@ Preconditions:
 - Signed in as `Kinh doanh` (`0901000004`) to raise and convert, `Quản lý xưởng` (`0901000005`) or `Giám đốc` (`0901000003`) to price, and `Thủ kho` (`0901000001`) only to prove the refusal.
 - At least one customer exists on `Danh mục` → `Đối tác`, because every request starts with a customer.
 
-- **Open the workspace and the create drawer.** Open `/quotations` as `Kinh doanh` and choose `Tạo xin giá`. Run `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open`. The drawer shows the three group chips and no `Túi NGCS`, the chip rows, the dimension strip, the film bar, `SL đặt`, `+ Thêm dòng`, and `Gửi tính giá →`. There is no `STT` column in the list.
+- **Open the workspace and the create drawer.** Open `/quotations` as `Kinh doanh` and choose `Tạo xin giá`. Run `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open`. The drawer shows the three group chips and no `Túi NGCS`, the chip rows, the dimension strip, the film bar, `SL đặt`, `Thêm dòng`, and `Gửi tính giá →`. There is no `STT` column in the list.
 - **Custom multi-variant request, workshop price, minimum, and conversion.** Raise a laminated-pouch request with two design variants that share one physical specification, price it as `Quản lý xưởng`, convert it below the minimum to read the refusal, then convert it at or above the minimum and follow the link into the new draft order. Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`.
 - **Offset tooling, rejection, cancellation, and the warehouse refusal.** Carry a one-time offset plate fee on a single-film request, reject one request with a reason, cancel another, and open `/quotations` as `Thủ kho` to read `Không có quyền`. Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q2 Offset"`.
 - **Phone 390.** Open `/quotations` at `390×844` as `Kinh doanh`, fill one request, and confirm `Gửi tính giá →` is visible and tappable inside the drawer with no sideways scroll. Run `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q3 Mobile 390"`.

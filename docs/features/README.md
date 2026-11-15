@@ -54,7 +54,7 @@ Each row owns its route. A route appears in exactly one row, and `node scripts/c
 
 These two routes open for a role and appear in `maintain`, so they are accounted for here rather than left out. They get no row in the table above, because a row would claim a recipe and a spec the screen does not have.
 
-- **`/inventory` — `Kho & Mua hàng`.** What exists: the screen title, and one `post_receipt` button that answers `ok` for the two roles the screen is open to (`Giám đốc`, `Kế toán`). That button proves the permission gate and nothing else. Missing: any receipt, purchase order, or stock list, any drawer, a browser spec, and therefore a recipe. Do not describe a warehouse flow here until one is on the screen.
+- **`/inventory` — `Kho & Mua hàng`.** What exists: the screen title. Missing: any receipt, purchase order, or stock list, any control, any drawer, a browser spec, and therefore a recipe. The sidebar keeps the entry because the decision of 2026-11-14 keeps placeholder screens visible; the screen itself promises nothing until the warehouse flow lands. Do not describe a warehouse flow here until one is on the screen.
 - **`/luong` — `Công và lương`.** What exists: the screen title, reached from the sidebar for every role. Missing: attendance, shifts, pay periods, any data or control, a browser spec, and therefore a recipe.
 
 ## No screen yet

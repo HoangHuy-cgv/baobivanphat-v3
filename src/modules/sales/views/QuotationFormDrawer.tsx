@@ -611,7 +611,7 @@ export function QuotationFormDrawer({
             disabled={draft.primaryName.trim() === ""}
             onClick={addSpecLine}
           >
-            + Thêm dòng
+            Thêm dòng
           </button>
         </div>
 

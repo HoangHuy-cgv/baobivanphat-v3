@@ -6,6 +6,7 @@ import {
   ACCOUNTING_UNITS,
   ACCOUNTS,
   PAY_CATEGORIES,
+  RECEIVE_CATEGORIES,
   VOUCHER_KINDS,
   VOUCHER_STATES,
   type MoneyRole,
@@ -26,7 +27,8 @@ const COMMAND_KINDS = [
 
 const decodeCreateReceipt = obj<Extract<MoneyCommand, { kind: "create-receipt" }>>({
   kind: oneOf(["create-receipt"] as const),
-  partnerId: text,
+  category: oneOf(RECEIVE_CATEGORIES),
+  partnerId: nullable(text),
   account: oneOf(ACCOUNTS),
   unit: oneOf(ACCOUNTING_UNITS),
   amount: count,
@@ -136,7 +138,8 @@ function commandPath(command: MoneyCommand): { path: string; body: unknown } {
       return {
         path: "/api/money/vouchers",
         body: {
-          partnerId: command.partnerId,
+          category: command.category,
+          ...(command.partnerId === null ? {} : { partnerId: command.partnerId }),
           account: command.account,
           unit: command.unit,
           amount: command.amount,

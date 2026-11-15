@@ -26,8 +26,8 @@ Status 2026-11-11: **`platform`, `access`, `catalog`, `quotations`, `sales`, and
 5. `docs/business/money.md` - cash vouchers, the two prepaid gates, refunds, accounting readiness.
 6. `docs/business/roles.md` - seven roles, one role per person who uses the app.
 7. `docs/business/catalog.md` - partners, products and materials, tooling, and the pouch matrix in section 4.
-8. `docs/designs/ui-list-drawer-contract.md` & `docs/designs/frontend-feature-map.md` - UI layout contract, design system tokens, drawer modes, and staged Definition of Done.
-9. `docs/FEATURES.md` - what gets built, in what order, with what proof.
+8. `docs/designs/ui-list-drawer-contract.md` - UI layout contract, design system tokens, drawer modes; `docs/designs/frontend-feature-map.md` - the Stage 0–7 record of how the shipped screens were built.
+9. `docs/FEATURES.md` - what is still to build, with what proof; shipped screens live in `docs/features/`.
 10. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
 11. `docs/decisions.tsv` - why each rule exists, dated.
 
