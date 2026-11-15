@@ -40,7 +40,6 @@ import {
 } from "./quotation-frame.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import { decodeOrderHistory, type OptionCustomer, type OptionProduct } from "./sales-decode.ts";
-import "./sales.css";
 
 type QuoteDrawer =
   | { kind: "closed" }

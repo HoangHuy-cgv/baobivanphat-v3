@@ -34,7 +34,6 @@ import { PrintToolPage } from "./print-tool/Page.tsx";
 import { PrintToolToolbar } from "./print-tool/Toolbar.tsx";
 import { ProductPage } from "./product/Page.tsx";
 import { ProductToolbar } from "./product/Toolbar.tsx";
-import "./catalog.css";
 
 export { catalogAction } from "./catalog-action.ts";
 

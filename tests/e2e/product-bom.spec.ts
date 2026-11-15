@@ -1,9 +1,9 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import type { BomLineRow } from "../../src/modules/catalog/model/bom.ts";
-import type { MaterialRow } from "../../src/modules/catalog/model/material.ts";
-import type { ProductRow } from "../../src/modules/catalog/model/product.ts";
+import type { BomLineRow } from "../../src/modules/catalog/public.ts";
+import type { MaterialRow } from "../../src/modules/catalog/public.ts";
+import type { ProductRow } from "../../src/modules/catalog/public.ts";
 import { establishSession, expect, resetFixture, test, type Locator, type Page } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";

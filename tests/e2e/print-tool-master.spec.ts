@@ -1,4 +1,4 @@
-import { PRINT_TOOL_LOCATIONS } from "../../src/modules/catalog/model/print-tool.ts";
+import { PRINT_TOOL_LOCATIONS } from "../../src/modules/catalog/public.ts";
 import { establishSession, expect, resetFixture, test, type APIRequestContext, type Page } from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";

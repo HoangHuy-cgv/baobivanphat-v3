@@ -2,7 +2,6 @@ import { Link } from "react-router";
 
 import type { ScreenCode } from "../model/roles.ts";
 import { LABEL, SCREEN_LABEL, TERM } from "./labels.ts";
-import "./screens.css";
 
 export default function ScreenRefusal({ screen }: { screen: ScreenCode }) {
   return (

@@ -1,6 +1,5 @@
 import { useState } from "react";
 
-import "../public.css";
 import { getPageItems } from "./Pagination.tsx";
 import { useFitPagination } from "./fit-page.ts";
 

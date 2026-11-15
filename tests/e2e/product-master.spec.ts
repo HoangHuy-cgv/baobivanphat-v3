@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 
-import { FEATURES, type ProductRow } from "../../src/modules/catalog/model/product.ts";
+import { FEATURES, type ProductRow } from "../../src/modules/catalog/public.ts";
 import {
   establishSession,
   expect,

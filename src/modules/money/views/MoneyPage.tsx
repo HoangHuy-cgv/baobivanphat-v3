@@ -15,7 +15,6 @@ import { assemble, decodeLens, href, resolve, type MoneyRoute } from "./lens.ts"
 import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel, stateLabel } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
 import { ReceivableTable } from "./receivable/Table.tsx";
-import "./money.css";
 
 export default function MoneyPage() {
   const desk = useLoaderData<typeof moneyLoader>();

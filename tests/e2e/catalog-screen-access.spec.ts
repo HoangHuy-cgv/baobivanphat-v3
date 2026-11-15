@@ -1,4 +1,4 @@
-import { EMPLOYEE_LABEL, LABEL } from "../../src/modules/access/views/labels.ts";
+import { EMPLOYEE_LABEL, LABEL } from "../../src/modules/access/public.ts";
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const WAREHOUSE_PHONE = "0901000001";

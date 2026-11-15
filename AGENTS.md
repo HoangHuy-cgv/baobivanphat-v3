@@ -33,7 +33,15 @@ enforced, including every sentence below.
 - A plan, a document, or a green unit test presented as proof that a user-facing change works.
 - `git commit --no-verify`.
 
-## 3. Where things live
+## 3. Rules nothing enforces yet
+
+- No stylesheet is linted: ESLint reads `.ts` and `.tsx` files only.
+- A stylesheet reached by a `<link href>` or a bundler alias rather than by an at-rule is not checked.
+- A token declared in a stylesheet outside `src/modules` is not checked.
+- A test importing a module through a non-relative alias is not checked.
+- A new Vietnamese label that appears in one file and in no glossary row is not matched by the label check.
+
+## 4. Where things live
 
 | Path | Owns |
 | :--- | :--- |

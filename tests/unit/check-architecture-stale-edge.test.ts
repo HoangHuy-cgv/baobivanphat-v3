@@ -9,7 +9,11 @@ import { afterAll, describe, expect, it } from "vitest";
 const gate = fileURLToPath(new URL("../../scripts/check-architecture.mjs", import.meta.url));
 const fixtures: string[] = [];
 
-function buildFixture(alphaIndex: string, alphaCss = "") {
+function buildFixture(
+  alphaIndex: string,
+  alphaCss = "",
+  extra: Record<string, string> = {},
+) {
   const root = mkdtempSync(path.join(os.tmpdir(), "arch-gate-"));
   fixtures.push(root);
   const files: Record<string, string> = {
@@ -17,9 +21,12 @@ function buildFixture(alphaIndex: string, alphaCss = "") {
     "src/modules/beta/manifest.ts": `export const manifest = { name: "beta", depends: [], ownedTables: [] } as const;`,
     "src/modules/beta/public.ts": `export const beta = "beta";`,
     "src/modules/beta/public.css": `.beta-published { color: black; }\n`,
+    "src/modules/beta/entry.tsx": `import "./public.css";\nexport const entry = "beta";\n`,
+    "src/modules/beta/model/x.ts": `export const x = "x";\n`,
     "src/modules/beta/views/kit.css": `.beta-internal { color: black; }\n`,
     "src/modules/alpha/index.ts": alphaIndex,
     "src/modules/alpha/screens.css": alphaCss,
+    ...extra,
   };
   for (const [rel, contents] of Object.entries(files)) {
     const full = path.join(root, rel);
@@ -80,5 +87,135 @@ describe("architecture gate public.css surface", () => {
     const result = runGate(root);
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('imports "beta/views/kit.css"');
+  });
+});
+
+describe("architecture gate stylesheet at-rules", () => {
+  it("rejects an extensionless @use of another module's internals", () => {
+    const root = buildFixture(`export const alpha = "alpha";\n`, `@use "../beta/views/kit";\n`);
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('imports "beta/views/kit"');
+    expect(result.stderr).toContain("beta/public.css");
+  });
+
+  it("accepts an extensionless @use of the published stylesheet", () => {
+    const root = buildFixture(`export const alpha = "alpha";\n`, `@use "../beta/public";\n`);
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+
+  it("accepts a @forward of the published stylesheet", () => {
+    const root = buildFixture(`export const alpha = "alpha";\n`, "", {
+      "src/modules/alpha/theme.scss": `@forward "../beta/public";\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+
+  it("rejects a bypassing @use inside a .scss file", () => {
+    const root = buildFixture(`export const alpha = "alpha";\n`, "", {
+      "src/modules/alpha/theme.scss": `/* theme */\n@use "../beta/views/kit";\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/theme.scss:2");
+    expect(result.stderr).toContain("beta/public.css");
+  });
+});
+
+describe("architecture gate design tokens", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects a token declared in :root outside the owner", () => {
+    const root = buildFixture(PUBLISHED, `:root { --probe: 1px; }\n`);
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('design token "--probe"');
+    expect(result.stderr).toContain("src/modules/alpha/screens.css:1");
+    expect(result.stderr).toContain("src/modules/platform/public.css");
+  });
+
+  it("rejects a token declared on an element selector outside the owner", () => {
+    const root = buildFixture(PUBLISHED, `/* screens */\n.card { --probe: 1px; }\n`);
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('design token "--probe"');
+    expect(result.stderr).toContain("src/modules/alpha/screens.css:2");
+  });
+
+  it("accepts reading a token and a BEM modifier", () => {
+    const root = buildFixture(PUBLISHED, `.card--link:hover { color: var(--primary); }\n`);
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});
+
+describe("architecture gate tests surface", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects a test importing another module's internals", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "tests/e2e/probe.spec.ts": `import "../../src/modules/beta/model/x.ts";\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('imports "beta/model/x.ts"');
+    expect(result.stderr).toContain("tests/e2e/probe.spec.ts:1");
+    expect(result.stderr).not.toContain("stale");
+  });
+
+  it("accepts a test importing the published module surface", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "tests/e2e/probe.spec.ts": `import { beta } from "../../src/modules/beta/public.ts";\nexport const probe = beta;\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});
+
+describe("architecture gate stylesheet entry", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects a view importing its own stylesheet instead of the entry", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/Page.tsx": `import "./page.css";\nexport const page = "page";\n`,
+      "src/modules/alpha/views/page.css": `.page { color: black; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/Page.tsx:1");
+    expect(result.stderr).toContain('imports stylesheet "./page.css"');
+    expect(result.stderr).toContain("Only src/modules/alpha/entry.tsx may import a stylesheet");
+  });
+});
+
+describe("architecture gate stylesheet loaded", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects a published stylesheet its entry never loads", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/public.css": `.alpha-published { color: black; }\n`,
+      "src/modules/alpha/entry.tsx": `export const entry = "alpha";\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/public.css exists");
+    expect(result.stderr).toContain('does not import "./public.css"');
+  });
+
+  it("accepts a published stylesheet its entry loads once", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/public.css": `@import "./views/kit.css";\n`,
+      "src/modules/alpha/views/kit.css": `.alpha-kit { color: black; }\n`,
+      "src/modules/alpha/entry.tsx": `import "./public.css";\nexport const entry = "alpha";\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
   });
 });

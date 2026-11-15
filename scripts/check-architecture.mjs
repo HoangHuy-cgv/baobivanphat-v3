@@ -47,14 +47,25 @@ function parseSchemaTables(moduleDir) {
   return [...clean.matchAll(/\bsqliteTable\(\s*["']([^"']+)["']/g)].map((m) => m[1]);
 }
 
-function extractRelativeImports(src) {
+function extractRelativeImportSites(src) {
   const clean = stripComments(src);
-  const specs = new Set();
-  const staticRe = /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?(?:[\s\S]*?\bfrom\s+)?["']([^"']+)["']/g;
-  for (const m of clean.matchAll(staticRe)) specs.add(m[1]);
+  const sites = new Map();
+  const sideEffectRe = /(?:^|[\n;])\s*import\s*["']([^"']+)["']/g;
+  for (const m of clean.matchAll(sideEffectRe)) {
+    const at = m.index + m[0].lastIndexOf(m[1]);
+    if (!sites.has(m[1])) sites.set(m[1], at);
+  }
+  const staticRe = /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?[^;]*?\bfrom\s*["']([^"']+)["']/g;
+  for (const m of clean.matchAll(staticRe)) {
+    const at = m.index + m[0].lastIndexOf(m[1]);
+    if (!sites.has(m[1])) sites.set(m[1], at);
+  }
   const dynRe = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
-  for (const m of clean.matchAll(dynRe)) specs.add(m[1]);
-  return [...specs];
+  for (const m of clean.matchAll(dynRe)) {
+    const at = m.index + m[0].indexOf(m[1]);
+    if (!sites.has(m[1])) sites.set(m[1], at);
+  }
+  return [...sites].map(([spec, index]) => ({ spec, index }));
 }
 
 function stripCssComments(src) {
@@ -73,32 +84,37 @@ function walkFiles(dir, test, out = []) {
   return out;
 }
 
-function extractCssImports(src) {
+function readSpecifier(src, start) {
+  let at = start;
+  while (at < src.length && /\s/.test(src[at])) at += 1;
+  if (src.startsWith("url(", at)) {
+    at += "url(".length;
+    while (at < src.length && /\s/.test(src[at])) at += 1;
+  }
+  const quote = src[at];
+  if (quote === '"' || quote === "'") {
+    const close = src.indexOf(quote, at + 1);
+    if (close < 0) return null;
+    return { spec: src.slice(at + 1, close), index: at + 1 };
+  }
+  let end = at;
+  while (end < src.length && !/[\s;{}()]/.test(src[end])) end += 1;
+  if (end === at) return null;
+  return { spec: src.slice(at, end), index: at };
+}
+
+function extractStylesheetImports(src) {
   const clean = stripCssComments(src);
-  return [...clean.matchAll(/@import\s+(?:url\(\s*)?["']([^"']+)["']/g)].map((match) => ({
-    spec: match[1],
-    index: match.index,
-  }));
+  const found = [];
+  for (const match of clean.matchAll(/@(?:import|use|forward)\b/g)) {
+    const specifier = readSpecifier(clean, match.index + match[0].length);
+    if (specifier) found.push(specifier);
+  }
+  return found;
 }
 
 function lineAt(src, index) {
   return src.slice(0, index).split("\n").length;
-}
-
-function rootBlocks(src) {
-  const blocks = [];
-  for (const match of src.matchAll(/:root\b[^{}]*\{/g)) {
-    const bodyStart = match.index + match[0].length;
-    let depth = 1;
-    let end = bodyStart;
-    while (end < src.length && depth > 0) {
-      if (src[end] === "{") depth += 1;
-      else if (src[end] === "}") depth -= 1;
-      end += 1;
-    }
-    blocks.push({ bodyStart, body: src.slice(bodyStart, Math.max(bodyStart, end - 1)) });
-  }
-  return blocks;
 }
 
 const failures = [];
@@ -192,7 +208,7 @@ for (const mod of manifests.keys()) {
   for (const file of walkFiles(modRoot, (entry) => /\.(ts|tsx)$/.test(entry))) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
-    for (const spec of extractRelativeImports(src)) {
+    for (const { spec } of extractRelativeImportSites(src)) {
       if (!spec.startsWith(".")) continue;
       const target = path.resolve(path.dirname(file), spec);
       const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
@@ -223,10 +239,10 @@ for (const mod of manifests.keys()) {
     }
   }
   // #public.css-surface: a stylesheet reaches another module only through <module>/public.css
-  for (const file of walkFiles(modRoot, (entry) => entry.endsWith(".css"))) {
+  for (const file of walkFiles(modRoot, (entry) => /\.(css|scss|sass)$/.test(entry))) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
-    for (const { spec, index } of extractCssImports(src)) {
+    for (const { spec, index } of extractStylesheetImports(src)) {
       if (!spec.startsWith(".")) continue;
       const target = path.resolve(path.dirname(file), spec);
       const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
@@ -234,10 +250,24 @@ for (const mod of manifests.keys()) {
       const targetMod = relToModules.split("/")[0];
       if (!targetMod || targetMod === mod) continue;
       importedModules.add(targetMod);
-      if (relToModules === `${targetMod}/public.css`) continue;
-      const line = src.slice(0, index).split("\n").length;
+      if (relToModules === `${targetMod}/public.css` || relToModules === `${targetMod}/public`) continue;
+      const line = lineAt(src, index);
       failures.push(
         `${rel}:${line}: imports "${relToModules}", but another module's stylesheet may only be imported as "${targetMod}/public.css". Import the published surface or move the shared rules.`,
+      );
+    }
+  }
+  // #stylesheet-entry: a .ts/.tsx file under src/modules imports a stylesheet only as ./public.css from its own entry.tsx
+  for (const file of walkFiles(modRoot, (entry) => /\.(ts|tsx)$/.test(entry))) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const src = readFileSync(file, "utf8");
+    for (const { spec, index } of extractRelativeImportSites(src)) {
+      if (!spec.startsWith(".")) continue;
+      if (!/\.(css|scss|sass)(\?.*)?$/i.test(spec)) continue;
+      const line = lineAt(src, index);
+      if (path.basename(file) === "entry.tsx" && spec === "./public.css") continue;
+      failures.push(
+        `${rel}:${line}: imports stylesheet "${spec}". Only src/modules/${mod}/entry.tsx may import a stylesheet, and only as "./public.css". Move the rules into src/modules/${mod}/public.css and import it from entry.tsx.`,
       );
     }
   }
@@ -249,19 +279,89 @@ for (const mod of manifests.keys()) {
   }
 }
 
-// #design-tokens: only platform/public.css declares :root custom properties
+// #design-tokens: only platform/public.css declares custom properties
 const tokenOwner = "src/modules/platform/public.css";
+const tokenDeclarationRe = /(?:^|[;{])\s*(--[\w-]+)\s*:/g;
 for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(entry))) {
   const rel = path.relative(root, file).replaceAll("\\", "/");
   if (rel === tokenOwner) continue;
   const src = stripCssComments(readFileSync(file, "utf8"));
-  for (const { bodyStart, body } of rootBlocks(src)) {
-    for (const decl of body.matchAll(/(--[\w-]+)\s*:/g)) {
-      const token = decl[1];
+  for (const decl of src.matchAll(tokenDeclarationRe)) {
+    const token = decl[1];
+    const line = lineAt(src, decl.index + decl[0].indexOf("--"));
+    failures.push(
+      `${rel}:${line}: declares design token "${token}". Design tokens live only in ${tokenOwner}; delete the declaration and read var(${token}) from that file.`,
+    );
+  }
+}
+
+// #tests-public-surface: tests reach a module only through <module>/public.ts
+const testsDir = path.join(root, "tests");
+if (statSync(testsDir, { throwIfNoEntry: false })) {
+  for (const file of walkFiles(testsDir, (entry) => /\.(ts|tsx)$/.test(entry))) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const src = readFileSync(file, "utf8");
+    for (const { spec, index } of extractRelativeImportSites(src)) {
+      if (!spec.startsWith(".")) continue;
+      const target = path.resolve(path.dirname(file), spec);
+      const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
+      if (relToModules.startsWith("..")) continue;
+      const targetMod = relToModules.split("/")[0];
+      if (!targetMod) continue;
+      const subpath = relToModules.slice(targetMod.length + 1);
+      if (subpath === "public.ts" || subpath === "public" || subpath === "public.css") continue;
       failures.push(
-        `${rel}:${lineAt(src, bodyStart + decl.index)}: declares design token "${token}" in :root. Design tokens live in ${tokenOwner}; import that file and use var(${token}).`,
+        `${rel}:${lineAt(src, index)}: imports "${relToModules}"; tests import another module only as "src/modules/${targetMod}/public.ts".`,
       );
     }
+  }
+}
+
+// #stylesheet-loaded: a published <module>/public.css is imported once, from its entry.tsx (platform from app/main.tsx)
+for (const mod of moduleDirs) {
+  const published = path.join(modulesDir, mod, "public.css");
+  if (!statSync(published, { throwIfNoEntry: false })) continue;
+  if (mod === "platform") {
+    const mainPath = path.join(root, "app", "main.tsx");
+    let loaded = false;
+    try {
+      const src = readFileSync(mainPath, "utf8");
+      for (const { spec } of extractRelativeImportSites(src)) {
+        if (!spec.startsWith(".")) continue;
+        const target = path.resolve(path.dirname(mainPath), spec);
+        const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
+        if (relToModules === "platform/public.css" || relToModules === "platform/public") {
+          loaded = true;
+          break;
+        }
+      }
+    } catch {
+      loaded = false;
+    }
+    if (!loaded) {
+      failures.push(
+        `src/modules/platform/public.css exists but app/main.tsx does not import it. Import "../src/modules/platform/public.css" from app/main.tsx so the published stylesheet loads once.`,
+      );
+    }
+    continue;
+  }
+  const entryPath = path.join(modulesDir, mod, "entry.tsx");
+  let loaded = false;
+  try {
+    const src = readFileSync(entryPath, "utf8");
+    for (const { spec } of extractRelativeImportSites(src)) {
+      if (spec === "./public.css" || spec === "./public") {
+        loaded = true;
+        break;
+      }
+    }
+  } catch {
+    loaded = false;
+  }
+  if (!loaded) {
+    failures.push(
+      `src/modules/${mod}/public.css exists but src/modules/${mod}/entry.tsx does not import "./public.css". Import "./public.css" from src/modules/${mod}/entry.tsx so the published stylesheet loads once.`,
+    );
   }
 }
 

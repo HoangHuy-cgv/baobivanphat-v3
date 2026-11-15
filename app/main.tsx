@@ -4,6 +4,8 @@ import { createBrowserRouter, RouterProvider, type RouteObject } from "react-rou
 
 import { apiFetch } from "../src/modules/platform/public.ts";
 
+import "../src/modules/platform/public.css";
+
 type ShellRoute = {
   Component: RouteObject["Component"];
   loader?: RouteObject["loader"];

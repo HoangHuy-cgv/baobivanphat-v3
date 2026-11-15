@@ -3,6 +3,7 @@ export { partnerLegalName } from "./model/partner.ts";
 export type { MaterialRow } from "./model/material.ts";
 export type { ProductInput, ProductRow, ProductSpec } from "./model/product.ts";
 export {
+  FEATURES,
   hasBrandInName,
   parseProductInput,
   physicalSpecsEqual,
@@ -11,6 +12,7 @@ export {
 export { isNameKeyConflict } from "./model/name.ts";
 export type { BomLineRow } from "./model/bom.ts";
 export type { PrintToolRow } from "./model/print-tool.ts";
+export { PRINT_TOOL_LOCATIONS } from "./model/print-tool.ts";
 export {
   createPartnerMaster,
   deactivatePartnerMaster,

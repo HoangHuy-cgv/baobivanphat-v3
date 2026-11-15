@@ -6,7 +6,6 @@ import { labelFor } from "../../../labels/index.ts";
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import { SCREEN_PATH } from "./screens.ts";
-import "./screens.css";
 
 import { decodeMe, type Me } from "./me.ts";
 

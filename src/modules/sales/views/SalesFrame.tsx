@@ -51,7 +51,6 @@ import {
   type OptionProduct,
   type OrderWorkspaceBody,
 } from "./sales-decode.ts";
-import "./sales.css";
 
 function AlertBox({ alert }: { alert: FrameAlert }) {
   return (

@@ -3,7 +3,6 @@ import { Form, redirect, useActionData, type ActionFunctionArgs } from "react-ro
 import { apiFetch, maybe, obj, text, tryReadJson } from "../../platform/public.ts";
 
 import { LABEL } from "./labels.ts";
-import "./screens.css";
 
 const decodeCode = obj<{ code?: string }>({ code: maybe(text) });
 

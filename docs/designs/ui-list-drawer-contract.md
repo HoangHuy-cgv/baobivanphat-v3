@@ -48,21 +48,21 @@ Every screen handles all six explicitly.
 
 ## 2. Design tokens baseline
 
-Visual palette, typography, and geometry tokens live in one owner: [public.css](../../src/modules/platform/public.css) (VP Warm Dark). No other module declares `:root` tokens; `scripts/check-architecture.mjs` rejects one that does.
+Visual palette, typography, and geometry tokens live in one owner: [public.css](../../src/modules/platform/public.css) (VP Warm Dark). That file is the only stylesheet under `src/modules` allowed to declare a custom property; `scripts/check-architecture.mjs` rejects a `--name:` declaration in any other stylesheet, on any selector, because a declared custom property is inherited by the whole document.
 
 | Token Group | Owning File | Tokens & Values | Agent Rule |
 | :--- | :--- | :--- | :--- |
-| **Surfaces** | `public.css` | `--canvas` (`#110f0d`), `--card` (`#161412`), `--section` (`#1a1714`), `--border` (`rgba(255,255,255,0.08)`), `--border-hairline` (`rgba(255,255,255,0.06)`) | Never use pure black (`#000`) or white surfaces in dark mode. |
+| **Surfaces** | `public.css` | `--canvas` (`#110f0d`), `--card` (`#161412`), `--section` (`#1a1714`), `--border` (`rgba(255, 255, 255, 0.08)`), `--border-hairline` (`rgba(255, 255, 255, 0.06)`) | Never use pure black (`#000`) or white surfaces in dark mode. |
 | **Typography** | `public.css` | `"Be Vietnam Pro"` (`--font`); `--text-xl` (`20px` page title), `--text-lg` (`18px` drawer title), `--text-base` (`14px` body/table), `--text-compact` (`13px` hints/subtle) | All numeric quantities, currency `đ`, and dates must use `.num-tabular` (`tabular-nums`). |
 | **Semantic & Actions** | `public.css` | `--primary` (`#2563eb`), `--brand` (`#ec1c24`), `--success` (`#34d399`), `--warning` (`#fbbf24`), `--danger` (`#f87171`) | Action buttons use primary/ghost; status text uses semantic tokens. |
-| **Geometry** | `public.css` | `--sidebar-w` (`200px`), `--drawer-w` (`540px`), `--control-h` (`38px` toolbar), `--space-2` (`8px`), `--space-3` (`12px`), `--space-4` (`16px`), `--space-6` (`24px`) | Sidebar width is fixed at `200px`; drawer width is `540px`. |
+| **Geometry** | `public.css` | `--radius-sm` (`4px`), `--radius-md` (`6px`), `--radius-lg` (`8px`), `--radius-xl` (`12px`), `--shadow-drawer` (`-4px 0 24px rgba(0, 0, 0, 0.6)`) | Controls take `--radius-sm`, panels `--radius-md`, and the drawer casts `--shadow-drawer`. Sidebar and drawer widths are literal lengths in the stylesheet, not tokens. |
 
 ---
 
 ## 3. Shell navigation & layout structure
 
 ### 3.1 Sidebar & Dead-Nav rule
-* Fixed left sidebar (`200px`).
+* Fixed left sidebar (`240px`).
 * **Dead-Nav Hide Rule:** Sidebar renders only routes that are mounted, working, and permitted for the signed-in role (`v3-dead-nav-hidden-2026-11-10`).
 * **Navigation Order (Top to Bottom):**
   1. `Danh mục` (`/catalog`): Giám đốc, QLSX, Kế toán, Kinh doanh (chỉ tab Đối tác).

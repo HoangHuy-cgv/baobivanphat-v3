@@ -1,4 +1,4 @@
-import { LABEL } from "../../src/modules/access/views/labels.ts";
+import { LABEL } from "../../src/modules/access/public.ts";
 import { FIXTURE, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 async function submitSignIn(page: Page, password: string): Promise<number> {

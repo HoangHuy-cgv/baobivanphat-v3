@@ -1,5 +1,4 @@
 import { SCREEN_LABEL } from "./labels.ts";
-import "./screens.css";
 
 export default function MePage() {
   return (

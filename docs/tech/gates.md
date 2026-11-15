@@ -11,8 +11,11 @@ resolving or has no `#needle`.
 | Browser code never reads `process.env` | `eslint.config.js:202-207#process` |
 | App and module code never call raw `fetch()`; use `apiFetch` from `src/modules/platform/public.ts` | `eslint.config.js:208-217#apiFetch`, `eslint.config.js:227-243#apiFetch` |
 | Browser views never call raw `response.json()`; decode via `readJson` / `tryReadJson` | `eslint.config.js:112-119#readJson`, `eslint.config.js:300-310#no-raw-view-json` |
-| A module reaches another module only through `<module>/public.ts` for code and `<module>/public.css` for stylesheets | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:244-250#no-cross-module-internals`, `scripts/check-architecture.mjs:225-243#public.css-surface` |
-| Design tokens live in `src/modules/platform/public.css`; no other stylesheet declares `:root` custom properties | `scripts/check-architecture.mjs:252-266#design-tokens` |
+| A module reaches another module only through `<module>/public.ts` for code and `<module>/public.css` for stylesheets | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:244-250#no-cross-module-internals`, `scripts/check-architecture.mjs:241#public.css-surface` |
+| A `.ts`/`.tsx` file under `src/modules` imports a stylesheet only as `<module>/public.css` from its own `entry.tsx` | `scripts/check-architecture.mjs:260#stylesheet-entry` |
+| A published `<module>/public.css` is imported once, from its `entry.tsx`; `src/modules/platform/public.css` is imported once by `app/main.tsx` | `scripts/check-architecture.mjs:320#stylesheet-loaded` |
+| Design tokens live in `src/modules/platform/public.css`; no other stylesheet declares a custom property | `scripts/check-architecture.mjs:282#design-tokens` |
+| Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs:298#tests-public-surface` |
 | A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:251-281#drizzle-orm` |
 | Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:282-298#Dune 1-way` |
 | TypeScript stays strict: no `any`, no unused locals/params, no unchecked index access | `tsconfig.json:8-14#noUnusedLocals`, `eslint.config.js:179-183#no-explicit-any`, `eslint.config.js:322-328#TSAnyKeyword` |
@@ -31,7 +34,7 @@ resolving or has no `#needle`.
 | Every feature file names a spec, and every spec is named by a feature file | `scripts/check-feature-map.mjs#feature map` |
 | Proof lives in `.audit/evidence`, outside every directory `pnpm clean` removes, and no file under `tests/` writes to `test-results` | `scripts/check-evidence-path.mjs#evidence path` |
 | No `@ts-ignore`, `@ts-expect-error`, or `eslint-disable` | `eslint.config.js:28-52#noSuppressions`, `eslint.config.js:164-166#no-suppressions` |
-| Every module declares `manifest.ts` forming an acyclic `depends` DAG, every import is declared and every declared edge is imported, and each SQL table has one owner | `scripts/check-architecture.mjs:112#manifest-owned-tables`, `scripts/check-architecture.mjs:150#manifest-dag`, `scripts/check-architecture.mjs:181#manifest-depends`, `scripts/check-architecture.mjs:244-248#stale`, `tests/unit/check-architecture-stale-edge.test.ts#stale` |
+| Every module declares `manifest.ts` forming an acyclic `depends` DAG, every import is declared and every declared edge is imported, and each SQL table has one owner | `scripts/check-architecture.mjs:128#manifest-owned-tables`, `scripts/check-architecture.mjs:166#manifest-dag`, `scripts/check-architecture.mjs:197#manifest-depends`, `scripts/check-architecture.mjs:274-279#stale`, `tests/unit/check-architecture-stale-edge.test.ts#stale` |
 | The operator's app is port 5173. Instructions name no other port. `pnpm test:e2e` and `pnpm verify` refuse 5173 | `scripts/check-dev-port.mjs:16-21#5173`, `scripts/run-e2e.mjs:21-24#5173` |
 | The verification procedure lives in `.agents/skills/verify-baobivanphat-v3/` | `scripts/check-skill-door.mjs:5-7#verify-baobivanphat-v3` |
 | A label is declared once in the glossary, the registry is generated from it, and no view or service holds a second copy | `scripts/check-labels.mjs#also appears on line`, `scripts/check-labels.mjs#is shared by keys`, `scripts/check-labels.mjs#duplicates registered text`, `scripts/check-labels.mjs#JSX text` |

@@ -4,7 +4,6 @@ import { ScreenIcon } from "./icons.tsx";
 import { SCREEN_LABEL } from "./labels.ts";
 import { SCREEN_PATH } from "./screens.ts";
 import type { Me } from "./ShellLayout.tsx";
-import "./screens.css";
 
 export default function HomePage() {
   const me = useOutletContext<Me>();

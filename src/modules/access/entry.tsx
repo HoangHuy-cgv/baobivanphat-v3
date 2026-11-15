@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 
+import "./public.css";
 import ChangePasswordPage, { changePasswordAction } from "./views/ChangePasswordPage.tsx";
 import HomePage from "./views/HomePage.tsx";
 import MePage from "./views/MePage.tsx";

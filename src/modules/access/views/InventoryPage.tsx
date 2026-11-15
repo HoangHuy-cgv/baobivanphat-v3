@@ -5,7 +5,6 @@ import type { ActionCode } from "../model/permissions.ts";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import ScreenRefusal from "./ScreenRefusal.tsx";
 import { screenIsOpen } from "./screen-access.ts";
-import "./screens.css";
 
 const CHECKED_ACTION: ActionCode = "post_receipt";
 

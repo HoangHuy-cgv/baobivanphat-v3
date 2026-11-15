@@ -1,5 +1,6 @@
 import type { RouteObject } from "react-router";
 
+import "./public.css";
 import MoneyPage from "./views/MoneyPage.tsx";
 import { moneyAction, moneyLoader } from "./views/post.ts";
 
