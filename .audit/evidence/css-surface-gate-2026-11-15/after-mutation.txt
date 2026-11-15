@@ -1,0 +1,23 @@
+# After restore
+
+$ git diff -- scripts/check-architecture.mjs
+(no output)
+
+$ pnpm exec vitest run tests/unit/check-architecture-stale-edge.test.ts
+
+ RUN  v5.1.0 C:/Users/huy/Workspace/repos/work/baobivanphat-v3
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  17:53:44
+   Duration  609ms (tests 96%, import 2%, transform 1%, worker 1%)
+exit=0
+
+$ node scripts/check-architecture.mjs
+Architecture OK: 6 modules form an acyclic DAG covering 22 owned tables.
+exit=0
+
+$ node scripts/check-policy.mjs
+policy: 28 rules, 36 citations, 0 broken
+exit=0
