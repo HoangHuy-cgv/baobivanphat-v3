@@ -13,6 +13,7 @@ const discovered = import.meta.glob<ModuleRoutes>("../src/modules/*/routes.ts", 
 const root = path.resolve(import.meta.dirname, "..");
 
 function applyMigrations(db: DatabaseSync): void {
+  db.exec("begin");
   for (const name of readdirSync(path.join(root, "drizzle")).filter((file) => file.endsWith(".sql")).sort()) {
     const sql = readFileSync(path.join(root, "drizzle", name), "utf8");
     for (const statement of sql.split("--> statement-breakpoint")) {
@@ -20,6 +21,7 @@ function applyMigrations(db: DatabaseSync): void {
       if (trimmed !== "") db.exec(trimmed);
     }
   }
+  db.exec("commit");
 }
 
 function envFor(db: DatabaseSync): Env {

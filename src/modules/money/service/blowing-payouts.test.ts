@@ -87,6 +87,7 @@ function applyMigrations(db: DatabaseSync): void {
   const files = readdirSync(directory)
     .filter((name) => name.endsWith(".sql"))
     .sort();
+  db.exec("begin");
   for (const name of files) {
     const sql = readFileSync(path.join(directory, name), "utf8");
     for (const statement of sql.split("--> statement-breakpoint")) {
@@ -94,6 +95,7 @@ function applyMigrations(db: DatabaseSync): void {
       if (trimmed !== "") db.exec(trimmed);
     }
   }
+  db.exec("commit");
 }
 
 function postClose(body: unknown): Request {
