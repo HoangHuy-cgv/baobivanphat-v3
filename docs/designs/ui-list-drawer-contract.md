@@ -200,7 +200,7 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
 
 ### 5.7 Floor micro-pages: `/floor/inventory` and `/floor/job`
 
-* **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`), `Phiếu trả hàng` draft, or `Nháp phiếu giao` (`delivery_draft` with a `<= 5 MiB` photo) for `accountant`/`director` to post.
+* **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`) or `Phiếu trả hàng` draft for `accountant`/`director` to post. Attaching a `<= 5 MiB` photo on `Nháp phiếu giao` (`delivery_draft`) completes the delivery (`delivery_done`).
 * **`/floor/job` and `/floor/job/:id`** (`technician`): no sidebar, zero prices. 0 tabs. Shows only the assigned `Bước làm` cards, with `Nhận thẻ`, `Tạm dừng`, `Tiếp tục`, `Báo số lượng`, `Hoàn thành bước`, and `Phế liệu kg`.
 * Both open from a Telegram link or directly, and a `390px` phone is the only viewport they ship for.
 
