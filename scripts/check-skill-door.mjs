@@ -1,7 +1,8 @@
-import { readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
+const skillsRel = ".agents/skills";
 const procedureRel = ".agents/skills/verify-baobivanphat-v3/SKILL.md"; // verify-baobivanphat-v3
 
 function fail(message) {
@@ -35,4 +36,17 @@ if (!procedure.includes("docs/features/README.md")) {
   fail(`${procedureRel} does not use docs/features/README.md as the feature map`);
 }
 
-console.log("skill door: verified .agents/skills/verify-baobivanphat-v3");
+const skills = readdirSync(path.join(root, skillsRel), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => entry.name)
+  .sort();
+
+for (const name of skills) {
+  const rel = `${skillsRel}/${name}/SKILL.md`;
+  const source = text(rel);
+  const declared = field(source, "name");
+  if (declared !== name) fail(`${rel} declares name "${declared}", not its directory name "${name}"`);
+  if (field(source, "description") === "") fail(`${rel} has no description`);
+}
+
+console.log(`skill door: ${skills.length} skills declare their directory name and a description, including verify-baobivanphat-v3`);
