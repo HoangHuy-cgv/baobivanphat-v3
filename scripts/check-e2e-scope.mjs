@@ -27,6 +27,16 @@ const rowsByPath = new Map(rows.map((row) => [row.path, row]));
 const specs = e2eSpecFiles(root);
 const claimed = new Set();
 const screenPattern = /^src\/modules\/[^/]+\/views\/[^/]+\/$/;
+const featureSpecCache = new Map();
+const specsByFeature = new Map();
+
+function specsNamedByFeature(feature) {
+  if (!featureSpecCache.has(feature)) {
+    const text = readFileSync(path.join(root, "docs/features", feature), "utf8");
+    featureSpecCache.set(feature, new Set([...text.matchAll(/([\w.-]+\.spec\.ts)/g)].map((match) => match[1])));
+  }
+  return featureSpecCache.get(feature);
+}
 
 for (const row of rows) {
   if (!exists(row.path)) {
@@ -50,11 +60,21 @@ for (const row of rows) {
       fail(`${row.path}: feature docs/features/${row.feature} does not exist`);
       continue;
     }
-    const feature = readFileSync(featureFile, "utf8");
+    const named = specsNamedByFeature(row.feature);
     for (const spec of row.specs) {
-      if (!feature.includes(spec)) {
+      if (!named.has(spec)) {
         fail(`${row.path}: spec ${spec} is not named by docs/features/${row.feature}`);
       }
+    }
+    if (!specsByFeature.has(row.feature)) specsByFeature.set(row.feature, new Set());
+    for (const spec of row.specs) specsByFeature.get(row.feature).add(spec);
+  }
+}
+
+for (const [feature, listed] of specsByFeature) {
+  for (const spec of specsNamedByFeature(feature)) {
+    if (!listed.has(spec)) {
+      fail(`docs/features/${feature}: spec ${spec} is named by the feature file but no screen row lists it`);
     }
   }
 }
@@ -99,6 +119,72 @@ if (isDir("src/modules")) {
       const screenPath = `${views}${screen}/`;
       if (!isDir(screenPath)) continue;
       if (!rowsByPath.has(screenPath)) fail(`${screenPath}: screen has no scope row`);
+    }
+  }
+}
+
+// #screen-isolation: docs/tech/e2e-scope.tsv narrows a change inside one screen directory, so a
+// screen that imports another one must not lose specs when the imported directory changes. The
+// module's views/ root composes screens and is safe: a change there matches the module row.
+const screenDir = /^(src\/modules\/[^/]+\/views\/[^/]+\/)/;
+const sourceExtensions = [".ts", ".tsx"];
+
+function sourceFiles(directory) {
+  const full = path.join(root, directory);
+  if (!statSync(full, { throwIfNoEntry: false })?.isDirectory()) return [];
+  return readdirSync(full, { withFileTypes: true }).flatMap((entry) => {
+    const child = `${directory}/${entry.name}`;
+    return entry.isDirectory()
+      ? sourceFiles(child)
+      : entry.isFile() && sourceExtensions.includes(path.extname(entry.name))
+        ? [child]
+        : [];
+  });
+}
+
+function importSpecifiers(source) {
+  const specifiers = new Set();
+  const patterns = [
+    /\bfrom\s*["']([^"']+)["']/g,
+    /\bimport\s*["']([^"']+)["']/g,
+    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
+  ];
+  for (const pattern of patterns) {
+    for (const match of source.matchAll(pattern)) specifiers.add(match[1]);
+  }
+  return [...specifiers];
+}
+
+function resolveRelative(importer, specifier) {
+  if (!specifier.startsWith(".")) return null;
+  const base = path.posix.normalize(path.posix.join(path.posix.dirname(importer), specifier));
+  const candidates = [base];
+  if (path.posix.extname(base) === "") {
+    for (const extension of sourceExtensions) candidates.push(base + extension);
+  }
+  for (const extension of sourceExtensions) candidates.push(`${base}/index${extension}`);
+  return candidates.find((candidate) => statSync(path.join(root, candidate), { throwIfNoEntry: false })?.isFile()) ?? null;
+}
+
+for (const directory of ["src", "app", "api"]) {
+  for (const importer of sourceFiles(directory)) {
+    const importerScreen = screenDir.exec(importer)?.[1];
+    if (!importerScreen) continue;
+    for (const specifier of importSpecifiers(readFileSync(path.join(root, importer), "utf8"))) {
+      const imported = resolveRelative(importer, specifier);
+      if (!imported) continue;
+      const importedScreen = screenDir.exec(imported)?.[1];
+      if (importedScreen && importedScreen !== importerScreen) {
+        const importedRow = rowsByPath.get(importedScreen);
+        const importerRow = rowsByPath.get(importerScreen);
+        if (!importedRow || !importerRow) continue;
+        const uncovered = importerRow.specs.filter((spec) => !importedRow.specs.includes(spec));
+        if (importedRow.mode !== "full" && uncovered.length > 0) {
+          fail(
+            `${importer}: imports ${imported}; ${importedScreen} selects ${importedRow.specs.join(", ") || "no specs"}, so it would not run ${uncovered.join(", ")} for ${importerScreen}`,
+          );
+        }
+      }
     }
   }
 }

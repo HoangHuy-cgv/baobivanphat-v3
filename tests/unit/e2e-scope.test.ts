@@ -28,6 +28,22 @@ function write(root: string, relative: string, contents: string) {
   writeFileSync(full, contents);
 }
 
+function writeScopeTable(root: string, partnerSpecs: string, extraRows: string[] = []) {
+  write(
+    root,
+    "docs/tech/e2e-scope.tsv",
+    [
+      `src/modules/catalog/views/partner/\tcatalog-partners.md\t${partnerSpecs}`,
+      ...extraRows,
+      "src/modules/catalog/\t-\tpartner-master.spec.ts",
+      "src/modules/platform/\t-\tpartner-master.spec.ts",
+      "docs/\t-\tNONE",
+      "tests/unit/\t-\tNONE",
+      "",
+    ].join("\n"),
+  );
+}
+
 function buildFixture(): string {
   const root = mkdtempSync(path.join(os.tmpdir(), "e2e-scope-"));
   fixtures.push(root);
@@ -62,18 +78,7 @@ function buildFixture(): string {
     "docs/features/catalog-partners.md",
     "# Partner master\n\nRun `pnpm test:e2e tests/e2e/partner-master.spec.ts`.\n",
   );
-  write(
-    root,
-    "docs/tech/e2e-scope.tsv",
-    [
-      "src/modules/catalog/views/partner/\tcatalog-partners.md\tpartner-master.spec.ts",
-      "src/modules/catalog/\t-\tpartner-master.spec.ts",
-      "src/modules/platform/\t-\tpartner-master.spec.ts",
-      "docs/\t-\tNONE",
-      "tests/unit/\t-\tNONE",
-      "",
-    ].join("\n"),
-  );
+  writeScopeTable(root, "partner-master.spec.ts");
   return root;
 }
 
@@ -155,5 +160,47 @@ describe("e2e scope gate", () => {
     const result = runGate(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("tests/e2e/orphan.spec.ts: no scope row names this spec");
+  });
+
+  it("fails when a screen row drops a spec its feature file names", () => {
+    const root = buildFixture();
+    write(root, "tests/e2e/partner-authority.spec.ts", "export {};\n");
+    write(
+      root,
+      "docs/features/catalog-partners.md",
+      "# Partner master\n\nRun `pnpm test:e2e tests/e2e/partner-master.spec.ts`.\n\nRun `pnpm test:e2e tests/e2e/partner-authority.spec.ts`.\n",
+    );
+    writeScopeTable(root, "partner-master.spec.ts,partner-authority.spec.ts");
+    expect(runGate(root).status).toBe(0);
+
+    writeScopeTable(root, "partner-master.spec.ts");
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "docs/features/catalog-partners.md: spec partner-authority.spec.ts is named by the feature file but no screen row lists it",
+    );
+  });
+
+  it("fails when another screen directory imports a screen and would drop its own specs", () => {
+    const root = buildFixture();
+    write(root, "src/modules/catalog/views/partner/Form.tsx", "export const PartnerForm = () => null;\n");
+    write(root, "src/modules/catalog/views/partner/Page.tsx", 'import { PartnerForm } from "./Form.tsx";\nexport const Page = PartnerForm;\n');
+    write(root, "tests/e2e/employee-master.spec.ts", "export {};\n");
+    write(root, "docs/features/catalog-employees.md", "# Employees\n\nRun `pnpm test:e2e tests/e2e/employee-master.spec.ts`.\n");
+    write(root, "src/modules/catalog/views/employee/Page.tsx", "export const Page = () => null;\n");
+    writeScopeTable(root, "partner-master.spec.ts", [
+      "src/modules/catalog/views/employee/\tcatalog-employees.md\temployee-master.spec.ts",
+    ]);
+    expect(runGate(root).status).toBe(0);
+
+    write(
+      root,
+      "src/modules/catalog/views/employee/Page.tsx",
+      'import { PartnerForm } from "../partner/Form.tsx";\nexport const Page = PartnerForm;\n',
+    );
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("src/modules/catalog/views/employee/Page.tsx: imports src/modules/catalog/views/partner/Form.tsx");
+    expect(result.stderr).toContain("would not run employee-master.spec.ts");
   });
 });
