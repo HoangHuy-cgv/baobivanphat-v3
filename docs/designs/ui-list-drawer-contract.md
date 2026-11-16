@@ -45,6 +45,23 @@ Every screen handles all six explicitly.
 2. Its `tests/e2e` spec passes, proving input, persisted state, a reopened read-only view, and each refusal.
 3. A PNG and ARIA capture under `.audit/evidence/` at the viewport the screen ships for, with no text overlap and no untranslated label.
 
+### 1.5 Screen approval status
+
+Only the rows marked `approved` are signed off. A `rebuild` screen is judged against §1.2 items 3, 4 and 5 and the six states in §1.3, and it gets no new field, no polish and no new test until it is rebuilt.
+
+| Screen or drawer | Route | Status | Note |
+| :--- | :--- | :--- | :--- |
+| `Danh mục` create, edit and view drawers | `/catalog` | approved | Every master tab. §5.5 owns their fields. |
+| `Xin giá` create, edit and view drawers | `/quotations` | approved | `Chờ tính giá` and `Đã có giá`. §5.0B owns their fields. |
+| `Danh mục` list page | `/catalog` | rebuild | The list above the approved drawers. |
+| `Xin giá` list page | `/quotations` | rebuild | The list above the approved drawers. |
+| `Đơn hàng` list page and drawers | `/sales` | rebuild | Not reviewed. |
+| `Tài chính` | `/money` | rebuild | Not reviewed. |
+| `Kho & Mua hàng` | `/inventory` | rebuild | Not reviewed. |
+| `Công và lương` | `/me` | rebuild | Not reviewed. |
+| `Sản xuất` | `/production` | rebuild | Not reviewed. |
+| Floor phone pages | `/floor/*` | rebuild | Not reviewed. |
+
 ---
 
 ## 2. Design tokens baseline
