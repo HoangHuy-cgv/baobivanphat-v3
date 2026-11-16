@@ -35,6 +35,7 @@ export default class E2eResultsReporter {
   }
 
   onEnd(result) {
+    if (!this.suite) return;
     const all = this.suite.allTests();
     const tests = all.map((test) => {
       const last = test.results.at(-1);
