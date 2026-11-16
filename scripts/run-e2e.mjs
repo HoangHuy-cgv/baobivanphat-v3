@@ -8,6 +8,23 @@ const begun = Date.now();
 const state = { port: 0, baseUrl: "", stateDir: "" };
 const shell = process.platform === "win32";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const resultsFile = path.join(root, ".audit", "evidence", "e2e-results.json");
+
+function git(...args) {
+  const run = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+  if ((run.status ?? 1) !== 0) {
+    const detail = (run.stderr ?? "").trim() || `git ${args.join(" ")} exited ${run.status}`;
+    console.error(`e2e needs git to stamp its result file: ${detail}`);
+    process.exit(2);
+  }
+  return run.stdout.trim();
+}
+
+// #e2e-results: the commit is read once, before the server starts, so the file can never claim a
+// HEAD this run did not build from.
+const commit = git("rev-parse", "HEAD");
+const dirty = git("status", "--porcelain", "--untracked-files=no") === "" ? "false" : "true";
+
 function probe(port) {
   return new Promise((resolve) => {
     const s = net.connect(port, "127.0.0.1");
@@ -117,6 +134,8 @@ async function test(args) {
   // suite-level hang, never a duration budget: on 2026-11-15 the full suite took 614s and a ten
   // minute guard cut it off after 18 of 21 tests, so any value near a healthy run silently drops specs.
   const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 25 * 60 * 1000);
+  // A killed run must not leave the previous run's green file behind for the gate to accept.
+  fs.rmSync(resultsFile, { force: true });
   const r = spawnSync(
     "pnpm",
     ["exec", "playwright", "test", "--global-timeout", String(globalTimeout), ...args],
@@ -125,7 +144,7 @@ async function test(args) {
       shell,
       stdio: "inherit",
       timeout: globalTimeout + 120000,
-      env: { ...process.env, VERIFY_BASE_URL: state.baseUrl },
+      env: { ...process.env, VERIFY_BASE_URL: state.baseUrl, E2E_COMMIT: commit, E2E_DIRTY: dirty },
     },
   );
   if (r.signal) {
