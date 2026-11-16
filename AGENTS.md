@@ -34,4 +34,6 @@ sentences below.
 - One intent per commit, staged by path. The suite and the gate run on that commit before it is
   pushed, because the gate only accepts a result file written at the commit it checks. A commit
   that exists on one disk is not the record.
+- A commit lands only from a green CI run at that commit, read from the run itself; a local green
+  run is not the record.
 - A plan, a document, or a green unit test is never proof that a screen works.

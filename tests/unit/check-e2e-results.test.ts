@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,12 +9,19 @@ import { afterAll, describe, expect, it } from "vitest";
 
 const gateScript = fileURLToPath(new URL("../../scripts/check-e2e-results.mjs", import.meta.url));
 const resultsFile = ".audit/evidence/e2e-results.json";
+const specBody = "export {};\n";
+const specSha256 = createHash("sha256").update(specBody).digest("hex");
 
 interface RecordedTest {
   file: string;
   title: string;
   status: string;
   durationMs: number;
+}
+
+interface RecordedSpec {
+  file: string;
+  sha256?: string;
 }
 
 interface Results {
@@ -23,7 +31,7 @@ interface Results {
   startedAt: string;
   durationMs: number;
   stats: { expected: number; unexpected: number; skipped: number; flaky: number };
-  specs: string[];
+  specs: RecordedSpec[];
   tests: RecordedTest[];
 }
 
@@ -32,6 +40,12 @@ const passingTests: RecordedTest[] = [
   { file: "tests/e2e/alpha.spec.ts", title: "alpha two", status: "passed", durationMs: 800 },
   { file: "tests/e2e/beta.spec.ts", title: "beta one", status: "passed", durationMs: 400 },
 ];
+
+function specRecord(file: string, sha256 = specSha256): RecordedSpec {
+  return { file, sha256 };
+}
+
+const passingSpecs: RecordedSpec[] = [specRecord("tests/e2e/alpha.spec.ts"), specRecord("tests/e2e/beta.spec.ts")];
 
 const fixtures: string[] = [];
 
@@ -50,23 +64,23 @@ function git(root: string, args: string[]): string {
 
 function writeResults(root: string, overrides: Partial<Results>) {
   const base: Results = {
-    schema: 1,
+    schema: 2,
     commit: "",
     commitDirty: false,
-    startedAt: "2026-11-16T05:00:00.000Z",
+    startedAt: "",
     durationMs: 2400,
     stats: { expected: 3, unexpected: 0, skipped: 0, flaky: 0 },
-    specs: ["tests/e2e/alpha.spec.ts", "tests/e2e/beta.spec.ts"],
+    specs: passingSpecs,
     tests: passingTests,
   };
   write(root, resultsFile, `${JSON.stringify({ ...base, ...overrides }, null, 2)}\n`);
 }
 
-function buildFixture(): { root: string; commit: string } {
+function buildFixture(): { root: string; commit: string; committedAt: string; startedAt: string } {
   const root = mkdtempSync(path.join(os.tmpdir(), "e2e-results-"));
   fixtures.push(root);
-  write(root, "tests/e2e/alpha.spec.ts", "export {};\n");
-  write(root, "tests/e2e/beta.spec.ts", "export {};\n");
+  write(root, "tests/e2e/alpha.spec.ts", specBody);
+  write(root, "tests/e2e/beta.spec.ts", specBody);
   git(root, ["init", "-q"]);
   git(root, ["add", "-A"]);
   git(root, [
@@ -82,8 +96,11 @@ function buildFixture(): { root: string; commit: string } {
     "fixture",
   ]);
   const commit = git(root, ["rev-parse", "HEAD"]);
-  writeResults(root, { commit });
-  return { root, commit };
+  // The run starts a second after the commit exists, the way `pnpm test:e2e` stamps it.
+  const committedAt = git(root, ["log", "-1", "--format=%cI"]);
+  const startedAt = new Date(Date.parse(committedAt) + 1000).toISOString();
+  writeResults(root, { commit, startedAt });
+  return { root, commit, committedAt, startedAt };
 }
 
 function runGate(root: string) {
@@ -127,6 +144,57 @@ describe("e2e results gate", () => {
     expect(result.stderr).toContain("records commitDirty true; commit the tree, then run `pnpm test:e2e`");
   });
 
+  it("fails when the run started before the commit existed", () => {
+    const { root, commit, committedAt } = buildFixture();
+    const startedAt = new Date(Date.parse(committedAt) - 60000).toISOString();
+    writeResults(root, { commit, startedAt });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${resultsFile} started at ${startedAt}, before HEAD`);
+  });
+
+  it("fails when the run records no start time", () => {
+    const { root, commit } = buildFixture();
+    writeResults(root, { commit, startedAt: undefined });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${resultsFile} has no startedAt; run \`pnpm test:e2e\``);
+  });
+
+  it("fails when a spec hash does not match the file on disk", () => {
+    const { root, commit } = buildFixture();
+    writeResults(root, {
+      commit,
+      specs: [specRecord("tests/e2e/alpha.spec.ts", "0".repeat(64)), specRecord("tests/e2e/beta.spec.ts")],
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      `tests/e2e/alpha.spec.ts is ${"0".repeat(12)} in ${resultsFile} but ${specSha256.slice(0, 12)} on disk; run \`pnpm test:e2e\``,
+    );
+  });
+
+  it("fails when a spec on disk has no recorded hash", () => {
+    const { root, commit } = buildFixture();
+    writeResults(root, {
+      commit,
+      specs: [{ file: "tests/e2e/alpha.spec.ts" }, specRecord("tests/e2e/beta.spec.ts")],
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      `${resultsFile} records no sha256 for tests/e2e/alpha.spec.ts; run \`pnpm test:e2e\``,
+    );
+  });
+
+  it("fails a schema 1 result file", () => {
+    const { root, commit, startedAt } = buildFixture();
+    writeResults(root, { commit, startedAt, schema: 1, specs: passingSpecs.map((spec) => ({ file: spec.file })) });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${resultsFile} has schema 1, expected 2; run \`pnpm test:e2e\``);
+  });
+
   it("fails when a test did not pass", () => {
     const { root, commit } = buildFixture();
     writeResults(root, {
@@ -156,10 +224,7 @@ describe("e2e results gate", () => {
 
   it("fails when the result names a spec no longer on disk", () => {
     const { root, commit } = buildFixture();
-    writeResults(root, {
-      commit,
-      specs: [...new Set([...passingTests.map((test) => test.file), "tests/e2e/gamma.spec.ts"])].sort(),
-    });
+    writeResults(root, { commit, specs: [...passingSpecs, specRecord("tests/e2e/gamma.spec.ts")] });
     const result = runGate(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(`${resultsFile} records tests/e2e/gamma.spec.ts, which is not on disk`);

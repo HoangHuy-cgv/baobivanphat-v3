@@ -20,6 +20,9 @@ function git(...args) {
   return run.stdout.trim();
 }
 
+// #e2e-results: the clock is read once, before HEAD, so the file states when this process began and
+// the gate can refuse a file that started before its own commit existed.
+const startedAt = new Date(begun).toISOString();
 // #e2e-results: the commit is read once, before the server starts, so the file can never claim a
 // HEAD this run did not build from.
 const commit = git("rev-parse", "HEAD");
@@ -144,7 +147,13 @@ async function test(args) {
       shell,
       stdio: "inherit",
       timeout: globalTimeout + 120000,
-      env: { ...process.env, VERIFY_BASE_URL: state.baseUrl, E2E_COMMIT: commit, E2E_DIRTY: dirty },
+      env: {
+        ...process.env,
+        VERIFY_BASE_URL: state.baseUrl,
+        E2E_COMMIT: commit,
+        E2E_DIRTY: dirty,
+        E2E_STARTED_AT: startedAt,
+      },
     },
   );
   if (r.signal) {

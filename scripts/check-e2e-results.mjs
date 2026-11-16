@@ -1,5 +1,7 @@
-// #e2e-results: `.audit/evidence/e2e-results.json` must prove this HEAD ran every spec green.
+// #e2e-results: `.audit/evidence/e2e-results.json` must prove a run that began after HEAD existed
+// loaded the exact spec bytes now on disk, and that every one of them passed.
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
@@ -9,8 +11,8 @@ const rerun = "run `pnpm test:e2e`";
 const failures = [];
 const fail = (message) => failures.push(message);
 
-function headCommit() {
-  const run = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" });
+function git(...args) {
+  const run = spawnSync("git", args, { cwd: root, encoding: "utf8" });
   if ((run.status ?? 1) !== 0) return null;
   return run.stdout.trim();
 }
@@ -22,6 +24,10 @@ function specFilesOnDisk() {
     .filter((name) => name.endsWith(".spec.ts"))
     .map((name) => `tests/e2e/${name}`)
     .sort();
+}
+
+function specSha256(file) {
+  return createHash("sha256").update(readFileSync(path.join(root, file))).digest("hex");
 }
 
 function recordedResults() {
@@ -48,15 +54,21 @@ function recordedResults() {
     fail(`${resultFile} has no stats, tests, or specs; ${rerun}`);
     return null;
   }
-  if (data.schema !== 1) {
-    fail(`${resultFile} has schema ${data.schema}, expected 1; ${rerun}`);
+  if (data.schema !== 2) {
+    fail(`${resultFile} has schema ${data.schema}, expected 2; ${rerun}`);
     return null;
   }
   return data;
 }
 
-const head = headCommit();
-if (head === null) fail(`cannot read HEAD with git in ${root}; ${rerun} from the repo root`);
+const head = git("rev-parse", "HEAD");
+if (head === null || head === "") fail(`cannot read HEAD with git in ${root}; ${rerun} from the repo root`);
+
+const committedAtRaw = git("log", "-1", "--format=%cI");
+const committedAt = committedAtRaw === null || committedAtRaw === "" ? null : Date.parse(committedAtRaw);
+if (committedAt === null || Number.isNaN(committedAt)) {
+  fail(`cannot read HEAD's committer time with git in ${root}; ${rerun} from the repo root`);
+}
 
 const data = recordedResults();
 if (data !== null) {
@@ -65,6 +77,16 @@ if (data !== null) {
   }
   if (data.commitDirty !== false) {
     fail(`${resultFile} records commitDirty ${data.commitDirty}; commit the tree, then ${rerun}`);
+  }
+
+  if (typeof data.startedAt !== "string" || data.startedAt === "") {
+    fail(`${resultFile} has no startedAt; ${rerun}`);
+  } else if (Number.isNaN(Date.parse(data.startedAt))) {
+    fail(`${resultFile} startedAt "${data.startedAt}" is not a date; ${rerun}`);
+  } else if (committedAt !== null && !Number.isNaN(committedAt) && Date.parse(data.startedAt) < committedAt) {
+    fail(
+      `${resultFile} started at ${data.startedAt}, before HEAD ${head?.slice(0, 12)} was committed at ${new Date(committedAt).toISOString()}; ${rerun} on the current commit`,
+    );
   }
 
   const { expected, unexpected, skipped, flaky } = data.stats;
@@ -86,11 +108,32 @@ if (data !== null) {
   if (onDisk === null) {
     fail(`tests/e2e is missing; ${rerun}`);
   } else {
-    const recorded = new Set(data.specs);
-    for (const spec of onDisk) {
-      if (!recorded.has(spec)) fail(`${spec} has no recorded test; ${rerun} so the run covers it`);
-    }
+    const recorded = new Map();
     for (const spec of data.specs) {
+      if (spec === null || typeof spec !== "object" || typeof spec.file !== "string" || spec.file === "") {
+        fail(`${resultFile} has a spec entry with no file; ${rerun}`);
+        continue;
+      }
+      recorded.set(spec.file, spec);
+    }
+    for (const spec of onDisk) {
+      const entry = recorded.get(spec);
+      if (entry === undefined) {
+        fail(`${spec} has no recorded test; ${rerun} so the run covers it`);
+        continue;
+      }
+      if (typeof entry.sha256 !== "string" || !/^[0-9a-f]{64}$/.test(entry.sha256)) {
+        fail(`${resultFile} records no sha256 for ${spec}; ${rerun} so the file proves the spec bytes it ran`);
+        continue;
+      }
+      const actual = specSha256(spec);
+      if (entry.sha256 !== actual) {
+        fail(
+          `${spec} is ${entry.sha256.slice(0, 12)} in ${resultFile} but ${actual.slice(0, 12)} on disk; ${rerun} so the run covers the current spec`,
+        );
+      }
+    }
+    for (const spec of recorded.keys()) {
       if (!onDisk.includes(spec)) fail(`${resultFile} records ${spec}, which is not on disk; ${rerun}`);
     }
   }
@@ -103,5 +146,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `e2e results: ${data.tests.length} passed tests over ${data.specs.length} specs at ${data.commit.slice(0, 12)} (${data.startedAt})`,
+  `e2e results: ${data.tests.length} passed tests over ${data.specs.length} specs at ${data.commit.slice(0, 12)} (started ${data.startedAt})`,
 );
