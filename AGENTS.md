@@ -8,6 +8,7 @@ sentences below.
 
 - `pnpm check` — the gate. Must exit 0 before a commit.
 - `pnpm test:e2e` — the browser suite, for anything a user touches.
+- `pnpm test:e2e:changed` — scoped browser specs for a change inside one screen directory; module, shared, app, and unknown paths run the full suite.
 - `node scripts/control-v3.mjs doctor` — before driving any instance.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` — writes its own
   `.json`, `.exit`, and `.stderr`.

@@ -10,6 +10,7 @@ const steps = [
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "labels", command: "node scripts/check-labels.mjs" },
   { name: "feature map", command: "node scripts/check-feature-map.mjs" },
+  { name: "e2e scope", command: "node scripts/check-e2e-scope.mjs" },
   { name: "dev port", command: "node scripts/check-dev-port.mjs" },
   { name: "skill door", command: "node scripts/check-skill-door.mjs" },
   { name: "drizzle check", command: "pnpm exec drizzle-kit check" },
