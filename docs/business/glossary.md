@@ -528,6 +528,8 @@ One document carries **one** `Thương hiệu`. Different brands mean different 
 - Stock goods sold in bulk (`tui_ngcs`, `single_film_pouch`): `Thương hiệu` is required, so orders for different customers can be told apart. Confirming such an order without `Thương hiệu` is refused.
 - Custom products made for one customer (`laminated_pouch`, `laminated_roll`): owned by one customer (`customer_id`), the brand is already inside the product name, and the `Thương hiệu` field stays empty.
 
+A partner that stopped using the app is imported inactive and keeps its balance. No partner with money owed or owing is dropped.
+
 ## 12. Locations
 
 Cylinder locations, last known only, no stock document. An offset plate has no location.

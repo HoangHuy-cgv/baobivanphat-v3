@@ -1,7 +1,9 @@
 # V3 features
 
 One row per feature. `Goal` is why it exists. `Done when` is the end state a stranger can check.
-`Doc` is the file that owns the rule.
+`Doc` is the file that owns the rule. `Status` is `planned` until a browser spec asserts that row's
+behavior, then `shipped`, with the spec path under `tests/e2e/` in `Spec`. `pnpm check` fails when a
+status is neither value or when a shipped row names a spec that does not exist.
 
 No row is implemented before its `Doc` section exists. No row is closed without the evidence
 `AGENTS.md` asks for.
@@ -10,131 +12,131 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Catalog
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| C1 | Partner master | One record per party, holding the customer role, the supplier role, or both, under one `DT` code | Create a partner once and it gets one five-digit `DT` code; a partner with both roles appears under both filters; identity fields are stored once and the role fields (payment mode, salesperson, supplier kind) per role; a new customer role starts `prepaid` and a `silk` supplier role is always `postpaid`; every edit writes one change-log row per changed field; a partner that leaves the active list is logged on the status field | [catalog.md §1](business/catalog.md), [money.md §1.2](business/money.md), [money.md §2](business/money.md) |
-| C2 | Partner role authority | Authority follows the role flag, and a refusal is whole | A customer-owned field or the customer role needs the customer action; a supplier-owned field or the supplier role needs the supplier action; a save that touches a field the actor may not change stores nothing and returns 403; only the Director deactivates | [catalog.md §1](business/catalog.md), [roles.md §2](business/roles.md), [roles.md §4](business/roles.md) |
-| C3 | Product spec | Physical spec drives the factory, not the product name | Five pouch dimensions stored per [catalog.md §4](business/catalog.md), plus `size_class` and `colour` for stocked bags; custom items carry owning `customer_id`; a spec that breaks its group is refused whole; every accessory step is derived from `closure`, `handle_type` and `features`; catalog create/edit omits `material_spec` so `C4` BOM owns material composition | [catalog.md §2](business/catalog.md), [catalog.md §4](business/catalog.md), [ui-list-drawer-contract.md §5.5](designs/ui-list-drawer-contract.md) |
-| C4 | Product BOM | Material consumption per unit, separate from spec | Current BOM rows editable on the product (`change_log` records edits); the BOM unit follows the product group (`quantity_micros` scale `1_000_000`) | [catalog.md §2.2](business/catalog.md) |
-| C5 | Material master | Every purchasable input has an item, else stock cannot move | The material row carries the item id a purchase line links; every edit is logged; a role without the action is refused | [catalog.md §2](business/catalog.md), [supply.md §1.1](business/supply.md) |
-| C6 | Employee master | One person, at most one role | Hired with a name, a phone, and one assignable role, never the Director's chair; a role move and an offboard each write one change-log row; an inactive employee cannot sign in | [roles.md §1](business/roles.md) |
-| C7 | Print tool master | Customer property with a last-known place | Five locations from [glossary.md §12](business/glossary.md); code supports `[A-Z0-9_-]` and is editable; no stock document; every edit is logged | [glossary.md §12](business/glossary.md), [catalog.md §3](business/catalog.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| C1 | Partner master | One record per party, holding the customer role, the supplier role, or both, under one `DT` code | Create a partner once and it gets one five-digit `DT` code; a partner with both roles appears under both filters; identity fields are stored once and the role fields (payment mode, salesperson, supplier kind) per role; a new customer role starts `prepaid` and a `silk` supplier role is always `postpaid`; every edit writes one change-log row per changed field; a partner that leaves the active list is logged on the status field | [catalog.md §1](business/catalog.md), [money.md §1.2](business/money.md), [money.md §2](business/money.md) | shipped | tests/e2e/partner-master.spec.ts |
+| C2 | Partner role authority | Authority follows the role flag, and a refusal is whole | A customer-owned field or the customer role needs the customer action; a supplier-owned field or the supplier role needs the supplier action; a save that touches a field the actor may not change stores nothing and returns 403; only the Director deactivates | [catalog.md §1](business/catalog.md), [roles.md §2](business/roles.md), [roles.md §4](business/roles.md) | shipped | tests/e2e/partner-authority.spec.ts |
+| C3 | Product spec | Physical spec drives the factory, not the product name | Five pouch dimensions stored per [catalog.md §4](business/catalog.md), plus `size_class` and `colour` for stocked bags; custom items carry owning `customer_id`; a spec that breaks its group is refused whole; every accessory step is derived from `closure`, `handle_type` and `features`; catalog create/edit omits `material_spec` so `C4` BOM owns material composition | [catalog.md §2](business/catalog.md), [catalog.md §4](business/catalog.md), [ui-list-drawer-contract.md §5.5](designs/ui-list-drawer-contract.md) | shipped | tests/e2e/product-master.spec.ts |
+| C4 | Product BOM | Material consumption per unit, separate from spec | Current BOM rows editable on the product (`change_log` records edits); the BOM unit follows the product group (`quantity_micros` scale `1_000_000`) | [catalog.md §2.2](business/catalog.md) | shipped | tests/e2e/product-bom.spec.ts |
+| C5 | Material master | Every purchasable input has an item, else stock cannot move | The material row carries the item id a purchase line links; every edit is logged; a role without the action is refused | [catalog.md §2](business/catalog.md), [supply.md §1.1](business/supply.md) | shipped | tests/e2e/material-master.spec.ts |
+| C6 | Employee master | One person, at most one role | Hired with a name, a phone, and one assignable role, never the Director's chair; a role move and an offboard each write one change-log row; an inactive employee cannot sign in | [roles.md §1](business/roles.md) | shipped | tests/e2e/employee-master.spec.ts |
+| C7 | Print tool master | Customer property with a last-known place | Five locations from [glossary.md §12](business/glossary.md); code supports `[A-Z0-9_-]` and is editable; no stock document; every edit is logged | [glossary.md §12](business/glossary.md), [catalog.md §3](business/catalog.md) | shipped | tests/e2e/print-tool-master.spec.ts |
 
 ## Quotations (`Xin giá`)
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| Q1 | Create quotation request | Request pricing strictly for uncataloged / unpriced items across 1 group & 1 print type | Sales/Accountant/Director creates multi-line `pending_price` request (`BG-YYMM-NNN`), capturing `Đã có trục / Chưa có trục` + `Số màu` on `rotogravure`; adding line 1 locks other group chips | [flow.md §1](../docs/business/flow.md) |
-| Q2 | Workshop / Director pricing | Quote unit price, MOQ, cylinder price, and offset plate fee before SKU creation | `workshop_manager` or `director` enters line unit prices, `moq > 0`, and applicable cylinder/plate quote (`pending_price -> priced`), or rejects to `rejected` | [flow.md §1](../docs/business/flow.md), [roles.md §2](../docs/business/roles.md) |
-| Q3 | Convert quote to Product + Sales Order | `make_sales_order` bridges accepted quotes cleanly into catalog & `Đơn hàng` | `CONVERT_TO_ORDER` checks `qty >= moq` & active customer, creates customer-owned `Product` (`SP-NNNNN`) + `Draft` (`Chờ cọc`) `Đơn hàng` carrying one-time cylinder/plate fee, and marks quote `converted` | [flow.md §1.2](../docs/business/flow.md), [catalog.md §2](../docs/business/catalog.md) |
-| Q4 | Quote history isolation | Keep declined and expired quotes out of `Đơn hàng` | Rejected, expired (15-day), and cancelled requests remain in `Xin giá` history tabs without creating `DH` codes | [flow.md §1.2](../docs/business/flow.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Q1 | Create quotation request | Request pricing strictly for uncataloged / unpriced items across 1 group & 1 print type | Sales/Accountant/Director creates multi-line `pending_price` request (`BG-YYMM-NNN`), capturing `Đã có trục / Chưa có trục` + `Số màu` on `rotogravure`; adding line 1 locks other group chips | [flow.md §1](../docs/business/flow.md) | shipped | tests/e2e/quotations.spec.ts |
+| Q2 | Workshop / Director pricing | Quote unit price, MOQ, cylinder price, and offset plate fee before SKU creation | `workshop_manager` or `director` enters line unit prices, `moq > 0`, and applicable cylinder/plate quote (`pending_price -> priced`), or rejects to `rejected` | [flow.md §1](../docs/business/flow.md), [roles.md §2](../docs/business/roles.md) | shipped | tests/e2e/quotations.spec.ts |
+| Q3 | Convert quote to Product + Sales Order | `make_sales_order` bridges accepted quotes cleanly into catalog & `Đơn hàng` | `CONVERT_TO_ORDER` checks `qty >= moq` & active customer, creates customer-owned `Product` (`SP-NNNNN`) + `Draft` (`Chờ cọc`) `Đơn hàng` carrying one-time cylinder/plate fee, and marks quote `converted` | [flow.md §1.2](../docs/business/flow.md), [catalog.md §2](../docs/business/catalog.md) | shipped | tests/e2e/quotations.spec.ts |
+| Q4 | Quote history isolation | Keep declined and expired quotes out of `Đơn hàng` | Rejected, expired (15-day), and cancelled requests remain in `Xin giá` history tabs without creating `DH` codes | [flow.md §1.2](../docs/business/flow.md) | planned | - |
 
 ## Sales (`Đơn hàng`)
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| S1 | Draft sales order (`Chờ cọc`) | Commercial orders strictly select existing catalog products within one group, print type, and customer ownership | `sales`/`accountant`/`director` creates multi-line `draft` (`Chờ cọc`) filtering catalog items to customer + bulk, decimal qty allowed on `kg`/`meter`, integer on `piece`; `workshop_manager` blocked `403`; tool row (`Trục in` / `Khuôn in`) included in `Tổng tiền` + `VAT 8%` + `Tổng cần thanh toán` | [flow.md §2](../docs/business/flow.md) |
-| S2 | Confirm & Gate 1 (`Chờ cọc → Đã chốt`) | Transition `draft → sale` only after commercial checks AND Gate 1 (`prepaid` deposit or `postpaid`) | Passes active customer, priced lines, `Thương hiệu` (bulk), design file (`no_print` exempt; `reprint` auto-resolves or accepts attach), AND `prepaid` Gate 1 deposit (50% goods+VAT + 100% cyl+VAT / 50% plate+VAT); opens `order_receivable` for both `prepaid` & `postpaid` | [flow.md §2.2](../docs/business/flow.md), [money.md §3](../docs/business/money.md) |
-| S3 | Pre-child record lock | The first child PO, work order, print job, or delivery freezes the sales record | Accountant or Director edits confirmed `sale` before child docs with reason (`change_log`; `workshop_manager` switches `Tuyến` via `/route` before `PO`/`SX`); edits after child docs rejected (`line_locked_by_child`) | [flow.md §2.3](../docs/business/flow.md), [roles.md §2](../docs/business/roles.md) |
-| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | [glossary.md §15](business/glossary.md) |
-| S5 | Cancel draft order | Close an unpaid draft `Đơn hàng` | `draft → cancel` (`order_paid === 0`); code not reused | [flow.md §2.1](../docs/business/flow.md) |
-| S6 | Cancel confirmed order | Only Director, and only when no child is live | Cancelled after the children are cancelled newest first | [flow.md §2.1](../docs/business/flow.md) |
-| S8 | Line quantity ledger | One place holds ordered/received/produced/delivered/remaining | All five derived, none typed by hand | [flow.md §2.4](../docs/business/flow.md) |
-| S9 | Automatic production settlement | The commercial basis switches from ordered to actual produced output automatically | `produced > 0` updates `amount_to_collect` to `settlement_total` automatically without a manual lock button | [flow.md §2.4](../docs/business/flow.md), [money.md §3](../docs/business/money.md) |
-| S10 | Spec snapshot on the line | A later product edit never moves an existing order | The line snapshots the spec and BOM it was created with; a later product or BOM edit changes no existing line | [catalog.md §2.2](../docs/business/catalog.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| S1 | Draft sales order (`Chờ cọc`) | Commercial orders strictly select existing catalog products within one group, print type, and customer ownership | `sales`/`accountant`/`director` creates multi-line `draft` (`Chờ cọc`) filtering catalog items to customer + bulk, decimal qty allowed on `kg`/`meter`, integer on `piece`; `workshop_manager` blocked `403`; tool row (`Trục in` / `Khuôn in`) included in `Tổng tiền` + `VAT 8%` + `Tổng cần thanh toán` | [flow.md §2](../docs/business/flow.md) | shipped | tests/e2e/sales.spec.ts |
+| S2 | Confirm & Gate 1 (`Chờ cọc → Đã chốt`) | Transition `draft → sale` only after commercial checks AND Gate 1 (`prepaid` deposit or `postpaid`) | Passes active customer, priced lines, `Thương hiệu` (bulk), design file (`no_print` exempt; `reprint` auto-resolves or accepts attach), AND `prepaid` Gate 1 deposit (50% goods+VAT + 100% cyl+VAT / 50% plate+VAT); opens `order_receivable` for both `prepaid` & `postpaid` | [flow.md §2.2](../docs/business/flow.md), [money.md §3](../docs/business/money.md) | shipped | tests/e2e/sales.spec.ts |
+| S3 | Pre-child record lock | The first child PO, work order, print job, or delivery freezes the sales record | Accountant or Director edits confirmed `sale` before child docs with reason (`change_log`; `workshop_manager` switches `Tuyến` via `/route` before `PO`/`SX`); edits after child docs rejected (`line_locked_by_child`) | [flow.md §2.3](../docs/business/flow.md), [roles.md §2](../docs/business/roles.md) | planned | - |
+| S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | [glossary.md §15](business/glossary.md) | planned | - |
+| S5 | Cancel draft order | Close an unpaid draft `Đơn hàng` | `draft → cancel` (`order_paid === 0`); code not reused | [flow.md §2.1](../docs/business/flow.md) | planned | - |
+| S6 | Cancel confirmed order | Only Director, and only when no child is live | Cancelled after the children are cancelled newest first | [flow.md §2.1](../docs/business/flow.md) | planned | - |
+| S8 | Line quantity ledger | One place holds ordered/received/produced/delivered/remaining | All five derived, none typed by hand | [flow.md §2.4](../docs/business/flow.md) | planned | - |
+| S9 | Automatic production settlement | The commercial basis switches from ordered to actual produced output automatically | `produced > 0` updates `amount_to_collect` to `settlement_total` automatically without a manual lock button | [flow.md §2.4](../docs/business/flow.md), [money.md §3](../docs/business/money.md) | planned | - |
+| S10 | Spec snapshot on the line | A later product edit never moves an existing order | The line snapshots the spec and BOM it was created with; a later product or BOM edit changes no existing line | [catalog.md §2.2](../docs/business/catalog.md) | planned | - |
 
 ## Purchase
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| P1 | Order purchase | Buy what this order needs | `origin=order` links to sales order / order lines; carries `material_id` (`printed_film`) or `product_id` (`pouch`) with BOM suggestion editable for supplier MOQ | [supply.md §1.1](business/supply.md) |
-| P2 | Stock purchase | Replenish shared stock | `origin=stock` carries no sales order (`material_id` or `product_id`) | [supply.md §1.1](business/supply.md) |
-| P3 | Material need | Show the BOM need on the PO creation drawer | Suggested quantities pre-filled from BOM (+2% on `printed_film`); accountant edits PO lines directly | [supply.md §1.1](business/supply.md) |
-| P4 | Goods receipt | Received quantity enters stock and opens payable | Records actual received quantity (including roll/film delivery variances); partial keeps the line open | [supply.md §1.2](business/supply.md), [flow.md §4](business/flow.md) |
-| P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts on `/floor/inventory` or Accountant creates; Accountant or Director posts (`receipt_done`) so stock and payable both drop | [supply.md §1.2](business/supply.md), [money.md §2](business/money.md) |
-| P6 | Computed PO status | Status follows receipts, never an edit | 1 of 2 received shows `partial_receipt`; `PO` cancel blocked while `receipt_done` `PN` exists | [supply.md §1.1](business/supply.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| P1 | Order purchase | Buy what this order needs | `origin=order` links to sales order / order lines; carries `material_id` (`printed_film`) or `product_id` (`pouch`) with BOM suggestion editable for supplier MOQ | [supply.md §1.1](business/supply.md) | planned | - |
+| P2 | Stock purchase | Replenish shared stock | `origin=stock` carries no sales order (`material_id` or `product_id`) | [supply.md §1.1](business/supply.md) | planned | - |
+| P3 | Material need | Show the BOM need on the PO creation drawer | Suggested quantities pre-filled from BOM (+2% on `printed_film`); accountant edits PO lines directly | [supply.md §1.1](business/supply.md) | planned | - |
+| P4 | Goods receipt | Received quantity enters stock and opens payable | Records actual received quantity (including roll/film delivery variances); partial keeps the line open | [supply.md §1.2](business/supply.md), [flow.md §4](business/flow.md) | planned | - |
+| P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts on `/floor/inventory` or Accountant creates; Accountant or Director posts (`receipt_done`) so stock and payable both drop | [supply.md §1.2](business/supply.md), [money.md §2](business/money.md) | planned | - |
+| P6 | Computed PO status | Status follows receipts, never an edit | 1 of 2 received shows `partial_receipt`; `PO` cancel blocked while `receipt_done` `PN` exists | [supply.md §1.1](business/supply.md) | planned | - |
 
 ## Print
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| R1 | Create print job | One dispatch to one silk shop, many orders | Accountant or Director creates job across orders (`tui_ngcs`, printed `single_film_pouch`) | [supply.md §3](business/supply.md) |
-| R2 | Dispatch slip | The shop needs one A5 paper | Printable slip (`In`) lists every order and quantity | [supply.md §3](business/supply.md) |
-| R3 | Return | Goods come back in one or several deliveries | Accountant or Director records `returned_qty` and `damaged_qty` (`<= sent_qty`) per order line | [supply.md §3.1](business/supply.md) |
-| R4 | Write-off | Damaged print goods reduce stock with no payable | `damaged_qty > 0` posts `print_writeoff` row; stock drops; zero payable penalty on damaged qty | [supply.md §3.2](business/supply.md) |
-| R5 | Outstanding view | See what is still at the shop | Tab 5 `Phiếu gửi in` shows sent/returned/damaged and status (`job_draft`..`closed`/`cancel`) | [supply.md §3.1](business/supply.md) |
-| R6 | Print payable | The shop is paid from its open payables, ex-VAT, with no monthly statement | Payable opens on good `returned_qty` when return posts | [supply.md §3.2](business/supply.md), [money.md §5](business/money.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| R1 | Create print job | One dispatch to one silk shop, many orders | Accountant or Director creates job across orders (`tui_ngcs`, printed `single_film_pouch`) | [supply.md §3](business/supply.md) | planned | - |
+| R2 | Dispatch slip | The shop needs one A5 paper | Printable slip (`In`) lists every order and quantity | [supply.md §3](business/supply.md) | planned | - |
+| R3 | Return | Goods come back in one or several deliveries | Accountant or Director records `returned_qty` and `damaged_qty` (`<= sent_qty`) per order line | [supply.md §3.1](business/supply.md) | planned | - |
+| R4 | Write-off | Damaged print goods reduce stock with no payable | `damaged_qty > 0` posts `print_writeoff` row; stock drops; zero payable penalty on damaged qty | [supply.md §3.2](business/supply.md) | planned | - |
+| R5 | Outstanding view | See what is still at the shop | Tab 5 `Phiếu gửi in` shows sent/returned/damaged and status (`job_draft`..`closed`/`cancel`) | [supply.md §3.1](business/supply.md) | planned | - |
+| R6 | Print payable | The shop is paid from its open payables, ex-VAT, with no monthly statement | Payable opens on good `returned_qty` when return posts | [supply.md §3.2](business/supply.md), [money.md §5](business/money.md) | planned | - |
 
 ## Production
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| M1 | Sales work order | One line, run size chosen by QLSX | Skip set frozen at creation; several work orders per line is normal | [flow.md §3](business/flow.md), [supply.md §4](business/supply.md) |
-| M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output posts `production_in` to stock | [glossary.md §4](business/glossary.md), [flow.md §3.1](business/flow.md) |
-| M3 | Issue on submit | No negative stock | Submitting checks and issues BOM materials (film and accessories); if stock cannot cover it the submit is refused and the order stays `draft` | [flow.md §3.2](business/flow.md) |
-| M4 | Report step | The technician reports output, not waste | Good quantity entered, waste computed against theoretical target | [supply.md §4.2](business/supply.md) |
-| M5 | Step chaining | Accessory steps consume up to what the previous step reported | Accessory step capped by previous reported quantity | [flow.md §3](business/flow.md) |
-| M6 | Cut conversion | Metres become bags | `theoretical_bags = finished_meter*1000/cut_pitch_mm` displays target and computes `% waste` (flags > 2%) | [supply.md §4.2](business/supply.md) |
-| M7 | Accessory steps | Spout, handle, tag enforce Gate 2 (`order_receivable = 0`) | Order spout → handle → tag; `tui_ngcs` requires spout; all accessory step actions blocked until Gate 2 clears | [flow.md §2.4](business/flow.md) |
-| M8 | Kanban | The floor sees work, not money | One card per unskipped step; drag does not change quantity | [ui-list-drawer-contract.md §5.3](designs/ui-list-drawer-contract.md) |
-| M9 | Rework | A finished step is never reopened | Rework is a standard new work order (`SX`) with reason in `Ghi chú`, trimmed BOM issues, and `correct_step_report` on overstated steps so summed `produced_qty` never double-bills | [flow.md §3.2](business/flow.md) |
-| M10 | Claim and notify | Technicians pick up work on a phone | Technician opens Telegram link `/floor/job/:id`, claims/pauses/resumes/reports/completes card; QLSX or Director can edit/complete any card | [flow.md §3.2](business/flow.md), [roles.md §2](business/roles.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| M1 | Sales work order | One line, run size chosen by QLSX | Skip set frozen at creation; several work orders per line is normal | [flow.md §3](business/flow.md), [supply.md §4](business/supply.md) | planned | - |
+| M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output posts `production_in` to stock | [glossary.md §4](business/glossary.md), [flow.md §3.1](business/flow.md) | planned | - |
+| M3 | Issue on submit | No negative stock | Submitting checks and issues BOM materials (film and accessories); if stock cannot cover it the submit is refused and the order stays `draft` | [flow.md §3.2](business/flow.md) | planned | - |
+| M4 | Report step | The technician reports output, not waste | Good quantity entered, waste computed against theoretical target | [supply.md §4.2](business/supply.md) | planned | - |
+| M5 | Step chaining | Accessory steps consume up to what the previous step reported | Accessory step capped by previous reported quantity | [flow.md §3](business/flow.md) | planned | - |
+| M6 | Cut conversion | Metres become bags | `theoretical_bags = finished_meter*1000/cut_pitch_mm` displays target and computes `% waste` (flags > 2%) | [supply.md §4.2](business/supply.md) | planned | - |
+| M7 | Accessory steps | Spout, handle, tag enforce Gate 2 (`order_receivable = 0`) | Order spout → handle → tag; `tui_ngcs` requires spout; all accessory step actions blocked until Gate 2 clears | [flow.md §2.4](business/flow.md) | planned | - |
+| M8 | Kanban | The floor sees work, not money | One card per unskipped step; drag does not change quantity | [ui-list-drawer-contract.md §5.3](designs/ui-list-drawer-contract.md) | planned | - |
+| M9 | Rework | A finished step is never reopened | Rework is a standard new work order (`SX`) with reason in `Ghi chú`, trimmed BOM issues, and `correct_step_report` on overstated steps so summed `produced_qty` never double-bills | [flow.md §3.2](business/flow.md) | planned | - |
+| M10 | Claim and notify | Technicians pick up work on a phone | Technician opens Telegram link `/floor/job/:id`, claims/pauses/resumes/reports/completes card; QLSX or Director can edit/complete any card | [flow.md §3.2](business/flow.md), [roles.md §2](business/roles.md) | planned | - |
 
 ## Delivery
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| D1 | Delivery note | Proof that goods left | Warehouse drafts (`delivery_draft` + `<= 5 MiB` photo) on `/floor/inventory` or Accountant/Director creates; strictly Accountant/Director confirms (`delivery_done`) | [flow.md §4.1](business/flow.md), [roles.md §2](business/roles.md) |
-| D2 | Delivery caps & readiness | Physical tolerance + finished readiness | Remainder uses `settled_qty` (minus net delivered & non-return drafts); `Chờ giao` requires `in_returned_good_qty` / `produced_qty` so `PX` never bypasses `IN`/`SX`; Gate 2 enforced | [flow.md §4.1](business/flow.md) |
-| D3 | Many deliveries | One order ships in parts | Several delivery notes per order (`Phiếu thu hồi hàng` `is_return` reduces net delivered cleanly) | [flow.md §4.2](business/flow.md) |
-| D4 | Overpayment refund | Customer is not charged for bags that never came | Excess `order_paid - amount_to_collect` (`Cần hoàn khách`) refunded via Director-approved `PC` (`customer_refund`) or `PT` cancel/re-allocation | [money.md §4](business/money.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| D1 | Delivery note | Proof that goods left | Warehouse drafts (`delivery_draft` + `<= 5 MiB` photo) on `/floor/inventory` or Accountant/Director creates; strictly Accountant/Director confirms (`delivery_done`) | [flow.md §4.1](business/flow.md), [roles.md §2](business/roles.md) | planned | - |
+| D2 | Delivery caps & readiness | Physical tolerance + finished readiness | Remainder uses `settled_qty` (minus net delivered & non-return drafts); `Chờ giao` requires `in_returned_good_qty` / `produced_qty` so `PX` never bypasses `IN`/`SX`; Gate 2 enforced | [flow.md §4.1](business/flow.md) | planned | - |
+| D3 | Many deliveries | One order ships in parts | Several delivery notes per order (`Phiếu thu hồi hàng` `is_return` reduces net delivered cleanly) | [flow.md §4.2](business/flow.md) | planned | - |
+| D4 | Overpayment refund | Customer is not charged for bags that never came | Excess `order_paid - amount_to_collect` (`Cần hoàn khách`) refunded via Director-approved `PC` (`customer_refund`) or `PT` cancel/re-allocation | [money.md §4](business/money.md) | planned | - |
 
 ## Inventory
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| I1 | Stock ledger | One append-only truth | Every movement is a row; balance is derived | [supply.md §2](business/supply.md) |
-| I2 | Movement kinds | Every stock change has a reason | Canonical kinds enforced by constraint (including `production_in`) | [glossary.md §14](business/glossary.md) |
-| I3 | Manual adjustment | Counts drift, corrections stay visible | Counted actual balance derives signed `adjustment` delta with actor & note | [supply.md §2](business/supply.md) |
-| I4 | Print tool location | Know where the customer's tool is | Location change recorded; only last location kept | [glossary.md §12](business/glossary.md) |
-| I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing; selling scrap clears `scrap_balance > 0` via atomic `adjustment` + `PT` (`scrap_sale`) | [supply.md §2](business/supply.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| I1 | Stock ledger | One append-only truth | Every movement is a row; balance is derived | [supply.md §2](business/supply.md) | planned | - |
+| I2 | Movement kinds | Every stock change has a reason | Canonical kinds enforced by constraint (including `production_in`) | [glossary.md §14](business/glossary.md) | planned | - |
+| I3 | Manual adjustment | Counts drift, corrections stay visible | Counted actual balance derives signed `adjustment` delta with actor & note | [supply.md §2](business/supply.md) | planned | - |
+| I4 | Print tool location | Know where the customer's tool is | Location change recorded; only last location kept | [glossary.md §12](business/glossary.md) | planned | - |
+| I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing; selling scrap clears `scrap_balance > 0` via atomic `adjustment` + `PT` (`scrap_sale`) | [supply.md §2](business/supply.md) | planned | - |
 
 ## Money
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| Y1 | Receive money (`PT`) | Record customer payments and advances (`Payment Entry` shape) | `cash_voucher` (`receive`) + `cash_voucher_line` references one order (prepaid, including `draft`) or multiple orders (postpaid), or leaves `unallocated_amount` for later allocation | [money.md §1.1](business/money.md), [§4](business/money.md) |
-| Y2 | Unallocated advance | Track customer advances without a separate wallet table | `unallocated_amount = amount - sum(allocated_amount) - sum(posted_refunds_on_pt) >= 0`; Accountant/Director attaches new reference lines to open orders | [money.md §1.2](business/money.md) |
-| Y3 | Two prepaid gates | Do not start work on an unpaid order or ship before full settlement | Gate 1: deposit + 100% cylinder before `draft -> sale` (then `Tuyến` / PO / SX / IN). Gate 2: `order_receivable = 0` before accessory steps and delivery confirmation | [money.md §3](business/money.md) |
-| Y4 | Pay supplier (`PC`) | One voucher, one or many purchase/print documents | Partial payment allowed; never exceeds open payable | [money.md §2](business/money.md) |
-| Y5 | Customer refund (`PC`) | Overpayment goes back with Director approval | Accountant creates `customer_refund` as `draft`, Director approves to `posted` (or Director creates as `posted` in 1 step) | [money.md §2](business/money.md) |
-| Y6 | Cancel voucher | Fix erroneous vouchers without negative numbers or hard deletes | Accountant or Director cancels (`posted → cancel`) with a reason in `change_log` (forbidden in `Máy thổi` settled months & on settlement vouchers) | [money.md §2](business/money.md) |
-| Y7 | Receivables | Know who owes what | `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`; a dual-role partner is never netted. `Phải trả` and aging are deferred until purchase documents exist | [money.md §1](business/money.md) |
-| Y8 | Invoice flag | Track, do not issue | Flag toggles on order and purchase order (`accountant`/`director` only); no number, no date, no PDF | [glossary.md §10](business/glossary.md) |
-| Y9 | Accounting-ready data | No migration when the accounting module arrives | Every field in `money.md §1` is stored (`employee_id` included for `salary`) and survives a round trip | [money.md §1](business/money.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Y1 | Receive money (`PT`) | Record customer payments and advances (`Payment Entry` shape) | `cash_voucher` (`receive`) + `cash_voucher_line` references one order (prepaid, including `draft`) or multiple orders (postpaid), or leaves `unallocated_amount` for later allocation | [money.md §1.1](business/money.md), [§4](business/money.md) | planned | - |
+| Y2 | Unallocated advance | Track customer advances without a separate wallet table | `unallocated_amount = amount - sum(allocated_amount) - sum(posted_refunds_on_pt) >= 0`; Accountant/Director attaches new reference lines to open orders | [money.md §1.2](business/money.md) | planned | - |
+| Y3 | Two prepaid gates | Do not start work on an unpaid order or ship before full settlement | Gate 1: deposit + 100% cylinder before `draft -> sale` (then `Tuyến` / PO / SX / IN). Gate 2: `order_receivable = 0` before accessory steps and delivery confirmation | [money.md §3](business/money.md) | planned | - |
+| Y4 | Pay supplier (`PC`) | One voucher, one or many purchase/print documents | Partial payment allowed; never exceeds open payable | [money.md §2](business/money.md) | planned | - |
+| Y5 | Customer refund (`PC`) | Overpayment goes back with Director approval | Accountant creates `customer_refund` as `draft`, Director approves to `posted` (or Director creates as `posted` in 1 step) | [money.md §2](business/money.md) | planned | - |
+| Y6 | Cancel voucher | Fix erroneous vouchers without negative numbers or hard deletes | Accountant or Director cancels (`posted → cancel`) with a reason in `change_log` (forbidden in `Máy thổi` settled months & on settlement vouchers) | [money.md §2](business/money.md) | planned | - |
+| Y7 | Receivables | Know who owes what | `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`; a dual-role partner is never netted. `Phải trả` and aging are deferred until purchase documents exist | [money.md §1](business/money.md) | planned | - |
+| Y8 | Invoice flag | Track, do not issue | Flag toggles on order and purchase order (`accountant`/`director` only); no number, no date, no PDF | [glossary.md §10](business/glossary.md) | planned | - |
+| Y9 | Accounting-ready data | No migration when the accounting module arrives | Every field in `money.md §1` is stored (`employee_id` included for `salary`) and survives a round trip | [money.md §1](business/money.md) | planned | - |
 
 ## Unit
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| U1 | Accounting unit (`van_phat` / `blowing_machine`) | Blowing machine tracks own operating revenue/cost & `Quỹ Máy thổi`, sharing cash accounts | Monthly operating P&L is **accrual** (invoiced film sales minus invoiced costs), split **50/50 between `Vạn Phát` and `Tuệ Nhi`** (odd `1đ` to `Vạn Phát`). Month close stores and locks the numbers with no cash voucher; payout (profit) and contribution (loss) are separate cash events, and `Tuệ Nhi` reimburses `Vạn Phát` her loss share *(UI shows live fund/monthly figures; the `Chia 50/50` settlement CTA is deferred until the tab is in daily use)* | [money.md §6](business/money.md), [blowing-settlement.md](tech/blowing-settlement.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| U1 | Accounting unit (`van_phat` / `blowing_machine`) | Blowing machine tracks own operating revenue/cost & `Quỹ Máy thổi`, sharing cash accounts | Monthly operating P&L is **accrual** (invoiced film sales minus invoiced costs), split **50/50 between `Vạn Phát` and `Tuệ Nhi`** (odd `1đ` to `Vạn Phát`). Month close stores and locks the numbers with no cash voucher; payout (profit) and contribution (loss) are separate cash events, and `Tuệ Nhi` reimburses `Vạn Phát` her loss share *(UI shows live fund/monthly figures; the `Chia 50/50` settlement CTA is deferred until the tab is in daily use)* | [money.md §6](business/money.md), [blowing-settlement.md](tech/blowing-settlement.md) | planned | - |
 
 ## Access
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) |
-| A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`) | [roles.md §2](business/roles.md) |
-| A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/me`, and 2 standalone phone views (`/floor/inventory`, `/floor/job`) gated per [roles.md §3](business/roles.md) | [roles.md §3](business/roles.md) |
-| A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | [roles.md §2](business/roles.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) | shipped | tests/e2e/first-sign-in.spec.ts |
+| A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`) | [roles.md §2](business/roles.md) | planned | - |
+| A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/me`, and 2 standalone phone views (`/floor/inventory`, `/floor/job`) gated per [roles.md §3](business/roles.md) | [roles.md §3](business/roles.md) | shipped | tests/e2e/catalog-screen-access.spec.ts |
+| A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | [roles.md §2](business/roles.md) | planned | - |
 
 ## Platform
 
-| ID | Feature | Goal | Done when | Doc |
-| :--- | :--- | :--- | :--- | :--- |
-| Z1 | Sequences | Codes are gapless per prefix | `BG / DH / PO / PN / PX / SX / IN / PT / PC` from one table | [glossary.md §15](business/glossary.md) |
-| Z2 | Attachments | Photos and design files live outside the database | `<= 5 MiB` upload (`PX` proof photo, return photo, placeholder design filename `design_file_key` until R2 upload pipeline lands) | [glossary.md §1](../docs/business/glossary.md) |
-| Z3 | Change log | Who changed what, when | `entity`, `field`, `before`, `after`, `actor`, `time` (supplier/price entries redacted from `sales` and `workshop_manager`) | [glossary.md §15](../docs/business/glossary.md) |
+| ID | Feature | Goal | Done when | Doc | Status | Spec |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Z1 | Sequences | Codes are gapless per prefix | `BG / DH / PO / PN / PX / SX / IN / PT / PC` from one table | [glossary.md §15](business/glossary.md) | planned | - |
+| Z2 | Attachments | Photos and design files live outside the database | `<= 5 MiB` upload (`PX` proof photo, return photo, placeholder design filename `design_file_key` until R2 upload pipeline lands) | [glossary.md §1](../docs/business/glossary.md) | planned | - |
+| Z3 | Change log | Who changed what, when | `entity`, `field`, `before`, `after`, `actor`, `time` (supplier/price entries redacted from `sales` and `workshop_manager`) | [glossary.md §15](../docs/business/glossary.md) | planned | - |
 
 ## Build order
 

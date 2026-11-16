@@ -104,7 +104,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 ### 2.2 Multi-line scope, tooling & confirm gate invariants
 
 1. **Active Customer**: Partner holds role `customer` and `status === 'active'` (`400 invalid_customer`).
-2. **Non-Empty & Priced Catalog Lines**: $\ge 1$ line (`400 empty_order`). Every product is `active`, priced (`unit_price > 0`, `400 line_missing_price`). On `draft`, `sales` inherits catalog `selling_price` and may only adjust `tui_ngcs` at or above list (`400 invalid_unit_price` below list); `accountant` and `director` preserve quoted/catalog prices cleanly unless explicitly overriding.
+2. **Non-Empty & Priced Catalog Lines**: $\ge 1$ line (`400 empty_order`). Every product is `active`, priced (`unit_price > 0`, `400 line_missing_price`). On `draft`, `sales` inherits catalog `selling_price` and may only adjust `tui_ngcs` at or above list (`400 invalid_unit_price` below list); `accountant` and `director` preserve quoted/catalog prices cleanly unless explicitly overriding. There is one current `selling_price` per product, with no volume tier and no wholesale flag, so no wholesale branch exists. Every line follows one short-delivery rule: a customer never keeps part of a batch and then cancels, so no branch is built for that case.
 3. **Single Group, Single Print Type, Spec/Brand Cohesion & Customer Scope**:
    * All lines MUST share **one `product_group`** (`400 mixed_product_group`) and **one `print_type`** (`400 mixed_print_type`). Enforced on BOTH `draft` save/update AND `CONFIRM_ORDER`.
    * **Custom orders (`laminated_pouch`, `laminated_roll`)**: Belong exclusively to their owning customer (`400 invalid_customer_product` if `product.customer_id !== null && product.customer_id !== order.customer_id`). Multi-line custom orders MUST share **one identical physical spec** (`material_spec`, `pouch_style`, `seal_type`, `closure`, `handle_type`, dimensions, `features`), differing only across print-design SKUs (`400 invalid_spec` when different physical custom sizes/specs mix).
@@ -172,6 +172,12 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 | `cancel` | `Đã hủy`; allowed from `draft` or from `ready` before any `Bước làm` output is recorded (executing atomic `issue_return`). |
 
 Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
+
+### 3.3 Phone claim and notification
+
+* A claim message is sent on Telegram only. One group carries one forum topic per work step; the Director creates the group and the topics in advance, and staff only use them.
+* The message link is one-way into a card: the technician opens `/floor/job/:id` and claims, pauses, resumes, reports, or completes it there. The phone shows no kanban board.
+* A paused card stays with its holder when that holder signs out. Nothing releases it on a timer.
 
 ---
 
