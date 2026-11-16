@@ -47,11 +47,14 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Switch customer payment mode (`prepaid` ↔ `postpaid`) | yes | no | no | no | no | no | no |
 | Record money-in cash voucher (`PT`) | yes | no | yes | draft only | no | no | no |
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no | no | no |
-| Record / approve cash out voucher (`PC`) & `Máy thổi` 50/50 | yes | no | yes | no | no | no | no |
+| Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`) | no | no | no | no |
+| Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no | no | no | no | no |
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no | no | no |
 | Create purchase order (`PO`) | yes | no | yes | no | no | no | no |
 | Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | yes | no | yes | no | yes | no | no |
+| Record stock count on `/floor/inventory` (`count_draft`) | yes | no | yes | no | yes | no | no |
+| Approve stock count (`adjustment` posting on `/inventory`) | yes | no | yes | no | no | no | no |
 | Post receipt `PN` (`Nhập kho`) / `Phiếu trả hàng` | yes | no | yes | no | no | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no | no | no |
 | Create / approve work order (`SX`) | yes | yes | no | no | no | no | no |
@@ -61,6 +64,8 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View customer prices & order balances | yes | yes (`Xin giá` pricing; read-only on `DH`) | yes | own | no | no | no |
 | View supplier prices & payables | yes | no | yes | no | no | no | no |
 | Unlock locked employee account | yes | no | no | no | no | no | no |
+
+Cash-out approval follows `v3-spend-before-approval-2026-11-16`; stock-count approval follows `v3-stock-count-is-optional-2026-11-16`.
 
 ---
 

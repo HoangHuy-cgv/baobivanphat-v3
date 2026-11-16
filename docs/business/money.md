@@ -22,7 +22,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
-| `state` | `enum` | State: `draft` \| `posted` \| `cancel`. |
+| `state` | `enum` | State: `draft` \| `unapproved` \| `posted` \| `cancel`. A `PC` the accountant records lands `unapproved`; §2.1 owns the approval. |
 | `note` | `string` | Narrative explanation of transaction. |
 
 ### 1.2 Allocation lines (`cash_voucher_line`)
@@ -39,8 +39,8 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 $$\sum \text{allocated\_amount} \le \text{amount}$$
 
 **Unallocated Advance (`unallocated_amount`)**:
-$$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount} - \sum \text{posted\_refund\_lines\_targeting\_pt}$$
-*Unallocated funds remain directly on the `PT` voucher (`category = 'customer_receipt'`) for future order allocation (`Accountant`/`Director` only). No separate `wallet` table exists.*
+$$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount} - \sum \text{refund\_lines\_targeting\_pt}$$
+*Unallocated funds remain directly on the `PT` voucher (`category = 'customer_receipt'`) for future order allocation (`Accountant`/`Director` only). No separate `wallet` table exists. A refund line subtracts whether it is `posted` or `unapproved`.*
 
 ### 1.3 Internal transfer (`cash_transfer`, `TR`)
 
@@ -93,9 +93,9 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
          │
          ├───> Sales creates PT ───────────────────────> draft (Requires Accountant or Director approval)
          │
-         ├───> Accountant creates PT / regular PC ────> posted (Immediate ledger posting)
+         ├───> Accountant creates PT ─────────────────> posted (Immediate ledger posting)
          │
-         ├───> Accountant creates customer_refund PC ─> draft (Requires Director approval)
+         ├───> Accountant creates any PC ─────────────> unapproved (Waits for Director approval)
          │
          └───> Director creates any PT / PC ──────────> posted (Immediate ledger posting)
 ```
@@ -104,11 +104,24 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 | From | Action / Event | To | Required Authority |
 | :--- | :--- | :--- | :--- |
-| `draft` | `APPROVE_VOUCHER` | `posted` | Accountant (for Sales PT); Director (for refund PC or Sales PT). Refuses cancelled orders. |
+| `draft` | `APPROVE_VOUCHER` | `posted` | Accountant or Director (for a Sales `PT`, the only `PT` that waits in `draft`). Refuses cancelled orders. |
 | `draft` | `CANCEL_DRAFT` | `cancel` | Creator (`sales` on own `Đơn hàng` draft), Accountant, or Director. |
+| `unapproved` | `APPROVE_VOUCHER` | `posted` | Director only. |
+| `unapproved` | `CANCEL_VOUCHER` | `cancel` | Director only, with a reason in `change_log`; the correction is a new voucher. |
 | `posted` | `CANCEL_POSTED` | `cancel` | `Accountant` or `Director` only; writes reason to `change_log`. Permanently forbidden on `blowing_machine` vouchers in settled months and on `50/50` settlement vouchers. |
 
 *Correction on posted vouchers is by cancellation (`state = cancel`) or explicit `cash_voucher_line` unlink/re-allocation on `posted` `PT` (`Accountant`/`Director` only, freeing allocated funds back to `unallocated_amount`, logged in `change_log`); never negative vouchers or hard deletes.*
+
+### 2.1 Spend before approval
+
+Every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spend-before-approval-2026-11-16`). No total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once.
+
+* `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher.
+* `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
+* Month close refuses while an `unapproved` voucher is dated in the month (§6).
+* The refund guard counts posted and unapproved refunds (§1.2, §4).
+
+**Bridge.** `/money` and [money-api.md](../tech/money-api.md) gain `unapproved` with Y11 in [FEATURES.md](../FEATURES.md). Until then an accountant `PC` posts on create.
 
 ---
 
@@ -146,7 +159,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) or short output/customer return creates overpayment (`order_paid > amount_to_collect`, `Cần hoàn khách`):
 1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` line unlink/cancellation), leaving freed amounts on `unallocated_amount` to offset another order from that customer.
-2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`draft -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`.
+2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`unapproved -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. An `unapproved` refund already counts against the overpaid balance, so the guard cannot be passed twice.
 
 ---
 
@@ -171,7 +184,7 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 $$\text{Kết quả tháng} = \text{doanh thu hóa đơn bán màng cho Vạn Phát và Tuệ Nhi} - \text{chi phí hóa đơn (nhựa, điện, nước, lương, khác)}$$
 Money collected or paid in the month does not change the result. `Quỹ Máy thổi` is the running balance of `posted` `PT` minus `PC` tagged `blowing_machine`, including payouts and contributions. It is a fund balance, not a bank balance, and it does not have to reach zero.
 
-**Close locks the numbers.** `Director` or `Accountant` closes one month after it ends, when no `draft` `blowing_machine` voucher exists in it. The close stores revenue, cost, result, and each owner's 50/50 share (odd `1đ` to `Vạn Phát`), then locks the month against creating, posting, editing, cancelling, or unlinking `blowing_machine` documents dated in it. A zero-result month still closes and locks. Closing creates no cash voucher and changes no fund. The closed numbers never change afterwards.
+**Close locks the numbers.** `Director` or `Accountant` closes one month after it ends, when no `draft` or `unapproved` `blowing_machine` voucher exists in it. The close stores revenue, cost, result, and each owner's 50/50 share (odd `1đ` to `Vạn Phát`), then locks the month against creating, posting, editing, cancelling, or unlinking `blowing_machine` documents dated in it. A zero-result month still closes and locks. Closing creates no cash voucher and changes no fund. The closed numbers never change afterwards.
 
 **Payout and contribution are separate cash events.**
 * Profit share: each owner's half is a `due-to`. A payout is a `PC` (`other`) tagged `blowing_machine` and `settlement_month`. `Vạn Phát`'s payout is an internal reallocation; `Tuệ Nhi`'s payout is real cash leaving the account. A payout may be smaller than the share, and the rest stays due.
@@ -195,12 +208,12 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `400` | `gate2_receivable_unpaid` | Gate 2 triggered with remaining balance on prepaid account. |
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
-| `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice. |
+| `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice, or closing a month while an `unapproved` voucher is dated in it. |
 | `400` | `invalid_account` | Account is not one of `cash`, `sacom`, `acb`, `vietcom`. |
 | `400` | `invalid_unit` | Accounting unit is not `van_phat` or `blowing_machine`. |
 | `400` | `invalid_category` | Category is not in the registry for this voucher kind. |
 | `400` | `invalid_kind` | A ledger filter names a kind other than `receive` or `pay`. |
-| `400` | `voucher_not_editable` | Edit attempted on a posted or cancelled voucher. |
+| `400` | `voucher_not_editable` | Edit attempted on a posted, unapproved, or cancelled voucher. |
 | `400` | `invalid_page` | Page or limit is outside the accepted range. |
 | `400` | `invalid_span` | A ledger filter names a time span other than `today`, `week`, `month`, or `all`. |
 | `400` | `invalid_reference` | An allocation line names a reference type the money desk cannot resolve. |

@@ -35,6 +35,14 @@ Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`).
 
+### Stock count
+
+A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-optional-2026-11-16`). Nothing asks for a count, blocks a day, or refuses a document for want of one.
+
+* `warehouse` records counted quantities on `/floor/inventory` as `count_draft`, which moves no stock.
+* `accountant` or `director` approves on `/inventory`. Approval posts one signed `adjustment` row per line carrying the ledger balance, the counted balance, the signed difference, the approver, and a note.
+* Either one approves and `warehouse` never does. A difference never posts itself, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
+
 ### Factory scrap (`scrap`)
 * Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms.
 * When sold: Accountant posts a stock adjustment (`adjustment`) clearing scrap balance, paired with a `PT` (`scrap_sale`) cash voucher.
