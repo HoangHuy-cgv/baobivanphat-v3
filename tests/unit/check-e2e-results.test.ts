@@ -1,0 +1,175 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { afterAll, describe, expect, it } from "vitest";
+
+const gateScript = fileURLToPath(new URL("../../scripts/check-e2e-results.mjs", import.meta.url));
+const resultsFile = ".audit/evidence/e2e-results.json";
+
+interface RecordedTest {
+  file: string;
+  title: string;
+  status: string;
+  durationMs: number;
+}
+
+interface Results {
+  schema: number;
+  commit: string;
+  commitDirty: boolean;
+  startedAt: string;
+  durationMs: number;
+  stats: { expected: number; unexpected: number; skipped: number; flaky: number };
+  specs: string[];
+  tests: RecordedTest[];
+}
+
+const passingTests: RecordedTest[] = [
+  { file: "tests/e2e/alpha.spec.ts", title: "alpha one", status: "passed", durationMs: 1200 },
+  { file: "tests/e2e/alpha.spec.ts", title: "alpha two", status: "passed", durationMs: 800 },
+  { file: "tests/e2e/beta.spec.ts", title: "beta one", status: "passed", durationMs: 400 },
+];
+
+const fixtures: string[] = [];
+
+function write(root: string, relative: string, contents: string) {
+  const full = path.join(root, relative);
+  mkdirSync(path.dirname(full), { recursive: true });
+  writeFileSync(full, contents);
+}
+
+function git(root: string, args: string[]): string {
+  const env = { ...process.env, HOME: root, GIT_CONFIG_NOSYSTEM: "1" };
+  const run = spawnSync("git", args, { cwd: root, encoding: "utf8", env });
+  expect(run.status, run.stderr).toBe(0);
+  return (run.stdout ?? "").trim();
+}
+
+function writeResults(root: string, overrides: Partial<Results>) {
+  const base: Results = {
+    schema: 1,
+    commit: "",
+    commitDirty: false,
+    startedAt: "2026-11-16T05:00:00.000Z",
+    durationMs: 2400,
+    stats: { expected: 3, unexpected: 0, skipped: 0, flaky: 0 },
+    specs: ["tests/e2e/alpha.spec.ts", "tests/e2e/beta.spec.ts"],
+    tests: passingTests,
+  };
+  write(root, resultsFile, `${JSON.stringify({ ...base, ...overrides }, null, 2)}\n`);
+}
+
+function buildFixture(): { root: string; commit: string } {
+  const root = mkdtempSync(path.join(os.tmpdir(), "e2e-results-"));
+  fixtures.push(root);
+  write(root, "tests/e2e/alpha.spec.ts", "export {};\n");
+  write(root, "tests/e2e/beta.spec.ts", "export {};\n");
+  git(root, ["init", "-q"]);
+  git(root, ["add", "-A"]);
+  git(root, [
+    "-c",
+    "user.name=gate",
+    "-c",
+    "user.email=gate@example.test",
+    "-c",
+    "commit.gpgsign=false",
+    "commit",
+    "-q",
+    "-m",
+    "fixture",
+  ]);
+  const commit = git(root, ["rev-parse", "HEAD"]);
+  writeResults(root, { commit });
+  return { root, commit };
+}
+
+function runGate(root: string) {
+  return spawnSync(process.execPath, [gateScript, root], { encoding: "utf8" });
+}
+
+afterAll(() => {
+  for (const root of fixtures) rmSync(root, { recursive: true, force: true });
+});
+
+describe("e2e results gate", () => {
+  it("passes a green result file for this commit", () => {
+    const { root } = buildFixture();
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("e2e results: 3 passed tests over 2 specs");
+  });
+
+  it("fails when the result file is missing", () => {
+    const { root } = buildFixture();
+    rmSync(path.join(root, resultsFile));
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${resultsFile} is missing; run \`pnpm test:e2e\``);
+  });
+
+  it("fails when the result file names another commit", () => {
+    const { root, commit } = buildFixture();
+    const foreign = "0".repeat(40);
+    writeResults(root, { commit: foreign });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${resultsFile} records commit ${foreign}, HEAD is ${commit}`);
+  });
+
+  it("fails when the tree was dirty during the run", () => {
+    const { root, commit } = buildFixture();
+    writeResults(root, { commit, commitDirty: true });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("records commitDirty true; commit the tree, then run `pnpm test:e2e`");
+  });
+
+  it("fails when a test did not pass", () => {
+    const { root, commit } = buildFixture();
+    writeResults(root, {
+      commit,
+      tests: passingTests.map((test) => (test.title === "alpha two" ? { ...test, status: "failed" } : test)),
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('"alpha two" is failed, not passed');
+  });
+
+  it("fails when the test count does not match the stats", () => {
+    const { root, commit } = buildFixture();
+    writeResults(root, { commit, tests: passingTests.slice(0, 2) });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`records 2 tests but stats.expected is 3`);
+  });
+
+  it("fails when a spec on disk has no recorded run", () => {
+    const { root } = buildFixture();
+    write(root, "tests/e2e/gamma.spec.ts", "export {};\n");
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`tests/e2e/gamma.spec.ts has no recorded test`);
+  });
+
+  it("fails when the result names a spec no longer on disk", () => {
+    const { root, commit } = buildFixture();
+    writeResults(root, {
+      commit,
+      specs: [...new Set([...passingTests.map((test) => test.file), "tests/e2e/gamma.spec.ts"])].sort(),
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${resultsFile} records tests/e2e/gamma.spec.ts, which is not on disk`);
+  });
+
+  it("fails when the recorded file is unreadable", () => {
+    const { root } = buildFixture();
+    write(root, resultsFile, "{ not json\n");
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${resultsFile} is not valid JSON`);
+  });
+});

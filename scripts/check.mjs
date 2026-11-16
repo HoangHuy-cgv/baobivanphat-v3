@@ -20,6 +20,7 @@ const steps = [
   { name: "build", command: "pnpm build" },
   { name: "unit tests", command: "pnpm exec vitest run" },
   { name: "evidence path", command: "node scripts/check-evidence-path.mjs" },
+  { name: "e2e results", command: "node scripts/check-e2e-results.mjs" },
 ];
 
 const results = [];
