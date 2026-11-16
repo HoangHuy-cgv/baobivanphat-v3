@@ -13,6 +13,12 @@ src/modules/catalog/	-	first-sign-in.spec.ts,sign-in-lockout.spec.ts,catalog-scr
 src/modules/money/	-	money.spec.ts,quotations.spec.ts,sales.spec.ts,product-bom.spec.ts,catalog-screen-access.spec.ts
 src/modules/platform/	-	first-sign-in.spec.ts,sign-in-lockout.spec.ts,catalog-screen-access.spec.ts,partner-master.spec.ts,partner-authority.spec.ts,product-master.spec.ts,product-bom.spec.ts,material-master.spec.ts,print-tool-master.spec.ts,employee-master.spec.ts,quotations.spec.ts,sales.spec.ts,money.spec.ts
 src/modules/sales/	-	quotations.spec.ts,sales.spec.ts,money.spec.ts,product-bom.spec.ts,catalog-screen-access.spec.ts
+src/modules/catalog/views/employee/intents.ts	-	FULL
+src/modules/catalog/views/material/intents.ts	-	FULL
+src/modules/catalog/views/partner/intents.ts	-	FULL
+src/modules/catalog/views/print-tool/intents.ts	-	FULL
+src/modules/catalog/views/product/intents.ts	-	FULL
+src/modules/money/views/compose/choices.tsx	-	money.spec.ts
 app/	-	FULL
 api/	-	FULL
 src/labels/	-	FULL

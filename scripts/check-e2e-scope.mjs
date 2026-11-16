@@ -124,10 +124,14 @@ if (isDir("src/modules")) {
 }
 
 // #screen-isolation: docs/tech/e2e-scope.tsv narrows a change inside one screen directory, so a
-// screen that imports another one must not lose specs when the imported directory changes. The
-// module's views/ root composes screens and is safe: a change there matches the module row.
+// screen file may only be pulled in from outside by the module's route page rendering it. Every
+// other external consumer makes the file shared and needs an exact row that covers that consumer.
 const screenDir = /^(src\/modules\/[^/]+\/views\/[^/]+\/)/;
 const sourceExtensions = [".ts", ".tsx"];
+
+function isFile(relative) {
+  return statSync(path.join(root, relative), { throwIfNoEntry: false })?.isFile() ?? false;
+}
 
 function sourceFiles(directory) {
   const full = path.join(root, directory);
@@ -142,17 +146,46 @@ function sourceFiles(directory) {
   });
 }
 
-function importSpecifiers(source) {
-  const specifiers = new Set();
-  const patterns = [
-    /\bfrom\s*["']([^"']+)["']/g,
-    /\bimport\s*["']([^"']+)["']/g,
-    /\bimport\s*\(\s*["']([^"']+)["']\s*\)/g,
-  ];
-  for (const pattern of patterns) {
-    for (const match of source.matchAll(pattern)) specifiers.add(match[1]);
+function parseImports(source) {
+  const imports = [];
+  const add = (specifier, names) => imports.push({ specifier, names });
+  for (const match of source.matchAll(/\bimport\s+(?:type\s+)?([A-Za-z_$*{][^;]*?)\s+from\s*["']([^"']+)["']/g)) {
+    const clause = match[1].trim();
+    const names = new Set();
+    if (clause.startsWith("{")) {
+      for (const part of clause.slice(1, -1).split(",")) {
+        const local = part.trim().split(/\s+as\s+/).pop()?.trim();
+        if (local) names.add(local);
+      }
+    } else if (clause.startsWith("*")) {
+      const local = /\bas\s+([A-Za-z_$][\w$]*)/.exec(clause)?.[1];
+      if (local) names.add(local);
+    } else {
+      const [defaultName, ...rest] = clause.split(",");
+      if (defaultName?.trim()) names.add(defaultName.trim());
+      const braces = /\{([\s\S]*)\}/.exec(rest.join(","));
+      if (braces) {
+        for (const part of braces[1].split(",")) {
+          const local = part.trim().split(/\s+as\s+/).pop()?.trim();
+          if (local) names.add(local);
+        }
+      }
+    }
+    add(match[2], names);
   }
-  return [...specifiers];
+  for (const match of source.matchAll(/\bimport\s*["']([^"']+)["']/g)) add(match[1], new Set());
+  for (const match of source.matchAll(/\bexport\s+(?:type\s+)?(?:\*|\{([^}]*)\})\s+from\s*["']([^"']+)["']/g)) {
+    const names = new Set();
+    if (match[1]) {
+      for (const part of match[1].split(",")) {
+        const local = part.trim().split(/\s+as\s+/).pop()?.trim();
+        if (local) names.add(local);
+      }
+    }
+    add(match[2], names);
+  }
+  for (const match of source.matchAll(/\bimport\s*\(\s*["']([^"']+)["']\s*\)/g)) add(match[1], new Set());
+  return imports;
 }
 
 function resolveRelative(importer, specifier) {
@@ -163,26 +196,130 @@ function resolveRelative(importer, specifier) {
     for (const extension of sourceExtensions) candidates.push(base + extension);
   }
   for (const extension of sourceExtensions) candidates.push(`${base}/index${extension}`);
-  return candidates.find((candidate) => statSync(path.join(root, candidate), { throwIfNoEntry: false })?.isFile()) ?? null;
+  return candidates.find((candidate) => isFile(candidate)) ?? null;
 }
 
-for (const directory of ["src", "app", "api"]) {
-  for (const importer of sourceFiles(directory)) {
-    const importerScreen = screenDir.exec(importer)?.[1];
-    if (!importerScreen) continue;
-    for (const specifier of importSpecifiers(readFileSync(path.join(root, importer), "utf8"))) {
-      const imported = resolveRelative(importer, specifier);
-      if (!imported) continue;
-      const importedScreen = screenDir.exec(imported)?.[1];
-      if (importedScreen && importedScreen !== importerScreen) {
-        const importedRow = rowsByPath.get(importedScreen);
-        const importerRow = rowsByPath.get(importerScreen);
-        if (!importedRow || !importerRow) continue;
-        const uncovered = importerRow.specs.filter((spec) => !importedRow.specs.includes(spec));
-        if (importedRow.mode !== "full" && uncovered.length > 0) {
-          fail(
-            `${importer}: imports ${imported}; ${importedScreen} selects ${importedRow.specs.join(", ") || "no specs"}, so it would not run ${uncovered.join(", ")} for ${importerScreen}`,
-          );
+const files = ["src", "app", "api"].flatMap(sourceFiles);
+const sources = new Map(files.map((file) => [file, readFileSync(path.join(root, file), "utf8")]));
+const edges = new Map(
+  files.map((file) => [
+    file,
+    parseImports(sources.get(file)).flatMap(({ specifier, names }) => {
+      const target = resolveRelative(file, specifier);
+      return target && sourceExtensions.includes(path.posix.extname(target)) ? [{ target, names }] : [];
+    }),
+  ]),
+);
+
+const moduleDirs = isDir("src/modules") ? readdirSync(path.join(root, "src/modules")) : [];
+
+function routePages() {
+  const pages = new Map();
+  for (const module of moduleDirs) {
+    const entry = `src/modules/${module}/entry.tsx`;
+    if (!isFile(entry)) continue;
+    const source = sources.get(entry) ?? "";
+    const imports = parseImports(source);
+    const set = new Set();
+    for (const match of source.matchAll(/Component:\s*([A-Za-z_$][\w$]*)/g)) {
+      for (const { specifier, names } of imports) {
+        if (!names.has(match[1])) continue;
+        const target = resolveRelative(entry, specifier);
+        if (target && path.posix.dirname(target) === `src/modules/${module}/views`) set.add(target);
+      }
+    }
+    pages.set(module, set);
+  }
+  return pages;
+}
+
+const pagesByModule = routePages();
+
+function rendered(source, names) {
+  return [...names].some((name) => new RegExp(`<${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?=[\\s/>])`).test(source));
+}
+
+function screenReach(start, directory) {
+  const seen = new Set([start]);
+  const queue = [start];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    for (const { target } of edges.get(file) ?? []) {
+      if (!target.startsWith(directory) || seen.has(target)) continue;
+      seen.add(target);
+      queue.push(target);
+    }
+  }
+  return seen;
+}
+
+const sharedFiles = new Map();
+for (const module of moduleDirs) {
+  const views = `src/modules/${module}/views/`;
+  if (!isDir(views)) continue;
+  const routePagesForModule = pagesByModule.get(module) ?? new Set();
+  for (const screen of readdirSync(path.join(root, views))) {
+    const directory = `${views}${screen}/`;
+    if (!isDir(directory)) continue;
+    const hasRoutedNames = isFile(`${directory}Page.tsx`) || isFile(`${directory}Toolbar.tsx`);
+    for (const importer of files) {
+      if (importer.startsWith(directory)) continue;
+      const source = routePagesForModule.has(importer) ? sources.get(importer) : null;
+      for (const { target, names } of edges.get(importer)) {
+        if (!target.startsWith(directory)) continue;
+        const routedName = path.posix.basename(target);
+        const composition =
+          source !== null &&
+          (!hasRoutedNames || routedName === "Page.tsx" || routedName === "Toolbar.tsx") &&
+          rendered(source, names);
+        if (composition) continue;
+        for (const file of screenReach(target, directory)) {
+          if (!sharedFiles.has(file)) sharedFiles.set(file, new Set());
+          sharedFiles.get(file).add(importer);
+        }
+      }
+    }
+  }
+}
+
+const requiredByFile = new Map();
+for (const [file, consumers] of sharedFiles) {
+  let full = false;
+  const specs = new Set();
+  for (const consumer of consumers) {
+    const screen = screenDir.exec(consumer)?.[1];
+    const row = screen ? rowsByPath.get(screen) : null;
+    if (!screen || !row || row.mode === "full") {
+      full = true;
+      break;
+    }
+    for (const spec of row.specs) specs.add(spec);
+  }
+  requiredByFile.set(file, full ? { mode: "full", specs: [] } : { mode: "specs", specs: [...specs] });
+}
+
+for (const [file, required] of requiredByFile) {
+  const consumers = [...sharedFiles.get(file)];
+  const row = rowsByPath.get(file);
+  if (!row) {
+    const needed = required.mode === "full" ? "the full suite" : required.specs.join(", ") || "no specs";
+    fail(`${consumers[0]}: imports ${file}; it is shared and needs its own row selecting ${needed}`);
+    continue;
+  }
+  if (required.mode === "full" && row.mode !== "full") {
+    const nonScreen = consumers.find((consumer) => !screenDir.test(consumer)) ?? consumers[0];
+    fail(
+      `${nonScreen}: imports ${file}; a consumer outside a screen directory makes it shared, so its row must be FULL, not ${row.specs.join(", ") || "none"}`,
+    );
+    continue;
+  }
+  if (required.mode === "specs" && row.mode !== "full") {
+    for (const consumer of consumers) {
+      const screen = screenDir.exec(consumer)?.[1];
+      const consumerRow = screen ? rowsByPath.get(screen) : null;
+      for (const spec of consumerRow?.specs ?? []) {
+        if (required.specs.includes(spec) && !row.specs.includes(spec)) {
+          fail(`${consumer}: imports ${file}; its exact row drops ${spec}`);
         }
       }
     }

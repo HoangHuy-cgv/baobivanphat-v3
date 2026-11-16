@@ -82,6 +82,39 @@ function buildFixture(): string {
   return root;
 }
 
+function writeComposition(root: string) {
+  write(
+    root,
+    "src/modules/catalog/entry.tsx",
+    'import CatalogPage from "./views/CatalogPage.tsx";\n\nexport const routes = [{ path: "catalog", Component: CatalogPage }];\n',
+  );
+  write(
+    root,
+    "src/modules/catalog/views/CatalogPage.tsx",
+    [
+      'import { PartnerPage } from "./partner/Page.tsx";',
+      'import { PartnerToolbar } from "./partner/Toolbar.tsx";',
+      "",
+      "export default function CatalogPage() {",
+      "  return (",
+      "    <>",
+      "      <PartnerToolbar />",
+      "      <PartnerPage />",
+      "    </>",
+      "  );",
+      "}",
+      "",
+    ].join("\n"),
+  );
+  write(
+    root,
+    "src/modules/catalog/views/partner/Page.tsx",
+    'import { PartnerForm } from "./Form.tsx";\n\nexport function PartnerPage() {\n  return <PartnerForm />;\n}\n',
+  );
+  write(root, "src/modules/catalog/views/partner/Toolbar.tsx", "export function PartnerToolbar() {\n  return null;\n}\n");
+  write(root, "src/modules/catalog/views/partner/Form.tsx", "export function PartnerForm() {\n  return null;\n}\n");
+}
+
 function runGate(root: string) {
   return spawnSync(process.execPath, [gateScript, root], { encoding: "utf8" });
 }
@@ -136,6 +169,16 @@ describe("e2e scope resolution", () => {
     expect(result.mode).toBe("specs");
     expect(result.specs).toEqual(["partner-master.spec.ts"]);
   });
+
+  it("selects an exact file row over its screen directory", async () => {
+    const root = buildFixture();
+    write(root, "src/modules/catalog/views/partner/Form.tsx", "export const PartnerForm = () => null;\n");
+    writeScopeTable(root, "partner-master.spec.ts", ["src/modules/catalog/views/partner/Form.tsx\t-\tNONE"]);
+    const scope = await loadScope();
+    const result = scope.resolve(["src/modules/catalog/views/partner/Form.tsx"], { root });
+    expect(result.mode).toBe("none");
+    expect(result.specs).toEqual([]);
+  });
 });
 
 describe("e2e scope gate", () => {
@@ -181,26 +224,62 @@ describe("e2e scope gate", () => {
     );
   });
 
-  it("fails when another screen directory imports a screen and would drop its own specs", () => {
+  it("fails when a views-root file consumes a screen file with no exact row", () => {
     const root = buildFixture();
-    write(root, "src/modules/catalog/views/partner/Form.tsx", "export const PartnerForm = () => null;\n");
-    write(root, "src/modules/catalog/views/partner/Page.tsx", 'import { PartnerForm } from "./Form.tsx";\nexport const Page = PartnerForm;\n');
-    write(root, "tests/e2e/employee-master.spec.ts", "export {};\n");
-    write(root, "docs/features/catalog-employees.md", "# Employees\n\nRun `pnpm test:e2e tests/e2e/employee-master.spec.ts`.\n");
-    write(root, "src/modules/catalog/views/employee/Page.tsx", "export const Page = () => null;\n");
-    writeScopeTable(root, "partner-master.spec.ts", [
-      "src/modules/catalog/views/employee/\tcatalog-employees.md\temployee-master.spec.ts",
-    ]);
-    expect(runGate(root).status).toBe(0);
-
+    write(root, "src/modules/catalog/views/partner/intents.ts", "export const partnerIntents = { create: 1 };\n");
     write(
       root,
-      "src/modules/catalog/views/employee/Page.tsx",
-      'import { PartnerForm } from "../partner/Form.tsx";\nexport const Page = PartnerForm;\n',
+      "src/modules/catalog/views/catalog-action.ts",
+      'import { partnerIntents } from "./partner/intents.ts";\n\nexport const INTENTS = { ...partnerIntents };\n',
     );
     const result = runGate(root);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("src/modules/catalog/views/employee/Page.tsx: imports src/modules/catalog/views/partner/Form.tsx");
-    expect(result.stderr).toContain("would not run employee-master.spec.ts");
+    expect(result.stderr).toContain(
+      "src/modules/catalog/views/catalog-action.ts: imports src/modules/catalog/views/partner/intents.ts",
+    );
+    expect(result.stderr).toContain("needs its own row selecting the full suite");
+  });
+
+  it("fails when a shared screen file's exact row drops a consumer screen's spec", () => {
+    const root = buildFixture();
+    write(root, "src/modules/catalog/views/partner/intents.ts", "export const partnerIntents = { create: 1 };\n");
+    write(
+      root,
+      "src/modules/catalog/views/product/Page.tsx",
+      'import { partnerIntents } from "../partner/intents.ts";\n\nexport const Page = () => partnerIntents;\n',
+    );
+    write(root, "tests/e2e/product-master.spec.ts", "export {};\n");
+    write(
+      root,
+      "docs/features/catalog-products.md",
+      "# Product\n\nRun `pnpm test:e2e tests/e2e/product-master.spec.ts`.\n",
+    );
+    const productRow = "src/modules/catalog/views/product/\tcatalog-products.md\tproduct-master.spec.ts";
+    writeScopeTable(root, "partner-master.spec.ts", [
+      productRow,
+      "src/modules/catalog/views/partner/intents.ts\t-\tpartner-master.spec.ts,product-master.spec.ts",
+    ]);
+    expect(runGate(root).status).toBe(0);
+
+    writeScopeTable(root, "partner-master.spec.ts", [
+      productRow,
+      "src/modules/catalog/views/partner/intents.ts\t-\tpartner-master.spec.ts",
+    ]);
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      "src/modules/catalog/views/product/Page.tsx: imports src/modules/catalog/views/partner/intents.ts; its exact row drops product-master.spec.ts",
+    );
+  });
+
+  it("passes when the route page imports and renders the screen's page and toolbar", async () => {
+    const root = buildFixture();
+    writeComposition(root);
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    const scope = await loadScope();
+    expect(scope.resolve(["src/modules/catalog/views/partner/Form.tsx"], { root }).specs).toEqual([
+      "partner-master.spec.ts",
+    ]);
   });
 });
