@@ -16,7 +16,7 @@ Operational truth and domain boundary map for Bao bi Van Phat packaging factory.
   4. `workshop_manager`: Factory floor coordinator (`Manufacturing User`, abbreviated `QLSX` / `Quản lý xưởng`). Prices `Xin giá` (`unit_price`, `MOQ`, cylinder price, plate fee) before catalog SKU exists, sets `Tuyến` (`laminated_pouch`), issues `SX` work orders, manages `Bước làm` cards, and maintains catalog products/BOM/tools/employees. Never creates/edits/cancels `Đơn hàng` lines or prices, and has zero `IN` access.
   5. `technician`: Machine operator (standalone phone `/floor/job`). Operates blowing, laminating, cutting, or accessory machines, claims `Bước làm` cards, reports good output and scrap.
   6. `worker`: Floor helper (standalone phone `/me`). Operates floor equipment, views personal salary payouts (`/me`), receives salary via `PC` `salary` vouchers.
-  7. `warehouse`: Inventory keeper (standalone phone `/floor/inventory`). Physical counts and proof photos saved strictly as `receipt_draft`, `Phiếu trả hàng` draft, and `delivery_draft` for Accountant/Director approval; zero `IN` access.
+  7. `warehouse`: Inventory keeper (standalone phone `/floor/inventory`). Physical counts and proof photos saved as `receipt_draft` and `Phiếu trả hàng` draft for Accountant/Director approval, and completes a delivery by attaching the signed-slip photo (`delivery_done`); zero `IN` access.
 
 ---
 
@@ -77,12 +77,12 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
   │  - amount_to_collect and order_receivable recompute dynamically (order_paid > amount_to_collect surfaces Cần hoàn khách).
   ▼
 [5. Gate 2: Delivery & Accessory Gate]
-  │  - Prepaid: Requires order_receivable == 0 before accessory steps or PX confirmation.
+  │  - Prepaid: Requires order_receivable == 0 before accessory steps or completing the PX.
   │  - Postpaid: Bypasses Gate 2 immediately.
   ▼
 [6. Delivery (PX)]
   │  - Order reaches Chờ giao only after finished output from required IN/SX passes.
-  │  - Warehouse drafts delivery (delivery_draft + photo); Accountant or Director confirms PX (delivery_done) -> Stock deducted.
+  │  - Warehouse drafts delivery (delivery_draft + photo of the signed slip); attaching that photo completes the PX (delivery_done) -> Stock deducted.
   ▼
 [7. Settlement & Completion (Hoàn thành)]
      - Both prepaid and postpaid orders remain in Đang xử lý until full === true AND order_receivable === 0.

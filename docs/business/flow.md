@@ -144,8 +144,8 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 * **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
   Opens identically for **both `prepaid` and `postpaid`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
-* **Gate 2 (Accessory Steps & Delivery `PX` Confirmation)**:
-  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total; final `PX` confirmation (`Xác nhận giao`) requires `order_receivable === 0` (`400 gate2_receivable_unpaid`).
+* **Gate 2 (Accessory Steps & Completing the `PX`)**:
+  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total; the gate is evaluated when the photo completes the `PX`, so a `PX` whose `order_receivable > 0` refuses that completion (`400 gate2_receivable_unpaid`) and the warehouse waits until the accountant records the payment.
   * `postpaid`: Bypasses Gate 2 unconditionally.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
@@ -192,11 +192,11 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `delivery_draft` | `Nháp phiếu giao`; `warehouse` drafts physical count + required `<= 5 MiB` photo of the signed paper slip on `/floor/inventory` (or created by Accountant/Director on Desktop); no stock deducted yet. |
-| `delivery_done` | `Đã giao` (`Xác nhận giao`); strictly Accountant/Director confirms departure; refused without the photo of the signed slip; deducts stock & updates delivered ledger. Immutable once posted. |
+| `delivery_draft` | `Nháp phiếu giao`; `warehouse` saves the counted quantities + the photo of the signed paper slip on `/floor/inventory` (or Accountant/Director on Desktop); no stock deducted; the photo can be replaced while in this state. |
+| `delivery_done` | `Đã giao` (`Xác nhận giao`); reached the moment `warehouse` attaches the `<= 5 MiB` photo of the signed slip; refused without the photo; deducts stock & updates the delivered ledger; immutable once posted. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 
-**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The uploader is named on the document and answers for what the photo shows, as does anyone who replaces the photo while `delivery_draft`. A `delivery_done` photo is never replaced or removed. Accountant or Director still confirms departure.
+**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The uploader is named on the document and answers for what the photo shows, as does anyone who replaces the photo while `delivery_draft`. A `delivery_done` photo is never replaced or removed. Attaching the photo completes the delivery and nothing else is pressed.
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 
@@ -232,7 +232,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `400` | `amount_below_paid` | Edit drops `amount_to_collect` below collected `order_paid`. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` or `PX` confirmation attempted while receivable remains on prepaid account. |
+| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` or completing the `PX` with the photo attempted while receivable remains on prepaid account. |
 | `400` | `line_locked_by_child` | Attempting to edit line/design after live `PO`, `SX`, `IN`, or `PX` child exists. |
 | `400` | `price_locked_after_sale` | Attempting to edit a line `unit_price` or the tooling charge on a `sale` order, with or without a reason. |
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |
