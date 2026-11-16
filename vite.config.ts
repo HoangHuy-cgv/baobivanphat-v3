@@ -16,6 +16,13 @@ export default defineConfig({
     }),
   ],
   server: {
-    watch: { ignored: ["**/.*.tmpdir/**", "**/.*.tmpdir"] },
+    watch: {
+      ignored: [
+        "**/.*.tmpdir/**",
+        "**/.*.tmpdir",
+        "**/.audit/**",
+        "**/.audit",
+      ],
+    },
   },
 });
