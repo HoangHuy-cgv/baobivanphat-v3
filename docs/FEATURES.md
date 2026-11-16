@@ -2,8 +2,9 @@
 
 One row per feature. `Goal` is why it exists. `Done when` is the end state a stranger can check.
 `Doc` is the file that owns the rule. `Status` is `planned` until a browser spec asserts that row's
-behavior, then `shipped`, with the spec path under `tests/e2e/` in `Spec`. `pnpm check` fails when a
-status is neither value or when a shipped row names a spec that does not exist.
+behavior, then `shipped`, with the spec paths under `tests/e2e/` in `Spec`, comma separated when a
+row needs more than one. `pnpm check` fails when a status is neither value, when a shipped row names
+a spec that does not exist, or when a spec on disk is named by no shipped row.
 
 No row is implemented before its `Doc` section exists. No row is closed without the evidence
 `AGENTS.md` asks for. Work that is not a feature row, with the count that keeps it open, lives in
@@ -115,6 +116,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | Y7 | Receivables | Know who owes what | `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`; a dual-role partner is never netted. `Phải trả` and aging are deferred until purchase documents exist | [money.md §1](business/money.md) | planned | - |
 | Y8 | Invoice flag | Track, do not issue | Flag toggles on order and purchase order (`accountant`/`director` only); no number, no date, no PDF | [glossary.md §10](business/glossary.md) | planned | - |
 | Y9 | Accounting-ready data | No migration when the accounting module arrives | Every field in `money.md §1` is stored (`employee_id` included for `salary`) and survives a round trip | [money.md §1](business/money.md) | planned | - |
+| Y10 | Tài chính screen | One hub to read receipts, payments, and the blowing account | `/money` opens on `Phải thu` with a `Tổng phải thu` figure and the `Tất cả` range; the receive, pay, and blowing tabs are visible and each lists its own columns; `sales` and `warehouse` get the refusal while the accountant sees all four tabs; `?status=draft` opens `Phải thu` filtered to `Nháp`, where `Lập phiếu thu` opens the create drawer reading `Thu khách` | [money.md §1](business/money.md), [ui-list-drawer-contract.md §5.4](designs/ui-list-drawer-contract.md) | shipped | tests/e2e/money.spec.ts |
 
 ## Unit
 
@@ -126,7 +128,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) | shipped | tests/e2e/first-sign-in.spec.ts |
+| A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) | shipped | tests/e2e/first-sign-in.spec.ts, tests/e2e/sign-in-lockout.spec.ts |
 | A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`) | [roles.md §2](business/roles.md) | planned | - |
 | A3 | Screen access | A role opens only its screens | 6 Desktop hubs (`/catalog` `Danh mục`, `/quotations` `Xin giá`, `/sales` `Đơn hàng`, `/inventory` `Kho & Mua hàng`, `/production` `Sản xuất`, `/money` `Tài chính`), `/me`, and 2 standalone phone views (`/floor/inventory`, `/floor/job`) gated per [roles.md §3](business/roles.md) | [roles.md §3](business/roles.md) | shipped | tests/e2e/catalog-screen-access.spec.ts |
 | A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | [roles.md §2](business/roles.md) | planned | - |
