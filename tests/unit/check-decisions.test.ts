@@ -47,12 +47,10 @@ function buildFixture({ claims, pin = true }: Fixture) {
     "docs/decisions.tsv",
     [
       HEADER,
-      "v3-legacy-2026-11-01\t2026-11-01 operator answer\tAn old rule.",
       `${NEW_ID}\t2026-11-16\tagent decision\tA new rule.\tdocs/tech/gates.md\tagent\t${claims}`,
       "",
     ].join("\n"),
   );
-  write(root, "docs/tech/claims-legacy.txt", "# Existing decision IDs.\nv3-legacy-2026-11-01\n");
   if (pin) {
     const seeded = runGate(root, ["--pin"]);
     expect(seeded.status).toBe(0);
@@ -76,7 +74,7 @@ describe("decision claim gate", () => {
     const root = buildFixture({ claims: "C1, C18 DERIVED D1" });
     const result = runGate(root);
     expect(result.status).toBe(0);
-    expect(result.stdout).toContain("claims: 2 decisions, 1/1 legacy without a claim, 1 with a claim, 3 IDs pinned");
+    expect(result.stdout).toContain("claims: 1 decisions, 1 with a claim, 0 NOT_COVERED, 3 IDs pinned");
   });
 
   it("fails a fabricated C99 claim ID as unknown-C99", () => {
@@ -85,10 +83,10 @@ describe("decision claim gate", () => {
     expect(result.status).toBe(1);
     expect(result.stdout).toContain('unknown claim ID "C99"');
     expect(result.stdout).toContain(NEW_ID);
-    expect(result.stdout).toContain("docs/decisions.tsv:3");
+    expect(result.stdout).toContain("docs/decisions.tsv:2");
   });
 
-  it("fails a row outside the legacy list with an empty claims cell", () => {
+  it("fails any row whose claims cell is empty", () => {
     const root = buildFixture({ claims: "" });
     const result = runGate(root);
     expect(result.status).toBe(1);

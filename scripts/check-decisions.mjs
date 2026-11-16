@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const args = process.argv.slice(2);
@@ -8,7 +8,6 @@ const rootArg = args.find((arg) => !arg.startsWith("--"));
 const root = path.resolve(rootArg ?? path.resolve(import.meta.dirname, ".."));
 
 const decisionLog = path.join(root, "docs/decisions.tsv");
-const legacyLog = path.join(root, "docs/tech/claims-legacy.txt");
 const pinLog = path.join(root, "docs/tech/lauren-tan-claims.tsv");
 const sourceDoc = process.env.LAUREN_TAN_DOC
   ? path.resolve(process.env.LAUREN_TAN_DOC)
@@ -150,35 +149,19 @@ function validateClaims(cell, where, byId) {
   }
 }
 
-const legacyText = readIfPresent(legacyLog);
-const legacyIds = new Set();
-if (legacyText === null) {
-  fail(`legacy list missing at ${legacyLog}`);
-} else {
-  for (const line of legacyText.split(/\r?\n/)) {
-    const id = line.trim();
-    if (id === "" || id.startsWith("#")) continue;
-    legacyIds.add(id);
-  }
-}
-
 function counts(text) {
-  const rows = text.split(/\r?\n/);
+  const lines = text.split(/\r?\n/);
   let dataRows = 0;
-  let legacyEmpty = 0;
   let filled = 0;
-  for (let index = 1; index < rows.length; index += 1) {
-    if (rows[index] === "") continue;
+  let uncovered = 0;
+  for (let index = 1; index < lines.length; index += 1) {
+    if (lines[index] === "") continue;
     dataRows += 1;
-    const fields = rows[index].split("\t");
-    const claims = (fields[6] ?? "").trim();
-    if (claims === "") {
-      if (legacyIds.has((fields[0] ?? "").trim())) legacyEmpty += 1;
-    } else if (claims !== COVERAGE) {
-      filled += 1;
-    }
+    const claims = (lines[index].split("\t")[6] ?? "").trim();
+    if (claims === COVERAGE) uncovered += 1;
+    else if (claims !== "") filled += 1;
   }
-  return { dataRows, legacyEmpty, filled };
+  return { dataRows, filled, uncovered };
 }
 
 const pin = pinMode ? emptyPin() : parsePin(readIfPresent(pinLog));
@@ -195,12 +178,13 @@ if (pinMode) {
     process.exit(1);
   }
   const relativeSource = path.relative(root, sourceDoc).split(path.sep).join("/");
+  mkdirSync(path.dirname(pinLog), { recursive: true });
   writeFileSync(pinLog, `# source: ${relativeSource}\n# sha256: ${digest(rows)}\n${PIN_HEADER}\n${serialized(rows)}`);
   const pinned = parsePin(readIfPresent(pinLog));
   const totals = counts(readIfPresent(decisionLog) ?? "");
   console.log(`claims: pin rewritten at ${pinLog}`);
   console.log(
-    `claims: ${totals.dataRows} decisions, ${totals.legacyEmpty}/${legacyIds.size} legacy without a claim, ${totals.filled} with a claim, ${pinned.rows.length} IDs pinned`,
+    `claims: ${totals.dataRows} decisions, ${totals.filled} with a claim, ${totals.uncovered} ${COVERAGE}, ${pinned.rows.length} IDs pinned`,
   );
   process.exit(0);
 }
@@ -230,10 +214,9 @@ if (lines[0] !== HEADER) {
   fail(`${decisionLog} header must be ${HEADER.replaceAll("\t", " | ")}`);
 }
 
-const logIds = new Set();
 let dataRows = 0;
-let legacyEmpty = 0;
 let filled = 0;
+let uncovered = 0;
 
 for (let index = 1; index < lines.length; index += 1) {
   const line = lines[index];
@@ -245,29 +228,19 @@ for (let index = 1; index < lines.length; index += 1) {
     fail(`${decisionLog}:${index + 1} has no decision ID`);
     continue;
   }
-  logIds.add(decision);
   const where = `${decisionLog}:${index + 1} ${decision}`;
   const claims = (fields[6] ?? "").trim();
   if (claims === "") {
-    if (legacyIds.has(decision)) {
-      legacyEmpty += 1;
-    } else {
-      fail(`${where} has an empty claims cell; every new decision cites a claim ID or NOT_COVERED`);
-    }
+    fail(`${where} has an empty claims cell; every row cites a claim ID or ${COVERAGE}`);
     continue;
   }
-  if (claims !== COVERAGE) filled += 1;
+  if (claims === COVERAGE) uncovered += 1;
+  else filled += 1;
   validateClaims(claims, where, pin.byId);
-}
-
-for (const id of legacyIds) {
-  if (!logIds.has(id)) {
-    fail(`${legacyLog} names ${id}, which is no longer in ${decisionLog}`);
-  }
 }
 
 for (const message of failures) console.log(`claims: ${message}`);
 console.log(
-  `claims: ${dataRows} decisions, ${legacyEmpty}/${legacyIds.size} legacy without a claim, ${filled} with a claim, ${pin.rows.length} IDs pinned`,
+  `claims: ${dataRows} decisions, ${filled} with a claim, ${uncovered} ${COVERAGE}, ${pin.rows.length} IDs pinned`,
 );
 process.exit(failures.length === 0 ? 0 : 1);

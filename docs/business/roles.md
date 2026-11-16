@@ -78,7 +78,8 @@ Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `direct
   * `warehouse` (`/floor/inventory`): Physical inventory scan/count and proof photo drafts (`receipt_draft`, `Phiếu trả hàng` draft, `delivery_draft`) awaiting Accountant/Director approval. Zero `IN` actions, zero prices.
   * `technician` (`/floor/job`, `/floor/job/:id`): Assigned `Bước làm` cards, good output & end-of-run scrap reporting. Zero prices (`workshop_manager` and `director` can manage cards either on Desktop `/production` or when opening a Telegram `/floor/job/:id` link).
   * `worker` (`/me`): Personal `Công và lương` payout list.
-* Offline behavior (`v3-phone-offline-readonly-2026-11-02`): Live network connection required for mutations; offline saves fail explicitly with `"Mất kết nối. Cần có mạng để lưu."` (no silent background write queue; photo uploads retry up to 3 times keeping drafts open on failure).
+* If the warehouse phone is lost or broken, the accountant drafts the document on a desktop; the draft-and-post rules do not change.
+* Offline behavior (`v3-phone-offline-readonly-2026-11-02`): Live network connection required for mutations; offline saves fail explicitly with `"Mất kết nối. Cần có mạng để lưu."` (no silent background write queue; photo uploads retry up to 3 times keeping drafts open on failure, and an interrupted upload starts again rather than resuming).
 
 ---
 
