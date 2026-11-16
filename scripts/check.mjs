@@ -23,22 +23,26 @@ const steps = [
 const results = [];
 for (const step of steps) {
   console.log(`\n== ${step.name}\n$ ${step.command}`);
+  const startedAt = performance.now();
   const run = spawnSync(step.command, {
     cwd: root,
     shell: true,
     encoding: "utf8",
     env: { ...process.env, FORCE_COLOR: "0" },
   });
+  const ms = Math.round(performance.now() - startedAt);
   process.stdout.write(run.stdout ?? "");
   process.stderr.write(run.stderr ?? "");
   const code = run.status ?? 1;
   console.log(`exit ${code}`);
-  results.push({ name: step.name, code });
+  results.push({ name: step.name, code, ms });
 }
 
 const failures = results.filter((result) => result.code !== 0);
+const totalMs = results.reduce((sum, result) => sum + result.ms, 0);
 console.log("\n== summary");
 for (const result of results) {
-  console.log(`  ${result.code === 0 ? "pass" : "FAIL"}  ${result.name}`);
+  console.log(`  ${result.code === 0 ? "pass" : "FAIL"}  ${result.name}  ${result.ms} ms`);
 }
+console.log(`  ${failures.length === 0 ? "pass" : "FAIL"}  TOTAL  ${totalMs} ms`);
 process.exit(failures.length === 0 ? 0 : 1);
