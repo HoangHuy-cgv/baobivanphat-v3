@@ -1,12 +1,13 @@
 // #docs-first: a diff that touches what a person sees must carry the document that owns it, so a
-// change starts in docs/ and CI refuses a screen or label edit whose PR adds no rule, design, or
-// feature file. A local run has no base ref, so it skips and pnpm check stays usable; CI passes
-// --require-base, where a missing base is a failure and never a skip.
+// change starts in docs/ and CI refuses a screen, stylesheet, or label edit whose PR adds no rule,
+// design, or feature file. A local run has no base ref, so it skips and pnpm check stays usable; CI
+// passes --require-base, where a missing base is a failure and never a skip.
 import { spawnSync } from "node:child_process";
 
 const CODE = [
   /^src\/modules\/[^/]+\/views\/.+/,
   /^src\/modules\/[^/]+\/entry\.tsx$/,
+  /^src\/modules\/[^/]+\/public\.css$/,
   /^src\/labels\/.+/,
 ];
 const DOC = /^docs\/(business|designs|features)\/.+/;
@@ -45,11 +46,11 @@ const code = changed.filter((file) => CODE.some((pattern) => pattern.test(file))
 const docs = changed.filter((file) => DOC.test(file));
 
 if (code.length === 0) {
-  console.log("docs-first: no screen view, module entry, or label file changed");
+  console.log("docs-first: no screen, stylesheet, module entry, or label file changed");
   process.exit(0);
 }
 if (docs.length > 0) {
-  console.log(`docs-first: ${code.length} screen or label file(s) covered by ${docs.length} document(s)`);
+  console.log(`docs-first: ${code.length} screen, stylesheet, or label file(s) covered by ${docs.length} document(s)`);
   process.exit(0);
 }
 console.log(`docs-first: ${code.join(", ")} changed with nothing under ${AREAS}`);

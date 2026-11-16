@@ -17,7 +17,7 @@ sentences below.
 
 ## Boundaries
 
-- A change starts by updating the document that owns it, and the same PR carries it. A diff that touches a screen view, a module `entry.tsx`, or `src/labels/` with nothing under `docs/business/`, `docs/designs/`, or `docs/features/` fails `scripts/check-docs-first.mjs`.
+- A change starts by updating the document that owns it, and the same PR carries it. A diff that touches a screen view, a module `entry.tsx`, a module stylesheet, or `src/labels/` with nothing under `docs/business/`, `docs/designs/`, or `docs/features/` fails `scripts/check-docs-first.mjs`.
 - Code, commits, documents, and messages between agents are English. A UI label is Vietnamese,
   decided only in `docs/business/glossary.md` and read through `src/labels/index.ts`.
 - Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
