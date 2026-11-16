@@ -7,6 +7,7 @@ Technical specification for `src/modules/*` components, view conventions, and UI
 * **Runtime**: Single Cloudflare Worker serving React SPA + `/api/*` Hono routes (`cloudflare.config.ts`).
 * **Database & Storage**: Cloudflare D1 (SQLite via Drizzle ORM) + Cloudflare R2 (`baobivanphat-v3-media`).
 * **Auth**: `better-auth` phone sign-in.
+* **Stack**: versions, free-tier limits, vendor skills, and official docs live in [stack.md](stack.md).
 
 ## 2. Directory layout & discovery
 

@@ -6,7 +6,8 @@ behavior, then `shipped`, with the spec path under `tests/e2e/` in `Spec`. `pnpm
 status is neither value or when a shipped row names a spec that does not exist.
 
 No row is implemented before its `Doc` section exists. No row is closed without the evidence
-`AGENTS.md` asks for.
+`AGENTS.md` asks for. Work that is not a feature row, with the count that keeps it open, lives in
+[BACKLOG.md](BACKLOG.md).
 
 The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4](business/catalog.md) own route/spec compatibility.
 
