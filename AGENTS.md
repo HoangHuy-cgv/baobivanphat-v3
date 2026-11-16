@@ -6,7 +6,7 @@ sentences below.
 
 ## Commands
 
-- `pnpm check` — the gate. Must exit 0 before a commit.
+- `pnpm check` — the gate, read after the suite. Its e2e step accepts the result file only from a full run at the current commit, so the order is commit, `pnpm test:e2e`, `pnpm check`, push.
 - `pnpm test:e2e` — the browser suite, for anything a user touches.
 - `pnpm test:e2e:changed` — scoped browser specs for a change inside one screen directory; module, shared, app, and unknown paths run the full suite.
 - `node scripts/control-v3.mjs doctor` — before driving any instance.
@@ -31,6 +31,7 @@ sentences below.
 
 - `pnpm check` exits 0, and for anything a user touches `.audit/evidence/` holds the run's own
   `.exit`, shown as one line per screen: what it shows and what still fails.
-- One intent per commit, after the gate is green, pushed before the task is reported. A commit
+- One intent per commit, staged by path. The suite and the gate run on that commit before it is
+  pushed, because the gate only accepts a result file written at the commit it checks. A commit
   that exists on one disk is not the record.
 - A plan, a document, or a green unit test is never proof that a screen works.

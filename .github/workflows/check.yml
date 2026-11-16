@@ -14,6 +14,7 @@ concurrency:
 
 jobs:
   check:
+    needs: browser
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -23,11 +24,14 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v4
+        with:
+          name: e2e-results
+          path: .audit/evidence
       - run: pnpm check
 
   browser:
     runs-on: ubuntu-latest
-    needs: check
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
@@ -59,6 +63,11 @@ jobs:
         run: curl -fsS http://localhost:5173/api/auth/ok
       - run: pnpm db:migrate
       - run: pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: .audit/evidence/e2e-results.json
+          if-no-files-found: error
       - name: Show the dev server log on failure
         if: failure()
         run: cat dev.log
