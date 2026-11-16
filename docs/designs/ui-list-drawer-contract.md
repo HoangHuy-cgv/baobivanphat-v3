@@ -11,13 +11,14 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 
 ### 1.1 Operating model
 * **Target Audience:** 5–10 office desktop users processing 1–10 orders/day (`90%` of operations).
-* **Desktop-First Mandate:** Primary viewport is `1920×1080` desktop (supported co giãn xuống `1024px`). Mobile viewports for desktop screens are explicitly delayed (`v3-order-centric-desktop-first-2026-11-10`). Floor roles (`warehouse`, `technician`) operate standalone micro-pages (`/floor/*`, `390×844`) without desktop sidebar.
+* **Desktop-First Mandate:** Primary viewport is `1920×1080` desktop (supported co giãn xuống `1024px`). Mobile viewports for desktop screens are explicitly delayed (`v3-order-centric-desktop-first-2026-11-10`). Floor roles (`warehouse`, `technician`) operate standalone micro-pages (`/floor/*`, `390×844`) without desktop sidebar. `390px` is the minimum supported width; nothing below `390px` is promised.
 
 ### 1.2 Core UI laws (Elon Musk minimalism & zero noise)
 1. **Short-name only:** All UI surfaces, tables, headers, and drawers display short-name (`name`), never machine codes (`DH-`, `BG-`, `SP-`, `DT-`...) or legal `full_name` (sole exception: cylinder engraving code on `Trục in` requires machine code per `v3-codes-are-for-machines-2026-11-05`).
 2. **Header brand de-duplication:** Drawer headers display only the clean entity short-name; never repeat `- Thương hiệu` in the header when the customer and brand are already declared in the drawer body.
 3. **Borderless Status Badge (`StatusPill`):** Text color alone communicates state (`--success`, `--warning`, `--danger`, `--text-muted`). No border box/stroke, no background pill container, no bullet dot.
 4. **Choice Controls (2–4 vs >5):**
+   * **One line per control.** No secondary line under a title, table row, or field, and no label that repeats the value. A caption that wraps onto a second line is out.
    * **2–4 options:** Always use button choice groups (chips). Text on the button is the value; **zero external labels** above or beside.
    * **> 5 options:** Use dropdown select or picker.
 5. **Guideline Inputs & Single-line line item adder:** Embedded label sits inside the field frame or along a bottom hairline; label stays fixed or disappears as user types text. Adding new items merges into 1 compact row: `[ Tên mẫu in / mô tả ]` + `[ SL dự kiến ]` + `[ + Thêm dòng ]`.
@@ -143,7 +144,7 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
   * `view`:
     * Header: Khách hàng + `StatusPill` (`Chờ cọc | Nháp | Đã chốt | Đã giao đủ | Hoàn thành | Đã hủy`) + `In` + `×`.
     * 4-column `.drawer-lines-table` (`Tên sản phẩm | Số lượng | Đơn giá | Thành tiền`) + explicit tooling row.
-    * `.summary-split`: image spans 5 money rows (`Tổng tiền | VAT 8% | Tổng cần thanh toán | Đã thu | Còn phải thu`).
+    * `.summary-split`: image spans 5 money rows (`Tổng tiền | VAT 8% | Tổng cần thanh toán | Đã thu | Còn phải thu`). The image is the placeholder design thumbnail with a zoom lightbox; `no_print` hides the design block and the order type.
     * **State-driven progressive actions:**
       * If receivable remains: Inline 4-account receipt strip (`Sacombank | ACB | Vietcombank | Tiền mặt` + amount + `Lập phiếu thu`).
       * If `sale` + `laminated_pouch`: 3-button `Tuyến` selector (`Tự sản xuất | Kết hợp | Thương mại`).
@@ -179,9 +180,10 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
   3. `Phiếu chi`: `Ngày | Đối tượng / Nội dung | Phân loại | Số tiền | Tài khoản | Trạng thái`. Toolbar: `Tạo phiếu chi`.
   4. `Máy thổi`: Monthly summary totals (`Doanh thu | Chi phí | Kết quả tháng | Quỹ Máy thổi`) + voucher list.
 * **Drawer (`540px`):** Voucher `view`/`create`/`edit`, multi-document allocation picker, `Ghi sổ` / `Hủy phiếu`.
+* **Deferred:** the `Phải trả` tab, the `Chia 50/50 kết quả tháng` CTA, and the settlement drawer stay out until purchase documents exist and the tab is in daily use.
 
 ### 5.5 `/catalog`: `Danh mục` (master data)
-* **Job:** Clean master data maintenance: Partners, Products, Materials, Print Cylinders, Employees.
+* **Job:** Clean master data maintenance: Partners, Products, Materials, Print Cylinders, Employees. `Sản phẩm` uses progressive disclosure and an inline BOM editor inside `ProductViewDrawer`.
 * **Access:** `director`, `workshop_manager`, `accountant`, `sales` (`Đối tác` tab only, own customers).
 * **Tabs (5, `useFitPagination`):**
   1. `Đối tác`: `Đối tác | Vai trò | Hình thức trả | Phụ trách | Trạng thái`.
@@ -189,12 +191,18 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
   3. `Vật tư`: `Tên vật tư | Nhóm | Quy cách | Đơn vị tính`.
   4. `Trục in`: `Mã khắc trục | Sản phẩm | Khách hàng | Vị trí`.
   5. `Nhân viên`: `Tên ngắn | Số điện thoại | Vai trò | Trạng thái`.
-* **Drawer (`540px`):** Single-column form, `.form-grid-2` for numeric pairs, `<details>` for secondary fields (`Tên pháp lý đầy đủ`, `Mã số thuế`, `Lịch sử sửa`).
+* **Drawer (`540px`):** Single-column form, `.form-grid-2` for numeric pairs, `<details>` for secondary fields (`Tên pháp lý đầy đủ`, `Mã số thuế`, `Lịch sử sửa`). `Số làn` reads in Vietnamese and the product list carries no `Lanes` column; the `Nhân viên` tab carries the 1-click Director unlock control.
 
 ### 5.6 `/me`: `Công và lương` (personal salary payouts)
 * **Job:** Read-only check of personal salary vouchers (`PC salary` posted) for the signed-in employee.
 * **Access:** All 7 roles. Desktop inside `ShellLayout` via sidebar footer name.
-* **Layout:** Hero card (current month total) + 4-column table (`Ngày | Số tiền | Tài khoản | Ghi chú`). Zero tabs, zero drawer.
+* **Layout:** Hero card (current month total) + 4-column table (`Ngày | Số tiền | Tài khoản | Ghi chú`). Zero tabs, zero drawer. Read-only, `PC` `salary` rows in `posted` only; on a `390px` phone a row expands in place to show a long `Ghi chú`.
+
+### 5.7 Floor micro-pages: `/floor/inventory` and `/floor/job`
+
+* **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`), `Phiếu trả hàng` draft, or `Nháp phiếu giao` (`delivery_draft` with a `<= 5 MiB` photo) for `accountant`/`director` to post.
+* **`/floor/job` and `/floor/job/:id`** (`technician`): no sidebar, zero prices. 0 tabs. Shows only the assigned `Bước làm` cards, with `Nhận thẻ`, `Tạm dừng`, `Tiếp tục`, `Báo số lượng`, `Hoàn thành bước`, and `Phế liệu kg`.
+* Both open from a Telegram link or directly, and a `390px` phone is the only viewport they ship for.
 
 ---
 
