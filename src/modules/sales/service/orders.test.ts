@@ -240,7 +240,6 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
   });
 
   it("blocks prepaid Confirm until Gate 1 PT clears, while opening postpaid receivable on Confirm", async () => {
-    // 1. Prepaid order blocks until posted PT >= requiredDeposit
     const prepaid = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     signIn("sales", SELLER);
     const blocked = await answered(await confirmOrder(env, request(undefined), prepaid.id));
@@ -255,7 +254,6 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(confirmedPreOrder.orderPaid).toBe(5_076_000);
     expect(confirmedPreOrder.orderReceivable).toBe(5_076_000);
 
-    // 2. Postpaid order bypasses Gate 1 AND opens orderReceivable = amountToCollect at sale
     signIn("sales", SELLER);
     const postpaidRes = await answered(
       await createOrder(
@@ -295,17 +293,17 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     );
     expect(created.status).toBe(201);
     const order = must(created.order, "order");
-    seedPostedReceipt(order.id, CUSTOMER_PREPAID, 5_000_000, 2); // < cylVat (10_800_000)
+    seedPostedReceipt(order.id, CUSTOMER_PREPAID, 5_000_000, 2);
     const missingTool = await answered(await confirmOrder(env, request(undefined), order.id));
     expect(missingTool.status).toBe(400);
     expect(missingTool.error).toBe("print_tool_unpaid");
 
-    seedPostedReceipt(order.id, CUSTOMER_PREPAID, 6_000_000, 3); // total 11_000_000 >= cylVat, < full deposit
+    seedPostedReceipt(order.id, CUSTOMER_PREPAID, 6_000_000, 3);
     const missingDeposit = await answered(await confirmOrder(env, request(undefined), order.id));
     expect(missingDeposit.status).toBe(400);
     expect(missingDeposit.error).toBe("gate1_prepaid_unpaid");
 
-    seedPostedReceipt(order.id, CUSTOMER_PREPAID, 3_000_000, 4); // >= requiredDeposit (13_500_000)
+    seedPostedReceipt(order.id, CUSTOMER_PREPAID, 3_000_000, 4);
     const ok = await answered(await confirmOrder(env, request(undefined), order.id));
     expect(ok.status).toBe(200);
     expect(must(ok.order, "order").state).toBe("sale");
@@ -419,7 +417,6 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 5_076_000, 1);
 
-    // Paid draft cannot change customer or drop total < orderPaid
     signIn("sales", SELLER);
     const custLock = await answered(
       await updateOrder(env, request({ customerId: CUSTOMER_POSTPAID }), draft.id),
@@ -437,14 +434,12 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(dropBelowPaid.status).toBe(400);
     expect(dropBelowPaid.error).toBe("amount_below_paid");
 
-    // Cancel draft refused while posted PT > 0
     const cancelBlocked = await answered(await cancelDraft(env, request(undefined), draft.id));
     expect(cancelBlocked.status).toBe(400);
     expect(cancelBlocked.error).toBe("amount_below_paid");
 
     expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
 
-    // Sale: sales cannot edit (403); director requires reason and cannot switch customerId
     expect(
       (
         await answered(
@@ -479,7 +474,6 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(inv.status).toBe(200);
     expect(inv.order?.invoiced).toBe(true);
 
-    // After PO note -> locked
     signIn("accountant");
     await answered(await noteOrderPurchase(env, request(undefined), draft.id));
     signIn("director");
@@ -501,14 +495,12 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
   });
 
   it("lets sales attach design on reprint when no v3 history exists, and resolves prior sale design automatically", async () => {
-    // 1. Prior sale exists for customer + product with design/old.png
     const first = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }], {
       designFileKey: "design/old.png",
     });
     seedPostedReceipt(first.id, CUSTOMER_PREPAID, 5_076_000, 1);
     await confirmOrder(env, request(undefined), first.id);
 
-    // Reprint without typing design auto-resolves design/old.png!
     const reprintAuto = await draftOf([{ productId: PRICED_NGCS, quantity: 500 }], {
       orderType: "reprint",
       designFileKey: null,
@@ -518,7 +510,6 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(confirmedAuto.status).toBe(200);
     expect(confirmedAuto.order?.designFileKey).toBe("design/old.png");
 
-    // 2. Carried customer with NO v3 history for POUCH_ROTO -> missing_design_file if blank, succeeds if attached directly!
     const directReprint = await draftOf([{ productId: POUCH_ROTO, quantity: 1000 }], {
       brand: null,
       orderType: "reprint",

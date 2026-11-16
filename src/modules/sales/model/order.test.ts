@@ -66,7 +66,6 @@ describe("sales money & precision", () => {
     expect(withVat(10)).toBe(11);
     expect(requiredDeposit("silk_screen", 105, 0)).toBe(57);
     expect(requiredDeposit("offset", 105, 0)).toBe(57);
-    // odd offset plate fee rounds total (goods + plate) * 1.08 then / 2
     expect(requiredDeposit("offset", 101, 4)).toBe(57);
   });
 

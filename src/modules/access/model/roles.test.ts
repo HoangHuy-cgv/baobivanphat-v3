@@ -97,7 +97,6 @@ describe("actions by role", () => {
     expect(can("director", "approve_cash_refund")).toBe("allow");
     expect(can("workshop_manager", "submit_money_in_voucher")).toBe("deny");
 
-    // Aligned quotation vs sales order role boundaries
     expect(can("workshop_manager", "price_or_reject_quotation")).toBe("allow");
     expect(can("workshop_manager", "select_route")).toBe("allow");
     expect(can("workshop_manager", "cancel_draft_work_order")).toBe("allow");

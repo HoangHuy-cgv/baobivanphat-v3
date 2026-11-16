@@ -190,16 +190,13 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(drafted.voucher?.code).toMatch(/^PT-\d{4}-\d{3}$/);
     expect(drafted.voucher?.state).toBe("draft");
 
-    // Draft PT does NOT count toward orderPaid
     const paidDraft = await readPaidAmountsForOrders(env, [ORDER_1]);
     expect(paidDraft.get(ORDER_1) ?? 0).toBe(0);
     expect((await listOrderVouchers(env, ORDER_1)).length).toBe(1);
 
-    // Sales cannot approve own draft PT
     const salesApprove = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
     expect(salesApprove.status).toBe(403);
 
-    // Accountant approves draft -> posted, updating orderPaid
     signIn("accountant");
     const approved = await readJson(await approveVoucher(env, req(), drafted.voucher!.id));
     expect(approved.status).toBe(200);
@@ -264,7 +261,6 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(posted.voucher?.unallocatedAmount).toBe(4_000_000);
     expect((await listUnallocatedCustomerReceipts(env, CUSTOMER)).length).toBe(1);
 
-    // Allocate remaining 4M advance to ORDER_2
     const allocated = await readJson(
       await allocateVoucherToOrder(
         env,
@@ -275,7 +271,6 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(allocated.status).toBe(200);
     expect(allocated.voucher?.unallocatedAmount).toBe(0);
 
-    // Unlink ORDER_1 line requires reason on posted voucher
     const line1 = allocated.voucher!.lines.find((line) => line.referenceId === ORDER_1)!;
     const noReason = await readJson(await unlinkVoucherLine(env, req({}), line1.id));
     expect(noReason.status).toBe(400);

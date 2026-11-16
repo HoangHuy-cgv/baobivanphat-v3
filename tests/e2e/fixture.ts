@@ -40,7 +40,6 @@ function attachRuntimeGuard(page: Page): void {
   page.on("console", (message) => {
     if (message.type() !== "error") return;
     const text = message.text();
-    // 4xx refusal responses are explicitly tested in specs and logged by Chromium itself.
     if (text.includes("the server responded with a status of 4")) return;
     runtimeErrors.push(`[console.error] ${text}`);
   });

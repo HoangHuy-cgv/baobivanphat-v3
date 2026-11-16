@@ -175,7 +175,7 @@ for (const [mod, info] of manifests) {
   }
 }
 
-const color = new Map(); // 0=unvisited, 1=visiting, 2=done
+const color = new Map();
 function dfs(mod, trail) {
   const state = color.get(mod) ?? 0;
   if (state === 1) {

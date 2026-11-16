@@ -112,7 +112,6 @@ export function parseQuantity(value: unknown, productGroup: ProductGroup = "tui_
   return microsToQuantity(parseQuantityMicros(value, productGroup));
 }
 
-// Per-line rounding guarantees displayed rows sum identically to Tổng tiền.
 export function lineGoodsFromMicros(quantityMicros: number, unitPrice: number): number {
   return Math.round((quantityMicros * unitPrice) / QUANTITY_MICROS_SCALE);
 }
@@ -245,7 +244,6 @@ export function validateToolCharge(
     if (tool.cylinderQuantity === 0 && tool.cylinderUnitPrice > 0) return "invalid_tool_charge";
     return null;
   }
-  // offset
   if (tool.cylinderQuantity !== 0 || tool.cylinderUnitPrice !== 0 || tool.plateFee < 0) {
     return "invalid_tool_charge";
   }
@@ -275,7 +273,6 @@ function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
 
-// flow.md §2.4: Settled quantity waits until open SX closes to prevent partial-run over/under-billing.
 export function lineLedger(ordered: number, children: ChildQuantities): LineLedger {
   const received = sum(children.received);
   const produced = sum(children.produced);
@@ -343,7 +340,6 @@ export function validateOrderCohesion(
   return null;
 }
 
-// flow.md §2.2
 export function confirmGate(
   lines: (RoutedLine & PricedLine & { productId: string; designFileKey?: string | null })[],
   context: ConfirmContext,
