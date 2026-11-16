@@ -28,6 +28,7 @@ resolving or has no `#needle`.
 | Tests never use `.skip`, `.only`, or `.todo` | `eslint.config.js:130-139#no-test-skip`, `eslint.config.js:311-317#no-test-skip` |
 | Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts:15-16#route-access`, `api/app.test.ts:25-34#employee-route-gates` |
 | Every document link, anchor, and repo path resolves, including a repo path written mid-sentence in the decision log | `scripts/check-docs.mjs#missing anchor`, `scripts/check-docs.mjs#decisions.tsv` |
+| A new decision row cites the Lauren Tan reference by claim ID; a fabricated ID, a derived ID without `DERIVED`, a missing pin, or a stale pin fails, and legacy rows without a claim are counted | `scripts/check-decisions.mjs#PIN_STALE`, `tests/unit/check-decisions.test.ts#unknown-C99` |
 | Drizzle migrations stay consistent with schema and worker/client bundles build | `scripts/check.mjs:14#drizzle-kit check`, `scripts/check.mjs:18#pnpm build` |
 | The running database has every file in `drizzle/` applied and every column `src/modules/*/schema.ts` reads | `scripts/control-v3.mjs:70-74#schema.pending`, `scripts/control-v3.mjs:75-79#schema.missing` |
 | `control-v3` writes its own evidence: a run leaves `<stem>.json`, `<stem>.stderr`, and `<stem>.exit` in `--out`, and the exit file carries the process's own code | `tests/unit/control-v3-evidence.test.ts#writes json, stderr, and the real exit code` |
