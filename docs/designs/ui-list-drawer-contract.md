@@ -72,8 +72,6 @@ The two AGPL repositories are read-only references. No file, component, styleshe
 
 §1.2 of this contract wins over every reference. A pattern on that screen that contradicts §1.2 is not adopted because a reference does it.
 
-A reference informs a `rebuild` screen only. No `approved` screen changes because of it.
-
 ---
 
 ## 3. Shell navigation & layout structure
