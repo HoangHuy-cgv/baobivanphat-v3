@@ -714,13 +714,13 @@
   min-width: 0;
   height: 36px;
   padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  background: #100e0c;
-  color: #666666;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-hairline);
+  background: var(--canvas);
+  color: var(--text-faint);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
@@ -729,16 +729,16 @@
 }
 
 .quote-chip:hover:not(:disabled) {
-  color: var(--text-muted);
-  border-color: rgba(255, 255, 255, 0.12);
-  background: #161412;
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--card);
 }
 
 .quote-chip.is-on {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: var(--primary);
   background: var(--primary);
-  color: #ffffff;
-  font-weight: 700;
+  color: var(--primary-fg);
+  font-weight: var(--weight-bold);
   box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
 }
 
@@ -747,7 +747,7 @@
   opacity: 0.3;
   cursor: default;
   background: rgba(0, 0, 0, 0.2);
-  color: #444444;
+  color: var(--text-faint);
 }
 
 .quote-dim-bar {
@@ -809,6 +809,17 @@
   box-sizing: border-box;
 }
 
+@media (max-width: 640px) {
+  .quote-film-bar {
+    flex-wrap: wrap;
+    gap: 4px;
+    justify-content: flex-start;
+  }
+  .quote-film-bar__layer {
+    flex-wrap: wrap;
+  }
+}
+
 .quote-film-bar__layer {
   display: flex;
   align-items: center;
@@ -820,13 +831,13 @@
 .quote-film-chip {
   height: 28px;
   padding: 0 6px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  background: #141210;
-  color: #666666;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--canvas);
+  color: var(--text-faint);
   font: inherit;
   font-size: 11.5px;
-  font-weight: 500;
+  font-weight: var(--weight-medium);
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--duration-fast) var(--easing);
@@ -834,14 +845,14 @@
 }
 
 .quote-film-chip:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--hover);
   color: var(--text-muted);
 }
 
 .quote-film-chip.is-on {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.2);
-  font-weight: 700;
+  background: var(--sidebar-active-bg);
+  border-color: var(--border-strong);
+  font-weight: var(--weight-bold);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
@@ -1241,7 +1252,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #24201c;
+  background: var(--card);
   border: 1px solid var(--border);
 }
 

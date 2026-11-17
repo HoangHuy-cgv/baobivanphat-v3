@@ -27,6 +27,13 @@
   - `BOPP/PE`, `BOPP/MPET/PE`, `PET/AL/PE`, `PA/PE` (hút chân không).
 - **Hành vi trên web:** Xem thư viện mẫu túi thực tế theo ngành, tải bảng thông số kỹ thuật, gửi form yêu cầu báo giá (kích thước, số lượng, file maquette).
 
+### Dòng 3: Túi màng đơn (Single-film Pouches / Túi nilon, hột xoài, quai ép)
+- **Đặc điểm:** Hàng sản xuất theo kg hoặc cái, phục vụ đóng gói bán lẻ, chợ, thời trang.
+- **Chất liệu chuẩn ngành (chọn 1 duy nhất):**
+  - `HD`, `PP`, `PE`, `OPP`, `HDPE` (mặc định khởi tạo: `PE`).
+- **Kiểu túi:** Túi quai xách hai quai (`t_shirt_bag`), túi đục lỗ hột xoài (`die_cut_handle`), túi lưng giữa (`pillow_bag`).
+- **Phụ kiện & Đóng gói:** Miệng hở (`open`), băng keo dán (`adhesive_tape`), rãnh xé (`tear_notch`), gấp mép (`fold_over_header`).
+
 ---
 
 ## 2. Mô hình phân loại Hai lối vào (Dual-Entry Taxonomy)

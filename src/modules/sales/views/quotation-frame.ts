@@ -341,7 +341,7 @@ export type QuoteDraft = {
 export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
   if (group === "single_film_pouch") {
     return {
-      materialSpec: "PE Trong",
+      materialSpec: "PE",
       pouchStyle: "pillow_bag",
       sealType: "back_center",
       closure: "open",

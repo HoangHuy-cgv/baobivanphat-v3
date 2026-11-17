@@ -74,9 +74,9 @@ The two AGPL repositories are read-only references. No file, component, styleshe
 
 ### Reference findings & permanent UI rules:
 1. **Table Structure Unification (`table.order-lines`):** Every drawer displaying line items (`Xin giá`, `Đơn hàng`) must organize lines in a proper semantic HTML `<table>` (`.order-lines`), mirroring Drawer Đơn hàng. Columns: `Mẫu in / Sản phẩm (left)` │ `Số lượng (right, num)` │ `Đơn giá (right, num)` │ `Thành tiền (right, num)`. Never use detached ad-hoc `div` lists.
-2. **Role-Aware Permissions on Line Items:**
-   - **Sales (`sales`):** Commercial frontend cannot set custom prices. On `Xin giá`, column `Đơn giá` displays static `Chờ duyệt`. Sales specifies requested quantity / schedule via the note area below.
-   - **Director / Workshop Manager (`director` / `workshop_manager`):** Exclusive pricing authority. On `Xin giá` pricing/view, columns `Số lượng (MOQ)` and `Đơn giá` are direct inline inputs (`.field__input.num`), calculating line totals, tool fees, and VAT in real-time.
+2. **Field Rendering on Line Items (Authority defined in roles.md):**
+   - On `Xin giá`, column `Đơn giá` renders static `Chờ duyệt` when awaits pricing, or direct inline inputs (`.field__input.num`) during workshop pricing approval per `docs/business/roles.md §4`.
+   - On `Đơn hàng`, columns display fixed numeric amounts formatted with `.num-tabular`.
 3. **Zero Noise & Peek Drawer (Plane):** Fixed 540px right panel with 3 immutable tiers (Header 1 row + circular hover close button, scrollable body, pinned footer). No heavy card containers around sections.
 
 §1.2 of this contract wins over every reference. A pattern on that screen that contradicts §1.2 is not adopted because a reference does it.
@@ -158,8 +158,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
     * *Cockpit thông số kỹ thuật:* 2 dòng text nhẹ nhàng tóm tắt quy cách và màng: `Túi đáy đứng Zipper · 220 × 150 × 40 mm · 80 mic` │ `PET / MPET / PE Sữa · In trục 3 màu (chưa có trục)`.
     * *Ghi chú kinh doanh:* Text phẳng `Ghi chú: <nội dung>` không viền hộp.
     * *Bảng duyệt giá dạng inline table (Twenty pattern):* 4 cột (`Sản phẩm` | `Số lượng` | `Đơn giá` | `Thành tiền`).
-      * Chỉ Giám đốc / QL xưởng mới được nhập trực tiếp vào ô `Đơn giá` (input xanh lá nổi bật).
-      * Kinh doanh chỉ được sửa số lượng/ghi chú khi cần bổ sung, không được can thiệp đơn giá.
+      * Các trường nhập liệu số lượng (MOQ) và đơn giá hiển thị trực tiếp trên dòng sản phẩm cho vai trò có thẩm quyền duyệt giá xưởng (`roles.md §4`).
     * *Khung thanh toán 2 cột (Merged Image Column):*
       * Cột trái: Khung ảnh mẫu in merge trọn vẹn chiều cao các dòng tiền.
       * Cột phải: Tiền hàng, đơn giá trục (`1.800.000 đ`), VAT (8%), và `Tổng cộng` xanh ngọc.
