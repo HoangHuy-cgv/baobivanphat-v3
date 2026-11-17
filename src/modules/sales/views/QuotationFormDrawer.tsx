@@ -175,7 +175,15 @@ export function QuotationFormDrawer({
     draft.customerId !== "" &&
     (draft.lines.length > 0 || draft.primaryName.trim() !== "");
 
-  const accessoryChips: Array<{
+  const closureChips: Array<{
+    key: string;
+    label: string;
+    testId: string;
+    active: boolean;
+    onToggle: () => void;
+  }> = [];
+
+  const featureChips: Array<{
     key: string;
     label: string;
     testId: string;
@@ -184,7 +192,7 @@ export function QuotationFormDrawer({
   }> = [];
 
   if (spec.pouchStyle === "stand_up_pouch") {
-    accessoryChips.push(
+    closureChips.push(
       {
         key: "zipper",
         label: labelFor("closure", "zipper"),
@@ -199,6 +207,8 @@ export function QuotationFormDrawer({
         active: spec.closure === "spout",
         onToggle: () => patchSpec({ closure: spec.closure === "spout" ? "open" : "spout" }),
       },
+    );
+    featureChips.push(
       {
         key: "tear_notch",
         label: labelFor("feature", "tear_notch"),
@@ -225,7 +235,14 @@ export function QuotationFormDrawer({
       },
     );
   } else if (spec.pouchStyle === "three_side_seal") {
-    accessoryChips.push(
+    closureChips.push({
+      key: "zipper",
+      label: labelFor("closure", "zipper"),
+      testId: "quote-closure-zipper",
+      active: spec.closure === "zipper",
+      onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
+    });
+    featureChips.push(
       {
         key: "tear_notch",
         label: labelFor("feature", "tear_notch"),
@@ -250,16 +267,9 @@ export function QuotationFormDrawer({
               : [...spec.features, "hang_hole"],
           }),
       },
-      {
-        key: "zipper",
-        label: labelFor("closure", "zipper"),
-        testId: "quote-closure-zipper",
-        active: spec.closure === "zipper",
-        onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
-      },
     );
   } else if (spec.pouchStyle === "flat_bottom_pouch") {
-    accessoryChips.push(
+    closureChips.push(
       {
         key: "zipper",
         label: labelFor("closure", "zipper"),
@@ -275,21 +285,28 @@ export function QuotationFormDrawer({
         onToggle: () =>
           patchSpec({ closure: spec.closure === "zipper_slider" ? "open" : "zipper_slider" }),
       },
-      {
-        key: "tear_notch",
-        label: labelFor("feature", "tear_notch"),
-        testId: "quote-feature-tear_notch",
-        active: spec.features.includes("tear_notch"),
-        onToggle: () =>
-          patchSpec({
-            features: spec.features.includes("tear_notch")
-              ? spec.features.filter((f) => f !== "tear_notch")
-              : [...spec.features, "tear_notch"],
-          }),
-      },
     );
+    featureChips.push({
+      key: "tear_notch",
+      label: labelFor("feature", "tear_notch"),
+      testId: "quote-feature-tear_notch",
+      active: spec.features.includes("tear_notch"),
+      onToggle: () =>
+        patchSpec({
+          features: spec.features.includes("tear_notch")
+            ? spec.features.filter((f) => f !== "tear_notch")
+            : [...spec.features, "tear_notch"],
+        }),
+    });
   } else if (spec.pouchStyle === "side_gusset" || spec.pouchStyle === "quad_seal") {
-    accessoryChips.push(
+    closureChips.push({
+      key: "spout",
+      label: "Gắn vòi",
+      testId: "quote-closure-spout",
+      active: spec.closure === "spout",
+      onToggle: () => patchSpec({ closure: spec.closure === "spout" ? "open" : "spout" }),
+    });
+    featureChips.push(
       {
         key: "back_center",
         label: labelFor("seal_type", "back_center"),
@@ -306,24 +323,17 @@ export function QuotationFormDrawer({
         onToggle: () =>
           patchSpec({ sealType: spec.sealType === "back_offset" ? "none" : "back_offset" }),
       },
-      {
-        key: "spout",
-        label: "Gắn vòi",
-        testId: "quote-closure-spout",
-        active: spec.closure === "spout",
-        onToggle: () => patchSpec({ closure: spec.closure === "spout" ? "open" : "spout" }),
-      },
     );
   } else if (draft.productGroup === "single_film_pouch") {
-    accessoryChips.push(
-      {
-        key: "adhesive_tape",
-        label: "Băng keo dán",
-        testId: "quote-closure-adhesive_tape",
-        active: spec.closure === "adhesive_tape",
-        onToggle: () =>
-          patchSpec({ closure: spec.closure === "adhesive_tape" ? "open" : "adhesive_tape" }),
-      },
+    closureChips.push({
+      key: "adhesive_tape",
+      label: "Băng keo dán",
+      testId: "quote-closure-adhesive_tape",
+      active: spec.closure === "adhesive_tape",
+      onToggle: () =>
+        patchSpec({ closure: spec.closure === "adhesive_tape" ? "open" : "adhesive_tape" }),
+    });
+    featureChips.push(
       {
         key: "tear_notch",
         label: labelFor("feature", "tear_notch"),
@@ -437,13 +447,33 @@ export function QuotationFormDrawer({
               ))}
             </div>
 
-            {accessoryChips.length > 0 ? (
+            {closureChips.length > 0 ? (
               <div
-                className={`quote-chips-${Math.min(4, Math.max(2, accessoryChips.length))}`}
+                className={`quote-chips-${Math.min(4, Math.max(2, closureChips.length))}`}
+                role="group"
+                aria-label="Kiểu đóng gói miệng"
+              >
+                {closureChips.map((chip) => (
+                  <button
+                    key={chip.key}
+                    type="button"
+                    data-testid={chip.testId}
+                    className={`quote-chip${chip.active ? " is-on" : ""}`}
+                    onClick={chip.onToggle}
+                  >
+                    {chip.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            {featureChips.length > 0 ? (
+              <div
+                className={`quote-chips-${Math.min(4, Math.max(2, featureChips.length))}`}
                 role="group"
                 aria-label="Phụ kiện túi"
               >
-                {accessoryChips.map((chip) => (
+                {featureChips.map((chip) => (
                   <button
                     key={chip.key}
                     type="button"
@@ -773,50 +803,57 @@ export function QuotationFormDrawer({
         ) : null}
 
         {draft.lines.length > 0 ? (
-          <div className="quote-added-list" data-testid="quote-added-lines">
-            <div className="quote-table-header">
-              <span>Mẫu in</span>
-              <span className="num">SL dự kiến</span>
-              <span className="num">Đơn giá</span>
-            </div>
-            {draft.lines.map((line, index) => {
-              const brandSuffix = draft.brand.trim() !== "" ? ` - ${draft.brand.trim()}` : "";
-              const shortName = line.productName.endsWith(brandSuffix)
-                ? line.productName.slice(0, -brandSuffix.length)
-                : line.productName;
-              return (
-                <div key={line.key} className="quote-table-row" data-testid={`quote-line-item-${index}`}>
-                  <div className="quote-table-col--name">
-                    <strong>{shortName}</strong>
-                    <span className="quote-line-brand-hidden">{line.productName}</span>
-                  </div>
-                  <div className="quote-table-col--qty num">
-                    {Number(line.quantity) > 0
-                      ? quoteQtyLabel(Number(line.quantity) || 0, draft.productGroup)
-                      : "Chưa có SL"}
-                  </div>
-                  <div className="quote-table-col--price">
-                    <span className="sales-hint">
-                      {labelFor("quotation_state", "line_awaits_price")}
-                    </span>
-                    <button
-                      type="button"
-                      className="order-line-remove"
-                      aria-label="Xóa dòng xin giá"
-                      onClick={() =>
-                        onDraft({
-                          ...draft,
-                          lines: draft.lines.filter((_, at) => at !== index),
-                        })
-                      }
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <table className="order-lines" data-testid="quote-added-lines">
+            <thead>
+              <tr>
+                <th>Mẫu in / Sản phẩm</th>
+                <th className="num">Số lượng</th>
+                <th className="num">Đơn giá</th>
+                <th style={{ width: 32 }}></th>
+              </tr>
+            </thead>
+            <tbody>
+              {draft.lines.map((line, index) => {
+                const brandSuffix = draft.brand.trim() !== "" ? ` - ${draft.brand.trim()}` : "";
+                const shortName = line.productName.endsWith(brandSuffix)
+                  ? line.productName.slice(0, -brandSuffix.length)
+                  : line.productName;
+                return (
+                  <tr key={line.key} data-testid={`quote-line-item-${index}`}>
+                    <td className="order-line__name">
+                      <strong>{shortName}</strong>
+                      <span className="quote-line-brand-hidden">{line.productName}</span>
+                    </td>
+                    <td className="num">
+                      {Number(line.quantity) > 0
+                        ? quoteQtyLabel(Number(line.quantity) || 0, draft.productGroup)
+                        : "Chưa có SL"}
+                    </td>
+                    <td className="num">
+                      <span className="sales-hint">
+                        {labelFor("quotation_state", "line_awaits_price")}
+                      </span>
+                    </td>
+                    <td style={{ textAlign: "right" }}>
+                      <button
+                        type="button"
+                        className="order-line-remove"
+                        aria-label="Xóa dòng xin giá"
+                        onClick={() =>
+                          onDraft({
+                            ...draft,
+                            lines: draft.lines.filter((_, at) => at !== index),
+                          })
+                        }
+                      >
+                        ×
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         ) : null}
 
         <div className="quote-media-split">

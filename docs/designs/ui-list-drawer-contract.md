@@ -27,6 +27,8 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 8. **Dynamic 1-Tier Accessories:** Finishing accessories adapt dynamically to the selected pouch style (3–4 chips max: `Zipper bấm`, `Vòi`, `Rãnh xé`, `Lỗ treo`, `Băng keo dán`), eliminating redundant layers like "Miệng hở", "Không hàn dọc", or "Dập quai".
 9. **Resilient Media / Artwork Preview:** Compact preview card with stand-up pouch SVG mockup fallback; never render an empty, broken dashed void.
 10. **Progressive Drawer (540px, Zero Noise):** Show only fields and actions relevant to the current state. Inactive downstream stages and completed historical documents collapse into `<details>` or remain hidden until reached.
+11. **Unslop Rule (Zero Explanatory Banners & Strict 1-Line Labels):** Never add decorative explanatory banners (e.g. 'BẢNG DUYỆT ĐƠN GIÁ XƯỞNG', 'NHẬP TRỰC TIẾP VÀO BẢNG'). Table headers must be short Vietnamese words (`Sản phẩm`, `Số lượng`, `Đơn giá`, `Thành tiền`), strictly on 1 line without wrapping. Customer notes render as simple text (`Ghi chú: <nội dung>`) without colorful container boxes or quote wrapping.
+12. **Payment Summary Split (Artwork Spanning Money Breakdown):** Following the Drawer Đơn Hàng layout (`.order-summary`), the payment calculation block places the artwork thumbnail on the left, spanning/merging the entire height of the right-side money summary (`Tiền hàng`, `Trục in`, `VAT`, `Tổng cộng`). Never separate the thumbnail into a detached wide card.
 
 ### 1.3 Six states, every screen
 
@@ -64,11 +66,18 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
 
 | Repository | Commit | License | What it informs |
 | :--- | :--- | :--- | :--- |
-| `github.com/twentyhq/twenty` | `96637fa9` | AGPL-3.0, with marked enterprise files and some packages under other terms | The embedded-label field system and the precedence rule where code on main wins on a value and the written rule wins on behaviour |
-| `github.com/makeplane/plane` | `5bd6245` | AGPL-3.0 | The peek drawer over a dense list, and property dropdowns on a record |
-| `github.com/satnaing/shadcn-admin` | `e16c87f` | MIT | The feature-folder layout, the data table with faceted filters, and the route tree |
+| `github.com/twentyhq/twenty` | `96637fa9` | AGPL-3.0, with marked enterprise files and some packages under other terms | The embedded-label field system, inline table editing, role-aware cell inputs, and the precedence rule where code on main wins on a value and the written rule wins on behaviour |
+| `github.com/makeplane/plane` | `5bd6245` | AGPL-3.0 | The 540px peek drawer over a dense list, progressive action strip, and circular-hover close button |
+| `github.com/satnaing/shadcn-admin` | `e16c87f` | MIT | The feature-folder layout, the data table with faceted filters, right-aligned tabular numbers with inline units, and the route tree |
 
 The two AGPL repositories are read-only references. No file, component, stylesheet or token is copied from them into this repository, because this product is not distributed under AGPL. shadcn-admin is MIT and may be reused, but its tokens are replaced by §2.
+
+### Reference findings & permanent UI rules:
+1. **Table Structure Unification (`table.order-lines`):** Every drawer displaying line items (`Xin giá`, `Đơn hàng`) must organize lines in a proper semantic HTML `<table>` (`.order-lines`), mirroring Drawer Đơn hàng. Columns: `Mẫu in / Sản phẩm (left)` │ `Số lượng (right, num)` │ `Đơn giá (right, num)` │ `Thành tiền (right, num)`. Never use detached ad-hoc `div` lists.
+2. **Role-Aware Permissions on Line Items:**
+   - **Sales (`sales`):** Commercial frontend cannot set custom prices. On `Xin giá`, column `Đơn giá` displays static `Chờ duyệt`. Sales specifies requested quantity / schedule via the note area below.
+   - **Director / Workshop Manager (`director` / `workshop_manager`):** Exclusive pricing authority. On `Xin giá` pricing/view, columns `Số lượng (MOQ)` and `Đơn giá` are direct inline inputs (`.field__input.num`), calculating line totals, tool fees, and VAT in real-time.
+3. **Zero Noise & Peek Drawer (Plane):** Fixed 540px right panel with 3 immutable tiers (Header 1 row + circular hover close button, scrollable body, pinned footer). No heavy card containers around sections.
 
 §1.2 of this contract wins over every reference. A pattern on that screen that contradicts §1.2 is not adopted because a reference does it.
 
@@ -132,21 +141,36 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
   2. `Đã có giá` *(`useFitPagination`: `priced`)*
   3. `Lịch sử` *(`useFitPagination`: `converted | rejected | expired | cancel`)*
 * **Table Columns (7, no STT, no codes):** `Ngày | Khách hàng | Nhóm hàng | Kiểu in | Số dòng | Hạn xin giá | Trạng thái`
-* **Drawer (`540px`):**
-  * `create` / `edit` (`pending_price`):
-    * Top product title input + `Khách hàng` | `Thương hiệu` row.
-    * 3 group chips: `Túi màng đơn | Túi màng ghép | Cuộn màng ghép`.
-    * 3-column chip grids: `Kiểu túi`, dynamic 1-tier accessories (3–4 chips max per pouch style, no redundant `Miệng hở` / `Dập quai`), `Kiểu in`, horizontal numeric size bar (`Dài | Rộng | Đáy | Hông mm │ Dày mic`).
-    * **Single-row borderless FilmChip bar:** All 9 chips of 4 layers fit seamlessly on 1 line (`PET OPP │ AL MPET │ PA │ PE Sữa PE Trong CPP MCPP`). No redundant text box below.
-    * Single compact adder row: `[ Tên mẫu in ]` + `[ SL dự kiến ]` + `[ + Thêm dòng ]`.
-    * Added lines table (3 fixed columns): `Mẫu in (50%)` │ `SL dự kiến (25%)` │ `Đơn giá (25%, Chờ duyệt)`.
-    * Bottom media box: centered `📷 + Thêm hình` trigger inside frame with stand-up pouch SVG mockup beside `Ghi chú` (`số màu in, số lượng khách cần, tiến độ...`).
-  * `view`:
-    * Header: Title (short-name without brand repetition) + `StatusPill` (borderless colored text) + `In` + `×`.
-    * Borderless `SpecCockpit` metadata rows.
-    * Middle split:
-      * `pending_price` (QLSX/Director): Inline Pricing Table (`Mẫu in | SL dự kiến | MOQ input | Đơn giá input`) with thousand separators + compact artwork card + Tooling row (`Trục chưa VAT` & `SL trục`, or `Phí khuôn in`) + `✓ Duyệt giá` / `Từ chối`.
-      * `priced` (Sales/Accountant/Director): 4-column read-only variant table + 5-row PriceBreakdown + `Chuyển thành đơn` (mints `SP-NNNNN` + draft `Đơn hàng`).
+* **Canonical 3 Drawers (`540px` Desktop Right Slide-over, Zero Noise):**
+  * **1. CREATE (Tạo mới xin giá - `sales`):**
+    * *Định danh:* Tên sản phẩm ở bước này chỉ là mô tả yêu cầu (vd: `Túi Bún Bò`), **chưa tạo mã `SP-NNNNN`** trong danh mục để tránh rác hệ thống. Không có dòng phụ thương hiệu hay mẫu in thừa.
+    * *Khách hàng & Thương hiệu:* Hiển thị phẳng (`Công ty TNHH Thực phẩm Hương Việt` | `Hương Việt`), tuyệt đối không dùng badge "CỐ ĐỊNH" gây co cụt text.
+    * *Đóng gói miệng vs Phụ kiện:*
+      * **Kiểu đóng gói miệng (Closure - Chọn 1 duy nhất):** `Zipper bấm` | `Gắn vòi` (chọn 1 loại thì các loại còn lại tự tối màu `#100e0c text-neutral-600`).
+      * **Phụ kiện kèm theo (Features - Chọn nhiều):** `Rãnh xé` | `Lỗ treo` (bật/tắt độc lập).
+    * *Thanh chất liệu 1 dòng phẳng (Borderless 1-line bar, zero text rác):*
+      * Túi màng ghép: 4 tầng cấu trúc 9 chip (`PET` `OPP` │ `AL` `MPET` │ `PA` │ `PE Sữa` `PE Trong` `CPP` `MCPP`) trên **đúng 1 dòng đơn**, không wrap rớt dòng, không dùng label tiêu đề hay text ghi chú thừa.
+      * Túi màng đơn: 5 chất liệu chuẩn ngành chọn 1 duy nhất (`HD`, `PP`, `PE`, `OPP`, `HDPE`).
+    * *Bảng sản phẩm:* Bảng 3 cột phẳng (`Sản phẩm` | `Số lượng` | `Đơn giá`). Cột đơn giá hiển thị `Chờ duyệt` (vàng hổ phách).
+    * *Footer:* `Hủy bỏ` | `Gửi tính giá →`.
+  * **2. EDIT (Sửa & Duyệt giá xưởng - `director` / `workshop_manager`):**
+    * *Unslop triệt để:* Gỡ bỏ toàn bộ banner giải thích, viền hộp thừa.
+    * *Cockpit thông số kỹ thuật:* 2 dòng text nhẹ nhàng tóm tắt quy cách và màng: `Túi đáy đứng Zipper · 220 × 150 × 40 mm · 80 mic` │ `PET / MPET / PE Sữa · In trục 3 màu (chưa có trục)`.
+    * *Ghi chú kinh doanh:* Text phẳng `Ghi chú: <nội dung>` không viền hộp.
+    * *Bảng duyệt giá dạng inline table (Twenty pattern):* 4 cột (`Sản phẩm` | `Số lượng` | `Đơn giá` | `Thành tiền`).
+      * Chỉ Giám đốc / QL xưởng mới được nhập trực tiếp vào ô `Đơn giá` (input xanh lá nổi bật).
+      * Kinh doanh chỉ được sửa số lượng/ghi chú khi cần bổ sung, không được can thiệp đơn giá.
+    * *Khung thanh toán 2 cột (Merged Image Column):*
+      * Cột trái: Khung ảnh mẫu in merge trọn vẹn chiều cao các dòng tiền.
+      * Cột phải: Tiền hàng, đơn giá trục (`1.800.000 đ`), VAT (8%), và `Tổng cộng` xanh ngọc.
+    * *Footer:* `Từ chối` (đỏ nhẹ) | `Duyệt giá ✓` (xanh ngọc).
+  * **3. VIEW (Xem chi tiết khi Đã có giá & Chuyển đơn - `sales` / `accountant` / `director`):**
+    * *Header:* Tên khách hàng + badge `Đã có giá` + nút `In` (Print) + nút `✕`.
+    * *Read-only cockpit:* Thông số kỹ thuật 2 cột phẳng, không đóng khung thừa.
+    * *Bảng sản phẩm read-only:* 4 cột hiển thị số lượng, đơn giá xưởng đã duyệt, và thành tiền từng mẫu in.
+    * *Khung thanh toán:* Hiển thị chi tiết tiền hàng, phí trục (`Trục (3 cây × 1.800.000): 5.400.000 đ`), VAT 8% và Tổng tiền.
+    * *Lịch sử thay đổi:* Collapsible `<details>` ghi nhận thời gian và người duyệt giá.
+    * *Footer:* `Hủy báo giá` | CTA chính nổi bật: **`Chuyển thành đơn hàng →`** (Chính thức mint mã `SP-NNNNN` vào danh mục sản phẩm, tạo Đơn hàng nháp và chuyển thẳng sang `/sales`).
 
 ### 5.1 `/sales`: `Đơn hàng` (commercial centerpiece)
 * **Job:** Central hub for cataloged, priced products: deposit collection (`draft`), Gate 1, route selection (`laminated_pouch`), PO/IN/SX/PX triggers, delivery tracking.

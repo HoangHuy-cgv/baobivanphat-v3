@@ -715,9 +715,9 @@
   height: 36px;
   padding: 0 8px;
   border-radius: 8px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: #100e0c;
+  color: #666666;
   font: inherit;
   font-size: 13px;
   font-weight: 500;
@@ -725,19 +725,29 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: all var(--duration-fast) var(--easing);
+}
+
+.quote-chip:hover:not(:disabled) {
+  color: var(--text-muted);
+  border-color: rgba(255, 255, 255, 0.12);
+  background: #161412;
 }
 
 .quote-chip.is-on {
-  border-color: var(--primary);
-  background: rgba(59, 130, 246, 0.14);
-  color: var(--text);
-  font-weight: 600;
+  border-color: rgba(255, 255, 255, 0.15);
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
 }
 
 .quote-chip.is-locked,
 .quote-chip:disabled {
-  opacity: 0.42;
+  opacity: 0.3;
   cursor: default;
+  background: rgba(0, 0, 0, 0.2);
+  color: #444444;
 }
 
 .quote-dim-bar {
@@ -789,53 +799,50 @@
 
 .quote-film-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   width: 100%;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 4px 0;
+  gap: 2px;
+  padding: 2px 0;
   min-width: 0;
   box-sizing: border-box;
-}
-
-@media (min-width: 600px) {
-  .quote-film-bar {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-  }
 }
 
 .quote-film-bar__layer {
   display: flex;
   align-items: center;
-  gap: 3px;
-  flex-wrap: wrap;
+  gap: 2px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .quote-film-chip {
   height: 28px;
-  padding: 0 8px;
-  border-radius: 4px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  background: #141210;
+  color: #666666;
   font: inherit;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--duration-fast) var(--easing);
+  flex-shrink: 0;
 }
 
 .quote-film-chip:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
 }
 
 .quote-film-chip.is-on {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.2);
   font-weight: 700;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .quote-add-line-btn {
