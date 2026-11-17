@@ -17,7 +17,7 @@ Accountant or Director creates purchase orders (`PO-YYMM-NNN`). Origins:
 ### 1.2 Physical receipts (`receipt`: `PN`)
 
 Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director verifies and posts on Desktop (`/inventory`):
-* **Draft then Post Workflow**: `warehouse` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and `<= 5 MiB` photo). Strictly `accountant` or `director` posts `receipt_draft -> receipt_done` (`Nhập kho` / return posting) to the stock ledger without a prepaid `PC` gate; `receipt_done` is immutable and only `receipt_draft` can cancel.
+* **Draft then Post Workflow**: `warehouse` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and a photo of the signed slip at the size limit in [flow.md](flow.md) §4.1). Strictly `accountant` or `director` posts `receipt_draft -> receipt_done` (`Nhập kho` / return posting) to the stock ledger without a prepaid `PC` gate; `receipt_done` is immutable and only `receipt_draft` can cancel.
 * **Supplier Variance Acceptance**: Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity.
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
   * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`.
@@ -30,7 +30,7 @@ Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director ve
 Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 * References either `material_id` (raw film, chemicals, accessories, packaging, scrap) or `product_id` (semi-finished pouches, finished pouches).
 * Finished converting output from `SX` (`laminate` on `laminated_roll`, terminal `cut` on `laminated_pouch` `in_house` or `tui_ngcs` `stock` run) posts positive `product_id` stock via `production_in` (`Nhập từ sản xuất`). Accessory-only `SX` (`combine`, `trading` with tag, `tui_ngcs` `sales`) never increments `product_id` stock (`combine` already enters via `PN` `receipt`).
-* Quantity precision follows `quantity_micros` (`1_000_000` scale, up to 6 decimals): integer multiples only for `piece` lines (`PX`, `tui_ngcs`, `laminated_pouch` finished goods & `cut`/accessory cards); positive decimals allowed for `meter` (`printed_film` `PO`/`PN`, `laminated_roll`, `laminate` cards) and `kg` (`single_film_pouch`, `scrap`).
+* Quantity precision follows the unit table in [glossary.md §3](glossary.md): whole `piece` multiples, decimals on `meter` and `kg`.
 * **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`).

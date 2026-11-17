@@ -5,7 +5,6 @@ import { forbidden, json, permissionLevel, sessionFor, unauthorized } from "./se
 import { listTransferRows } from "./transfers.ts";
 import { listCashVouchers } from "./vouchers.ts";
 
-/** Everything the four Tài chính tabs read, in one round trip. */
 export async function moneyBoard(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();

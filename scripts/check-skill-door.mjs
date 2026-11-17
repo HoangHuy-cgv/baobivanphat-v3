@@ -3,7 +3,7 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 const skillsRel = ".agents/skills";
-const procedureRel = ".agents/skills/verify-baobivanphat-v3/SKILL.md"; // verify-baobivanphat-v3
+const procedureRel = ".agents/skills/verify-baobivanphat-v3/SKILL.md";
 
 function fail(message) {
   console.error(`skill door: ${message}`);

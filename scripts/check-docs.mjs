@@ -106,7 +106,6 @@ for (const file of scans.flatMap((entry) => walk(entry))) {
   });
 }
 
-// A decision names the file it depends on in prose, so the log is read without backticks.
 const decisionLog = path.join(root, "docs/decisions.tsv");
 const decisionPath = /(?:^|[^A-Za-z0-9_@./-])((?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9]+)(?![A-Za-z0-9_/-])/g;
 const topLevel = new Set(

@@ -8,7 +8,8 @@ sentences below.
 
 - `pnpm check` — the gate, read after the suite. Its e2e step accepts the result file only from a full run at the current commit, so the order is commit, `pnpm test:e2e`, `pnpm check`, push.
 - `pnpm test:e2e` — the browser suite, for anything a user touches.
-- `pnpm test:e2e:changed` — scoped browser specs for a change inside one screen directory; module, shared, app, and unknown paths run the full suite.
+- `pnpm test:e2e:changed` — scoped browser specs for a change inside one screen directory; a module path runs that module's closure, and app and unknown paths run the full suite (`docs/tech/e2e-scope.md`).
+- `pnpm db:migrate` — applies `drizzle/*.sql` in file order to the running dev database.
 - `node scripts/control-v3.mjs doctor` — before driving any instance.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` — writes its own
   `.json`, `.exit`, and `.stderr`.
@@ -17,15 +18,15 @@ sentences below.
 
 ## Boundaries
 
-- A change starts by updating the document that owns it, and the same PR carries it. A diff that touches a screen view, a module `entry.tsx`, a module stylesheet, or `src/labels/` with nothing under `docs/business/`, `docs/designs/`, or `docs/features/` fails `scripts/check-docs-first.mjs`.
+- A change starts by updating the document that owns it, and the same PR carries it (`docs/tech/gates.md`).
 - Code, commits, documents, and messages between agents are English. A UI label is Vietnamese,
-  decided only in `docs/business/glossary.md` and read through `src/labels/index.ts`.
+  decided only in `docs/business/glossary.md` and read through `src/labels/index.ts` (`docs/tech/gates.md`).
 - Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
   never invented in code; a missing field or a divergence from a signed frame is a business
   question.
 - Everything technical is the agent's call, against those documents. Take the complex branch when
   the behaviour needs it, and say why.
-- Never commit `--no-verify`, `.skip`, `.only`, a weakened `expect(`, or an invented label.
+- Never commit `--no-verify`, `.skip`, `.only`, a weakened `expect(`, or an invented label (`docs/tech/gates.md`).
 - `../baobivanphat-v1-audit/` is layout reference; no code is reused.
 
 ## Loop
@@ -48,5 +49,5 @@ sentences below.
 - One intent per commit, staged by path. The suite and the gate run on that commit before it is
   pushed, because the gate only accepts a result file written at the commit it checks. A commit
   that exists on one disk is not the record.
-- A merge into main happens only through `pnpm merge --pr <n>`, which refuses unless every unconditional CI job is green on that PR's head commit.
+- A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).
 - A plan, a document, or a green unit test is never proof that a screen works.

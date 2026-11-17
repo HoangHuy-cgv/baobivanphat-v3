@@ -26,4 +26,4 @@ Sign in lets an employee open the app with a phone number and password. A first 
 ## Gotchas
 
 - The local dev server signs in as Director on non-`/sign-in` URLs when no cookie is present. Always pass `--phone none` to inspect `/sign-in`, or `--phone <number>` when testing another role.
-- Only the Director sees the `Mở khoá tài khoản` action (`employee-unlock`). Kế toán and Quản lý sản xuất can view and hire employees, but they cannot unlock locked accounts.
+- Only the Director sees the `Mở khoá tài khoản` action (`employee-unlock`). Kế toán and Quản lý sản xuất can view and hire employees per the matrix, but they cannot unlock locked accounts; the spec drives the accountant path only.

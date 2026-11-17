@@ -8,7 +8,6 @@ const importRe = /@import\b[^;]*;/g;
 const relative = (file) => path.relative(root, file).split(path.sep).join("/");
 const failure = (lines) => `stylesheets-in-bundle: ${lines.join("\n")}`;
 
-/** Modules that publish a stylesheet, read from disk so a new module is covered without editing this file. */
 function publishedModules() {
   return readdirSync(modulesDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
@@ -17,7 +16,6 @@ function publishedModules() {
     .sort();
 }
 
-/** One module's @import chain on disk, each file marked with whether it holds anything but imports, comments, and whitespace. */
 function importChain(entry, moduleRoot) {
   const links = [];
   const seen = new Set();

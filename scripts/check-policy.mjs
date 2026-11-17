@@ -69,7 +69,6 @@ for (const row of rows) {
   }
 
   for (const token of tokens) {
-    if (token.includes(" ")) continue;
     const hash = token.indexOf("#");
     if (hash < 0) continue;
     const head = token.slice(0, hash);

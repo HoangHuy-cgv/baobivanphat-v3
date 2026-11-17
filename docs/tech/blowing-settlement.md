@@ -8,7 +8,7 @@ Status: the close and the payout are implemented (`POST` and `GET /api/money/blo
 | :--- | :--- |
 | `blowing_month_close` | `month` text primary key `YYYY-MM`, `revenue` integer, `cost` integer, `result` integer, `vp_share` integer, `tn_share` integer, `closed_by` text, `closed_at` integer |
 
-`result = revenue - cost`, `vp_share = sign(result) × ceil(|result| / 2)`, `tn_share = result - vp_share`. Vạn Phát takes the odd đồng in both directions, so an odd loss stores the larger negative share for Vạn Phát (scenario 4). Both shares are signed, so a loss stores negative shares. `revenue` and `cost` are non-negative integers; a value outside that range refuses `invalid_close_amount`.
+`result = revenue - cost`, `vp_share = sign(result) × ceil(|result| / 2)`, `tn_share = result - vp_share` (scenario 4). Both shares are signed, so a loss stores negative shares. `revenue` and `cost` are non-negative integers; a value outside that range refuses `invalid_close_amount`.
 
 A `blowing_machine` document belongs to the ICT month (`Asia/Ho_Chi_Minh`) of its `created_at`, and the month lock reads that month.
 
@@ -37,7 +37,7 @@ All three routes are live. `owner` is `van_phat` or `tue_nhi`.
 
 `partnerId` is required for `tue_nhi` and must resolve to a partner row, so the printed voucher carries her legal name. `van_phat` carries no partner. The partner field is what tells the two owners apart when a month's payouts and contributions are added up.
 
-The close writes one row; a payout writes one voucher and nothing else, so each request is a single statement and a failure writes nothing.
+The close writes one row and reads it back; a payout writes one voucher and nothing else, so a failure writes nothing.
 
 ## 3. Refusals
 

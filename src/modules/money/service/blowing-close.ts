@@ -63,7 +63,6 @@ function toView(row: BlowingCloseRow): BlowingCloseView {
   };
 }
 
-/** A blowing document dated in a closed month must not be written. Other units pass through. */
 export async function assertBlowingMonthOpen(
   env: Env,
   unit: AccountingUnit,
@@ -76,10 +75,6 @@ export async function assertBlowingMonthOpen(
   }
 }
 
-/**
- * One close row per month. The odd dong of an odd result settles on the Vạn Phát half,
- * so the split rounds the signed magnitude up instead of halving toward zero.
- */
 export async function closeBlowingMonth(
   env: Env,
   request: Request,

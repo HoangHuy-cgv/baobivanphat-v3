@@ -3,8 +3,9 @@ import { establishSession, expect, resetFixture, test } from "./fixture.ts";
 const ACCOUNTANT_PHONE = "0901000002";
 const ACCOUNTANT_NAME = "Lan";
 const DIRECTOR_PHONE = "0901000003";
+const SALES_PHONE = "0901000004";
 
-test("C5 material master: create, item id, edit log, and the accountant boundary", async ({
+test("C5 material master: create, item id, edit log, and the sales boundary", async ({
   browser,
   request,
 }) => {
@@ -91,7 +92,22 @@ test("C5 material master: create, item id, edit log, and the accountant boundary
     `director: material create ${directorMaterial.status} with the create control, because the material action names the Director`,
   );
 
+  const salesContext = await browser.newContext();
+  const sales = await salesContext.newPage();
+  await establishSession(sales, SALES_PHONE);
+  const salesMaterial = await sales.evaluate(async () => {
+    const response = await fetch("/api/catalog/materials", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: `Kinh doanh tạo vật tư ${Date.now()}` }),
+    });
+    return { status: response.status, body: (await response.json()) as { error?: string } };
+  });
+  expect(salesMaterial).toEqual({ status: 403, body: { error: "no_permission" } });
+  console.log(`sales: material create ${salesMaterial.status} ${salesMaterial.body.error}`);
+
   await resetFixture(request);
   await accountantContext.close();
   await directorContext.close();
+  await salesContext.close();
 });

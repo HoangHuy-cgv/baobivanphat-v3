@@ -1,5 +1,4 @@
-// #e2e-results: `.audit/evidence/e2e-results.json` must prove a run that began after HEAD existed
-// loaded the exact spec bytes now on disk, and that every one of them passed.
+// #e2e-results
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";

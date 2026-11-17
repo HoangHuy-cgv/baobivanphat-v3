@@ -13,7 +13,7 @@ export { EmployeePanel } from "./views/EmployeePanel.tsx";
 export { EmployeeViewDrawer } from "./views/EmployeeViewDrawer.tsx";
 export { loadEmployees } from "./views/employees.ts";
 export type { Me } from "./views/ShellLayout.tsx";
-export { readScreenMe, screenIsOpen } from "./views/screen-access.ts";
+export { readScreenMe } from "./views/screen-access.ts";
 export { default as ScreenRefusal } from "./views/ScreenRefusal.tsx";
 export { passwordGuard } from "./service/password.ts";
 export { seedEmployees } from "./service/seed.ts";

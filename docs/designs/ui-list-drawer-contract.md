@@ -10,7 +10,7 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 ## 1. Operating model & core design principles
 
 ### 1.1 Operating model
-* **Target Audience:** 5–10 office desktop users processing 1–10 orders/day (`90%` of operations).
+* **Target Audience:** the office desktop users in the operating scale owned by [business/README.md §1](../business/README.md) (`90%` of operations).
 * **Viewport Mandate:** Primary viewport is `1920×1080` desktop (supported co giãn xuống `1024px`). Mobile viewports are in scope for every screen, desktop screens included (`v3-mobile-in-scope-2026-11-17`). Floor roles (`warehouse`, `technician`) operate standalone micro-pages (`/floor/*`, `390×844`) without desktop sidebar. `390px` is the minimum supported width; nothing below `390px` is promised.
 
 ### 1.2 Core UI laws (Elon Musk minimalism & zero noise)
@@ -80,13 +80,15 @@ The two AGPL repositories are read-only references. No file, component, styleshe
 * Fixed left sidebar (`240px`).
 * **Dead-Nav Hide Rule:** Sidebar renders only routes that are mounted, working, and permitted for the signed-in role (`v3-dead-nav-hidden-2026-11-10`).
 * **Navigation Order (Top to Bottom):**
-  1. `Danh mục` (`/catalog`): Giám đốc, QLSX, Kế toán, Kinh doanh (chỉ tab Đối tác).
-  2. `Xin giá` (`/quotations`): Giám đốc, QLSX, Kinh doanh, Kế toán.
-  3. `Đơn hàng` (`/sales`): Giám đốc, Kế toán, Kinh doanh, QLSX.
-  4. `Kho & Mua hàng` (`/inventory`): Giám đốc, Kế toán.
-  5. `Sản xuất` (`/production`): Giám đốc, QLSX.
-  6. `Tài chính` (`/money`): Giám đốc, Kế toán.
+  1. `Danh mục` (`/catalog`).
+  2. `Xin giá` (`/quotations`).
+  3. `Đơn hàng` (`/sales`).
+  4. `Kho & Mua hàng` (`/inventory`).
+  5. `Sản xuất` (`/production`, not mounted yet).
+  6. `Tài chính` (`/money`).
   * *Footer:* Click tên nhân viên mở `Công và lương` (`/me`).
+
+Which role opens each hub is [roles.md §3](../business/roles.md); this list owns the order, the label, and the chrome.
 
 ### 3.2 Authentication & refusal routes
 * `/sign-in`: Centered card (`Số điện thoại`, `Mật khẩu`, `Đăng nhập`).
@@ -214,7 +216,7 @@ The two AGPL repositories are read-only references. No file, component, styleshe
 
 ### 5.7 Floor micro-pages: `/floor/inventory` and `/floor/job`
 
-* **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`) or `Phiếu trả hàng` draft for `accountant`/`director` to post. Attaching a `<= 5 MiB` photo on `Nháp phiếu giao` (`delivery_draft`) completes the delivery (`delivery_done`).
+* **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`) or `Phiếu trả hàng` draft for `accountant`/`director` to post. Attaching the signed-slip photo at the [flow.md §4.1](../business/flow.md) size limit on `Nháp phiếu giao` (`delivery_draft`) completes the delivery (`delivery_done`).
 * **`/floor/job` and `/floor/job/:id`** (`technician`): no sidebar, zero prices. 0 tabs. Shows only the assigned `Bước làm` cards, with `Nhận thẻ`, `Tạm dừng`, `Tiếp tục`, `Báo số lượng`, `Hoàn thành bước`, and `Phế liệu kg`.
 * Both open from a Telegram link or directly, and a `390px` phone is the only viewport they ship for.
 

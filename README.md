@@ -1,17 +1,15 @@
-# baobivanphat-v3
+# Bao Bì Vạn Phát v3
 
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-11: **`platform`, `access`, `catalog`, `quotations`, `sales`, and the `money` backend landed**. The `inventory`, `money` UI, `production`, `me`, and floor pages remain. Stack chosen: Cloudflare free, see `docs/tech/stack.md`.
-`pnpm dev` serves the app on port 5173 and `pnpm check` runs the code and document checks. Production deploy is configured; this branch is not deployed by this cleanup. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+Status 2026-11-17: `/money` shipped; `/inventory` and `/me` are shells; `/production` and `/floor/*` are not built. See `docs/FEATURES.md`. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 
 | | |
 | :--- | :--- |
 | Business | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
-| Volume | 1–10 sales orders a day, 1–20 delivery notes a day, 5–10 office users |
 | Devices | office on desktop web; warehouse and technician on a phone |
 | Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only |
 | Policy | Dune: one directory per feature, rules enforced by checks, not by review |
@@ -30,6 +28,9 @@ Status 2026-11-11: **`platform`, `access`, `catalog`, `quotations`, `sales`, and
 9. `docs/FEATURES.md` - what gets built, in what order, with what proof.
 10. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
 11. `docs/decisions.tsv` - why each rule exists, dated.
+12. `docs/business/README.md` - the operating model in one screen: each concept and the file that owns it.
+13. `docs/tech/labels.md` - the label pipeline from glossary row to view.
+14. `docs/tech/e2e-scope.md` - which browser specs a change runs.
 
 ## What to read
 

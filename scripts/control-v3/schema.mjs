@@ -6,19 +6,16 @@ const migrationsDirectory = path.join(root, "drizzle");
 const drizzleConfig = path.join(root, "drizzle.config.ts");
 const explorerPath = "/cdn-cgi/local/explorer/api/d1/database";
 
-/** Files under drizzle/, in the order they must be applied. */
 export async function migrationFiles() {
   const files = await readdir(migrationsDirectory);
   return files.filter((file) => file.endsWith(".sql")).sort();
 }
 
-/** Names in `applied` that are not files yet, newest last. Pure, so a test can pin it. */
 export function pendingNames(files, applied) {
   const done = new Set(applied);
   return files.filter((file) => !done.has(file));
 }
 
-/** The local D1 uuid, or null when this instance exposes no database explorer. */
 export async function databaseUuid(base, name = "DB") {
   try {
     const response = await fetch(new URL(explorerPath, base));
@@ -54,14 +51,12 @@ export async function appliedMigrations(base, databaseId) {
   }
 }
 
-/** The schema files `drizzle.config.ts` lists, in its order. That list is the contract. */
 export async function schemaFiles() {
   const config = await readFile(drizzleConfig, "utf8");
   const listed = [...config.matchAll(/["']([^"']+schema\.ts)["']/g)].map((match) => match[1]);
   return listed.map((file) => path.resolve(root, file));
 }
 
-/** Source tokens with strings, identifiers and punctuation, comments and layout dropped. */
 function tokens(source) {
   const list = [];
   let index = 0;
@@ -124,10 +119,6 @@ function tokens(source) {
   return list;
 }
 
-/**
- * Table to column names one schema source declares, read statically so a `.tsx` import it
- * re-exports cannot fail the parse the way a runtime import would.
- */
 export function declaredTables(source) {
   const list = tokens(source);
   const tables = [];
@@ -164,7 +155,6 @@ export function declaredTables(source) {
   return tables;
 }
 
-/** Table to column names every schema file `drizzle.config.ts` lists declares. */
 export async function expectedColumns() {
   const declared = [];
   for (const file of await schemaFiles()) {
@@ -175,10 +165,6 @@ export async function expectedColumns() {
 
 const quote = (value) => value.replaceAll("'", "''");
 
-/**
- * `{ table, column }` rows the running database actually has, for the tables asked about.
- * One query per table, because D1 refuses a compound SELECT over more than a few terms.
- */
 export async function liveColumns(base, databaseId, tables) {
   const answered = await Promise.all(
     tables.map(async (table) => {
@@ -189,7 +175,6 @@ export async function liveColumns(base, databaseId, tables) {
   return answered.flat();
 }
 
-/** `table.column` for every column the code declares and the database lacks, sorted. */
 export function missingColumns(expected, actual) {
   const present = new Map();
   for (const { table, column } of actual) {
@@ -205,10 +190,6 @@ export function missingColumns(expected, actual) {
   return missing.sort();
 }
 
-/**
- * How far the running instance has drifted from drizzle/ and from the columns the code reads.
- * A null databaseId means the instance keeps no local D1 to compare against.
- */
 export async function schemaDrift(base) {
   const files = await migrationFiles();
   const databaseId = await databaseUuid(base);

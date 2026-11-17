@@ -66,9 +66,9 @@ no text scan of the model.
 Two scopes are narrower than they look. L10 matches a Vietnamese §16 entry anywhere in guarded code, and
 an ASCII entry only when a whole string literal is exactly that word, so ordinary identifiers and
 English prose do not fire. The English entries still need a reviewer when they name a concept. L11
-allows one named exception: the Blowing machine settlement note in
-`src/modules/cash/model/blowing-payout.ts` is the accountant's free-text voucher note, which is stored
-data rather than a label.
+allows two stored-data exceptions: the Blowing machine settlement note in
+`src/modules/cash/model/blowing-payout.ts` is the accountant's free-text voucher note, and the baseline
+names in `src/modules/catalog/service/reset.ts` are fixture rows. Both are stored data rather than labels.
 
 A view may still hold a sentence, a placeholder, or a hint. It may not hold a label. The distinction is
 machine-checked by L9, which compares string literals and bare JSX text nodes to registered texts

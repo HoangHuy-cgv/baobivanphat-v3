@@ -96,7 +96,6 @@ function buildFixture(): { root: string; commit: string; committedAt: string; st
     "fixture",
   ]);
   const commit = git(root, ["rev-parse", "HEAD"]);
-  // The run starts a second after the commit exists, the way `pnpm test:e2e` stamps it.
   const committedAt = git(root, ["log", "-1", "--format=%cI"]);
   const startedAt = new Date(Date.parse(committedAt) + 1000).toISOString();
   writeResults(root, { commit, startedAt });

@@ -35,7 +35,6 @@ export async function readJson<T>(response: Response, decode: Decoder<T>): Promi
   return decode(payload);
 }
 
-/** Parses JSON from any response (including 4xx error bodies) via `decode`, returning null on non-JSON bodies. */
 export async function tryReadJson<T>(response: Response, decode: Decoder<T>): Promise<T | null> {
   let payload: unknown;
   try {

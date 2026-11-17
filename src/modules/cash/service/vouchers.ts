@@ -44,7 +44,6 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { cashVoucher, cashVoucherLine } });
 }
 
-/** Single durable writer for cash_voucher and its initial allocation lines. */
 export async function createVoucherRecord(
   env: Env,
   actor: Actor,

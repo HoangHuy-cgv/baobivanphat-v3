@@ -41,6 +41,7 @@ export function ScreenIcon({ screen }: { screen: ScreenCode }) {
         </svg>
       );
     case "floor_inventory":
+    case "inventory":
       return (
         <svg {...ICON} aria-hidden>
           <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
@@ -49,23 +50,10 @@ export function ScreenIcon({ screen }: { screen: ScreenCode }) {
         </svg>
       );
     case "floor_job":
-      return (
-        <svg {...ICON} aria-hidden>
-          <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
-        </svg>
-      );
     case "production":
       return (
         <svg {...ICON} aria-hidden>
           <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
-        </svg>
-      );
-    case "inventory":
-      return (
-        <svg {...ICON} aria-hidden>
-          <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
-          <path d="m3.3 7 8.7 5 8.7-5" />
-          <path d="M12 22V12" />
         </svg>
       );
     case "me":

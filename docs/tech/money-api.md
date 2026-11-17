@@ -17,19 +17,7 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
 
 ## 2. Category registry
 
-`category` is a closed registry, not free text. `kind` maps to ERPNext `Payment Entry.payment_type` (`receive` / `pay`; `cash_transfer` is the separate Internal Transfer document), the party maps to `party_type`, `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category is the v3 cash reason printed as `Lý do nộp` / `Lý do chi` on forms `01-TT` / `02-TT` of Thông tư 99/2025/TT-BTC; it is not a statutory account and v3 renders no statutory book.
-
-| Kind | Category | Vietnamese label | Party | Allocation |
-| :--- | :--- | :--- | :--- | :--- |
-| `receive` | `customer_receipt` | Thu khách | customer required, active | `sales_order` |
-| `receive` | `scrap_sale` | Bán phế liệu | none | none |
-| `receive` | `other` | Thu khác | optional | none |
-| `pay` | `supplier_payment` | Trả tiền NCC | supplier required | none |
-| `pay` | `customer_refund` | Hoàn khách | customer required | refund target |
-| `pay` | `salary` | Lương | employee required, no partner | none |
-| `pay` | `operations` | Vận hành | optional | none |
-| `pay` | `logistics` | Vận chuyển | optional | none |
-| `pay` | `other` | Chi khác | optional | none |
+`category` is the closed registry in [money.md §1.4](../business/money.md), and that section owns the table, the ERPNext `Payment Entry` mapping, and the party and allocation rules. This file keeps the wire shapes.
 
 `customer_refund` is reached only through `POST /api/money/refunds`; it is not offered by the ordinary payment form. A refund target is either an overpaid `sale` order (credit `= refundDue - posted refunds`) or a posted `customer_receipt` receipt (credit `= amount - allocations - posted refunds`, never below zero).
 
@@ -39,7 +27,7 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/money/board` | `record_payment_voucher` | `{ receivables, vouchers, transfers, blowing }`; means and card totals |
 | `GET` | `/api/money/vouchers/:id` | `record_payment_voucher` | `{ voucher: VoucherDetail }` |
-| `PATCH` | `/api/money/vouchers/:id` | `record_money_in_voucher` for a receipt, `record_payment_voucher` for a payment | `{ voucher: VoucherDetail }`; draft only |
+| `PATCH` | `/api/money/vouchers/:id` | `record_money_in_voucher` at `allow` level for a receipt, `record_payment_voucher` for a payment | `{ voucher: VoucherDetail }`; draft only |
 | `POST` | `/api/money/vouchers` | `record_money_in_voucher` / `record_scrap_sale` | `{ voucher: VoucherDetail }`, `201` |
 | `POST` | `/api/money/payments` | `record_supplier_payment` / `record_payment_voucher` | `{ voucher: VoucherDetail }`, `201` |
 | `POST` | `/api/money/refunds` | `create_cash_refund` | `{ voucher: VoucherDetail }`, `201` |

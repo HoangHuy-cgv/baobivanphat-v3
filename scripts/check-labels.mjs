@@ -23,14 +23,9 @@ const generatedPath = path.join(root, "src", "labels", "glossary.gen.ts");
 const BLOCKING = new Set(["L0", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11", "L12"]);
 
 const problems = [];
-const notes = [];
 
 function problem(file, line, id, message) {
   problems.push({ file, line, id, message });
-}
-
-function note(file, line, id, message) {
-  notes.push({ file, line, id, message });
 }
 
 function relative(file) {
@@ -198,10 +193,6 @@ const bannedByWord = new Map(banned.map((entry) => [entry.word, entry.instead]))
 const substringWords = [...bannedByWord.keys()].filter((word) => !isPlainWord(word) || word === "doypack");
 const substringRe = new RegExp(substringWords.map(boundaryPattern).join("|") || "(?!)", "gu");
 const tokenWords = [...bannedByWord.keys()].filter((word) => isPlainWord(word) && word !== "priced" && word !== "doypack");
-// A plain ASCII word only counts on its own: a whole string literal. English prose
-// and identifiers reuse these spellings, so matching them there drowns the gate.
-// `priced` is not matched at all: it is the live quotation_state/priced code, and a
-// word scan cannot tell that use from a sales_order state (which the state union owns).
 
 function reportBanned(file, clean, index, word) {
   problem(relative(file), lineOf(clean, index), "L10", `file uses banned word '${word}'; the glossary uses ${bannedByWord.get(word)} instead, so remove '${word}'`);
@@ -237,8 +228,6 @@ function isGuarded(file) {
   return true;
 }
 
-// Text that is stored data rather than a rendered label: the seed and reset fixtures, and the
-// Blowing machine settlement note, which the accountant reads as the voucher's own note.
 const DATA_TEXT = new Set([
   "src/modules/cash/model/blowing-payout.ts",
   "src/modules/catalog/service/reset.ts",
@@ -293,14 +282,14 @@ for (const directory of [path.join(root, "src"), path.join(root, "app")]) {
       const inner = literal.slice(1, -1);
       if (!VIETNAMESE.test(inner)) continue;
       if (isServiceModelOrApi(file)) {
-        note(relative(file), lineOf(clean, match.index ?? 0), "L11", `service, model, or API file holds Vietnamese literal '${shortLiteral(inner)}'; move the text to the glossary and read it through labelFor/labelMap`);
+        problem(relative(file), lineOf(clean, match.index ?? 0), "L11", `service, model, or API file holds Vietnamese literal '${shortLiteral(inner)}'; move the text to the glossary and read it through labelFor/labelMap`);
       }
       const folded = normalize(inner);
       const keys = registered.get(folded);
       if (keys) {
         const named = keys.map((key) => `'${key}'`).join(", ");
         const fix = keys.length === 1 ? `use labelFor("${keys[0].split("/")[0]}", "${keys[0].split("/")[1]}") instead of the literal` : `use labelFor with the key that fits this screen (one of ${named}) instead of the literal`;
-        note(relative(file), lineOf(clean, match.index ?? 0), "L9", `literal '${shortLiteral(inner)}' duplicates registered text (${named}); ${fix}`);
+        problem(relative(file), lineOf(clean, match.index ?? 0), "L9", `literal '${shortLiteral(inner)}' duplicates registered text (${named}); ${fix}`);
         continue;
       }
       if (!unregistered.has(folded)) unregistered.set(folded, []);
@@ -314,7 +303,7 @@ for (const directory of [path.join(root, "src"), path.join(root, "app")]) {
         if (!keys) continue;
         const named = keys.map((key) => `'${key}'`).join(", ");
         const fix = keys.length === 1 ? `use labelFor("${keys[0].split("/")[0]}", "${keys[0].split("/")[1]}") instead of the text` : `use labelFor with the key that fits this screen (one of ${named}) instead of the text`;
-        note(relative(file), lineOf(clean, match.index ?? 0), "L9", `JSX text '${shortLiteral(text)}' duplicates registered text (${named}); ${fix}`);
+        problem(relative(file), lineOf(clean, match.index ?? 0), "L9", `JSX text '${shortLiteral(text)}' duplicates registered text (${named}); ${fix}`);
       }
     }
   }
@@ -326,7 +315,7 @@ for (const occurrences of unregistered.values()) {
   if (files.size < 2) continue;
   recurring += 1;
   for (const item of occurrences) {
-    note(item.file, item.line, "L9", `literal '${item.shown}' recurs in ${files.size} files with no glossary row; add a glossary row and read it through labelFor/labelMap`);
+    problem(item.file, item.line, "L9", `literal '${item.shown}' recurs in ${files.size} files with no glossary row; add a glossary row and read it through labelFor/labelMap`);
   }
 }
 
@@ -362,13 +351,9 @@ for (const namespace of indexNamespaces) {
 }
 
 problems.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
-notes.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.line - b.line));
 
 for (const item of problems) {
   console.log(`${item.file}:${item.line} [${item.id} rule] ${item.message}`);
-}
-for (const item of notes) {
-  console.log(`${item.file}:${item.line} [${item.id} note] ${item.message}`);
 }
 
 const namespaces = new Set(rows.map((row) => row.namespace));

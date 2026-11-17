@@ -1,6 +1,4 @@
-// #merge-gate: `pnpm merge --pr <n>` is the only path into main. It reads every unconditional job
-// in .github/workflows/check.yml, refuses unless each is green on the PR head commit, re-reads the
-// head so a move mid-check cannot slip through, and merges with that sha pinned.
+// #merge-gate
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";

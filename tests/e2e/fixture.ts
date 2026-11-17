@@ -93,7 +93,6 @@ export async function establishSession(page: Page, phone: string): Promise<void>
   await page.goto("/");
 }
 
-/** Verifies zero horizontal overflow, fitted desktop frame, and optional mobile tap target minimums. */
 export async function expectViewportFit(
   page: Page,
   options: { allowPageScroll?: boolean; minTapTargetPx?: number } = {},
@@ -127,7 +126,6 @@ export async function expectViewportFit(
   }
 }
 
-/** Signs a page in at the 390×844 phone viewport used by the mobile drawer checks. */
 export async function newMobilePage(browser: Browser, phone: string): Promise<Page> {
   const context = await browser.newContext({ viewport: MOBILE_390 });
   const page = await context.newPage();
@@ -135,7 +133,6 @@ export async function newMobilePage(browser: Browser, phone: string): Promise<Pa
   return page;
 }
 
-/** Asserts an element is fully inside the viewport and receives the tap at its own center. */
 export async function expectTapTarget(
   locator: Locator,
   viewport: { width: number; height: number },
@@ -156,7 +153,6 @@ export async function expectTapTarget(
   expect(hit, "element center is covered by another element").toBe(true);
 }
 
-/** Asserts a scope has no descendant past the viewport's right edge and the page itself does not scroll sideways. */
 export async function expectNoHorizontalOverflow(page: Page, selector: string): Promise<void> {
   const report = await page.evaluate((scope) => {
     const root = document.querySelector(scope);

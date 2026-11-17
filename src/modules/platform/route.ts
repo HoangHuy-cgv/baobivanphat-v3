@@ -12,7 +12,7 @@ export type ApiGate = (context: ApiContext, next: Next) => Promise<Response | vo
 
 export type RouteAccess = "public" | "authenticated" | "employee";
 
-// #route-access: every route declares its auth tier so tsc rejects unannotated endpoints.
+// #route-access
 export type ApiRoute = { method: ApiMethod; path: string; access: RouteAccess; handler: ApiHandler };
 
 export type ApiGateEntry = { path: string; handler: ApiGate };

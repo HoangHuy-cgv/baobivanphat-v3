@@ -17,7 +17,7 @@ The remaining tabs on `/catalog` manage purchasable raw materials, customer roto
 
 ## Driving it with Playwright & control-v3
 
-- **Material lifecycle.** Create a material with group, spec, and unit, then edit its fields. Verify `Lịch sử sửa` and the duplicate name refusal. Confirm the Accountant refusal on material creation where restricted. Run `pnpm test:e2e tests/e2e/material-master.spec.ts`.
+- **Material lifecycle.** Create a material with group, spec, and unit, then edit its fields. Verify `Lịch sử sửa` and the duplicate name refusal. Confirm the `sales` refusal on material creation (`403 no_permission`); the accountant and the director may create one. Run `pnpm test:e2e tests/e2e/material-master.spec.ts`.
 - **Print tool tracking.** Create a cylinder set. Verify the engraving code is uppercased, fix a code typo, and move the storage location. Confirm a carried-over set without a customer stays editable. Run `pnpm test:e2e tests/e2e/print-tool-master.spec.ts`.
 - **Employee lifecycle.** Hire a new employee and move their role. Offboard them, then verify `Lịch sử sửa` and confirm sign-in is refused. Run `pnpm test:e2e tests/e2e/employee-master.spec.ts`.
 - **Proof.** Reopen any edited row or capture `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-print-tool`.

@@ -17,10 +17,6 @@ export function computeFit(availH: number, theadH: number): { pageSize: number; 
 
 export type FitRow = { content: number; detail: boolean };
 
-/**
- * A detail row holds a nested table. It consumes height but is never a
- * paginable row, so its height is reserved before the content rows are fitted.
- */
 export function fitRows(
   availH: number,
   theadH: number,

@@ -1,5 +1,4 @@
-// #e2e-results: every run writes one file stating when it began, its commit, the sha256 of each
-// spec it loaded, its tests, and what each test cost.
+// #e2e-results
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
@@ -42,8 +41,6 @@ export default class E2eResultsReporter {
     this.commitDirty = dirty === "true";
     this.startedAt = new Date(startedAt);
     this.suite = suite;
-    // The spec bytes are read once, before any test runs, so the file can prove which bytes this
-    // run actually loaded.
     this.specs = [...new Set(suite.allTests().map((test) => relative(root, test.location.file)))]
       .sort()
       .map((file) => ({ file, sha256: sha256(path.resolve(root, file)) }));

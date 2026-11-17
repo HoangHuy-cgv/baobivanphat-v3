@@ -125,7 +125,7 @@ const moduleDirs = readdirSync(modulesDir).filter((entry) =>
 const manifests = new Map();
 const ownerByTable = new Map();
 
-// #manifest-owned-tables: validate every module manifest and table ownership
+// #manifest-owned-tables
 for (const dir of moduleDirs) {
   const parsed = await loadManifest(dir);
   if (!parsed) {
@@ -163,7 +163,7 @@ for (const dir of moduleDirs) {
   }
 }
 
-// #manifest-dag: enforce unknown-dep guard and acyclic module graph
+// #manifest-dag
 for (const [mod, info] of manifests) {
   for (const dep of info.depends) {
     if (!manifests.has(dep)) {
@@ -194,7 +194,7 @@ function dfs(mod, trail) {
 }
 for (const mod of manifests.keys()) dfs(mod, []);
 
-// #manifest-depends & #owned-tables: imports match manifest.depends and non-owners never touch ownedTables in SQL
+// #manifest-depends
 const tableNames = [...ownerByTable.keys()];
 const sqlTableRe =
   tableNames.length === 0
@@ -238,7 +238,7 @@ for (const mod of manifests.keys()) {
       }
     }
   }
-  // #public.css-surface: a stylesheet reaches another module only through <module>/public.css
+  // #public.css-surface
   for (const file of walkFiles(modRoot, (entry) => /\.(css|scss|sass)$/.test(entry))) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
@@ -257,7 +257,7 @@ for (const mod of manifests.keys()) {
       );
     }
   }
-  // #stylesheet-entry: a .ts/.tsx file under src/modules imports a stylesheet only as ./public.css from its own entry.tsx
+  // #stylesheet-entry
   for (const file of walkFiles(modRoot, (entry) => /\.(ts|tsx)$/.test(entry))) {
     const rel = path.relative(root, file).replaceAll("\\", "/");
     const src = readFileSync(file, "utf8");
@@ -279,7 +279,7 @@ for (const mod of manifests.keys()) {
   }
 }
 
-// #design-tokens: only platform/public.css declares custom properties
+// #design-tokens
 const tokenOwner = "src/modules/platform/public.css";
 const tokenDeclarationRe = /(?:^|[;{])\s*(--[\w-]+)\s*:/g;
 for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(entry))) {
@@ -295,7 +295,7 @@ for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(en
   }
 }
 
-// #tests-public-surface: tests reach a module only through <module>/public.ts
+// #tests-public-surface
 const testsDir = path.join(root, "tests");
 if (statSync(testsDir, { throwIfNoEntry: false })) {
   for (const file of walkFiles(testsDir, (entry) => /\.(ts|tsx)$/.test(entry))) {
@@ -317,7 +317,7 @@ if (statSync(testsDir, { throwIfNoEntry: false })) {
   }
 }
 
-// #stylesheet-loaded: a published <module>/public.css is imported once, from its entry.tsx (platform from app/main.tsx)
+// #stylesheet-loaded
 for (const mod of moduleDirs) {
   const published = path.join(modulesDir, mod, "public.css");
   if (!statSync(published, { throwIfNoEntry: false })) continue;
