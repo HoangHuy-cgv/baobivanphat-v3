@@ -470,7 +470,7 @@ export async function updateDraftVoucher(
 }
 
 export type VoucherPage = {
-  rows: LedgerRow[];
+  rows: VoucherRow[];
   total: number;
   page: number;
   limit: number;
@@ -771,7 +771,9 @@ export async function listUnallocatedReceiptsRoute(env: Env, request: Request): 
   return json({ vouchers: await listUnallocatedCustomerReceipts(env, partnerId) }, 200);
 }
 
-export async function listCashVouchers(env: Env): Promise<LedgerRow[]> {
+export type VoucherRow = LedgerRow;
+
+export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
   const rows = await listAllVoucherRows(env);
   if (rows.length === 0) return [];
   const [lines, refundedBy, partnerList, peopleList] = await Promise.all([
