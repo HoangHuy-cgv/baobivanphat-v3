@@ -15,6 +15,7 @@ import {
   settlementNote,
   settlementOf,
 } from "../../cash/public.ts";
+import { textOrNull } from "../../platform/public.ts";
 import {
   forbidden,
   json,
@@ -45,7 +46,7 @@ export async function createBlowingPayout(
     const owner = parseOwner(raw?.owner);
     const amount = parseVoucherAmount(raw?.amount);
     const account = parseAccount(raw?.account);
-    const partnerId = typeof raw?.partnerId === "string" ? raw.partnerId.trim() : "";
+    const partnerId = textOrNull(raw?.partnerId) ?? "";
 
     const close = await readCloseRow(env, month);
     if (!close) {

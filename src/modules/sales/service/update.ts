@@ -270,8 +270,7 @@ export async function updateOrder(env: Env, request: Request, orderId: string): 
     }
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     const body = raw !== null && typeof raw === "object" ? raw : {};
-    if (bundle.order.state === "sale") return await editSaleOrDraft(env, session, bundle, body, "sale");
-    return await editSaleOrDraft(env, session, bundle, body, "draft");
+    return await editSaleOrDraft(env, session, bundle, body, bundle.order.state === "sale" ? "sale" : "draft");
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;

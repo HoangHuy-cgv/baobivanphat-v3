@@ -227,7 +227,7 @@ export async function createCashReceiptVoucher(
 
     let partnerId: string | null = null;
     if (spec.party === "customer") {
-      const rawPartner = typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
+      const rawPartner = textOrNull(raw.partnerId) ?? "";
       if (rawPartner === "") throw new MoneyError("invalid_customer", "voucher needs a partner");
       const customer = await readCustomer(env, rawPartner);
       if (!customer || !customer.active) {
@@ -238,13 +238,13 @@ export async function createCashReceiptVoucher(
       }
       partnerId = customer.id;
     } else if (spec.party === "optional") {
-      const rawPartner = typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
+      const rawPartner = textOrNull(raw.partnerId) ?? "";
       if (rawPartner !== "") {
         const partner = await readPartner(env, rawPartner);
         if (!partner) throw new MoneyError("invalid_partner", `${rawPartner} names no partner`);
         partnerId = partner.id;
       }
-    } else if (typeof raw.partnerId === "string" && raw.partnerId.trim() !== "") {
+    } else if (textOrNull(raw.partnerId) !== null) {
       throw new MoneyError("invalid_partner", "this category carries no partner");
     }
 
