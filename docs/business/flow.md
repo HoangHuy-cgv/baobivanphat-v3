@@ -144,8 +144,8 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 * **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
   Opens identically for **both `prepaid` and `postpaid`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
-* **Gate 2 (Accessory Steps & Completing the `PX`)**:
-  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total; the gate is evaluated when the photo completes the `PX`, so a `PX` whose `order_receivable > 0` refuses that completion (`400 gate2_receivable_unpaid`) and the warehouse waits until the accountant records the payment.
+* **Gate 2 (Accessory Steps)**:
+  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total (`400 gate2_receivable_unpaid`); the gate never blocks a delivery.
   * `postpaid`: Bypasses Gate 2 unconditionally.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
@@ -188,15 +188,15 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 ### 4.1 Eligibility & state machine
 
-* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, `gate2Passed`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
+* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`). Payment is not a condition: a `prepaid` order that still owes money reaches `Chờ giao` and is delivered.
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
 | `delivery_draft` | `Nháp phiếu giao`; `warehouse` saves the counted quantities + the photo of the signed paper slip on `/floor/inventory` (or Accountant/Director on Desktop); no stock deducted; the photo can be replaced while in this state. |
-| `delivery_done` | `Đã giao` (`Xác nhận giao`); reached the moment `warehouse` attaches the `<= 5 MiB` photo of the signed slip; refused without the photo; deducts stock & updates the delivered ledger; immutable once posted. |
+| `delivery_done` | `Đã giao` (`Xác nhận giao`); reached the moment `warehouse` attaches the `<= 5 MiB` photo of the signed slip; refused without the photo; deducts stock & updates the delivered ledger; immutable once posted. The delivery does not wait on payment. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 
-**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The uploader is named on the document and answers for what the photo shows, as does anyone who replaces the photo while `delivery_draft`. A `delivery_done` photo is never replaced or removed. Attaching the photo completes the delivery and nothing else is pressed.
+**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The uploader is named on the document and answers for what the photo shows, as does anyone who replaces the photo while `delivery_draft`. A `delivery_done` photo is never replaced or removed. Attaching the photo completes the delivery and nothing else is pressed. It does not wait on payment: a `prepaid` order that still owes money is delivered, and the receivable stays open in the money book (`money.md §3.3`) until the order is fully collected.
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 
@@ -232,7 +232,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `400` | `amount_below_paid` | Edit drops `amount_to_collect` below collected `order_paid`. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` or completing the `PX` with the photo attempted while receivable remains on prepaid account. |
+| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted while receivable remains on prepaid account. |
 | `400` | `line_locked_by_child` | Attempting to edit line/design after live `PO`, `SX`, `IN`, or `PX` child exists. |
 | `400` | `price_locked_after_sale` | Attempting to edit a line `unit_price` or the tooling charge on a `sale` order, with or without a reason. |
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |

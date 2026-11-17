@@ -76,13 +76,13 @@ Multi-line scope: every `Xin giá` (`quotation`) and `Đơn hàng` (`sales_order
   │    settled_qty = produced_qty > 0 ? produced_qty : ordered_qty.
   │  - amount_to_collect and order_receivable recompute dynamically (order_paid > amount_to_collect surfaces Cần hoàn khách).
   ▼
-[5. Gate 2: Delivery & Accessory Gate]
-  │  - Prepaid: Requires order_receivable == 0 before accessory steps or completing the PX.
+[5. Gate 2: Accessory Gate]
+  │  - Prepaid: Requires order_receivable == 0 before accessory steps.
   │  - Postpaid: Bypasses Gate 2 immediately.
   ▼
 [6. Delivery (PX)]
   │  - Order reaches Chờ giao only after finished output from required IN/SX passes.
-  │  - Warehouse drafts delivery (delivery_draft + photo of the signed slip); attaching that photo completes the PX (delivery_done) -> Stock deducted.
+  │  - Warehouse drafts delivery (delivery_draft + photo of the signed slip); attaching that photo completes the PX (delivery_done) -> Stock deducted, regardless of payment.
   ▼
 [7. Settlement & Completion (Hoàn thành)]
      - Both prepaid and postpaid orders remain in Đang xử lý until full === true AND order_receivable === 0.
