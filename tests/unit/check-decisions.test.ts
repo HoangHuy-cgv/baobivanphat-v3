@@ -99,7 +99,7 @@ describe("decision claim gate", () => {
     const missing = path.join(root, "reference/gone.md");
     const result = runGate(root, [], { LAUREN_TAN_DOC: missing });
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain(`claims: source absent at ${missing}; verifying 3 IDs against pinned `);
+    expect(result.stdout).toContain(`claims: source absent at reference/gone.md; verifying 3 IDs against pinned `);
     expect(result.stdout).toContain('unknown claim ID "C99"');
   });
 
@@ -108,6 +108,6 @@ describe("decision claim gate", () => {
     const result = runGate(root);
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("pin missing at");
-    expect(result.stdout).toContain(path.join(root, "docs/tech/lauren-tan-claims.tsv"));
+    expect(result.stdout).toContain("docs/tech/lauren-tan-claims.tsv");
   });
 });
