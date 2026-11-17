@@ -3,7 +3,7 @@ import path from "node:path";
 
 import { closure, e2eSpecFiles, scopeRows } from "./e2e-scope.mjs";
 
-// #e2e-scope: docs/tech/e2e-scope.tsv must cover every screen and module, and every module row must equal its computed closure.
+// #e2e-scope
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -123,9 +123,7 @@ if (isDir("src/modules")) {
   }
 }
 
-// #screen-isolation: docs/tech/e2e-scope.tsv narrows a change inside one screen directory, so a
-// screen file may only be pulled in from outside by the module's route page rendering it. Every
-// other external consumer makes the file shared and needs an exact row that covers that consumer.
+// #screen-isolation
 const screenDir = /^(src\/modules\/[^/]+\/views\/[^/]+\/)/;
 const sourceExtensions = [".ts", ".tsx"];
 

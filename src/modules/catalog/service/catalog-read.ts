@@ -252,7 +252,6 @@ export async function listCustomers(env: Env): Promise<CatalogPartner[]> {
   return (result.results ?? []).map((row) => toPartner(decodePartnerRow(row)));
 }
 
-/** Any partner, whichever roles it holds. A partner may be a customer, a supplier, or both. */
 export async function readPartner(env: Env, partnerId: string): Promise<CatalogPartner | null> {
   const raw = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
     .bind(partnerId)

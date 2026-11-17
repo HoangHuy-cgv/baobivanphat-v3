@@ -161,17 +161,23 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
       partnerId,
       location: "vanphat",
     }),
-    codeOnEdit: await patchPrintTool(page, toolId as string, { code: "Z9999999" }),
   };
   expect(refusals.noProduct).toEqual({ status: 400, error: "invalid_print_tool_product" });
   expect(refusals.noCustomer).toEqual({ status: 400, error: "invalid_print_tool_customer" });
   expect(refusals.duplicateCode).toEqual({ status: 400, error: "duplicate_print_tool_code" });
-  expect(refusals.codeOnEdit.status).toBe(200);
+
+  const codeEdit = await patchPrintTool(page, toolId as string, { code: "Z9999999" });
+  expect(codeEdit).toEqual({ status: 200, error: "" });
   await page.reload();
   await page.getByTestId("catalog-tab-print-tool").click();
-  await expect(
-    page.locator('[data-testid="print-tool-row"][data-print-tool-code="Z9999999"]'),
-  ).toBeVisible();
+  const edited = page.locator('[data-testid="print-tool-row"][data-print-tool-code="Z9999999"]');
+  await expect(edited).toBeVisible();
+  await edited.click();
+  const codeLog = page.getByTestId("change-log-row").first();
+  await expect(codeLog).toContainText("code");
+  await expect(codeLog).toContainText("Z9999999");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".drawer-panel")).toHaveCount(0);
 
   const stock = await page.evaluate(async (id) => {
     const response = await fetch("/api/catalog/print-tools/stock", {
@@ -220,7 +226,7 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
     `refusals no_product ${refusals.noProduct.status} ${refusals.noProduct.error}, ` +
       `no_customer ${refusals.noCustomer.status} ${refusals.noCustomer.error}, ` +
       `duplicate ${refusals.duplicateCode.status} ${refusals.duplicateCode.error}, ` +
-      `code_on_edit ${refusals.codeOnEdit.status} ${refusals.codeOnEdit.error}`,
+      `code_edit ${codeEdit.status} ${codeEdit.error}`,
   );
   console.log(
     `print tool ${toolCode}: product ${productName}, location vanphat -> at_customer, ` +

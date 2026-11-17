@@ -58,8 +58,6 @@ export const MATERIAL_GROUP_LABEL: Record<MaterialGroup, string> = {
   film: labelFor("material_group", "film"),
   chemical: labelFor("material_group", "chemical"),
   packaging: labelFor("material_group", "packaging"),
-  // A material's group reuses the stock-group row of the same name; the glossary declares accessory
-  // and scrap that way instead of giving them a material_group row of their own.
   accessory: labelFor("stock_group", "accessory"),
   scrap: labelFor("stock_group", "scrap"),
 };

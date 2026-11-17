@@ -149,10 +149,6 @@ async function screenIdentity(page) {
   return { name: title === "" ? "unknown" : title, source: "title" };
 }
 
-/**
- * Every screen the shell offers this account, read from the sidebar the user reads.
- * A screen with no route cannot appear here, and a route nobody links is not a screen.
- */
 export async function shellScreens(page) {
   const links = await page.locator("aside.sidebar a[href^='/']").all();
   const screens = [];

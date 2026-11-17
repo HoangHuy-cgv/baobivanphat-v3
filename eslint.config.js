@@ -130,7 +130,7 @@ const noTestSkip = {
   create(context) {
     return {
       // #no-test-skip
-      "CallExpression[callee.object.name=/^(test|it|describe)$/][callee.property.name=/^(skip|only|todo)$/]"(
+      "CallExpression[callee.object.name=/^(test|it|describe)$/][callee.property.name=/^(skip|only|todo|fixme)$/]"(
         node,
       ) {
         context.report({ node, messageId: "skipped" });

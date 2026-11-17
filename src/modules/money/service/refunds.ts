@@ -95,10 +95,6 @@ export async function listRefundTargetsRoute(env: Env, request: Request): Promis
   }
 }
 
-/**
- * `Hoàn khách`: money goes back to a customer who overpaid. It is drafted for the
- * accountant and only the Director may post it.
- */
 export async function createCashRefund(
   env: Env,
   request: Request,

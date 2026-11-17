@@ -20,11 +20,8 @@ function git(...args) {
   return run.stdout.trim();
 }
 
-// #e2e-results: the clock is read once, before HEAD, so the file states when this process began and
-// the gate can refuse a file that started before its own commit existed.
+// #e2e-results
 const startedAt = new Date(begun).toISOString();
-// #e2e-results: the commit is read once, before the server starts, so the file can never claim a
-// HEAD this run did not build from.
 const commit = git("rev-parse", "HEAD");
 const dirty = git("status", "--porcelain", "--untracked-files=no") === "" ? "false" : "true";
 
@@ -92,8 +89,6 @@ async function start() {
       process.exit(1);
     }
     try {
-      // A probe that cannot itself hang: without the signal one stalled connection blocks the
-      // loop forever and the deadline above is never reached.
       const r = await fetch(`${state.baseUrl}/api/access/me`, { signal: AbortSignal.timeout(2000) });
       if (r) break;
     } catch {}
@@ -132,12 +127,7 @@ async function test(args) {
   if (info) console.log(`e2e db ${info.name} ${info.uuid}`);
   const dev = await dbInfo("http://localhost:5173");
   if (dev) console.log(`dev db ${dev.name} ${dev.uuid}`);
-  // Playwright owns the clock. --global-timeout fails the run, names the spec that was still
-  // running, and writes the trace, where killing the process leaves no report at all. This guards a
-  // suite-level hang, never a duration budget: on 2026-11-15 the full suite took 614s and a ten
-  // minute guard cut it off after 18 of 21 tests, so any value near a healthy run silently drops specs.
   const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 25 * 60 * 1000);
-  // A killed run must not leave the previous run's green file behind for the gate to accept.
   fs.rmSync(resultsFile, { force: true });
   const r = spawnSync(
     "pnpm",

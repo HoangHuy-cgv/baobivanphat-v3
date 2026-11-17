@@ -594,7 +594,6 @@ export async function listOrders(env: Env, request: Request): Promise<Response> 
   return json({ orders }, 200);
 }
 
-/** One order as the rest of the system sees it, without a role filter. */
 export async function loadOrderView(env: Env, orderId: string): Promise<OrderView | null> {
   const bundle = await loadBundle(env, orderId);
   return bundle === null ? null : viewOf(env, bundle);

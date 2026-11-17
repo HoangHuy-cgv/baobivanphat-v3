@@ -1,8 +1,5 @@
-/* S10: the shared .button* kit lives in platform/public.css; this import
-   keeps the sign-in wall styled from the single home without a second copy. */
 @import "../../platform/public.css";
 
-/* Sign in: v2 LoginPage.tsx */
 .sign-in {
   display: flex;
   align-items: center;
@@ -103,7 +100,6 @@
   font-size: var(--text-base);
 }
 
-/* Shell: v2 AppShell.tsx and Sidebar.tsx */
 .shell {
   display: flex;
   height: 100vh;
@@ -314,7 +310,6 @@
   font-weight: var(--weight-medium);
 }
 
-/* Action row: v2 formRow and table.code tokens */
 .action-row {
   display: flex;
   align-items: center;

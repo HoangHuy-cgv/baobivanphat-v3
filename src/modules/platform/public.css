@@ -1,5 +1,3 @@
-/* Values copied one to one from baobivanphat-v2 src/app/tokens/primitives.ts, semantic.ts,
-   components.ts and src/styles.css. Dark only: v2 has no light theme. */
 :root {
   color-scheme: dark;
 
@@ -155,7 +153,6 @@ textarea {
   box-shadow: 0 0 0 2px var(--ring);
 }
 
-/* Catalog Toolbar - v2 standard (direct tabs + right actions) */
 .catalog-toolbar,
 .catalog-tabs-bar {
   display: flex;
@@ -212,7 +209,6 @@ textarea {
   flex-shrink: 0;
 }
 
-/* Catalog Data Table */
 .catalog-table-wrap {
   width: 100%;
   overflow-x: auto;
@@ -264,7 +260,6 @@ textarea {
   color: var(--text-muted);
 }
 
-/* Centered Pagination */
 .catalog-pagination {
   display: flex;
   align-items: center;
@@ -326,7 +321,6 @@ textarea {
   user-select: none;
 }
 
-/* Drawer System */
 .drawer-backdrop {
   position: fixed;
   inset: 0;
@@ -475,7 +469,6 @@ textarea {
   font-weight: var(--weight-semibold);
 }
 
-/* Drawer Form */
 .drawer-form__body {
   flex: 1;
   overflow-y: auto;
@@ -506,9 +499,6 @@ textarea {
   gap: 12px;
 }
 
-/* Buttons: moved verbatim from access/views/screens.css (v2 LoginPage.tsx,
-   components.ts button) and catalog/views/catalog.css; S10 homes the shared
-   kit in this stylesheet, so listing and form controls take these classes. */
 .button {
   height: 40px;
   padding: 0 16px;

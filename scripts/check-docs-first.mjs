@@ -1,7 +1,4 @@
-// #docs-first: a diff that touches what a person sees must carry the document that owns it, so a
-// change starts in docs/ and CI refuses a screen, stylesheet, or label edit whose PR adds no rule,
-// design, or feature file. A local run has no base ref, so it skips and pnpm check stays usable; CI
-// passes --require-base, where a missing base is a failure and never a skip.
+// #docs-first
 import { spawnSync } from "node:child_process";
 
 const CODE = [

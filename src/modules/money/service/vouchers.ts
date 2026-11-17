@@ -796,7 +796,6 @@ export type VoucherRow = {
   createdBy: string;
 };
 
-/** Every voucher the finance screen lists, both directions, newest first. */
 export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
   const rows = await listAllVoucherRows(env);
   if (rows.length === 0) return [];

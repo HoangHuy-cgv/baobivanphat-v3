@@ -23,7 +23,6 @@ export type TransferView = {
   createdAt: string;
 };
 
-/** A transfer moves money, so both ends must be real accounts and they must differ. */
 export function parseTransferLegs(from: unknown, to: unknown): {
   fromAccount: FinancialAccount;
   toAccount: FinancialAccount;

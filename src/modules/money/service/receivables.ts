@@ -34,10 +34,6 @@ function roleOf(partner: CatalogPartner): ReceivablePartner["role"] {
   return "customer";
 }
 
-/**
- * Money customers still owe, grouped by partner. A draft order is not a debt yet:
- * the receivable opens when the order reaches `sale` (Chốt đơn).
- */
 export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
   const [orders, partners] = await Promise.all([listOrderViews(env), listPartners(env)]);
   const byId = new Map(partners.map((partner) => [partner.id, partner]));

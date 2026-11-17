@@ -11,7 +11,6 @@ function segment(value) {
   return String(value ?? "").replace(UNSAFE, "-");
 }
 
-/** One stem per run: the screen or phone, the command, the viewport it was asked for, the stamp. */
 export function evidenceStem({ command, slug, phone, viewport, at = new Date() }) {
   const stamp = at.toISOString().replace(/[:.]/g, "-");
   const head = command === "session" ? ["session", segment(phone)] : [slug ?? "home", command];
@@ -23,7 +22,6 @@ export function evidencePaths(dir, stem) {
   return { png: `${base}.png`, json: `${base}.json`, stderr: `${base}.stderr`, exit: `${base}.exit` };
 }
 
-/** What the process writes to stderr, kept as bytes, so the file is the real stream. */
 export function captureStderr() {
   const chunks = [];
   const write = process.stderr.write.bind(process.stderr);
@@ -46,12 +44,6 @@ function describe(error) {
   return String(error);
 }
 
-/**
- * Run one command through the single path that leaves evidence on disk: the report,
- * the real stderr, then the process's own code last. `run` returns
- * `{ report, code, reason, keepsJson }`; `keepsJson` means the command already wrote
- * the .json it owns, as session does with its storageState.
- */
 export async function record({ dir, stem, dryRun, plan, summary, run }) {
   const files = evidencePaths(dir, stem);
   if (dryRun) {

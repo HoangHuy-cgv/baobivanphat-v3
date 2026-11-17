@@ -693,8 +693,7 @@
 
 .quote-chips-2,
 .quote-chips-3,
-.quote-chips-4,
-.quote-chips-5 {
+.quote-chips-4 {
   display: grid;
   gap: 8px;
 }
@@ -709,16 +708,6 @@
 
 .quote-chips-4 {
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.quote-chips-5 {
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-}
-
-.quote-chips-wrap {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
 }
 
 .quote-chip {
@@ -736,11 +725,6 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.quote-chip--sm {
-  height: 30px;
-  font-size: 12px;
 }
 
 .quote-chip.is-on {
@@ -1059,12 +1043,6 @@
   max-height: 130px;
   object-fit: contain;
   border-radius: 4px;
-}
-
-.quote-media-img-placeholder {
-  font-size: 36px;
-  line-height: 1;
-  opacity: 0.85;
 }
 
 .quote-media-icon {
@@ -1419,12 +1397,7 @@
     text-overflow: ellipsis;
   }
 
-  .quote-qty-grid,
   .quote-media-split {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .quote-qty-grid > .button {
-    width: 100%;
   }
 }

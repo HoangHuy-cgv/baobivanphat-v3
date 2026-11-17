@@ -175,7 +175,6 @@ export function QuotationFormDrawer({
     draft.customerId !== "" &&
     (draft.lines.length > 0 || draft.primaryName.trim() !== "");
 
-  // 1 tầng phụ kiện duy nhất: 3-4 chip hiển thị động theo kiểu túi đã chọn
   const accessoryChips: Array<{
     key: string;
     label: string;
