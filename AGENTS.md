@@ -26,8 +26,6 @@ sentences below.
   the behaviour needs it, and say why.
 - Never commit `--no-verify`, `.skip`, `.only`, a weakened `expect(`, or an invented label.
 - `../baobivanphat-v1-audit/` is layout reference; no code is reused.
-- Desktop screens are decided desktop-first (`docs/decisions-archive.tsv:199`). A mobile viewport for
-  a desktop screen is deferred.
 
 ## Loop
 

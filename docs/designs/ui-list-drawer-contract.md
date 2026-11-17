@@ -11,7 +11,7 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 
 ### 1.1 Operating model
 * **Target Audience:** 5–10 office desktop users processing 1–10 orders/day (`90%` of operations).
-* **Desktop-First Mandate:** Primary viewport is `1920×1080` desktop (supported co giãn xuống `1024px`). Mobile viewports for desktop screens are explicitly delayed (`v3-order-centric-desktop-first-2026-11-10`). Floor roles (`warehouse`, `technician`) operate standalone micro-pages (`/floor/*`, `390×844`) without desktop sidebar. `390px` is the minimum supported width; nothing below `390px` is promised.
+* **Viewport Mandate:** Primary viewport is `1920×1080` desktop (supported co giãn xuống `1024px`). Mobile viewports are in scope for every screen, desktop screens included (`v3-mobile-in-scope-2026-11-17`). Floor roles (`warehouse`, `technician`) operate standalone micro-pages (`/floor/*`, `390×844`) without desktop sidebar. `390px` is the minimum supported width; nothing below `390px` is promised.
 
 ### 1.2 Core UI laws (Elon Musk minimalism & zero noise)
 1. **Short-name only:** All UI surfaces, tables, headers, and drawers display short-name (`name`), never machine codes (`DH-`, `BG-`, `SP-`, `DT-`...) or legal `full_name` (sole exception: cylinder engraving code on `Trục in` requires machine code per `v3-codes-are-for-machines-2026-11-05`).
