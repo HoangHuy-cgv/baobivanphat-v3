@@ -99,7 +99,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 | :--- | :--- | :--- | :--- |
 | `draft` | `CONFIRM_ORDER` | `sale` | Refreshes `payment_mode` from `partner` if changed while `draft`; passes all Confirm Gate checks AND **Gate 1** (`prepaid` deposit met or `postpaid`); clears `product.pending_plate_fee` on carried `offset` SKUs once confirmed. |
 | `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`; only `accountant` or `director` unlink a posted `PT`, [money.md §4](money.md)). Keeps `product.pending_plate_fee` intact because the order never reached `sale`. |
-| `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). Does not restore `product.pending_plate_fee`: confirmation consumed the plate fee ([money.md §3.1](money.md) owns the plate rule). |
+| `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). Does not restore `product.pending_plate_fee` ([money.md §3.1](money.md) owns the plate rule). |
 
 The guard covers every kind in that list, not only the kinds that have storage today. `PO` is stored now, as the `sales_order.purchase_noted` flag. `PX`, `PN`, `IN`, and `SX` have no table yet, so a confirmed order never carries one; each joins the same `409 live_children` guard when its table is built, and no separate flag is added for a kind that has no document.
 
@@ -117,8 +117,8 @@ The guard covers every kind in that list, not only the kinds that have storage t
 6. **Tooling & Order Type (`order_type`) Rules**:
    * `no_print`: No `order_type`, no `design_file_key`, and zero cylinder/plate fee.
    * `silk_screen`: Requires `order_type` + `design_file_key`; zero cylinder or plate charge.
-   * `rotogravure`: Requires `order_type`. **Cylinder fee (`Số trục × Đơn giá trục`) applies ONLY on `new_print`** (transferred from `Xin giá` `Chưa có trục` or entered by `director`/`accountant`, and `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` always carry `0` cylinder charge and refuse nonzero values with `400 invalid_tool_charge`). This field is the order's tool charge and freezes at `Chốt đơn`; a cylinder added after `sale` is a separate charge, never this field ([money.md §3.1](money.md) owns it).
-   * `offset`: **Plate fee (`Khuôn in`) applies ONLY once on the first order** converted from `Xin giá` (enforced via `product.pending_plate_fee > 0` until confirmed `sale`; direct reorders carry `0` plate fee and refuse nonzero manual `plateFee` with `400 invalid_tool_charge`).
+   * `rotogravure`: Requires `order_type`. Cylinder fee billing follows [money.md §3.1](money.md). `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` refuse a nonzero cylinder charge with `400 invalid_tool_charge`. This field is the order's tool charge and freezes at `Chốt đơn`; a cylinder added after `sale` is a separate charge, never this field ([money.md §3.1](money.md) owns it).
+   * `offset`: Plate fee billing follows [money.md §3.1](money.md). This section owns the direct-reorder refusal: a reorder created directly on `Đơn hàng` carries `plate_fee = 0` and refuses a nonzero manual `plateFee` with `400 invalid_tool_charge`.
 7. **Design File (`design_file_key` header + per-line variant)**:
    * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
    * `reprint`: Auto-resolves `design_file_key` from the latest `sale`/`completed` order matching `(customer_id, product_id)` (plus `brand` for bulk stock items). If no prior design exists in v3 history (e.g., carried v1 customers), user may attach/enter `design_file_key` directly on the order; still empty at Confirm refuses with `400 missing_design_file`.
@@ -148,7 +148,7 @@ The guard covers every kind in that list, not only the kinds that have storage t
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
   Opens identically for **both `prepaid` and `postpaid`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
 * **Gate 2 (Accessory Steps)**:
-  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total (`400 gate2_receivable_unpaid`); the gate never blocks a delivery.
+  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total (`400 gate2_receivable_unpaid`); the gate never blocks a delivery (§4.1 owns that rule).
   * `postpaid`: Bypasses Gate 2 unconditionally.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.

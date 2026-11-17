@@ -136,7 +136,7 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
   So accounting (`Kế toán`) always sees the exact full collectible amount without separate hidden charges.
 * **Rotogravure Cylinders (`print_tool`: `Trục in`).** Charged ONLY when `print_type === 'rotogravure'` and `order_type === 'new_print'` (converted from `Xin giá` `Chưa có trục` or entered by `accountant`/`director`). `reprint` and `reprint_edit` always add zero cylinder cost (`0`).
 * **Offset Plates (`plate`: `Khuôn in`).** Charged ONCE as a lump-sum fee on the **first `offset` order** converted from `Xin giá` (preserved via `product.pending_plate_fee` until confirmed to `sale`, preventing cancel-and-reorder fee bypass). Confirming the order to `sale` consumes the fee. Cancelling a `sale` order before any live child document does not restore the fee, and only a new priced `Xin giá` charges it again. A reorder created directly on `Đơn hàng` carries `plate_fee = 0`, so it is never charged the plate fee again.
-* **A cylinder added after `Chốt đơn`.** The order's tool charge is frozen at `Chốt đơn` ([flow.md §2.3](flow.md)) and is never edited, so a cylinder needed after `sale` is a separate tool charge added to that same order, approved before it posts by either the `director` or the `accountant` ([roles.md §2](roles.md)). It is not the order's `cylinder_quantity`, `cylinder_unit_price`, or `plate_fee`. No charge document or approval path exists yet; [BACKLOG.md](../BACKLOG.md) tracks it.
+* **A cylinder added after `Chốt đơn`.** Planned, not built: the order's tool charge is frozen at `Chốt đơn` ([flow.md §2.3](flow.md)) and will not be edited, so a cylinder needed after `sale` will be a separate tool charge on that same order, approved before it posts by either the `director` or the `accountant` ([roles.md §2](roles.md) owns the approval row). It is not the order's `cylinder_quantity`, `cylinder_unit_price`, or `plate_fee`. No charge document or approval path exists yet; [BACKLOG.md](../BACKLOG.md) tracks it.
 * **`silk_screen` & `no_print`**: Always `0` tool cost.
 
 ### 3.2 Gate 1: order submit & work / procurement start
@@ -151,7 +151,7 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
 
 * `prepaid` Customer: Accessory `Bước làm` steps are blocked unless:
   $$\text{order\_receivable} == 0$$
-  *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only: the receivable is tracked in this book and never blocks a delivery, so a `prepaid` order that still owes money is delivered and reaches `Hoàn thành` only once it is fully collected.
+  *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only. A receivable never blocks a delivery ([flow.md §4.1](flow.md) owns that rule). The receivable stays in this book, and a `prepaid` order reaches `Hoàn thành` only once it is fully collected.
 * `postpaid` Customer: Bypasses Gate 2 unconditionally (stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`).
 
 ---
