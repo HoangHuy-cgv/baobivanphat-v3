@@ -70,6 +70,39 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
   return { allowed: true, lines, reason: null };
 }
 
+const verdictPattern = /^VERDICT: (ACCEPT|REJECT|ESCALATE) ([0-9a-f]{7,40})$/;
+
+export function decideVerdict({ comments, owner, headSha }) {
+  const lines = [];
+  const ordered = comments
+    .filter((comment) => comment?.user?.login === owner && comment.user.type !== "Bot")
+    .sort((left, right) => Number(left.id) - Number(right.id));
+  let newest = null;
+  for (const comment of ordered) {
+    for (const line of (comment.body ?? "").split(/\r?\n/)) {
+      const match = verdictPattern.exec(line.trim());
+      if (match) newest = { outcome: match[1].toUpperCase(), sha: match[2].toLowerCase() };
+    }
+  }
+  const head = headSha.toLowerCase();
+  if (newest === null) {
+    return { allowed: false, lines, reason: `no judge ACCEPT for head ${short(headSha)}` };
+  }
+  lines.push(`  judge ${newest.outcome} ${short(newest.sha)}`);
+  if (newest.outcome !== "ACCEPT") {
+    return { allowed: false, lines, reason: `judge verdict is ${newest.outcome} for head ${short(headSha)}` };
+  }
+  if (!head.startsWith(newest.sha)) {
+    return {
+      allowed: false,
+      lines,
+      reason: `judge verdict targets ${short(newest.sha)}, head is ${short(headSha)}`,
+    };
+  }
+  lines.push(`  ok    judge ACCEPT for head ${short(headSha)}`);
+  return { allowed: true, lines, reason: null };
+}
+
 function repoSlug() {
   if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
   const remote = spawnSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" });
@@ -154,6 +187,28 @@ async function main(argv) {
   }
 
   console.log(`merge-gate: required ${required.join(", ")}`);
+
+  if (pr !== null) {
+    const owner = repo.split("/")[0];
+    const comments = [];
+    let page = 1;
+    let more = true;
+    while (more && page <= 10) {
+      const listed = await call(token, "GET", `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
+      if (listed.status !== 200 || !Array.isArray(listed.data)) {
+        return fail(`comments for pr #${pr} could not be read (${listed.status})`);
+      }
+      comments.push(...listed.data);
+      more = listed.data.length === 100;
+      page += 1;
+    }
+    const judge = decideVerdict({ comments, owner, headSha });
+    for (const line of judge.lines) console.log(line);
+    if (!judge.allowed) return fail(judge.reason);
+  } else {
+    console.log("merge-gate: judge not checked without --pr");
+  }
+
   const checks = await call(token, "GET", `/repos/${repo}/commits/${headSha}/check-runs?per_page=100`);
   if (checks.status !== 200 || checks.data === null || !Array.isArray(checks.data.check_runs)) {
     return fail(`check runs for ${short(headSha)} could not be read (${checks.status})`);

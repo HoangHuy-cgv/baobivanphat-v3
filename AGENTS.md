@@ -37,6 +37,7 @@ sentences below.
 - A PR body gives the target, how it was verified, and the evidence.
 - Before merge, run the `reviewer` subagent, then the `judge` subagent, each with the PR number and
   head sha. Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
+- The judge verdict line that `pnpm merge` reads is defined in `docs/tech/gates.md`.
 - When the judge escalates, stop and state the one decision needed.
 
 ## Done
