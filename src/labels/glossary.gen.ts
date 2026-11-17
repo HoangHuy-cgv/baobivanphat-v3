@@ -381,6 +381,7 @@ export const LABELS = {
     cancel: "Đã hủy",
     converted: "Đã chuyển đơn",
     expired: "Hết hạn",
+    line_awaits_price: "Chờ duyệt",
     pending_price: "Chờ tính giá",
     priced: "Đã có giá",
     rejected: "Từ chối",

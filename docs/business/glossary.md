@@ -157,6 +157,12 @@ A rejected quotation carries one reason:
 
 A rejected or unconverted customer inquiry stays on `Xin giá` (`quotation`) and never creates a `sales_order`.
 
+The added-lines table shows one more status word before a line is priced:
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `quotation_state/line_awaits_price` | Chờ duyệt | The price chip on an added quotation line whose price is not known yet. The drawer contract keeps the column header `Đơn giá (25%, Chờ duyệt)`. |
+
 ### 2.3 Document states (`purchase_order`, `receipt`, `delivery`, `print_job`, `work_order`, `cash_voucher`, `job_card`)
 
 | Code | Label |

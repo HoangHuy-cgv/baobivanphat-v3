@@ -15,4 +15,5 @@ kg	unit/kg,product_group_unit/single_film_pouch	#3-product-groups-units-routes	K
 túi	product_group_unit/laminated_pouch,product_group_unit/tui_ngcs	#3-product-groups-units-routes	Both pouch groups count in bags, so both lines print the same word.
 Dập quai	handle_type/fit_handle,work_step/fit_handle	#6-seal-closure-features	The spec option and the workshop step that performs it read the same words; §9 keeps the step.
 Đã ngưng	partner_status/inactive,employee_status/inactive	#20-partner-master-labels	An inactive partner and an inactive employee both read as stopped, and neither hides the other.
+Chờ duyệt	quotation_state/line_awaits_price,cash_voucher_state/unapproved	#21-quotation-xin-giá	A quotation line with no price yet and a cash voucher waiting for approval both read the same words, and each key names its own document.
 Phân loại	field/cash_category,field/partner_class	#20-partner-master-labels	Two different classifications share one word: a voucher's category on the money screen and a partner's class on the partner master.

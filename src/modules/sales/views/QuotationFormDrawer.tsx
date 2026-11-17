@@ -797,7 +797,7 @@ export function QuotationFormDrawer({
                   </div>
                   <div className="quote-table-col--price">
                     <span className="sales-hint">
-                      {labelFor("quotation_state", "pending_price")}
+                      {labelFor("quotation_state", "line_awaits_price")}
                     </span>
                     <button
                       type="button"
