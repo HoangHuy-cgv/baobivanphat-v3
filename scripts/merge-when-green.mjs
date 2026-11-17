@@ -70,7 +70,7 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
   return { allowed: true, lines, reason: null };
 }
 
-const verdictPattern = /^VERDICT: (ACCEPT|REJECT|ESCALATE) ([0-9a-f]{7,40})$/i;
+const verdictPattern = /^VERDICT: (ACCEPT|REJECT|ESCALATE) ([0-9a-f]{7,40})$/;
 
 export function decideVerdict({ comments, owner, headSha }) {
   const lines = [];

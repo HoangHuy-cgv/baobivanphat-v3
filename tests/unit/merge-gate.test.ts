@@ -126,8 +126,14 @@ describe("merge gate", () => {
   });
 
   it("accepts a seven-character prefix of the head sha", () => {
-    const result = judge([comment(1, `verdict: accept ${head.slice(0, 7)}`)]);
+    const result = judge([comment(1, `VERDICT: ACCEPT ${head.slice(0, 7)}`)]);
     expect(result.allowed).toBe(true);
+  });
+
+  it("refuses a verdict line in another case", () => {
+    const result = judge([comment(1, `verdict: accept ${head}`)]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
   });
 
   it("ignores a verdict sha shorter than seven characters", () => {
