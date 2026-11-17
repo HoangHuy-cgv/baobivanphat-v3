@@ -26,11 +26,26 @@ sentences below.
   the behaviour needs it, and say why.
 - Never commit `--no-verify`, `.skip`, `.only`, a weakened `expect(`, or an invented label.
 - `../baobivanphat-v1-audit/` is layout reference; no code is reused.
+- Desktop screens are decided desktop-first (`docs/decisions-archive.tsv:199`). A mobile viewport for
+  a desktop screen is deferred.
+
+## Loop
+
+- Before you fix a failure, reproduce it. Read its artifact (`.audit/playwright/`, logs) and the CI
+  run on the same commit. A failure that CI does not reproduce on that commit is triaged and reported
+  with its evidence, not fixed.
+- A PR body gives the target, how it was verified, and the evidence.
+- Before merge, run the `reviewer` subagent, then the `judge` subagent, each with the PR number and
+  head sha. Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
+- When the judge escalates, stop and state the one decision needed.
 
 ## Done
 
-- `pnpm check` exits 0, and for anything a user touches `.audit/evidence/` holds the run's own
-  `.exit`, shown as one line per screen: what it shows and what still fails.
+- `pnpm check` passes locally apart from the known Windows S4 failure at
+  `tests/e2e/sales.spec.ts:444` (right edge 391.05 > 390.5, green on Linux CI); it does not block.
+  For anything a user touches, `.audit/evidence/` holds the run's own `.exit`, shown as one line per
+  screen: what it shows and what still fails. Local `pnpm check` is fast feedback. The merge record
+  is CI on the head commit.
 - One intent per commit, staged by path. The suite and the gate run on that commit before it is
   pushed, because the gate only accepts a result file written at the commit it checks. A commit
   that exists on one disk is not the record.
