@@ -76,15 +76,7 @@ export async function createVoucherRecord(
     updatedAt: now,
   });
   for (const line of input.allocations ?? []) {
-    await db.insert(cashVoucherLine).values({
-      id: crypto.randomUUID(),
-      cashVoucherId: id,
-      referenceType: line.referenceType,
-      referenceId: line.referenceId,
-      allocatedAmount: line.allocatedAmount,
-      createdAt: now,
-      updatedAt: now,
-    });
+    await insertVoucherLine(env, id, line, now);
   }
   await recordChange(env, actor, {
     entity: "cash_voucher",
@@ -152,15 +144,7 @@ export async function replaceVoucherLines(
   const db = dbFor(env);
   await db.delete(cashVoucherLine).where(eq(cashVoucherLine.cashVoucherId, voucherId));
   for (const line of lines) {
-    await db.insert(cashVoucherLine).values({
-      id: crypto.randomUUID(),
-      cashVoucherId: voucherId,
-      referenceType: line.referenceType,
-      referenceId: line.referenceId,
-      allocatedAmount: line.allocatedAmount,
-      createdAt: now,
-      updatedAt: now,
-    });
+    await insertVoucherLine(env, voucherId, line, now);
   }
 }
 

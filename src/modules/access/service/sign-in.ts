@@ -2,8 +2,18 @@ import { eq } from "drizzle-orm";
 
 import type { Env } from "../../platform/public.ts";
 import { handleAuth, jsonResponse } from "../../platform/public.ts";
+import type { Outcome } from "../model/lockout.ts";
 import { employee, signInAttempt } from "../schema.ts";
 import { accessDb, isPhoneLocked } from "./attempt.ts";
+
+async function recordAttempt(
+  db: ReturnType<typeof accessDb>,
+  phone: string,
+  employeeId: string | null,
+  outcome: Outcome,
+): Promise<void> {
+  await db.insert(signInAttempt).values({ phone, employeeId, outcome, attemptedAt: new Date() });
+}
 
 function jsonError(status: number, error: string): Response {
   return jsonResponse({ error }, status);
@@ -28,12 +38,7 @@ export async function signIn(env: Env, request: Request): Promise<Response> {
   const { phoneNumber } = credentials;
   const db = accessDb(env);
   if (await isPhoneLocked(env, phoneNumber)) {
-    await db.insert(signInAttempt).values({
-      phone: phoneNumber,
-      employeeId: null,
-      outcome: "account_locked",
-      attemptedAt: new Date(),
-    });
+    await recordAttempt(db, phoneNumber, null, "account_locked");
     return jsonError(423, "account_locked");
   }
   const matched = await db
@@ -42,30 +47,15 @@ export async function signIn(env: Env, request: Request): Promise<Response> {
     .where(eq(employee.phone, phoneNumber))
     .get();
   if (matched && matched.status !== "active") {
-    await db.insert(signInAttempt).values({
-      phone: phoneNumber,
-      employeeId: matched.id,
-      outcome: "inactive_refused",
-      attemptedAt: new Date(),
-    });
+    await recordAttempt(db, phoneNumber, matched.id, "inactive_refused");
     return jsonError(403, "inactive_employee");
   }
   const response = await handleAuth(env, request);
   const employeeId = matched?.id ?? null;
   if (response.status === 200) {
-    await db.insert(signInAttempt).values({
-      phone: phoneNumber,
-      employeeId,
-      outcome: "success",
-      attemptedAt: new Date(),
-    });
+    await recordAttempt(db, phoneNumber, employeeId, "success");
     return response;
   }
-  await db.insert(signInAttempt).values({
-    phone: phoneNumber,
-    employeeId,
-    outcome: "wrong_password",
-    attemptedAt: new Date(),
-  });
+  await recordAttempt(db, phoneNumber, employeeId, "wrong_password");
   return jsonError(401, "wrong_credentials");
 }

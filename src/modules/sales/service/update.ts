@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 
 import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
@@ -25,6 +24,7 @@ import {
 } from "../model/order.ts";
 import {
   assertSalesLinePrice,
+  dbFor,
   fail,
   hasMixedPhysicalSpecs,
   loadBundle,
@@ -66,10 +66,6 @@ type ResolvedLine = {
   deliveryDate: string | null;
   designFileKey: string | null;
 };
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
-}
 
 function parseRawLine(raw: unknown): RawIncomingLine {
   if (raw === null || typeof raw !== "object") {

@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 
 import { can } from "../../access/public.ts";
 import { listCustomers, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
@@ -7,7 +6,7 @@ import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/p
 import { listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
-import { fail, loadBundle, ownOrder, viewOf } from "./orders.ts";
+import { dbFor, fail, loadBundle, ownOrder, reloadOrder, viewOf } from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -22,10 +21,6 @@ import {
 const DESIGN_ACTION = "attach_or_replace_design_file" as const;
 const PURCHASE_ACTION = "create_order_driven_purchase_order" as const;
 const ROUTE_ACTION = "select_route" as const;
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { salesOrder, salesOrderLine } });
-}
 
 export async function attachDesignFile(env: Env, request: Request, orderId: string): Promise<Response> {
   const session = await sessionFor(env, request);
@@ -54,9 +49,7 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
     await recordFields(env, session.actor, "sales_order", bundle.order.id, [
       { field: "design_file_key", before: bundle.order.designFileKey, after: key },
     ]);
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
+    return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;
@@ -135,9 +128,7 @@ export async function selectOrderRoute(env: Env, request: Request, orderId: stri
         { field: "route", before: line.route, after: route },
       ]);
     }
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
+    return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;
@@ -177,9 +168,7 @@ export async function toggleOrderInvoiced(
         },
       ]);
     }
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
+    return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;
@@ -284,9 +273,7 @@ export async function noteOrderPurchase(env: Env, request: Request, orderId: str
         { field: "purchase_noted", before: "false", after: "true" },
       ]);
     }
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
+    return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;

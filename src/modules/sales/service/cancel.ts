@@ -1,11 +1,10 @@
 import { eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 
 import { readPaidAmountsForOrders, unlinkDraftOrderAllocations } from "../../cash/public.ts";
 import { recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
-import { newestFirst, SalesError, type LiveChild } from "../model/order.ts";
-import { fail, loadBundle, scopedBundle, viewOf } from "./orders.ts";
+import { SalesError } from "../model/order.ts";
+import { dbFor, fail, reloadOrder, scopedBundle } from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -18,21 +17,6 @@ import {
 
 const CLOSE_ACTION = "cancel_draft_order" as const;
 const CANCEL_ACTION = "cancel_confirmed_order" as const;
-
-type Bundle = NonNullable<Awaited<ReturnType<typeof loadBundle>>>;
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { salesOrder } });
-}
-
-export async function liveChildren(env: Env, bundle: Bundle): Promise<LiveChild[]> {
-  void env;
-  const children: LiveChild[] = [];
-  if (bundle.order.purchaseNoted) {
-    children.push({ kind: "purchase_order", id: null, code: null, at: Number(bundle.order.updatedAt) });
-  }
-  return newestFirst(children);
-}
 
 export async function cancelDraft(env: Env, request: Request, orderId: string): Promise<Response> {
   const session = await sessionFor(env, request);
@@ -70,9 +54,7 @@ export async function cancelDraft(env: Env, request: Request, orderId: string): 
     await recordFields(env, session.actor, "sales_order", bundle.order.id, [
       { field: "state", before: "draft", after: "cancel" },
     ]);
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
+    return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;
@@ -92,7 +74,16 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
     if (bundle.order.state !== "sale") {
       return fail(new SalesError("invalid_order_state", "only a confirmed order cancels this way"));
     }
-    const children = await liveChildren(env, bundle);
+    const children = bundle.order.purchaseNoted
+      ? [
+          {
+            kind: "purchase_order" as const,
+            id: null,
+            code: null,
+            at: Number(bundle.order.updatedAt),
+          },
+        ]
+      : [];
     if (children.length > 0) {
       return json({ error: "live_children", children }, 409);
     }
@@ -113,9 +104,7 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
       [{ field: "state", before: "sale", after: "cancel" }],
       reason,
     );
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
+    return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;

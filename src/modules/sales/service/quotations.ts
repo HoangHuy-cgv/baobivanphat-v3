@@ -1,5 +1,4 @@
 import { asc, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 
 import { listSalespeople } from "../../access/public.ts";
 import {
@@ -39,7 +38,7 @@ import {
   type QuotationState,
   type QuotationView,
 } from "../model/quotation.ts";
-import { hasMixedPhysicalSpecs, ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
+import { dbFor, hasMixedPhysicalSpecs, ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
 import {
   allowedOnQuotations,
   forbidden,
@@ -49,10 +48,6 @@ import {
   sessionFor,
   unauthorized,
 } from "./session.ts";
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { quotation, quotationLine } });
-}
 
 function quotationFail(error: QuotationError): Response {
   if (error.code === "quotation_not_found") return json({ error: error.code }, 404);

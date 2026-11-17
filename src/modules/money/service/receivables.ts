@@ -1,27 +1,7 @@
+import type { ReceivablePartner } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import type { Env } from "../../platform/public.ts";
-
-export type ReceivableOrder = {
-  id: string;
-  code: string;
-  createdAt: string;
-  state: string;
-  amountToCollect: number;
-  paid: number;
-  receivable: number;
-};
-
-export type ReceivablePartner = {
-  partnerId: string;
-  code: string;
-  name: string;
-  role: "customer" | "supplier" | "both";
-  totalBilled: number;
-  totalPaid: number;
-  receivable: number;
-  orders: ReceivableOrder[];
-};
 
 export type ReceivableBoard = {
   total: number;

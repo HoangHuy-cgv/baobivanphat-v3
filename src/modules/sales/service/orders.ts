@@ -12,7 +12,7 @@ import {
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import { allocateCode, textOrNull, type Env } from "../../platform/public.ts";
-import { quotation, salesOrder, salesOrderLine } from "../schema.ts";
+import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   QUANTITY_MICROS_SCALE,
@@ -48,8 +48,10 @@ import {
 
 const DRAFT_ACTION = "create_or_edit_draft" as const;
 
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { quotation, salesOrder, salesOrderLine } });
+export function dbFor(env: Env) {
+  return drizzle(env.DB, {
+    schema: { quotation, quotationLine, salesOrder, salesOrderLine },
+  });
 }
 
 export function fail(error: SalesError): Response {
@@ -178,6 +180,12 @@ export async function viewOf(
   );
 }
 
+export async function reloadOrder(env: Env, orderId: string): Promise<Response> {
+  const fresh = await loadBundle(env, orderId);
+  if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
+  return json({ order: await viewOf(env, fresh) }, 200);
+}
+
 export function ownOrder(
   role: string,
   employeeId: string,
@@ -185,6 +193,20 @@ export function ownOrder(
 ): boolean {
   if (role !== "sales") return true;
   return salespersonId !== null && salespersonId === employeeId;
+}
+
+export async function touchesForeignCustomer(
+  env: Env,
+  session: { role: string; employeeId: string },
+  customerId: string,
+): Promise<boolean> {
+  if (session.role !== "sales") return false;
+  const customer = await readCustomer(env, customerId);
+  return (
+    customer !== null &&
+    customer.active &&
+    !ownOrder(session.role, session.employeeId, customer.salespersonId)
+  );
 }
 
 export type ScopedBundle<B = NonNullable<Awaited<ReturnType<typeof loadBundle>>>> =
@@ -213,12 +235,6 @@ type ParsedLine = {
   deliveryDate: string | null;
   designFileKey: string | null;
 };
-
-function parseDeliveryDate(value: unknown): string | null {
-  if (value === null || value === undefined || value === "") return null;
-  if (typeof value !== "string" || value.trim() === "") return null;
-  return value.trim();
-}
 
 export function parseToolAmount(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
@@ -291,7 +307,7 @@ function parseLineInput(
     product,
     quantityMicros,
     unitPrice: price,
-    deliveryDate: parseDeliveryDate(body.deliveryDate),
+    deliveryDate: textOrNull(body.deliveryDate),
     designFileKey: product.printType === "no_print" ? null : textOrNull(body.designFileKey),
   };
 }
@@ -623,11 +639,12 @@ export async function createOrder(env: Env, request: Request): Promise<Response>
     try {
       input = await parseCreateInput(env, session, raw);
     } catch (error) {
-      if (error instanceof SalesError && error.code === "invalid_customer" && session.role === "sales") {
-        const probe = await readCustomer(env, String(raw.customerId ?? ""));
-        if (probe && probe.active && !ownOrder(session.role, session.employeeId, probe.salespersonId)) {
-          return forbidden();
-        }
+      if (
+        error instanceof SalesError &&
+        error.code === "invalid_customer" &&
+        (await touchesForeignCustomer(env, session, String(raw.customerId ?? "")))
+      ) {
+        return forbidden();
       }
       throw error;
     }
