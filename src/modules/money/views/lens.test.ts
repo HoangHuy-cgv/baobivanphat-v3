@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { MoneyBoard } from "../../cash/public.ts";
 import type { MoneyDesk } from "./decode.ts";
 import { assemble, decodeLens, href, resolve, type MoneyRoute } from "./lens.ts";
+import { LEDGER_FILTERS } from "./labels.ts";
 
 const NOW = new Date("2026-10-15T06:00:00Z");
 
@@ -87,6 +88,23 @@ describe("decodeLens", () => {
     });
     expect(decodeLens(new URLSearchParams("status=nope"))).toEqual({ surface: "receivable" });
     expect(decodeLens(new URLSearchParams("tab=payable"))).toEqual({ surface: "receivable" });
+  });
+
+  it("offers Chờ duyệt as a fourth status the ledger accepts", () => {
+    expect(decodeLens(new URLSearchParams("status=unapproved"))).toEqual({
+      surface: "ledger",
+      kind: "receive",
+      state: "unapproved",
+      focus: { mode: "shut" },
+    });
+    expect(LEDGER_FILTERS.map((filter) => filter.id)).toEqual([
+      "all",
+      "draft",
+      "unapproved",
+      "posted",
+      "cancel",
+    ]);
+    expect(LEDGER_FILTERS.find((filter) => filter.id === "unapproved")?.label).toBe("Chờ duyệt");
   });
 
   it("lets moved win over compose, and ignores compose on Máy thổi", () => {

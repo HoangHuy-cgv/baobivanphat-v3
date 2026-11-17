@@ -75,7 +75,9 @@ export type ReceivableLine =
   | { level: "partner"; partner: ReceivablePartner }
   | { level: "order"; partnerId: string; order: ReceivableOrder };
 
-export type LedgerFilter = "all" | VoucherState;
+export const LEDGER_FILTER_STATES = ["draft", "unapproved", "posted", "cancel"] as const;
+
+export type LedgerFilter = "all" | (typeof LEDGER_FILTER_STATES)[number];
 
 export type LedgerAction =
   | { type: "post"; voucherId: string }

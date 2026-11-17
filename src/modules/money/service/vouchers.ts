@@ -28,10 +28,10 @@ import {
   refundedForVoucher,
   replaceVoucherLines,
   TIME_SPAN_IDS,
+  LEDGER_FILTER_STATES,
   updateVoucherDraftFields,
   updateVoucherLineAmount,
   updateVoucherStateRow,
-  VOUCHER_STATES,
   type CashVoucherRow,
   type FinancialAccount,
   type LedgerFilter,
@@ -508,7 +508,7 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
     const rawState = url.searchParams.get("state") ?? "all";
     let state: LedgerFilter = "all";
     if (rawState !== "all") {
-      if (!(VOUCHER_STATES as readonly string[]).includes(rawState)) {
+      if (!(LEDGER_FILTER_STATES as readonly string[]).includes(rawState)) {
         throw new MoneyError("invalid_voucher_state", `${rawState} is not a voucher state`);
       }
       state = rawState as LedgerFilter;

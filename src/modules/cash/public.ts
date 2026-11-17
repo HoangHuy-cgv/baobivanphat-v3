@@ -9,6 +9,7 @@ export {
   inSpan,
   type LedgerAction,
   ledgerActions,
+  LEDGER_FILTER_STATES,
   type LedgerFilter,
   type LedgerRow,
   type MoneyBoard,

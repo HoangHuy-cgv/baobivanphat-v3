@@ -2,12 +2,12 @@ import {
   blowingActions,
   filterLedger,
   inSpan,
+  LEDGER_FILTER_STATES,
   ledgerActions,
   narrowPartners,
   ordersForPartner,
   receivableLines,
   sliceBlowing,
-  VOUCHER_STATES,
   type BlowingAction,
   type BlowingLine,
   type LedgerAction,
@@ -60,7 +60,7 @@ export type MoneyLens =
 
 const LEDGER_KINDS = ["receive", "pay"] as const;
 const COMPOSE_DOCUMENTS = ["receive", "pay", "refund", "transfer"] as const;
-const KNOWN_STATES = ["all", ...VOUCHER_STATES] as const;
+const KNOWN_STATES = ["all", ...LEDGER_FILTER_STATES] as const;
 
 function knownState(raw: string | null): LedgerFilter | null {
   if (raw === null) return "all";

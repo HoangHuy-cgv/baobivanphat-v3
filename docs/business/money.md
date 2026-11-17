@@ -79,7 +79,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 * `customer_receipt` may carry no line at all: the posted `PT` then holds an unallocated advance for that customer. Sales may create it as a draft on an order in its own customer book; the accountant or Director posts it.
 * `scrap_sale` is created by the accountant or Director, never by Sales. It carries no partner and no allocation; it is the money half of the stock adjustment in [supply.md](supply.md) section 2.
-* `other` is a manual reason on both sides. It never allocates, and its partner is optional because some cash movements have no counterparty document.
+* `other` is a manual reason on both sides. It never allocates, and its partner is optional because some cash movements have no counterparty document. A supplier cash refund of an over-return is a `receive` `other` voucher: the supplier is the partner and the voucher names no allocation ([supply.md §1.2](supply.md) owns when the refund is due).
 * `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
 * A posted `PT` allocation label may show the target code; the `Phải thu` order subtable may show `DH-YYMM-NNN`. No other list shows a code under `v3-codes-are-for-machines-2026-11-05`.
 * The endpoint shapes, pagination envelope, draft edit rules, and error statuses are in [money-api.md](../tech/money-api.md).
@@ -116,7 +116,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 With Y11, every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spend-before-approval-2026-11-16`), and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until Y11 lands, an accountant `PC` posts on create (the bridge below).
 
-* `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher.
+* `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
 * `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
 * Month close refuses while an `unapproved` voucher is dated in the month with Y11 (§6).
 * The refund guard counts posted and unapproved refunds with Y11 (§1.2, §4).
@@ -135,7 +135,8 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
   $$\text{Tổng cần thanh toán} = \text{Tổng tiền} + \text{VAT 8\%}$$
   So accounting (`Kế toán`) always sees the exact full collectible amount without separate hidden charges.
 * **Rotogravure Cylinders (`print_tool`: `Trục in`).** Charged ONLY when `print_type === 'rotogravure'` and `order_type === 'new_print'` (converted from `Xin giá` `Chưa có trục` or entered by `accountant`/`director`). `reprint` and `reprint_edit` always add zero cylinder cost (`0`).
-* **Offset Plates (`plate`: `Khuôn in`).** Charged ONCE as a lump-sum fee on the **first `offset` order** converted from `Xin giá` (preserved via `product.pending_plate_fee` until confirmed to `sale`, preventing cancel-and-reorder fee bypass); subsequent direct orders on `Đơn hàng` carry `plate_fee = 0`.
+* **Offset Plates (`plate`: `Khuôn in`).** Charged ONCE as a lump-sum fee on the **first `offset` order** converted from `Xin giá` (preserved via `product.pending_plate_fee` until confirmed to `sale`, preventing cancel-and-reorder fee bypass). Confirming the order to `sale` consumes the fee. Cancelling a `sale` order before any live child document does not restore it, so a replacement order pays the plate again through a new priced `Xin giá`; subsequent direct orders on `Đơn hàng` carry `plate_fee = 0`.
+* **A cylinder added after `Chốt đơn`.** The order's tool charge is frozen at `Chốt đơn` ([flow.md §2.3](flow.md)) and is never edited, so a cylinder needed after `sale` is a separate tool charge added to that same order, approved before it posts. It is not the order's `cylinder_quantity`, `cylinder_unit_price`, or `plate_fee`. No charge document or approval path exists yet; [BACKLOG.md](../BACKLOG.md) tracks it, and the approving role is not decided.
 * **`silk_screen` & `no_print`**: Always `0` tool cost.
 
 ### 3.2 Gate 1: order submit & work / procurement start
@@ -158,7 +159,7 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
 ## 4. Cancelled order deposit & overpayment handling
 
 When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) or short output/customer return creates overpayment (`order_paid > amount_to_collect`, `Cần hoàn khách`):
-1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` line unlink/cancellation), leaving freed amounts on `unallocated_amount` to offset another order from that customer.
+1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` line unlink/cancellation), leaving freed amounts on `unallocated_amount` to offset another order from that customer. Sales never unlinks a posted `PT`: a salesperson cancelling a draft that already carries one asks the accountant or the Director to release the money first, and the order screen shows that hand-off instead of an unlink action.
 2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`unapproved -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. An `unapproved` refund already counts against the overpaid balance, so the guard cannot be passed twice.
 
 ---

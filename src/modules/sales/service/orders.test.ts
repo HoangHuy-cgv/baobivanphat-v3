@@ -371,6 +371,32 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(decimalKg.order?.lines[0]?.lineAmount).toBe(673_750);
   });
 
+  it("re-validates group cohesion when a confirmed sale order is edited", async () => {
+    const draft = await draftOf([{ productId: POUCH_ROTO, quantity: 1000 }], {
+      brand: null,
+      designFileKey: "design/p.png",
+    });
+    seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 2_700_000, 1);
+    expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
+
+    signIn("director");
+    const mixed = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "them dong khac nhom",
+          lines: [
+            { id: must(draft.lines[0], "line0").id, productId: POUCH_ROTO, quantity: 1000 },
+            { productId: PRICED_NGCS, quantity: 100 },
+          ],
+        }),
+        draft.id,
+      ),
+    );
+    expect(mixed.status).toBe(400);
+    expect(mixed.error).toBe("mixed_product_group");
+  });
+
   it("blocks workshop_manager from creating/editing/cancelling Đơn hàng, while letting them set Tuyến", async () => {
     signIn("workshop_manager");
     const created = await answered(

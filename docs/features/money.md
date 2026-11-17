@@ -15,7 +15,7 @@
 
 - Open `Tài chính` (`/money`) from the sidebar. The screen opens on the `Phải thu` card (`money-tab-receivable`), under the time range and the search field.
 - Switch `Phiếu thu` (`money-tab-receive`), `Phiếu chi` (`money-tab-pay`), and `Máy thổi` (`money-tab-blowing`).
-- On `Phiếu thu` or `Phiếu chi`, filter `Tất cả`, `Nháp`, `Đã ghi sổ`, or `Đã hủy`. A link to `/money?status=draft` lands on `Phiếu thu` with `Nháp` pressed.
+- On `Phiếu thu` or `Phiếu chi`, filter `Tất cả`, `Nháp`, `Chờ duyệt`, `Đã ghi sổ`, or `Đã hủy`. A link to `/money?status=draft` lands on `Phiếu thu` with `Nháp` pressed. `Chờ duyệt` is the fourth status chip for `unapproved`, whose label is owned by [glossary.md §2.3](../business/glossary.md).
 - Choose `Lập phiếu thu` or `Tạo phiếu chi` to open the create drawer. `Loại phiếu` is `Phiếu thu`, `Phiếu chi`, or `Chuyển quỹ`.
 - Click a `Phiếu thu`, `Phiếu chi`, or `Máy thổi` row to open its view. `Phải thu` only expands the partner.
 

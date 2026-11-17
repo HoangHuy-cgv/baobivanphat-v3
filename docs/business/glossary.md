@@ -157,6 +157,12 @@ A rejected quotation carries one reason:
 
 A rejected or unconverted customer inquiry stays on `Xin giá` (`quotation`) and never creates a `sales_order`.
 
+The added-lines table shows one more status word before a line is priced:
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `quotation_state/line_awaits_price` | Chờ duyệt | The price chip on an added quotation line whose price is not known yet. The drawer contract keeps the column header `Đơn giá (25%, Chờ duyệt)`. |
+
 ### 2.3 Document states (`purchase_order`, `receipt`, `delivery`, `print_job`, `work_order`, `cash_voucher`, `job_card`)
 
 | Code | Label |
@@ -182,6 +188,7 @@ A rejected or unconverted customer inquiry stays on `Xin giá` (`quotation`) and
 | `work_order_state/done` | Xong |
 | `work_order_state/cancel` | Đã hủy |
 | `cash_voucher_state/draft` | Nháp |
+| `cash_voucher_state/unapproved` | Chờ duyệt |
 | `cash_voucher_state/posted` | Đã ghi sổ |
 | `cash_voucher_state/cancel` | Đã hủy |
 | `job_card_state/open` | Chờ nhận |
@@ -509,6 +516,7 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `action/create_receive_voucher` | Lập phiếu thu | The button that opens the compose drawer for a `PT` receipt voucher. |
 | `action/create_pay_voucher` | Tạo phiếu chi | The button that opens the compose drawer for a `PC` payment voucher. |
 | `action/transfer_voucher` | Chuyển quỹ | The chip, title, and submit label of the internal transfer drawer (`cash_transfer` in [money.md §1.3](money.md)). |
+| `refusal/ask_accountant_release_deposit` | Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn | Shown on a draft order that carries a posted `PT` when the signed-in role may not unlink it; sales sees this instead of an unlink action ([money.md §4](money.md)). |
 
 ## 11. Parties
 

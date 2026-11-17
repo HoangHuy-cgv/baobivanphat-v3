@@ -796,7 +796,9 @@ export function QuotationFormDrawer({
                       : "Chưa có SL"}
                   </div>
                   <div className="quote-table-col--price">
-                    <span className="sales-hint">Chờ duyệt</span>
+                    <span className="sales-hint">
+                      {labelFor("quotation_state", "line_awaits_price")}
+                    </span>
                     <button
                       type="button"
                       className="order-line-remove"

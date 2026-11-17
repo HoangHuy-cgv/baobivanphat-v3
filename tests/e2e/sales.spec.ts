@@ -283,6 +283,14 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
     await expect(accountant.getByTestId("sales-money-paid")).toHaveText("5.076.000 đ");
   });
 
+  await test.step("Sales sees the release hand-off instead of an unlink action", async () => {
+    await sales.goto(`/sales?open=${draftOrder.id}`);
+    await expect(sales.getByTestId(`sales-pt-release-${ptVoucher.code}`)).toContainText(
+      "Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn",
+    );
+    await expect(sales.getByTestId(`sales-pt-unlink-${ptVoucher.code}`)).toHaveCount(0);
+  });
+
   await test.step("Confirm succeeds cleanly -> Đã chốt", async () => {
     const [confirmRes] = await Promise.all([
       accountant.waitForResponse(

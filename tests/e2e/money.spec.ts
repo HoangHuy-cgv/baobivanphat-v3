@@ -51,6 +51,14 @@ test("a draft link opens Phiếu thu and the create drawer opens", async ({ page
 
   await expect(page.getByTestId("money-tab-receive")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Nháp", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Chờ duyệt", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await expect(page.getByTestId("money-ledger-table")).toContainText("Không có dữ liệu phù hợp");
+  await page.getByRole("button", { name: "Nháp", exact: true }).click();
 
   await page.getByRole("button", { name: "Lập phiếu thu", exact: true }).click();
   const drawer = page.getByRole("dialog");
