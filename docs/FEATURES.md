@@ -41,8 +41,8 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | S2 | Confirm & Gate 1 (`Chờ cọc → Đã chốt`) | Transition `draft → sale` only after commercial checks AND Gate 1 (`prepaid` deposit or `postpaid`) | Passes active customer, priced lines, `Thương hiệu` (bulk), design file (`no_print` exempt; `reprint` auto-resolves or accepts attach), AND the `prepaid` Gate 1 deposit in [money.md §3.2](business/money.md); opens `order_receivable` for both `prepaid` & `postpaid` | [flow.md §2.2](../docs/business/flow.md), [money.md §3](../docs/business/money.md) | shipped | tests/e2e/sales.spec.ts |
 | S3 | Pre-child record lock | The first child PO, work order, print job, or delivery freezes the sales record | Accountant or Director edits confirmed `sale` before child docs with reason (`change_log`; `workshop_manager` switches `Tuyến` via `/route` before `PO`/`SX`); edits after child docs rejected (`line_locked_by_child`) | [flow.md §2.3](../docs/business/flow.md), [roles.md §2](../docs/business/roles.md) | planned | - |
 | S4 | Intentional edit history | Only human edits are logged | Actor, field, before, after stored; automatic changes not stored | [glossary.md §15](business/glossary.md) | planned | - |
-| S5 | Cancel draft order | Close an unpaid draft `Đơn hàng` | `draft → cancel` (`order_paid === 0`); code not reused | [flow.md §2.1](../docs/business/flow.md) | planned | - |
-| S6 | Cancel confirmed order | Only Director, and only when no child is live | Cancelled after the children are cancelled newest first | [flow.md §2.1](../docs/business/flow.md) | planned | - |
+| S5 | Cancel draft order | Close an unpaid draft `Đơn hàng` | `draft → cancel` (`order_paid === 0`); code not reused. The cancel service and order action exist; a browser spec is missing, so Status stays planned | [flow.md §2.1](../docs/business/flow.md) | planned | - |
+| S6 | Cancel confirmed order | Only Director, and only when no child is live | Cancelled after the children are cancelled newest first. The cancel service and order action exist; a browser spec is missing, so Status stays planned | [flow.md §2.1](../docs/business/flow.md) | planned | - |
 | S8 | Line quantity ledger | One place holds ordered/received/produced/delivered/remaining | All five derived, none typed by hand | [flow.md §2.4](../docs/business/flow.md) | planned | - |
 | S9 | Automatic production settlement | The commercial basis switches from ordered to actual produced output automatically | `produced > 0` updates `amount_to_collect` to `settlement_total` automatically without a manual lock button | [flow.md §2.4](../docs/business/flow.md), [money.md §3](../docs/business/money.md) | planned | - |
 | S10 | Spec snapshot on the line | A later product edit never moves an existing order | The line snapshots the spec and BOM it was created with; a later product or BOM edit changes no existing line | [catalog.md §2.2](../docs/business/catalog.md) | planned | - |
@@ -130,7 +130,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) | shipped | tests/e2e/first-sign-in.spec.ts, tests/e2e/sign-in-lockout.spec.ts |
-| A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`) | [roles.md §2](business/roles.md) | planned | - |
+| A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer `allowed()` (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`). The service exists; no browser spec covers the whole matrix, so Status stays planned | [roles.md §2](business/roles.md) | planned | - |
 | A3 | Screen access | A role opens only its screens | Every mounted screen opens only for the roles in [roles.md §3](business/roles.md); `/production` has no route yet | [roles.md §3](business/roles.md) | shipped | tests/e2e/catalog-screen-access.spec.ts |
 | A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | [roles.md §2](business/roles.md) | planned | - |
 
@@ -140,11 +140,11 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | Z1 | Sequences | Codes are gapless per prefix | `BG / DH / PO / PN / PX / SX / IN / PT / PC` from one table | [glossary.md §15](business/glossary.md) | planned | - |
 | Z2 | Attachments | Photos and design files live outside the database | Uploads use the [flow.md §4.1](business/flow.md) size limit (`PX` proof photo, return photo, placeholder design filename `design_file_key` until R2 upload pipeline lands) | [glossary.md §1](../docs/business/glossary.md) | planned | - |
-| Z3 | Change log | Who changed what, when | `entity`, `field`, `before`, `after`, `actor`, `time` (supplier/price entries redacted from `sales` and `workshop_manager`) | [glossary.md §15](../docs/business/glossary.md) | planned | - |
+| Z3 | Change log | Who changed what, when | `entity`, `field`, `before`, `after`, `actor`, `time` (supplier/price entries redacted from `sales` and `workshop_manager`). `recordFields` writes the log; a browser spec for this row, including the redaction rule, is missing, so Status stays planned | [glossary.md §15](../docs/business/glossary.md) | planned | - |
 
 ## Build order
 
-Delivered as six Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`):
+Target shape: six Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`). Catalog, quotations, sales, and money are mounted; inventory and `/me` are Stage 1 stubs; production and the `/floor/*` pages are planned and not mounted:
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
 2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping

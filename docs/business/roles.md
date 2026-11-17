@@ -14,8 +14,8 @@ Factory operates without generic `admin` superusers. The Director holds top auth
 | `workshop_manager` | Quản lý xưởng | Desktop | Prices `Xin giá` (`unit_price`, `MOQ`, cylinder/plate fees; rejects quote if unfeasible), sets `Tuyến` on `laminated_pouch`, issues `SX` work orders, schedules `Bước làm` cards, maintains products/BOM/tools/employees; ERPNext `Manufacturing User` (**does NOT create/edit/cancel `Đơn hàng`**, zero `IN` access). |
 | `accountant` | Kế toán | Desktop | Cash vouchers (`PT`/`PC`), payables/receivables, `Máy thổi` 50/50 settlement, `PO`/`PN`/`PX` & Thanh Tùng silk subcontracting (`IN`), confirmed `sale` edits before child docs, partner supplier role, catalog pricing/tools, creates/converts `Xin giá` & `Đơn hàng`. |
 | `sales` | Kinh doanh | Desktop | Own `Đối tác` (`customer`-role, `salesperson_id === me.id` on `/catalog`), `Xin giá` (`pending_price` create/edit & convert on own customers), `Đơn hàng` (`draft` create/edit & `Chốt đơn` on catalog items; `tui_ngcs >= selling_price`), design files, `PT` drafts (and cancel own unposted `draft` `PT` inside `Đơn hàng`), read-only `PX` inspection (`Đơn hàng`). |
-| `warehouse` | Thủ kho | Phone (`/floor/inventory`) | Physical inventory counts & proof photos saved as `receipt_draft` and `Phiếu trả hàng` draft, and completing a delivery by attaching the signed-slip photo (`delivery_done`); zero `IN` access, zero prices. |
-| `technician` | Kỹ thuật | Phone (`/floor/job`) | Machine execution: claims assigned `Bước làm` cards, pauses/resumes, reports good output and end-of-run scrap. |
+| `warehouse` | Thủ kho | Phone (planned `/floor/inventory`) | Physical inventory counts & proof photos saved as `receipt_draft` and `Phiếu trả hàng` draft, and completing a delivery by attaching the signed-slip photo (`delivery_done`); zero `IN` access, zero prices. The phone route is not mounted yet. |
+| `technician` | Kỹ thuật | Phone (planned `/floor/job`) | Machine execution: claims assigned `Bước làm` cards, pauses/resumes, reports good output and end-of-run scrap. The phone route is not mounted yet. |
 | `worker` | Công nhân | Phone (`/me`) | Mobile floor helper: personal account (`/me`), receives salary via `PC` `salary` vouchers. |
 
 ---
@@ -41,7 +41,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Hire / move role / deactivate employee (non-director) | yes | yes | yes | no | no | no | no |
 | Attach / replace design file (before child `PO`/`IN`/`SX` or on `draft`) | yes | no | yes | own | no | no | no |
 | Edit confirmed `sale` order (before live child `PO`/`SX`/`IN`/`PX`) | yes | no | yes | no | no | no | no |
-| Approve the post-sale cylinder charge on a `sale` order | yes | no | yes | no | no | no | no |
+| Approve the post-sale cylinder charge on a `sale` order (not built; [BACKLOG.md](../BACKLOG.md)) | yes | no | yes | no | no | no | no |
 | Set / switch `Tuyến` (`laminated_pouch` before live `PO`/`SX`) | yes | yes | no | no | no | no | no |
 | Cancel `draft` `DH` / Cancel `draft` `SX` | yes | `SX` only | `DH` only | own `DH` | no | no | no |
 | Cancel confirmed `sale` order (`DH`) | yes | no | no | no | no | no | no |
@@ -54,12 +54,12 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no | no | no |
 | Create purchase order (`PO`) | yes | no | yes | no | no | no | no |
 | Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | yes | no | yes | no | yes | no | no |
-| Record stock count on `/floor/inventory` (`count_draft`) | no | no | no | no | yes | no | no |
+| Record stock count on planned `/floor/inventory` (`count_draft`) | no | no | no | no | yes | no | no |
 | Approve stock count (`adjustment` posting on `/inventory`) | yes | no | yes | no | no | no | no |
 | Post receipt `PN` (`Nhập kho`) / `Phiếu trả hàng` | yes | no | yes | no | no | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no | no | no |
 | Create / approve work order (`SX`) | yes | yes | no | no | no | no | no |
-| Claim / report machine `Bước làm` card (Desktop `/production` or `/floor/job`) | yes | yes | no | no | no | yes | no |
+| Claim / report machine `Bước làm` card (planned Desktop `/production` or `/floor/job`) | yes | yes | no | no | no | yes | no |
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | yes | no | no |
 | Complete delivery with the signed-slip photo (`PX` `Xác nhận giao`) | yes | no | yes | no | yes | no | no |
 | Replace the delivery proof photo while `delivery_draft` | own upload | no | own upload | no | own upload | no | no |
@@ -67,13 +67,13 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no | no | no |
 | Unlock locked employee account | yes | no | no | no | no | no | no |
 
-Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule.
+Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule. The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
 
 ---
 
 ## 3. Screen access & mobile floor constraints
 
-Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Kho & Mua hàng` (`/inventory`: `director`, `accountant`), `Sản xuất` (`/production`: `director`, `workshop_manager`), `Tài chính` (`/money`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
+Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Kho & Mua hàng` (`/inventory`: `director`, `accountant`; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
@@ -81,9 +81,9 @@ Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `direct
 * The Director chair is immutable and cannot be reassigned via employee master (`400 director_not_assignable`).
 
 ### 3.2 Mobile floor constraints
-* Floor roles (`warehouse`, `technician`, `worker`) route directly to dedicated standalone phone views (`390×844`, no desktop sidebar):
-  * `warehouse` (`/floor/inventory`): Physical inventory scan/count and proof photo drafts (`receipt_draft`, `Phiếu trả hàng` draft) awaiting Accountant/Director approval, and completing a delivery with the signed-slip photo. Zero `IN` actions, zero prices.
-  * `technician` (`/floor/job`, `/floor/job/:id`): Assigned `Bước làm` cards, good output & end-of-run scrap reporting. Zero prices (`workshop_manager` and `director` can manage cards either on Desktop `/production` or when opening a Telegram `/floor/job/:id` link).
+* Floor roles (`warehouse`, `technician`, `worker`) will route to dedicated standalone phone views (`390×844`, no desktop sidebar). `/floor/inventory`, `/floor/job`, and Desktop `/production` are planned and not mounted:
+  * `warehouse` (planned `/floor/inventory`): Physical inventory scan/count and proof photo drafts (`receipt_draft`, `Phiếu trả hàng` draft) awaiting Accountant/Director approval, and completing a delivery with the signed-slip photo. Zero `IN` actions, zero prices.
+  * `technician` (planned `/floor/job`, `/floor/job/:id`): Assigned `Bước làm` cards, good output & end-of-run scrap reporting. Zero prices (`workshop_manager` and `director` will manage cards either on planned Desktop `/production` or when opening a Telegram `/floor/job/:id` link).
   * `worker` (`/me`): Personal `Công và lương` payout list.
 * If the warehouse phone is lost or broken, the accountant drafts a receipt, a supplier return, or a delivery note on a desktop, as rows §2 grant; the draft-and-post rules do not change. A stock count is not one of them: only `warehouse` records a count ([supply.md §2](supply.md)).
 * Offline behavior (`v3-phone-offline-readonly-2026-11-02`): Live network connection required for mutations; offline saves fail explicitly with `"Mất kết nối. Cần có mạng để lưu."` (no silent background write queue; photo uploads retry up to 3 times keeping drafts open on failure, and an interrupted upload starts again rather than resuming).

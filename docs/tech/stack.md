@@ -18,8 +18,8 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | Architecture Layer | Component | Choice (Cloudflare Free Tier) | Why (Musk First-Principles for a factory this size) |
 | :--- | :--- | :--- | :--- |
 | **1. Infrastructure (Nền móng)** | Edge Gateway & Routing | Cloudflare Edge + Static Assets | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker |
-| **1. Infrastructure (Nền móng)** | Relational Database | Cloudflare D1 (SQLite, 5 GB, 5M reads/day) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for this factory |
-| **1. Infrastructure (Nền móng)** | Object Storage | Cloudflare R2 (10 GB, zero egress fee) | Delivery photos (60-day lifecycle) and print design files (2-year lifecycle) never bloat the database |
+| **1. Infrastructure (Nền móng)** | Relational Database | Cloudflare D1 (SQLite; free-tier limits in §3) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for this factory |
+| **1. Infrastructure (Nền móng)** | Object Storage | Cloudflare R2 (chosen, not wired; free-tier limits in §3) | Chosen for delivery photos (60-day lifecycle) and print design files (2-year lifecycle) so they never bloat the database. No R2 binding is in `cloudflare.config.ts`; [FEATURES.md](../FEATURES.md) Z2 owns the status. |
 | **1. Infrastructure (Nền móng)** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
 | **2. Backend (Trái tim xử lý)** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
 | **2. Backend (Trái tim xử lý)** | ORM & Migrations | Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead |
@@ -31,7 +31,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | Compute | Cloudflare Workers + Static Assets |
 | Database | D1, one database, one region |
 | ORM and migrations | Drizzle, including the better-auth tables |
-| Files | R2: delivery photos 60 days, design files 2 years |
+| Files | R2 chosen, not wired: delivery photos 60 days, design files 2 years ([FEATURES.md](../FEATURES.md) Z2) |
 | Auth | better-auth, phone number plus password, lockout in the app |
 | UI | React, React Router data mode, plain CSS |
 | API router | Hono |
@@ -99,23 +99,26 @@ to pnpm 9.10.0, so the pin is what keeps CI on 12.16.1
 | Workers | 100 000 requests/day, 10 ms CPU each, 64 MiB script | no SSR; every request stays thin |
 | Static Assets | free, 20 000 files | the SPA costs no Worker request |
 | D1 | 500 MB per database, 5 GB total, 5 M rows read/day, 100 000 written/day | every filtered column needs an index |
-| R2 | 10 GB-month, egress free | lifecycle rules on day one |
+| R2 | 10 GB-month, egress free (chosen, not wired; [FEATURES.md](../FEATURES.md) Z2) | lifecycle rules when the binding lands |
 | Cron | 5 triggers | one nightly purge |
 
 Source: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
-read 2026-11-02. Re-read the limits page before promising a capacity.
+[D1 limits](https://developers.cloudflare.com/d1/platform/limits/), and
+[D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/),
+read 2026-11-17. Re-read the limits page before promising a capacity.
 
 ## 4. Vendor skills
 
-Installed from the publisher, pinned, and read-only.
+No vendor skill is installed. `skills-lock.json` is empty; that is the vendoring record
+(`v3-skills-owner-call-2026-11-17`). The table lists official skills that were considered.
 
 | Layer | Official skill | Installed | Use when |
 | :--- | :--- | :--- | :--- |
 | Cloudflare products | `cloudflare/skills` → `cloudflare` | no | not needed after the stack choice; 135 reference files for 26 products |
-| Cloudflare CLI | `cloudflare/skills` → `cf-cli` | yes | any `cf` command, sign-in, D1, R2, deploy |
-| Worker code | `cloudflare/skills` → `workers-best-practices` | yes | writing or reviewing Worker code |
-| better-auth | `better-auth/skills` → `best-practices` | yes | auth setup, plugins, sessions |
-| better-auth security | `better-auth/skills` → `security` | yes | rate limit, CSRF, cookies, audit |
+| Cloudflare CLI | `cloudflare/skills` → `cf-cli` | no | any `cf` command, sign-in, D1, R2, deploy |
+| Worker code | `cloudflare/skills` → `workers-best-practices` | no | writing or reviewing Worker code |
+| better-auth | `better-auth/skills` → `best-practices` | no | auth setup, plugins, sessions |
+| better-auth security | `better-auth/skills` → `security` | no | rate limit, CSRF, cookies, audit |
 | Drizzle | **no stable skill** | no | read the official docs; the skill ships only in the v1 beta line |
 | React, Vite, React Router, Hono | **no vendor skill** | no | read the official doc; each has `llms.txt` where listed below |
 
@@ -167,7 +170,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 1. **10 ms CPU.** No SSR and no heavy per-request work. Measure a cold request before adding middleware.
 2. **D1 reads.** The stock ledger is the largest table. Every filter gets an index; a report without one is a
    defect, not a slow page.
-3. **R2 lifecycle.** A missing rule turns 60-day photos into a permanent bill.
+3. **R2 lifecycle (when Z2 lands).** A missing rule would turn 60-day photos into a permanent bill. The binding is not in `cloudflare.config.ts`; [FEATURES.md](../FEATURES.md) Z2 owns the status.
 4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
 5. **pnpm build scripts.** pnpm may block a dependency's install script. Approve only the package that needs
    it; never allow all. A blocked native binary shows up as a build error, not an install warning.

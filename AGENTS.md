@@ -42,8 +42,8 @@ sentences below.
 
 ## Done
 
-- `pnpm check` passes locally apart from the known Windows S4 failure at
-  `tests/e2e/sales.spec.ts:444` (right edge 391.05 > 390.5, green on Linux CI); it does not block.
+- `pnpm check` passes locally apart from the known Windows S4 failure in
+  `tests/e2e/sales.spec.ts` test "S4 Mobile 390 create drawer line row and Chốt đơn stay legible and tappable" (right edge 391.05 > 390.5, green on Linux CI); it does not block.
   For anything a user touches, `.audit/evidence/` holds the run's own `.exit`, shown as one line per
   screen: what it shows and what still fails. Local `pnpm check` is fast feedback. The merge record
   is CI on the head commit.
