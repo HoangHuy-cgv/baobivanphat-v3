@@ -63,6 +63,7 @@ export const LABELS = {
     cancel: "Đã hủy",
     draft: "Nháp",
     posted: "Đã ghi sổ",
+    unapproved: "Chờ duyệt",
   },
   closure: {
     adhesive_tape: "Dán keo",
@@ -391,6 +392,7 @@ export const LABELS = {
   },
   refusal: {
     account_locked: "Tài khoản đã bị khoá",
+    ask_accountant_release_deposit: "Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn",
     change_password_failed: "Không đổi được mật khẩu",
     current_password_wrong: "Mật khẩu hiện tại không đúng",
     empty_employee_list: "Không có dữ liệu nhân viên",

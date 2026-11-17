@@ -33,6 +33,20 @@ describe("screens by role", () => {
     expect(salesIdx).toBe(quoteIdx + 1);
   });
 
+  it("lets only the warehouse open the floor inventory screen, so only it records a count", () => {
+    for (const role of [
+      "director",
+      "workshop_manager",
+      "accountant",
+      "sales",
+      "technician",
+      "worker",
+    ] as const) {
+      expect(canOpenScreen(role, "floor_inventory")).toBe(false);
+    }
+    expect(canOpenScreen("warehouse", "floor_inventory")).toBe(true);
+  });
+
   it("gives every role the personal screen", () => {
     for (const role of ROLE_CODES) expect(canOpenScreen(role, "me")).toBe(true);
   });

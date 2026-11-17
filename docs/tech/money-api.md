@@ -38,7 +38,7 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
 | `POST` | `/api/money/vouchers/:id/cancel` | `cancel_draft_voucher` for draft, `submit_money_in_voucher` for posted | `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/vouchers/:id/allocate` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/voucher-lines/:lineId/unlink` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
-| `GET` | `/api/money/ledger?kind=&state=&q=&span=&page=&limit=` | `record_payment_voucher` | `Page<VoucherRow>`; kind required (`receive` or `pay`), state `all|draft|posted|cancel`, span `today|week|month|all` |
+| `GET` | `/api/money/ledger?kind=&state=&q=&span=&page=&limit=` | `record_payment_voucher` | `Page<VoucherRow>`; kind required (`receive` or `pay`), state `all|draft|unapproved|posted|cancel`, span `today|week|month|all` |
 | `GET` | `/api/money/refund-targets?partnerId=` | `create_cash_refund` | `{ targets: RefundTarget[] }` |
 | `GET` | `/api/money/unallocated` | `unlink_voucher_allocation` | `{ vouchers: UnallocatedReceipt[] }` |
 | `GET` | `/api/money/transfers` | `record_cash_transfer` | `{ transfers: TransferView[] }` |

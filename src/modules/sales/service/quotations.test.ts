@@ -22,6 +22,7 @@ vi.mock("./session.ts", async () => {
   };
 });
 
+import { cancelConfirmed } from "./cancel.ts";
 import { confirmOrder } from "./confirm.ts";
 import { createOrder, getOrder } from "./orders.ts";
 import {
@@ -387,6 +388,16 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
       db.prepare("select pending_plate_fee as p from product where id = ?").get(productId) as { p: number }
     ).p;
     expect(remainingPending).toBe(0);
+
+    signIn("director");
+    const cancelled = await read(
+      await cancelConfirmed(env, req({ reason: "huy don offset" }), convOrderId),
+    );
+    expect(cancelled.status).toBe(200);
+    const afterSaleCancel = (
+      db.prepare("select pending_plate_fee as p from product where id = ?").get(productId) as { p: number }
+    ).p;
+    expect(afterSaleCancel).toBe(0);
   });
 
   it("blocks tui_ngcs completely, enforces custom brand-in-name + spec cohesion, and supports multi-size bulk single_film_pouch", async () => {

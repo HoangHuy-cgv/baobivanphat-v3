@@ -53,7 +53,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no | no | no |
 | Create purchase order (`PO`) | yes | no | yes | no | no | no | no |
 | Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | yes | no | yes | no | yes | no | no |
-| Record stock count on `/floor/inventory` (`count_draft`) | yes | no | yes | no | yes | no | no |
+| Record stock count on `/floor/inventory` (`count_draft`) | no | no | no | no | yes | no | no |
 | Approve stock count (`adjustment` posting on `/inventory`) | yes | no | yes | no | no | no | no |
 | Post receipt `PN` (`Nhập kho`) / `Phiếu trả hàng` | yes | no | yes | no | no | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no | no | no |
@@ -61,11 +61,12 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Claim / report machine `Bước làm` card (Desktop `/production` or `/floor/job`) | yes | yes | no | no | no | yes | no |
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | yes | no | no |
 | Complete delivery with the signed-slip photo (`PX` `Xác nhận giao`) | yes | no | yes | no | yes | no | no |
+| Replace the delivery proof photo while `delivery_draft` | own upload | no | own upload | no | own upload | no | no |
 | View customer prices & order balances | yes | yes (`Xin giá` pricing; read-only on `DH`) | yes | own | no | no | no |
 | View supplier prices & payables | yes | no | yes | no | no | no | no |
 | Unlock locked employee account | yes | no | no | no | no | no | no |
 
-Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`.
+Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule.
 
 ---
 
@@ -83,7 +84,7 @@ Desktop screens (`6` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `direct
   * `warehouse` (`/floor/inventory`): Physical inventory scan/count and proof photo drafts (`receipt_draft`, `Phiếu trả hàng` draft) awaiting Accountant/Director approval, and completing a delivery with the signed-slip photo. Zero `IN` actions, zero prices.
   * `technician` (`/floor/job`, `/floor/job/:id`): Assigned `Bước làm` cards, good output & end-of-run scrap reporting. Zero prices (`workshop_manager` and `director` can manage cards either on Desktop `/production` or when opening a Telegram `/floor/job/:id` link).
   * `worker` (`/me`): Personal `Công và lương` payout list.
-* If the warehouse phone is lost or broken, the accountant drafts the document on a desktop; the draft-and-post rules do not change.
+* If the warehouse phone is lost or broken, the accountant drafts a receipt, a supplier return, or a delivery note on a desktop, as rows §2 grant; the draft-and-post rules do not change. A stock count is not one of them: only `warehouse` records a count ([supply.md §2](supply.md)).
 * Offline behavior (`v3-phone-offline-readonly-2026-11-02`): Live network connection required for mutations; offline saves fail explicitly with `"Mất kết nối. Cần có mạng để lưu."` (no silent background write queue; photo uploads retry up to 3 times keeping drafts open on failure, and an interrupted upload starts again rather than resuming).
 
 ---

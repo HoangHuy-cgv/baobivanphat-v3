@@ -435,6 +435,16 @@ export function OrderWorkspacePanel({
                         </button>
                       </Form>
                     ) : null}
+                    {voucher.state === "posted" &&
+                    order.state === "draft" &&
+                    !permissions.canUnlinkAllocation ? (
+                      <p
+                        className="sales-hint"
+                        data-testid={`sales-pt-release-${voucher.code}`}
+                      >
+                        {labelFor("refusal", "ask_accountant_release_deposit")}
+                      </p>
+                    ) : null}
                   </div>
                 </li>
               );

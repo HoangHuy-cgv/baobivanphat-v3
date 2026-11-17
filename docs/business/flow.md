@@ -98,8 +98,8 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 | From | Action / Event | To | Required Preconditions |
 | :--- | :--- | :--- | :--- |
 | `draft` | `CONFIRM_ORDER` | `sale` | Refreshes `payment_mode` from `partner` if changed while `draft`; passes all Confirm Gate checks AND **Gate 1** (`prepaid` deposit met or `postpaid`); clears `product.pending_plate_fee` on carried `offset` SKUs once confirmed. |
-| `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`). Keeps `product.pending_plate_fee` intact if cancelled before `sale`. |
-| `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). |
+| `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`; only `accountant` or `director` unlink a posted `PT`, [money.md §4](money.md)). Keeps `product.pending_plate_fee` intact because the order never reached `sale`. |
+| `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). Does not restore `product.pending_plate_fee`: confirmation consumed the plate fee ([money.md §3.1](money.md) owns the plate rule). |
 
 ### 2.2 Multi-line scope, tooling & confirm gate invariants
 
@@ -115,7 +115,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 6. **Tooling & Order Type (`order_type`) Rules**:
    * `no_print`: No `order_type`, no `design_file_key`, and zero cylinder/plate fee.
    * `silk_screen`: Requires `order_type` + `design_file_key`; zero cylinder or plate charge.
-   * `rotogravure`: Requires `order_type`. **Cylinder fee (`Số trục × Đơn giá trục`) applies ONLY on `new_print`** (transferred from `Xin giá` `Chưa có trục` or entered by `director`/`accountant`, and `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` always carry `0` cylinder charge and refuse nonzero values with `400 invalid_tool_charge`).
+   * `rotogravure`: Requires `order_type`. **Cylinder fee (`Số trục × Đơn giá trục`) applies ONLY on `new_print`** (transferred from `Xin giá` `Chưa có trục` or entered by `director`/`accountant`, and `sales` never enters arbitrary cylinder prices; `reprint` and `reprint_edit` always carry `0` cylinder charge and refuse nonzero values with `400 invalid_tool_charge`). This field is the order's tool charge and freezes at `Chốt đơn`; a cylinder added after `sale` is a separate charge, never this field ([money.md §3.1](money.md) owns it).
    * `offset`: **Plate fee (`Khuôn in`) applies ONLY once on the first order** converted from `Xin giá` (enforced via `product.pending_plate_fee > 0` until confirmed `sale`; direct reorders carry `0` plate fee and refuse nonzero manual `plateFee` with `400 invalid_tool_charge`).
 7. **Design File (`design_file_key` header + per-line variant)**:
    * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
@@ -127,9 +127,9 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 ### 2.3 Order modification rules
 
 1. **In `draft`**: `sales` (own customers), `accountant`, and `director` edit allowed fields and lines. Whenever `order_paid > 0` on `draft`, `customer_id` is locked and edits dropping `amount_to_collect < order_paid` are refused (`400 amount_below_paid`). **`workshop_manager` NEVER creates, edits, or cancels `Đơn hàng` (`403 no_permission`)**.
-2. **In `sale` (Before Live Child Documents Exist)**: Only `director` and `accountant` may edit quantities and other commercial fields (`customer_id` ALWAYS locked; requires `Lý do sửa` in `change_log`; refuses dropping `amount_to_collect < order_paid`; skips group/print/customer validation failures). A line `unit_price` and the tooling charge are not among those fields: item 4 freezes both from `sale` (`400 price_locked_after_sale`). `workshop_manager` only sets/switches `Tuyến` via `/route` before any **live** `PO` or `SX` exists (cancelled child docs do not permanently lock).
+2. **In `sale` (Before Live Child Documents Exist)**: Only `director` and `accountant` may edit quantities and other commercial fields (`customer_id` ALWAYS locked; requires `Lý do sửa` in `change_log`; refuses dropping `amount_to_collect < order_paid`; re-validates group, print type, physical spec, and customer ownership exactly as a `draft` save does, so a confirmed edit never creates a mixed order). A line `unit_price` and the tooling charge are not among those fields: item 4 freezes both from `sale` (`400 price_locked_after_sale`). `workshop_manager` only sets/switches `Tuyến` via `/route` before any **live** `PO` or `SX` exists (cancelled child docs do not permanently lock).
 3. **In `sale` (After Live Child Documents Exist)**: All child-locked lines, core commercial fields, and `design_file_key` replacements are immutable (`400 line_locked_by_child`). To change, Director cancels live child docs newest-first, then cancels the order.
-4. **Price freezes at `Chốt đơn`** (`v3-price-freezes-at-confirm-2026-11-16`): From `sale` on, nobody edits a line `unit_price` or the tooling charge, with or without a reason (`400 price_locked_after_sale`). Quantities correct under item 2's reason rule, and the line amount recomputes from the frozen prices. A price agreed after `Chốt đơn` means a new order: the Director cancels this one first, which is refused while live children exist (`409 live_children`). A new cylinder after `sale` is a separate tool charge, not a price edit.
+4. **Price freezes at `Chốt đơn`** (`v3-price-freezes-at-confirm-2026-11-16`): From `sale` on, nobody edits a line `unit_price` or the tooling charge, with or without a reason (`400 price_locked_after_sale`). Quantities correct under item 2's reason rule, and the line amount recomputes from the frozen prices. A price agreed after `Chốt đơn` means a new order: the Director cancels this one first, which is refused while live children exist (`409 live_children`). A new cylinder after `sale` is a separate tool charge, not a price edit ([money.md §3.1](money.md) owns that charge).
 
 ### 2.4 Mathematical invariants & completion rules
 
@@ -192,11 +192,11 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `delivery_draft` | `Nháp phiếu giao`; `warehouse` saves the counted quantities + the photo of the signed paper slip on `/floor/inventory` (or Accountant/Director on Desktop); no stock deducted; the photo can be replaced while in this state. |
+| `delivery_draft` | `Nháp phiếu giao`; `warehouse` saves the counted quantities + the photo of the signed paper slip on `/floor/inventory` (or Accountant/Director on Desktop); no stock deducted; only the employee who uploaded the photo may replace it while in this state. |
 | `delivery_done` | `Đã giao` (`Xác nhận giao`); reached the moment `warehouse` attaches the `<= 5 MiB` photo of the signed slip; refused without the photo; deducts stock & updates the delivered ledger; immutable once posted. The delivery does not wait on payment. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 
-**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The uploader is named on the document and answers for what the photo shows, as does anyone who replaces the photo while `delivery_draft`. A `delivery_done` photo is never replaced or removed. Attaching the photo completes the delivery and nothing else is pressed. It does not wait on payment: a `prepaid` order that still owes money is delivered, and the receivable stays open in the money book (`money.md §3.3`) until the order is fully collected.
+**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The document names the employee who uploaded the photo. Only that employee may replace the photo while the note is `delivery_draft`; anyone else is refused. A `delivery_done` photo is never replaced or removed. Attaching the photo completes the delivery and nothing else is pressed. It does not wait on payment: a `prepaid` order that still owes money is delivered, and the receivable stays open in the money book (`money.md §3.3`) until the order is fully collected.
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 

@@ -21,7 +21,7 @@ Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director ve
 * **Supplier Variance Acceptance**: Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity.
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
   * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`.
-  * Deducts warehouse stock and reduces open supplier payables. Excess return credits offset future payables or are refunded via `PT` cash vouchers.
+  * Deducts warehouse stock and reduces open supplier payables. Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `other` (`Thu khác`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
 
 ---
 
@@ -39,7 +39,7 @@ Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 
 A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-optional-2026-11-16`). Nothing asks for a count, blocks a day, or refuses a document for want of one.
 
-* `warehouse` records counted quantities on `/floor/inventory` as `count_draft`, which moves no stock.
+* `warehouse` records counted quantities on `/floor/inventory` as `count_draft`, which moves no stock. `accountant` and `director` never record a count.
 * `accountant` or `director` approves on `/inventory`. Approval posts one signed `adjustment` row per line carrying the ledger balance, the counted balance, the signed difference, the approver, and a note.
 * Either one approves and `warehouse` never does. A difference never posts itself, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
 
