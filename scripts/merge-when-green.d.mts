@@ -11,6 +11,12 @@ export interface Verdict {
   reason: string | null;
 }
 
+export interface IssueComment {
+  id: number | string;
+  body?: string;
+  user?: { login?: string; type?: string } | null;
+}
+
 export declare function requiredJobs(workflow: string): string[];
 
 export declare function requiredJobsFromDisk(root: string): string[];
@@ -20,4 +26,10 @@ export declare function decide(input: {
   runs: CheckRun[];
   headSha: string;
   currentHeadSha: string;
+}): Verdict;
+
+export declare function decideVerdict(input: {
+  comments: IssueComment[];
+  owner: string;
+  headSha: string;
 }): Verdict;

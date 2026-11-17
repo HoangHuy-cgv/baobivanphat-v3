@@ -2,11 +2,12 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { decide, requiredJobsFromDisk, type CheckRun } from "../../scripts/merge-when-green.mjs";
+import { decide, decideVerdict, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const required = ["check", "browser"];
 const head = "a".repeat(40);
+const owner = "HoangHuy-cgv";
 
 function greenRuns(): CheckRun[] {
   return [
@@ -17,6 +18,14 @@ function greenRuns(): CheckRun[] {
 
 function verdict(runs: CheckRun[], currentHeadSha = head) {
   return decide({ required, runs, headSha: head, currentHeadSha });
+}
+
+function comment(id: number, body: string, login = owner, type = "User"): IssueComment {
+  return { id, body, user: { login, type } };
+}
+
+function judge(comments: IssueComment[], headSha = head) {
+  return decideVerdict({ comments, owner, headSha });
 }
 
 describe("merge gate", () => {
@@ -64,5 +73,66 @@ describe("merge gate", () => {
 
   it("derives the required list from the real check.yml", () => {
     expect(requiredJobsFromDisk(root)).toEqual(["check", "browser"]);
+  });
+
+  it("refuses when no judge verdict exists", () => {
+    const result = judge([]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toContain(`no judge ACCEPT for head ${head.slice(0, 7)}`);
+  });
+
+  it("refuses a verdict for a stale head sha", () => {
+    const result = judge([comment(1, `VERDICT: ACCEPT ${"b".repeat(40)}`)]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`judge verdict targets bbbbbbb, head is ${head.slice(0, 7)}`);
+  });
+
+  it("refuses a REJECT verdict", () => {
+    const result = judge([comment(1, `VERDICT: REJECT ${head}`)]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`judge verdict is REJECT for head ${head.slice(0, 7)}`);
+  });
+
+  it("refuses an ESCALATE verdict", () => {
+    const result = judge([comment(1, `VERDICT: ESCALATE ${head}`)]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`judge verdict is ESCALATE for head ${head.slice(0, 7)}`);
+  });
+
+  it("allows an ACCEPT for the current head", () => {
+    const result = judge([comment(7, `noted\nVERDICT: ACCEPT ${head}\nnothing else`)]);
+    expect(result.allowed).toBe(true);
+    expect(result.reason).toBeNull();
+    expect(result.lines).toContain(`  ok    judge ACCEPT for head ${head.slice(0, 7)}`);
+  });
+
+  it("a newer REJECT beats an older ACCEPT", () => {
+    const result = judge([
+      comment(42, `VERDICT: REJECT ${head}`),
+      comment(41, `VERDICT: ACCEPT ${head}`),
+    ]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`judge verdict is REJECT for head ${head.slice(0, 7)}`);
+  });
+
+  it("ignores verdict lines from bots and other users", () => {
+    const result = judge([
+      comment(1, `VERDICT: ACCEPT ${head}`, owner, "Bot"),
+      comment(2, `VERDICT: ACCEPT ${head}`, "chatgpt-codex-connector"),
+      comment(3, `VERDICT: ACCEPT ${head}`, "someone-else"),
+    ]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
+  });
+
+  it("accepts a seven-character prefix of the head sha", () => {
+    const result = judge([comment(1, `verdict: accept ${head.slice(0, 7)}`)]);
+    expect(result.allowed).toBe(true);
+  });
+
+  it("ignores a verdict sha shorter than seven characters", () => {
+    const result = judge([comment(1, `VERDICT: ACCEPT ${head.slice(0, 6)}`)]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
   });
 });
