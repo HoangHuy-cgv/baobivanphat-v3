@@ -101,6 +101,8 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 | `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`; only `accountant` or `director` unlink a posted `PT`, [money.md §4](money.md)). Keeps `product.pending_plate_fee` intact because the order never reached `sale`. |
 | `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). Does not restore `product.pending_plate_fee`: confirmation consumed the plate fee ([money.md §3.1](money.md) owns the plate rule). |
 
+The guard covers every kind in that list, not only the kinds that have storage today. `PO` is stored now, as the `sales_order.purchase_noted` flag. `PX`, `PN`, `IN`, and `SX` have no table yet, so a confirmed order never carries one; each joins the same `409 live_children` guard when its table is built, and no separate flag is added for a kind that has no document.
+
 ### 2.2 Multi-line scope, tooling & confirm gate invariants
 
 1. **Active Customer**: Partner holds role `customer` and `status === 'active'` (`400 invalid_customer`).
@@ -130,6 +132,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 2. **In `sale` (Before Live Child Documents Exist)**: Only `director` and `accountant` may edit quantities and other commercial fields (`customer_id` ALWAYS locked; requires `Lý do sửa` in `change_log`; refuses dropping `amount_to_collect < order_paid`; re-validates group, print type, physical spec, and customer ownership exactly as a `draft` save does, so a confirmed edit never creates a mixed order). A line `unit_price` and the tooling charge are not among those fields: item 4 freezes both from `sale` (`400 price_locked_after_sale`). `workshop_manager` only sets/switches `Tuyến` via `/route` before any **live** `PO` or `SX` exists (cancelled child docs do not permanently lock).
 3. **In `sale` (After Live Child Documents Exist)**: All child-locked lines, core commercial fields, and `design_file_key` replacements are immutable (`400 line_locked_by_child`). To change, Director cancels live child docs newest-first, then cancels the order.
 4. **Price freezes at `Chốt đơn`** (`v3-price-freezes-at-confirm-2026-11-16`): From `sale` on, nobody edits a line `unit_price` or the tooling charge, with or without a reason (`400 price_locked_after_sale`). Quantities correct under item 2's reason rule, and the line amount recomputes from the frozen prices. A price agreed after `Chốt đơn` means a new order: the Director cancels this one first, which is refused while live children exist (`409 live_children`). A new cylinder after `sale` is a separate tool charge, not a price edit ([money.md §3.1](money.md) owns that charge).
+5. **Every save leaves every line priced**: A `draft` or `sale` edit is refused while any line carries no `unit_price` and its product carries no `selling_price` (`400 line_missing_price`), the same priced-line invariant §2.2 item 2 sets at `Chốt đơn`. The save never invents a price, and the refusal names no amount because there is none.
 
 ### 2.4 Mathematical invariants & completion rules
 

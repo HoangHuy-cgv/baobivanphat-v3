@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 
+import { labelFor } from "../../../labels/index.ts";
 import { readPaidAmountsForOrders, unlinkDraftOrderAllocations } from "../../cash/public.ts";
 import { recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
@@ -34,12 +35,7 @@ export async function cancelDraft(env: Env, request: Request, orderId: string): 
     const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
     const orderPaid = paidMap.get(bundle.order.id) ?? 0;
     if (orderPaid > 0) {
-      return fail(
-        new SalesError(
-          "amount_below_paid",
-          "unlink or cancel posted deposit vouchers before cancelling this draft order",
-        ),
-      );
+      return fail(new SalesError("amount_below_paid", labelFor("error", "amount_below_paid")));
     }
     await unlinkDraftOrderAllocations(
       env,
