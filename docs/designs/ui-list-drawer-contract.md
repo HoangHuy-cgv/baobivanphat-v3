@@ -142,18 +142,18 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
   3. `Lịch sử` *(`useFitPagination`: `converted | rejected | expired | cancel`)*
 * **Table Columns (7, no STT, no codes):** `Ngày | Khách hàng | Nhóm hàng | Kiểu in | Số dòng | Hạn xin giá | Trạng thái`
 * **Canonical 3 Drawers (`540px` Desktop Right Slide-over, Zero Noise):**
-  * **1. CREATE (Tạo mới xin giá - `sales`):**
+  * **1. CREATE (Tạo mới xin giá):**
     * *Định danh:* Tên sản phẩm ở bước này chỉ là mô tả yêu cầu (vd: `Túi Bún Bò`), **chưa tạo mã `SP-NNNNN`** trong danh mục để tránh rác hệ thống. Không có dòng phụ thương hiệu hay mẫu in thừa.
     * *Khách hàng & Thương hiệu:* Hiển thị phẳng (`Công ty TNHH Thực phẩm Hương Việt` | `Hương Việt`), tuyệt đối không dùng badge "CỐ ĐỊNH" gây co cụt text.
     * *Đóng gói miệng vs Phụ kiện:*
-      * **Kiểu đóng gói miệng (Closure - Chọn 1 duy nhất):** `Zipper bấm` | `Gắn vòi` (chọn 1 loại thì các loại còn lại tự tối màu `#100e0c text-neutral-600`).
+      * **Kiểu đóng gói miệng (Closure - Chọn 1 duy nhất):** `Zipper bấm` | `Gắn vòi` (chọn 1 loại thì các loại còn lại tự tối màu `--surface-disabled` + `--text-faint`).
       * **Phụ kiện kèm theo (Features - Chọn nhiều):** `Rãnh xé` | `Lỗ treo` (bật/tắt độc lập).
     * *Thanh chất liệu 1 dòng phẳng (Borderless 1-line bar, zero text rác):*
       * Túi màng ghép: 4 tầng cấu trúc 9 chip (`PET` `OPP` │ `AL` `MPET` │ `PA` │ `PE Sữa` `PE Trong` `CPP` `MCPP`) trên **đúng 1 dòng đơn**, không wrap rớt dòng, không dùng label tiêu đề hay text ghi chú thừa.
       * Túi màng đơn: 5 chất liệu chuẩn ngành chọn 1 duy nhất (`HD`, `PP`, `PE`, `OPP`, `HDPE`).
     * *Bảng sản phẩm:* Bảng 3 cột phẳng (`Sản phẩm` | `Số lượng` | `Đơn giá`). Cột đơn giá hiển thị `Chờ duyệt` (vàng hổ phách).
     * *Footer:* `Hủy bỏ` | `Gửi tính giá →`.
-  * **2. EDIT (Sửa & Duyệt giá xưởng - `director` / `workshop_manager`):**
+  * **2. EDIT (Sửa & Duyệt giá xưởng):**
     * *Unslop triệt để:* Gỡ bỏ toàn bộ banner giải thích, viền hộp thừa.
     * *Cockpit thông số kỹ thuật:* 2 dòng text nhẹ nhàng tóm tắt quy cách và màng: `Túi đáy đứng Zipper · 220 × 150 × 40 mm · 80 mic` │ `PET / MPET / PE Sữa · In trục 3 màu (chưa có trục)`.
     * *Ghi chú kinh doanh:* Text phẳng `Ghi chú: <nội dung>` không viền hộp.
@@ -163,7 +163,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
       * Cột trái: Khung ảnh mẫu in merge trọn vẹn chiều cao các dòng tiền.
       * Cột phải: Tiền hàng, đơn giá trục (`1.800.000 đ`), VAT (8%), và `Tổng cộng` xanh ngọc.
     * *Footer:* `Từ chối` (đỏ nhẹ) | `Duyệt giá ✓` (xanh ngọc).
-  * **3. VIEW (Xem chi tiết khi Đã có giá & Chuyển đơn - `sales` / `accountant` / `director`):**
+  * **3. VIEW (Xem chi tiết khi Đã có giá & Chuyển đơn):**
     * *Header:* Tên khách hàng + badge `Đã có giá` + nút `In` (Print) + nút `✕`.
     * *Read-only cockpit:* Thông số kỹ thuật 2 cột phẳng, không đóng khung thừa.
     * *Bảng sản phẩm read-only:* 4 cột hiển thị số lượng, đơn giá xưởng đã duyệt, và thành tiền từng mẫu in.

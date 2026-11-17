@@ -520,6 +520,12 @@ test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create dra
 
   await expect(sales.getByTestId("quote-form-submit")).toBeEnabled();
   await expectTapTarget(sales.getByTestId("quote-form-submit"), MOBILE_390);
+  const filmChips = sales.locator(".quote-film-bar .quote-film-chip");
+  await expect(filmChips).toHaveCount(9);
+  const chipTops = await filmChips.evaluateAll((chips) =>
+    chips.map((chip) => Math.round(chip.getBoundingClientRect().top)),
+  );
+  expect(new Set(chipTops).size, `film chips occupy ${new Set(chipTops).size} rows`).toBe(1);
   await expectNoHorizontalOverflow(sales, ".drawer-panel");
   await captureEvidence(sales, "q3-mobile-390-create-drawer");
 

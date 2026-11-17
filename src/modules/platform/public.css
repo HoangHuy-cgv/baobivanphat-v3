@@ -35,6 +35,9 @@
   --radius-lg: 8px;
   --radius-xl: 12px;
   --shadow-drawer: -4px 0 24px rgba(0, 0, 0, 0.6);
+  --shadow-primary: 0 4px 12px rgba(37, 99, 235, 0.35);
+  --shadow-raised: 0 2px 6px rgba(0, 0, 0, 0.3);
+  --surface-disabled: rgba(0, 0, 0, 0.2);
 
   --font: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
   --text-xs: 11px;

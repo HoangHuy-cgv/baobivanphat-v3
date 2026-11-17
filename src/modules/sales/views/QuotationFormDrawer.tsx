@@ -807,7 +807,7 @@ export function QuotationFormDrawer({
             <thead>
               <tr>
                 <th>Mẫu in / Sản phẩm</th>
-                <th className="num">Số lượng</th>
+                <th className="num">{labelFor("field", "quantity")}</th>
                 <th className="num">Đơn giá</th>
                 <th style={{ width: 32 }}></th>
               </tr>
