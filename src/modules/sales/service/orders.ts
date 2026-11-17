@@ -15,7 +15,6 @@ import { allocateCode, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
-  QUANTITY_MICROS_SCALE,
   SalesError,
   microsToQuantity,
   needsBrand,
@@ -64,7 +63,7 @@ export function fail(error: SalesError): Response {
   return json({ error: error.code }, 400);
 }
 
-export function failCode(code: SalesErrorCode): Response {
+function failCode(code: SalesErrorCode): Response {
   return fail(new SalesError(code, code));
 }
 
@@ -92,10 +91,6 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
 }
 
 function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
-  const micros =
-    row.quantityMicros > 0
-      ? row.quantityMicros
-      : Math.round(row.quantity * QUANTITY_MICROS_SCALE);
   return {
     id: row.id,
     orderId: row.orderId,
@@ -104,8 +99,8 @@ function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
     productGroup: parseProductGroup(row.productGroup),
     printType: parsePrintType(row.printType),
     route: row.route === null ? null : (row.route as StoredLine["route"]),
-    quantity: microsToQuantity(micros),
-    quantityMicros: micros,
+    quantity: microsToQuantity(row.quantityMicros),
+    quantityMicros: row.quantityMicros,
     unitPrice: row.unitPrice,
     deliveryDate: row.deliveryDate,
     designFileKey: row.designFileKey ?? null,
@@ -195,7 +190,7 @@ export function ownOrder(
   return salespersonId !== null && salespersonId === employeeId;
 }
 
-export async function touchesForeignCustomer(
+async function touchesForeignCustomer(
   env: Env,
   session: { role: string; employeeId: string },
   customerId: string,
@@ -459,7 +454,7 @@ export async function persistOrderRecord(
       productGroup: line.productGroup,
       printType: line.printType,
       route: null,
-      quantity: Math.max(Number.MIN_VALUE, microsToQuantity(line.quantityMicros)),
+      quantity: microsToQuantity(line.quantityMicros),
       quantityMicros: line.quantityMicros,
       unitPrice: line.unitPrice,
       deliveryDate: line.deliveryDate,

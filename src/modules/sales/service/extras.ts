@@ -209,8 +209,7 @@ export async function getOrderWorkspace(
   const vouchers = await listOrderVouchers(env, order.id);
   const canAllocateAdvance =
     can(session.role, "unlink_voucher_allocation") === "allow" &&
-    order.state !== "cancel" &&
-    order.orderReceivable >= 0;
+    order.state !== "cancel";
   const unallocatedReceipts = canAllocateAdvance
     ? await listUnallocatedCustomerReceipts(env, order.customer.id)
     : [];

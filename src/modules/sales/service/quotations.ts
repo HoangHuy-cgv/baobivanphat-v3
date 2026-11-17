@@ -19,6 +19,7 @@ import { quotation, quotationLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   microsToQuantity,
+  toolTotal,
   type PrintType,
   type ProductGroup,
 } from "../model/order.ts";
@@ -125,7 +126,7 @@ async function buildQuotationView(
     spec: parseJsonSpec(line.specJson),
     convertedProductId: line.convertedProductId,
   }));
-  const toolAmount = row.cylinderQuantity * row.cylinderUnitPrice + row.plateFee;
+  const toolAmount = toolTotal(row);
   return {
     id: row.id,
     code: row.code,

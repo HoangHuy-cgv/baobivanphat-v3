@@ -63,17 +63,10 @@ export async function createCredentialUser(
   });
   const userId = signedUp.user.id;
   const db = dbFor(env);
-  const before = await db
-    .select({ phoneNumber: schema.user.phoneNumber })
-    .from(schema.user)
-    .where(eq(schema.user.id, userId))
-    .get();
-  if (!before?.phoneNumber) {
-    await db
-      .update(schema.user)
-      .set({ phoneNumber: input.phone, updatedAt: new Date() })
-      .where(eq(schema.user.id, userId));
-  }
+  await db
+    .update(schema.user)
+    .set({ phoneNumber: input.phone, updatedAt: new Date() })
+    .where(eq(schema.user.id, userId));
   const stored = await db
     .select({ phoneNumber: schema.user.phoneNumber })
     .from(schema.user)

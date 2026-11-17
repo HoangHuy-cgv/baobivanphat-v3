@@ -11,7 +11,7 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { employee } });
 }
 
-export async function refuseUntilPasswordChanged(
+async function refuseUntilPasswordChanged(
   env: Env,
   request: Request,
 ): Promise<Response | null> {

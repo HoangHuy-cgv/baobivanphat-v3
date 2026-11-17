@@ -10,7 +10,6 @@ import {
   lineGoodsFromMicros,
   lineLedger,
   needsBrand,
-  newestFirst,
   orderPrintType,
   orderTotal,
   parseOrderType,
@@ -286,16 +285,5 @@ describe("input parsing & UOM micros", () => {
     expect(parseRoute("")).toBeNull();
     expect(failOf(() => parseOrderType("old_print"))).toBe("invalid_order_type");
     expect(parseOrderType(null)).toBeNull();
-  });
-});
-
-describe("live children", () => {
-  it("lists the open children newest first", () => {
-    const ordered = newestFirst([
-      { kind: "receipt", id: "old", code: null, at: 10 },
-      { kind: "delivery", id: "new", code: "PX-2611-001", at: 30 },
-      { kind: "work_order", id: "mid", code: "SX-2611-001", at: 20 },
-    ]);
-    expect(ordered.map((child) => child.id)).toEqual(["new", "mid", "old"]);
   });
 });

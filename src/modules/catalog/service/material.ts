@@ -56,6 +56,16 @@ function inputOf(row: typeof material.$inferSelect): MaterialInput {
   };
 }
 
+function toValues(input: MaterialInput) {
+  return {
+    name: input.name,
+    nameKey: nameKey(input.name),
+    materialGroup: input.group ?? null,
+    materialSpec: input.spec ?? null,
+    materialUnit: input.unit ?? null,
+  };
+}
+
 export async function listMaterialMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -79,11 +89,7 @@ export async function createMaterialMaster(env: Env, request: Request): Promise<
     await dbFor(env).insert(material).values({
       id,
       code: allocated.code,
-      name: input.name,
-      nameKey: nameKey(input.name),
-      materialGroup: input.group ?? null,
-      materialSpec: input.spec ?? null,
-      materialUnit: input.unit ?? null,
+      ...toValues(input),
       createdAt: now,
       updatedAt: now,
     });
@@ -113,14 +119,7 @@ export async function updateMaterialMaster(
     if (changes.length === 0) return json({ material: toRow(current), changed: 0 }, 200);
     await db
       .update(material)
-      .set({
-        name: input.name,
-        nameKey: nameKey(input.name),
-        materialGroup: input.group ?? null,
-        materialSpec: input.spec ?? null,
-        materialUnit: input.unit ?? null,
-        updatedAt: new Date(),
-      })
+      .set({ ...toValues(input), updatedAt: new Date() })
       .where(eq(material.id, materialId));
     await recordFields(env, session.actor, ENTITY, materialId, changes);
     const updated = await db.select().from(material).where(eq(material.id, materialId)).get();

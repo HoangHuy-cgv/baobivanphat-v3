@@ -10,8 +10,6 @@ export type PrintToolLocation = (typeof PRINT_TOOL_LOCATIONS)[number];
 
 export const PRINT_TOOL_STOCK_DOCUMENTS = ["receipt", "delivery", "stock_ledger_entry"] as const;
 
-export type PrintToolStockDocument = (typeof PRINT_TOOL_STOCK_DOCUMENTS)[number];
-
 export const PRINT_TOOL_CODE_LIMIT = 32;
 
 export const PRINT_TOOL_PRODUCT_LIMIT = 200;

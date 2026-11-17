@@ -17,14 +17,12 @@ import {
   unauthorized,
 } from "./session.ts";
 
-export { readCloseRow };
-
 function fail(error: MoneyError): Response {
   if (error.code === "month_not_closed") return json({ error: error.code }, 404);
   return json({ error: error.code }, 400);
 }
 
-function isMonth(value: unknown): value is string {
+export function isMonth(value: unknown): value is string {
   return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value.trim());
 }
 
