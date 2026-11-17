@@ -1,4 +1,4 @@
-import { listEmployeeNames, readEmployee } from "../../access/public.ts";
+import { listEmployeeNames, readEmployeeById } from "../../access/public.ts";
 import {
   assertAllocationsWithinAmount,
   categorySpec,
@@ -91,9 +91,9 @@ export async function buildVoucherView(
     row.state === "cancel" ? 0 : computeUnallocatedAmount(row.amount, allocatedAmount, refunded);
   const [partner, employee, creator, poster, refCodes] = await Promise.all([
     row.partnerId === null ? null : readPartner(env, row.partnerId),
-    row.employeeId === null ? null : readEmployee(env, row.employeeId),
-    readEmployee(env, row.createdBy),
-    row.postedBy === null ? null : readEmployee(env, row.postedBy),
+    row.employeeId === null ? null : readEmployeeById(env, row.employeeId),
+    readEmployeeById(env, row.createdBy),
+    row.postedBy === null ? null : readEmployeeById(env, row.postedBy),
     resolveReferenceCodes(env, lines),
   ]);
   const lineViews = lines.map((line) => {
@@ -857,7 +857,7 @@ export async function createCashPaymentVoucher(
       if (partnerId !== "") {
         throw new MoneyError("invalid_partner", "a salary voucher carries no partner");
       }
-      const person = await readEmployee(env, employeeId);
+      const person = await readEmployeeById(env, employeeId);
       if (!person) throw new MoneyError("invalid_employee", `${employeeId} is not an employee`);
       employee = person.id;
     } else if (spec.party === "supplier") {

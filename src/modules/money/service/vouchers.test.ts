@@ -78,6 +78,10 @@ async function readJson(response: Response) {
       partnerId: string | null;
       partnerName: string | null;
       partnerLegalName: string | null;
+      employeeId: string | null;
+      employeeName: string | null;
+      createdByName: string | null;
+      postedByName: string | null;
       amount: number;
       allocatedAmount: number;
       unallocatedAmount: number;
@@ -118,6 +122,16 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
         `('${ORDER_1}', 'DH-2611-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1), ` +
         `('${ORDER_2}', 'DH-2611-002', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1), ` +
         `('${ORDER_CANCEL}', 'DH-2611-003', '${CUSTOMER}', 'prepaid', 8, 'cancel', 1, 1)`,
+    );
+    db.exec(
+      `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ` +
+        `('user-accountant', 'Le Thi Ke Toan', 'accountant@x.invalid', 0, 0, 0), ` +
+        `('user-payee', 'Tran Van Nhan Vien', 'payee@x.invalid', 0, 0, 0)`,
+    );
+    db.exec(
+      `insert into employee (id, code, name, phone, role, user_id, status, created_at) values ` +
+        `('employee-accountant', 'NV-00003', 'Le Thi Ke Toan', '0901000002', 'accountant', 'user-accountant', 'active', 0), ` +
+        `('employee-payee', 'NV-00010', 'Tran Van Nhan Vien', '0901000010', 'worker', 'user-payee', 'active', 0)`,
     );
   });
 
@@ -334,6 +348,37 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(detail.status).toBe(200);
     expect(detail.voucher?.lines[0]?.referenceCode).toBe("DH-2611-001");
     expect(detail.voucher?.partnerName).toBe("Khach A");
+  });
+
+  it("names the employee, creator and poster from their employee ids", async () => {
+    signIn("accountant");
+    const receipt = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, account: "cash", amount: 2_000_000 }),
+      ),
+    );
+    expect(receipt.status).toBe(201);
+    expect(receipt.voucher?.createdByName).toBe("Le Thi Ke Toan");
+    if (receipt.voucher?.state === "posted") {
+      expect(receipt.voucher.postedByName).toBe("Le Thi Ke Toan");
+    }
+
+    const salary = await readJson(
+      await createCashPaymentVoucher(
+        env,
+        req({
+          category: "salary",
+          employeeId: "employee-payee",
+          account: "cash",
+          unit: "van_phat",
+          amount: 5_000_000,
+        }),
+      ),
+    );
+    expect(salary.status).toBe(201);
+    expect(salary.voucher?.employeeName).toBe("Tran Van Nhan Vien");
+    expect(salary.voucher?.createdByName).toBe("Le Thi Ke Toan");
   });
 
   it("edits a draft receipt and refuses to edit a posted one", async () => {

@@ -81,6 +81,8 @@ The ledger query filters by time before paginating, so `total`, `pages`, and the
 
 `referenceCode` is the display label; the stored link is the UUID. A missing target yields `null`, never a fabricated code.
 
+`employeeName`, `createdByName`, and `postedByName` resolve `cash_voucher.employee_id`, `created_by`, and `posted_by` against `employee.id`, the key those three columns store; a voucher whose employee row is gone carries `null`.
+
 `partnerLegalName` is the name a printed voucher shows: `partner.full_name` when it holds one, otherwise `partner.name`; `null` when the voucher carries no partner. `history` is the `change_log` trail of this voucher, newest first and capped at 50 entries. Each entry names the field that changed, the before and after text, the reason when one was required, and the actor and epoch second recorded with it.
 
 ### `VoucherRow` (board and ledger)
