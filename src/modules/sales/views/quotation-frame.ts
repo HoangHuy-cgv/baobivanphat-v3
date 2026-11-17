@@ -84,7 +84,7 @@ export const LAMINATED_STRUCTURE_LAYERS = [
   { key: "seal", label: "Hàn dán", color: "#10b981", options: ["PE Sữa", "PE Trong", "CPP", "MCPP"] },
 ] as const;
 
-export const SINGLE_FILM_MATERIALS = ["HD", "PP", "PE Sữa", "PE Trong", "OPP"] as const;
+export const SINGLE_FILM_MATERIALS = ["HD", "PP", "PE", "OPP", "HDPE"] as const;
 
 export const QUOTE_POUCH_OPTIONS_BY_GROUP: Record<ProductGroup, readonly string[]> = {
   laminated_pouch: [
@@ -341,7 +341,7 @@ export type QuoteDraft = {
 export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
   if (group === "single_film_pouch") {
     return {
-      materialSpec: "PE Trong",
+      materialSpec: "PE",
       pouchStyle: "pillow_bag",
       sealType: "back_center",
       closure: "open",

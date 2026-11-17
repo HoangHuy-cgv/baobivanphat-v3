@@ -704,7 +704,7 @@ export function QuotationFrame({
                       className="button button--primary"
                       onClick={() => setConvertOpen(true)}
                     >
-                      Chuyển thành đơn
+                      Chuyển thành đơn hàng →
                     </button>
                   ) : null}
                 </div>

@@ -714,30 +714,40 @@
   min-width: 0;
   height: 36px;
   padding: 0 8px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-hairline);
+  background: var(--canvas);
+  color: var(--text-faint);
   font: inherit;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  transition: all var(--duration-fast) var(--easing);
+}
+
+.quote-chip:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--border);
+  background: var(--card);
 }
 
 .quote-chip.is-on {
   border-color: var(--primary);
-  background: rgba(59, 130, 246, 0.14);
-  color: var(--text);
-  font-weight: 600;
+  background: var(--primary);
+  color: var(--primary-fg);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-primary);
 }
 
 .quote-chip.is-locked,
 .quote-chip:disabled {
-  opacity: 0.42;
+  opacity: 0.3;
   cursor: default;
+  background: var(--surface-disabled);
+  color: var(--text-faint);
 }
 
 .quote-dim-bar {
@@ -789,53 +799,66 @@
 
 .quote-film-bar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   width: 100%;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 4px 0;
+  gap: 2px;
+  padding: 2px 0;
   min-width: 0;
   box-sizing: border-box;
-}
-
-@media (min-width: 600px) {
-  .quote-film-bar {
-    flex-wrap: nowrap;
-    justify-content: space-between;
-  }
 }
 
 .quote-film-bar__layer {
   display: flex;
   align-items: center;
-  gap: 3px;
-  flex-wrap: wrap;
+  gap: 2px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .quote-film-chip {
   height: 28px;
-  padding: 0 8px;
-  border-radius: 4px;
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
+  padding: 0 6px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-hairline);
+  background: var(--canvas);
+  color: var(--text-faint);
   font: inherit;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: 11.5px;
+  font-weight: var(--weight-medium);
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--duration-fast) var(--easing);
+  flex-shrink: 0;
 }
 
 .quote-film-chip:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text);
+  background: var(--hover);
+  color: var(--text-muted);
 }
 
 .quote-film-chip.is-on {
-  background: rgba(255, 255, 255, 0.1);
-  font-weight: 700;
+  background: var(--sidebar-active-bg);
+  border-color: var(--border-strong);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-raised);
+}
+
+@media (max-width: 640px) {
+  .quote-film-bar {
+    gap: 1px;
+  }
+  .quote-film-bar__layer {
+    gap: 1px;
+  }
+  .quote-film-bar .quote-sep {
+    font-size: 9px;
+  }
+  .quote-film-chip {
+    padding: 0 2px;
+    font-size: 10px;
+  }
 }
 
 .quote-add-line-btn {
@@ -1234,7 +1257,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #24201c;
+  background: var(--card);
   border: 1px solid var(--border);
 }
 
