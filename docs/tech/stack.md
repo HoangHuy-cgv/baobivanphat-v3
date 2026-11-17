@@ -178,5 +178,14 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 - Local D1 migrations: `pnpm db:migrate` (listed in [AGENTS.md](../../AGENTS.md#commands)) applies `drizzle/*.sql` through the dev server. The `.sql` files are hand-written and applied in file order; `drizzle/meta` snapshots are not kept, so `drizzle-kit generate` is not the path. `cf d1 migrations apply`
   needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
   (measured 2026-11-03). The row is in [decisions.tsv](../decisions.tsv).
+- Production D1 migrations: the deploy job's `Migrate the production D1 database` step runs
+  `node scripts/d1-migrate-production.mjs` after `cf build` and before `cf deploy`. It resolves the
+  `baobivanphat-v3` database ID with `cf d1 list --name`, prints whether `d1_migrations` exists and what it
+  holds, the pending list from `cf d1 migrations list <id> --dir drizzle`, and the data preconditions in
+  `scripts/lib/d1-migrations.mjs` for pending risky files. It fails before applying when the bookkeeping
+  table is missing while application tables exist, a pending file is not newer than the last applied one, or
+  a precondition fails. Otherwise it runs `cf d1 migrations apply <id> --dir drizzle` and prints
+  `pending after apply:` which must be empty. The job needs only `CLOUDFLARE_API_TOKEN` and
+  `CLOUDFLARE_ACCOUNT_ID` from the production environment. The row is in [decisions.tsv](../decisions.tsv).
 - `cf` 1.0.0-beta.27 is installed as a devDependency and runs through pnpm; it is not on PATH, so run
   `pnpm exec cf <command>` or a package script instead of `cf`.

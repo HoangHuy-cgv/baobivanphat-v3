@@ -110,6 +110,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec cf workers types
       - run: pnpm exec cf build
+      - name: Migrate the production D1 database
+        run: node scripts/d1-migrate-production.mjs
       - name: Write the production secret file
         run: printf 'BETTER_AUTH_SECRET=%s\n' "$BETTER_AUTH_SECRET" > .dev.vars
       - run: pnpm exec cf deploy --prebuilt --mode production --secrets-file .dev.vars
