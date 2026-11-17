@@ -544,4 +544,44 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const confirmed = await answered(await confirmOrder(env, request(undefined), variants.id));
     expect(confirmed.status).toBe(200);
   });
+
+  it("refuses to cancel a confirmed order once its purchase note marks a child document", async () => {
+    const noted = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
+    seedPostedReceipt(noted.id, CUSTOMER_PREPAID, 5_076_000, 1);
+    signIn("sales", SELLER);
+    expect((await answered(await confirmOrder(env, request(undefined), noted.id))).status).toBe(200);
+    signIn("accountant");
+    expect((await answered(await noteOrderPurchase(env, request(undefined), noted.id))).status).toBe(200);
+
+    signIn("director");
+    const blocked = await answered(await cancelConfirmed(env, request(undefined), noted.id));
+    expect(blocked.status).toBe(409);
+    expect(blocked.error).toBe("live_children");
+    expect(blocked.children?.[0]?.kind).toBe("purchase_order");
+
+    const clean = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
+    seedPostedReceipt(clean.id, CUSTOMER_PREPAID, 5_076_000, 2);
+    signIn("sales", SELLER);
+    expect((await answered(await confirmOrder(env, request(undefined), clean.id))).status).toBe(200);
+    signIn("director");
+    const cancelled = await answered(await cancelConfirmed(env, request(undefined), clean.id));
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.order?.state).toBe("cancel");
+  });
+
+  it("refuses saving an order edit while a stored line has no price", async () => {
+    const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
+    const lineId = must(draft.lines[0], "line0").id;
+    db.exec("update product set selling_price = null where id = 'product-priced'");
+    signIn("sales", SELLER);
+    const lineKeepsPrice = await answered(
+      await updateOrder(env, request({ note: "catalog price cleared" }), draft.id),
+    );
+    expect(lineKeepsPrice.status).toBe(200);
+
+    db.exec(`update sales_order_line set unit_price = null where id = '${lineId}'`);
+    const refused = await answered(await updateOrder(env, request({ note: "recheck" }), draft.id));
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("line_missing_price");
+  });
 });

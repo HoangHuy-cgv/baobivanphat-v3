@@ -60,7 +60,10 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
   );
 }
 
-export async function readEmployee(env: Env, userId: string): Promise<EmployeeRef | null> {
+export async function readEmployeeByUserId(
+  env: Env,
+  userId: string,
+): Promise<EmployeeRef | null> {
   const row = await dbFor(env)
     .select({
       id: employee.id,
@@ -69,6 +72,23 @@ export async function readEmployee(env: Env, userId: string): Promise<EmployeeRe
     })
     .from(employee)
     .where(eq(employee.userId, userId))
+    .get();
+  if (row === undefined) return null;
+  return { ...row, role: parseRoleCode(row.role) };
+}
+
+export async function readEmployeeById(
+  env: Env,
+  employeeId: string,
+): Promise<EmployeeRef | null> {
+  const row = await dbFor(env)
+    .select({
+      id: employee.id,
+      name: employee.name,
+      role: employee.role,
+    })
+    .from(employee)
+    .where(eq(employee.id, employeeId))
     .get();
   if (row === undefined) return null;
   return { ...row, role: parseRoleCode(row.role) };

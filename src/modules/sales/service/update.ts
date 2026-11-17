@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 
+import { labelFor } from "../../../labels/index.ts";
 import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import { recordFields, textOrNull, type Env } from "../../platform/public.ts";
@@ -355,11 +356,15 @@ async function editSaleOrDraft(
       if (!product) {
         throw new SalesError("product_not_found", `${line.productId} names no stored product`);
       }
+      const price = line.unitPrice ?? product.sellingPrice;
+      if (price === null || price <= 0) {
+        throw new SalesError("line_missing_price", labelFor("error", "line_missing_price"));
+      }
       return {
         id: line.id,
         product,
         quantityMicros: line.quantityMicros,
-        unitPrice: line.unitPrice ?? product.sellingPrice ?? 1,
+        unitPrice: price,
         route: line.route,
         deliveryDate: line.deliveryDate,
         designFileKey: line.designFileKey,
@@ -444,10 +449,7 @@ async function editSaleOrDraft(
     toolTotal(nextTool),
   );
   if (orderPaid > 0 && nextTotal < orderPaid) {
-    throw new SalesError(
-      "amount_below_paid",
-      `updated order total ${nextTotal} cannot drop below paid amount ${orderPaid}`,
-    );
+    throw new SalesError("amount_below_paid", labelFor("error", "amount_below_paid"));
   }
 
   const nextNote = "note" in body ? textOrNull(body.note) : bundle.order.note;
