@@ -130,6 +130,12 @@
   gap: 24px;
 }
 
+@media (max-width: 767px) {
+  .sidebar {
+    display: none;
+  }
+}
+
 .sidebar__brand {
   display: flex;
   align-items: center;
