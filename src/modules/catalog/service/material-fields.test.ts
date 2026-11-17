@@ -1,10 +1,11 @@
-import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { applyMigrations, envFor } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
@@ -27,70 +28,11 @@ import {
   updateMaterialMaster,
 } from "./material.ts";
 
-const root = path.resolve(import.meta.dirname, "../../../..");
-
 function signIn(role: Role): void {
   holders.session = {
     actor: { userId: `user-${role}`, phone: null, name: role },
     role,
   };
-}
-
-function envFor(db: DatabaseSync): Env {
-  return {
-    DB: {
-      prepare(sql: string) {
-        const statement = db.prepare(sql);
-        const columns = statement.columns().map((column) => column.name);
-        return {
-          bind(...params: unknown[]) {
-            const values = params as never[];
-            return {
-              async first<T>(): Promise<T | null> {
-                return (statement.get(...values) as T | undefined) ?? null;
-              },
-              async run() {
-                const info = statement.run(...values);
-                return {
-                  success: true,
-                  meta: {
-                    last_row_id: Number(info.lastInsertRowid),
-                    changes: Number(info.changes),
-                  },
-                };
-              },
-              async all<T>() {
-                return { results: statement.all(...values) as T[] };
-              },
-              async raw() {
-                return statement
-                  .all(...values)
-                  .map((row) => columns.map((name) => (row as Record<string, unknown>)[name]));
-              },
-            };
-          },
-        };
-      },
-    },
-    BETTER_AUTH_URL: "http://localhost",
-    BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
-  } as unknown as Env;
-}
-
-function applyMigrations(db: DatabaseSync): void {
-  const directory = path.join(root, "drizzle");
-  const files = readdirSync(directory)
-    .filter((name) => name.endsWith(".sql"))
-    .sort();
-  db.exec("begin");
-  for (const name of files) {
-    const sql = readFileSync(path.join(directory, name), "utf8");
-    for (const statement of sql.split("--> statement-breakpoint")) {
-      const trimmed = statement.trim();
-      if (trimmed !== "") db.exec(trimmed);
-    }
-  }
-  db.exec("commit");
 }
 
 function openDatabase(): { db: DatabaseSync; env: Env } {

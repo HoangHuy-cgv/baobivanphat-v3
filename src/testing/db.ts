@@ -1,0 +1,64 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import type { Env } from "../modules/platform/public.ts";
+
+const migrationsDirectory = path.resolve(import.meta.dirname, "../../drizzle");
+
+export function applyMigrations(db: DatabaseSync): void {
+  const files = readdirSync(migrationsDirectory)
+    .filter((name) => name.endsWith(".sql"))
+    .sort();
+  db.exec("begin");
+  for (const name of files) {
+    const sql = readFileSync(path.join(migrationsDirectory, name), "utf8");
+    for (const statement of sql.split("--> statement-breakpoint")) {
+      const trimmed = statement.trim();
+      if (trimmed !== "") db.exec(trimmed);
+    }
+  }
+  db.exec("commit");
+}
+
+export function envFor(db: DatabaseSync): Env {
+  return {
+    DB: {
+      prepare(sql: string) {
+        const statement = db.prepare(sql);
+        const columns = statement.columns().map((column) => column.name);
+        const bound = (...values: never[]) => ({
+          async first<T>(): Promise<T | null> {
+            return (statement.get(...values) as T | undefined) ?? null;
+          },
+          async run() {
+            const info = statement.run(...values);
+            return {
+              success: true,
+              meta: {
+                last_row_id: Number(info.lastInsertRowid),
+                changes: Number(info.changes),
+              },
+            };
+          },
+          async all<T>() {
+            return { results: statement.all(...values) as T[] };
+          },
+          async raw() {
+            const rows = statement.all(...values) as Record<string, unknown>[];
+            return rows.map((row) => columns.map((name) => row[name]));
+          },
+        });
+        const unbound = bound();
+        return {
+          bind: (...params: unknown[]) => bound(...(params as never[])),
+          first: unbound.first,
+          all: unbound.all,
+          run: unbound.run,
+        };
+      },
+    },
+    BETTER_AUTH_URL: "http://localhost",
+    BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
+  } as unknown as Env;
+}
