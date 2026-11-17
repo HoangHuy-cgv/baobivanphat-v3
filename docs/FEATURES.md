@@ -7,7 +7,8 @@ row needs more than one. `pnpm check` fails when a status is neither value, when
 a spec that does not exist, or when a spec on disk is named by no shipped row.
 
 No row is implemented before its `Doc` section exists. No row is closed without the evidence
-`AGENTS.md` asks for.
+`AGENTS.md` asks for. Work that is not a feature row, with the count that keeps it open, lives in
+[BACKLOG.md](BACKLOG.md).
 
 The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4](business/catalog.md) own route/spec compatibility.
 

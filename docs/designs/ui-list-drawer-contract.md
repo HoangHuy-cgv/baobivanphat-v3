@@ -60,6 +60,20 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
 
 ---
 
+## Reference sources
+
+| Repository | Commit | License | What it informs |
+| :--- | :--- | :--- | :--- |
+| `github.com/twentyhq/twenty` | `96637fa9` | AGPL-3.0, with marked enterprise files and some packages under other terms | The embedded-label field system and the precedence rule where code on main wins on a value and the written rule wins on behaviour |
+| `github.com/makeplane/plane` | `5bd6245` | AGPL-3.0 | The peek drawer over a dense list, and property dropdowns on a record |
+| `github.com/satnaing/shadcn-admin` | `e16c87f` | MIT | The feature-folder layout, the data table with faceted filters, and the route tree |
+
+The two AGPL repositories are read-only references. No file, component, stylesheet or token is copied from them into this repository, because this product is not distributed under AGPL. shadcn-admin is MIT and may be reused, but its tokens are replaced by §2.
+
+§1.2 of this contract wins over every reference. A pattern on that screen that contradicts §1.2 is not adopted because a reference does it.
+
+---
+
 ## 3. Shell navigation & layout structure
 
 ### 3.1 Sidebar & Dead-Nav rule
