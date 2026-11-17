@@ -72,7 +72,6 @@ flipped.
 | `print_type` | print types | §7 | shipped |
 | `product_group` | the four product groups | §3 | shipped |
 | `product_group_unit` | the counting unit of each product group | §3; the printed word differs per group | shipped |
-| `purchase_line_kind` | purchase line kinds | §7 | planned |
 | `purchase_order_state` | purchase order states | §2.3 | planned |
 | `quotation_state` | quotation states | §2.1 | shipped |
 | `receipt_state` | receipt states | §2.3 | planned |
@@ -281,7 +280,7 @@ A product line prints the counting word of its own group, which is not the same 
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
 mẹ** and **cuộn con**. The app uses **Số làn** because the same field also counts bag lanes across a web.
 
-Stocked colours, for `tui_ngcs` only (`catalog.md §4` / `decisions.tsv` `v3-ngcs-eight-colours-2026-11-06`):
+Stocked colours, for `tui_ngcs` only (`catalog.md §4`; the colour set is recorded in `docs/decisions-archive.tsv` under `v3-ngcs-eight-colours-2026-11-06`):
 
 | Code | Label |
 | :--- | :--- |
@@ -437,7 +436,7 @@ machine, not inside the report.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `money/amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `settled_qty` per line (`order_total` before production settles). Includes goods, applicable `Trục in` / `Khuôn in`, and `VAT 8%`. |
+| `money/amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `settled_qty` per line (`order_total` before production settles). Includes goods, the applicable tool row, and VAT; `money/vat_amount` carries the rate. |
 | `money/order_paid` | Đã thu | Net money received strictly on **`state === 'posted'`** `PT` vouchers linked to this order (minus any posted `PC` customer refund linked to this order). Unapproved `draft` `PT`s never count. |
 | `money/order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for both `prepaid` and `postpaid` once confirmed (`sale`) until settled to `0`. |
 | `money/line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
@@ -797,9 +796,9 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
 | `accounting_unit/unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
-| `accounting_unit/van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the bank/cash accounts and shares monthly `Máy thổi` P&L 50/50 (taking the odd `1đ` remainder). | settled |
-| `accounting_unit/blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows, splitting monthly operating P&L 50/50 with `Vạn Phát` / `Tuệ Nhi`. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
-| `accounting_unit/unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs. Split 50/50 (odd `1đ` to `Vạn Phát`), then locked by a close row. Cash collected or paid does not change it and closing creates no voucher. | settled |
+| `accounting_unit/van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the bank and cash accounts. The split is in [money.md §6](money.md). | settled |
+| `accounting_unit/blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
+| `accounting_unit/unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs, locked by a close row. Cash collected or paid does not change it and closing creates no voucher. [money.md §6](money.md) owns the split. | settled |
 | `accounting_unit/blowing_fund` | Quỹ Máy thổi | The running balance of `posted` `blowing_machine` `PT` minus `PC`, including payouts and contributions. It is a fund balance, not a bank balance, it can be negative while `Vạn Phát` has advanced costs, and it does not have to reach zero. | settled |
 | `accounting_unit/blowing_close` | Chốt sổ Máy thổi | The month lock that stores revenue, cost, result, and each owner's share, then blocks every `blowing_machine` document dated in that month. It creates no cash voucher and changes no fund. | planned |
 | `accounting_unit/blowing_payout` | Rút lãi Máy thổi | A real cash event after the close: `PC` (`other`) tagged `blowing_machine` and `settlement_month`, one per owner, never above the remaining share. `Vạn Phát`'s part is an internal reallocation; `Tuệ Nhi`'s part is real cash. | planned |

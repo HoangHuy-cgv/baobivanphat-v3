@@ -19,22 +19,6 @@ function postPrintTool(page: Page, body: unknown): Promise<Refusal> {
   }, body);
 }
 
-function patchPrintTool(page: Page, id: string, body: unknown): Promise<Refusal> {
-  return page.evaluate(
-    async ({ toolId, payload }) => {
-      const response = await fetch(`/api/catalog/print-tools/${toolId}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = (await response.json()) as { error?: string };
-      return { status: response.status, error: result.error ?? "" };
-    },
-    { toolId: id, payload: body },
-  );
-}
-
 async function insertCarriedRow(
   request: APIRequestContext,
   row: { id: string; code: string; product: string; location: string },
@@ -138,12 +122,6 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   await page.getByLabel("Đóng").click();
   await expect(page.locator(".drawer-panel")).toHaveCount(0);
 
-  await moved.click();
-  await page.getByTestId("edit-print-tool").click();
-  await expect(page.getByTestId("save-print-tool")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".drawer-panel")).toHaveCount(0);
-
   const refusals = {
     noProduct: await postPrintTool(page, {
       code: `H${Date.now().toString().slice(-7)}`,
@@ -166,16 +144,17 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   expect(refusals.noCustomer).toEqual({ status: 400, error: "invalid_print_tool_customer" });
   expect(refusals.duplicateCode).toEqual({ status: 400, error: "duplicate_print_tool_code" });
 
-  const codeEdit = await patchPrintTool(page, toolId as string, { code: "Z9999999" });
-  expect(codeEdit).toEqual({ status: 200, error: "" });
-  await page.reload();
-  await page.getByTestId("catalog-tab-print-tool").click();
-  const edited = page.locator('[data-testid="print-tool-row"][data-print-tool-code="Z9999999"]');
-  await expect(edited).toBeVisible();
-  await edited.click();
+  await moved.click();
+  await page.getByTestId("edit-print-tool").click();
+  await expect(page.getByTestId("save-print-tool")).toBeVisible();
+  await page.locator('[data-testid="edit-print-tool"] [name="code"]').fill("Z9999999");
+  await page.getByTestId("save-print-tool").click();
   const codeLog = page.getByTestId("change-log-row").first();
   await expect(codeLog).toContainText("code");
   await expect(codeLog).toContainText("Z9999999");
+  await expect(
+    page.locator('[data-testid="print-tool-row"][data-print-tool-code="Z9999999"]'),
+  ).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.locator(".drawer-panel")).toHaveCount(0);
 
@@ -225,8 +204,7 @@ test("print tool: four fields, the four refusals, and a carried row with no cust
   console.log(
     `refusals no_product ${refusals.noProduct.status} ${refusals.noProduct.error}, ` +
       `no_customer ${refusals.noCustomer.status} ${refusals.noCustomer.error}, ` +
-      `duplicate ${refusals.duplicateCode.status} ${refusals.duplicateCode.error}, ` +
-      `code_edit ${codeEdit.status} ${codeEdit.error}`,
+      `duplicate ${refusals.duplicateCode.status} ${refusals.duplicateCode.error}`,
   );
   console.log(
     `print tool ${toolCode}: product ${productName}, location vanphat -> at_customer, ` +

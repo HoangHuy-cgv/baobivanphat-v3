@@ -15,10 +15,10 @@ src/modules/    the modules in [docs/tech/module-spec.md §2](module-spec.md#2-d
 The Worker serves the built SPA through Static Assets and handles `/api/*`. Static Assets are free and do
 not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, and no separate proxy server to maintain.
 
-| Architecture Layer | Component | Choice (Cloudflare Free Tier) | Why (Musk First-Principles for 5–10 Users) |
+| Architecture Layer | Component | Choice (Cloudflare Free Tier) | Why (Musk First-Principles for a factory this size) |
 | :--- | :--- | :--- | :--- |
 | **1. Infrastructure (Nền móng)** | Edge Gateway & Routing | Cloudflare Edge + Static Assets | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker |
-| **1. Infrastructure (Nền móng)** | Relational Database | Cloudflare D1 (SQLite, 5 GB, 5M reads/day) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for 1–10 orders/day |
+| **1. Infrastructure (Nền móng)** | Relational Database | Cloudflare D1 (SQLite, 5 GB, 5M reads/day) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for this factory |
 | **1. Infrastructure (Nền móng)** | Object Storage | Cloudflare R2 (10 GB, zero egress fee) | Delivery photos (60-day lifecycle) and print design files (2-year lifecycle) never bloat the database |
 | **1. Infrastructure (Nền móng)** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
 | **2. Backend (Trái tim xử lý)** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
@@ -65,7 +65,7 @@ screen with data in it instead of emptying it. The baseline lives in
 
 | Package or tool | Version | Source |
 | :--- | :--- | :--- |
-| Node | 26.13.0 | `node --version` |
+| Node | `>= 22.18`; 26.13.0 measured | `package.json` engines; `node --version` |
 | pnpm | 12.16.1 | `pnpm --version` |
 | npm | 11.20.0 | `npm --version`; bootstrap only, not the project manager |
 | better-auth | 1.7.15 | npm registry `latest` |
@@ -171,7 +171,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 ## 8. Open
 
 - Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#commands).
-- Local D1 migrations: `pnpm db:migrate` applies `drizzle/*.sql` through the dev server. `cf d1 migrations apply`
+- Local D1 migrations: `pnpm db:migrate` (listed in [AGENTS.md](../../AGENTS.md#commands)) applies `drizzle/*.sql` through the dev server. The `.sql` files are hand-written and applied in file order; `drizzle/meta` snapshots are not kept, so `drizzle-kit generate` is not the path. `cf d1 migrations apply`
   needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
   (measured 2026-11-03). The row is in [decisions.tsv](../decisions.tsv).
 - `cf` 1.0.0-beta.27 is installed as a devDependency and runs through pnpm; it is not on PATH, so run

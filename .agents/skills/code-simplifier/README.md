@@ -19,14 +19,14 @@ code-simplifier/
 ├── metadata.json               # Version, organization, references
 ├── references/
 │   ├── _sections.md            # Category definitions and ordering
-│   ├── ctx-*.md                # Context Discovery rules (5)
+│   ├── ctx-*.md                # Context Discovery rules (3)
 │   ├── behave-*.md             # Behavior Preservation rules (6)
 │   ├── scope-*.md              # Scope Management rules (5)
-│   ├── flow-*.md               # Control Flow rules (7)
-│   ├── name-*.md               # Naming and Clarity rules (5)
+│   ├── flow-*.md               # Control Flow rules (9)
+│   ├── name-*.md               # Naming and Clarity rules (6)
 │   ├── dup-*.md                # Duplication Reduction rules (5)
 │   ├── dead-*.md               # Dead Code Elimination rules (5)
-│   └── idiom-*.md              # Language Idioms rules (7)
+│   └── idiom-*.md              # Language Idioms rules (3)
 └── assets/
     └── templates/
         └── _template.md        # Template for new rules

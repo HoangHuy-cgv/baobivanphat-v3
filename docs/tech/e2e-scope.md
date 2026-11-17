@@ -1,6 +1,6 @@
 # Scoped e2e selection
 
-`pnpm test:e2e:changed` runs the browser specs a change can break. A change narrows the run only when it lands inside one screen's own view directory; every shared, module-level, app-level, or unknown path runs the full suite. The table is [e2e-scope.tsv](./e2e-scope.tsv).
+`pnpm test:e2e:changed` runs the browser specs a change can break. A change narrows the run only when it lands inside one screen's own view directory; a module path runs that module's closure, and a shared, app-level, or unknown path runs the full suite. The table is [e2e-scope.tsv](./e2e-scope.tsv).
 
 ## The rule
 
@@ -19,7 +19,7 @@ The table has one row per screen directory, one row per shared screen file, one 
 - `tests/e2e/fixture.ts`, `app/`, `api/`, `src/labels/`, `playwright.config.ts`, `vite.config.ts`, `cloudflare.config.ts`, `package.json`, `drizzle/`, and `scripts/` select the full suite.
 - `docs/` and `tests/unit/` select nothing.
 
-`scripts/check-e2e-scope.mjs` recomputes every module closure from the feature map and the manifests. It fails when a row path is missing on disk, a spec is missing, a spec belongs to no row, a screen directory or module has no row, a module row differs from its computed closure, a screen row names a spec its own feature file does not name, or a feature file names a spec that no screen row lists.
+`scripts/check-e2e-scope.mjs` recomputes every module closure from the feature map and the manifests. The TSV is derived: FEATURES.md owns every spec list, and this table is what the scope script reads. It fails when a row path is missing on disk, a spec is missing, a spec belongs to no row, a screen directory or module has no row, a module row differs from its computed closure, a screen row names a spec its own feature file does not name, or a feature file names a spec that no screen row lists.
 
 ## Screen isolation and shared files
 
@@ -29,12 +29,11 @@ A shared file needs its own exact row, and the row must cover every consumer. A 
 
 `scripts/check-e2e-scope.mjs` builds the import graph from every `.ts` and `.tsx` file under `src/`, `app/`, and `api/`, resolves relative imports, and fails when a shared file has no exact row, when its row misses a consumer's spec, or when its directory row would narrow a shared file. The failure names the importer, the imported file, and the dropped spec. Same-directory imports are always legal.
 
-## Full-run cases
+## Selection by path
 
-A change runs the whole suite when it touches:
-
-- any file outside `src/modules/<module>/views/<screen>/` inside a module, such as a module's `model/`, `service/`, `schema.ts`, `manifest.ts`, `public.ts`, `entry.tsx`, or a view file directly in `views/`;
-- `app/`, `api/`, `src/labels/`, `tests/e2e/fixture.ts`, `playwright.config.ts`, `vite.config.ts`, `cloudflare.config.ts`, `package.json`, `drizzle/`, or `scripts/`;
-- any path with no row in the table.
+A module path runs that module's closure. A change runs the whole suite when it touches `app/`,
+`api/`, `src/labels/`, `tests/e2e/fixture.ts`, `playwright.config.ts`, `vite.config.ts`,
+`cloudflare.config.ts`, `package.json`, `drizzle/`, `scripts/`, a shared screen file with no exact
+row, or any path with no row in the table.
 
 A change under `docs/` or `tests/unit/` runs no browser spec. `pnpm test:e2e` without a flag always runs the full suite, and a release proof still uses that command.

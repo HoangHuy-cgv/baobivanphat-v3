@@ -1,13 +1,13 @@
 # Sales order lifecycle (`Đơn hàng`)
 
-Sales orders (`/sales`) manage live customer orders for priced catalog products. The screen covers draft creation, receipt voucher collection (`PT`), confirmation (`Chốt đơn`), route selection on laminated pouches, pre-child edits, and cancellation.
+Sales orders (`/sales`) manage live customer orders for priced catalog products. The screen covers draft creation, receipt voucher collection (`PT`), and confirmation (`Chốt đơn`). Route selection on laminated pouches, pre-child edits, and cancellation are planned rows in [FEATURES.md](../FEATURES.md) (S3, S5, S6) and no spec drives them yet.
 
 ## Sub-features
 
 - `sales-draft-create` opens the creation drawer matching the signed-off order template (`Khách hàng` + `Thương hiệu`, 4 group chips locking after line 1, conditional 3 print-order chips, product picker, 4-column lines sheet with decimal `kg`/`m` or integer `túi` and applicable `Trục in`/`Khuôn in` row, 3:4 sample design frame beside 5 money rows, `Ghi chú`). Every new order saves as a draft.
 - `sales-receipt-and-confirm` keeps the view drawer clean and shows no unsolicited reminder banners. Sales can draft a receipt (`Nháp`). Accountant or Director can record and post receipts directly through a minimal inline control (**4 account chips `Sacombank | ACB | Vietcombank | Tiền mặt`, amount input, and `Lập phiếu thu` button**). Authorized roles click `Chốt đơn`, which shows a Vietnamese refusal only if the required deposit or the order checks fail.
 - `sales-route-switch` lets Workshop Manager and Director switch the 3-button `Tuyến` (`Tự sản xuất | Kết hợp | Thương mại`) on confirmed laminated-pouch orders. The switch happens before purchasing or production begins. Workshop Manager still cannot create, edit, or cancel orders.
-- `sales-edit-history-and-cancel` locks `Khách hàng` once the order is paid or confirmed. Confirmed pre-child edits require `Lý do sửa` (`Kế toán`/`Giám đốc`). The drawer toggles `Đã xuất hóa đơn` and manages linked vouchers inside the collapsible `Chứng từ liên quan` section. Cancellation on confirmed orders is Director-only, and it is blocked when live child records exist.
+- `sales-edit-history-and-cancel` (planned, [FEATURES.md](../FEATURES.md) S3, S5, S6) locks `Khách hàng` once the order is paid or confirmed. Confirmed pre-child edits require `Lý do sửa` (`Kế toán`/`Giám đốc`). The drawer toggles `Đã xuất hóa đơn` and manages linked vouchers inside the collapsible `Chứng từ liên quan` section. Cancellation on confirmed orders is Director-only, and it is blocked when live child records exist.
 
 ## How to get to it (user POV)
 

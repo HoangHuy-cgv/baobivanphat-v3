@@ -47,8 +47,8 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Switch customer payment mode (`prepaid` ↔ `postpaid`) | yes | no | no | no | no | no | no |
 | Record money-in cash voucher (`PT`) | yes | no | yes | draft only | no | no | no |
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no | no | no |
-| Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`) | no | no | no | no |
-| Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no | no | no | no | no |
+| Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`, Y11) | no | no | no | no |
+| Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no (Y11) | no | no | no | no |
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no | no | no |
 | Create purchase order (`PO`) | yes | no | yes | no | no | no | no |
@@ -65,7 +65,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no | no | no |
 | Unlock locked employee account | yes | no | no | no | no | no | no |
 
-Cash-out approval follows `v3-spend-before-approval-2026-11-16`; stock-count approval follows `v3-stock-count-is-optional-2026-11-16`.
+Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`.
 
 ---
 

@@ -11,7 +11,7 @@ End-to-end user journeys that span multiple screens, roles, and modules. Read th
 
 ## How to get to it (user POV)
 
-1. Start signed in as `Kinh doanh` (`0901000004`) on `/quotations` to create `Xin giá`, switch to `QLSX` (`0901000006`) on `/quotations` to price it, then switch back to `Kinh doanh` to click `Chuyển thành đơn` -> `✓ Xác nhận chuyển đơn`.
+1. Start signed in as `Kinh doanh` (`0901000004`) on `/quotations` to create `Xin giá`, switch to `QLSX` (`0901000005`) on `/quotations` to price it, then switch back to `Kinh doanh` to click `Chuyển thành đơn` -> `✓ Xác nhận chuyển đơn`.
 2. From the newly converted draft on `/sales`, confirm `Đã thu` / `Còn phải thu` match the line + tooling totals. Switch to `Kế toán` (`0901000002`) on `/sales` to post Gate 1 payment and click `Chốt đơn`, then switch to `QLSX` to select `Tuyến`.
 3. Open `/catalog` (`Sản phẩm`) as `Giám đốc` or `Kế toán` (`0901000002`) to verify the converted product initially shows quoted `Chất liệu` read-only and hides it once BOM rows are saved.
 4. Open `/money` as `Kế toán` (`0901000002`) or `Giám đốc` (`0901000003`) to verify `Phải thu` and `Phiếu thu` reflect every payment and draft approval made from `/sales`.
@@ -19,7 +19,7 @@ End-to-end user journeys that span multiple screens, roles, and modules. Read th
 ## Driving it with Playwright & control-v3
 
 - **Full multi-role handoffs in E2E:** Run `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts tests/e2e/product-bom.spec.ts tests/e2e/catalog-screen-access.spec.ts`.
-- **Role checks:** Verify `Kinh doanh` (`0901000004`) cannot open `/catalog` tabs other than `Đối tác` and cannot approve `Phiếu thu` or edit `Xin giá` pricing; verify `QLSX` (`0901000006`) cannot open `Tạo đơn hàng` or `Sửa đơn`.
+- **Role checks:** Verify `Kinh doanh` (`0901000004`) cannot open `/catalog` tabs other than `Đối tác` and cannot approve `Phiếu thu` or edit `Xin giá` pricing; verify `QLSX` (`0901000005`) cannot open `Tạo đơn hàng` or `Sửa đơn`.
 - **Module stylesheets:** `pnpm build` fails when a published `src/modules/<module>/public.css` is missing from the client build graph, when the client emits no non-empty `.css` asset, or when the emitted `index.html` links none of the emitted stylesheets. The `stylesheets-in-bundle` plugin in `scripts/build-stylesheets.mjs` owns that rule, so proving it costs one build and needs no browser run.
 - **Proof:** Capture `.audit/evidence/` screenshots at each role handoff (`Xin giá` converted -> `Đơn hàng` draft -> `Chốt đơn` -> `/money` `Phải thu` -> `/catalog` `Sản phẩm` pre-BOM vs with-BOM).
 

@@ -4,10 +4,10 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 
 ## Baseline preconditions
 
-- Start the app on `http://localhost:5173` with `pnpm dev`. Wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true`. A non-empty `schema.pending` means the running database needs migration (`node scripts/db-migrate.mjs`) before driving, or screens will fail on missing columns.
+- Start the app and wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true` (the command and the operator port are in [AGENTS.md](../../AGENTS.md)). A non-empty `schema.pending` means the running database needs migration (`node scripts/db-migrate.mjs`) before driving, or screens will fail on missing columns.
 - Never drive or seed an instance you have not health-checked. Use `pnpm test:e2e` for an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
 - The build database is test data. Create the customers, orders, receipts, and payments a flow needs
-  in order to be driven, on `5173`, through the browser. `pnpm test:e2e` still owns its own state
+  in order to be driven, through the browser. `pnpm test:e2e` still owns its own state
   directory so a spec run never depends on what a previous drive left behind.
 
 ## Driving conventions
@@ -49,6 +49,8 @@ Keep implementation internals out of every feature file. That means no database 
 | Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
 | Tài chính | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
 | Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `quotations.spec.ts`, `sales.spec.ts`, `money.spec.ts`, `product-bom.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
+
+The Specs column is derived from [FEATURES.md](../FEATURES.md), and `scripts/e2e-scope.mjs` reads it to compute each module's closure; a new spec lands in FEATURES first and then in this row.
 
 ## Not yet mapped
 

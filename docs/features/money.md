@@ -8,7 +8,7 @@
 - `money-receive` lists `Phiếu thu` by `Ngày`, `Đối tác`, `Phân loại`, `Số tiền`, `Tài khoản`, and `Trạng thái`. `?status=draft` on `/money` opens this tab with `Nháp` selected. The card shows the posted total.
 - `money-pay` lists `Phiếu chi` by `Ngày`, `Đối tượng / Nội dung`, `Phân loại`, `Số tiền`, `Tài khoản`, and `Trạng thái`.
 - `money-blowing` shows `Doanh thu`, `Chi phí`, `Kết quả tháng`, and `Quỹ Máy thổi`, then the posted rows for the chosen month.
-- `money-compose` opens `Lập phiếu thu` with `Thu khách`, `Bán phế liệu`, or `Thu khác`. `Phiếu chi` can record `Trả tiền NCC`, `Hoàn khách`, `Lương`, `Vận hành`, `Vận chuyển`, or `Chi khác`, or move cash with `Chuyển quỹ`. The categories are the closed registry in [money.md §1.4](../business/money.md).
+- `money-compose` opens `Lập phiếu thu`, `Phiếu chi`, or `Chuyển quỹ`. The categories are the closed registry in [money.md §1.4](../business/money.md); the drawer offers the receive and pay sets that registry defines.
 - `money-refusal` shows the no-permission screen to every role except `Giám đốc` and `Kế toán`, and shows no money tabs.
 
 ## How to get to it (user POV)
@@ -22,9 +22,10 @@
 ## Driving it with Playwright & control-v3
 
 - **Open the four tabs.** Sign in as Director and open `/money`. Confirm the `Phải thu` card, `Tổng phải thu` on that card, the time range, and the four cards. Click each card and read its columns. Run `pnpm test:e2e tests/e2e/money.spec.ts`.
-- **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Phiếu thu` is selected and `Nháp` is pressed. Click `Lập phiếu thu` and confirm the drawer opens with `Thu khách`, `Bán phế liệu`, and `Thu khác` choices.
-- **Role gate.** Open `/money` as Sales or Warehouse and confirm the refusal screen with no money tabs. Open it as Accountant and confirm the four tabs.
-- **Refund target.** Open `Phiếu chi` → `Hoàn khách` and confirm the picker lists an overpaid order (`DH-...`) and an unallocated receipt (`PT-...`). The service test `refund-targets` proves both, and `over-refund` proves the credit cap.
+- **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Phiếu thu` is selected and `Nháp` is pressed. Click `Lập phiếu thu` and confirm the drawer opens with `Thu khách`, `Bán phế liệu`, and `Thu khác` choices. The same spec's second test drives this.
+- **Role gate.** Open `/money` as Sales or Warehouse and confirm the refusal screen with no money tabs. Open it as Accountant and confirm the four tabs. The same spec's third test drives this.
+- **Refund target.** `Hoàn khách` lists an overpaid order (`DH-...`) and an unallocated receipt (`PT-...`); the service tests `refund-targets` and `over-refund` prove the data and the credit cap. No browser test opens the refund drawer yet.
+- **Pagination and `Chuyển quỹ`.** The table paginates and a transfer saves, but no browser test drives either yet.
 - **Proof.** Inspect the PNG captures under `.audit/evidence/` and confirm every step in `pnpm test:e2e tests/e2e/money.spec.ts` passes cleanly.
 
 ## Gotchas

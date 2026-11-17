@@ -26,7 +26,7 @@ src/modules/<name>/
   public.css    Explicit cross-module stylesheet surface (the ONLY stylesheet other modules may import)
 ```
 
-Current shipped modules (acyclic DAG verified by `check-architecture.mjs`): `platform` (shared helpers, no `entry.tsx`), `access`, `cash` (shared cash/transfer/close persistence, no `routes.ts`/`entry.tsx`/`views/`), `catalog`, `money` (`/money` UI & workflows, no `schema.ts`), `sales` (`Xin giá` & `Đơn hàng`). Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or persistence surface.
+The current modules are those under `src/modules/`; each `manifest.ts` declares its dependencies and owned SQL tables, and `check-architecture.mjs` verifies the acyclic DAG. Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or persistence surface.
 
 ## 2.1 Name fields
 

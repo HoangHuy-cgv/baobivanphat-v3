@@ -22,7 +22,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
-| `state` | `enum` | State: `draft` \| `unapproved` \| `posted` \| `cancel`. A `PC` the accountant records lands `unapproved`; §2.1 owns the approval. |
+| `state` | `enum` | State: `draft` \| `posted` \| `cancel`, plus `unapproved` with Y11; §2.1 owns the approval and today's bridge. |
 | `note` | `string` | Narrative explanation of transaction. |
 
 ### 1.2 Allocation lines (`cash_voucher_line`)
@@ -95,7 +95,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
          │
          ├───> Accountant creates PT ─────────────────> posted (Immediate ledger posting)
          │
-         ├───> Accountant creates any PC ─────────────> unapproved (Waits for Director approval)
+         ├───> Accountant creates any PC ─────────────> unapproved with Y11 (today: posted)
          │
          └───> Director creates any PT / PC ──────────> posted (Immediate ledger posting)
 ```
@@ -114,12 +114,12 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 ### 2.1 Spend before approval
 
-Every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spend-before-approval-2026-11-16`). No total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once.
+With Y11, every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spend-before-approval-2026-11-16`), and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until Y11 lands, an accountant `PC` posts on create (the bridge below).
 
 * `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher.
 * `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
-* Month close refuses while an `unapproved` voucher is dated in the month (§6).
-* The refund guard counts posted and unapproved refunds (§1.2, §4).
+* Month close refuses while an `unapproved` voucher is dated in the month with Y11 (§6).
+* The refund guard counts posted and unapproved refunds with Y11 (§1.2, §4).
 
 **Bridge.** `/money` and [money-api.md](../tech/money-api.md) gain `unapproved` with Y11 in [FEATURES.md](../FEATURES.md). Until then an accountant `PC` posts on create.
 
