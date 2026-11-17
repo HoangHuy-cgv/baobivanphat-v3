@@ -84,7 +84,7 @@ The two AGPL repositories are read-only references. No file, component, styleshe
   2. `Xin giá` (`/quotations`).
   3. `Đơn hàng` (`/sales`).
   4. `Kho & Mua hàng` (`/inventory`).
-  5. `Sản xuất` (`/production`).
+  5. `Sản xuất` (`/production`, not mounted yet).
   6. `Tài chính` (`/money`).
   * *Footer:* Click tên nhân viên mở `Công và lương` (`/me`).
 

@@ -125,6 +125,10 @@ Drizzle v1 is stable.
 better-auth phone login: no dedicated skill; use the official page
 <https://better-auth.com/docs/plugins/phone-number> read 2026-11-03.
 
+The repo-local skills live in `.agents/skills/` (`code-simplifier` and `verify-baobivanphat-v3`).
+`skills-lock.json` is the one vendoring record for an outside publisher, so a second provenance file
+next to a skill would duplicate it.
+
 ## 5. Official documentation
 
 Read the source, not memory. Start at the index for the layer.
