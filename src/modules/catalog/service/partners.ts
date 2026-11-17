@@ -21,6 +21,7 @@ import {
   resolvePartnerPatchRaw,
   rolesOf,
   statusChange,
+  type PartnerInput,
   type PartnerRow,
   type PartnerSnapshot,
   type RoleActions,
@@ -98,6 +99,22 @@ async function assertSalesperson(env: Env, salespersonId: string | null): Promis
   }
 }
 
+function toValues(input: PartnerInput) {
+  return {
+    name: input.name,
+    nameKey: nameKey(input.name),
+    fullName: input.fullName,
+    taxCode: input.taxCode,
+    brandsJson: input.brands,
+    isCustomer: input.customer !== null,
+    customerPaymentMode: input.customer?.paymentMode ?? null,
+    salespersonId: input.customer?.salespersonId ?? null,
+    isSupplier: input.supplier !== null,
+    supplierKind: input.supplier?.kind ?? null,
+    supplierPaymentMode: input.supplier?.paymentMode ?? null,
+  };
+}
+
 export async function listPartnerMaster(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
@@ -162,17 +179,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
     await db.insert(partner).values({
       id,
       code: allocated.code,
-      name: input.name,
-      nameKey: nameKey(input.name),
-      fullName: input.fullName,
-      taxCode: input.taxCode,
-      brandsJson: input.brands,
-      isCustomer: input.customer !== null,
-      customerPaymentMode: input.customer?.paymentMode ?? null,
-      salespersonId: input.customer?.salespersonId ?? null,
-      isSupplier: input.supplier !== null,
-      supplierKind: input.supplier?.kind ?? null,
-      supplierPaymentMode: input.supplier?.paymentMode ?? null,
+      ...toValues(input),
       status: "active",
       createdAt: now,
       updatedAt: now,
@@ -228,20 +235,7 @@ export async function updatePartnerMaster(
     }
     await db
       .update(partner)
-      .set({
-        name: input.name,
-        nameKey: nameKey(input.name),
-        fullName: input.fullName,
-        taxCode: input.taxCode,
-        brandsJson: input.brands,
-        isCustomer: input.customer !== null,
-        customerPaymentMode: input.customer?.paymentMode ?? null,
-        salespersonId: input.customer?.salespersonId ?? null,
-        isSupplier: input.supplier !== null,
-        supplierKind: input.supplier?.kind ?? null,
-        supplierPaymentMode: input.supplier?.paymentMode ?? null,
-        updatedAt: new Date(),
-      })
+      .set({ ...toValues(input), updatedAt: new Date() })
       .where(eq(partner.id, partnerId));
     await recordFields(env, session.actor, ENTITY, partnerId, changes);
     const updated = await db.select().from(partner).where(eq(partner.id, partnerId)).get();
