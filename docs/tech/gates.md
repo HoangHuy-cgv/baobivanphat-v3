@@ -21,7 +21,7 @@ resolving or has no `#needle`.
 | Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:282-298#Dune 1-way` |
 | TypeScript stays strict: no `any`, no unused locals/params, no unchecked index access | `tsconfig.json:8-14#noUnusedLocals`, `eslint.config.js:179-183#no-explicit-any`, `eslint.config.js:322-328#TSAnyKeyword` |
 | Modules and screens are discovered, never registered in a root file | `api/index.ts:4-8#import.meta.glob`, `app/main.tsx:19-23#import.meta.glob` |
-| A role opens only its screens | `src/modules/access/model/roles.ts:68-81#SCREEN_ACCESS`, `roles.test.ts` |
+| A role opens only its screens | `src/modules/access/model/roles.ts:58-68#SCREEN_ACCESS`, `roles.test.ts` |
 | One employee holds one role | `src/modules/access/service/employee-master.ts:80-90#second_role` |
 | A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
 | E2E specs import from `tests/e2e/fixture.ts` so pageerror, HTTP 5xx, and console.error guards run automatically, and a spec calls `expectViewportFit` where fit matters | `eslint.config.js:345-351#fixture-only`, `tests/e2e/fixture.ts:27-60#attachRuntimeGuard` |

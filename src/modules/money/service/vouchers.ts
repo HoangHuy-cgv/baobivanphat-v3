@@ -33,15 +33,14 @@ import {
   updateVoucherLineAmount,
   updateVoucherStateRow,
   type CashVoucherRow,
-  type FinancialAccount,
   type LedgerFilter,
+  type LedgerRow,
   type PageQuery,
   type TimeSpan,
   type VoucherCategory,
   type VoucherHistoryEntry,
   type VoucherKind,
   type VoucherLineInput,
-  type VoucherState,
   type VoucherView,
 } from "../../cash/public.ts";
 import {
@@ -776,25 +775,7 @@ export async function listUnallocatedReceiptsRoute(env: Env, request: Request): 
   return json({ vouchers: await listUnallocatedCustomerReceipts(env, partnerId) }, 200);
 }
 
-export type VoucherRow = {
-  id: string;
-  code: string;
-  kind: VoucherKind;
-  category: VoucherCategory;
-  partnerId: string | null;
-  partnerName: string | null;
-  employeeId: string | null;
-  employeeName: string | null;
-  account: FinancialAccount;
-  unit: "van_phat" | "blowing_machine";
-  amount: number;
-  allocatedAmount: number;
-  unallocatedAmount: number;
-  state: VoucherState;
-  note: string | null;
-  createdAt: string;
-  createdBy: string;
-};
+export type VoucherRow = LedgerRow;
 
 export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
   const rows = await listAllVoucherRows(env);

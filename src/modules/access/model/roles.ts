@@ -55,18 +55,8 @@ export type ScreenCode = (typeof SCREEN_CODES)[number];
 
 export const SCREEN_LABEL: Record<ScreenCode, string> = labelMap("screen");
 
-const EVERY_ROLE: readonly Role[] = [
-  "director",
-  "workshop_manager",
-  "accountant",
-  "sales",
-  "warehouse",
-  "technician",
-  "worker",
-];
-
 export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
-  me: EVERY_ROLE,
+  me: ROLE_CODES,
   catalog: ["director", "workshop_manager", "accountant", "sales"],
   quotations: ["director", "workshop_manager", "sales", "accountant"],
   sales: ["director", "workshop_manager", "sales", "accountant"],

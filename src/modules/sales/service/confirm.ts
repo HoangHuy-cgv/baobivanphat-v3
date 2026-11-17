@@ -1,5 +1,4 @@
 import { and, eq } from "drizzle-orm";
-import { drizzle } from "drizzle-orm/d1";
 
 import {
   bindCustomProductCustomerIfNull,
@@ -11,21 +10,16 @@ import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import { recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError, STOCK_BULK_GROUPS, confirmGate } from "../model/order.ts";
-import { fail, loadBundle, scopedBundle, viewOf } from "./orders.ts";
+import { dbFor, fail, loadBundle, reloadOrder, scopedBundle } from "./orders.ts";
 import {
   allowed,
   forbidden,
-  json,
   mayOpen,
   sessionFor,
   unauthorized,
 } from "./session.ts";
 
 const CONFIRM_ACTION = "confirm_sales_order" as const;
-
-function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { salesOrder } });
-}
 
 export async function findReprintLock(
   env: Env,
@@ -173,9 +167,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
       });
     }
     await recordFields(env, session.actor, "sales_order", bundle.order.id, changes);
-    const fresh = await loadBundle(env, orderId);
-    if (!fresh) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    return json({ order: await viewOf(env, fresh) }, 200);
+    return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     throw error;
