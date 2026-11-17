@@ -146,11 +146,11 @@ Every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spe
   **Refusal Precedence**: If `print_type === 'rotogravure' && cylVat > 0 && order_paid < cylVat`, refuse with `400 print_tool_unpaid`; otherwise if `order_paid < requiredDeposit`, refuse with `400 gate1_prepaid_unpaid`.
 * `postpaid` Customer: Bypasses Gate 1 unconditionally at `Submit` (`Chốt đơn`), and opens `order_receivable = amount_to_collect` upon entering `sale`.
 
-### 3.3 Gate 2: delivery gate
+### 3.3 Gate 2: accessory gate
 
-* `prepaid` Customer: Blocked unless:
+* `prepaid` Customer: Accessory `Bước làm` steps are blocked unless:
   $$\text{order\_receivable} == 0$$
-  *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`.
+  *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only: the receivable is tracked in this book and never blocks a delivery, so a `prepaid` order that still owes money is delivered and reaches `Hoàn thành` only once it is fully collected.
 * `postpaid` Customer: Bypasses Gate 2 unconditionally (stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`).
 
 ---
@@ -205,7 +205,7 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `400` | `over_refund_exceeds_credit` | Customer refund exceeds available overpaid/unallocated balance. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Gate 2 triggered with remaining balance on prepaid account. |
+| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted on a prepaid account that still has a receivable. |
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
 | `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice, or closing a month while an `unapproved` voucher is dated in it. |
