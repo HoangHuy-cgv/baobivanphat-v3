@@ -127,8 +127,9 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 ### 2.3 Order modification rules
 
 1. **In `draft`**: `sales` (own customers), `accountant`, and `director` edit allowed fields and lines. Whenever `order_paid > 0` on `draft`, `customer_id` is locked and edits dropping `amount_to_collect < order_paid` are refused (`400 amount_below_paid`). **`workshop_manager` NEVER creates, edits, or cancels `Đơn hàng` (`403 no_permission`)**.
-2. **In `sale` (Before Live Child Documents Exist)**: Only `director` and `accountant` may edit commercial fields/quantities (`customer_id` ALWAYS locked; requires `Lý do sửa` in `change_log`; refuses dropping `amount_to_collect < order_paid`; skips group/print/customer validation failures). `workshop_manager` only sets/switches `Tuyến` via `/route` before any **live** `PO` or `SX` exists (cancelled child docs do not permanently lock).
+2. **In `sale` (Before Live Child Documents Exist)**: Only `director` and `accountant` may edit quantities and other commercial fields (`customer_id` ALWAYS locked; requires `Lý do sửa` in `change_log`; refuses dropping `amount_to_collect < order_paid`; skips group/print/customer validation failures). A line `unit_price` and the tooling charge are not among those fields: item 4 freezes both from `sale` (`400 price_locked_after_sale`). `workshop_manager` only sets/switches `Tuyến` via `/route` before any **live** `PO` or `SX` exists (cancelled child docs do not permanently lock).
 3. **In `sale` (After Live Child Documents Exist)**: All child-locked lines, core commercial fields, and `design_file_key` replacements are immutable (`400 line_locked_by_child`). To change, Director cancels live child docs newest-first, then cancels the order.
+4. **Price freezes at `Chốt đơn`** (`v3-price-freezes-at-confirm-2026-11-16`): From `sale` on, nobody edits a line `unit_price` or the tooling charge, with or without a reason (`400 price_locked_after_sale`). Quantities correct under item 2's reason rule, and the line amount recomputes from the frozen prices. A price agreed after `Chốt đơn` means a new order: the Director cancels this one first, which is refused while live children exist (`409 live_children`). A new cylinder after `sale` is a separate tool charge, not a price edit.
 
 ### 2.4 Mathematical invariants & completion rules
 
@@ -143,8 +144,8 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 * **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
   Opens identically for **both `prepaid` and `postpaid`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
-* **Gate 2 (Accessory Steps & Delivery `PX` Confirmation)**:
-  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total; final `PX` confirmation (`Xác nhận giao`) requires `order_receivable === 0` (`400 gate2_receivable_unpaid`).
+* **Gate 2 (Accessory Steps)**:
+  * `prepaid`: Accessory `Bước làm` cards require paid against `ordered_qty` order total (`400 gate2_receivable_unpaid`); the gate never blocks a delivery.
   * `postpaid`: Bypasses Gate 2 unconditionally.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
@@ -187,17 +188,19 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 ### 4.1 Eligibility & state machine
 
-* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, `gate2Passed`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
+* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`). Payment is not a condition: a `prepaid` order that still owes money reaches `Chờ giao` and is delivered.
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `delivery_draft` | `Nháp phiếu giao`; `warehouse` drafts physical count + required `<= 5 MiB` proof photo on `/floor/inventory` (or created by Accountant/Director on Desktop); no stock deducted yet. |
-| `delivery_done` | `Đã giao` (`Xác nhận giao`); strictly Accountant/Director confirms departure; requires `<= 5 MiB` proof photo; deducts stock & updates delivered ledger. Immutable once posted. |
+| `delivery_draft` | `Nháp phiếu giao`; `warehouse` saves the counted quantities + the photo of the signed paper slip on `/floor/inventory` (or Accountant/Director on Desktop); no stock deducted; the photo can be replaced while in this state. |
+| `delivery_done` | `Đã giao` (`Xác nhận giao`); reached the moment `warehouse` attaches the `<= 5 MiB` photo of the signed slip; refused without the photo; deducts stock & updates the delivered ledger; immutable once posted. The delivery does not wait on payment. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
+
+**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The uploader is named on the document and answers for what the photo shows, as does anyone who replaces the photo while `delivery_draft`. A `delivery_done` photo is never replaced or removed. Attaching the photo completes the delivery and nothing else is pressed. It does not wait on payment: a `prepaid` order that still owes money is delivered, and the receivable stays open in the money book (`money.md §3.3`) until the order is fully collected.
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 
-* Defective or rejected goods are returned via a `PX` with `is_return = true` (`return_qty <= delivered - prior_returns`) pointing to `return_against` on a `delivery_done` `PX`, requiring `Lý do trả` and `<= 5 MiB` photo.
+* Defective or rejected goods are returned via a `PX` with `is_return = true` (`return_qty <= delivered - prior_returns`) pointing to `return_against` on a `delivery_done` `PX`, requiring `Lý do trả` and a `<= 5 MiB` photo of the signed return slip. The photo rules of §4.1 apply unchanged.
 * Re-enters warehouse stock, reduces `net_delivered` count on sales order, and reduces receivable / opens `Cần hoàn khách` without cancelling the original sales order.
 
 ---
@@ -229,8 +232,9 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `400` | `amount_below_paid` | Edit drops `amount_to_collect` below collected `order_paid`. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` or `PX` confirmation attempted while receivable remains on prepaid account. |
+| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted while receivable remains on prepaid account. |
 | `400` | `line_locked_by_child` | Attempting to edit line/design after live `PO`, `SX`, `IN`, or `PX` child exists. |
+| `400` | `price_locked_after_sale` | Attempting to edit a line `unit_price` or the tooling charge on a `sale` order, with or without a reason. |
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |
 | `400` | `work_order_has_output` | Attempting to cancel `SX` after step output has been recorded. |
 | `400` | `negative_stock` | Issuance, `IN` dispatch, or `PX` delivery would drive stock below zero. |

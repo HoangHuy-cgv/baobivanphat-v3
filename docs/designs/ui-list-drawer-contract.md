@@ -11,7 +11,7 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 
 ### 1.1 Operating model
 * **Target Audience:** 5–10 office desktop users processing 1–10 orders/day (`90%` of operations).
-* **Desktop-First Mandate:** Primary viewport is `1920×1080` desktop (supported co giãn xuống `1024px`). Mobile viewports for desktop screens are explicitly delayed (`v3-order-centric-desktop-first-2026-11-10`). Floor roles (`warehouse`, `technician`) operate standalone micro-pages (`/floor/*`, `390×844`) without desktop sidebar. `390px` is the minimum supported width; nothing below `390px` is promised.
+* **Viewport Mandate:** Primary viewport is `1920×1080` desktop (supported co giãn xuống `1024px`). Mobile viewports are in scope for every screen, desktop screens included (`v3-mobile-in-scope-2026-11-17`). Floor roles (`warehouse`, `technician`) operate standalone micro-pages (`/floor/*`, `390×844`) without desktop sidebar. `390px` is the minimum supported width; nothing below `390px` is promised.
 
 ### 1.2 Core UI laws (Elon Musk minimalism & zero noise)
 1. **Short-name only:** All UI surfaces, tables, headers, and drawers display short-name (`name`), never machine codes (`DH-`, `BG-`, `SP-`, `DT-`...) or legal `full_name` (sole exception: cylinder engraving code on `Trục in` requires machine code per `v3-codes-are-for-machines-2026-11-05`).
@@ -44,23 +44,6 @@ Every screen handles all six explicitly.
 1. `pnpm check` exits 0.
 2. Its `tests/e2e` spec passes, proving input, persisted state, a reopened read-only view, and each refusal.
 3. A PNG and ARIA capture under `.audit/evidence/` at the viewport the screen ships for, with no text overlap and no untranslated label.
-
-### 1.5 Screen approval status
-
-Only the rows marked `approved` are signed off. A `rebuild` screen is judged against §1.2 items 3, 4 and 5 and the six states in §1.3, and it gets no new field, no polish and no new test until it is rebuilt.
-
-| Screen or drawer | Route | Status | Note |
-| :--- | :--- | :--- | :--- |
-| `Danh mục` create, edit and view drawers | `/catalog` | approved | Every master tab. §5.5 owns their fields. |
-| `Xin giá` create, edit and view drawers | `/quotations` | approved | `Chờ tính giá` and `Đã có giá`. §5.0B owns their fields. |
-| `Danh mục` list page | `/catalog` | rebuild | The list above the approved drawers. |
-| `Xin giá` list page | `/quotations` | rebuild | The list above the approved drawers. |
-| `Đơn hàng` list page and drawers | `/sales` | rebuild | Not reviewed. |
-| `Tài chính` | `/money` | rebuild | Not reviewed. |
-| `Kho & Mua hàng` | `/inventory` | rebuild | Not reviewed. |
-| `Công và lương` | `/me` | rebuild | Not reviewed. |
-| `Sản xuất` | `/production` | rebuild | Not reviewed. |
-| Floor phone pages | `/floor/*` | rebuild | Not reviewed. |
 
 ---
 
@@ -233,7 +216,7 @@ A reference informs a `rebuild` screen only. No `approved` screen changes becaus
 
 ### 5.7 Floor micro-pages: `/floor/inventory` and `/floor/job`
 
-* **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`), `Phiếu trả hàng` draft, or `Nháp phiếu giao` (`delivery_draft` with a `<= 5 MiB` photo) for `accountant`/`director` to post.
+* **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`) or `Phiếu trả hàng` draft for `accountant`/`director` to post. Attaching a `<= 5 MiB` photo on `Nháp phiếu giao` (`delivery_draft`) completes the delivery (`delivery_done`).
 * **`/floor/job` and `/floor/job/:id`** (`technician`): no sidebar, zero prices. 0 tabs. Shows only the assigned `Bước làm` cards, with `Nhận thẻ`, `Tạm dừng`, `Tiếp tục`, `Báo số lượng`, `Hoàn thành bước`, and `Phế liệu kg`.
 * Both open from a Telegram link or directly, and a `390px` phone is the only viewport they ship for.
 

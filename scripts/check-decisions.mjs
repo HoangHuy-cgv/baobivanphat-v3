@@ -13,6 +13,11 @@ const sourceDoc = process.env.LAUREN_TAN_DOC
   ? path.resolve(process.env.LAUREN_TAN_DOC)
   : path.resolve(root, "../../../docs/research/lauren-tan/lauren-tan-operating-model.en.md");
 
+const display = (file) => path.relative(root, file).split(path.sep).join("/");
+const decisionRef = display(decisionLog);
+const pinRef = display(pinLog);
+const sourceRef = display(sourceDoc);
+
 const PIN_STALE = "pin stale, run node scripts/check-decisions.mjs --pin";
 const COVERAGE = "NOT_COVERED";
 const HEADER = ["decision", "date", "evidence", "result", "refs", "author", "claims"].join("\t");
@@ -44,7 +49,7 @@ function emptyPin() {
 
 function parsePin(text) {
   if (text === null) {
-    fail(`pin missing at ${pinLog}`);
+    fail(`pin missing at ${pinRef}`);
     return emptyPin();
   }
 
@@ -53,13 +58,13 @@ function parsePin(text) {
   const sourceLine = comments.find((line) => /^#\s*source:\s*\S/.test(line));
   const hashLine = comments.find((line) => /^#\s*sha256:\s*[0-9a-f]{64}\s*$/.test(line));
   if (!sourceLine || !hashLine) {
-    fail(`pin malformed at ${pinLog}: needs "# source:" and "# sha256:" comment lines`);
+    fail(`pin malformed at ${pinRef}: needs "# source:" and "# sha256:" comment lines`);
     return emptyPin();
   }
 
   const data = lines.filter((line) => line.trim() !== "" && !line.startsWith("#"));
   if (data[0] !== PIN_HEADER) {
-    fail(`pin malformed at ${pinLog}: header must be ${PIN_HEADER.replaceAll("\t", " | ")}`);
+    fail(`pin malformed at ${pinRef}: header must be ${PIN_HEADER.replaceAll("\t", " | ")}`);
     return emptyPin();
   }
 
@@ -67,7 +72,7 @@ function parsePin(text) {
   const byId = new Map();
   for (const [index, line] of data.slice(1).entries()) {
     const cells = line.split("\t");
-    const where = `${pinLog}:${index + 2}`;
+    const where = `${pinRef}:${index + 2}`;
     if (cells.length !== 4) {
       fail(`pin malformed at ${where}: needs 4 fields`);
       continue;
@@ -91,7 +96,7 @@ function parsePin(text) {
   }
 
   if (rows.length === 0) {
-    fail(`pin malformed at ${pinLog}: no claim rows`);
+    fail(`pin malformed at ${pinRef}: no claim rows`);
     return emptyPin();
   }
 
@@ -169,7 +174,7 @@ const pin = pinMode ? emptyPin() : parsePin(readIfPresent(pinLog));
 if (pinMode) {
   const sourceText = readIfPresent(sourceDoc);
   if (sourceText === null) {
-    console.log(`claims: source absent at ${sourceDoc}`);
+    console.log(`claims: source absent at ${sourceRef}`);
     process.exit(1);
   }
   const rows = parseSource(sourceText);
@@ -177,12 +182,11 @@ if (pinMode) {
     for (const message of failures) console.log(`claims: ${message}`);
     process.exit(1);
   }
-  const relativeSource = path.relative(root, sourceDoc).split(path.sep).join("/");
   mkdirSync(path.dirname(pinLog), { recursive: true });
-  writeFileSync(pinLog, `# source: ${relativeSource}\n# sha256: ${digest(rows)}\n${PIN_HEADER}\n${serialized(rows)}`);
+  writeFileSync(pinLog, `# source: ${sourceRef}\n# sha256: ${digest(rows)}\n${PIN_HEADER}\n${serialized(rows)}`);
   const pinned = parsePin(readIfPresent(pinLog));
   const totals = counts(readIfPresent(decisionLog) ?? "");
-  console.log(`claims: pin rewritten at ${pinLog}`);
+  console.log(`claims: pin rewritten at ${pinRef}`);
   console.log(
     `claims: ${totals.dataRows} decisions, ${totals.filled} with a claim, ${totals.uncovered} ${COVERAGE}, ${pinned.rows.length} IDs pinned`,
   );
@@ -192,7 +196,7 @@ if (pinMode) {
 const sourceText = readIfPresent(sourceDoc);
 if (sourceText === null) {
   console.log(
-    `claims: source absent at ${sourceDoc}; verifying ${pin.rows.length} IDs against pinned ${pin.hash.slice(0, 12)}`,
+    `claims: source absent at ${sourceRef}; verifying ${pin.rows.length} IDs against pinned ${pin.hash.slice(0, 12)}`,
   );
 } else {
   const sourceRows = parseSource(sourceText);
@@ -206,12 +210,12 @@ if (sourceText === null) {
 
 const decisionsText = readIfPresent(decisionLog);
 if (decisionsText === null) {
-  fail(`decision log missing at ${decisionLog}`);
+  fail(`decision log missing at ${decisionRef}`);
 }
 
 const lines = (decisionsText ?? "").split(/\r?\n/);
 if (lines[0] !== HEADER) {
-  fail(`${decisionLog} header must be ${HEADER.replaceAll("\t", " | ")}`);
+  fail(`${decisionRef} header must be ${HEADER.replaceAll("\t", " | ")}`);
 }
 
 let dataRows = 0;
@@ -225,10 +229,10 @@ for (let index = 1; index < lines.length; index += 1) {
   const fields = line.split("\t");
   const decision = (fields[0] ?? "").trim();
   if (decision === "") {
-    fail(`${decisionLog}:${index + 1} has no decision ID`);
+    fail(`${decisionRef}:${index + 1} has no decision ID`);
     continue;
   }
-  const where = `${decisionLog}:${index + 1} ${decision}`;
+  const where = `${decisionRef}:${index + 1} ${decision}`;
   const claims = (fields[6] ?? "").trim();
   if (claims === "") {
     fail(`${where} has an empty claims cell; every row cites a claim ID or ${COVERAGE}`);
