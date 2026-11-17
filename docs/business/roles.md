@@ -41,6 +41,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Hire / move role / deactivate employee (non-director) | yes | yes | yes | no | no | no | no |
 | Attach / replace design file (before child `PO`/`IN`/`SX` or on `draft`) | yes | no | yes | own | no | no | no |
 | Edit confirmed `sale` order (before live child `PO`/`SX`/`IN`/`PX`) | yes | no | yes | no | no | no | no |
+| Approve the post-sale cylinder charge on a `sale` order | yes | no | yes | no | no | no | no |
 | Set / switch `Tuyến` (`laminated_pouch` before live `PO`/`SX`) | yes | yes | no | no | no | no | no |
 | Cancel `draft` `DH` / Cancel `draft` `SX` | yes | `SX` only | `DH` only | own `DH` | no | no | no |
 | Cancel confirmed `sale` order (`DH`) | yes | no | no | no | no | no | no |
@@ -66,7 +67,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no | no | no |
 | Unlock locked employee account | yes | no | no | no | no | no | no |
 
-Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule.
+Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule.
 
 ---
 
