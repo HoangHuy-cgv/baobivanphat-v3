@@ -255,8 +255,7 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
       return forbidden();
     }
     await assertCustomerOwner(env, input.customerId);
-    const toStore: ProductInput = input;
-    await assertNoStockDuplicate(env, toStore);
+    await assertNoStockDuplicate(env, input);
     const id = crypto.randomUUID();
     const allocated = await allocateCode(env, {
       request: { kind: "master", prefix: "SP" },
@@ -267,13 +266,13 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
       await dbFor(env).insert(product).values({
         id,
         code: allocated.code,
-        ...toValues(toStore),
+        ...toValues(input),
         status: "active",
         createdAt: now,
         updatedAt: now,
       });
     } catch (error) {
-      const refusal = uniqueRefusal(error, toStore);
+      const refusal = uniqueRefusal(error, input);
       if (refusal) return refusal;
       throw error;
     }

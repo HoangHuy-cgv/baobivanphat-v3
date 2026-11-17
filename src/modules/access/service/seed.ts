@@ -27,7 +27,7 @@ const SEED_EMPLOYEES: readonly {
   { code: "NV-00005", name: "Nam", fullName: "Vũ Văn Nam", phone: "0901000005", role: "workshop_manager" },
 ];
 
-export async function seedEmployees(env: Env, _request: Request): Promise<Response> {
+export async function seedEmployees(env: Env): Promise<Response> {
   const db = drizzle(env.DB, { schema: { employee, signInAttempt } });
   let created = 0;
   for (const seed of SEED_EMPLOYEES) {

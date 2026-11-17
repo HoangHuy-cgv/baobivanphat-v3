@@ -443,10 +443,6 @@ export type LiveChildKind = (typeof LIVE_CHILD_KINDS)[number];
 
 export type LiveChild = { kind: LiveChildKind; id: string | null; code: string | null; at: number };
 
-export function newestFirst(children: LiveChild[]): LiveChild[] {
-  return [...children].sort((left, right) => right.at - left.at);
-}
-
 export type OrderLineView = {
   id: string;
   productId: string;

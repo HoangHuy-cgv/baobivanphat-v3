@@ -10,7 +10,6 @@ import {
   insertVoucherLine,
   listAllVoucherLines,
   listAllVoucherRows,
-  listOrderVouchers,
   listUnallocatedCustomerReceipts,
   listVoucherLines,
   MoneyError,
@@ -21,7 +20,6 @@ import {
   parsePageQuery,
   parseVoucherAmount,
   parseVoucherState,
-  readPaidAmountsForOrders,
   readVoucherLine,
   readVoucherRow,
   refundedByVoucherMap,
@@ -54,8 +52,6 @@ import { readOrderCodes, readOrderSnapshot } from "../../sales/public.ts";
 import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
-
-export { listOrderVouchers, listUnallocatedCustomerReceipts, readPaidAmountsForOrders };
 
 export function moneyFail(error: MoneyError): Response {
   if (error.code === "voucher_not_found" || error.code === "order_not_found") {
@@ -474,7 +470,7 @@ export async function updateDraftVoucher(
 }
 
 export type VoucherPage = {
-  rows: VoucherRow[];
+  rows: LedgerRow[];
   total: number;
   page: number;
   limit: number;
@@ -775,9 +771,7 @@ export async function listUnallocatedReceiptsRoute(env: Env, request: Request): 
   return json({ vouchers: await listUnallocatedCustomerReceipts(env, partnerId) }, 200);
 }
 
-export type VoucherRow = LedgerRow;
-
-export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
+export async function listCashVouchers(env: Env): Promise<LedgerRow[]> {
   const rows = await listAllVoucherRows(env);
   if (rows.length === 0) return [];
   const [lines, refundedBy, partnerList, peopleList] = await Promise.all([

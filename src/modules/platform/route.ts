@@ -2,15 +2,15 @@ import type { Context, Next } from "hono";
 
 import type { Env } from "./service/auth.ts";
 
-export type ApiMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
+type ApiMethod = "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
 
-export type ApiContext = Context<{ Bindings: Env }>;
+type ApiContext = Context<{ Bindings: Env }>;
 
-export type ApiHandler = (context: ApiContext) => Response | Promise<Response>;
+type ApiHandler = (context: ApiContext) => Response | Promise<Response>;
 
 export type ApiGate = (context: ApiContext, next: Next) => Promise<Response | void>;
 
-export type RouteAccess = "public" | "authenticated" | "employee";
+type RouteAccess = "public" | "authenticated" | "employee";
 
 // #route-access
 export type ApiRoute = { method: ApiMethod; path: string; access: RouteAccess; handler: ApiHandler };

@@ -141,7 +141,7 @@ export const routes: ApiRoute[] = [
       const productsCleared = await resetProductMaster(c.env);
       const printToolsCleared = await resetPrintToolMaster(c.env);
       const printToolsSeeded = await seedPrintToolBaseline(c.env);
-      const seeded = await seedEmployees(c.env, c.req.raw);
+      const seeded = await seedEmployees(c.env);
       const body = decodeSeedResult(await seeded.json());
       return c.json(
         { created: body.created, productsCleared, printToolsCleared, printToolsSeeded },

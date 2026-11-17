@@ -56,7 +56,7 @@ export async function recordChange(
   entry: ChangeEntry,
   at = new Date(),
 ): Promise<{ id: number } | null> {
-  if (!actor || typeof actor.userId !== "string" || actor.userId.trim() === "") return null;
+  if (!actor || actor.userId.trim() === "") return null;
   const change = assertChangeEntry(entry);
   if (!isEdit(change)) return null;
   const result = await prepareChangeStatement(

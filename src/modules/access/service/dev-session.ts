@@ -34,23 +34,16 @@ export async function openDevSession(env: Env, request: Request): Promise<Respon
   if (phone === null) {
     if (current) return json({ ok: true }, 200);
     phone = DEV_PHONE;
-  } else if (current && current.userId) {
-    const db = drizzle(env.DB, { schema: { employee } });
-    const mine = await db
-      .select({ userId: employee.userId })
-      .from(employee)
-      .where(eq(employee.phone, phone))
-      .get();
-    if (mine && mine.userId === current.userId) {
-      const me = await readMe(env, request);
-      return json({ ok: true, me: me.ok ? await me.json() : null }, 200);
-    }
   }
   const row = await drizzle(env.DB, { schema: { employee } })
     .select({ userId: employee.userId, status: employee.status })
     .from(employee)
     .where(eq(employee.phone, phone))
     .get();
+  if (current && row && row.userId === current.userId) {
+    const me = await readMe(env, request);
+    return json({ ok: true, me: me.ok ? await me.json() : null }, 200);
+  }
   if (!row) return json({ error: "dev_seed_missing" }, 409);
   if (row.status !== "active") return json({ error: "inactive_employee" }, 403);
   const origin = new URL(request.url).origin;

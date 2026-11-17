@@ -1,4 +1,5 @@
 import {
+  computeUnallocatedAmount,
   listVoucherLines,
   MoneyError,
   readVoucherRow,
@@ -7,8 +8,6 @@ import {
 } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { loadOrderView } from "../../sales/public.ts";
-
-export { refundedAgainst };
 
 export async function refundCreditFor(
   env: Env,
@@ -32,9 +31,10 @@ export async function refundCreditFor(
     }
     const lines = await listVoucherLines(env, receipt.id);
     const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
-    return Math.max(
-      0,
-      receipt.amount - allocated - (await refundedAgainst(env, referenceType, referenceId)),
+    return computeUnallocatedAmount(
+      receipt.amount,
+      allocated,
+      await refundedAgainst(env, referenceType, referenceId),
     );
   }
   throw new MoneyError("invalid_reference", `${referenceType} cannot be refunded`);
