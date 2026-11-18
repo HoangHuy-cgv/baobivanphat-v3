@@ -31,7 +31,8 @@ export const RECEIVE_CHOICE_ORDER = [
   "other",
 ] as const satisfies readonly ReceiveCategory[];
 
-type UncoveredReceive = Exclude<ReceiveCategory, (typeof RECEIVE_CHOICE_ORDER)[number]>;
+type ReceiveAwaitingSupplierPicker = "supplier_refund";
+type UncoveredReceive = Exclude<ReceiveCategory, (typeof RECEIVE_CHOICE_ORDER)[number] | ReceiveAwaitingSupplierPicker>;
 const RECEIVE_CHOICES_COVERED: UncoveredReceive extends never ? true : never = true;
 void RECEIVE_CHOICES_COVERED;
 
