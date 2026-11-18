@@ -1,4 +1,11 @@
-import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
+import {
+  establishSession,
+  expect,
+  resetFixture,
+  test,
+  type Page,
+  setChipChecked,
+} from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
@@ -28,10 +35,8 @@ async function createPartner(
   await page.locator("#create-partner-name").fill(name);
   const customer = page.getByTestId("create-partner-role-customer");
   const supplierBox = page.getByTestId("create-partner-role-supplier");
-  if (roles.customer) await customer.check();
-  else await customer.uncheck();
-  if (roles.supplier) await supplierBox.check();
-  else await supplierBox.uncheck();
+  await setChipChecked(customer, roles.customer);
+  await setChipChecked(supplierBox, roles.supplier);
   if (supplier) {
     await page.getByTestId("create-partner-supplier-kind").selectOption(supplier.kind);
     const supplierMode = page.getByTestId("create-partner-supplier-payment-mode");
@@ -209,7 +214,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
   const accountantForm = await openEdit(accountant, customerHalf.code);
-  await accountantForm.getByTestId("edit-partner-role-supplier").check();
+  await setChipChecked(accountantForm.getByTestId("edit-partner-role-supplier"), true);
   await accountantForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
   await accountantForm.getByTestId("edit-partner-customer-payment-mode").selectOption("postpaid");
   const refusedStep = await saveRow(accountant, customerHalf.id);
@@ -223,7 +228,7 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   await expect(addSupplierForm.getByTestId("edit-partner-customer-payment-mode")).toHaveValue(
     "prepaid",
   );
-  await addSupplierForm.getByTestId("edit-partner-role-supplier").check();
+  await setChipChecked(addSupplierForm.getByTestId("edit-partner-role-supplier"), true);
   await addSupplierForm.getByTestId("edit-partner-supplier-kind").selectOption("material");
   const bothSaved = await saveRow(director, customerHalf.id);
   expect(bothSaved.status()).toBe(200);
@@ -260,9 +265,9 @@ test("C1 partner master: one code, both roles, filters, per-field log, payment m
   }
   await partnerName.fill(taxName);
   await director.getByTestId("create-partner-tax-code").fill(taxCode);
-  await director.getByTestId("create-partner-role-customer").check();
-  await director.getByTestId("create-partner-role-supplier").check();
-  await director.getByTestId("create-partner-role-supplier").uncheck();
+  await setChipChecked(director.getByTestId("create-partner-role-customer"), true);
+  await setChipChecked(director.getByTestId("create-partner-role-supplier"), true);
+  await setChipChecked(director.getByTestId("create-partner-role-supplier"), false);
   await expect(director.getByTestId("create-partner-supplier-kind")).toHaveCount(0);
   const [taxResponse] = await Promise.all([
     director.waitForResponse(

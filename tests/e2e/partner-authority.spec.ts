@@ -1,4 +1,11 @@
-import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
+import {
+  establishSession,
+  expect,
+  resetFixture,
+  test,
+  type Page,
+  setChipChecked,
+} from "./fixture.ts";
 
 const DIRECTOR_PHONE = "0901000003";
 const ACCOUNTANT_PHONE = "0901000002";
@@ -119,10 +126,8 @@ async function createThroughForm(
   await nameInput.fill(name);
   const customerBox = page.getByTestId("create-partner-role-customer");
   const supplierBox = page.getByTestId("create-partner-role-supplier");
-  if (roles.customer) await customerBox.check();
-  else await customerBox.uncheck();
-  if (roles.supplier) await supplierBox.check();
-  else await supplierBox.uncheck();
+  await setChipChecked(customerBox, roles.customer);
+  await setChipChecked(supplierBox, roles.supplier);
   if (roles.supplier) {
     await page.getByTestId("create-partner-supplier-kind").selectOption(supplier.kind);
     await page.getByTestId("create-partner-supplier-payment-mode").selectOption(supplier.paymentMode);
