@@ -4,6 +4,12 @@ import { fileURLToPath } from "node:url";
 
 import { call, JUDGE_CONTEXT, repoSlug, short } from "./merge-when-green.mjs";
 
+if (typeof process.loadEnvFile === "function") {
+  try {
+    process.loadEnvFile();
+  } catch {}
+}
+
 const states = { ACCEPT: "success", REJECT: "failure" };
 
 export function parseJudgeArgs(argv) {

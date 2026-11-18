@@ -42,9 +42,9 @@ No hard line-count ceiling applies to source files. Avoid artificial file fragme
 
 ## 3. UI list + drawer contract
 
-All layout rules, responsive breakpoints (`>= 1024px` desktop and `390px` standalone floor phone views), design tokens, shared UI kit primitives, and screen-by-screen list/drawer specifications are owned by [docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md).
+All layout rules, responsive breakpoints (`>= 1024px` desktop and `390px` standalone floor phone views), design tokens, shared UI kit primitives, and mandatory UI laws are owned by [docs/designs/ui-contract.md](../designs/ui-contract.md).
 
 The six mandatory UI states and the Definition of Done for a screen are owned by
-[docs/designs/ui-list-drawer-contract.md](../designs/ui-list-drawer-contract.md) §1.3 and §1.4.
+[docs/designs/ui-contract.md](../designs/ui-contract.md) §5 and §6.
 
 * **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs and `scripts/control-v3.mjs`.
