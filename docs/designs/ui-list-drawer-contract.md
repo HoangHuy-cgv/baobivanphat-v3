@@ -103,10 +103,11 @@ The two AGPL repositories are read-only references. No file, component, styleshe
   1. `Danh mục` (`/catalog`).
   2. `Xin giá` (`/quotations`).
   3. `Đơn hàng` (`/sales`).
-  4. `Kho & Mua hàng` (`/inventory`).
-  5. `Sản xuất` (`/production`, not mounted yet).
-  6. `Tài chính` (`/money`).
-  7. `Máy thổi` (`/blowing`).
+  4. `Mua hàng` (`/purchase`, planned).
+  5. `Kho` (`/inventory`).
+  6. `Sản xuất` (`/production`, not mounted yet).
+  7. `Tài chính` (`/money`).
+  8. `Máy thổi` (`/blowing`).
   * *Footer:* Click tên nhân viên mở `Công và lương` (`/me`).
 
 Which role opens each hub is [roles.md §3](../business/roles.md); this list owns the order, the label, and the chrome.
@@ -128,7 +129,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
    * **Borderless flat tables:** `.catalog-table-wrap` renders directly on the flat canvas with zero outer card box. `thead th` stays quiet (`--text-faint`, `--text-sm`, `--weight-medium`, zero `border-bottom`); `1px solid var(--border-hairline)` separates `tbody` data rows only, with subtle hover (`rgba(255, 255, 255, 0.028)`). Proportional column widths prevent trailing right gaps; `.num` right-aligns `tabular-nums` cells/headers and `.center` centers column alignment.
    * **Two Sizing Modes (both wrapped in `overflow-x: auto`):**
      * `useFitPagination(active, watch)` ([fit-page.ts](../../src/modules/platform/views/fit-page.ts)): Fits rows dynamically to viewport height (`MIN_ROWS = 8`..`MAX_ROWS = 30`) with pagination footer (`Trước | Trang X / Y | Sau`).
-     * `.table-wrap--scroll`: Sticky header with internal scroll for low-volume active queues (`Xin giá` -> `Chờ tính giá`; `Đơn hàng` -> `Đang xử lý`; `Kho & Mua hàng` -> `Chờ nhận & Giao`; `Sản xuất` -> `Bảng việc`).
+     * `.table-wrap--scroll`: Sticky header with internal scroll for low-volume active queues (`Xin giá` -> `Chờ tính giá`; `Đơn hàng` -> `Đang xử lý`; `Sản xuất` -> `Bảng việc`). Paginated hubs (`Danh mục`, `Tài chính`, `Máy thổi`, `Mua hàng`, `Kho`) use `useFitPagination` with zero page scroll and zero internal table scroll.
 3. **`StatusPill`:** Borderless colored text only.
 4. **`AlertStrip`:** Single-phrase banner below header strictly for errors (`status >= 400`) or overpayment refund notice (`Cần hoàn khách`). Never show idle reminder warnings.
 5. **`RecordDrawer` & Drawer Chrome Contract ([Drawer.tsx](../../src/modules/platform/views/Drawer.tsx), single CSS owner in [public.css](../../src/modules/platform/public.css)):**
@@ -210,16 +211,26 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
       * Secondary metadata (`Chứng từ liên quan`, `Trục in & Quy cách` without raw `DH-` code, `Lịch sử sửa`) collapse into `<details>`.
   * `create` / `edit`: Zero-noise form obeying §1.2B (zero external labels, zero secondary lines, zero nested card boxes, short-name only on customer and product pickers): Customer + Brand row -> 4 product group chips (`Túi NGCS`, `Túi màng đơn`, `Túi màng ghép`, `Cuộn màng ghép`) -> 4 print/order-type chips (`In mới`, `Tái bản`, `Tái bản chỉnh sửa`, `Không in`; selecting `Không in` filters catalog to unprinted items and hides artwork/tooling) -> single-line catalog product adder placed above the table -> 3-column lines table with aligned headers (`Sản phẩm | Số lượng | Đơn giá`, hiding line total since money breakdown computes live below; thousand-separated inputs sized to fit `999.999` with spinner arrows hidden and inline unit suffix inside the input box: `túi`, `kg`, `m`, `đ`; unit prices freeze read-only on `sale` edits) -> 2-column payment split (artwork thumbnail spanning money rows) -> note input (+ mandatory `Lý do sửa` input on `sale` edits).
 
-### 5.2 `/inventory`: `Kho & Mua hàng` (stock, purchasing & silk subcontracting)
-* **Job:** Supplier purchasing (`PO`), goods receipt/delivery posting (`PN`/`PX`), stock balance, silk screen subcontracting (`IN`).
+### 5.2 `/purchase`: `Mua hàng` (purchasing, receiving & silk subcontracting)
+* **Job:** Order-linked (`origin=order`) and stock (`origin=stock`) multi-line purchase orders (`PO`, fixed 8% VAT, `Vạn Phát` / `Máy thổi` unit), Desktop 1-step goods receiving (`PN`) and phone-draft approval, supplier returns (`Phiếu trả hàng` with R2 proof photo), silk screen subcontracting (`IN` with mixed `túi`/`kg` A5 dispatch slip), and centralized `Bảng giá in lụa`. Also triggered via the `Tạo đơn mua` shortcut inside the `/sales` order drawer.
+* **Access:** `accountant`, `director`.
+* **Tabs (4, `useFitPagination`, borderless flat tables, zero machine codes, zero `+` prefix on CTAs):**
+  1. `Mua theo đơn` *(default)*: Confirmed sales orders awaiting `PO` + active order-linked `PO`s (`Đã đặt`, `Nhận một phần`). Segmented filter: `Tất cả | Chờ đặt mua | Đã đặt | Nhận một phần`. Columns (6): `Ngày | Nhà cung cấp | Đơn hàng / Sản phẩm | Tiến độ nhận | Tổng tiền | Trạng thái`.
+  2. `Gia công in lụa`: Eligible silk-screen orders (`Túi NGCS`, printed `Túi màng đơn`) with multi-select checkboxes + active `IN` dispatches (`Đã gửi`, `Nhận một phần`). Toolbar includes secondary `Bảng giá in lụa` button (`Nhỏ` 800, `Vừa` 900, `Lớn` 1.000 đ/túi) and primary `Tạo phiếu gửi in` CTA.
+  3. `Mua vật tư kho`: Active stock `PO`s with unit filter (`Tất cả | Vạn Phát | Máy thổi`) and primary `Tạo đơn mua` CTA. Columns (6): `Ngày | Nhà cung cấp | Đơn vị | Vật tư | Tiến độ nhận | Tổng tiền`.
+  4. `Lịch sử`: Completed (`Đã nhận đủ`, `Đã đóng`) and cancelled (`Đã hủy`) `PO` and `IN` records with type filter (`Tất cả | Đơn mua | Gửi in`).
+* **Drawers (`540px`, obeying §1.2B):**
+  * `PO` create/edit (`Update Items` before any posted `PN`, mandatory `Lý do sửa`), `PO` view with inline 1-step `Nhập kho` (`PN`, unit price locked to `PO`), `Chốt nhận đủ` short close, `Phiếu trả hàng` (`is_return` + `Lý do trả` + mandatory R2 photo), printable A4 `In`.
+  * `IN` create (mixed `túi` + `kg` lines, auto-filled `Bảng giá in lụa` on `tui_ngcs`, manual per-kg price on `single_film_pouch`, printable A5 `In`), `IN` view/return (`Đã trả tốt` + `Hư hỏng`, ex-VAT payable).
+  * `Bảng giá in lụa` compact 3-row price drawer (`Nhỏ`, `Vừa`, `Lớn`).
+
+### 5.2B `/inventory`: `Kho` (stock balances, ledger, delivery & counts)
+* **Job:** Real-time stock balance (`Tồn đầu kỳ | Nhập trong kỳ | Xuất trong kỳ | Tồn kho | Đang đặt NCC`), append-only stock ledger (`Sổ kho`), delivery note posting (`PX`), optional stock count approval (`Điều chỉnh kiểm kê`), and scrap sale (`Xuất bán phế liệu`).
 * **Access:** `accountant`, `director` (Thủ kho uses standalone `/floor/inventory` on phone).
-* **Tabs (5, Desktop):**
-  1. `Chờ nhận & Giao` *(default, `.table-wrap--scroll`)*: Open PO lines awaiting PN + sale orders ready for PX. Columns (6): `Ngày | Phân loại | Đối tác | Sản phẩm / Vật tư | Còn chờ | Trạng thái`.
-  2. `Tồn kho & Sổ kho` *(`useFitPagination`)*: Sub-view toggle `Tồn kho | Sổ kho`, `Đơn vị` filter (`Vạn Phát | Máy thổi`), CTA `Xuất bán phế liệu` / `Điều chỉnh kiểm kê`.
-  3. `Đơn mua hàng` *(`useFitPagination`)*: Columns (6): `Ngày | Nhà cung cấp | Nguồn | Sản phẩm / Vật tư | Tổng tiền | Trạng thái`.
-  4. `Phiếu nhận & Giao hàng` *(`useFitPagination`)*: Columns (5): `Ngày | Loại chứng từ | Đối tác | Đơn vị | Trạng thái`.
-  5. `Phiếu gửi in` *(`useFitPagination`)*: Columns (6): `Ngày | Khách hàng / Sản phẩm | Số lượng gửi | Đã trả tốt | Hư hỏng | Trạng thái`.
-* **Drawers (`540px`):** Dedicated drawers for `PO`, `PN`, `PX`, `IN`, `Điều chỉnh kiểm kê`, `Xuất bán phế liệu`.
+* **Tabs (Desktop, `useFitPagination`):**
+  1. `Tồn kho`: Group filter (`Túi NGCS | NVL & Phụ kiện | Phế liệu`), `Đơn vị` filter (`Vạn Phát | Máy thổi`), CTAs `Điều chỉnh kiểm kê` / `Xuất bán phế liệu`.
+  2. `Sổ kho`: Chronological append-only `stock_ledger_entry` movements.
+  3. `Giao hàng`: Ready-to-deliver orders and `PX` delivery notes / `Phiếu thu hồi hàng`.
 
 ### 5.3 `/production`: `Sản xuất` (workshop board & work orders)
 * **Job:** In-house converting work orders (`SX`), step scheduling, waste monitoring (> 2%).
@@ -236,9 +247,9 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
   * KPI colors match drawer and operator semantics with strictly one label and one value (no secondary caption line): `Sổ quỹ` (`cashbook`) amber (`--warning`), `Phải thu` (`receivable`) blue (`--primary-text` / `--primary`), `Phải trả` (`payable`) red (`--danger` / `--danger-wash`), `Tài khoản` (`accounts`) green (`--success` / `--success-wash`).
   * Ledger status filters render as a compact `.seg-group` / `.seg-btn` strip alongside the search box and `36px` primary CTA (`Lập phiếu`, no `+` prefix).
   * Tables inherit the borderless flat `overflow-y: hidden` fit-paginated wrap (zero outer card border, zero internal scroll) with proportional `<colgroup>` columns and `.num` tabular right-alignment across currency columns.
-  1. `Sổ quỹ`: 7 columns (`Ngày | Loại | Đối tác / Nội dung | Phân loại | Thu | Chi | Trạng thái`). Status filter strip (`Tất cả | Nháp | Chờ duyệt | Đã ghi sổ | Đã hủy`) and direction filter strip (`Tất cả | Thu | Chi`).
-  2. `Phải thu`: 6 columns aligned-expand table (`Khách hàng | Doanh số | Đã thu | Còn phải thu | Hóa đơn | Chưa xuất`). Child row: `↳ date + summary`, interactive invoice checkbox toggle. Zero raw `DH-` codes in lists.
-  3. `Phải trả`: 6 columns aligned-expand table. Renders clean empty state when no purchase/silk documents exist yet and KPI card shows `"—"`.
+  1. `Sổ quỹ`: 7 columns (`Ngày | Loại | Đối tượng / Nội dung | Phân loại | Thu | Chi | Trạng thái`). Status filter strip (`Tất cả | Nháp | Chờ duyệt | Đã ghi sổ | Đã hủy`) and direction filter strip (`Tất cả | Thu | Chi`).
+  2. `Phải thu`: 6 columns aligned-expand table (`Khách hàng / Đơn hàng | Chính sách / Giao hàng | Tổng cần thanh toán | Đã thu | Còn phải thu | Hóa đơn`). Child row: `↳ date + summary`, interactive invoice checkbox toggle. Zero raw `DH-` codes in lists.
+  3. `Phải trả`: 6 columns aligned-expand table (`Nhà cung cấp / Chứng từ | Chính sách / Nhận hàng | Tổng cần trả | Đã trả | Còn phải trả | Hóa đơn`). Groups one row per `PO` (from `ordered` onward, 8% VAT, interactive `Hóa đơn` checkbox) and `IN` (0% ex-VAT on good returned output). Renders clean empty state when no purchase/silk documents exist yet and KPI card shows `"—"`.
   4. `Tài khoản`: 5 columns expandable table (`Tài khoản | Số dư | Thu trong kỳ | Chi trong kỳ | Số chứng từ`). Expands to show posted vouchers and transfers sorted newest first.
 * **Drawer (`540px`, obeying §1.2B — zero external labels, zero secondary lines, zero nested boxes, zero explanatory titles, Rule 6 thousand separators, Rule 14 borderless row rhythm):**
   * `compose` (`Lập phiếu`): 3-tier drawer (`drawer-header`, scrollable `drawer-form__body`, pinned `drawer-footer` with `Hủy` on the left and primary CTA on the right per §4.5). Document switcher renders 3 equal-width semantic chips: `Phiếu thu` (`--primary` blue), `Phiếu chi` (`--danger` red), `Chuyển quỹ` (`--primary` blue; separate `cash_transfer` internal-transfer document matching ERPNext/Odoo `Internal Transfer`, never a payment subcategory). **Explicit Rule 4 exception:** both `Phiếu thu` (6 categories including `supplier_refund` `331 NCC hoàn tiền` with a required supplier picker and no allocation) and `Phiếu chi` (14 categories) render as a compact 3-column clickable chip grid showing the Thông tư 99/2025/TT-BTC reference account code as a muted display note beside each glossary label (`131 Thu khách`, `331 Trả tiền NCC`, etc.; display note only with no GL/journal per `docs/business/money.md`). Counterparty pickers adapt dynamically to `categorySpec(kind, category).party` (`customer`, `supplier`, `employee`, `employee_optional`, `partner_optional`, or hidden for `none`). Account (`Sacombank | ACB | Vietcombank | Tiền mặt`) and unit (`Vạn Phát | Máy thổi`) use equal-width chip rows; `transfer` stacks source and destination 4-chip rows around a centered `↓` flow arrow. All money inputs use `.money-unit-box` with Vietnamese thousand separators (`.`) and inline `đ` suffix. Open-order allocations on `customer_receipt` sit in a borderless list below a single hairline with clickable remaining-receivable quick-fill and compact `đ` inputs.
@@ -269,7 +280,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 * **Access:** All 7 roles. Desktop inside `ShellLayout` via sidebar footer name.
 * **Layout:** Hero card (current month total) + 4-column table (`Ngày | Số tiền | Tài khoản | Ghi chú`). Zero tabs, zero drawer. Read-only, `PC` `salary` rows in `posted` only; on a `390px` phone a row expands in place to show a long `Ghi chú`.
 
-### 5.7 Floor micro-pages: `/floor/inventory` and `/floor/job`
+### 5.8 Floor micro-pages: `/floor/inventory` and `/floor/job`
 
 * **`/floor/inventory`** (`warehouse`): no sidebar, zero prices, zero `IN`. 2 tabs (`Chờ nhận & Giao | Tồn kho`). A physical count saves strictly as `Nháp phiếu nhận` (`receipt_draft`) or `Phiếu trả hàng` draft for `accountant`/`director` to post. Attaching the signed-slip photo at the [flow.md §4.1](../business/flow.md) size limit on `Nháp phiếu giao` (`delivery_draft`) completes the delivery (`delivery_done`).
 * **`/floor/job` and `/floor/job/:id`** (`technician`): no sidebar, zero prices. 0 tabs. Shows only the assigned `Bước làm` cards, with `Nhận thẻ`, `Tạm dừng`, `Tiếp tục`, `Báo số lượng`, `Hoàn thành bước`, and `Phế liệu kg`.

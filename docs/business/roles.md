@@ -52,12 +52,12 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no (Y11) | no | no | no | no |
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no | no | no |
-| Create purchase order (`PO`) | yes | no | yes | no | no | no | no |
-| Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | yes | no | yes | no | yes | no | no |
+| Create / edit purchase order (`PO`) & close short (`Chốt nhận đủ`) | yes | no | yes | no | no | no | no |
+| Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) on phone | no | no | no | no | yes | no | no |
 | Record stock count on planned `/floor/inventory` (`count_draft`) | no | no | no | no | yes | no | no |
 | Approve stock count (`adjustment` posting on `/inventory`) | yes | no | yes | no | no | no | no |
-| Post receipt `PN` (`Nhập kho`) / `Phiếu trả hàng` | yes | no | yes | no | no | no | no |
-| Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no | no | no |
+| Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve phone draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no | no | no |
+| Dispatch / reconcile Thanh Tùng silk print (`IN`) & edit `Bảng giá in lụa` | yes | no | yes | no | no | no | no |
 | Create / approve work order (`SX`) | yes | yes | no | no | no | no | no |
 | Claim / report machine `Bước làm` card (planned Desktop `/production` or `/floor/job`) | yes | yes | no | no | no | yes | no |
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | yes | no | no |
@@ -73,7 +73,7 @@ Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved
 
 ## 3. Screen access & mobile floor constraints
 
-Desktop screens (`7` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Kho & Mua hàng` (`/inventory`: `director`, `accountant`; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (screen `blowing`, `/blowing`: `director`, `accountant`; the route, the `SCREEN_PATH` entry, and the `ScreenIcon` case land with the frontend, and until then the Home card shows without a link or an icon), and `Công và lương` (`/me`: all 7 roles).
+Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (planned screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, `IN`, and `Bảng giá in lụa`; not mounted yet), `Kho` (`/inventory`: `director`, `accountant`; stock balance, ledger, `PX`, counts, scrap; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
