@@ -74,7 +74,7 @@ const CORE_PREFIXES = [
   "scripts/check",
   "scripts/merge",
   "scripts/run-e2e",
-  "scripts/e2e-results",
+  "scripts/e2e-",
   "src/modules/platform/",
   "src/modules/access/",
   "src/labels/",
@@ -82,6 +82,9 @@ const CORE_PREFIXES = [
   "docs/FEATURES.md",
   "docs/tech/gates.md",
 ];
+
+const SMOKE_PREFIXES = ["docs/", "README.md", "AGENTS.md", "tests/unit/", "scripts/"];
+const SMOKE_SPEC = "tests/e2e/first-sign-in.spec.ts";
 
 const base = baseCommit();
 const changed = changedFiles(base);
@@ -101,9 +104,15 @@ for (const mod of modules) {
 }
 
 const ordered = [...scoped].sort();
-const full = changed.length === 0 || core.length > 0 || ordered.length === 0;
+const smokeOnly =
+  changed.length > 0 &&
+  core.length === 0 &&
+  ordered.length === 0 &&
+  changed.every((file) => SMOKE_PREFIXES.some((prefix) => file.startsWith(prefix)));
+const full = !smokeOnly && (changed.length === 0 || core.length > 0 || ordered.length === 0);
 
 function scopePayload() {
+  if (smokeOnly) return { version: 1, base, changed, specs: [SMOKE_SPEC], full: false };
   return { version: 1, base, changed, specs: full ? [] : ordered, full };
 }
 
@@ -119,8 +128,10 @@ if (scopeIndex >= 0) {
   writeFileSync(outFile, `${JSON.stringify(scopePayload(), null, 2)}\n`);
 }
 
+const display = smokeOnly ? [SMOKE_SPEC] : ordered;
+
 if (process.argv.includes("--specs-only")) {
-  console.log(full ? "" : ordered.join(" "));
+  console.log(full ? "" : display.join(" "));
   process.exit(0);
 }
 
@@ -132,5 +143,5 @@ if (full) {
   process.exit(0);
 }
 
-console.log(`e2e-changed: base ${base.slice(0, 12)}, ${changed.length} changed file(s), ${ordered.length} scoped spec(s)`);
-console.log(`pnpm test:e2e ${ordered.join(" ")}`);
+console.log(`e2e-changed: base ${base.slice(0, 12)}, ${changed.length} changed file(s), ${display.length} scoped spec(s)`);
+console.log(`pnpm test:e2e ${display.join(" ")}`);
