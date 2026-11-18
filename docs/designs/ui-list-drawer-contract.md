@@ -16,7 +16,7 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 ### 1.2 Core UI laws (Elon Musk minimalism & zero noise)
 1. **Short-name only:** All UI surfaces, tables, headers, and drawers display short-name (`name`), never machine codes (`DH-`, `BG-`, `SP-`, `DT-`...) or legal `full_name` (sole exception: cylinder engraving code on `Trục in` requires machine code per `v3-codes-are-for-machines-2026-11-05`).
 2. **Header brand de-duplication:** Drawer headers display only the clean entity short-name; never repeat `- Thương hiệu` in the header when the customer and brand are already declared in the drawer body.
-3. **Borderless Status Badge (`StatusPill`):** Text color alone communicates state (`--success`, `--warning`, `--danger`, `--text-muted`). No border box/stroke, no background pill container, no bullet dot.
+3. **Borderless Status Badge (`StatusPill`):** Text color alone communicates state. No border box/stroke, no background pill container, no bullet dot.
 4. **Choice Controls (2–4 vs >5):**
    * **One line per control.** No secondary line under a title, table row, or field, and no label that repeats the value. A caption that wraps onto a second line is out.
    * **2–4 options:** Always use button choice groups (chips). Text on the button is the value; **zero external labels** above or beside.
@@ -28,7 +28,7 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 9. **Resilient Media / Artwork Preview:** Compact preview card with stand-up pouch SVG mockup fallback; never render an empty, broken dashed void.
 10. **Progressive Drawer (540px, Zero Noise):** Show only fields and actions relevant to the current state. Inactive downstream stages and completed historical documents collapse into `<details>` or remain hidden until reached.
 11. **Unslop Rule (Zero Explanatory Banners & Strict 1-Line Labels):** Never add decorative explanatory banners (e.g. 'BẢNG DUYỆT ĐƠN GIÁ XƯỞNG', 'NHẬP TRỰC TIẾP VÀO BẢNG'). Table headers must be short Vietnamese words (`Sản phẩm`, `Số lượng`, `Đơn giá`, `Thành tiền`), strictly on 1 line without wrapping. Customer notes render as simple text (`Ghi chú: <nội dung>`) without colorful container boxes or quote wrapping.
-12. **Payment Summary Split (Artwork Spanning Money Breakdown):** Following the Drawer Đơn Hàng layout (`.order-summary`), the payment calculation block places the artwork thumbnail on the left, spanning/merging the entire height of the right-side money summary (`Tiền hàng`, `Trục in`, `VAT`, `Tổng cộng`). Never separate the thumbnail into a detached wide card.
+12. **Payment Summary Split (Artwork Spanning Money Breakdown):** Following the Drawer Đơn Hàng layout, the payment calculation block places the artwork thumbnail on the left, spanning/merging the entire height of the right-side money summary (`Tiền hàng`, `Trục in`, `VAT`, `Tổng cộng`). Never separate the thumbnail into a detached wide card.
 
 ### 1.3 Six states, every screen
 
@@ -73,10 +73,10 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
 The two AGPL repositories are read-only references. No file, component, stylesheet or token is copied from them into this repository, because this product is not distributed under AGPL. shadcn-admin is MIT and may be reused, but its tokens are replaced by §2.
 
 ### Reference findings & permanent UI rules:
-1. **Table Structure Unification (`table.order-lines`):** Every drawer displaying line items (`Xin giá`, `Đơn hàng`) must organize lines in a proper semantic HTML `<table>` (`.order-lines`), mirroring Drawer Đơn hàng. Columns: `Mẫu in / Sản phẩm (left)` │ `Số lượng (right, num)` │ `Đơn giá (right, num)` │ `Thành tiền (right, num)`. Never use detached ad-hoc `div` lists.
+1. **Table Structure Unification:** Every drawer displaying line items (`Xin giá`, `Đơn hàng`) must organize lines in a proper semantic HTML `<table>`, mirroring Drawer Đơn hàng. Columns: `Mẫu in / Sản phẩm (left)` │ `Số lượng (right, num)` │ `Đơn giá (right, num)` │ `Thành tiền (right, num)`. Never use detached ad-hoc `div` lists.
 2. **Field Rendering on Line Items (Authority defined in roles.md):**
-   - On `Xin giá`, column `Đơn giá` renders static `Chờ duyệt` when awaits pricing, or direct inline inputs (`.field__input.num`) during workshop pricing approval per the `docs/business/roles.md §2` action matrix, row "Enter / reject price & MOQ on Xin giá".
-   - On `Đơn hàng`, columns display fixed numeric amounts formatted with `.num-tabular`.
+   - On `Xin giá`, column `Đơn giá` renders static `Chờ duyệt` when awaits pricing. During workshop pricing approval the price input sits inline on the line item itself, open only to the role that may price, per the `docs/business/roles.md §2` action matrix, row "Enter / reject price & MOQ on Xin giá".
+   - On `Đơn hàng`, columns display fixed numeric amounts.
 3. **Zero Noise & Peek Drawer (Plane):** Fixed 540px right panel with 3 immutable tiers (Header 1 row + circular hover close button, scrollable body, pinned footer). No heavy card containers around sections.
 
 §1.2 of this contract wins over every reference. A pattern on that screen that contradicts §1.2 is not adopted because a reference does it.
@@ -110,12 +110,12 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 
 1. **`PageShell` & `Toolbar`:**
    * Tabs on left, search field + compact filter in center, at most 1 primary CTA button on right (`Thêm <đối tượng>` trên danh mục; `Tạo <chứng từ>` trên giao dịch; **không có tiền tố `+` trên nút chính**).
-   * Secondary toolbar actions use `.button--secondary`.
+   * Secondary toolbar actions render subordinate to the primary CTA.
 2. **`FittedTable` & Sizing Modes:**
    * **No STT column, no machine codes:** Table opens directly with domain column (`Ngày` on transactions; entity short-name on masters).
    * **Two Sizing Modes (both wrapped in `overflow-x: auto`):**
      * `useFitPagination(active, watch)` ([fit-page.ts](../../src/modules/platform/views/fit-page.ts)): Fits rows dynamically to viewport height (`MIN_ROWS = 8`..`MAX_ROWS = 30`) with pagination footer (`Trước | Trang X / Y | Sau`).
-     * `.table-wrap--scroll`: Sticky header with internal scroll for low-volume active queues (`Xin giá` -> `Chờ tính giá`; `Đơn hàng` -> `Đang xử lý`; `Kho & Mua hàng` -> `Chờ nhận & Giao`; `Sản xuất` -> `Bảng việc`).
+     * Sticky header with internal scroll for low-volume active queues (`Xin giá` -> `Chờ tính giá`; `Đơn hàng` -> `Đang xử lý`; `Kho & Mua hàng` -> `Chờ nhận & Giao`; `Sản xuất` -> `Bảng việc`).
 3. **`StatusPill`:** Borderless colored text only.
 4. **`AlertStrip`:** Single-phrase banner below header strictly for errors (`status >= 400`) or overpayment refund notice (`Cần hoàn khách`). Never show idle reminder warnings.
 5. **`RecordDrawer` ([Drawer.tsx](../../src/modules/platform/views/Drawer.tsx)):**
@@ -137,7 +137,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 * **Job:** Dedicated inquiry hub for custom specs across `single_film_pouch`, `laminated_pouch`, and `laminated_roll` (`tui_ngcs` enters `Đơn hàng` directly).
 * **Access:** `sales` (own book, creates specs, converts priced quotes), `workshop_manager` (prices specs, sets MOQ & tool fees, rejects), `accountant` (creates/converts), `director` (full access).
 * **Tabs (3):**
-  1. `Chờ tính giá` *(default, `.table-wrap--scroll`: `pending_price`)*
+  1. `Chờ tính giá` *(default, sticky header with internal scroll: `pending_price`)*
   2. `Đã có giá` *(`useFitPagination`: `priced`)*
   3. `Lịch sử` *(`useFitPagination`: `converted | rejected | expired | cancel`)*
 * **Table Columns (7, no STT, no codes):** `Ngày | Khách hàng | Nhóm hàng | Kiểu in | Số dòng | Hạn xin giá | Trạng thái`
@@ -146,7 +146,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
     * *Định danh:* Tên sản phẩm ở bước này chỉ là mô tả yêu cầu (vd: `Túi Bún Bò`), **chưa tạo mã `SP-NNNNN`** trong danh mục để tránh rác hệ thống. Không có dòng phụ thương hiệu hay mẫu in thừa.
     * *Khách hàng & Thương hiệu:* Hiển thị phẳng (`Công ty TNHH Thực phẩm Hương Việt` | `Hương Việt`), tuyệt đối không dùng badge "CỐ ĐỊNH" gây co cụt text.
     * *Đóng gói miệng vs Phụ kiện:*
-      * **Kiểu đóng gói miệng (Closure - Chọn 1 duy nhất):** `Zipper bấm` | `Gắn vòi` (chọn 1 loại: chip đang chọn mang `is-on`, các chip còn lại giữ kiểu nghỉ, không tối màu).
+      * **Kiểu đóng gói miệng (Closure):** `Zipper bấm` | `Gắn vòi` (hai lựa chọn, mỗi lần một lựa chọn đang bật).
       * **Phụ kiện kèm theo (Features - Chọn nhiều):** `Rãnh xé` | `Lỗ treo` (bật/tắt độc lập).
     * *Thanh chất liệu 1 dòng phẳng (Borderless 1-line bar, zero text rác):*
       * Túi màng ghép: 4 tầng cấu trúc 9 chip (`PET` `OPP` │ `AL` `MPET` │ `PA` │ `PE Sữa` `PE Trong` `CPP` `MCPP`) trên **đúng 1 dòng đơn**, không wrap rớt dòng, không dùng label tiêu đề hay text ghi chú thừa.
@@ -175,15 +175,15 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 * **Job:** Central hub for cataloged, priced products: deposit collection (`draft`), Gate 1, route selection (`laminated_pouch`), PO/IN/SX/PX triggers, delivery tracking.
 * **Access:** `director` (full), `accountant` (creates/edits before children, posts PT, triggers PO/IN, confirms PX), `sales` (own book, creates draft, submits Gate 1, drafts PT, view-only on PX), `workshop_manager` (selects `Tuyến`, triggers SX, never edits commercial prices).
 * **Tabs (3):**
-  1. `Đang xử lý` *(default, `.table-wrap--scroll`: `draft`, `sale`, and orders with `order_receivable > 0`)*
+  1. `Đang xử lý` *(default, sticky header with internal scroll: `draft`, `sale`, and orders with `order_receivable > 0`)*
   2. `Hoàn thành` *(`useFitPagination`: `full` and `order_receivable === 0`)*
   3. `Đã hủy` *(`useFitPagination`: `cancel`)*
 * **Table Columns (8, no STT, no codes):** `Ngày | Khách hàng | Thương hiệu (hoặc Tên hàng) | Số lượng | Trạng thái | Tổng cần thanh toán | Đã thu | Còn phải thu`
 * **Drawer (`540px`):**
   * `view`:
     * Header: Khách hàng + `StatusPill` (`Chờ cọc | Nháp | Đã chốt | Đã giao đủ | Hoàn thành | Đã hủy`) + `In` + `×`.
-    * 4-column `.drawer-lines-table` (`Tên sản phẩm | Số lượng | Đơn giá | Thành tiền`) + explicit tooling row.
-    * `.summary-split`: image spans 5 money rows (`Tổng tiền | VAT 8% | Tổng cần thanh toán | Đã thu | Còn phải thu`). The image is the placeholder design thumbnail with a zoom lightbox; `no_print` hides the design block and the order type.
+    * 4-column table (`Tên sản phẩm | Số lượng | Đơn giá | Thành tiền`) + explicit tooling row.
+    * The artwork thumbnail spans 5 money rows (`Tổng tiền | VAT 8% | Tổng cần thanh toán | Đã thu | Còn phải thu`). The image is the placeholder design thumbnail with a zoom lightbox; `no_print` hides the design block and the order type.
     * **State-driven progressive actions:**
       * If receivable remains: Inline 4-account receipt strip (`Sacombank | ACB | Vietcombank | Tiền mặt` + amount + `Lập phiếu thu`).
       * If `sale` + `laminated_pouch`: 3-button `Tuyến` selector (`Tự sản xuất | Kết hợp | Thương mại`).
@@ -195,7 +195,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 * **Job:** Supplier purchasing (`PO`), goods receipt/delivery posting (`PN`/`PX`), stock balance, silk screen subcontracting (`IN`).
 * **Access:** `accountant`, `director` (Thủ kho uses standalone `/floor/inventory` on phone).
 * **Tabs (5, Desktop):**
-  1. `Chờ nhận & Giao` *(default, `.table-wrap--scroll`)*: Open PO lines awaiting PN + sale orders ready for PX. Columns (6): `Ngày | Phân loại | Đối tác | Sản phẩm / Vật tư | Còn chờ | Trạng thái`.
+  1. `Chờ nhận & Giao` *(default, sticky header with internal scroll)*: Open PO lines awaiting PN + sale orders ready for PX. Columns (6): `Ngày | Phân loại | Đối tác | Sản phẩm / Vật tư | Còn chờ | Trạng thái`.
   2. `Tồn kho & Sổ kho` *(`useFitPagination`)*: Sub-view toggle `Tồn kho | Sổ kho`, `Đơn vị` filter (`Vạn Phát | Máy thổi`), CTA `Xuất bán phế liệu` / `Điều chỉnh kiểm kê`.
   3. `Đơn mua hàng` *(`useFitPagination`)*: Columns (6): `Ngày | Nhà cung cấp | Nguồn | Sản phẩm / Vật tư | Tổng tiền | Trạng thái`.
   4. `Phiếu nhận & Giao hàng` *(`useFitPagination`)*: Columns (5): `Ngày | Loại chứng từ | Đối tác | Đơn vị | Trạng thái`.
@@ -230,7 +230,7 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
   3. `Vật tư`: `Tên vật tư | Nhóm | Quy cách | Đơn vị tính`.
   4. `Trục in`: `Mã khắc trục | Sản phẩm | Khách hàng | Vị trí`.
   5. `Nhân viên`: `Tên ngắn | Số điện thoại | Vai trò | Trạng thái`.
-* **Drawer (`540px`):** Single-column form, `.form-grid-2` for numeric pairs, `<details>` for secondary fields (`Tên pháp lý đầy đủ`, `Mã số thuế`, `Lịch sử sửa`). `Số làn` reads in Vietnamese and the product list carries no `Lanes` column; the `Nhân viên` tab carries the 1-click Director unlock control.
+* **Drawer (`540px`):** Single-column form, numeric pairs side by side on one row, `<details>` for secondary fields (`Tên pháp lý đầy đủ`, `Mã số thuế`, `Lịch sử sửa`). `Số làn` reads in Vietnamese and the product list carries no `Lanes` column; the `Nhân viên` tab carries the 1-click Director unlock control.
 
 ### 5.6 `/me`: `Công và lương` (personal salary payouts)
 * **Job:** Read-only check of personal salary vouchers (`PC salary` posted) for the signed-in employee.
@@ -252,6 +252,6 @@ When building or modifying any screen in Bao Bì Vạn Phát v3, verify against 
 * [ ] Does `StatusPill` render colored text without a border box or bullet dot?
 * [ ] Are 2–4 options displayed as button choices without redundant labels?
 * [ ] Are > 5 options in a dropdown select/picker?
-* [ ] Are numeric values and currency amounts formatted with `.num-tabular`?
+* [ ] Do numeric values and currency amounts align vertically in their column?
 * [ ] Is the drawer width fixed at `540px` with 1-line header and minimal progressive body?
 * [ ] Does `pnpm check` exit `0` with zero lint/type errors and proof captured in `.audit/evidence/`?
