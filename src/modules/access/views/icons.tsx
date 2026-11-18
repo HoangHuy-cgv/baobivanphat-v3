@@ -74,6 +74,16 @@ export function ScreenIcon({ screen }: { screen: ScreenCode }) {
   }
 }
 
+export function MenuIcon() {
+  return (
+    <svg {...ICON} aria-hidden>
+      <line x1="4" x2="20" y1="6" y2="6" />
+      <line x1="4" x2="20" y1="12" y2="12" />
+      <line x1="4" x2="20" y1="18" y2="18" />
+    </svg>
+  );
+}
+
 export function SignOutIcon() {
   return (
     <svg {...ICON} aria-hidden>

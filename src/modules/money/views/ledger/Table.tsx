@@ -26,12 +26,20 @@ export function LedgerTable({
         style={{ "--row-pad": `${page.padY}px` } as CSSProperties}
       >
         <table className="catalog-table" data-testid="money-ledger-table">
+          <colgroup>
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "31%" }} />
+            <col style={{ width: "19%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "12%" }} />
+          </colgroup>
           <thead>
             <tr>
               <th>Ngày</th>
               <th>{kind === "receive" ? labelFor("entity", "partner") : "Đối tượng / Nội dung"}</th>
               <th>{labelFor("field", "cash_category")}</th>
-              <th>{labelFor("field", "amount")}</th>
+              <th className="num">{labelFor("field", "amount")}</th>
               <th>{labelFor("field", "account")}</th>
               <th>{labelFor("field", "status")}</th>
             </tr>
@@ -54,7 +62,7 @@ export function LedgerTable({
                   <td>{formatMoneyDate(row.createdAt)}</td>
                   <td>{ledgerSubject(row) || "—"}</td>
                   <td>{categoryLabel(row.category, row.kind)}</td>
-                  <td>{formatDong(row.amount)}</td>
+                  <td className="num">{formatDong(row.amount)}</td>
                   <td>{accountLabel(row.account)}</td>
                   <td>{stateLabel(row.state)}</td>
                 </tr>

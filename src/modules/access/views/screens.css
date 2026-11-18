@@ -108,14 +108,14 @@
 }
 
 .sidebar {
-  width: 240px;
+  width: 200px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   height: 100%;
-  padding: 16px;
-  border-right: 1px solid var(--border);
+  padding: 16px 12px;
+  border-right: 1px solid var(--border-hairline);
   background: var(--canvas);
   user-select: none;
 }
@@ -142,8 +142,9 @@
 }
 
 .sidebar__wordmark {
-  font-size: var(--text-xl);
+  font-size: 16px;
   font-weight: 800;
+  letter-spacing: 0.6px;
   line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
@@ -153,50 +154,60 @@
 .nav {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
 .nav__item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 14px;
-  border: 1px solid transparent;
+  gap: 10px;
+  padding: 8px 10px;
+  border: none;
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text-muted);
-  font-size: var(--text-base);
+  font-size: var(--text-compact);
   font-weight: var(--weight-medium);
   text-decoration: none;
   transition:
     background var(--duration-fast) var(--easing),
-    border-color var(--duration-fast) var(--easing),
     color var(--duration-fast) var(--easing);
 }
 
 .nav__item:hover {
   background: var(--hover);
+  color: var(--text);
 }
 
 .nav__item--active {
   background: var(--sidebar-active-bg);
-  border-color: var(--sidebar-active-border);
   color: var(--sidebar-active-fg);
   font-weight: var(--sidebar-active-weight);
 }
 
-.nav__icon,
+.nav__icon {
+  display: flex;
+  color: var(--text-faint);
+  transition: color var(--duration-fast) var(--easing);
+}
+
+.nav__item:hover .nav__icon {
+  color: var(--text-muted);
+}
+
+.nav__item--active .nav__icon {
+  color: var(--text);
+}
+
 .card__icon {
   display: flex;
   color: var(--primary-text);
 }
 
-.nav__item[data-screen="sales"] .nav__icon,
 .card[data-screen="sales"] .card__icon {
   color: var(--warning);
 }
 
-.nav__item[data-screen="money"] .nav__icon,
 .card[data-screen="money"] .card__icon {
   color: var(--brand);
 }
@@ -247,7 +258,111 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  padding: 20px 24px 0;
+  padding: 20px 32px 0;
+}
+
+.mobile-topbar,
+.mobile-nav-backdrop {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .shell {
+    flex-direction: column;
+  }
+
+  .mobile-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    height: 50px;
+    flex-shrink: 0;
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border-hairline);
+    background: var(--canvas);
+  }
+
+  .mobile-topbar__left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .mobile-topbar__menu {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+  }
+
+  .mobile-topbar__menu:hover {
+    background: var(--hover);
+  }
+
+  .mobile-topbar__mark {
+    height: 20px;
+    width: auto;
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .mobile-topbar__title {
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .mobile-topbar__user {
+    font-size: var(--text-compact);
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mobile-nav-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 240;
+    background: rgba(0, 0, 0, 0.6);
+  }
+
+  .sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 248px;
+    z-index: 250;
+    background: var(--card);
+    border-right: 1px solid var(--border);
+    transform: translateX(-105%);
+    transition: transform var(--duration-fast) var(--easing);
+  }
+
+  .sidebar--open {
+    transform: translateX(0);
+  }
+
+  .shell__main {
+    height: auto;
+    flex: 1;
+    min-height: 0;
+    padding: 10px 14px 0;
+  }
 }
 
 .page {
