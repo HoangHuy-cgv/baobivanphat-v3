@@ -260,6 +260,7 @@ export function refundReceipts(
   return rows.filter(
     (row) =>
       row.kind === "receive" &&
+      row.category === "customer_receipt" &&
       row.state === "posted" &&
       row.partnerId === partnerId &&
       row.unallocatedAmount > 0,
@@ -283,6 +284,7 @@ export function ledgerActions(
   const actions: LedgerAction[] = [{ type: "cancel", voucherId: row.id, reason: "required" }];
   if (
     row.kind === "receive" &&
+    row.category === "customer_receipt" &&
     row.partnerId !== null &&
     row.unallocatedAmount > 0 &&
     orders.length > 0

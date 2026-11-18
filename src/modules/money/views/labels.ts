@@ -183,14 +183,20 @@ export function ledgerSubject(row: LedgerRow): string {
 }
 
 export function ledgerGrid(row: LedgerRow): readonly GridField[] {
-  return [
+  const fields: GridField[] = [
     { label: labelFor("field", "cash_kind"), value: kindLabel(row.kind) },
     { label: labelFor("field", "cash_category"), value: categoryWithAccount(row.category, row.kind) },
     { label: labelFor("accounting_unit", "unit"), value: unitLabel(row.unit) },
     { label: labelFor("field", "account"), value: accountLabel(row.account) },
     { label: labelFor("field", "amount"), value: formatDong(row.amount) },
-    { label: labelFor("field", "unallocated_amount"), value: formatDong(row.unallocatedAmount) },
   ];
+  if (row.kind === "receive" && row.category === "customer_receipt") {
+    fields.push({
+      label: labelFor("field", "unallocated_amount"),
+      value: formatDong(row.unallocatedAmount),
+    });
+  }
+  return fields;
 }
 
 export function blowingGrid(row: BlowingLine): readonly GridField[] {

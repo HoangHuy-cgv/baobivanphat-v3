@@ -122,9 +122,20 @@ test("a draft link opens Phiếu thu and the create drawer opens", async ({ page
   await expect(page.getByRole("dialog")).toContainText(supplierName);
   await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
   await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
+  await expect(page.getByRole("dialog")).not.toContainText("Còn chưa phân bổ");
+  await expect(page.getByRole("dialog").getByTestId("money-allocate-order")).toHaveCount(0);
   await expect(page.getByTestId("money-ledger-table")).toContainText(supplierName);
   await expect(page.getByTestId("money-ledger-table")).toContainText("NCC hoàn tiền");
   await expect(page.getByTestId("money-ledger-table")).toContainText("500.000 đ");
+
+  await page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByTestId("money-ledger-table").getByRole("row").filter({ hasText: supplierName }).click();
+  await expect(page.getByRole("dialog")).toContainText(supplierName);
+  await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
+  await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
+  await expect(page.getByRole("dialog")).not.toContainText("Còn chưa phân bổ");
+  await expect(page.getByRole("dialog").getByTestId("money-allocate-order")).toHaveCount(0);
 });
 
 test("sales and warehouse are refused, and the accountant sees the four tabs", async ({ browser, request }) => {
@@ -153,4 +164,109 @@ test("sales and warehouse are refused, and the accountant sees the four tabs", a
   await expect(page.getByTestId("money-tab-blowing")).toBeVisible();
   await page.screenshot({ path: ".audit/evidence/money-accountant.png", fullPage: true });
   await context.close();
+});
+
+test("dual-role partner supplier_refund hides unallocated amount and allocation controls and is excluded from Hoàn khách", async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  await establishSession(page, DIRECTOR);
+
+  const stamp = Date.now();
+  const dualName = `DT Hai Vai ${stamp}`;
+  const partnerReply = await page.request.post("/api/catalog/partners", {
+    data: {
+      name: dualName,
+      brands: ["Hai Vai"],
+      roles: ["customer", "supplier"],
+      customerPaymentMode: "postpaid",
+      supplierKind: "material",
+      supplierPaymentMode: "postpaid",
+    },
+  });
+  expect(partnerReply.status()).toBe(201);
+  const { partner: dual } = (await partnerReply.json()) as { partner: { id: string } };
+
+  const matReply = await page.request.post("/api/catalog/materials", {
+    data: { name: `Màng gốc ${stamp}` },
+  });
+  expect(matReply.status()).toBe(201);
+  const { material } = (await matReply.json()) as { material: { id: string } };
+
+  const productReply = await page.request.post("/api/catalog/products", {
+    data: {
+      name: `Túi NGCS ${stamp}`,
+      productGroup: "tui_ngcs",
+      printType: "silk_screen",
+      pouchStyle: "stand_up_pouch",
+      sealType: "back_center",
+      closure: "spout",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      bottomGussetMm: "40",
+      sizeClass: "large",
+      colour: "red",
+      sellingPrice: "9400",
+    },
+  });
+  expect(productReply.status()).toBe(201);
+  const { product } = (await productReply.json()) as { product: { id: string } };
+
+  const bomReply = await page.request.post(`/api/catalog/products/${product.id}/bom`, {
+    data: { lines: [{ materialId: material.id, quantity: "1" }] },
+  });
+  expect(bomReply.status()).toBe(200);
+
+  const orderReply = await page.request.post("/api/sales/orders", {
+    data: {
+      customerId: dual.id,
+      brand: "Hai Vai",
+      orderType: "new_print",
+      designFileKey: "design/dual.png",
+      lines: [{ productId: product.id, quantity: 1000 }],
+    },
+  });
+  expect(orderReply.status()).toBe(201);
+  const { order } = (await orderReply.json()) as { order: { id: string } };
+
+  const confirmReply = await page.request.post(`/api/sales/orders/${order.id}/confirm`);
+  expect(confirmReply.status()).toBe(200);
+
+  await page.goto("/money?tab=receive");
+  await page.getByTestId("money-open-receive").click();
+  const drawer = page.getByRole("dialog");
+  await drawer.getByTestId("money-receive-category").getByRole("button", { name: /NCC hoàn tiền/ }).click();
+  await drawer.getByTestId("money-receive-partner").selectOption(dual.id);
+  await drawer.getByTestId("money-receive-amount").fill("500000");
+  await drawer.getByRole("button", { name: "Lập phiếu thu", exact: true }).click();
+
+  await expect(page.getByRole("dialog")).toContainText(dualName);
+  await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
+  await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
+  await expect(page.getByRole("dialog")).not.toContainText("Còn chưa phân bổ");
+  await expect(page.getByRole("dialog").getByTestId("money-allocate-order")).toHaveCount(0);
+
+  await page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByTestId("money-ledger-table").getByRole("row").filter({ hasText: dualName }).click();
+  await expect(page.getByRole("dialog")).toContainText(dualName);
+  await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
+  await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
+  await expect(page.getByRole("dialog")).not.toContainText("Còn chưa phân bổ");
+  await expect(page.getByRole("dialog").getByTestId("money-allocate-order")).toHaveCount(0);
+  await page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
+
+  await page.getByTestId("money-tab-pay").click();
+  await page.getByTestId("money-open-pay").click();
+  const payDrawer = page.getByRole("dialog");
+  await payDrawer.getByTestId("money-pay-category").getByRole("button", { name: /Hoàn khách/ }).click();
+  await payDrawer.getByTestId("money-refund-partner").selectOption(dual.id);
+  await expect(payDrawer.getByTestId("money-refund-receipt")).toHaveValue("");
+  await expect(
+    payDrawer.getByTestId("money-refund-receipt").locator('option:not([value=""])'),
+  ).toHaveCount(0);
 });

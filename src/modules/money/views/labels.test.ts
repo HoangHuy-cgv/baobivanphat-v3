@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ACCOUNTS, MONEY_ERROR_CODES, type LedgerRow } from "../../cash/public.ts";
-import { ACCOUNT_CHOICES, categoryLabel, categoryWithAccount, ledgerSubject, moneyErrorLabel } from "./labels.ts";
+import { ACCOUNT_CHOICES, categoryLabel, categoryWithAccount, ledgerGrid, ledgerSubject, moneyErrorLabel } from "./labels.ts";
 
 describe("money error labels", () => {
   it("translates every money code and the shared guard codes", () => {
@@ -57,5 +57,34 @@ describe("money labels", () => {
     expect(ledgerSubject(base)).toBe("Lan");
     expect(ledgerSubject({ ...base, employeeName: null, partnerName: "An Nhiên" })).toBe("An Nhiên");
     expect(ledgerSubject({ ...base, employeeName: null, partnerName: null })).toBe("Hoàn ứng công tác");
+  });
+
+  it("includes unallocated_amount in ledgerGrid only for customer_receipt", () => {
+    const base: LedgerRow = {
+      id: "v1",
+      code: "PT-1",
+      kind: "receive",
+      category: "customer_receipt",
+      state: "posted",
+      unit: "van_phat",
+      account: "cash",
+      amount: 500_000,
+      allocatedAmount: 0,
+      unallocatedAmount: 500_000,
+      partnerId: "p1",
+      partnerName: "An Nhiên",
+      employeeId: null,
+      employeeName: null,
+      note: null,
+      createdBy: "e1",
+      createdAt: "2026-11-18T00:00:00Z",
+    };
+    expect(ledgerGrid(base)).toContainEqual({ label: "Còn chưa phân bổ", value: "500.000 đ" });
+    expect(
+      ledgerGrid({ ...base, category: "supplier_refund" }).map((field) => field.label),
+    ).not.toContain("Còn chưa phân bổ");
+    expect(
+      ledgerGrid({ ...base, kind: "pay", category: "supplier_payment" }).map((field) => field.label),
+    ).not.toContain("Còn chưa phân bổ");
   });
 });

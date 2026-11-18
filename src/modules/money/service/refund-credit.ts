@@ -26,7 +26,11 @@ export async function refundCreditFor(
   if (referenceType === "cash_voucher") {
     const receipt = await readVoucherRow(env, referenceId);
     if (!receipt) throw new MoneyError("voucher_not_found", `${referenceId} names no voucher`);
-    if (receipt.kind !== "receive" || receipt.partnerId !== partnerId) {
+    if (
+      receipt.kind !== "receive" ||
+      receipt.category !== "customer_receipt" ||
+      receipt.partnerId !== partnerId
+    ) {
       throw new MoneyError("invalid_allocation", `${receipt.code} is not a receipt of this customer`);
     }
     const lines = await listVoucherLines(env, receipt.id);
