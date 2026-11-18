@@ -70,16 +70,7 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
     if (bundle.order.state !== "sale") {
       return fail(new SalesError("invalid_order_state", "only a confirmed order cancels this way"));
     }
-    const children = bundle.order.purchaseNoted
-      ? [
-          {
-            kind: "purchase_order" as const,
-            id: null,
-            code: null,
-            at: Number(bundle.order.updatedAt),
-          },
-        ]
-      : [];
+    const children = bundle.order.liveChildren;
     if (children.length > 0) {
       return json({ error: "live_children", children }, 409);
     }

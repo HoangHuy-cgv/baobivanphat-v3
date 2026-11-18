@@ -101,7 +101,7 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 | `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`; only `accountant` or `director` unlink a posted `PT`, [money.md §4](money.md)). Keeps `product.pending_plate_fee` intact because the order never reached `sale`. |
 | `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). Does not restore `product.pending_plate_fee` ([money.md §3.1](money.md) owns the plate rule). |
 
-The guard covers every kind in that list, not only the kinds that have storage today. `PO` is stored now, as the `sales_order.purchase_noted` flag. `PX`, `PN`, `IN`, and `SX` have no table yet, so a confirmed order never carries one; each joins the same `409 live_children` guard when its table is built, and no separate flag is added for a kind that has no document.
+The guard covers every kind in that list, not only the kinds that have storage today. A `PO` that is not `cancel` and an `IN` line of a job that is not `cancel` are live children now; a `PN` lives under its `PO`, so the `PO` carries it. `PX` and `SX` have no table yet, so a confirmed order never carries one; each joins the same `409 live_children` guard when its table is built, and no separate flag is added for a kind that has no document.
 
 ### 2.2 Multi-line scope, tooling & confirm gate invariants
 

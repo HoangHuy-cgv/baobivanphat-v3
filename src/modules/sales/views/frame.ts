@@ -263,13 +263,13 @@ export function canCreateOrder(actions: readonly string[]): boolean {
 }
 
 export function canEditOrder(
-  order: Pick<OrderView, "state" | "purchaseNoted" | "lines">,
+  order: Pick<OrderView, "state" | "hasLiveChildren" | "lines">,
   actions: readonly string[],
 ): boolean {
   if (order.state === "cancel") return false;
   if (order.state === "draft") return actions.includes("create_or_edit_draft");
   const hasChildProgress =
-    order.purchaseNoted ||
+    order.hasLiveChildren ||
     order.lines.some(
       (line) => line.ledger.received > 0 || line.ledger.produced > 0 || line.ledger.delivered > 0,
     );
@@ -278,7 +278,7 @@ export function canEditOrder(
 }
 
 export function viewActions(
-  order: Pick<OrderView, "state" | "purchaseNoted" | "lines" | "printed">,
+  order: Pick<OrderView, "state" | "hasLiveChildren" | "lines" | "printed">,
   actions: readonly string[],
 ): ViewActions {
   return {
@@ -287,11 +287,11 @@ export function viewActions(
     cancelDraft: order.state === "draft" && actions.includes("cancel_draft_order"),
     cancelConfirmed:
       order.state === "sale" &&
-      !order.purchaseNoted &&
+      !order.hasLiveChildren &&
       actions.includes("cancel_confirmed_order_before_child_documents"),
     design:
       order.state !== "cancel" &&
-      !(order.state === "sale" && order.purchaseNoted) &&
+      !(order.state === "sale" && order.hasLiveChildren) &&
       order.printed &&
       actions.includes("attach_or_replace_design_file"),
   };
@@ -523,7 +523,7 @@ export function draftFromOrder(order: OrderView): EditDraft {
       deliveryDate: line.deliveryDate ?? "",
       designFileKey: line.designFileKey ?? "",
       locked:
-        order.purchaseNoted ||
+        order.hasLiveChildren ||
         line.ledger.received > 0 ||
         line.ledger.produced > 0 ||
         line.ledger.delivered > 0,

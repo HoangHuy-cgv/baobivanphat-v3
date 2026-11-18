@@ -1,8 +1,10 @@
 import { count, listOf, nullable, obj, oneOf, text } from "../../platform/public.ts";
 import type { Env } from "../../platform/public.ts";
 
-import type { PaymentMode } from "../model/partner.ts";
-import { PARTNER_STATUSES, PAYMENT_MODES } from "../model/partner.ts";
+import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
+import { MATERIAL_GROUPS, MATERIAL_UNITS } from "../model/material.ts";
+import type { PaymentMode, SupplierKind } from "../model/partner.ts";
+import { PARTNER_STATUSES, PAYMENT_MODES, SUPPLIER_KINDS } from "../model/partner.ts";
 import type {
   Closure,
   Colour,
@@ -37,6 +39,8 @@ export type CatalogPartner = {
   brands: string[];
   isCustomer: boolean;
   isSupplier: boolean;
+  supplierKind: SupplierKind | null;
+  supplierPaymentMode: PaymentMode | null;
   active: boolean;
 };
 
@@ -47,6 +51,7 @@ export type CatalogProduct = {
   productGroup: ProductGroup;
   printType: PrintType;
   sellingPrice: number | null;
+  silkPrintPrice: number | null;
   customerId: string | null;
   pendingPlateFee: number;
   hasBom: boolean;
@@ -63,6 +68,8 @@ type PartnerRow = {
   is_customer: number;
   is_supplier: number;
   customer_payment_mode: PaymentMode | null;
+  supplier_kind: SupplierKind | null;
+  supplier_payment_mode: PaymentMode | null;
   salesperson_id: string | null;
   brands_json: string;
   status: string;
@@ -91,19 +98,21 @@ type ProductRow = {
   colour: Colour | null;
   material_spec: string | null;
   selling_price: number | null;
+  silk_print_price: number | null;
   customer_id: string | null;
   pending_plate_fee: number | null;
   status: string | null;
 };
 
 const PARTNER_COLUMNS =
-  "id, code, name, full_name, is_customer, is_supplier, customer_payment_mode, salesperson_id, brands_json, status";
+  "id, code, name, full_name, is_customer, is_supplier, customer_payment_mode, supplier_kind, supplier_payment_mode, " +
+  "salesperson_id, brands_json, status";
 
 const PRODUCT_COLUMNS =
   "id, code, name, product_group, print_type, pouch_style, seal_type, closure, " +
   "features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, " +
   "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, material_spec, " +
-  "selling_price, customer_id, pending_plate_fee, status";
+  "selling_price, silk_print_price, customer_id, pending_plate_fee, status";
 
 const decodePartnerRow = obj<PartnerRow>({
   id: text,
@@ -113,6 +122,8 @@ const decodePartnerRow = obj<PartnerRow>({
   is_customer: count,
   is_supplier: count,
   customer_payment_mode: nullable(oneOf(PAYMENT_MODES)),
+  supplier_kind: nullable(oneOf(SUPPLIER_KINDS)),
+  supplier_payment_mode: nullable(oneOf(PAYMENT_MODES)),
   salesperson_id: nullable(text),
   brands_json: text,
   status: oneOf(PARTNER_STATUSES),
@@ -141,6 +152,7 @@ const decodeProductRow = obj<ProductRow>({
   colour: nullable(oneOf(COLOURS)),
   material_spec: nullable(text),
   selling_price: nullable(count),
+  silk_print_price: nullable(count),
   customer_id: nullable(text),
   pending_plate_fee: nullable(count),
   status: nullable(oneOf(PARTNER_STATUSES)),
@@ -178,6 +190,8 @@ function toPartner(row: PartnerRow): CatalogPartner {
     brands: parseBrandsJson(row.brands_json),
     isCustomer: row.is_customer === 1,
     isSupplier: row.is_supplier === 1,
+    supplierKind: row.supplier_kind,
+    supplierPaymentMode: row.supplier_payment_mode,
     active: row.status === "active",
   };
 }
@@ -211,6 +225,7 @@ function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduc
     productGroup: row.product_group,
     printType: row.print_type,
     sellingPrice: row.selling_price,
+    silkPrintPrice: row.silk_print_price,
     customerId: row.customer_id,
     pendingPlateFee: row.pending_plate_fee ?? 0,
     hasBom: withBom.has(row.id),
@@ -290,4 +305,70 @@ export async function listProducts(env: Env): Promise<CatalogProduct[]> {
   const rows = (result.results ?? []).map((row) => decodeProductRow(row));
   const withBom = await productsWithBom(env, rows.map((row) => row.id));
   return rows.map((row) => toProduct(row, withBom));
+}
+
+export type CatalogMaterial = {
+  id: string;
+  code: string;
+  name: string;
+  fullName: string | null;
+  group: MaterialGroup | null;
+  unit: MaterialUnit | null;
+  active: boolean;
+};
+
+const decodeMaterialRow = obj<{
+  id: string;
+  code: string;
+  name: string;
+  full_name: string | null;
+  material_group: MaterialGroup | null;
+  material_unit: MaterialUnit | null;
+  status: string;
+}>({
+  id: text,
+  code: text,
+  name: text,
+  full_name: nullable(text),
+  material_group: nullable(oneOf(MATERIAL_GROUPS)),
+  material_unit: nullable(oneOf(MATERIAL_UNITS)),
+  status: oneOf(PARTNER_STATUSES),
+});
+
+export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
+  const result = await env.DB.prepare(
+    "select id, code, name, full_name, material_group, material_unit, status from material order by code",
+  ).all<Record<string, unknown>>();
+  return (result.results ?? []).map((raw) => {
+    const row = decodeMaterialRow(raw);
+    return {
+      id: row.id,
+      code: row.code,
+      name: row.name,
+      fullName: row.full_name,
+      group: row.material_group,
+      unit: row.material_unit,
+      active: row.status === "active",
+    };
+  });
+}
+
+export async function readBomLines(
+  env: Env,
+  productIds: readonly string[],
+): Promise<Map<string, { materialId: string; quantityMicros: number }[]>> {
+  const lines = new Map<string, { materialId: string; quantityMicros: number }[]>();
+  if (productIds.length === 0) return lines;
+  const marks = productIds.map(() => "?").join(",");
+  const result = await env.DB.prepare(
+    `select product_id, material_id, quantity_micros from product_component where product_id in (${marks}) order by created_at, id`,
+  )
+    .bind(...productIds)
+    .all<{ product_id: string; material_id: string; quantity_micros: number }>();
+  for (const row of result.results ?? []) {
+    const list = lines.get(row.product_id) ?? [];
+    list.push({ materialId: row.material_id, quantityMicros: Number(row.quantity_micros) });
+    lines.set(row.product_id, list);
+  }
+  return lines;
 }

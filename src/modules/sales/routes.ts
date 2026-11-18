@@ -6,7 +6,6 @@ import { confirmOrder } from "./service/confirm.ts";
 import {
   attachDesignFile,
   getOrderWorkspace,
-  noteOrderPurchase,
   orderHistory,
   salesOptions,
   selectOrderRoute,
@@ -137,11 +136,5 @@ export const routes: ApiRoute[] = [
     path: "/api/sales/orders/:id/history",
     access: "employee",
     handler: (c) => orderHistory(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "POST",
-    path: "/api/sales/orders/:id/note-purchase",
-    access: "employee",
-    handler: (c) => noteOrderPurchase(c.env, c.req.raw, routeParam(c, "id")),
   },
 ];

@@ -73,7 +73,7 @@ Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved
 
 ## 3. Screen access & mobile floor constraints
 
-Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (planned screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; not mounted yet), `Kho` (`/inventory`: `director`, `accountant`; stock balance, ledger, `PX`, counts, scrap; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
+Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API is mounted and the screen is not), `Kho` (`/inventory`: `director`, `accountant`; stock balance, ledger, `PX`, counts, scrap; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).

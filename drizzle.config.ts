@@ -8,6 +8,7 @@ export default defineConfig({
     "./src/modules/catalog/schema.ts",
     "./src/modules/sales/schema.ts",
     "./src/modules/cash/schema.ts",
+    "./src/modules/supply/schema.ts",
   ],
   out: "./drizzle",
 });

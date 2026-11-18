@@ -57,7 +57,7 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
     designFileKey: "designs/dh-001.png",
     state: "draft",
     createdAt: "2026-11-10T04:00:00.000Z",
-    purchaseNoted: false,
+    hasLiveChildren: false,
     invoiced: false,
     note: null,
     hasPendingPlateFee: false,
@@ -173,7 +173,7 @@ describe("sales frame projection and role gates", () => {
   it("enforces role permissions cleanly across workshop_manager, sales, accountant, and director", () => {
     const draft = makeOrder({ state: "draft" });
     const sale = makeOrder({ state: "sale" });
-    const startedSale = makeOrder({ state: "sale", purchaseNoted: true });
+    const startedSale = makeOrder({ state: "sale", hasLiveChildren: true });
 
     const workshopActions = ["select_route", "mark_card_priority", "create_or_edit_work_order"];
     expect(canCreateOrder(workshopActions)).toBe(false);

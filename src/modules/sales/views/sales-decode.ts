@@ -109,7 +109,7 @@ export const decodeOrderView = obj<OrderView>({
   designFileKey: nullable(text),
   state: oneOf(ORDER_STATES),
   createdAt: text,
-  purchaseNoted: flag,
+  hasLiveChildren: flag,
   invoiced: flag,
   note: nullable(text),
   hasPendingPlateFee: flag,

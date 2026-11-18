@@ -1,0 +1,139 @@
+import {
+  listSupplierAllocations,
+  MoneyError,
+  type PayableDocument,
+  type PayablePartner,
+  type SupplierAllocation,
+  type VoucherLineInput,
+} from "../../cash/public.ts";
+import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
+import type { Env } from "../../platform/public.ts";
+import { listSupplierDocuments, type SupplierDocument } from "../../supply/public.ts";
+
+export type PayableBoard = { total: number; partners: PayablePartner[] };
+
+function postedPaid(allocations: readonly SupplierAllocation[]): Map<string, number> {
+  const paid = new Map<string, number>();
+  for (const line of allocations) {
+    if (line.state !== "posted") continue;
+    const key = `${line.referenceType}:${line.referenceId}`;
+    paid.set(key, (paid.get(key) ?? 0) + line.allocatedAmount);
+  }
+  return paid;
+}
+
+export function groupPayables(
+  documents: readonly SupplierDocument[],
+  allocations: readonly SupplierAllocation[],
+  partners: readonly CatalogPartner[],
+): PayableBoard {
+  const byId = new Map(partners.map((partner) => [partner.id, partner]));
+  const paid = postedPaid(allocations);
+  const grouped = new Map<string, PayablePartner>();
+  for (const document of documents) {
+    if (document.cancelled) continue;
+    const settled = paid.get(`${document.referenceType}:${document.id}`) ?? 0;
+    const payable = document.amount - settled;
+    if (payable === 0) continue;
+    const partner = byId.get(document.supplierId);
+    const entry = grouped.get(document.supplierId) ?? {
+      partnerId: document.supplierId,
+      code: partner?.code ?? "",
+      name: partner?.name ?? "",
+      supplierKind: partner?.supplierKind ?? (document.referenceType === "print_job" ? "silk" : "material"),
+      paymentMode: partner?.supplierPaymentMode ?? "prepaid",
+      totalBilled: 0,
+      totalPaid: 0,
+      payable: 0,
+      documents: [],
+    };
+    const row: PayableDocument = {
+      id: document.id,
+      referenceType: document.referenceType,
+      createdAt: document.createdAt,
+      summary: document.summary,
+      received: document.received,
+      invoiced: document.invoiced,
+      amount: document.amount,
+      paid: settled,
+      payable,
+    };
+    entry.totalBilled += document.amount;
+    entry.totalPaid += settled;
+    entry.payable += payable;
+    entry.documents.push(row);
+    grouped.set(document.supplierId, entry);
+  }
+  const rows = [...grouped.values()]
+    .map((entry) => ({
+      ...entry,
+      documents: entry.documents.sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+    }))
+    .sort((left, right) => right.payable - left.payable);
+  return { total: rows.reduce((sum, row) => sum + row.payable, 0), partners: rows };
+}
+
+export async function payablesByPartner(env: Env): Promise<PayableBoard> {
+  const [documents, allocations, partners] = await Promise.all([
+    listSupplierDocuments(env),
+    listSupplierAllocations(env),
+    listPartners(env),
+  ]);
+  return groupPayables(documents, allocations, partners);
+}
+
+export function parseSupplierAllocations(raw: Record<string, unknown>): VoucherLineInput[] {
+  if (!Array.isArray(raw.allocations)) return [];
+  return raw.allocations.map((entry) => {
+    if (entry === null || typeof entry !== "object") {
+      throw new MoneyError("invalid_allocation", "an allocation line must be an object");
+    }
+    const item = entry as Record<string, unknown>;
+    const referenceId = typeof item.referenceId === "string" ? item.referenceId.trim() : "";
+    if ((item.referenceType !== "purchase_order" && item.referenceType !== "print_job") || referenceId === "") {
+      throw new MoneyError("invalid_allocation", "a supplier payment allocates to a purchase order or a print job");
+    }
+    const amount = item.allocatedAmount;
+    if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
+      throw new MoneyError("invalid_voucher_amount", "an allocation is a whole amount above zero");
+    }
+    return { referenceType: item.referenceType, referenceId, allocatedAmount: amount };
+  });
+}
+
+export async function assertSupplierTargetsValid(
+  env: Env,
+  partnerId: string,
+  lines: readonly VoucherLineInput[],
+  excludeVoucherId: string | null,
+): Promise<void> {
+  const targets = lines.filter(
+    (line) => line.referenceType === "purchase_order" || line.referenceType === "print_job",
+  );
+  if (targets.length === 0) return;
+  const [documents, allocations] = await Promise.all([listSupplierDocuments(env), listSupplierAllocations(env)]);
+  const byKey = new Map(documents.map((document) => [`${document.referenceType}:${document.id}`, document]));
+  const committed = new Map<string, number>();
+  for (const line of allocations) {
+    if (line.voucherId === excludeVoucherId) continue;
+    const key = `${line.referenceType}:${line.referenceId}`;
+    committed.set(key, (committed.get(key) ?? 0) + line.allocatedAmount);
+  }
+  for (const line of targets) {
+    const key = `${line.referenceType}:${line.referenceId}`;
+    const document = byKey.get(key);
+    if (!document) throw new MoneyError("invalid_reference", `${key} names no supplier document`);
+    if (document.cancelled) throw new MoneyError("invalid_allocation", `${document.code} is cancelled`);
+    if (document.supplierId !== partnerId) {
+      throw new MoneyError("invalid_allocation", `${document.code} belongs to another supplier`);
+    }
+    const used = committed.get(key) ?? 0;
+    if (used + line.allocatedAmount > document.amount) {
+      throw new MoneyError(
+        "allocation_exceeds_payable",
+        `${document.code} has ${Math.max(0, document.amount - used)} left to pay`,
+      );
+    }
+    committed.set(key, used + line.allocatedAmount);
+  }
+}

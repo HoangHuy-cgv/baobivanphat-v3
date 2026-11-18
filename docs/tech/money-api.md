@@ -40,7 +40,7 @@ The reference account of each category is read from `categoryAccountCode(kind, c
 | `POST` | `/api/money/blowing/payouts` | `record_payment_voucher` | `{ month, owner, amount, account, partnerId? }` → `{ voucher: VoucherDetail }`, `201` |
 | `POST` | `/api/money/vouchers/:id/approve` | `submit_money_in_voucher`; `approve_cash_refund` for `customer_refund` | `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/vouchers/:id/cancel` | `cancel_draft_voucher` for draft, `submit_money_in_voucher` for posted | `{ voucher: VoucherDetail }` |
-| `POST` | `/api/money/vouchers/:id/allocate` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
+| `POST` | `/api/money/vouchers/:id/allocate` | `unlink_voucher_allocation` | `{ orderId, allocatedAmount }` on a posted `customer_receipt`, or `{ referenceType: "purchase_order" \| "print_job", referenceId, allocatedAmount }` on a posted `supplier_payment` → `{ voucher: VoucherDetail }` |
 | `POST` | `/api/money/voucher-lines/:lineId/unlink` | `unlink_voucher_allocation` | `{ voucher: VoucherDetail }` |
 | `GET` | `/api/money/ledger?kind=&state=&q=&span=&page=&limit=` | `record_payment_voucher` | `Page<VoucherRow>`; kind required (`receive` or `pay`), state `all|draft|unapproved|posted|cancel`, span `today|week|month|all` |
 | `GET` | `/api/money/refund-targets?partnerId=` | `create_cash_refund` | `{ targets: RefundTarget[] }` |
@@ -58,7 +58,7 @@ The ledger query filters by time before paginating, so `total`, `pages`, and the
 ```ts
 {
   receivables: { total: number; partners: ReceivablePartner[] };
-  payables: { total: number; partners: PayablePartner[] }; // planned: always { total: 0, partners: [] } today
+  payables: { total: number; partners: PayablePartner[] };
   accounts: { total: number; items: AccountBalance[] };
   vouchers: VoucherRow[];
   transfers: TransferView[];
@@ -102,7 +102,7 @@ AccountBalance = {
 * `ReceivablePartner.paymentMode` is the partner's current customer mode (`customer_payment_mode`); a partner missing from the catalog falls back to the order's own mode.
 * `ReceivableOrder.invoiced` is `sales_order.invoiced`; `POST /api/sales/orders/:id/invoiced` toggles it. `delivered` is the computed `full` flag of [glossary §2.2](../business/glossary.md): delivered quantity reached the settled quantity. A partly delivered order is `false`.
 * `ReceivableOrder.summary` is the same text the `Đơn hàng` list prints for the order: the brand when the order carries one, otherwise the first line's product name, with `(+N)` when more lines follow. The code `DH-...` stays in `code` for the subtable exception of [money.md §1.4](../business/money.md).
-* `payables` is planned. It returns `{ total: 0, partners: [] }` until purchase and silk print documents exist; `total: 0` then means "not tracked yet", not "nothing owed", so a screen must not present it as a debt figure. When it lands, `paymentMode` is the supplier mode (`supplier_payment_mode`), `received` says the goods arrived, and `invoiced` says the supplier invoice is in hand.
+* `payables` lists every `PO` and `IN` that is not `cancel` and whose `payable` is not `0`, grouped by supplier; [money.md §5](../business/money.md) owns the amounts. `paid` sums posted `supplier_payment` allocations. `paymentMode` is the supplier mode (`supplier_payment_mode`), `received` says the `PO` reached `received` or the `IN` reached `closed`, `invoiced` says the supplier invoice is in hand, and `summary` is the first line name with `(+N)` when more lines follow. [purchase-api.md](purchase-api.md) owns the document shapes.
 * `accounts.items` lists the four accounts in `ACCOUNTS` order. [money.md §1.5](../business/money.md) owns the rule; `accountBoard` in `src/modules/cash/model/board.ts` is the only place that computes it.
 * `transfers` lists every transfer, posted or cancelled, newest first.
 
@@ -164,7 +164,7 @@ The summary row used by the ledger table and the KPIs: `id`, `code`, `kind`, `ca
 
 ## 5. Draft edit rules
 
-`PATCH /api/money/vouchers/:id` changes `amount`, `account`, `unit`, `note`, and, for a `customer_receipt`, replaces `allocations` when supplied. `category`, `partnerId`, and `employeeId` are immutable on edit; a wrong partner means cancel and recreate. A `customer_refund` draft keeps its single refund target; changing `amount` updates that line and must stay at or below the target credit. Every changed field writes one `change_log` row. A posted or cancelled voucher refuses with `voucher_not_editable`.
+`PATCH /api/money/vouchers/:id` changes `amount`, `account`, `unit`, `note`, and, for a `customer_receipt` or a `supplier_payment`, replaces `allocations` when supplied. `category`, `partnerId`, and `employeeId` are immutable on edit; a wrong partner means cancel and recreate. A `customer_refund` draft keeps its single refund target; changing `amount` updates that line and must stay at or below the target credit. Every changed field writes one `change_log` row. A posted or cancelled voucher refuses with `voucher_not_editable`.
 
 A voucher whose `settlementMonth` is set is the month-end `Chia 50/50` settlement document of a `blowing_machine` month ([money.md §6](../business/money.md)); it is a permanent record, so it refuses the edit with `settled_month_locked` even while it is still a draft. Posting, cancelling, and unlinking an allocation line already refuse for the same reason.
 

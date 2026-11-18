@@ -10,6 +10,7 @@ import * as schema from "../schema.ts";
 
 export type Env = {
   DB: D1Database;
+  MEDIA: R2Bucket;
   BETTER_AUTH_URL: string;
   BETTER_AUTH_SECRET: string;
   DEV_SEED_KEY?: string;

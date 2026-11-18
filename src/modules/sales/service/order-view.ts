@@ -20,6 +20,7 @@ import {
   type OrderView,
   type PrintType,
   type ProductGroup,
+  type LiveChild,
   type Route,
 } from "../model/order.ts";
 
@@ -35,7 +36,7 @@ export type StoredOrder = {
   designFileKey: string | null;
   state: OrderState;
   createdAt: Date;
-  purchaseNoted: boolean;
+  liveChildren: LiveChild[];
   invoiced: boolean;
   note: string | null;
   cylinderQuantity: number;
@@ -150,7 +151,7 @@ export function buildOrderView(
     designFileKey: order.designFileKey,
     state: order.state,
     createdAt: order.createdAt.toISOString(),
-    purchaseNoted: order.purchaseNoted,
+    hasLiveChildren: order.liveChildren.length > 0,
     invoiced: order.invoiced,
     note: order.note,
     hasPendingPlateFee: options.hasPendingPlateFee ?? false,

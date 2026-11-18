@@ -47,6 +47,13 @@ describe("screens by role", () => {
     expect(canOpenScreen("warehouse", "floor_inventory")).toBe(true);
   });
 
+  it("opens the purchase screen to the Director and the accountant only, between sales and inventory", () => {
+    const open = ROLE_CODES.filter((role) => canOpenScreen(role, "purchase"));
+    expect(open.sort()).toEqual(["accountant", "director"]);
+    expect(SCREEN_CODES.indexOf("purchase")).toBe(SCREEN_CODES.indexOf("sales") + 1);
+    expect(SCREEN_CODES.indexOf("inventory")).toBe(SCREEN_CODES.indexOf("purchase") + 1);
+  });
+
   it("opens the blowing screen to the Director and the accountant only", () => {
     const open = ROLE_CODES.filter((role) => canOpenScreen(role, "blowing"));
     expect(open).toEqual(["director", "accountant"]);

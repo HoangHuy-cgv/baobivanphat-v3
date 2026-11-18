@@ -138,6 +138,7 @@ function inputOf(row: typeof product.$inferSelect): ProductInput {
     colour: row.colour,
     materialSpec: row.materialSpec ?? null,
     sellingPrice: row.sellingPrice,
+    silkPrintPrice: row.silkPrintPrice ?? null,
     customerId: row.customerId ?? null,
     pendingPlateFee: row.pendingPlateFee ?? 0,
   };
@@ -179,6 +180,7 @@ function toValues(input: ProductInput) {
     colour: input.colour,
     materialSpec: input.materialSpec,
     sellingPrice: input.sellingPrice,
+    silkPrintPrice: input.silkPrintPrice,
     customerId: input.customerId,
     pendingPlateFee: input.pendingPlateFee,
   };
@@ -252,7 +254,7 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
   if (!allowed(session, SPEC_ACTION)) return forbidden();
   try {
     const input = parseProductInput(await readJson(request));
-    if (input.sellingPrice !== null && !allowed(session, PRICE_ACTION)) {
+    if ((input.sellingPrice !== null || input.silkPrintPrice !== null) && !allowed(session, PRICE_ACTION)) {
       return forbidden();
     }
     await assertCustomerOwner(env, input.customerId);
@@ -330,7 +332,7 @@ export async function updateProductMaster(
     await assertCustomerOwner(env, input.customerId);
     await assertNoStockDuplicate(env, input, productId);
     const toStore: ProductInput = plan.priceIgnored
-      ? { ...input, sellingPrice: current.sellingPrice }
+      ? { ...input, sellingPrice: current.sellingPrice, silkPrintPrice: current.silkPrintPrice }
       : input;
     try {
       await db

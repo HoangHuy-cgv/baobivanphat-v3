@@ -23,6 +23,9 @@ const NEWEST = [
   "0034_material_structured_attrs.sql",
   "0035_cash_voucher_categories.sql",
   "0036_cash_supplier_refund.sql",
+  "0037_product_silk_print_price.sql",
+  "0038_drop_purchase_noted.sql",
+  "0039_purchase_supply.sql",
 ] as const;
 
 const QUERY_0030 = "select count(*) as n from sales_order_line where quantity_micros <= 0";

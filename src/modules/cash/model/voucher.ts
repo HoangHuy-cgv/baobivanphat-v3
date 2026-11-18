@@ -8,7 +8,7 @@ export type CategoryParty =
   | "employee_optional"
   | "partner_optional"
   | "none";
-export type CategoryAllocation = "sales_order" | "refund" | "none";
+export type CategoryAllocation = "sales_order" | "supplier_document" | "refund" | "none";
 
 export type CategorySpec = {
   code: string;
@@ -29,7 +29,7 @@ export const RECEIPT_CATEGORY_SPECS = [
 ] as const satisfies readonly CategorySpec[];
 
 export const PAYMENT_CATEGORY_SPECS = [
-  { code: "supplier_payment", kind: "pay", party: "supplier", allocation: "none", manual: true, accountCode: "331" },
+  { code: "supplier_payment", kind: "pay", party: "supplier", allocation: "supplier_document", manual: true, accountCode: "331" },
   { code: "customer_refund", kind: "pay", party: "customer", allocation: "refund", manual: false, accountCode: "131" },
   { code: "salary", kind: "pay", party: "employee", allocation: "none", manual: true, accountCode: "334" },
   { code: "staff_advance", kind: "pay", party: "employee_optional", allocation: "none", manual: true, accountCode: "141" },
@@ -80,6 +80,7 @@ export type VoucherRefType = (typeof VOUCHER_REF_TYPES)[number];
 export const MONEY_ERROR_CODES = [
   "invalid_voucher_amount",
   "allocation_exceeds_amount",
+  "allocation_exceeds_payable",
   "over_refund_exceeds_credit",
   "no_permission_refund",
   "invalid_voucher_state",

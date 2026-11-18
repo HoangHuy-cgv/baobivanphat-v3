@@ -347,3 +347,24 @@ export async function unlinkDraftOrderAllocations(
     });
   }
 }
+
+export type SupplierAllocation = {
+  voucherId: string;
+  state: "draft" | "posted";
+  referenceType: "purchase_order" | "print_job";
+  referenceId: string;
+  allocatedAmount: number;
+};
+
+export async function listSupplierAllocations(env: Env): Promise<SupplierAllocation[]> {
+  const rows = await env.DB.prepare(
+    "select cv.id as voucherId, cv.state as state, cvl.reference_type as referenceType, " +
+      "cvl.reference_id as referenceId, cvl.allocated_amount as allocatedAmount " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'pay' and cv.category = 'supplier_payment' and cv.state in ('draft', 'posted') " +
+      "and cvl.reference_type in ('purchase_order', 'print_job')",
+  )
+    .bind()
+    .all<SupplierAllocation>();
+  return (rows.results ?? []).map((row) => ({ ...row, allocatedAmount: Number(row.allocatedAmount) }));
+}

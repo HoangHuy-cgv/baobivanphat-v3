@@ -510,7 +510,7 @@ export type OrderView = {
   designFileKey: string | null;
   state: OrderState;
   createdAt: string;
-  purchaseNoted: boolean;
+  hasLiveChildren: boolean;
   invoiced: boolean;
   note: string | null;
   hasPendingPlateFee: boolean;
