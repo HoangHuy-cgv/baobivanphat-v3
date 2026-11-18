@@ -110,7 +110,7 @@ read 2026-11-17. Re-read the limits page before promising a capacity.
 ## 4. Vendor skills
 
 No vendor skill is installed. `skills-lock.json` is empty; that is the vendoring record
-(`v3-skills-owner-call-2026-11-17`). The table lists official skills that were considered.
+(`v3-drop-vendored-skill-2026-11-18`). The table lists official skills that were considered.
 
 | Layer | Official skill | Installed | Use when |
 | :--- | :--- | :--- | :--- |
