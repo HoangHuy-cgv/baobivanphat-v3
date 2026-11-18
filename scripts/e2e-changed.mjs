@@ -2,7 +2,8 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-const root = path.resolve(import.meta.dirname, "..");
+const rootIndex = process.argv.indexOf("--root");
+const root = rootIndex >= 0 && process.argv[rootIndex + 1] ? path.resolve(process.argv[rootIndex + 1]) : path.resolve(import.meta.dirname, "..");
 const specsDir = path.join(root, "tests", "e2e");
 
 function git(args) {
@@ -83,7 +84,7 @@ const CORE_PREFIXES = [
   "docs/tech/gates.md",
 ];
 
-const SMOKE_PREFIXES = ["docs/", "README.md", "AGENTS.md", "tests/unit/", "scripts/"];
+const SMOKE_PREFIXES = ["docs/", "README.md", "AGENTS.md", "tests/unit/"];
 const SMOKE_SPEC = "tests/e2e/first-sign-in.spec.ts";
 
 const base = baseCommit();
