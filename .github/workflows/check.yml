@@ -17,6 +17,9 @@ jobs:
     needs: merge-e2e
     runs-on: [self-hosted, baovp-vps]
     steps:
+      - name: Refuse fork PRs on the self-hosted runner
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
@@ -92,6 +95,9 @@ jobs:
     runs-on: [self-hosted, baovp-vps]
     needs: browser
     steps:
+      - name: Refuse fork PRs on the self-hosted runner
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with:
