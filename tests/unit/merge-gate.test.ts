@@ -8,7 +8,6 @@ import { judgeStatus, parseJudgeArgs } from "../../scripts/judge-post.mjs";
 import {
   decide,
   decideJudgeStatus,
-  decideVerdict,
   JUDGE_EXEMPT_FILES,
   JUDGE_NEVER_EXEMPT,
   needsJudge,
@@ -17,7 +16,6 @@ import {
   resolveJudgeLogin,
   type CheckRun,
   type CommitStatus,
-  type IssueComment,
 } from "../../scripts/merge-when-green.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -35,14 +33,6 @@ function greenRuns(): CheckRun[] {
 
 function verdict(runs: CheckRun[], currentHeadSha = head) {
   return decide({ required, runs, headSha: head, currentHeadSha });
-}
-
-function comment(id: number, body: string, login = owner, type = "User"): IssueComment {
-  return { id, body, user: { login, type } };
-}
-
-function judge(comments: IssueComment[], headSha = head) {
-  return decideVerdict({ comments, owner, headSha });
 }
 
 function status(id: number, state: string, login = judgeLogin, sha = head, context = "judge"): CommitStatus {
@@ -122,73 +112,6 @@ describe("merge gate", () => {
   it("keeps the bare name when the matrix has no shard axes", () => {
     const workflow = ["jobs:", "  browser:", "    strategy:", "      matrix:", "        os: [ubuntu]"].join("\n");
     expect(requiredJobs(workflow)).toEqual(["browser"]);
-  });
-
-  it("refuses when no judge verdict exists", () => {
-    const result = judge([]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toContain(`no judge ACCEPT for head ${head.slice(0, 7)}`);
-  });
-
-  it("refuses a verdict for a stale head sha", () => {
-    const result = judge([comment(1, `VERDICT: ACCEPT ${"b".repeat(40)}`)]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`judge verdict targets bbbbbbb, head is ${head.slice(0, 7)}`);
-  });
-
-  it("refuses a REJECT verdict", () => {
-    const result = judge([comment(1, `VERDICT: REJECT ${head}`)]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`judge verdict is REJECT for head ${head.slice(0, 7)}`);
-  });
-
-  it("refuses an ESCALATE verdict", () => {
-    const result = judge([comment(1, `VERDICT: ESCALATE ${head}`)]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`judge verdict is ESCALATE for head ${head.slice(0, 7)}`);
-  });
-
-  it("allows an ACCEPT for the current head", () => {
-    const result = judge([comment(7, `noted\nVERDICT: ACCEPT ${head}\nnothing else`)]);
-    expect(result.allowed).toBe(true);
-    expect(result.reason).toBeNull();
-    expect(result.lines).toContain(`  ok    judge ACCEPT for head ${head.slice(0, 7)}`);
-  });
-
-  it("a newer REJECT beats an older ACCEPT", () => {
-    const result = judge([
-      comment(42, `VERDICT: REJECT ${head}`),
-      comment(41, `VERDICT: ACCEPT ${head}`),
-    ]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`judge verdict is REJECT for head ${head.slice(0, 7)}`);
-  });
-
-  it("ignores verdict lines from bots and other users", () => {
-    const result = judge([
-      comment(1, `VERDICT: ACCEPT ${head}`, owner, "Bot"),
-      comment(2, `VERDICT: ACCEPT ${head}`, "chatgpt-codex-connector"),
-      comment(3, `VERDICT: ACCEPT ${head}`, "someone-else"),
-    ]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
-  });
-
-  it("accepts a seven-character prefix of the head sha", () => {
-    const result = judge([comment(1, `VERDICT: ACCEPT ${head.slice(0, 7)}`)]);
-    expect(result.allowed).toBe(true);
-  });
-
-  it("refuses a verdict line in another case", () => {
-    const result = judge([comment(1, `verdict: accept ${head}`)]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
-  });
-
-  it("ignores a verdict sha shorter than seven characters", () => {
-    const result = judge([comment(1, `VERDICT: ACCEPT ${head.slice(0, 6)}`)]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
   });
 
   it("needs no judge when every file is on the exempt list", () => {
@@ -293,6 +216,11 @@ describe("merge gate", () => {
     expect(resolveJudgeLogin({ configured: judgeLogin, env: undefined }).login).toBe(judgeLogin);
     expect(resolveJudgeLogin({ configured: "", env: judgeLogin }).login).toBe(judgeLogin);
     expect(resolveJudgeLogin({ configured: "", env: "" }).login).toBeNull();
+  });
+
+  it("refuses when no judge login is configured", () => {
+    expect(resolveJudgeLogin({ configured: "", env: "" }).error).toContain("no judge login is configured");
+    expect(resolveJudgeLogin({ configured: "  ", env: "" }).error).toContain("no judge login is configured");
   });
 
   it("judge:post maps ACCEPT to success and REJECT to failure on the judge context", () => {

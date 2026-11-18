@@ -83,39 +83,6 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
   return { allowed: true, lines, reason: null };
 }
 
-const verdictPattern = /^VERDICT: (ACCEPT|REJECT|ESCALATE) ([0-9a-f]{7,40})$/;
-
-export function decideVerdict({ comments, owner, headSha }) {
-  const lines = [];
-  const ordered = comments
-    .filter((comment) => comment?.user?.login === owner && comment.user.type !== "Bot")
-    .sort((left, right) => Number(left.id) - Number(right.id));
-  let newest = null;
-  for (const comment of ordered) {
-    for (const line of (comment.body ?? "").split(/\r?\n/)) {
-      const match = verdictPattern.exec(line.trim());
-      if (match) newest = { outcome: match[1].toUpperCase(), sha: match[2].toLowerCase() };
-    }
-  }
-  const head = headSha.toLowerCase();
-  if (newest === null) {
-    return { allowed: false, lines, reason: `no judge ACCEPT for head ${short(headSha)}` };
-  }
-  lines.push(`  judge ${newest.outcome} ${short(newest.sha)}`);
-  if (newest.outcome !== "ACCEPT") {
-    return { allowed: false, lines, reason: `judge verdict is ${newest.outcome} for head ${short(headSha)}` };
-  }
-  if (!head.startsWith(newest.sha)) {
-    return {
-      allowed: false,
-      lines,
-      reason: `judge verdict targets ${short(newest.sha)}, head is ${short(headSha)}`,
-    };
-  }
-  lines.push(`  ok    judge ACCEPT for head ${short(headSha)}`);
-  return { allowed: true, lines, reason: null };
-}
-
 export const JUDGE_EXEMPT_FILES = [
   "scripts/clean.mjs",
   "scripts/clean-targets.mjs",
@@ -176,14 +143,15 @@ export function resolveJudgeLogin({ configured, env }) {
   if (fromConfig !== "" && fromEnv !== "" && fromConfig.toLowerCase() !== fromEnv.toLowerCase()) {
     return { login: null, error: `JUDGE_LOGIN ${fromEnv} differs from ${gateConfigFile} judgeLogin ${fromConfig} on ${baseBranch}` };
   }
-  return { login: fromConfig || fromEnv || null, error: null };
+  const login = fromConfig || fromEnv;
+  if (login === "") {
+    return {
+      login: null,
+      error: `no judge login is configured: set judgeLogin in ${gateConfigFile} on ${baseBranch}, or JUDGE_LOGIN for one run (docs/tech/gates.md, Judge identity)`,
+    };
+  }
+  return { login, error: null };
 }
-
-export const FORGEABLE_WARNING = [
-  "merge-gate: WARNING: no judge login is configured, so the judge verdict is read from an owner comment.",
-  "merge-gate: WARNING: every bot posts as the owner, so that verdict is FORGEABLE. Set judgeLogin in",
-  "merge-gate: WARNING: scripts/merge-gate.json on main (docs/tech/gates.md, Judge identity) to make the gate strict.",
-];
 
 export function repoSlug() {
   if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
@@ -245,40 +213,24 @@ async function readGateConfig(token, repo) {
   }
 }
 
-async function readJudge(token, repo, pr, headSha, authorLogin) {
+async function readJudge(token, repo, headSha, authorLogin) {
   const config = await readGateConfig(token, repo);
   if (config.error) return { error: config.error };
   const resolved = resolveJudgeLogin({ configured: config.judgeLogin, env: process.env.JUDGE_LOGIN });
   if (resolved.error) return { error: resolved.error };
-  if (resolved.login !== null) {
-    const statuses = [];
-    let page = 1;
-    let more = true;
-    while (more && page <= 10) {
-      const listed = await call(token, "GET", `/repos/${repo}/commits/${headSha}/statuses?per_page=100&page=${page}`);
-      if (listed.status !== 200 || !Array.isArray(listed.data)) {
-        return { error: `statuses for ${short(headSha)} could not be read (${listed.status})` };
-      }
-      statuses.push(...listed.data);
-      more = listed.data.length === 100;
-      page += 1;
-    }
-    return { verdict: decideJudgeStatus({ statuses, judgeLogin: resolved.login, authorLogin, headSha }) };
-  }
-  for (const line of FORGEABLE_WARNING) console.log(line);
-  const comments = [];
+  const statuses = [];
   let page = 1;
   let more = true;
   while (more && page <= 10) {
-    const listed = await call(token, "GET", `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
+    const listed = await call(token, "GET", `/repos/${repo}/commits/${headSha}/statuses?per_page=100&page=${page}`);
     if (listed.status !== 200 || !Array.isArray(listed.data)) {
-      return { error: `comments for pr #${pr} could not be read (${listed.status})` };
+      return { error: `statuses for ${short(headSha)} could not be read (${listed.status})` };
     }
-    comments.push(...listed.data);
+    statuses.push(...listed.data);
     more = listed.data.length === 100;
     page += 1;
   }
-  return { verdict: decideVerdict({ comments, owner: repo.split("/")[0], headSha }) };
+  return { verdict: decideJudgeStatus({ statuses, judgeLogin: resolved.login, authorLogin, headSha }) };
 }
 
 function fail(reason) {
@@ -344,7 +296,7 @@ async function main(argv) {
     if (!needsJudge(files)) {
       console.log("  judge skipped: every file is on JUDGE_EXEMPT_FILES");
     } else {
-      const judge = await readJudge(token, repo, pr, headSha, prState.user?.login ?? "");
+      const judge = await readJudge(token, repo, headSha, prState.user?.login ?? "");
       if (judge.error) return fail(judge.error);
       for (const line of judge.verdict.lines) console.log(line);
       if (!judge.verdict.allowed) return fail(judge.verdict.reason);
