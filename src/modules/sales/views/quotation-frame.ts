@@ -51,13 +51,13 @@ export const QUOTE_POUCH_STYLE_LABEL: Record<string, string> = {
   die_cut_handle: labelFor("pouch_style", "die_cut_handle"),
 };
 
-export const QUOTE_SEAL_TYPE_LABEL: Record<string, string> = {
+const QUOTE_SEAL_TYPE_LABEL: Record<string, string> = {
   back_center: labelFor("seal_type", "back_center"),
   back_offset: labelFor("seal_type", "back_offset"),
   none: labelFor("seal_type", "none"),
 };
 
-export const QUOTE_CLOSURE_LABEL: Record<string, string> = {
+const QUOTE_CLOSURE_LABEL: Record<string, string> = {
   open: labelFor("closure", "open"),
   zipper: labelFor("closure", "zipper"),
   zipper_slider: labelFor("closure", "zipper_slider"),
@@ -65,12 +65,12 @@ export const QUOTE_CLOSURE_LABEL: Record<string, string> = {
   spout: labelFor("closure", "spout"),
 };
 
-export const QUOTE_HANDLE_LABEL: Record<string, string> = {
+const QUOTE_HANDLE_LABEL: Record<string, string> = {
   none: "Không quai",
   fit_handle: labelFor("handle_type", "fit_handle"),
 };
 
-export const QUOTE_FEATURE_LABEL: Record<string, string> = {
+const QUOTE_FEATURE_LABEL: Record<string, string> = {
   tear_notch: labelFor("feature", "tear_notch"),
   hang_hole: labelFor("feature", "hang_hole"),
   fold_over_header: labelFor("feature", "fold_over_header"),
@@ -186,7 +186,7 @@ export function withBrandInName(productName: string, brand: string, isCustom: bo
   return `${name} - ${cleanBrand}`;
 }
 
-export type QuotationRowView = {
+type QuotationRowView = {
   id: string;
   code: string;
   tab: QuotationTab;
@@ -201,7 +201,7 @@ export type QuotationRowView = {
   searchText: string;
 };
 
-export function placeQuotation(quote: Pick<QuotationView, "effectiveState">): QuotationTab {
+function placeQuotation(quote: Pick<QuotationView, "effectiveState">): QuotationTab {
   if (quote.effectiveState === "pending_price") return "pending_price";
   if (quote.effectiveState === "priced") return "priced";
   return "history";
@@ -375,12 +375,16 @@ export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
   };
 }
 
+export function defaultQtyFor(group: ProductGroup): string {
+  return allowsDecimalQuantity(group) ? "50" : "1000";
+}
+
 export function emptyQuoteLine(group: ProductGroup): QuoteDraftLine {
   return {
     key: `ql-${Date.now()}-${Math.random()}`,
     productId: null,
     productName: "",
-    quantity: allowsDecimalQuantity(group) ? "50" : "1000",
+    quantity: defaultQtyFor(group),
     ...defaultSpecForGroup(group),
   };
 }
@@ -440,12 +444,7 @@ export function quoteDraftFromView(view: QuotationView): QuoteDraft {
     designFileKey: view.designFileKey ?? "",
     note: view.note ?? "",
     primaryName: mappedLines.length === 1 && first ? first.productName : "",
-    primaryQty:
-      mappedLines.length === 1 && first
-        ? first.quantity
-        : allowsDecimalQuantity(view.productGroup)
-          ? "50"
-          : "1000",
+    primaryQty: mappedLines.length === 1 && first ? first.quantity : defaultQtyFor(view.productGroup),
     spec: first
       ? {
           materialSpec: first.materialSpec,
@@ -481,7 +480,7 @@ function serializeSpecLine(
   try {
     qty =
       parseQuoteQuantityMicros(
-        rawClean || (allowsDecimalQuantity(draft.productGroup) ? "50" : "1000"),
+        rawClean || defaultQtyFor(draft.productGroup),
         draft.productGroup,
       ) / 1_000_000;
   } catch {

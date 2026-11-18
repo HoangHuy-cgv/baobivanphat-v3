@@ -17,6 +17,7 @@ import {
   allowedHandlesForStyle,
   allowedSealsForStyle,
   buildQuotePayload,
+  defaultQtyFor,
   defaultSpecForGroup,
   emptyQuoteLine,
   isCustomQuoteGroup,
@@ -40,10 +41,6 @@ type QuoteChip = {
   active: boolean;
   onToggle: () => void;
 };
-
-function defaultQtyFor(group: ProductGroup): string {
-  return allowsDecimalQuantity(group) ? "50" : "1000";
-}
 
 function toggleList(list: string[], id: string): string[] {
   return list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
@@ -306,8 +303,7 @@ export function QuotationFormDrawer({
     if (draft.primaryName.trim() === "") return;
     const finalName = withBrandInName(draft.primaryName, draft.brand, isCustomGroup);
     const line: QuoteDraftLine = {
-      key: `ql-${Date.now()}-${Math.random()}`,
-      productId: null,
+      ...emptyQuoteLine(draft.productGroup),
       productName: finalName,
       quantity: draft.primaryQty.trim() || defaultQtyFor(draft.productGroup),
       ...draft.spec,
