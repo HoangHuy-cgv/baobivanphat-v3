@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Form } from "react-router";
 
 import { labelFor } from "../../../../labels/index.ts";
@@ -6,27 +6,41 @@ import type { AccountingUnit, FinancialAccount } from "../../../cash/public.ts";
 import type { MoneyCommand, MoneyFields } from "../commands.ts";
 import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../labels.ts";
 
+export function formatViInt(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits === "") return "";
+  return Number(digits).toLocaleString("vi-VN");
+}
+
+export function parseViInt(input: string): string {
+  return input.replace(/\D/g, "");
+}
+
 export function ChoiceButtons<T extends string>({
   label,
   value,
   options,
   onChange,
   testId,
+  disabledOption,
 }: {
   label: string;
   value: T;
-  options: readonly { id: T; label: string }[];
+  options: readonly { id: T; label: string; tone?: "receive" | "pay" | "transfer" }[];
   onChange: (id: T) => void;
   testId: string;
+  disabledOption?: T;
 }) {
   return (
-    <div className="money-choice" role="group" aria-label={label} data-testid={testId}>
+    <div className="money-chip-row" role="group" aria-label={label} data-testid={testId}>
       {options.map((option) => (
         <button
           key={option.id}
           type="button"
-          className={option.id === value ? "button button--primary" : "button button--ghost"}
+          className="money-chip"
+          data-tone={option.tone}
           aria-pressed={option.id === value}
+          disabled={option.id === disabledOption}
           onClick={() => onChange(option.id)}
         >
           {option.label}
@@ -50,21 +64,73 @@ export function Picker({
   testId: string;
 }) {
   return (
-    <label className="field">
-      {label}
-      <select
-        className="field__input"
-        value={value}
+    <select
+      className="field__input"
+      aria-label={label}
+      value={value}
+      data-testid={testId}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {options.length === 0 ? <option value="">{label}</option> : null}
+      {options.map((option) => (
+        <option key={option.id} value={option.id}>
+          {option.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function AmountBox({
+  label,
+  prefix,
+  placeholder,
+  value,
+  onChange,
+  testId,
+}: {
+  label: string;
+  prefix?: string;
+  placeholder?: string;
+  value: string;
+  onChange: (digits: string) => void;
+  testId?: string;
+}) {
+  return (
+    <div className="money-unit-box">
+      {prefix === undefined ? null : <span className="money-unit-box__prefix">{prefix}</span>}
+      <input
+        className="money-unit-box__input"
+        inputMode="numeric"
+        aria-label={label}
+        placeholder={placeholder ?? "0"}
+        value={formatViInt(value)}
         data-testid={testId}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <option key={option.id} value={option.id}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </label>
+        onChange={(event) => onChange(parseViInt(event.target.value))}
+      />
+      <span className="money-unit-box__suffix">đ</span>
+    </div>
+  );
+}
+
+export function NoteInput({
+  value,
+  onChange,
+  testId,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  testId?: string;
+}) {
+  return (
+    <input
+      className="field__input"
+      aria-label="Ghi chú chứng từ"
+      placeholder="Ghi chú chứng từ"
+      value={value}
+      data-testid={testId}
+      onChange={(event) => onChange(event.target.value)}
+    />
   );
 }
 
@@ -93,52 +159,97 @@ export function AccountUnit({
         options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
         onChange={(unit: AccountingUnit) => onChange({ ...fields, unit })}
       />
-      <label className="field">
-        {labelFor("field", "amount")}
-        <input
-          className="field__input"
-          inputMode="numeric"
-          value={fields.amount}
-          data-testid={`${testId}-amount`}
-          onChange={(event) => onChange({ ...fields, amount: event.target.value })}
-        />
-      </label>
-      <label className="field">
-        Ghi chú
-        <input
-          className="field__input"
-          value={fields.note}
-          data-testid={`${testId}-note`}
-          onChange={(event) => onChange({ ...fields, note: event.target.value })}
-        />
-      </label>
+      <AmountBox
+        label={labelFor("field", "amount")}
+        prefix={labelFor("field", "amount")}
+        value={fields.amount}
+        testId={`${testId}-amount`}
+        onChange={(amount) => onChange({ ...fields, amount })}
+      />
+      <NoteInput
+        value={fields.note}
+        testId={`${testId}-note`}
+        onChange={(note) => onChange({ ...fields, note })}
+      />
     </>
   );
 }
 
-export function CommandForm({
+export function CancelBar({
+  voucherId,
+  required,
+  submitting,
+  onBack,
+}: {
+  voucherId: string;
+  required: boolean;
+  submitting: boolean;
+  onBack: () => void;
+}) {
+  const [reason, setReason] = useState("");
+  const trimmed = reason.trim();
+  const blocked = required && trimmed === "";
+  const command: MoneyCommand = {
+    kind: "cancel",
+    voucherId,
+    reason: trimmed === "" ? null : trimmed,
+  };
+  return (
+    <Form method="post" className="money-cancel-bar">
+      {blocked ? null : (
+        <input type="hidden" name="command" value={JSON.stringify(command)} />
+      )}
+      <input
+        className="field__input"
+        aria-label="Lý do hủy phiếu"
+        placeholder={required ? "Nhập lý do hủy phiếu..." : "Lý do hủy (tùy chọn)"}
+        value={reason}
+        required={required}
+        autoFocus
+        onChange={(event) => setReason(event.target.value)}
+      />
+      <button type="button" className="button button--ghost" onClick={onBack}>
+        Quay lại
+      </button>
+      <button
+        type="submit"
+        className="button button--danger"
+        disabled={submitting || blocked}
+      >
+        {labelFor("action", "cancel_voucher")}
+      </button>
+    </Form>
+  );
+}
+
+export function ComposeShell({
   command,
   disabled,
   label,
-  danger = false,
+  onClose,
   children,
 }: {
   command: MoneyCommand | null;
   disabled: boolean;
   label: string;
-  danger?: boolean;
-  children?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
 }) {
   return (
-    <Form method="post">
+    <Form method="post" className="money-drawer-form">
       {command === null ? null : (
         <input type="hidden" name="command" value={JSON.stringify(command)} />
       )}
-      {children}
+      <div className="drawer-form__body" data-testid="money-compose">
+        {children}
+      </div>
       <div className="drawer-footer">
+        <button type="button" className="button button--ghost" onClick={onClose}>
+          {labelFor("action", "cancel")}
+        </button>
         <button
           type="submit"
-          className={danger ? "button button--danger" : "button button--primary"}
+          className="button button--primary"
           disabled={disabled || command === null}
         >
           {label}

@@ -227,6 +227,7 @@ export default function MoneyPage() {
       ) : null}
       {resolved.surface === "ledger" && resolved.focus.mode === "view" ? (
         <LedgerDrawer
+          key={resolved.focus.row.id}
           focus={resolved.focus}
           submitting={submitting}
           error={error}
@@ -251,6 +252,7 @@ export default function MoneyPage() {
       ) : null}
       {resolved.surface === "blowing" && resolved.focus.mode === "view" ? (
         <BlowingDrawer
+          key={resolved.focus.row.id}
           focus={resolved.focus}
           submitting={submitting}
           error={error}

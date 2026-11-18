@@ -1,14 +1,26 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
 import { formatDong, kindLabel } from "../labels.ts";
 import type { ComposeContext, MoneyFields, RefundDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
-import { AccountUnit, CommandForm, Picker } from "./choices.tsx";
+import { AccountUnit, ComposeShell, Picker } from "./choices.tsx";
 
 const EMPTY: MoneyFields = { account: "sacom", unit: "van_phat", amount: "", note: "" };
 
-export function RefundFields({ ctx, submitting }: { ctx: ComposeContext; submitting: boolean }) {
+export function RefundFields({
+  ctx,
+  submitting,
+  topSlot,
+  categorySlot,
+  onClose,
+}: {
+  ctx: ComposeContext;
+  submitting: boolean;
+  topSlot: ReactNode;
+  categorySlot: ReactNode;
+  onClose: () => void;
+}) {
   const customers = ctx.parties.filter((party) => party.stands.includes("customer"));
   const [partnerId, setPartnerId] = useState(customers[0]?.id ?? "");
   const [fields, setFields] = useState<MoneyFields>(EMPTY);
@@ -18,11 +30,14 @@ export function RefundFields({ ctx, submitting }: { ctx: ComposeContext; submitt
   const draft: RefundDraft = { document: "refund", fields, partnerId, voucherId: selected };
   const result = commandFromDraft(draft, ctx);
   return (
-    <CommandForm
+    <ComposeShell
       command={result.ok ? result.command : null}
       disabled={submitting}
       label={labelFor("action", "create_pay_voucher")}
+      onClose={onClose}
     >
+      {topSlot}
+      {categorySlot}
       <Picker
         label={labelFor("entity", "partner")}
         testId="money-refund-partner"
@@ -41,6 +56,6 @@ export function RefundFields({ ctx, submitting }: { ctx: ComposeContext; submitt
         onChange={setVoucherId}
       />
       <AccountUnit fields={fields} onChange={setFields} testId="money-refund" />
-    </CommandForm>
+    </ComposeShell>
   );
 }
