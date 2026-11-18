@@ -14,7 +14,7 @@ function buildFixture(refs: string, result = "Result text without paths.") {
   fixtures.push(root);
   const files: Record<string, string> = {
     "docs/.missing-paths": "# Paths the docs may name while the file does not exist.\n",
-    "docs/decisions.tsv": `decision\tdate\tevidence\tresult\trefs\tauthor\tclaims\nv3-example-2026-11-02\t2026-11-02\toperator decision\t${result}\t${refs}\toperator\tNOT_COVERED\n`,
+    "docs/decisions.tsv": `decision\tdate\tevidence\tresult\trefs\tauthor\nv3-example-2026-11-02\t2026-11-02\toperator decision\t${result}\t${refs}\toperator\n`,
     "docs/business/glossary.md": "# Glossary\n",
   };
   for (const [relative, contents] of Object.entries(files)) {
