@@ -11,7 +11,7 @@ Read `docs/features/README.md` for the map, then the feature's recipe in the sam
 
 ## Launch
 
-The app the operator opens is `http://localhost:5173`. If nothing answers there, start `pnpm dev` and wait. Port, seeding, and state rules are owned by `AGENTS.md` §1 and apply to every drive below.
+The app the operator opens is `http://localhost:5173`. If nothing answers there, start `pnpm dev` and wait. Port, seeding, and state rules are owned by `AGENTS.md` (`## Commands`) and apply to every drive below.
 
 ```powershell
 pnpm dev
@@ -152,4 +152,4 @@ Signatures and behavior of the five helpers are in [references/helpers.md](refer
 
 Read [docs/features/README.md](../../../docs/features/README.md) first for the map index. Then open the matching User-POV feature recipe in the same directory before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
 
-`docs/features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. That directory is the repo's maintained map (AGENTS.md §4) and the only copy. Keep it current instead of forking it here.
+`docs/features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. That directory is the repo's maintained map (`AGENTS.md`, `## Boundaries`) and the only copy. Keep it current instead of forking it here.

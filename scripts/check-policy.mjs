@@ -70,7 +70,10 @@ for (const row of rows) {
 
   for (const token of tokens) {
     const hash = token.indexOf("#");
-    if (hash < 0) continue;
+    if (hash < 0) {
+      fail(`docs/tech/gates.md:${row.at} names ${token} without a #needle`);
+      continue;
+    }
     const head = token.slice(0, hash);
     const needle = token.slice(hash + 1);
     if (needle.trim() === "") {
@@ -78,10 +81,15 @@ for (const row of rows) {
       continue;
     }
     const anchored = /^(.*):(\d+)(?:-(\d+))?$/.exec(head);
-    const target = anchored ? anchored[1] : head;
+    const target = (anchored ? anchored[1] : head).trim();
+    if (target === "") {
+      fail(`docs/tech/gates.md:${row.at} names ${token}, which has no file path`);
+      continue;
+    }
 
     let rel = target;
-    if (!statSync(path.join(root, rel), { throwIfNoEntry: false })) {
+    const entry = statSync(path.join(root, rel), { throwIfNoEntry: false });
+    if (!entry) {
       if (target.includes("/")) {
         fail(`docs/tech/gates.md:${row.at} names ${token}, which does not resolve`);
         continue;
@@ -92,6 +100,9 @@ for (const row of rows) {
         continue;
       }
       rel = matches[0];
+    } else if (!entry.isFile()) {
+      fail(`docs/tech/gates.md:${row.at} names ${token}, which is not a file`);
+      continue;
     }
 
     citations += 1;

@@ -76,4 +76,4 @@ exactly rather than by substring, so copy that merely mentions a document name s
 ## What this does not cover
 
 A brand new concept whose Vietnamese appears in exactly one view and nowhere else. L9 needs a second
-file or an existing text to speak up. That gap is listed in `AGENTS.md` §3 rather than trusted.
+file or an existing text to speak up. Review catches that single-file gap.

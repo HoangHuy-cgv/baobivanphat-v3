@@ -23,9 +23,9 @@ resolving or has no `#needle`.
 | Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js#Dune 1-way` |
 | TypeScript stays strict: no `any`, no unused locals/params, no unchecked index access | `tsconfig.json#noUnusedLocals`, `eslint.config.js#no-explicit-any`, `eslint.config.js#TSAnyKeyword` |
 | Modules and screens are discovered, never registered in a root file | `api/index.ts#import.meta.glob`, `app/main.tsx#import.meta.glob` |
-| A role opens only its screens | `src/modules/access/model/roles.ts#SCREEN_ACCESS`, `roles.test.ts` |
+| A role opens only its screens | `src/modules/access/model/roles.ts#SCREEN_ACCESS`, `src/modules/access/model/roles.test.ts#screens by role` |
 | One employee holds one role | `src/modules/access/service/employee-master.ts#second_role` |
-| A shipped flow is proven by a browser spec, not by a report | `tests/e2e/*.spec.ts`, `docs/features/` |
+| A shipped flow is proven by a browser spec, not by a report | `scripts/check-features.mjs#shippedSpecs`, `docs/features/README.md#Features` |
 | E2E specs import from `tests/e2e/fixture.ts` so pageerror, HTTP 5xx, and console.error guards run automatically, and a spec calls `expectViewportFit` where fit matters | `eslint.config.js#fixture-only`, `tests/e2e/fixture.ts#attachRuntimeGuard` |
 | Static lint, types, docs, policy, comments, and architecture run automatically on every commit | `.githooks/pre-commit#pre-commit` |
 | Code under `src/`, `app/`, `api/`, `tests/`, and `scripts/`, and every stylesheet, holds no comment; a `#anchor` cited by this table and a toolchain directive (`eslint-disable`, `@ts-expect-error`, `@generated`, triple-slash, shebang) are the only exceptions | `scripts/check-comments.mjs#comments`, `scripts/check.mjs#check-comments` |

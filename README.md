@@ -33,7 +33,7 @@ Status 2026-11-17: `/money` shipped; `/inventory` and `/me` are shells; `/produc
 
 ## What to read
 
-Start with `AGENTS.md` for how to work. The list above is the order for a first read, not for every task; `AGENTS.md` says how to find the one section a task needs.
+Start with `AGENTS.md` for how to work. The list above is the order for a first read, not for every task; `AGENTS.md` owns the commands, boundaries, and merge loop.
 
 ## What is still open
 

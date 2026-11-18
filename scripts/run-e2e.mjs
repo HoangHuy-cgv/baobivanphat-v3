@@ -19,7 +19,6 @@ function git(...args) {
   return run.stdout.trim();
 }
 
-// #e2e-results
 const startedAt = new Date(begun).toISOString();
 const commit = git("rev-parse", "HEAD");
 const dirty = git("status", "--porcelain", "--untracked-files=no") === "" ? "false" : "true";
