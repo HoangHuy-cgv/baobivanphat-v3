@@ -10,7 +10,7 @@ of its own, and no service sends one.
 | `docs/business/glossary.md` | The pair. Every label row reads `| \`namespace/code\` | Text |` per §0, and §0.1 lists every namespace. |
 | `docs/business/label-collisions.tsv` | The few texts two keys may share, each with the reason and the glossary anchor that allows it. |
 | `src/labels/glossary.gen.ts` | The generated registry. Committed, never hand-edited, compared byte for byte. |
-| `src/labels/index.ts` | The only import surface: `labelFor`, `labelMap`, and the `Namespace` types. |
+| `src/labels/index.ts` | The only import surface: `labelFor`, `labelMap`, and their types. |
 | `scripts/gen-labels.mjs` | Renders the registry from the glossary. |
 | `scripts/check-labels.mjs` | The gate. `scripts/check.mjs` runs it as the `labels` step. |
 
@@ -47,31 +47,16 @@ no text scan of the model.
 
 ## What the gate fails on
 
-| Id | Fails when |
-| :--- | :--- |
-| L0 | a table with a Code and Label header yields no row |
-| L1 | a code cell is not `namespace/code` |
-| L2 | a namespace has no §0.1 row |
-| L3 | one key appears on two rows |
-| L4 | a label cell is empty, padded, or interpolated |
-| L5 | two keys share a text with no `label-collisions.tsv` row |
-| L6 | a collision row names an unknown key or a dead anchor |
-| L7 | a collision row is stale |
-| L8 | the generated registry is out of date |
-| L9 | a guarded literal duplicates a registered text, or recurs unregistered across files |
-| L10 | a guarded file uses a banned §16 word |
-| L11 | a service, model, or API file holds a Vietnamese string literal |
+`scripts/check-labels.mjs` reports `L0` to `L11` with the file, line, and fix. Two scopes are
+narrower than they look. L10 matches a Vietnamese §16 entry anywhere in guarded code, and an ASCII
+entry only when a whole string literal is exactly that word, so ordinary identifiers and English
+prose do not fire. L11 allows two stored-data exceptions: the Blowing machine settlement note in
+`src/modules/cash/model/blowing-payout.ts` and the baseline names in
+`src/modules/catalog/service/reset.ts`. Both are stored data rather than labels.
 
-Two scopes are narrower than they look. L10 matches a Vietnamese §16 entry anywhere in guarded code, and
-an ASCII entry only when a whole string literal is exactly that word, so ordinary identifiers and
-English prose do not fire. The English entries still need a reviewer when they name a concept. L11
-allows two stored-data exceptions: the Blowing machine settlement note in
-`src/modules/cash/model/blowing-payout.ts` is the accountant's free-text voucher note, and the baseline
-names in `src/modules/catalog/service/reset.ts` are fixture rows. Both are stored data rather than labels.
-
-A view may still hold a sentence, a placeholder, or a hint. It may not hold a label. The distinction is
-machine-checked by L9, which compares string literals and bare JSX text nodes to registered texts
-exactly rather than by substring, so copy that merely mentions a document name stays legal.
+A view may still hold a sentence, a placeholder, or a hint. It may not hold a label. L9 compares
+string literals and bare JSX text nodes to registered texts exactly rather than by substring, so
+copy that merely mentions a document name stays legal.
 
 ## What this does not cover
 
