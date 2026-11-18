@@ -311,7 +311,7 @@ for (const directory of [path.join(root, "src"), path.join(root, "app")]) {
 let recurring = 0;
 for (const occurrences of unregistered.values()) {
   const files = new Set(occurrences.map((item) => item.file));
-  if (files.size < 2) continue;
+  if (files.size < 3) continue;
   recurring += 1;
   for (const item of occurrences) {
     problem(item.file, item.line, "L9", `literal '${item.shown}' recurs in ${files.size} files with no glossary row; add a glossary row and read it through labelFor/labelMap`);

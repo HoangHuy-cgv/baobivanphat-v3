@@ -31,7 +31,7 @@ resolving or has no `#needle`.
 | Code under `src/`, `app/`, `api/`, `tests/`, and `scripts/`, and every stylesheet, holds no comment; a `#anchor` cited by this table and a toolchain directive (`eslint-disable`, `@ts-expect-error`, `@generated`, triple-slash, shebang) are the only exceptions | `scripts/check-comments.mjs#comments`, `scripts/check.mjs#check-comments` |
 | Tests never use `.skip`, `.only`, `.todo`, or `.fixme` | `eslint.config.js#no-test-skip` |
 | Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts#route-access`, `api/app.test.ts#employee-route-gates` |
-| Every document link, anchor, and repo path resolves, including a repo path written mid-sentence in the decision log | `scripts/check-docs.mjs#missing anchor`, `scripts/check-docs.mjs#decisions.tsv` |
+| Every document link, anchor, and repo path resolves, including every path named in the `decisions.tsv` refs column | `scripts/check-docs.mjs#missing anchor`, `scripts/check-docs.mjs#decisions.tsv` |
 | Drizzle migrations are hand-written SQL applied in file order, and the worker/client bundles build | `scripts/db-migrate.mjs#migrationFiles`, `scripts/check.mjs#pnpm build` |
 | The running database has every file in `drizzle/` applied and every column `src/modules/*/schema.ts` reads | `scripts/control-v3.mjs#schema.pending`, `scripts/control-v3.mjs#schema.missing` |
 | Every citation in this file resolves to a real file and `#needle` anchor | `scripts/check-policy.mjs#does not contain` |
