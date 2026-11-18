@@ -13,7 +13,7 @@ import {
 import { allocateCode, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
-  CUSTOM_OWNED_GROUPS,
+  isCustomOwnedGroup,
   microsToQuantity,
   toolTotal,
   type PrintType,
@@ -418,7 +418,7 @@ export async function priceQuotation(
         throw new QuotationError("line_missing_price", `line ${storedLine.productName} needs unitPrice and moq`);
       }
     }
-    if ((CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup) && bundle.lines.length > 1) {
+    if (isCustomOwnedGroup(productGroup) && bundle.lines.length > 1) {
       const baseline = byLineId.get(bundle.lines[0]!.id)!;
       for (let i = 1; i < bundle.lines.length; i += 1) {
         const current = byLineId.get(bundle.lines[i]!.id)!;
@@ -637,7 +637,7 @@ export async function convertQuotation(
     const raw = ((await readJson(request)) as Record<string, unknown> | null) ?? {};
     const productGroup = parseQuoteProductGroup(bundle.row.productGroup);
     const printType = parseQuotePrintType(bundle.row.printType);
-    const isCustomGroup = (CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup);
+    const isCustomGroup = isCustomOwnedGroup(productGroup);
     const brand = isCustomGroup ? null : textOrNull(raw.brand) ?? bundle.row.brand;
     if (!isCustomGroup && brand === null) {
       throw new QuotationError("missing_brand", "bulk stock quotation needs brand before conversion");

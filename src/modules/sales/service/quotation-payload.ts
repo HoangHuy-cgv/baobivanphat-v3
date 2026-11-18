@@ -9,7 +9,7 @@ import {
   type ProductSpec,
 } from "../../catalog/public.ts";
 import { textOrNull, type Env } from "../../platform/public.ts";
-import { CUSTOM_OWNED_GROUPS } from "../model/order.ts";
+import { isCustomOwnedGroup } from "../model/order.ts";
 import {
   QuotationError,
   parseColorCount,
@@ -54,7 +54,7 @@ export async function parseQuotePayload(
           })()
       : null;
   const colorCount = parseColorCount(printType, hasCylinder, raw.colorCount);
-  const isCustomGroup = (CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup);
+  const isCustomGroup = isCustomOwnedGroup(productGroup);
   const brand = textOrNull(raw.brand);
   const designFileKey = printType === "no_print" ? null : textOrNull(raw.designFileKey);
   const note = textOrNull(raw.note);

@@ -161,12 +161,8 @@ const VN_DAY_MONTH = new Intl.DateTimeFormat("vi-VN", {
   year: "numeric",
 });
 
-function formatMoney(amount: number): string {
-  return `${MONEY.format(amount)} đ`;
-}
-
 export function formatAmount(amount: number): string {
-  return formatMoney(amount);
+  return `${MONEY.format(amount)} đ`;
 }
 
 function errorLabel(code: string): string {
@@ -248,9 +244,9 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       customerName: order.customer.name,
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),
-      orderTotal: formatMoney(order.orderTotal),
-      paidLabel: formatMoney(order.orderPaid),
-      receivableLabel: formatMoney(order.orderReceivable),
+      orderTotal: formatAmount(order.orderTotal),
+      paidLabel: formatAmount(order.orderPaid),
+      receivableLabel: formatAmount(order.orderReceivable),
       lines: listLines(order.lines),
       searchText,
     });
@@ -320,28 +316,28 @@ export function drawerMoney(
 ): MoneyLine[] {
   const preVat = order.goods + order.toolAmount;
   const vat = order.orderTotal - preVat;
-  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatMoney(order.goods), strong: false }];
+  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(order.goods), strong: false }];
   if (order.toolAmount > 0) {
-    rows.push({ label: toolRowLabel(order.printType), value: formatMoney(order.toolAmount), strong: false });
+    rows.push({ label: toolRowLabel(order.printType), value: formatAmount(order.toolAmount), strong: false });
   }
   rows.push(
-    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
+    { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
     {
       label: labelFor("money", "amount_to_collect"),
-      value: formatMoney(order.orderTotal),
+      value: formatAmount(order.orderTotal),
       strong: true,
       testId: "sales-money-total",
     },
     {
       label: labelFor("money", "order_paid"),
-      value: formatMoney(order.orderPaid),
+      value: formatAmount(order.orderPaid),
       strong: false,
       underline: true,
       testId: "sales-money-paid",
     },
     {
       label: labelFor("money", "order_receivable"),
-      value: formatMoney(order.orderReceivable),
+      value: formatAmount(order.orderReceivable),
       strong: true,
       testId: "sales-money-receivable",
     },
@@ -349,7 +345,7 @@ export function drawerMoney(
   if (order.refundDue > 0) {
     rows.push({
       label: "Cần hoàn khách",
-      value: formatMoney(order.refundDue),
+      value: formatAmount(order.refundDue),
       strong: true,
       testId: "sales-money-refund",
     });
@@ -412,18 +408,18 @@ export function createPreview(
   const vat = total - (goods + toolAmount);
   const receivable = state === "sale" ? Math.max(0, total - paid) : 0;
   const refundDue = state === "sale" ? Math.max(0, paid - total) : 0;
-  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatMoney(goods), strong: false }];
+  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(goods), strong: false }];
   if (toolAmount > 0) {
-    rows.push({ label: toolRowLabel(printType), value: formatMoney(toolAmount), strong: false });
+    rows.push({ label: toolRowLabel(printType), value: formatAmount(toolAmount), strong: false });
   }
   rows.push(
-    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
-    { label: labelFor("money", "amount_to_collect"), value: formatMoney(total), strong: true },
-    { label: labelFor("money", "order_paid"), value: formatMoney(paid), strong: false, underline: true },
-    { label: labelFor("money", "order_receivable"), value: formatMoney(receivable), strong: true },
+    { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
+    { label: labelFor("money", "amount_to_collect"), value: formatAmount(total), strong: true },
+    { label: labelFor("money", "order_paid"), value: formatAmount(paid), strong: false, underline: true },
+    { label: labelFor("money", "order_receivable"), value: formatAmount(receivable), strong: true },
   );
   if (refundDue > 0) {
-    rows.push({ label: "Cần hoàn khách", value: formatMoney(refundDue), strong: true });
+    rows.push({ label: "Cần hoàn khách", value: formatAmount(refundDue), strong: true });
   }
   return rows;
 }

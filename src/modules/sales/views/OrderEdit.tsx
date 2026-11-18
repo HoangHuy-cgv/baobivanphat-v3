@@ -4,10 +4,10 @@ import { Form, Link } from "react-router";
 import type { Role } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import {
-  CUSTOM_OWNED_GROUPS,
   ORDER_TYPES,
   PRODUCT_GROUPS,
   allowsDecimalQuantity,
+  isCustomOwnedGroup,
   type OrderType,
   type ProductGroup,
 } from "../model/order.ts";
@@ -28,7 +28,7 @@ import { GROUP_LABEL, GROUP_UNIT, ORDER_TYPE_LABEL, PRINT_TYPE_LABEL } from "./l
 import type { OptionCustomer, OptionProduct } from "./sales-decode.ts";
 
 function isCustomGroup(group: ProductGroup | null): boolean {
-  return group !== null && (CUSTOM_OWNED_GROUPS as readonly string[]).includes(group);
+  return group !== null && isCustomOwnedGroup(group);
 }
 
 function formatFormattedNumber(raw: string, allowDecimal: boolean): string {

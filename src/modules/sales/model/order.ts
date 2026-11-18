@@ -25,6 +25,10 @@ export type Route = (typeof ROUTES)[number];
 export const STOCK_BULK_GROUPS: readonly ProductGroup[] = ["tui_ngcs", "single_film_pouch"];
 export const CUSTOM_OWNED_GROUPS: readonly ProductGroup[] = ["laminated_pouch", "laminated_roll"];
 
+export function isCustomOwnedGroup(group: ProductGroup): boolean {
+  return CUSTOM_OWNED_GROUPS.includes(group);
+}
+
 export type SalesErrorCode =
   | "invalid_customer"
   | "invalid_customer_product"
@@ -354,7 +358,7 @@ export function validateOrderCohesion(
     const product = products.get(line.productId);
     if (!product || !product.active) return "product_not_saleable";
     if (
-      (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.productGroup) &&
+      isCustomOwnedGroup(line.productGroup) &&
       product.customerId !== null &&
       product.customerId !== customerId
     ) {
