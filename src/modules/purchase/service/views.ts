@@ -1,9 +1,11 @@
-import { listSupplierAllocations } from "../../cash/public.ts";
+import { listSupplierAllocations, postedSupplierPaid } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { readOrderCodes } from "../../sales/public.ts";
 import {
   lineAmount,
+  printOutstandingMicros,
+  purchaseLineBasis,
   toQuantity,
   type PrintJobRecord,
   type PurchaseOrderRecord,
@@ -22,13 +24,11 @@ export async function loadViewContext(env: Env, salesOrderIds: readonly string[]
     listSupplierAllocations(env),
     readOrderCodes(env, [...new Set(salesOrderIds)]),
   ]);
-  const paid = new Map<string, number>();
-  for (const line of allocations) {
-    if (line.state !== "posted") continue;
-    const key = `${line.referenceType}:${line.referenceId}`;
-    paid.set(key, (paid.get(key) ?? 0) + line.allocatedAmount);
-  }
-  return { partners: new Map(partners.map((partner) => [partner.id, partner])), paid, orderCodes };
+  return {
+    partners: new Map(partners.map((partner) => [partner.id, partner])),
+    paid: postedSupplierPaid(allocations),
+    orderCodes,
+  };
 }
 
 function partyOf(context: ViewContext, id: string) {
@@ -95,7 +95,7 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
       returned: toQuantity(line.returnedMicros),
       netReceived: toQuantity(line.netReceivedMicros),
       unitPrice: line.unitPrice,
-      lineAmount: lineAmount(line.orderedMicros, line.unitPrice),
+      lineAmount: lineAmount(purchaseLineBasis(record.state, line), line.unitPrice),
     })),
     receipts: record.receipts.map(receiptView),
     actions: {
@@ -136,7 +136,7 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
       sent: toQuantity(line.sentMicros),
       returned: toQuantity(line.returnedMicros),
       damaged: toQuantity(line.damagedMicros),
-      outstanding: toQuantity(line.sentMicros - line.returnedMicros - line.damagedMicros),
+      outstanding: toQuantity(printOutstandingMicros(line)),
       unitPrice: line.unitPrice,
       lineAmount: lineAmount(line.returnedMicros, line.unitPrice ?? 0),
     })),

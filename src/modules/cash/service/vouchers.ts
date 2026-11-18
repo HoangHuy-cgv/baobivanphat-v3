@@ -356,6 +356,16 @@ export type SupplierAllocation = {
   allocatedAmount: number;
 };
 
+export function postedSupplierPaid(allocations: readonly SupplierAllocation[]): Map<string, number> {
+  const paid = new Map<string, number>();
+  for (const line of allocations) {
+    if (line.state !== "posted") continue;
+    const key = `${line.referenceType}:${line.referenceId}`;
+    paid.set(key, (paid.get(key) ?? 0) + line.allocatedAmount);
+  }
+  return paid;
+}
+
 export async function listSupplierAllocations(env: Env): Promise<SupplierAllocation[]> {
   const rows = await env.DB.prepare(
     "select cv.id as voucherId, cv.state as state, cvl.reference_type as referenceType, " +

@@ -118,6 +118,14 @@ describe("supplier payables", () => {
     expect(second.error).toBe("allocation_exceeds_payable");
   });
 
+  it("refuses a malformed allocation list instead of clearing it", async () => {
+    signIn("accountant");
+    const bad = await answered(
+      await createCashPaymentVoucher(env, req({ category: "supplier_payment", partnerId: SUPPLIER, account: "cash", amount: 10_000, allocations: null })),
+    );
+    expect(bad.error).toBe("invalid_allocation");
+  });
+
   it("allocates a posted unallocated supplier payment later", async () => {
     signIn("accountant");
     const created = await answered(await pay(300_000, []));

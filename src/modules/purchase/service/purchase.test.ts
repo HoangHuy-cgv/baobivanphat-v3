@@ -235,6 +235,8 @@ describe("order-driven purchase orders", () => {
     const withDraft = await answered(await editPurchaseOrder(env, req({ reason: "price", lines: [{ id: order.lines[0]?.id, kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1000, unitPrice: 5500 }] }), order.id));
     expect(po(withDraft).amount).toBe(5_940_000);
     const draftId = (withDraft.order as Po).receipts[0]?.id ?? "";
+    const dropDrafted = await answered(await editPurchaseOrder(env, req({ reason: "swap", lines: [{ kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1000, unitPrice: 5500 }] }), order.id));
+    expect(dropDrafted.error).toBe("purchase_order_locked");
     const posted = po(await answered(await postReceipt(env, req(), draftId)));
     expect(posted.state).toBe("partial_receipt");
     expect(posted.receipts[0]?.code).toMatch(/^PN-\d{4}-\d{3}$/);
@@ -266,17 +268,31 @@ describe("order-driven purchase orders", () => {
     expect(photo.url).toBe(`/api/purchase/photos/${String(photo.key)}`);
     expect((await readReturnPhoto(env, req(), String(photo.key))).status).toBe(200);
 
-    const body = { returnAgainst: source, reason: "damaged", lines: [{ lineId: order.lines[0]?.id, quantity: 100 }] };
-    expect((await answered(await createSupplierReturn(env, req(body), order.id))).error).toBe("missing_proof_photo");
-    expect((await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: "return-photo-00000000-0000-0000-0000-000000000000.png" }), order.id))).error).toBe("missing_proof_photo");
-    expect((await answered(await createSupplierReturn(env, req({ ...body, reason: "late", proofPhotoKey: photo.key }), order.id))).error).toBe("invalid_return_reason");
+    const body = { reason: "damaged", lines: [{ lineId: order.lines[0]?.id, quantity: 100 }] };
+    expect((await answered(await createSupplierReturn(env, req(body), source))).error).toBe("missing_proof_photo");
+    expect((await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: "return-photo-00000000-0000-0000-0000-000000000000.png" }), source))).error).toBe("missing_proof_photo");
+    expect((await answered(await createSupplierReturn(env, req({ ...body, reason: "late", proofPhotoKey: photo.key }), source))).error).toBe("invalid_return_reason");
     const tooMany = { ...body, proofPhotoKey: photo.key, lines: [{ lineId: order.lines[0]?.id, quantity: 1001 }] };
-    expect((await answered(await createSupplierReturn(env, req(tooMany), order.id))).error).toBe("invalid_return_qty");
+    expect((await answered(await createSupplierReturn(env, req(tooMany), source))).error).toBe("invalid_return_qty");
 
-    const returned = po(await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: photo.key }), order.id)));
+    const returned = po(await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: photo.key }), source)));
     expect(returned.state).toBe("partial_receipt");
     expect(returned.lines[0]?.netReceived).toBe(900);
+    const again = await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: photo.key }), returned.receipts.find((entry) => entry.isReturn)?.id ?? ""));
+    expect(again.error).toBe("invalid_receipt_state");
     expect(ledger().map((row) => row.quantity_micros)).toEqual([1_000_000_000, -100_000_000]);
+  });
+
+  it("closes short on the receipt itself and refuses a cancel with no reason", async () => {
+    const order = await orderPurchase();
+    expect((await answered(await cancelPurchaseOrder(env, req({}), order.id))).error).toBe("missing_reason");
+    signIn("warehouse");
+    const floor = await answered(await createReceipt(env, req({ lines: [{ lineId: order.lines[0]?.id, quantity: 980 }], closeShort: true, draft: true }), order.id));
+    expect(floor.status).toBe(403);
+    signIn("accountant");
+    const closed = po(await answered(await createReceipt(env, req({ lines: [{ lineId: order.lines[0]?.id, quantity: 980 }], closeShort: true }), order.id)));
+    expect(closed.state).toBe("received");
+    expect(closed.amount).toBe(5_292_000);
   });
 
   it("cancels draft receipts and refuses a PO cancel after payment", async () => {
@@ -305,6 +321,8 @@ describe("silk print jobs", () => {
     const notSilk = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: ROLL_LINE, quantity: 1 }] })));
     expect(notSilk.error).toBe("invalid_purchase_line");
 
+    const empty = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 10 }] })));
+    expect(empty.error).toBe("negative_stock");
     db.exec(`insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`);
     const created = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 500 }] })));
     expect(created.status).toBe(201);

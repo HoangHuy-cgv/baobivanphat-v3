@@ -78,6 +78,7 @@ export {
   listAllVoucherRows,
   listOrderVouchers,
   listSupplierAllocations,
+  postedSupplierPaid,
   listUnallocatedCustomerReceipts,
   listVoucherLines,
   readPaidAmountsForOrders,

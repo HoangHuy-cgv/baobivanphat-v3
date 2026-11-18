@@ -1,6 +1,7 @@
 import type { Env } from "../../platform/public.ts";
 import {
   cancelDraftReceipt,
+  closePurchaseOrderRecord,
   findPurchaseOrderIdForReceipt,
   member,
   parseMicros,
@@ -12,7 +13,7 @@ import {
   type PurchaseOrderRecord,
   type ReceiptLineInput,
 } from "../../supply/public.ts";
-import { loadPurchaseOrder, respondWithOrder } from "./orders.ts";
+import { loadPurchaseOrder, originAction, respondWithOrder } from "./orders.ts";
 import { allowed, json, optionalText, readBody, seesPrices, withSession, type PurchaseSession } from "./session.ts";
 import { receiptView } from "./views.ts";
 import { assertPhotoStored } from "./uploads.ts";
@@ -44,36 +45,45 @@ export function createReceipt(env: Env, request: Request, orderId: string): Prom
     const post = body.draft !== true;
     if (!allowed(session, post ? "post_receipt" : "draft_receipt")) return json({ error: "no_permission" }, 403);
     const record = await loadPurchaseOrder(env, orderId);
+    if (body.closeShort === true && (!post || !allowed(session, originAction(record.origin)))) {
+      return json({ error: "no_permission" }, 403);
+    }
     const entry = await receiveGoods(env, session.actor, session.employeeId, record, {
       lines: parseReceiptLines(record, body.lines),
       note: optionalText(body.note),
       post,
     });
+    if (body.closeShort === true) {
+      const fresh = await loadPurchaseOrder(env, record.id);
+      if (fresh.state === "partial_receipt") await closePurchaseOrderRecord(env, session.actor, fresh);
+    }
     return respond(env, session, record, entry.id, 201);
   });
 }
 
-export function createSupplierReturn(env: Env, request: Request, orderId: string): Promise<Response> {
+export function createSupplierReturn(env: Env, request: Request, receiptId: string): Promise<Response> {
   return withSession(env, request, { screen: false }, async (session) => {
     const body = await readBody(request);
     const post = body.draft !== true;
     if (!allowed(session, post ? "post_supplier_return" : "draft_supplier_return")) {
       return json({ error: "no_permission" }, 403);
     }
-    const record = await loadPurchaseOrder(env, orderId);
+    const record = await recordForReceipt(env, receiptId);
+    const source = record.receipts.find((entry) => entry.id === receiptId);
+    if (!source || source.isReturn || source.state !== "receipt_done") {
+      throw new SupplyError("invalid_receipt_state", "a return reverses a posted goods receipt");
+    }
     if (!member(RETURN_REASONS, body.reason)) {
       throw new SupplyError("invalid_return_reason", "reason is wrong_spec, damaged, or print_error");
     }
     const proofPhotoKey = optionalText(body.proofPhotoKey);
     if (proofPhotoKey === null) throw new SupplyError("missing_proof_photo", "a supplier return carries its photo");
     await assertPhotoStored(env, proofPhotoKey);
-    const returnAgainst = optionalText(body.returnAgainst);
-    if (returnAgainst === null) throw new SupplyError("invalid_return_qty", "a return names the receipt it reverses");
     const entry = await returnGoods(env, session.actor, session.employeeId, record, {
       lines: parseReceiptLines(record, body.lines),
       note: optionalText(body.note),
       post,
-      ret: { returnAgainst, reason: body.reason, proofPhotoKey },
+      ret: { returnAgainst: receiptId, reason: body.reason, proofPhotoKey },
     });
     return respond(env, session, record, entry.id, 201);
   });

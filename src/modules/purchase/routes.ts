@@ -30,7 +30,7 @@ export const routes: ApiRoute[] = [
   { method: "GET", path: "/api/purchase/options", access: "employee", handler: (c) => purchaseOptions(c.env, c.req.raw) },
   {
     method: "GET",
-    path: "/api/purchase/sales-orders/:id/suggestion",
+    path: "/api/purchase/from-order/:id",
     access: "employee",
     handler: (c) => suggestForSalesOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
@@ -49,7 +49,7 @@ export const routes: ApiRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/purchase/orders/:id/close",
+    path: "/api/purchase/orders/:id/close-short",
     access: "employee",
     handler: (c) => closePurchaseOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
@@ -73,7 +73,7 @@ export const routes: ApiRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/purchase/orders/:id/returns",
+    path: "/api/purchase/receipts/:id/return",
     access: "employee",
     handler: (c) => createSupplierReturn(c.env, c.req.raw, routeParam(c, "id")),
   },
@@ -104,7 +104,7 @@ export const routes: ApiRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/purchase/print-jobs/:id/returns",
+    path: "/api/purchase/print-jobs/:id/return",
     access: "employee",
     handler: (c) => returnPrintJob(c.env, c.req.raw, routeParam(c, "id")),
   },

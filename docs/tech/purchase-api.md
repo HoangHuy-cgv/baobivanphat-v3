@@ -24,21 +24,21 @@ Quantities on the wire are plain numbers in the line unit (`meter`, `kg`, `piece
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/purchase/board` | screen, `see_supplier_prices_and_payables` | `PurchaseBoard` |
 | `GET` | `/api/purchase/options` | screen | `{ suppliers: SupplierOption[]; materials: MaterialOption[] }` |
-| `GET` | `/api/purchase/sales-orders/:id/suggestion` | screen, `create_order_driven_purchase_order` | `Suggestion` |
+| `GET` | `/api/purchase/from-order/:salesOrderId` | screen, `create_order_driven_purchase_order` | `Suggestion` |
 | `POST` | `/api/purchase/orders` | screen, the origin action | `PurchaseOrderInput` → `{ order: PurchaseOrderView }`, `201` |
 | `GET` | `/api/purchase/orders/:id` | screen, `see_supplier_prices_and_payables` | `{ order: PurchaseOrderView }` |
 | `PATCH` | `/api/purchase/orders/:id` | screen, the origin action | `{ reason; note?; lines: PurchaseLineInput[] }` → `{ order }` |
-| `POST` | `/api/purchase/orders/:id/close` | screen, the origin action | `{}` → `{ order }` |
-| `POST` | `/api/purchase/orders/:id/cancel` | screen, the origin action | `{ reason? }` → `{ order }` |
+| `POST` | `/api/purchase/orders/:id/close-short` | screen, the origin action | `{}` → `{ order }`; `partial_receipt` only |
+| `POST` | `/api/purchase/orders/:id/cancel` | screen, the origin action | `{ reason }` → `{ order }` |
 | `POST` | `/api/purchase/orders/:id/invoiced` | screen, `see_supplier_prices_and_payables` | `{ invoiced: boolean }` → `{ order }` |
 | `POST` | `/api/purchase/orders/:id/receipts` | `post_receipt`, or `draft_receipt` with `draft: true` | `ReceiptInput` → `{ order }` or `{ receipt, order: null }`, `201` |
-| `POST` | `/api/purchase/orders/:id/returns` | `post_supplier_return`, or `draft_supplier_return` with `draft: true` | `ReturnInput` → as receipts, `201` |
+| `POST` | `/api/purchase/receipts/:id/return` | `post_supplier_return`, or `draft_supplier_return` with `draft: true` | `ReturnInput` against the `receipt_done` receipt `:id` → as receipts, `201` |
 | `POST` | `/api/purchase/receipts/:id/post` | screen, `post_receipt` or `post_supplier_return` | `{}` → `{ order }` |
 | `POST` | `/api/purchase/receipts/:id/cancel` | `draft_receipt` or `draft_supplier_return` | `{}` → as receipts |
 | `POST` | `/api/purchase/print-jobs` | screen, `dispatch_to_silk_shop` | `PrintJobInput` → `{ printJob: PrintJobView }`, `201` |
 | `GET` | `/api/purchase/print-jobs/:id` | screen, `see_supplier_prices_and_payables` | `{ printJob }` |
 | `POST` | `/api/purchase/print-jobs/:id/send` | screen, `dispatch_to_silk_shop` | `{}` → `{ printJob }` |
-| `POST` | `/api/purchase/print-jobs/:id/returns` | screen, `post_print_return` | `PrintReturnInput` → `{ printJob }` |
+| `POST` | `/api/purchase/print-jobs/:id/return` | screen, `post_print_return` | `PrintReturnInput` → `{ printJob }` |
 | `POST` | `/api/purchase/print-jobs/:id/cancel` | screen, `dispatch_to_silk_shop` | `{ reason? }` → `{ printJob }` |
 | `POST` | `/api/purchase/print-jobs/:id/invoiced` | screen, `see_supplier_prices_and_payables` | `{ invoiced: boolean }` → `{ printJob }` |
 | `POST` | `/api/purchase/uploads/return-photo` | `draft_supplier_return` | raw image body → `{ key: string; url: string }`, `201` |
@@ -71,10 +71,10 @@ PurchaseLineInput = {
   quantity: number; unitPrice: number;
 }
 
-ReceiptInput = { lines: { lineId: string; quantity: number }[]; note?: string; draft?: boolean }
+ReceiptInput = { lines: { lineId: string; quantity: number }[]; note?: string; draft?: boolean; closeShort?: boolean }
 
-ReturnInput = ReceiptInput & {
-  returnAgainst: string;              // a receipt_done PN of this PO
+ReturnInput = {
+  lines: { lineId: string; quantity: number }[]; note?: string; draft?: boolean;
   reason: "wrong_spec" | "damaged" | "print_error";
   proofPhotoKey: string;              // key from /uploads/return-photo
 }
@@ -92,9 +92,10 @@ PrintReturnInput = {
 
 * Order lines follow the sales line: `laminated_roll` and `laminated_pouch` `in_house` take `printed_film` in `meter`; `laminated_pouch` `combine` / `trading` take `pouch` in `piece`; `single_film_pouch` takes `pouch` in `kg`. A `laminated_pouch` line with no route refuses the whole order with `missing_route`.
 * Stock lines take `printed_film`, `plain_film`, or `accessory`, each naming an active material.
-* A `PATCH` replaces the line set and writes `change_log` rows with the reason. It refuses with `purchase_order_locked` once any receipt is `receipt_done`.
-* `quantity` on a receipt is what arrived; it may exceed the ordered quantity ([supply.md §1.2](../business/supply.md)). A return may not exceed what `returnAgainst` brought in (`invalid_return_qty`).
-* A print job line is a `silk_screen` `tui_ngcs` or `single_film_pouch` line of a `sale` order. The sent total over live jobs may not exceed the ordered quantity (`print_qty_exceeds_order`). `tui_ngcs` lines take `product.silk_print_price`; `single_film_pouch` lines take the typed `unitPrice` or `null` until returns. A return with `returned > 0` on a line with no price refuses with `missing_print_price`.
+* A `PATCH` replaces the line set and writes `change_log` rows with the reason. It refuses with `purchase_order_locked` once any receipt is `receipt_done`, or when it would remove a line that a draft receipt still counts.
+* `lineAmount` uses the same basis as `amount`: ordered quantity while the `PO` is open (or net received when that is larger), net received once it is `received`.
+* `quantity` on a receipt is what arrived; it may exceed the ordered quantity ([supply.md §1.2](../business/supply.md)). `closeShort: true` posts the receipt and then runs `Chốt nhận đủ` when the `PO` is still `partial_receipt`; it needs the origin action and refuses on a draft. A return may not exceed what the receipt `:id` brought in (`invalid_return_qty`), and `:id` must be a `receipt_done` goods receipt (`invalid_receipt_state`).
+* A print job line is a `silk_screen` `tui_ngcs` or `single_film_pouch` line of a `sale` order. The sent total over live jobs may not exceed the ordered quantity (`print_qty_exceeds_order`). `tui_ngcs` lines take `product.silk_print_price`; `single_film_pouch` lines take the typed `unitPrice` or `null` until returns. A return with `returned > 0` on a line with no price refuses with `missing_print_price`. Sending `tui_ngcs` pieces (on create without `draft`, or on `/send`) refuses with `negative_stock` when they exceed the product's ledger balance minus the pieces still at the shop on `sent` and `partial` jobs; orders waiting for delivery are not subtracted until `PX` exists.
 
 ### Upload
 

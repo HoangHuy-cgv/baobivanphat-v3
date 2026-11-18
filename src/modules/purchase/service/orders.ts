@@ -272,7 +272,7 @@ async function postedPaidFor(env: Env, referenceType: "purchase_order" | "print_
 export function cancelPurchaseOrder(env: Env, request: Request, id: string): Promise<Response> {
   return guarded(env, request, id, async (session, record, body) => {
     const paid = await postedPaidFor(env, "purchase_order", record.id);
-    await cancelPurchaseOrderRecord(env, session.actor, record, paid, optionalText(body.reason));
+    await cancelPurchaseOrderRecord(env, session.actor, record, paid, requiredReason(body.reason));
   });
 }
 

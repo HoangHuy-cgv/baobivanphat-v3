@@ -1,6 +1,7 @@
 import {
   listSupplierAllocations,
   MoneyError,
+  postedSupplierPaid,
   type PayableDocument,
   type PayablePartner,
   type SupplierAllocation,
@@ -12,23 +13,13 @@ import { listSupplierDocuments, type SupplierDocument } from "../../supply/publi
 
 export type PayableBoard = { total: number; partners: PayablePartner[] };
 
-function postedPaid(allocations: readonly SupplierAllocation[]): Map<string, number> {
-  const paid = new Map<string, number>();
-  for (const line of allocations) {
-    if (line.state !== "posted") continue;
-    const key = `${line.referenceType}:${line.referenceId}`;
-    paid.set(key, (paid.get(key) ?? 0) + line.allocatedAmount);
-  }
-  return paid;
-}
-
 export function groupPayables(
   documents: readonly SupplierDocument[],
   allocations: readonly SupplierAllocation[],
   partners: readonly CatalogPartner[],
 ): PayableBoard {
   const byId = new Map(partners.map((partner) => [partner.id, partner]));
-  const paid = postedPaid(allocations);
+  const paid = postedSupplierPaid(allocations);
   const grouped = new Map<string, PayablePartner>();
   for (const document of documents) {
     if (document.cancelled) continue;
@@ -83,7 +74,10 @@ export async function payablesByPartner(env: Env): Promise<PayableBoard> {
 }
 
 export function parseSupplierAllocations(raw: Record<string, unknown>): VoucherLineInput[] {
-  if (!Array.isArray(raw.allocations)) return [];
+  if (raw.allocations === undefined) return [];
+  if (!Array.isArray(raw.allocations)) {
+    throw new MoneyError("invalid_allocation", "allocations is a list");
+  }
   return raw.allocations.map((entry) => {
     if (entry === null || typeof entry !== "object") {
       throw new MoneyError("invalid_allocation", "an allocation line must be an object");

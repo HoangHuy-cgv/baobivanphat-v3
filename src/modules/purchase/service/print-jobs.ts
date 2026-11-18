@@ -6,11 +6,14 @@ import {
   createPrintJobRecord,
   listPrintJobRecords,
   parseMicros,
+  printOutstandingMicros,
   readPrintJobRecord,
   recordPrintReturns,
   sendPrintJobRecord,
   setPrintJobInvoiced,
+  stockBalanceMicros,
   SupplyError,
+  toQuantity,
   type PrintJobRecord,
   type PrintLineInput,
   type PrintReturnInput,
@@ -52,6 +55,28 @@ async function silkSupplier(env: Env, requested: string | null): Promise<string>
   return first.id;
 }
 
+async function assertFreeStock(
+  env: Env,
+  jobs: readonly PrintJobRecord[],
+  lines: readonly { productId: string; unit: PrintUnit; sentMicros: number }[],
+): Promise<void> {
+  const wanted = new Map<string, number>();
+  for (const line of lines) {
+    if (line.unit === "piece") wanted.set(line.productId, (wanted.get(line.productId) ?? 0) + line.sentMicros);
+  }
+  for (const [productId, micros] of wanted) {
+    const atShop = jobs
+      .filter((job) => job.state === "sent" || job.state === "partial")
+      .flatMap((job) => job.lines)
+      .filter((line) => line.productId === productId)
+      .reduce((sum, line) => sum + printOutstandingMicros(line), 0);
+    const free = (await stockBalanceMicros(env, null, productId)) - atShop;
+    if (micros > free) {
+      throw new SupplyError("negative_stock", `only ${toQuantity(Math.max(free, 0))} free pieces of ${productId}`);
+    }
+  }
+}
+
 async function respondWithJob(env: Env, id: string, status = 200): Promise<Response> {
   const record = await readPrintJobRecord(env, id);
   if (!record) throw new SupplyError("print_job_not_found", id);
@@ -85,7 +110,8 @@ export function createPrintJob(env: Env, request: Request): Promise<Response> {
     const orders = await listOrderViews(env);
     const lineIndex = new Map<string, { order: OrderView; line: OrderLineView }>();
     for (const order of orders) for (const line of order.lines) lineIndex.set(line.id, { order, line });
-    const sent = await sentMicrosBySalesLine(env);
+    const jobs = await listPrintJobRecords(env);
+    const sent = await sentMicrosBySalesLine(env, jobs);
     const found = body.lines.map((raw) => {
       const item = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
       const salesOrderLineId = optionalText(item.salesOrderLineId) ?? "";
@@ -117,6 +143,7 @@ export function createPrintJob(env: Env, request: Request): Promise<Response> {
         unitPrice,
       };
     });
+    await assertFreeStock(env, jobs, lines);
     const record = await createPrintJobRecord(env, session.actor, session.employeeId, {
       supplierId,
       note: optionalText(body.note),
@@ -136,6 +163,7 @@ export function getPrintJob(env: Env, request: Request, id: string): Promise<Res
 export function sendPrintJob(env: Env, request: Request, id: string): Promise<Response> {
   return withSession(env, request, { screen: true, action: "dispatch_to_silk_shop" }, async (session) => {
     const record = await loadJob(env, id);
+    if (record.state === "job_draft") await assertFreeStock(env, await listPrintJobRecords(env), record.lines);
     await sendPrintJobRecord(env, session.actor, record);
     return respondWithJob(env, record.id);
   });

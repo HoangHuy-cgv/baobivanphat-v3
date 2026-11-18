@@ -8,6 +8,7 @@ export {
   parseMicros,
   parsePrice,
   printOutstandingMicros,
+  purchaseLineBasis,
   PURCHASE_LINE_KINDS,
   PURCHASE_ORIGINS,
   PURCHASE_UNITS,

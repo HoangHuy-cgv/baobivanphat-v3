@@ -25,7 +25,7 @@ Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director po
 * **Locked Unit Price & Supplier Variance Acceptance.** `PN` unit prices stay strictly locked to their parent `PO` line (any pre-receipt price change happens by editing the `PO`). Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity (`VAT 8%`).
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
   * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`, requiring `Lý do trả` (`Sai quy cách | Hư hỏng | Lỗi in`) and a mandatory `<= 5 MiB` proof photo stored in Cloudflare R2 on both Desktop and phone.
-  * Deducts warehouse stock and reduces open supplier payables on the parent `PO`. Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
+  * Deducts warehouse stock and lowers the parent `PO` net received quantity; the payable follows that quantity once the `PO` settles on net received ([money.md §5](money.md) owns the basis). Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
 
 ---
 

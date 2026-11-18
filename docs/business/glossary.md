@@ -71,15 +71,15 @@ settled for an upcoming screen.
 | `scrap_kind` | scrap material kinds | §24 | shipped |
 | `phone_button` | phone floor buttons | §19 | planned |
 | `pouch_style` | pouch styles | §5 | shipped |
-| `print_job_state` | print job states | §2.3 | shipped |
+| `print_job_state` | print job states | §2.3 | planned |
 | `print_type` | print types | §7 | shipped |
 | `product_group` | the four product groups | §3 | shipped |
 | `product_group_unit` | the counting unit of each product group | §3; the printed word differs per group | shipped |
-| `purchase_order_state` | purchase order states | §2.3 | shipped |
+| `purchase_order_state` | purchase order states | §2.3 | planned |
 | `quotation_state` | quotation states | §2.1 | shipped |
-| `receipt_state` | receipt states | §2.3 | shipped |
+| `receipt_state` | receipt states | §2.3 | planned |
 | `refusal` | refusal and status messages | §18, §23, §28 | shipped |
-| `return_reason` | return reasons | §2.5 | shipped |
+| `return_reason` | return reasons | §2.5 | planned |
 | `role` | employee roles | §13 | shipped |
 | `route` | laminated pouch routes | §3 | shipped |
 | `sales_order_state` | order states | §2.2, prefixed because `draft` and `cancel` are shared words | shipped |
@@ -88,7 +88,7 @@ settled for an upcoming screen.
 | `size_class` | bulk pouch size classes | §27 | shipped |
 | `spout` | spout sizes | §6 | planned |
 | `stock_group` | stock groups | §14 | shipped |
-| `stock_move` | ledger movement kinds | §14 | shipped |
+| `stock_move` | ledger movement kinds | §14 | planned |
 | `supplier_kind` | material and silk suppliers | §11 | shipped |
 | `time_span` | ledger time filters | §10 | shipped |
 | `unit` | measurement units | §3, shared by BOM and material | shipped |

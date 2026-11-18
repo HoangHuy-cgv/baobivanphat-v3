@@ -342,6 +342,15 @@ export async function editPurchaseOrderRecord(
     }
   }
   const nextIds = new Set(edit.lines.flatMap((line) => (line.id === null ? [] : [line.id])));
+  const drafted = new Set(
+    record.receipts.flatMap((entry) =>
+      entry.state === "receipt_draft" ? entry.lines.map((line) => line.purchaseOrderLineId) : [],
+    ),
+  );
+  const blocked = record.lines.find((line) => !nextIds.has(line.id) && drafted.has(line.id));
+  if (blocked) {
+    throw new SupplyError("purchase_order_locked", `${blocked.name} is on a draft receipt; cancel the draft first`);
+  }
   for (const line of record.lines) {
     if (nextIds.has(line.id)) continue;
     await db.delete(purchaseOrderLine).where(eq(purchaseOrderLine.id, line.id));

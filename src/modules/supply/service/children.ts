@@ -30,6 +30,6 @@ export async function liveSupplyChildren(
   for (const line of lines) {
     push(line.salesOrderId, { kind: "print_job_line", id: line.id, code: line.code, at: line.createdAt.getTime() });
   }
-  for (const list of children.values()) list.sort((left, right) => left.at - right.at);
+  for (const list of children.values()) list.sort((left, right) => right.at - left.at);
   return children;
 }
