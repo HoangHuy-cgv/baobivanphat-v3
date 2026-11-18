@@ -137,7 +137,8 @@ export type MoneyCommand =
     }
   | { kind: "post"; voucherId: string }
   | { kind: "cancel"; voucherId: string; reason: string | null }
-  | { kind: "allocate"; voucherId: string; orderId: string; allocatedAmount: number };
+  | { kind: "allocate"; voucherId: string; orderId: string; allocatedAmount: number }
+  | { kind: "toggle-invoiced"; orderId: string; invoiced: boolean };
 
 export type ComposeContext = {
   parties: readonly PartyOption[];
@@ -152,7 +153,7 @@ export type CommandAck =
   | { document: "voucher"; id: string; code: string; kind: VoucherKind; state: VoucherState }
   | { document: "transfer"; code: string };
 
-export type MoneyActionData = { error: string };
+export type MoneyActionData = { error: string } | { ok: true };
 
 function noteOf(note: string): string | null {
   const trimmed = note.trim();
@@ -344,19 +345,19 @@ function refundCommand(draft: RefundDraft, ctx: ComposeContext, amount: number):
 
 export function routeAfter(current: MoneyRoute, command: MoneyCommand, ack: CommandAck): MoneyRoute {
   if (ack.document === "transfer") {
-    if (current.surface === "ledger") return { ...current, focus: { mode: "moved", code: ack.code } };
-    return { surface: "ledger", kind: "pay", state: "all", focus: { mode: "moved", code: ack.code } };
+    return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "moved", code: ack.code } };
   }
-  if (command.kind === "create-receipt") {
-    return { surface: "ledger", kind: "receive", state: "all", focus: { mode: "view", voucherId: ack.id } };
+  if (
+    command.kind === "create-receipt" ||
+    command.kind === "create-payment" ||
+    command.kind === "create-refund"
+  ) {
+    return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "view", voucherId: ack.id } };
   }
-  if (command.kind === "create-payment" || command.kind === "create-refund") {
-    return { surface: "ledger", kind: "pay", state: "all", focus: { mode: "view", voucherId: ack.id } };
-  }
-  if (current.surface === "ledger" || current.surface === "blowing") {
+  if (current.surface === "cashbook") {
     return { ...current, focus: { mode: "view", voucherId: ack.id } };
   }
-  return current;
+  return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "view", voucherId: ack.id } };
 }
 
 export function composeContext(desk: Extract<MoneyDesk, { screen: "open" }>): ComposeContext {

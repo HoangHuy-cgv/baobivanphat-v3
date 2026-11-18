@@ -91,44 +91,179 @@
   white-space: nowrap;
 }
 
-.money-kpi[data-tone="debt"][aria-selected="true"] {
+.money-kpi--static {
+  cursor: default;
+}
+
+.money-kpi[data-tone="cashbook"][aria-selected="true"] {
+  background: rgba(251, 191, 36, 0.1);
+  border-color: var(--warning);
+}
+
+.money-kpi[data-tone="cashbook"][aria-selected="true"] .money-kpi__label,
+.money-kpi[data-tone="cashbook"] .money-kpi__value {
+  color: var(--warning);
+}
+
+.money-kpi[data-tone="receivable"][aria-selected="true"] {
   background: rgba(37, 99, 235, 0.12);
   border-color: var(--primary);
 }
 
-.money-kpi[data-tone="debt"][aria-selected="true"] .money-kpi__label,
-.money-kpi[data-tone="debt"] .money-kpi__value {
+.money-kpi[data-tone="receivable"][aria-selected="true"] .money-kpi__label,
+.money-kpi[data-tone="receivable"] .money-kpi__value {
   color: var(--primary-text);
 }
 
-.money-kpi[data-tone="in"][aria-selected="true"] {
-  background: rgba(37, 99, 235, 0.12);
-  border-color: var(--primary);
-}
-
-.money-kpi[data-tone="in"][aria-selected="true"] .money-kpi__label,
-.money-kpi[data-tone="in"] .money-kpi__value {
-  color: var(--primary-text);
-}
-
-.money-kpi[data-tone="out"][aria-selected="true"] {
+.money-kpi[data-tone="payable"][aria-selected="true"] {
   background: var(--danger-wash);
   border-color: var(--danger);
 }
 
-.money-kpi[data-tone="out"][aria-selected="true"] .money-kpi__label,
-.money-kpi[data-tone="out"] .money-kpi__value {
+.money-kpi[data-tone="payable"][aria-selected="true"] .money-kpi__label,
+.money-kpi[data-tone="payable"] .money-kpi__value {
   color: var(--danger);
 }
 
-.money-kpi[data-tone="fund"][aria-selected="true"] {
+.money-kpi[data-tone="accounts"][aria-selected="true"] {
   background: var(--success-wash);
   border-color: var(--success);
 }
 
-.money-kpi[data-tone="fund"][aria-selected="true"] .money-kpi__label,
-.money-kpi[data-tone="fund"] .money-kpi__value {
+.money-kpi[data-tone="accounts"][aria-selected="true"] .money-kpi__label,
+.money-kpi[data-tone="accounts"] .money-kpi__value {
   color: var(--success);
+}
+
+.money-month-select {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--card);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: var(--text-compact);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+  cursor: pointer;
+}
+
+.money-month-select:focus {
+  border-color: var(--primary);
+}
+
+.tree-caret {
+  display: inline-block;
+  width: 14px;
+  margin-right: 4px;
+  color: var(--text-faint);
+  user-select: none;
+}
+
+.child-branch {
+  display: inline-block;
+  margin-right: 6px;
+  color: var(--text-faint);
+  font-family: monospace;
+  user-select: none;
+}
+
+.child-date {
+  display: inline-block;
+  margin-right: 8px;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.catalog-table__child {
+  background: rgba(255, 255, 255, 0.018);
+}
+
+.catalog-table tbody tr.catalog-table__child td:first-child {
+  padding-left: 24px;
+}
+
+.invoice-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 3px 8px;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.invoice-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.invoice-toggle[aria-checked="true"] {
+  color: var(--success);
+}
+
+.invoice-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: var(--weight-bold);
+  line-height: 1;
+}
+
+.invoice-toggle[aria-checked="true"] .invoice-box {
+  border-color: var(--success);
+  background: var(--success-wash);
+  color: var(--success);
+}
+
+.invoice-label {
+  user-select: none;
+}
+
+.catalog-table tbody td.tone-primary,
+.tone-primary {
+  color: var(--primary-text);
+  font-weight: var(--weight-medium);
+}
+
+.catalog-table tbody td.tone-success,
+.tone-success {
+  color: var(--success);
+  font-weight: var(--weight-medium);
+}
+
+.catalog-table tbody td.tone-danger,
+.tone-danger {
+  color: var(--danger);
+  font-weight: var(--weight-medium);
+}
+
+.catalog-table tbody td.cell-muted,
+.cell-muted {
+  color: var(--text-muted);
+}
+
+.catalog-table tbody td.cell-faint,
+.cell-faint {
+  color: var(--text-faint);
+}
+
+td.center,
+th.center {
+  text-align: center;
 }
 
 .money-sheet {
@@ -541,7 +676,9 @@
 
   .money-kpi {
     padding: 10px;
-    gap: 6px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
   }
 
   .money-kpi__label {

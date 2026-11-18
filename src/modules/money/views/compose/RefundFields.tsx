@@ -1,29 +1,36 @@
 import { useState, type ReactNode } from "react";
 
+import type { AccountingUnit } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { formatDong, kindLabel } from "../labels.ts";
 import type { ComposeContext, MoneyFields, RefundDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { AccountUnit, ComposeShell, Picker } from "./choices.tsx";
 
-const EMPTY: MoneyFields = { account: "sacom", unit: "van_phat", amount: "", note: "" };
 
 export function RefundFields({
   ctx,
   submitting,
   topSlot,
   categorySlot,
+  defaultUnit,
   onClose,
 }: {
   ctx: ComposeContext;
   submitting: boolean;
   topSlot: ReactNode;
   categorySlot: ReactNode;
+  defaultUnit?: AccountingUnit;
   onClose: () => void;
 }) {
   const customers = ctx.parties.filter((party) => party.stands.includes("customer"));
   const [partnerId, setPartnerId] = useState(customers[0]?.id ?? "");
-  const [fields, setFields] = useState<MoneyFields>(EMPTY);
+  const [fields, setFields] = useState<MoneyFields>({
+    account: "sacom",
+    unit: defaultUnit ?? "van_phat",
+    amount: "",
+    note: "",
+  });
   const receipts = ctx.receipts.filter((receipt) => receipt.partnerId === partnerId);
   const [voucherId, setVoucherId] = useState(receipts[0]?.id ?? "");
   const selected = receipts.some((receipt) => receipt.id === voucherId) ? voucherId : (receipts[0]?.id ?? "");

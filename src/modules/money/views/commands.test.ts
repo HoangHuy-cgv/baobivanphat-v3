@@ -214,7 +214,7 @@ describe("commandFromDraft", () => {
 
 describe("routeAfter", () => {
   const receive: MoneyRoute = {
-    surface: "ledger",
+    surface: "cashbook",
     kind: "receive",
     state: "draft",
     focus: { mode: "shut" },
@@ -247,7 +247,7 @@ describe("routeAfter", () => {
     ).toMatchObject({ ok: true, command: { category: "tax_payment", partnerId: null, employeeId: null } });
   });
 
-  it("opens the new voucher on its ledger with the state filter cleared", () => {
+  it("opens the new voucher on cashbook with the state filter cleared", () => {
     const command: MoneyCommand = {
       kind: "create-receipt",
       category: "customer_receipt",
@@ -262,14 +262,14 @@ describe("routeAfter", () => {
     expect(
       routeAfter(receive, command, { document: "voucher", id: "v9", code: "PT-9", kind: "receive", state: "posted" }),
     ).toEqual({
-      surface: "ledger",
-      kind: "receive",
+      surface: "cashbook",
+      kind: "all",
       state: "all",
       focus: { mode: "view", voucherId: "v9" },
     });
   });
 
-  it("keeps the current filter when posting and shows a transfer code without a new row", () => {
+  it("keeps the current filter when posting and shows a transfer code on cashbook", () => {
     expect(
       routeAfter(receive, { kind: "post", voucherId: "v9" }, {
         document: "voucher",
@@ -281,7 +281,7 @@ describe("routeAfter", () => {
     ).toEqual({ ...receive, focus: { mode: "view", voucherId: "v9" } });
     expect(
       routeAfter(
-        { surface: "blowing", month: "2026-10", focus: { mode: "shut" } },
+        { surface: "accounts", focus: { mode: "shut" } },
         {
           kind: "create-transfer",
           fromAccount: "cash",
@@ -293,8 +293,8 @@ describe("routeAfter", () => {
         { document: "transfer", code: "TR-1" },
       ),
     ).toEqual({
-      surface: "ledger",
-      kind: "pay",
+      surface: "cashbook",
+      kind: "all",
       state: "all",
       focus: { mode: "moved", code: "TR-1" },
     });

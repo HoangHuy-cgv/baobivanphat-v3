@@ -1,12 +1,11 @@
 import { useState, type ReactNode } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
-import { categorySpec, type PayCategory } from "../../../cash/public.ts";
+import { categorySpec, type AccountingUnit, type PayCategory } from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, PayDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { AccountUnit, ComposeShell, Picker, optionalPickerLabel } from "./choices.tsx";
 
-const EMPTY: MoneyFields = { account: "sacom", unit: "van_phat", amount: "", note: "" };
 
 export function PayFields({
   ctx,
@@ -14,6 +13,7 @@ export function PayFields({
   submitting,
   topSlot,
   categorySlot,
+  defaultUnit,
   onClose,
 }: {
   ctx: ComposeContext;
@@ -21,11 +21,17 @@ export function PayFields({
   submitting: boolean;
   topSlot: ReactNode;
   categorySlot: ReactNode;
+  defaultUnit?: AccountingUnit;
   onClose: () => void;
 }) {
   const spec = categorySpec("pay", category);
   const suppliers = ctx.parties.filter((party) => party.stands.includes("supplier"));
-  const [fields, setFields] = useState<MoneyFields>(EMPTY);
+  const [fields, setFields] = useState<MoneyFields>({
+    account: "sacom",
+    unit: defaultUnit ?? "van_phat",
+    amount: "",
+    note: "",
+  });
   const [partnerId, setPartnerId] = useState(
     spec.party === "supplier" ? (suppliers[0]?.id ?? "") : "",
   );

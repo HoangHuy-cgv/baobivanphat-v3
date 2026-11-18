@@ -1,7 +1,7 @@
-import { redirect, type ActionFunctionArgs } from "react-router";
+import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 
 import { loadEmployees, readScreenMe } from "../../access/public.ts";
-import { apiFetch, DecodeError, count, listOf, nullable, obj, oneOf, readJson, text, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, DecodeError, count, flag, listOf, nullable, obj, oneOf, readJson, text, tryReadJson } from "../../platform/public.ts";
 import {
   ACCOUNTING_UNITS,
   ACCOUNTS,
@@ -28,7 +28,14 @@ const COMMAND_KINDS = [
   "post",
   "cancel",
   "allocate",
+  "toggle-invoiced",
 ] as const;
+
+const decodeToggleInvoiced = obj<Extract<MoneyCommand, { kind: "toggle-invoiced" }>>({
+  kind: oneOf(["toggle-invoiced"] as const),
+  orderId: text,
+  invoiced: flag,
+});
 
 const decodeCreateReceipt = obj<Extract<MoneyCommand, { kind: "create-receipt" }>>({
   kind: oneOf(["create-receipt"] as const),
@@ -131,6 +138,8 @@ export function parseCommand(value: unknown): MoneyCommand {
       return decodeCancel(value);
     case "allocate":
       return decodeAllocate(value);
+    case "toggle-invoiced":
+      return decodeToggleInvoiced(value);
     default: {
       const unreachable: never = kind;
       return unreachable;
@@ -138,7 +147,7 @@ export function parseCommand(value: unknown): MoneyCommand {
   }
 }
 
-function commandPath(command: MoneyCommand): { path: string; body: unknown } {
+function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>): { path: string; body: unknown } {
   switch (command.kind) {
     case "create-receipt":
       return {
@@ -215,7 +224,7 @@ function commandPath(command: MoneyCommand): { path: string; body: unknown } {
 }
 
 export async function submitCommand(
-  command: MoneyCommand,
+  command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>,
 ): Promise<
   | { status: "ack"; ack: CommandAck }
   | { status: "denied"; code: string }
@@ -281,7 +290,16 @@ function moneyRole(role: string): MoneyRole | null {
   return null;
 }
 
-export async function moneyLoader(): Promise<MoneyDesk> {
+export async function moneyLoader({ request }: LoaderFunctionArgs): Promise<Response | MoneyDesk> {
+  const url = new URL(request.url);
+  if (url.searchParams.get("tab") === "blowing") {
+    const target = new URL("/blowing", request.url);
+    const month = url.searchParams.get("month");
+    const open = url.searchParams.get("open");
+    if (month !== null && month !== "") target.searchParams.set("month", month);
+    if (open !== null && open !== "") target.searchParams.set("open", open);
+    return redirect(target.pathname + target.search);
+  }
   const me = await readScreenMe("money");
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
@@ -291,10 +309,12 @@ export async function moneyLoader(): Promise<MoneyDesk> {
     loadOk("/api/catalog/partners"),
     loadEmployees(),
   ]);
+  const board = await readJson(boardResponse, decodeBoard);
   return {
     screen: "open",
     role,
-    board: await readJson(boardResponse, decodeBoard),
+    board,
+    transfers: board.transfers,
     parties: await readJson(partnerResponse, decodePartyList),
     people: people.map((person) => ({ id: person.id, name: person.name })),
   };
@@ -310,10 +330,66 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
     if (error instanceof DecodeError || error instanceof SyntaxError) return { error: "invalid_voucher_amount" };
     throw error;
   }
+  if (command.kind === "toggle-invoiced") {
+    const response = await apiFetch(`/api/sales/orders/${command.orderId}/invoiced`, {
+      method: "POST",
+      json: { invoiced: command.invoiced },
+    });
+    if (response.status === 401) return redirect("/sign-in");
+    if (response.status === 409) return redirect("/change-password");
+    if (!response.ok) return { error: "invalid_order_state" };
+    return { ok: true };
+  }
   const result = await submitCommand(command);
   if (result.status === "unauthorized") return redirect("/sign-in");
   if (result.status === "password") return redirect("/change-password");
   if (result.status === "denied") return { error: result.code };
   return redirect(href(routeAfter(decodeLens(new URL(request.url).searchParams), command, result.ack)));
+}
+
+export async function blowingLoader(): Promise<MoneyDesk> {
+  const me = await readScreenMe("blowing");
+  if (me === null) return { screen: "refused" };
+  const role = moneyRole(me.employee.role);
+  if (role === null) return { screen: "refused" };
+  const [boardResponse, partnerResponse, people] = await Promise.all([
+    loadOk("/api/money/board"),
+    loadOk("/api/catalog/partners"),
+    loadEmployees(),
+  ]);
+  const board = await readJson(boardResponse, decodeBoard);
+  return {
+    screen: "open",
+    role,
+    board,
+    transfers: board.transfers,
+    parties: await readJson(partnerResponse, decodePartyList),
+    people: people.map((person) => ({ id: person.id, name: person.name })),
+  };
+}
+
+export async function blowingAction({ request }: ActionFunctionArgs): Promise<Response | MoneyActionData> {
+  const form = await request.formData();
+  const raw = form.get("command");
+  let command: MoneyCommand;
+  try {
+    command = parseCommand(JSON.parse(typeof raw === "string" ? raw : ""));
+  } catch (error) {
+    if (error instanceof DecodeError || error instanceof SyntaxError) return { error: "invalid_voucher_amount" };
+    throw error;
+  }
+  if (command.kind === "toggle-invoiced") return { error: "invalid_voucher_amount" };
+  const result = await submitCommand(command);
+  if (result.status === "unauthorized") return redirect("/sign-in");
+  if (result.status === "password") return redirect("/change-password");
+  if (result.status === "denied") return { error: result.code };
+  const url = new URL(request.url);
+  const target = new URL("/blowing", request.url);
+  const month = url.searchParams.get("month");
+  if (month !== null && month !== "") target.searchParams.set("month", month);
+  if (result.ack.document === "voucher") {
+    target.searchParams.set("open", result.ack.id);
+  }
+  return redirect(target.pathname + target.search);
 }
 

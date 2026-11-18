@@ -3,75 +3,57 @@ import type { CSSProperties } from "react";
 import { Pagination, useTablePage } from "../../../platform/public.ts";
 import type { BlowingLine } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { accountLabel, categoryLabel, formatDong, formatMoneyDate, kindLabel } from "../labels.ts";
+import { accountLabel, categoryLabel, formatDong, formatMoneyDate } from "../labels.ts";
 
 export function BlowingTable({
-  month,
-  months,
-  totals,
   rows,
-  onMonth,
+  query,
+  month,
   onOpen,
 }: {
-  month: string;
-  months: readonly string[];
-  totals: { revenue: number; expense: number; result: number; fund: number };
   rows: readonly BlowingLine[];
-  onMonth: (month: string) => void;
+  query: string;
+  month: string;
   onOpen: (voucherId: string) => void;
 }) {
-  const page = useTablePage(rows.length, month);
-  const visible = rows.slice(page.start, page.start + page.pageSize);
+  const normalized = query.trim().toLowerCase();
+  const filtered = rows.filter((row) => {
+    if (normalized === "") return true;
+    const note = (row.note ?? "").toLowerCase();
+    const category = categoryLabel(row.category, row.kind).toLowerCase();
+    const account = accountLabel(row.account).toLowerCase();
+    return note.includes(normalized) || category.includes(normalized) || account.includes(normalized);
+  });
+  const page = useTablePage(filtered.length, `${month}-${query}`);
+  const visible = filtered.slice(page.start, page.start + page.pageSize);
   return (
-    <section className="catalog-section money-sheet" data-testid="money-blowing">
-      <label className="field">
-        Tháng
-        <select
-          className="field__input"
-          aria-label="Tháng"
-          data-testid="money-blowing-month"
-          value={month}
-          onChange={(event) => onMonth(event.target.value)}
-        >
-          {months.map((id) => (
-            <option key={id} value={id}>
-              {id}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="money-totals">
-        <span>{`Doanh thu ${formatDong(totals.revenue)}`}</span>
-        <span>{`Chi phí ${formatDong(totals.expense)}`}</span>
-        <span>{`Kết quả tháng ${formatDong(totals.result)}`}</span>
-        <span>{`Quỹ Máy thổi ${formatDong(totals.fund)}`}</span>
-      </div>
+    <section className="catalog-section money-sheet" data-testid="blowing-table-wrap">
       <div
         className="catalog-table-wrap"
         ref={page.wrapRef}
         style={{ "--row-pad": `${page.padY}px` } as CSSProperties}
       >
-        <table className="catalog-table" data-testid="money-blowing-table">
+        <table className="catalog-table" data-testid="blowing-table">
           <colgroup>
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "18%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "20%" }} />
             <col style={{ width: "14%" }} />
-            <col style={{ width: "13%" }} />
-            <col style={{ width: "33%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "12%" }} />
           </colgroup>
           <thead>
             <tr>
               <th>Ngày</th>
-              <th>Loại</th>
-              <th>{labelFor("field", "cash_category")}</th>
-              <th className="num">{labelFor("field", "amount")}</th>
-              <th>{labelFor("field", "account")}</th>
               <th>Nội dung</th>
+              <th>{labelFor("field", "cash_category")}</th>
+              <th className="num">{labelFor("cash_kind", "receive")}</th>
+              <th className="num">{labelFor("cash_kind", "pay")}</th>
+              <th>{labelFor("field", "account")}</th>
             </tr>
           </thead>
           <tbody>
-            {rows.length === 0 ? (
+            {filtered.length === 0 ? (
               <tr>
                 <td colSpan={6} className="catalog-table__empty">
                   Không có dữ liệu phù hợp
@@ -82,15 +64,27 @@ export function BlowingTable({
                 <tr
                   key={row.id}
                   className="catalog-table__row"
-                  data-testid="money-blowing-row"
+                  data-testid="blowing-row"
                   onClick={() => onOpen(row.id)}
                 >
                   <td>{formatMoneyDate(row.createdAt)}</td>
-                  <td>{kindLabel(row.kind)}</td>
-                  <td>{categoryLabel(row.category, row.kind)}</td>
-                  <td className="num">{formatDong(row.amount)}</td>
-                  <td>{accountLabel(row.account)}</td>
                   <td>{row.note ?? "—"}</td>
+                  <td>{categoryLabel(row.category, row.kind)}</td>
+                  <td className="num">
+                    {row.kind === "receive" && row.amount > 0 ? (
+                      <span className="tone-primary">{formatDong(row.amount)}</span>
+                    ) : (
+                      <span className="cell-faint">—</span>
+                    )}
+                  </td>
+                  <td className="num">
+                    {row.kind === "pay" && row.amount > 0 ? (
+                      <span className="tone-danger">{formatDong(row.amount)}</span>
+                    ) : (
+                      <span className="cell-faint">—</span>
+                    )}
+                  </td>
+                  <td>{accountLabel(row.account)}</td>
                 </tr>
               ))
             )}
@@ -102,7 +96,7 @@ export function BlowingTable({
         pageCount={page.pageCount}
         pageItems={page.pageItems}
         onPageChange={page.setPage}
-        testId="money-blowing-pagination"
+        testId="blowing-pagination"
       />
     </section>
   );

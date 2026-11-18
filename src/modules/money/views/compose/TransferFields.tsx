@@ -11,16 +11,18 @@ export function TransferFields({
   ctx,
   submitting,
   topSlot,
+  defaultUnit,
   onClose,
 }: {
   ctx: ComposeContext;
   submitting: boolean;
   topSlot: ReactNode;
+  defaultUnit?: AccountingUnit;
   onClose: () => void;
 }) {
   const [fromAccount, setFromAccount] = useState<FinancialAccount>("sacom");
   const [toAccount, setToAccount] = useState<FinancialAccount>("acb");
-  const [unit, setUnit] = useState<AccountingUnit>("van_phat");
+  const [unit, setUnit] = useState<AccountingUnit>(defaultUnit ?? "van_phat");
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const draft: TransferDraft = { document: "transfer", fromAccount, toAccount, unit, amount, note };

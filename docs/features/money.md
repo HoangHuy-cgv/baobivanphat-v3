@@ -1,41 +1,39 @@
-# Tài chính
+# Tài chính & Máy thổi
 
-`Tài chính` is the cash desk for `Giám đốc` and `Kế toán`. It shows what customers still owe, the cash vouchers in and out, and the `Máy thổi` month. `Kinh doanh` and `Thủ kho` are turned away.
+`Tài chính` (`/money`) is the cash and accounts hub for `Giám đốc` and `Kế toán`. It presents 4 single-label + single-value KPI cards as tab switchers: `Sổ quỹ`, `Phải thu`, `Phải trả`, and `Tài khoản`. Standalone `Máy thổi` (`/blowing`) is a dedicated hub for blowing machine monthly P&L and fund tracking. `Kinh doanh` and `Thủ kho` are turned away from both.
 
 ## Sub-features
 
-- `money-receivable` opens on `Phải thu`. Four cards switch the tabs. The `Phải thu` card reads `Tổng phải thu`. A partner row expands in place. That tab has no drawer. The time range opens on `Tất cả`.
-- `money-receive` lists `Phiếu thu` by `Ngày`, `Đối tác`, `Phân loại`, `Số tiền`, `Tài khoản`, and `Trạng thái`. `?status=draft` on `/money` opens this tab with `Nháp` selected. The card shows the posted total.
-- `money-pay` lists `Phiếu chi` by `Ngày`, `Đối tượng / Nội dung`, `Phân loại`, `Số tiền`, `Tài khoản`, and `Trạng thái`.
-- `money-blowing` shows `Doanh thu`, `Chi phí`, `Kết quả tháng`, and `Quỹ Máy thổi`, then the posted rows for the chosen month.
-- `money-compose` opens `Lập phiếu thu`, `Phiếu chi`, or `Chuyển quỹ`. The categories come from the closed registry in [money.md §1.4](../business/money.md). `Lập phiếu thu` offers all six receive categories, including `NCC hoàn tiền` (`supplier_refund`, TK 331) with a required supplier picker and no allocation.
-- `money-refusal` shows the no-permission screen to every role except `Giám đốc` and `Kế toán`, and shows no money tabs.
+- `money-cashbook` opens on `Sổ quỹ` by default. Lists vouchers by `Ngày`, `Loại`, `Đối tác / Nội dung`, `Phân loại`, `Thu`, `Chi`, and `Trạng thái`. Filterable by cash direction (`Tất cả`, `Thu`, `Chi`) and status (`Tất cả`, `Nháp`, `Chờ duyệt`, `Đã ghi sổ`, `Đã hủy`). `?status=draft` lands here with `Nháp` selected. Single CTA `Lập phiếu` opens the create drawer.
+- `money-receivable` lists customer receivables in a 6-column aligned-expand table: `Khách hàng`, `Doanh số`, `Đã thu`, `Còn phải thu`, `Hóa đơn`, and `Chưa xuất`. Expanding a partner reveals order line summaries with interactive invoice toggle checkboxes. Zero machine codes (`DH-`) appear in lists.
+- `money-payable` displays vendor payables in a 6-column aligned-expand table. When empty, it displays a clean empty state and the KPI card displays `"—"`.
+- `money-accounts` lists financial accounts in a 5-column expandable table: `Tài khoản`, `Số dư`, `Thu trong kỳ`, `Chi trong kỳ`, and `Số chứng từ`. Expanding an account reveals newest-first posted vouchers and internal transfers. Clicking a voucher opens its detail drawer.
+- `money-blowing` is the standalone `/blowing` hub with month selector, search, CTA `Lập phiếu`, 4 static KPI cards (`Doanh thu`, `Chi phí`, `Kết quả tháng`, `Quỹ Máy thổi`), and a flat 6-column table (`Ngày`, `Nội dung`, `Phân loại`, `Thu`, `Chi`, `Tài khoản`).
+- `money-compose` opens `Lập phiếu` across all tabs and routes (`Phiếu thu`, `Phiếu chi`, or `Chuyển quỹ`). On `/blowing`, the default accounting unit is set to `blowing_machine`.
+- `money-refusal` shows the refusal screen to unauthorized roles (`Kinh doanh`, `Thủ kho`) on both `/money` and `/blowing`.
 
 ## How to get to it (user POV)
 
-- Open `Tài chính` (`/money`) from the sidebar. The screen opens on the `Phải thu` card (`money-tab-receivable`), under the time range and the search field.
-- Switch `Phiếu thu` (`money-tab-receive`), `Phiếu chi` (`money-tab-pay`), and `Máy thổi` (`money-tab-blowing`).
-- On `Phiếu thu` or `Phiếu chi`, filter `Tất cả`, `Nháp`, `Chờ duyệt`, `Đã ghi sổ`, or `Đã hủy`. A link to `/money?status=draft` lands on `Phiếu thu` with `Nháp` pressed. `Chờ duyệt` is the fourth status chip for `unapproved`, whose label is owned by [glossary.md §2.3](../business/glossary.md).
-- Choose `Lập phiếu thu` or `Tạo phiếu chi` to open the create drawer. `Loại phiếu` is `Phiếu thu`, `Phiếu chi`, or `Chuyển quỹ`.
-- Click a `Phiếu thu`, `Phiếu chi`, or `Máy thổi` row to open its view. `Phải thu` only expands the partner.
+- Open `Tài chính` (`/money`) from the sidebar or home page. The screen opens on `Sổ quỹ` (`money-tab-cashbook`).
+- Switch between the 4 KPI cards: `Sổ quỹ`, `Phải thu`, `Phải trả`, and `Tài khoản`.
+- On `Sổ quỹ`, filter by direction (`Tất cả`, `Thu`, `Chi`) or status (`Tất cả`, `Nháp`, `Chờ duyệt`, `Đã ghi sổ`, `Đã hủy`). A link to `/money?status=draft` lands on `Sổ quỹ` with `Nháp` pressed.
+- On `Phải thu`, click an aligned expand caret to view orders for a partner and toggle invoice status.
+- On `Tài khoản`, expand an account to see its transaction and transfer history.
+- Open `Máy thổi` (`/blowing`) from the sidebar or home page to view blowing machine revenue, expenses, result, and fund balance by month.
+- Choose `Lập phiếu` on `/money` or `/blowing` to open the voucher drawer.
 
 ## Driving it with Playwright & control-v3
 
-- **Open the four tabs.** Sign in as Director and open `/money`. Confirm the `Phải thu` card, `Tổng phải thu` on that card, the time range, and the four cards. Click each card and read its columns. Run `pnpm test:e2e tests/e2e/money.spec.ts`.
-- **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Phiếu thu` is selected and `Nháp` is pressed. Click `Lập phiếu thu`, confirm the drawer opens with `Thu khách` and all six receipt choices, switch to `NCC hoàn tiền` (`331`), verify the required supplier picker and clean switch back to `Thu khách`, then submit a `NCC hoàn tiền` voucher and confirm it opens in the voucher drawer and appears on `Phiếu thu`. The same spec's second test drives this.
-- **Role gate.** Open `/money` as Sales or Warehouse and confirm the refusal screen with no money tabs. Open it as Accountant and confirm the four tabs. The same spec's third test drives this.
-- **Refund target.** `Hoàn khách` lists an overpaid order (`DH-...`) and an unallocated receipt (`PT-...`); the service tests `refund-targets` and `over-refund` prove the data and the credit cap. No browser test opens the refund drawer yet.
-- **Pagination and `Chuyển quỹ`.** The table paginates and a transfer saves, but no browser test drives either yet.
-- **Proof.** Inspect the PNG captures under `.audit/evidence/` and confirm every step in `pnpm test:e2e tests/e2e/money.spec.ts` passes cleanly.
+- **Open the four tabs.** Sign in as Director and open `/money`. Confirm the 4 KPI cards (`Sổ quỹ`, `Phải thu`, `Phải trả`, `Tài khoản`), strictly 1 label + 1 value per card, and the single CTA `Lập phiếu`. Switch through each tab and verify headers. Expand a partner on `Phải thu`, verify child order has summary and NO `DH-` code, toggle invoice status and verify persistence. Expand `Tài khoản` to inspect child transactions. Run `pnpm test:e2e tests/e2e/money.spec.ts`.
+- **Standalone `/blowing`.** Open `/blowing` via sidebar or URL. Confirm the 4 static KPI cards (`Doanh thu`, `Chi phí`, `Kết quả tháng`, `Quỹ Máy thổi`) and table headers. Verify `Máy thổi` appears on the home page card strip.
+- **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Sổ quỹ` is selected and `Nháp` is pressed. Click `Lập phiếu`, verify drawer opens, switch to `NCC hoàn tiền` (`331`), verify required supplier picker, submit and confirm receipt opens in detail drawer.
+- **Role gate.** Open `/money` and `/blowing` as Sales or Warehouse and confirm refusal. Open as Accountant and confirm all tabs and routes are accessible.
+- **Proof.** Inspect the PNG captures under `.audit/evidence/money-fe2/` and confirm every test in `pnpm test:e2e tests/e2e/money.spec.ts` passes cleanly.
 
 ## Gotchas
 
-- `Phải trả` is not on this screen. It waits for purchasing.
-- `Máy thổi` shows the month numbers only. `Chia 50/50 kết quả tháng` is not on the screen.
-- `Lập phiếu thu` offers all six receipt categories: `Thu khách`, `Bán phế liệu`, `Hoàn ứng`, `Lãi ngân hàng`, `NCC hoàn tiền`, and `Thu khác`. `Bán phế liệu` and `Lãi ngân hàng` carry no partner and no allocation. `Thu khác` carries an optional partner and no allocation. `NCC hoàn tiền` (`supplier_refund`, TK 331) requires a supplier partner and carries no allocation.
-- `Hoàn khách` picks an overpaid posted `Đơn hàng` (`DH-...`) or a posted `Phiếu thu` that still has money left to assign (`PT-...`) directly in the refund target picker.
-- The `Phải thu` expanded subtable shows the order code `DH-...`; ordinary lists still hide codes.
-- The history tables `Phiếu thu` and `Phiếu chi` paginate cleanly across pages; changing tab, filter, search, or time range resets to page 1. Expanding a partner on `Phải thu` is a nested table and never counts as a paginable row.
-- `Chuyển quỹ` does not add a row to any tab. After it saves, the screen shows the transfer code.
-- `Ngày` is the day the voucher was created, in Vietnam time.
-- A posted `Máy thổi` row that settled the month has no `Hủy phiếu`. The same voucher opened from `Phiếu thu` or `Phiếu chi` can still offer it, and the desk then refuses a locked month.
+- `Phải trả` shows `"—"` on the KPI card and a clean empty state in the table until purchase documents are introduced.
+- Expanding a partner on `Phải thu` or an account on `Tài khoản` uses direct child `<tr>` rows marked `data-detail="true"` so `fit-page.ts` measures them as reserved detail height rather than counting them as parent paginable rows.
+- Toggling the invoice checkbox uses in-place revalidation via action `{ kind: "toggle-invoiced" }` without collapsing the expanded partner.
+- `Chuyển quỹ` transfers are visible inside the expanded `Tài khoản` rows and update account balances live.
+- `Ngày` is the date the voucher was created, in Vietnam time.

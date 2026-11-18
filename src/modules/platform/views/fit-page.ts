@@ -72,7 +72,7 @@ export function useFitPagination(active: boolean, watch = "") {
             const livePad = cell ? Number.parseFloat(getComputedStyle(cell).paddingTop) || 0 : 0;
             return {
               content: row.getBoundingClientRect().height - 2 * livePad,
-              detail: row.querySelector("table") !== null,
+              detail: row.querySelector("table") !== null || row.hasAttribute("data-detail"),
             };
           })
         : [];

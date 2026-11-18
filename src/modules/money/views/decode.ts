@@ -1,4 +1,4 @@
-import { count, flag, listOf, nullable, obj, oneOf, text } from "../../platform/public.ts";
+import { count, flag, listOf, maybe, nullable, obj, oneOf, text } from "../../platform/public.ts";
 import {
   ACCOUNTS,
   ACCOUNTING_UNITS,
@@ -15,6 +15,7 @@ import {
   type PayablePartner,
   type ReceivableOrder,
   type ReceivablePartner,
+  type TransferView,
 } from "../../cash/public.ts";
 
 export type PartyOption = {
@@ -127,11 +128,27 @@ const decodeBlowingLine = obj<BlowingLine>({
   month: text,
 });
 
-const decodeMoneyBoard = obj<MoneyBoard>({
+const decodeTransfer = obj<TransferView>({
+  id: text,
+  code: text,
+  fromAccount: oneOf(ACCOUNTS),
+  toAccount: oneOf(ACCOUNTS),
+  unit: oneOf(ACCOUNTING_UNITS),
+  amount: count,
+  note: nullable(text),
+  state: oneOf(["posted", "cancel"] as const),
+  createdBy: text,
+  createdAt: text,
+});
+
+export type DecodedBoard = MoneyBoard & { transfers: readonly TransferView[] };
+
+const decodeMoneyBoard = obj<MoneyBoard & { transfers?: TransferView[] }>({
   receivables: obj({ total: count, partners: listOf(decodeReceivablePartner) }),
   payables: obj({ total: count, partners: listOf(decodePayablePartner) }),
   accounts: obj({ total: count, items: listOf(decodeAccountBalance) }),
   vouchers: listOf(decodeLedgerRow),
+  transfers: maybe(listOf(decodeTransfer)),
   blowing: obj({
     fund: count,
     months: listOf(decodeBlowingMonth),
@@ -139,8 +156,12 @@ const decodeMoneyBoard = obj<MoneyBoard>({
   }),
 });
 
-export function decodeBoard(value: unknown): MoneyBoard {
-  return decodeMoneyBoard(value);
+export function decodeBoard(value: unknown): DecodedBoard {
+  const parsed = decodeMoneyBoard(value);
+  return {
+    ...parsed,
+    transfers: parsed.transfers ?? [],
+  };
 }
 
 const decodeCustomerMark = nullable(obj({ paymentMode: text, salespersonId: nullable(text) }));
@@ -171,6 +192,7 @@ export type MoneyDesk =
       screen: "open";
       role: MoneyRole;
       board: MoneyBoard;
+      transfers: readonly TransferView[];
       parties: readonly PartyOption[];
       people: readonly PersonOption[];
     };

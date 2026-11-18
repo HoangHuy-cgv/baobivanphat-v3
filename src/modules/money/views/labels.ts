@@ -8,6 +8,7 @@ import {
   type FinancialAccount,
   type LedgerRow,
   type MoneyErrorCode,
+  type PartnerPaymentMode,
   type PayCategory,
   type ReceivablePartner,
   type ReceiveCategory,
@@ -18,11 +19,13 @@ import {
 } from "../../cash/public.ts";
 
 export const MONEY_TABS = [
-  { id: "receivable", label: labelFor("money", "receivable"), testId: "money-tab-receivable" },
-  { id: "receive", label: labelFor("cash_kind", "receive"), testId: "money-tab-receive" },
-  { id: "pay", label: labelFor("cash_kind", "pay"), testId: "money-tab-pay" },
-  { id: "blowing", label: labelFor("accounting_unit", "blowing_machine"), testId: "money-tab-blowing" },
+  { id: "cashbook", label: labelFor("money", "cashbook"), testId: "money-tab-cashbook", tone: "cashbook" },
+  { id: "receivable", label: labelFor("money", "receivable"), testId: "money-tab-receivable", tone: "receivable" },
+  { id: "payable", label: labelFor("money", "payable"), testId: "money-tab-payable", tone: "payable" },
+  { id: "accounts", label: labelFor("field", "account"), testId: "money-tab-accounts", tone: "accounts" },
 ] as const;
+
+export type MoneyTabId = (typeof MONEY_TABS)[number]["id"];
 
 export const TIME_SPAN_LABEL = labelMap("time_span") satisfies Record<TimeSpan, string>;
 
@@ -59,6 +62,17 @@ const PAYMENT_CATEGORY_LABEL = {
 const ACCOUNT_LABEL = labelMap("account") satisfies Record<FinancialAccount, string>;
 
 const UNIT_LABEL = labelMap("accounting_unit") satisfies Record<AccountingUnit, string>;
+
+const SUPPLIER_KIND_LABEL = labelMap("supplier_kind");
+const PAYMENT_MODE_LABEL = labelMap("payment_mode");
+
+export function supplierKindLabel(kind: "material" | "silk"): string {
+  return SUPPLIER_KIND_LABEL[kind];
+}
+
+export function paymentModeLabel(mode: PartnerPaymentMode): string {
+  return PAYMENT_MODE_LABEL[mode];
+}
 
 const ROLE_LABEL = {
   customer: labelFor("entity", "customer"),

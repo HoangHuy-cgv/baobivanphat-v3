@@ -5,10 +5,10 @@ import { labelFor } from "../../../../labels/index.ts";
 import {
   PAY_CATEGORIES,
   categoryAccountCode,
+  type AccountingUnit,
   type LedgerFilter,
   type PayCategory,
   type ReceiveCategory,
-  type VoucherKind,
 } from "../../../cash/public.ts";
 import {
   PAY_CHOICE_ORDER,
@@ -16,7 +16,7 @@ import {
   chipOf,
   type ComposeContext,
 } from "../commands.ts";
-import type { ComposeDocument, MoneyRoute } from "../lens.ts";
+import type { CashKindFilter, ComposeDocument, MoneyRoute } from "../lens.ts";
 import { categoryLabel, kindLabel, moneyErrorLabel } from "../labels.ts";
 import { ChoiceButtons } from "./choices.tsx";
 import { PayFields } from "./PayFields.tsx";
@@ -37,12 +37,12 @@ function titleOf(document: ComposeDocument): string {
 }
 
 function routeFor(
-  kind: VoucherKind,
+  kind: CashKindFilter,
   state: LedgerFilter,
   document: ComposeDocument,
 ): MoneyRoute {
   const nextKind = document === "receive" ? "receive" : document === "transfer" ? kind : "pay";
-  return { surface: "ledger", kind: nextKind, state, focus: { mode: "compose", document } };
+  return { surface: "cashbook", kind: nextKind, state, focus: { mode: "compose", document } };
 }
 
 function isPayCategory(value: string): value is PayCategory {
@@ -51,26 +51,35 @@ function isPayCategory(value: string): value is PayCategory {
 
 export function ComposeForm({
   document,
-  kind,
-  state,
+  kind = "receive",
+  state = "all",
   ctx,
   submitting,
   error,
+  defaultUnit,
   onClose,
   onRoute,
+  onDocumentChange,
 }: {
   document: ComposeDocument;
-  kind: VoucherKind;
-  state: LedgerFilter;
+  kind?: CashKindFilter;
+  state?: LedgerFilter;
   ctx: ComposeContext;
   submitting: boolean;
   error: string | null;
+  defaultUnit?: AccountingUnit;
   onClose: () => void;
-  onRoute: (route: MoneyRoute) => void;
+  onRoute?: (route: MoneyRoute) => void;
+  onDocumentChange?: (doc: ComposeDocument) => void;
 }) {
   const [receiveCategory, setReceiveCategory] = useState<ReceiveCategory>("customer_receipt");
   const [payCategory, setPayCategory] = useState<PayCategory>("supplier_payment");
   const payChoice = document === "refund" ? "refund" : payCategory;
+
+  function switchDoc(next: ComposeDocument) {
+    if (onDocumentChange) onDocumentChange(next);
+    else if (onRoute) onRoute(routeFor(kind, state, next));
+  }
 
   const topSlot = (
     <>
@@ -81,7 +90,7 @@ export function ComposeForm({
         options={CHIPS}
         onChange={(chip) => {
           const next: ComposeDocument = chip === "pay" ? "pay" : chip;
-          onRoute(routeFor(kind, state, next));
+          switchDoc(next);
         }}
       />
       {error === null ? null : (
@@ -143,12 +152,12 @@ export function ComposeForm({
             aria-pressed={payChoice === value}
             onClick={() => {
               if (value === "refund") {
-                onRoute(routeFor(kind, state, "refund"));
+                switchDoc("refund");
                 return;
               }
               if (!isPayCategory(value)) return;
               setPayCategory(value);
-              if (document !== "pay") onRoute(routeFor(kind, state, "pay"));
+              if (document !== "pay") switchDoc("pay");
             }}
           >
             <span className="money-cat-chip__code">{code}</span>
@@ -169,6 +178,7 @@ export function ComposeForm({
           submitting={submitting}
           topSlot={topSlot}
           categorySlot={receiveCategorySlot}
+          defaultUnit={defaultUnit}
           onClose={onClose}
         />
       ) : null}
@@ -180,6 +190,7 @@ export function ComposeForm({
           submitting={submitting}
           topSlot={topSlot}
           categorySlot={payCategorySlot}
+          defaultUnit={defaultUnit}
           onClose={onClose}
         />
       ) : null}
@@ -190,11 +201,19 @@ export function ComposeForm({
           submitting={submitting}
           topSlot={topSlot}
           categorySlot={payCategorySlot}
+          defaultUnit={defaultUnit}
           onClose={onClose}
         />
       ) : null}
       {document === "transfer" ? (
-        <TransferFields key="transfer" ctx={ctx} submitting={submitting} topSlot={topSlot} onClose={onClose} />
+        <TransferFields
+          key="transfer"
+          ctx={ctx}
+          submitting={submitting}
+          topSlot={topSlot}
+          defaultUnit={defaultUnit}
+          onClose={onClose}
+        />
       ) : null}
     </Drawer>
   );
