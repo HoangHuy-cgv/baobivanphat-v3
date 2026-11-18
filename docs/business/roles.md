@@ -35,7 +35,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Create / edit partner customer role (`Đối tác`) | yes | no | no | own | no | no | no |
 | Create / edit supplier role / material | yes | no | yes (supplier + identity) | no | no | no | no |
 | Create / edit product, spec, or BOM | yes | yes | yes | no | no | no | no |
-| Set product selling price | yes | no | yes | no | no | no | no |
+| Set product selling price & `tui_ngcs` silk print price | yes | no | yes | no | no | no | no |
 | Create / edit `print_tool` (`Trục in`) master | yes | yes | yes | no | no | no | no |
 | Deactivate partner / product / material | yes | no | no | no | no | no | no |
 | Hire / move role / deactivate employee (non-director) | yes | yes | yes | no | no | no | no |
@@ -57,7 +57,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Record stock count on planned `/floor/inventory` (`count_draft`) | no | no | no | no | yes | no | no |
 | Approve stock count (`adjustment` posting on `/inventory`) | yes | no | yes | no | no | no | no |
 | Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve phone draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no | no | no |
-| Dispatch / reconcile Thanh Tùng silk print (`IN`) & edit `Bảng giá in lụa` | yes | no | yes | no | no | no | no |
+| Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no | no | no |
 | Create / approve work order (`SX`) | yes | yes | no | no | no | no | no |
 | Claim / report machine `Bước làm` card (planned Desktop `/production` or `/floor/job`) | yes | yes | no | no | no | yes | no |
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | yes | no | no |
@@ -73,7 +73,7 @@ Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved
 
 ## 3. Screen access & mobile floor constraints
 
-Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (planned screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, `IN`, and `Bảng giá in lụa`; not mounted yet), `Kho` (`/inventory`: `director`, `accountant`; stock balance, ledger, `PX`, counts, scrap; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
+Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (planned screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; not mounted yet), `Kho` (`/inventory`: `director`, `accountant`; stock balance, ledger, `PX`, counts, scrap; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
