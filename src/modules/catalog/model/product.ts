@@ -1,5 +1,6 @@
 import type { BomLineRow } from "./bom.ts";
 import { displayName } from "./name.ts";
+import { optionalText } from "./text.ts";
 
 export const PRODUCT_GROUPS = [
   "laminated_pouch",
@@ -194,13 +195,6 @@ function requiredText(value: unknown, code: ProductErrorCode, label: string): st
     throw new ProductError(code, `${label} is text`);
   }
   return value.trim();
-}
-
-function optionalText(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
 }
 
 function optionalInt(value: unknown, code: ProductErrorCode, label: string, min: number): number | null {
