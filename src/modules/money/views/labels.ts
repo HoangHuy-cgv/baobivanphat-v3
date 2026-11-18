@@ -35,6 +35,7 @@ const RECEIPT_CATEGORY_LABEL = {
   scrap_sale: labelFor("cash_category", "scrap_sale"),
   advance_return: labelFor("cash_category", "advance_return"),
   bank_interest: labelFor("cash_category", "bank_interest"),
+  supplier_refund: labelFor("cash_category", "supplier_refund"),
   other: labelFor("cash_category", "receive_other"),
 } as const satisfies Record<ReceiveCategory, string>;
 

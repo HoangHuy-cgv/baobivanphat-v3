@@ -28,7 +28,7 @@ export const cashVoucher = sqliteTable(
     check("cash_voucher_kind_allowed", sql`${table.kind} in ('receive', 'pay')`),
     check(
       "cash_voucher_category_allowed",
-      sql`${table.category} in ('customer_receipt', 'scrap_sale', 'advance_return', 'bank_interest', 'other', 'supplier_payment', 'customer_refund', 'salary', 'staff_advance', 'raw_material_purchase', 'tools_purchase', 'machinery_purchase', 'tax_payment', 'social_insurance', 'operations', 'loan_interest', 'logistics', 'office_expense')`,
+      sql`${table.category} in ('customer_receipt', 'scrap_sale', 'advance_return', 'bank_interest', 'supplier_refund', 'other', 'supplier_payment', 'customer_refund', 'salary', 'staff_advance', 'raw_material_purchase', 'tools_purchase', 'machinery_purchase', 'tax_payment', 'social_insurance', 'operations', 'loan_interest', 'logistics', 'office_expense')`,
     ),
     check(
       "cash_voucher_account_allowed",
@@ -43,7 +43,7 @@ export const cashVoucher = sqliteTable(
     ),
     check(
       "cash_voucher_partner_required",
-      sql`${table.category} not in ('customer_receipt', 'customer_refund', 'supplier_payment') or ${table.partnerId} is not null`,
+      sql`${table.category} not in ('customer_receipt', 'customer_refund', 'supplier_payment', 'supplier_refund') or ${table.partnerId} is not null`,
     ),
   ],
 );

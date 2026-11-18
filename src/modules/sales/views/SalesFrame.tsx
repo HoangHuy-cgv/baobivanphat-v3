@@ -433,7 +433,6 @@ export function SalesFrame({
             alert={activeAlert}
             pending={pending}
             onDraft={setEditDraft}
-            onSubmit={() => undefined}
             onCancel={() => {
               if (activeOrder) setDrawer({ kind: "view", orderId: activeOrder.id });
             }}

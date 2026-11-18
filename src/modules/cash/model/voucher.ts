@@ -24,6 +24,7 @@ export const RECEIPT_CATEGORY_SPECS = [
   { code: "scrap_sale", kind: "receive", party: "none", allocation: "none", manual: true, accountCode: "711" },
   { code: "advance_return", kind: "receive", party: "employee_optional", allocation: "none", manual: true, accountCode: "141" },
   { code: "bank_interest", kind: "receive", party: "none", allocation: "none", manual: true, accountCode: "515" },
+  { code: "supplier_refund", kind: "receive", party: "supplier", allocation: "none", manual: true, accountCode: "331" },
   { code: "other", kind: "receive", party: "partner_optional", allocation: "none", manual: true, accountCode: "711" },
 ] as const satisfies readonly CategorySpec[];
 

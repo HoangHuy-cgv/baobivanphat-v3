@@ -4,39 +4,6 @@
   gap: 12px;
 }
 
-.partner-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.partner-form__row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
-}
-
-.partner-form__roles {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.partner-form__roles legend {
-  padding: 0;
-}
-
-.partner-form__check {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
 .bom {
   display: flex;
   flex-direction: column;
@@ -147,13 +114,6 @@
   padding-bottom: 0;
 }
 
-.sheet {
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--card);
-  overflow: auto;
-}
-
 .partner-table__name {
   font-weight: var(--weight-medium);
   color: var(--text);
@@ -194,57 +154,10 @@
   min-height: 0;
 }
 
-.guideline-input {
-  display: flex;
-  align-items: center;
-  height: 42px;
-  padding: 0 14px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  transition: border-color var(--duration-fast);
-  box-sizing: border-box;
-}
-
-.guideline-input:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px var(--primary);
-}
-
 .choice-stack {
   display: flex;
   flex-direction: column;
   gap: 12px;
-}
-
-.guideline-input__label {
-  width: 96px;
-  flex-shrink: 0;
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  color: var(--text-muted);
-  user-select: none;
-}
-
-.guideline-input__field {
-  flex: 1;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: var(--text);
-  font-family: var(--font);
-  font-size: var(--text-base);
-  outline: none;
-}
-
-.guideline-input__field::placeholder {
-  color: var(--text-faint);
-  font-size: var(--text-base);
-}
-
-.button-group {
-  display: flex;
-  gap: 8px;
 }
 
 .option-btn {
@@ -355,19 +268,16 @@
   color: var(--text-faint);
 }
 
-.catalog-unit-box__prefix {
-  color: var(--text-faint);
-  font-size: var(--text-sm);
-  white-space: nowrap;
-  flex-shrink: 0;
-  user-select: none;
-}
-
+.catalog-unit-box__prefix,
 .catalog-unit-box__suffix {
   color: var(--text-faint);
   font-size: var(--text-sm);
   flex-shrink: 0;
   user-select: none;
+}
+
+.catalog-unit-box__prefix {
+  white-space: nowrap;
 }
 
 .catalog-spec-grid {

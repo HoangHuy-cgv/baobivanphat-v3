@@ -68,10 +68,6 @@ function parseFormattedNumber(input: string, allowDecimal: boolean): string {
   return input.replace(/\D/g, "");
 }
 
-function moneyValue(line: { label: string; value: string; strong: boolean }) {
-  return <span className={line.strong ? "num order-pay__total" : "num"}>{line.value}</span>;
-}
-
 type SharedFormProps = {
   mode: "create" | "edit";
   role: Role;
@@ -84,7 +80,6 @@ type SharedFormProps = {
   alert: FrameAlert | null;
   pending: boolean;
   onCancel: () => void;
-  onSubmitClick?: () => void;
 };
 
 export function OrderFormBody({
@@ -99,7 +94,6 @@ export function OrderFormBody({
   alert,
   pending,
   onCancel,
-  onSubmitClick,
 }: SharedFormProps) {
   const brandListId = useId();
   const [addProductId, setAddProductId] = useState("");
@@ -277,7 +271,7 @@ export function OrderFormBody({
   );
 
   return (
-    <Form method="post" className="order-create" onSubmit={onSubmitClick}>
+    <Form method="post" className="order-create">
       <input type="hidden" name="intent" value={mode === "edit" ? "edit" : "create"} />
       {editDraft ? (
         <>
@@ -425,7 +419,7 @@ export function OrderFormBody({
                     ? "decimal"
                     : "numeric"
                 }
-                className="unit-box__input num order-add__qty"
+                className="unit-box__input num"
                 aria-label="Số lượng thêm"
                 data-testid="sales-add-qty"
                 placeholder={allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs") ? "10,5" : "1.000"}
@@ -638,7 +632,7 @@ export function OrderFormBody({
             {previewLines.map((line) => (
               <Fragment key={line.label}>
                 <span className="order-pay__label">{line.label}</span>
-                {moneyValue(line)}
+                <span className={line.strong ? "num order-pay__total" : "num"}>{line.value}</span>
                 {line.underline ? <div className="order-pay__rule" /> : null}
               </Fragment>
             ))}
@@ -702,7 +696,6 @@ export function OrderEdit({
   alert,
   pending,
   onDraft,
-  onSubmit,
   onCancel,
 }: {
   role: Role;
@@ -712,7 +705,6 @@ export function OrderEdit({
   alert: FrameAlert | null;
   pending: boolean;
   onDraft: (draft: EditDraft) => void;
-  onSubmit: () => void;
   onCancel: () => void;
 }) {
   const [fallbackGroup, setFallbackGroup] = useState<ProductGroup | null>(null);
@@ -729,7 +721,6 @@ export function OrderEdit({
       alert={alert}
       pending={pending}
       onCancel={onCancel}
-      onSubmitClick={onSubmit}
     />
   );
 }
