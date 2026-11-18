@@ -39,9 +39,22 @@ if (command === "d1 list") {
     rows(scenario.applied.map((name) => ({ name })));
   } else {
     const match = (scenario.queries ?? []).find((entry) => sql.includes(entry.contains));
-    if (!match) fail(`unexpected query: ${sql}`);
-    else if (match.error) fail(match.error);
-    else rows([{ n: match.count }]);
+    if (match) {
+      if (match.error) fail(match.error);
+      else if (Array.isArray(match.codes)) rows(match.codes.map((code) => ({ code })));
+      else if (Array.isArray(match.rows)) rows(match.rows);
+      else rows([{ n: match.count }]);
+    } else if (sql.includes("location = 'at_customer'")) {
+      rows([]);
+    } else if (sql.includes("supplier_kind = 'silk'") && sql.includes("postpaid")) {
+      rows([{ n: 0 }]);
+    } else if (sql.includes("from material") && sql.trimStart().toLowerCase().startsWith("select")) {
+      rows([]);
+    } else if (sql.trimStart().toLowerCase().startsWith("update material")) {
+      rows([]);
+    } else {
+      fail(`unexpected query: ${sql}`);
+    }
   }
 } else if (command === "d1 migrations" && args[2] === "list") {
   const names = applied() ? scenario.after : scenario.pending;
