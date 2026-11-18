@@ -1,4 +1,5 @@
 // #e2e-results
+// #e2e-scope
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
@@ -6,6 +7,7 @@ import path from "node:path";
 
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const resultFile = ".audit/evidence/e2e-results.json";
+const scopeFile = ".audit/evidence/e2e-scope.json";
 const rerun = "run `pnpm test:e2e`";
 const failures = [];
 const fail = (message) => failures.push(message);
@@ -27,6 +29,29 @@ function specFilesOnDisk() {
 
 function specSha256(file) {
   return createHash("sha256").update(readFileSync(path.join(root, file))).digest("hex");
+}
+
+function readScope() {
+  const full = path.join(root, scopeFile);
+  if (!statSync(full, { throwIfNoEntry: false })?.isFile()) return null;
+  let data;
+  try {
+    data = JSON.parse(readFileSync(full, "utf8"));
+  } catch (error) {
+    fail(`${scopeFile} is not valid JSON (${error instanceof Error ? error.message : String(error)}); run node scripts/e2e-changed.mjs --scope-out ${scopeFile}`);
+    return null;
+  }
+  const shaped =
+    data !== null &&
+    typeof data === "object" &&
+    typeof data.full === "boolean" &&
+    Array.isArray(data.specs) &&
+    data.specs.every((spec) => typeof spec === "string" && spec !== "");
+  if (!shaped) {
+    fail(`${scopeFile} has no full flag or specs list; run node scripts/e2e-changed.mjs --scope-out ${scopeFile}`);
+    return null;
+  }
+  return data;
 }
 
 function recordedResults() {
@@ -70,6 +95,7 @@ if (committedAt === null || Number.isNaN(committedAt)) {
 }
 
 const data = recordedResults();
+let scope = null;
 if (data !== null) {
   if (typeof data.commit !== "string" || data.commit !== head) {
     fail(`${resultFile} records commit ${data.commit}, HEAD is ${head}; ${rerun} on the current commit`);
@@ -103,10 +129,12 @@ if (data !== null) {
     }
   }
 
+  scope = readScope();
   const onDisk = specFilesOnDisk();
   if (onDisk === null) {
     fail(`tests/e2e is missing; ${rerun}`);
   } else {
+    const required = scope !== null && scope.full === false ? scope.specs : onDisk;
     const recorded = new Map();
     for (const spec of data.specs) {
       if (spec === null || typeof spec !== "object" || typeof spec.file !== "string" || spec.file === "") {
@@ -115,7 +143,7 @@ if (data !== null) {
       }
       recorded.set(spec.file, spec);
     }
-    for (const spec of onDisk) {
+    for (const spec of required) {
       const entry = recorded.get(spec);
       if (entry === undefined) {
         fail(`${spec} has no recorded test; ${rerun} so the run covers it`);
@@ -145,5 +173,7 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `e2e results: ${data.tests.length} passed tests over ${data.specs.length} specs at ${data.commit.slice(0, 12)} (started ${data.startedAt})`,
+  `e2e results: ${data.tests.length} passed tests over ${data.specs.length} specs at ${data.commit.slice(0, 12)} (started ${data.startedAt})${
+    scope !== null && scope.full === false ? `, scope ${scope.specs.length} spec(s)` : ""
+  }`,
 );
