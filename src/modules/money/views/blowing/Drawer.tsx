@@ -66,38 +66,27 @@ export function BlowingDrawer({
             </p>
           )}
         </div>
-        <div
-          className={
-            cancel !== undefined && !confirmingCancel
-              ? "drawer-footer drawer-footer--between"
-              : "drawer-footer"
-          }
-        >
-          {confirmingCancel && cancel !== undefined ? (
-            <CancelBar
-              voucherId={cancel.voucherId}
-              required
-              submitting={submitting}
-              onBack={() => setConfirmingCancel(false)}
-            />
-          ) : (
-            <>
-              {cancel === undefined ? null : (
-                <button
-                  type="button"
-                  className="button button--danger"
-                  disabled={submitting}
-                  onClick={() => setConfirmingCancel(true)}
-                >
-                  {labelFor("action", "cancel_voucher")}
-                </button>
-              )}
-              <button type="button" className="button button--ghost" onClick={onClose}>
-                {labelFor("action", "close")}
+        {cancel === undefined ? null : (
+          <div className="drawer-footer">
+            {confirmingCancel ? (
+              <CancelBar
+                voucherId={cancel.voucherId}
+                required
+                submitting={submitting}
+                onBack={() => setConfirmingCancel(false)}
+              />
+            ) : (
+              <button
+                type="button"
+                className="button button--danger"
+                disabled={submitting}
+                onClick={() => setConfirmingCancel(true)}
+              >
+                {labelFor("action", "cancel_voucher")}
               </button>
-            </>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
     </Drawer>
   );

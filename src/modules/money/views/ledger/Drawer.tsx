@@ -95,55 +95,48 @@ export function LedgerDrawer({
             </div>
           )}
         </div>
-        <div
-          className={
-            cancelAction !== undefined && !confirmingCancel
-              ? "drawer-footer drawer-footer--between"
-              : "drawer-footer"
-          }
-        >
-          {confirmingCancel && cancelAction !== undefined ? (
-            <CancelBar
-              voucherId={cancelAction.voucherId}
-              required={cancelAction.reason === "required"}
-              submitting={submitting}
-              onBack={() => setConfirmingCancel(false)}
-            />
-          ) : (
-            <>
-              {cancelAction === undefined ? null : (
-                <button
-                  type="button"
-                  className="button button--danger"
-                  disabled={submitting}
-                  onClick={() => setConfirmingCancel(true)}
-                >
-                  {labelFor("action", "cancel_voucher")}
-                </button>
-              )}
-              <div className="drawer-footer__actions">
-                <button type="button" className="button button--ghost" onClick={onClose}>
-                  {labelFor("action", "close")}
-                </button>
-                {postAction === undefined ? null : (
-                  <Form method="post" className="money-footer-form">
-                    <input
-                      type="hidden"
-                      name="command"
-                      value={JSON.stringify({
-                        kind: "post",
-                        voucherId: postAction.voucherId,
-                      } satisfies MoneyCommand)}
-                    />
-                    <button type="submit" className="button button--primary" disabled={submitting}>
-                      Ghi sổ
-                    </button>
-                  </Form>
+        {cancelAction !== undefined || postAction !== undefined ? (
+          <div className="drawer-footer">
+            {confirmingCancel && cancelAction !== undefined ? (
+              <CancelBar
+                voucherId={cancelAction.voucherId}
+                required={cancelAction.reason === "required"}
+                submitting={submitting}
+                onBack={() => setConfirmingCancel(false)}
+              />
+            ) : (
+              <>
+                {cancelAction === undefined ? null : (
+                  <button
+                    type="button"
+                    className="button button--danger"
+                    disabled={submitting}
+                    onClick={() => setConfirmingCancel(true)}
+                  >
+                    {labelFor("action", "cancel_voucher")}
+                  </button>
                 )}
-              </div>
-            </>
-          )}
-        </div>
+                {postAction === undefined ? null : (
+                  <div className="drawer-footer__actions">
+                    <Form method="post" className="money-footer-form">
+                      <input
+                        type="hidden"
+                        name="command"
+                        value={JSON.stringify({
+                          kind: "post",
+                          voucherId: postAction.voucherId,
+                        } satisfies MoneyCommand)}
+                      />
+                      <button type="submit" className="button button--primary" disabled={submitting}>
+                        Ghi sổ
+                      </button>
+                    </Form>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
     </Drawer>
   );

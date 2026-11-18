@@ -219,3 +219,40 @@ describe("architecture gate stylesheet loaded", () => {
     expect(result.stderr).toBe("");
   });
 });
+
+describe("architecture gate drawer chrome and footer hygiene", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects module CSS overriding drawer chrome selectors", () => {
+    const root = buildFixture(PUBLISHED, `.drawer-header__close { color: red; }\n`);
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('styles drawer chrome ".drawer-header__close"');
+  });
+
+  it("rejects Hủy bỏ and dead drawer-footer--right in TSX views", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/BadDrawer.tsx": `export function Bad() { return <div className="drawer-footer drawer-footer--right"><button>Hủy bỏ</button></div>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('uses "Hủy bỏ"');
+    expect(result.stderr).toContain('uses dead class "drawer-footer--right"');
+  });
+
+  it("rejects action/close inside .drawer-footer while allowing it on header close", () => {
+    const badRoot = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/CloseInFooter.tsx": `export function Bad() { return <div className="drawer-footer"><button>{labelFor("action", "close")}</button></div>; }\n`,
+    });
+    const badResult = runGate(badRoot);
+    expect(badResult.status).not.toBe(0);
+    expect(badResult.stderr).toContain('action/close ("Đóng") inside .drawer-footer');
+
+    const okRoot = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/CleanDrawer.tsx": `export function Ok() { return <div><button aria-label={labelFor("action", "close")}>x</button><div className="drawer-footer"><button>{labelFor("action", "cancel")}</button></div></div>; }\n`,
+    });
+    const okResult = runGate(okRoot);
+    expect(okResult.status).toBe(0);
+    expect(okResult.stderr).toBe("");
+  });
+});

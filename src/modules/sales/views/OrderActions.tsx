@@ -19,6 +19,9 @@ export function OrderActions({
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState("");
   const can = viewActions(order, actions);
+  const hasLeft = can.cancelDraft || can.cancelConfirmed;
+  const hasRight = can.edit || can.confirm;
+  if (!hasLeft && !hasRight) return null;
 
   return (
     <div className="drawer-footer drawer-footer--between">
@@ -82,40 +85,42 @@ export function OrderActions({
               }}
               disabled={pending}
             >
-              {labelFor("action", "close")}
+              {labelFor("action", "cancel")}
             </button>
           </Form>
         ) : null}
       </div>
 
-      <div className="drawer-footer__actions">
-        {can.edit ? (
-          <button
-            type="button"
-            data-testid="sales-edit-start"
-            className="button"
-            onClick={onEdit}
-            disabled={pending}
-          >
-            Sửa
-          </button>
-        ) : null}
-        {can.confirm ? (
-          <Form method="post">
-            <input type="hidden" name="intent" value="confirm" />
-            <input type="hidden" name="id" value={order.id} />
-            <input type="hidden" name="orderId" value={order.id} />
+      {hasRight ? (
+        <div className="drawer-footer__actions">
+          {can.edit ? (
             <button
-              type="submit"
-              data-testid="sales-confirm"
-              className="button button--primary"
+              type="button"
+              data-testid="sales-edit-start"
+              className={can.confirm ? "button button--secondary" : "button button--primary"}
+              onClick={onEdit}
               disabled={pending}
             >
-              Chốt đơn
+              Sửa
             </button>
-          </Form>
-        ) : null}
-      </div>
+          ) : null}
+          {can.confirm ? (
+            <Form method="post">
+              <input type="hidden" name="intent" value="confirm" />
+              <input type="hidden" name="id" value={order.id} />
+              <input type="hidden" name="orderId" value={order.id} />
+              <button
+                type="submit"
+                data-testid="sales-confirm"
+                className="button button--primary"
+                disabled={pending}
+              >
+                Chốt đơn
+              </button>
+            </Form>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

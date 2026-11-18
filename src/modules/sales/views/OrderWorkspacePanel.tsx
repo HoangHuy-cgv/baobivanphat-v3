@@ -106,40 +106,35 @@ export function OrderWorkspacePanel({
             <input type="hidden" name="intent" value="allocate-pt" />
             <input type="hidden" name="id" value={selected.id} />
             <input type="hidden" name="orderId" value={order.id} />
-            <label className="field">
-              <span className="field__label">Phiếu thu còn dư</span>
-              <select
-                className="field__input"
-                aria-label="Phiếu thu còn dư"
-                data-testid="sales-alloc-voucher"
-                value={selected.id}
-                onChange={(event) => {
-                  setAllocVoucherId(event.target.value);
-                  setAllocAmount("");
-                }}
-              >
-                {unallocatedReceipts.map((receipt) => (
-                  <option key={receipt.id} value={receipt.id}>
-                    {receipt.code} — Dư {formatAmount(receipt.unallocatedAmount)}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="field__label">Số tiền phân bổ (đ)</span>
-              <input
-                type="number"
-                name="allocatedAmount"
-                min={1}
-                max={selected.unallocatedAmount}
-                step={1}
-                aria-label="Số tiền phân bổ"
-                data-testid="sales-alloc-amount"
-                className="field__input num"
-                value={currentAmount}
-                onChange={(event) => setAllocAmount(event.target.value)}
-              />
-            </label>
+            <select
+              className="field__input"
+              aria-label="Phiếu thu còn dư"
+              data-testid="sales-alloc-voucher"
+              value={selected.id}
+              onChange={(event) => {
+                setAllocVoucherId(event.target.value);
+                setAllocAmount("");
+              }}
+            >
+              {unallocatedReceipts.map((receipt) => (
+                <option key={receipt.id} value={receipt.id}>
+                  {receipt.code} — Dư {formatAmount(receipt.unallocatedAmount)}
+                </option>
+              ))}
+            </select>
+            <input
+              type="number"
+              name="allocatedAmount"
+              min={1}
+              max={selected.unallocatedAmount}
+              step={1}
+              aria-label="Số tiền phân bổ"
+              placeholder="Số tiền phân bổ (đ)"
+              data-testid="sales-alloc-amount"
+              className="field__input num"
+              value={currentAmount}
+              onChange={(event) => setAllocAmount(event.target.value)}
+            />
             <div className="drawer-footer">
               <button type="button" className="button button--ghost" onClick={() => onSubView(null)}>
                 {labelFor("action", "cancel")}

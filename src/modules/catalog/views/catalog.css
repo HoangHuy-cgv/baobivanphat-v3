@@ -17,22 +17,6 @@
   gap: 12px;
 }
 
-.drawer-panel .partner-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-}
-
-.drawer-panel .partner-form__row {
-  flex-direction: column;
-  align-items: stretch;
-}
-
-.drawer-panel .field {
-  width: 100%;
-}
-
 .partner-form__roles {
   display: flex;
   flex-wrap: wrap;

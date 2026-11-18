@@ -509,7 +509,8 @@ input[type="number"] {
   flex-shrink: 0;
 }
 
-.drawer-footer > :only-child {
+.drawer-footer > .button--primary:only-child,
+.drawer-footer > .drawer-footer__actions:only-child {
   margin-left: auto;
 }
 

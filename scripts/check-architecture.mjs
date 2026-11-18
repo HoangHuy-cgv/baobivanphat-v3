@@ -296,7 +296,8 @@ for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(en
 }
 
 // #drawer-chrome
-const drawerChromeRe = /\.(drawer-header__close|drawer-footer|button--(?:ghost|primary|secondary|danger))(?![\w-])/g;
+const drawerChromeRe =
+  /\.(drawer-backdrop|drawer-panel|drawer-header|drawer-header__close|drawer-footer|button--(?:ghost|primary|secondary|danger))(?![\w-])/g;
 for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(entry))) {
   const rel = path.relative(root, file).replaceAll("\\", "/");
   if (rel === tokenOwner) continue;
@@ -305,8 +306,51 @@ for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(en
     const selector = match[0];
     const line = lineAt(src, match.index);
     failures.push(
-      `${rel}:${line}: styles drawer chrome "${selector}". Drawer close, footer, and button tiers live only in ${tokenOwner}; delete the module override.`,
+      `${rel}:${line}: styles drawer chrome "${selector}". Drawer shell, close, footer, and button tiers live only in ${tokenOwner}; delete the module override.`,
     );
+  }
+}
+
+// #drawer-footer-hygiene
+const drawerFooterOpenRe = /<div\b[^>]*\bdrawer-footer\b[^>]*>/g;
+const drawerFooterCloseActionRe = /\blabelFor\(\s*["']action["']\s*,\s*["']close["']\s*\)/;
+for (const file of walkFiles(modulesDir, (entry) => /\.tsx$/.test(entry))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  const src = readFileSync(file, "utf8");
+  for (const match of src.matchAll(/Hủy bỏ/g)) {
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: uses "Hủy bỏ". Use labelFor("action", "cancel") ("Hủy") instead.`,
+    );
+  }
+  for (const match of src.matchAll(/\bdrawer-footer--right\b/g)) {
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: uses dead class "drawer-footer--right". Use "drawer-footer"; ${tokenOwner} anchors primary actions right.`,
+    );
+  }
+  for (const match of src.matchAll(drawerFooterOpenRe)) {
+    const start = match.index;
+    let depth = 0;
+    let end = src.length;
+    const tagRe = /<\/?div\b/g;
+    tagRe.lastIndex = start;
+    for (let tag = tagRe.exec(src); tag !== null; tag = tagRe.exec(src)) {
+      if (tag[0].startsWith("</")) {
+        depth -= 1;
+        if (depth === 0) {
+          end = tag.index + tag[0].length;
+          break;
+        }
+      } else {
+        depth += 1;
+      }
+    }
+    const block = src.slice(start, end);
+    const bad = drawerFooterCloseActionRe.exec(block);
+    if (bad) {
+      failures.push(
+        `${rel}:${lineAt(src, start + bad.index)}: renders action/close ("Đóng") inside .drawer-footer. Close drawers strictly via header × or backdrop; use labelFor("action", "cancel") for aborting an inline edit.`,
+      );
+    }
   }
 }
 

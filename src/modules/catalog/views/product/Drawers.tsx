@@ -97,8 +97,8 @@ export function ProductViewDrawer({
         <BomPanel product={product} materials={materials} canEditProduct={canEditProduct} />
       </div>
 
-      <div className="drawer-footer drawer-footer--right">
-        {canEditProduct ? (
+      {canEditProduct ? (
+        <div className="drawer-footer">
           <button
             type="button"
             className="button button--primary"
@@ -106,8 +106,8 @@ export function ProductViewDrawer({
           >
             Sửa thông số
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

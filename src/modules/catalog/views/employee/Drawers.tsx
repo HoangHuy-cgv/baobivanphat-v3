@@ -123,9 +123,9 @@ export function EmployeeManageDrawer({
   return (
     <div className="drawer-view">
       <EmployeeViewDrawer employee={employee} />
-      <div className="drawer-footer drawer-footer--between">
-        <div>
-          {canEdit && active ? (
+      {canEdit && active ? (
+        <div className="drawer-footer drawer-footer--between">
+          <div>
             <Form method="post" data-testid="deactivate-employee-form">
               <input type="hidden" name="intent" value="deactivate_employee" />
               <input type="hidden" name="id" value={employee.id} />
@@ -139,16 +139,14 @@ export function EmployeeManageDrawer({
                 {EMPLOYEE_LABEL.deactivate_employee}
               </button>
             </Form>
-          ) : null}
-        </div>
-        <div className="drawer-footer__actions">
-          {canEdit && active ? (
+          </div>
+          <div className="drawer-footer__actions">
             <button type="button" className="button button--primary" onClick={onEdit}>
               {EMPLOYEE_LABEL.change_role}
             </button>
-          ) : null}
+          </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }
