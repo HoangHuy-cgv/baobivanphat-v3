@@ -12,7 +12,6 @@
     "build": "cf build",
     "check": "node scripts/check.mjs",
     "lint": "eslint src app api tests",
-    "verify": "node scripts/verify-acceptance.mjs",
     "db:migrate": "node scripts/db-migrate.mjs",
     "clean": "node scripts/clean.mjs",
     "test": "vitest run",
