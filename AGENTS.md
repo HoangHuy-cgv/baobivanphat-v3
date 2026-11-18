@@ -8,7 +8,7 @@ sentences below.
 
 - `pnpm check` — fast local deterministic gate (docs, policy, comments, architecture, labels,
   features, dev port, binding types, typecheck, lint, build, unit tests).
-- `pnpm test:e2e` — the browser suite, for anything a user touches (run `pnpm test:e2e:changed` to print the scoped `tests/e2e/<spec>.spec.ts` list from `scripts/e2e-changed.mjs`, or pass spec paths directly; CI scopes PR runs by diff and runs the full suite on main, verifying the results file against the scope file).
+- `pnpm test:e2e` — the browser suite, for anything a user touches (run `pnpm test:e2e:changed` to print the scoped `tests/e2e/<spec>.spec.ts` list from `scripts/e2e-changed.mjs`, or pass spec paths directly; CI scopes PR runs by diff and runs the full suite on main, sharded across 3 runners and merged before verification).
 - `pnpm db:migrate` — applies `drizzle/*.sql` in file order to the running dev database.
 - `pnpm verify` — the API acceptance smoke, for changes under `src/modules/access/` or `api/`
   (refuses port 5173; point `VERIFY_BASE_URL` at a scoped server).
