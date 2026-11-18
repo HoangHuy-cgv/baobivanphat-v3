@@ -16,9 +16,9 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | :--- | :--- | :--- |
 | `code` | `string` | Unique document ID: `PT-YYMM-NNN` (Money-in) or `PC-YYMM-NNN` (Money-out). Never edited or reused. |
 | `kind` | `enum` | Direction: `receive` (Cash in) or `pay` (Cash out). |
-| `category` | `enum` | Purpose: the closed registry in §1.4. `receive` carries `customer_receipt`, `scrap_sale`, `other`; `pay` carries `customer_refund`, `supplier_payment`, `salary`, `operations`, `logistics`, `other`. |
-| `partner_id` | `uuid` | Optional foreign key to `partner` (mandatory for customer/supplier categories; null for `salary`). |
-| `employee_id` | `uuid` | Optional foreign key to `employee` (mandatory when `category = 'salary'`; null otherwise). |
+| `category` | `enum` | Purpose: the closed registry in §1.4, 5 `receive` codes and 14 `pay` codes. |
+| `partner_id` | `uuid` | Optional foreign key to `partner`; §1.4 says which categories require, allow, or refuse one. |
+| `employee_id` | `uuid` | Optional foreign key to `employee`; required for `salary`, optional for `advance_return` and `staff_advance`, null otherwise. |
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
@@ -63,24 +63,39 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 ### 1.4 Cash category registry
 
-`category` is the voucher reason printed as `Lý do nộp` on form `01-TT` (`Phiếu thu`) or `Lý do chi` on form `02-TT` (`Phiếu chi`) of Thông tư 99/2025/TT-BTC, effective 2026-01-01. It is a closed registry, never free text. The registry follows ERPNext v16 `Payment Entry` rather than inventing a second document model: `kind` maps to `payment_type` (`receive` / `pay`; an internal transfer is the separate `cash_transfer` document, equivalent to ERPNext `Internal Transfer`), the party maps to `party_type` (`Customer`, `Supplier`, `Employee`, or none), `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category itself is a v3 business reason; ERPNext has no category field, and v3 keeps no statutory account, journal, or e-invoice.
+`category` is the voucher reason printed as `Lý do nộp` on form `01-TT` (`Phiếu thu`) or `Lý do chi` on form `02-TT` (`Phiếu chi`) of Thông tư 99/2025/TT-BTC, effective 2026-01-01. It is a closed registry, never free text. The registry follows ERPNext v16 `Payment Entry` rather than inventing a second document model: `kind` maps to `payment_type` (`receive` / `pay`; an internal transfer is the separate `cash_transfer` document of §1.3, equivalent to ERPNext `Internal Transfer`, and never a category), the party maps to `party_type` (`Customer`, `Supplier`, `Employee`, or none), `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category itself is a v3 business reason; ERPNext has no category field.
 
-| Kind | Code | Vietnamese label | Party | Allocation |
-| :--- | :--- | :--- | :--- | :--- |
-| `receive` | `customer_receipt` | Thu khách | Customer required and active | `sales_order` allowed |
-| `receive` | `scrap_sale` | Bán phế liệu | None | None |
-| `receive` | `other` | Thu khác | Optional | None |
-| `pay` | `supplier_payment` | Trả tiền NCC | Supplier required | None until supplier documents exist |
-| `pay` | `customer_refund` | Hoàn khách | Customer required | Refund target: overpaid `sales_order` or unallocated `PT` |
-| `pay` | `salary` | Lương | Employee required, no partner | None |
-| `pay` | `operations` | Vận hành | Optional | None |
-| `pay` | `logistics` | Vận chuyển | Optional | None |
-| `pay` | `other` | Chi khác | Optional | None |
+`Reference account` is the Thông tư 99/2025/TT-BTC account the external accounting app usually books the counter side to. It is a display note only: v3 keeps no journal, ledger account, tax report, or e-invoice, never posts to the account, and never derives a total from it. The accountant decides the actual booking in the external app.
+
+| Kind | Code | Vietnamese label | Reference account | Party | Allocation |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `receive` | `customer_receipt` | Thu khách | `131` | Customer required and active | `sales_order` allowed |
+| `receive` | `scrap_sale` | Bán phế liệu | `711` | None | None |
+| `receive` | `advance_return` | Hoàn ứng | `141` | Employee optional, no partner | None |
+| `receive` | `bank_interest` | Lãi ngân hàng | `515` | None | None |
+| `receive` | `other` | Thu khác | `711` | Partner optional | None |
+| `pay` | `supplier_payment` | Trả tiền NCC | `331` | Supplier required | None until supplier documents exist |
+| `pay` | `customer_refund` | Hoàn khách | `131` | Customer required | Refund target: overpaid `sales_order` or unallocated `PT` |
+| `pay` | `salary` | Lương | `334` | Employee required, no partner | None |
+| `pay` | `staff_advance` | Tạm ứng | `141` | Employee optional, no partner | None |
+| `pay` | `raw_material_purchase` | Mua NVL | `152` | Partner optional | None |
+| `pay` | `tools_purchase` | Mua CCDC | `153` | Partner optional | None |
+| `pay` | `machinery_purchase` | Mua máy | `211` | Partner optional | None |
+| `pay` | `tax_payment` | Nộp thuế | `333` | None | None |
+| `pay` | `social_insurance` | Nộp BHXH | `338` | None | None |
+| `pay` | `operations` | Điện nước | `627` | Partner optional | None |
+| `pay` | `loan_interest` | Lãi vay | `635` | None | None |
+| `pay` | `logistics` | Vận chuyển | `641` | Partner optional | None |
+| `pay` | `office_expense` | Văn phòng | `642` | Partner optional | None |
+| `pay` | `other` | Chi khác | `811` | Partner optional | None |
 
 * `customer_receipt` may carry no line at all: the posted `PT` then holds an unallocated advance for that customer. Sales may create it as a draft on an order in its own customer book; the accountant or Director posts it.
-* `scrap_sale` is created by the accountant or Director, never by Sales. It carries no partner and no allocation; it is the money half of the stock adjustment in [supply.md](supply.md) section 2.
+* Every other receipt category is created by the accountant or Director, never by Sales, and never allocates.
+* `scrap_sale` carries no partner and no allocation; it is the money half of the stock adjustment in [supply.md](supply.md) section 2.
+* A category whose party is None refuses a partner and an employee. A Partner optional category refuses an employee. An Employee optional category refuses a partner.
 * `other` is a manual reason on both sides. It never allocates, and its partner is optional because some cash movements have no counterparty document. A supplier cash refund of an over-return is a `receive` `other` voucher: the supplier is the partner and the voucher names no allocation ([supply.md §1.2](supply.md) owns when the refund is due).
 * `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
+* Every payment category except `customer_refund` is offered by the ordinary payment form.
 * A posted `PT` allocation label may show the target code; the `Phải thu` order subtable may show `DH-YYMM-NNN`. No other list shows a code under `v3-codes-are-for-machines-2026-11-05`.
 * The endpoint shapes, pagination envelope, draft edit rules, and error statuses are in [money-api.md](../tech/money-api.md).
 
@@ -149,10 +164,10 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
 
 ### 3.3 Gate 2: accessory gate
 
-* `prepaid` Customer: Accessory `Bước làm` steps are blocked unless:
+* `prepaid` and `postpaid` Customer: Accessory `Bước làm` steps are blocked unless:
   $$\text{order\_receivable} == 0$$
   *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only. Delivery payment is owned by [flow.md §4.1](flow.md): `prepaid` and `postpaid` must be fully paid before `PX`; `credit` delivers first. A `prepaid` or `postpaid` order reaches `Hoàn thành` only once fully collected.
-* `postpaid` and `credit` Customer: Bypass Gate 2 unconditionally. A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
+* `credit` Customer: Bypasses Gate 2 unconditionally (`v3-postpaid-passes-gate2-2026-11-18`). A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
 
 ---
 
@@ -206,7 +221,7 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `400` | `over_refund_exceeds_credit` | Customer refund exceeds available overpaid/unallocated balance. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted on a prepaid account that still has a receivable. |
+| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted on a `prepaid` or `postpaid` order that still has a receivable. |
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
 | `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice, or closing a month while an `unapproved` voucher is dated in it. |

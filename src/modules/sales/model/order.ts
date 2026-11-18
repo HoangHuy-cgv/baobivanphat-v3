@@ -190,7 +190,7 @@ export function gate1Refusal(
 }
 
 export function gate2Refusal(paymentMode: PaymentMode, orderReceivable: number): SalesErrorCode | null {
-  if (paymentMode !== "prepaid") return null;
+  if (paymentMode === "credit") return null;
   if (orderReceivable !== 0) return "gate2_receivable_unpaid";
   return null;
 }

@@ -1,9 +1,14 @@
 export const VOUCHER_KINDS = ["receive", "pay"] as const;
 export type VoucherKind = (typeof VOUCHER_KINDS)[number];
 
-export type CategoryParty = "customer" | "supplier" | "employee" | "optional" | "none";
+export type CategoryParty =
+  | "customer"
+  | "supplier"
+  | "employee"
+  | "employee_optional"
+  | "partner_optional"
+  | "none";
 export type CategoryAllocation = "sales_order" | "refund" | "none";
-export type ErpnextPartyType = "Customer" | "Supplier" | "Employee" | null;
 
 export type CategorySpec = {
   code: string;
@@ -11,124 +16,47 @@ export type CategorySpec = {
   party: CategoryParty;
   allocation: CategoryAllocation;
   manual: boolean;
-  erpnextPartyType: ErpnextPartyType;
+  accountCode: string;
 };
 
 export const RECEIPT_CATEGORY_SPECS = [
-  {
-    code: "customer_receipt",
-    kind: "receive",
-    party: "customer",
-    allocation: "sales_order",
-    manual: true,
-    erpnextPartyType: "Customer",
-  },
-  {
-    code: "scrap_sale",
-    kind: "receive",
-    party: "none",
-    allocation: "none",
-    manual: true,
-    erpnextPartyType: null,
-  },
-  {
-    code: "other",
-    kind: "receive",
-    party: "optional",
-    allocation: "none",
-    manual: true,
-    erpnextPartyType: null,
-  },
+  { code: "customer_receipt", kind: "receive", party: "customer", allocation: "sales_order", manual: true, accountCode: "131" },
+  { code: "scrap_sale", kind: "receive", party: "none", allocation: "none", manual: true, accountCode: "711" },
+  { code: "advance_return", kind: "receive", party: "employee_optional", allocation: "none", manual: true, accountCode: "141" },
+  { code: "bank_interest", kind: "receive", party: "none", allocation: "none", manual: true, accountCode: "515" },
+  { code: "other", kind: "receive", party: "partner_optional", allocation: "none", manual: true, accountCode: "711" },
 ] as const satisfies readonly CategorySpec[];
 
 export const PAYMENT_CATEGORY_SPECS = [
-  {
-    code: "supplier_payment",
-    kind: "pay",
-    party: "supplier",
-    allocation: "none",
-    manual: true,
-    erpnextPartyType: "Supplier",
-  },
-  {
-    code: "customer_refund",
-    kind: "pay",
-    party: "customer",
-    allocation: "refund",
-    manual: false,
-    erpnextPartyType: "Customer",
-  },
-  {
-    code: "salary",
-    kind: "pay",
-    party: "employee",
-    allocation: "none",
-    manual: true,
-    erpnextPartyType: "Employee",
-  },
-  {
-    code: "operations",
-    kind: "pay",
-    party: "optional",
-    allocation: "none",
-    manual: true,
-    erpnextPartyType: null,
-  },
-  {
-    code: "logistics",
-    kind: "pay",
-    party: "optional",
-    allocation: "none",
-    manual: true,
-    erpnextPartyType: null,
-  },
-  {
-    code: "other",
-    kind: "pay",
-    party: "optional",
-    allocation: "none",
-    manual: true,
-    erpnextPartyType: null,
-  },
+  { code: "supplier_payment", kind: "pay", party: "supplier", allocation: "none", manual: true, accountCode: "331" },
+  { code: "customer_refund", kind: "pay", party: "customer", allocation: "refund", manual: false, accountCode: "131" },
+  { code: "salary", kind: "pay", party: "employee", allocation: "none", manual: true, accountCode: "334" },
+  { code: "staff_advance", kind: "pay", party: "employee_optional", allocation: "none", manual: true, accountCode: "141" },
+  { code: "raw_material_purchase", kind: "pay", party: "partner_optional", allocation: "none", manual: true, accountCode: "152" },
+  { code: "tools_purchase", kind: "pay", party: "partner_optional", allocation: "none", manual: true, accountCode: "153" },
+  { code: "machinery_purchase", kind: "pay", party: "partner_optional", allocation: "none", manual: true, accountCode: "211" },
+  { code: "tax_payment", kind: "pay", party: "none", allocation: "none", manual: true, accountCode: "333" },
+  { code: "social_insurance", kind: "pay", party: "none", allocation: "none", manual: true, accountCode: "338" },
+  { code: "operations", kind: "pay", party: "partner_optional", allocation: "none", manual: true, accountCode: "627" },
+  { code: "loan_interest", kind: "pay", party: "none", allocation: "none", manual: true, accountCode: "635" },
+  { code: "logistics", kind: "pay", party: "partner_optional", allocation: "none", manual: true, accountCode: "641" },
+  { code: "office_expense", kind: "pay", party: "partner_optional", allocation: "none", manual: true, accountCode: "642" },
+  { code: "other", kind: "pay", party: "partner_optional", allocation: "none", manual: true, accountCode: "811" },
 ] as const satisfies readonly CategorySpec[];
 
-export type VoucherCategory =
-  | (typeof RECEIPT_CATEGORY_SPECS)[number]["code"]
-  | (typeof PAYMENT_CATEGORY_SPECS)[number]["code"];
-
-export const RECEIVE_CATEGORIES: readonly VoucherCategory[] = RECEIPT_CATEGORY_SPECS.map(
-  (spec) => spec.code,
-);
-
-export const PAYMENT_CATEGORIES: readonly VoucherCategory[] = PAYMENT_CATEGORY_SPECS.map(
-  (spec) => spec.code,
-);
-
-export const PAY_CATEGORY_CODES = [
-  "supplier_payment",
-  "salary",
-  "operations",
-  "logistics",
-  "other",
-] as const;
-export type PayCategory = (typeof PAY_CATEGORY_CODES)[number];
-export const PAY_CATEGORIES: readonly PayCategory[] = PAY_CATEGORY_CODES;
-type ManualPayCode = Extract<
-  (typeof PAYMENT_CATEGORY_SPECS)[number],
-  { manual: true }
->["code"];
-const PAY_COVERED: ManualPayCode extends PayCategory
-  ? PayCategory extends ManualPayCode
-    ? true
-    : never
-  : never = true;
-void PAY_COVERED;
-
-export const VOUCHER_CATEGORIES: readonly VoucherCategory[] = [
-  ...new Set<VoucherCategory>([...RECEIVE_CATEGORIES, ...PAYMENT_CATEGORIES]),
-];
+type ManualPaySpec = Extract<(typeof PAYMENT_CATEGORY_SPECS)[number], { manual: true }>;
 
 export type ReceiveCategory = (typeof RECEIPT_CATEGORY_SPECS)[number]["code"];
+export type PayCategory = ManualPaySpec["code"];
+export type VoucherCategory = ReceiveCategory | (typeof PAYMENT_CATEGORY_SPECS)[number]["code"];
+
+export const PAY_CATEGORIES: readonly PayCategory[] = PAYMENT_CATEGORY_SPECS.filter(
+  (spec): spec is ManualPaySpec => spec.manual,
+).map((spec) => spec.code);
+
+export const VOUCHER_CATEGORIES: readonly VoucherCategory[] = [
+  ...new Set<VoucherCategory>([...RECEIPT_CATEGORY_SPECS, ...PAYMENT_CATEGORY_SPECS].map((spec) => spec.code)),
+];
 
 export const ACCOUNTS = ["sacom", "acb", "vietcom", "cash"] as const;
 export type FinancialAccount = (typeof ACCOUNTS)[number];
@@ -215,6 +143,10 @@ export function parseCategoryOf(
     throw new MoneyError("invalid_category", `${raw} is not offered by the ordinary payment form`);
   }
   return spec.code as VoucherCategory;
+}
+
+export function categoryAccountCode(kind: VoucherKind, category: string): string {
+  return categorySpec(kind, category).accountCode;
 }
 
 export type VoucherLineInput = {

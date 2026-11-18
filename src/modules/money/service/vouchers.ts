@@ -31,6 +31,7 @@ import {
   updateVoucherLineAmount,
   updateVoucherStateRow,
   type CashVoucherRow,
+  type CategorySpec,
   type LedgerFilter,
   type LedgerRow,
   type PageQuery,
@@ -205,6 +206,39 @@ async function assertOrderTargetsValid(
   }
 }
 
+async function resolveCounterparty(
+  env: Env,
+  spec: CategorySpec,
+  raw: Record<string, unknown>,
+): Promise<{ partnerId: string | null; employeeId: string | null }> {
+  const partnerId = textOrNull(raw.partnerId);
+  const employeeId = textOrNull(raw.employeeId);
+  if (spec.party === "employee" || spec.party === "employee_optional") {
+    if (employeeId === null && spec.party === "employee") {
+      throw new MoneyError("invalid_employee", `${spec.code} names the employee`);
+    }
+    if (partnerId !== null) throw new MoneyError("invalid_partner", `${spec.code} carries no partner`);
+    if (employeeId === null) return { partnerId: null, employeeId: null };
+    const person = await readEmployeeById(env, employeeId);
+    if (!person) throw new MoneyError("invalid_employee", `${employeeId} is not an employee`);
+    return { partnerId: null, employeeId: person.id };
+  }
+  if (employeeId !== null) throw new MoneyError("invalid_employee", `${spec.code} carries no employee`);
+  if (spec.party === "none") {
+    if (partnerId !== null) throw new MoneyError("invalid_partner", `${spec.code} carries no partner`);
+    return { partnerId: null, employeeId: null };
+  }
+  if (partnerId === null) {
+    if (spec.party === "partner_optional") return { partnerId: null, employeeId: null };
+    throw new MoneyError("invalid_partner", `${spec.code} names the ${spec.party}`);
+  }
+  const found = await readPartner(env, partnerId);
+  if (!found || (spec.party === "supplier" && !found.isSupplier)) {
+    throw new MoneyError("invalid_partner", `${partnerId} is no ${spec.party} for ${spec.code}`);
+  }
+  return { partnerId: found.id, employeeId: null };
+}
+
 export async function createCashReceiptVoucher(
   env: Env,
   request: Request,
@@ -226,9 +260,13 @@ export async function createCashReceiptVoucher(
     if (category !== "customer_receipt" && perm !== "allow") return forbidden();
 
     let partnerId: string | null = null;
+    let employeeId: string | null = null;
     if (spec.party === "customer") {
       const rawPartner = textOrNull(raw.partnerId) ?? "";
       if (rawPartner === "") throw new MoneyError("invalid_customer", "voucher needs a partner");
+      if (textOrNull(raw.employeeId) !== null) {
+        throw new MoneyError("invalid_employee", `${category} carries no employee`);
+      }
       const customer = await readCustomer(env, rawPartner);
       if (!customer || !customer.active) {
         throw new MoneyError("invalid_customer", `${rawPartner} is no active customer`);
@@ -237,15 +275,8 @@ export async function createCashReceiptVoucher(
         return forbidden();
       }
       partnerId = customer.id;
-    } else if (spec.party === "optional") {
-      const rawPartner = textOrNull(raw.partnerId) ?? "";
-      if (rawPartner !== "") {
-        const partner = await readPartner(env, rawPartner);
-        if (!partner) throw new MoneyError("invalid_partner", `${rawPartner} names no partner`);
-        partnerId = partner.id;
-      }
-    } else if (textOrNull(raw.partnerId) !== null) {
-      throw new MoneyError("invalid_partner", "this category carries no partner");
+    } else {
+      ({ partnerId, employeeId } = await resolveCounterparty(env, spec, raw));
     }
 
     const amount = parseVoucherAmount(raw.amount);
@@ -281,7 +312,7 @@ export async function createCashReceiptVoucher(
         kind: "receive",
         category,
         partnerId,
-        employeeId: null,
+        employeeId,
         account,
         unit,
         amount,
@@ -844,44 +875,7 @@ export async function createCashPaymentVoucher(
     const unit = parseAccountingUnit(raw.unit);
     const note = textOrNull(raw.note);
     await assertBlowingMonthOpen(env, unit, now);
-    const partnerId = typeof raw.partnerId === "string" ? raw.partnerId.trim() : "";
-    const employeeId = typeof raw.employeeId === "string" ? raw.employeeId.trim() : "";
-
-    let partner: string | null = null;
-    let employee: string | null = null;
-
-    if (spec.party === "employee") {
-      if (employeeId === "") {
-        throw new MoneyError("invalid_employee", "a salary voucher names the employee");
-      }
-      if (partnerId !== "") {
-        throw new MoneyError("invalid_partner", "a salary voucher carries no partner");
-      }
-      const person = await readEmployeeById(env, employeeId);
-      if (!person) throw new MoneyError("invalid_employee", `${employeeId} is not an employee`);
-      employee = person.id;
-    } else if (spec.party === "supplier") {
-      if (partnerId === "") {
-        throw new MoneyError("invalid_partner", "a supplier payment names the supplier");
-      }
-      if (employeeId !== "") {
-        throw new MoneyError("invalid_employee", "a supplier payment carries no employee");
-      }
-      const found = await readPartner(env, partnerId);
-      if (!found || !found.isSupplier) {
-        throw new MoneyError("invalid_partner", `${partnerId} is not a supplier`);
-      }
-      partner = found.id;
-    } else {
-      if (employeeId !== "") {
-        throw new MoneyError("invalid_employee", "this category carries no employee");
-      }
-      if (partnerId !== "") {
-        const found = await readPartner(env, partnerId);
-        if (!found) throw new MoneyError("invalid_partner", `${partnerId} names no partner`);
-        partner = found.id;
-      }
-    }
+    const { partnerId, employeeId } = await resolveCounterparty(env, spec, raw);
 
     const state = initialVoucherState(session.role, category);
     const stored = await createVoucherRecord(
@@ -890,8 +884,8 @@ export async function createCashPaymentVoucher(
       {
         kind: "pay",
         category,
-        partnerId: partner,
-        employeeId: employee,
+        partnerId,
+        employeeId,
         account,
         unit,
         amount,

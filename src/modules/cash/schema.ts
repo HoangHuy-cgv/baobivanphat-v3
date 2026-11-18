@@ -28,7 +28,7 @@ export const cashVoucher = sqliteTable(
     check("cash_voucher_kind_allowed", sql`${table.kind} in ('receive', 'pay')`),
     check(
       "cash_voucher_category_allowed",
-      sql`${table.category} in ('customer_receipt', 'customer_refund', 'supplier_payment', 'operations', 'salary', 'logistics', 'scrap_sale', 'other')`,
+      sql`${table.category} in ('customer_receipt', 'scrap_sale', 'advance_return', 'bank_interest', 'other', 'supplier_payment', 'customer_refund', 'salary', 'staff_advance', 'raw_material_purchase', 'tools_purchase', 'machinery_purchase', 'tax_payment', 'social_insurance', 'operations', 'loan_interest', 'logistics', 'office_expense')`,
     ),
     check(
       "cash_voucher_account_allowed",

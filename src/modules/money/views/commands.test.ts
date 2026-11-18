@@ -77,6 +77,20 @@ describe("routeAfter", () => {
     focus: { mode: "shut" },
   };
 
+  it("sends a partner only on a category whose partner is optional", () => {
+    const pay = (category: "tax_payment" | "staff_advance" | "raw_material_purchase") =>
+      commandFromDraft({ document: "pay", category, fields, partnerId: "s1" }, ctx);
+    expect(pay("tax_payment")).toEqual({ ok: false });
+    expect(pay("staff_advance")).toEqual({ ok: false });
+    expect(pay("raw_material_purchase")).toMatchObject({
+      ok: true,
+      command: { kind: "create-payment", category: "raw_material_purchase", partnerId: "s1" },
+    });
+    expect(
+      commandFromDraft({ document: "pay", category: "tax_payment", fields, partnerId: null }, ctx),
+    ).toMatchObject({ ok: true, command: { category: "tax_payment", partnerId: null, employeeId: null } });
+  });
+
   it("opens the new voucher on its ledger with the state filter cleared", () => {
     const command: MoneyCommand = {
       kind: "create-receipt",

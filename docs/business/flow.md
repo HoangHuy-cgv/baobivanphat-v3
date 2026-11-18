@@ -234,7 +234,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `400` | `amount_below_paid` | Edit drops `amount_to_collect` below collected `order_paid`. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted while receivable remains on prepaid account. |
+| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted while receivable remains on a `prepaid` or `postpaid` order. |
 | `400` | `line_locked_by_child` | Attempting to edit line/design after live `PO`, `SX`, `IN`, or `PX` child exists. |
 | `400` | `price_locked_after_sale` | Attempting to edit a line `unit_price` or the tooling charge on a `sale` order, with or without a reason. |
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |
