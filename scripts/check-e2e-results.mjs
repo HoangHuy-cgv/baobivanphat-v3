@@ -33,7 +33,10 @@ function specSha256(file) {
 
 function readScope() {
   const full = path.join(root, scopeFile);
-  if (!statSync(full, { throwIfNoEntry: false })?.isFile()) return null;
+  if (!statSync(full, { throwIfNoEntry: false })?.isFile()) {
+    fail(`${scopeFile} is missing; run node scripts/e2e-changed.mjs --scope-out ${scopeFile}`);
+    return null;
+  }
   let data;
   try {
     data = JSON.parse(readFileSync(full, "utf8"));

@@ -127,7 +127,8 @@ afterAll(() => {
 
 describe("e2e results gate", () => {
   it("passes a green result file for this commit", () => {
-    const { root } = buildFixture();
+    const { root, commit } = buildFixture();
+    writeScope(root, { version: 1, base: commit, changed: [], specs: [], full: true });
     const result = runGate(root);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("e2e results: 3 passed tests over 2 specs");
@@ -282,5 +283,13 @@ describe("e2e results gate", () => {
     const result = runGate(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(`${scopeFile} is not valid JSON`);
+  });
+
+  it("fails when the scope file is missing", () => {
+    const { root } = buildFixture();
+    rmSync(path.join(root, scopeFile), { force: true });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${scopeFile} is missing`);
   });
 });
