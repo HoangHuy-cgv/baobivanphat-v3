@@ -21,28 +21,18 @@ export function MaterialViewDrawer({
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">
-        <dl className="property-list">
-          <div className="property-item">
-            <dt>Mã vật tư</dt>
-            <dd>
-              <code className="code">{material.code}</code>
-            </dd>
-          </div>
-          <div className="property-item">
-            <dt>{labelFor("field", "material_name")}</dt>
-            <dd className="property-item__name">{material.name}</dd>
-          </div>
-          <div className="property-item">
+        <dl className="catalog-spec-grid">
+          <div className="catalog-spec-item">
             <dt>{TERM.material_group}</dt>
             <dd>{material.group === null ? "—" : MATERIAL_GROUP_LABEL[material.group]}</dd>
           </div>
-          <div className="property-item">
-            <dt>{TERM.material_spec}</dt>
-            <dd>{material.spec ?? "—"}</dd>
-          </div>
-          <div className="property-item">
+          <div className="catalog-spec-item">
             <dt>{TERM.material_unit}</dt>
             <dd>{material.unit === null ? "—" : MATERIAL_UNIT_LABEL[material.unit]}</dd>
+          </div>
+          <div className="catalog-spec-item catalog-spec-item--full">
+            <dt>{TERM.material_spec}</dt>
+            <dd>{material.spec ?? "—"}</dd>
           </div>
         </dl>
       </div>
@@ -90,26 +80,19 @@ export function MaterialForm({
       {creating ? null : <input type="hidden" name="id" value={material.id} />}
 
       <div className="drawer-form__body">
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-name`} className="guideline-input__label">
-            {labelFor("field", "material_name")}
-          </label>
-          <input
-            className="guideline-input__field"
-            name="name"
-            id={`${scope}-name`}
-            defaultValue={creating ? "" : material.name}
-            placeholder="Nhập tên vật tư..."
-            required
-            maxLength={200}
-            data-testid={`${scope}-name`}
-          />
-        </div>
+        <input
+          className="field__input"
+          name="name"
+          id={`${scope}-name`}
+          aria-label={labelFor("field", "material_name")}
+          defaultValue={creating ? "" : material.name}
+          placeholder={`${labelFor("field", "material_name")}...`}
+          required
+          maxLength={200}
+          data-testid={`${scope}-name`}
+        />
 
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-group`} className="guideline-input__label">
-            {TERM.material_group}
-          </label>
+        <div className="catalog-grid-2">
           <select
             className="field__input"
             id={`${scope}-group`}
@@ -118,34 +101,14 @@ export function MaterialForm({
             aria-label={TERM.material_group}
             data-testid={`${scope}-group`}
           >
-            <option value="">—</option>
+            <option value="">{TERM.material_group}…</option>
             {MATERIAL_GROUPS.map((code) => (
               <option key={code} value={code}>
                 {MATERIAL_GROUP_LABEL[code]}
               </option>
             ))}
           </select>
-        </div>
 
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-spec`} className="guideline-input__label">
-            {TERM.material_spec}
-          </label>
-          <input
-            className="guideline-input__field"
-            name="spec"
-            id={`${scope}-spec`}
-            defaultValue={creating ? "" : (material.spec ?? "")}
-            placeholder="Nhập quy cách..."
-            maxLength={SPEC_LIMIT}
-            data-testid={`${scope}-spec`}
-          />
-        </div>
-
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-unit`} className="guideline-input__label">
-            {TERM.material_unit}
-          </label>
           <select
             className="field__input"
             id={`${scope}-unit`}
@@ -154,7 +117,7 @@ export function MaterialForm({
             aria-label={TERM.material_unit}
             data-testid={`${scope}-unit`}
           >
-            <option value="">—</option>
+            <option value="">{TERM.material_unit}…</option>
             {MATERIAL_UNITS.map((code) => (
               <option key={code} value={code}>
                 {MATERIAL_UNIT_LABEL[code]}
@@ -162,6 +125,17 @@ export function MaterialForm({
             ))}
           </select>
         </div>
+
+        <input
+          className="field__input"
+          name="spec"
+          id={`${scope}-spec`}
+          aria-label={TERM.material_spec}
+          defaultValue={creating ? "" : (material.spec ?? "")}
+          placeholder={`${TERM.material_spec}...`}
+          maxLength={SPEC_LIMIT}
+          data-testid={`${scope}-spec`}
+        />
       </div>
 
       <div className="drawer-footer">

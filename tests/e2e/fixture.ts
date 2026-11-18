@@ -173,3 +173,12 @@ export async function expectNoHorizontalOverflow(page: Page, selector: string): 
   expect(report.past, `elements past the viewport inside ${selector}`).toEqual([]);
   expect(report.pageScrollWidth, "horizontal page overflow").toBeLessThanOrEqual(report.pageClientWidth);
 }
+
+export async function setChipChecked(input: Locator, on: boolean): Promise<void> {
+  if ((await input.isChecked()) === on) return;
+  await input.evaluate((node) => {
+    const host = (node.closest("label") ?? node) as HTMLElement;
+    host.click();
+  });
+  await expect(input).toBeChecked({ checked: on });
+}
