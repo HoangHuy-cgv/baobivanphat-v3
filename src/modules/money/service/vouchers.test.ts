@@ -355,6 +355,29 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect((await receipt({ category: "bank_interest" })).status).toBe(403);
   });
 
+  it("records a supplier cash refund as NCC hoàn tiền with the supplier required", async () => {
+    db.exec(
+      "insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) " +
+        "values ('supplier-1', 'DT-00009', 'NCC A', 'ncc a', 0, 1, 'material', 'postpaid', 'active', 1, 1)",
+    );
+    signIn("accountant");
+    const receipt = async (body: Record<string, unknown>) =>
+      readJson(await createCashReceiptVoucher(env, req({ account: "cash", amount: 100_000, category: "supplier_refund", ...body })));
+
+    const refund = await receipt({ partnerId: "supplier-1" });
+    expect(refund.status).toBe(201);
+    expect(refund.voucher?.category).toBe("supplier_refund");
+    expect(refund.voucher?.partnerId).toBe("supplier-1");
+    expect(refund.voucher?.state).toBe("posted");
+    expect(refund.voucher?.lines).toEqual([]);
+    expect((await receipt({})).error).toBe("invalid_partner");
+    expect((await receipt({ partnerId: CUSTOMER })).error).toBe("invalid_partner");
+    expect((await receipt({ partnerId: "supplier-1", employeeId: "employee-payee" })).error).toBe("invalid_employee");
+
+    signIn("sales", SELLER);
+    expect((await receipt({ partnerId: "supplier-1" })).status).toBe(403);
+  });
+
   it("reads a voucher detail with the referenced order code", async () => {
     signIn("accountant");
     const created = await readJson(
