@@ -109,14 +109,13 @@ export default function MoneyPage() {
             query={query}
             onQuery={setQuery}
           />
-          {resolved.surface === "ledger"
-            ? LEDGER_FILTERS.map((filter) => (
+          {resolved.surface === "ledger" ? (
+            <div className="seg-group" role="group" aria-label={labelFor("field", "status")}>
+              {LEDGER_FILTERS.map((filter) => (
                 <button
                   key={filter.id}
                   type="button"
-                  className={
-                    resolved.state === filter.id ? "button button--primary" : "button button--ghost"
-                  }
+                  className="seg-btn"
                   aria-pressed={resolved.state === filter.id}
                   onClick={() =>
                     go({
@@ -129,8 +128,9 @@ export default function MoneyPage() {
                 >
                   {filter.label}
                 </button>
-              ))
-            : null}
+              ))}
+            </div>
+          ) : null}
           {resolved.surface === "ledger" ? (
             <button
               type="button"

@@ -49,6 +49,11 @@
   width: 280px;
 }
 
+.money-filter .button {
+  height: 36px;
+  font-size: var(--text-compact);
+}
+
 .money-kpis {
   display: grid;
   grid-template-columns: repeat(4, minmax(180px, 1fr));
@@ -76,6 +81,7 @@
   font-size: var(--text-base);
   font-weight: var(--weight-bold);
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .money-kpi__value {
@@ -86,13 +92,13 @@
 }
 
 .money-kpi[data-tone="debt"][aria-selected="true"] {
-  background: var(--danger-wash);
-  border-color: var(--danger);
+  background: rgba(37, 99, 235, 0.12);
+  border-color: var(--primary);
 }
 
 .money-kpi[data-tone="debt"][aria-selected="true"] .money-kpi__label,
 .money-kpi[data-tone="debt"] .money-kpi__value {
-  color: var(--danger);
+  color: var(--primary-text);
 }
 
 .money-kpi[data-tone="in"][aria-selected="true"] {
@@ -100,18 +106,19 @@
   border-color: var(--primary);
 }
 
-.money-kpi[data-tone="in"][aria-selected="true"] .money-kpi__label {
+.money-kpi[data-tone="in"][aria-selected="true"] .money-kpi__label,
+.money-kpi[data-tone="in"] .money-kpi__value {
   color: var(--primary-text);
 }
 
 .money-kpi[data-tone="out"][aria-selected="true"] {
-  background: rgba(251, 191, 36, 0.12);
-  border-color: var(--warning);
+  background: var(--danger-wash);
+  border-color: var(--danger);
 }
 
 .money-kpi[data-tone="out"][aria-selected="true"] .money-kpi__label,
 .money-kpi[data-tone="out"] .money-kpi__value {
-  color: var(--warning);
+  color: var(--danger);
 }
 
 .money-kpi[data-tone="fund"][aria-selected="true"] {
@@ -126,13 +133,6 @@
 
 .money-sheet {
   gap: 12px;
-}
-
-.money-sheet .catalog-table-wrap {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--card);
-  overflow: auto;
 }
 
 .money-totals {
@@ -535,6 +535,31 @@
 }
 
 @media (max-width: 560px) {
+  .money-kpis {
+    gap: 8px;
+  }
+
+  .money-kpi {
+    padding: 10px;
+    gap: 6px;
+  }
+
+  .money-kpi__label {
+    font-size: var(--text-sm);
+  }
+
+  .money-kpi__value {
+    font-size: var(--text-compact);
+  }
+
+  .money-filter .catalog-search {
+    flex: 1 1 180px;
+  }
+
+  .money-filter .catalog-search__input {
+    width: 100%;
+  }
+
   .money-grid-2,
   .money-alloc-inline {
     grid-template-columns: minmax(0, 1fr);

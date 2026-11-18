@@ -42,13 +42,20 @@ export function ReceivableTable({
         style={{ "--row-pad": `${page.padY}px` } as CSSProperties}
       >
         <table className="catalog-table" data-testid="money-receivable-table">
+          <colgroup>
+            <col style={{ width: "34%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "16%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "15%" }} />
+          </colgroup>
           <thead>
             <tr>
               <th>{labelFor("entity", "partner")}</th>
               <th>{labelFor("field", "role")}</th>
-              <th>Tổng phát sinh</th>
-              <th>{labelFor("money", "order_paid")}</th>
-              <th>{labelFor("money", "order_receivable")}</th>
+              <th className="num">Tổng phát sinh</th>
+              <th className="num">{labelFor("money", "order_paid")}</th>
+              <th className="num">{labelFor("money", "order_receivable")}</th>
             </tr>
           </thead>
           <tbody>
@@ -102,19 +109,25 @@ function PartnerRows({
       >
         <td>{partner.name}</td>
         <td>{roleLabel(partner.role)}</td>
-        <td>{formatDong(partner.totalBilled)}</td>
-        <td>{formatDong(partner.totalPaid)}</td>
-        <td>{formatDong(partner.receivable)}</td>
+        <td className="num">{formatDong(partner.totalBilled)}</td>
+        <td className="num">{formatDong(partner.totalPaid)}</td>
+        <td className="num">{formatDong(partner.receivable)}</td>
       </tr>
       {group.orders.length === 0 ? null : (
         <tr>
           <td colSpan={5}>
             <table className="catalog-table" data-testid="money-receivable-orders">
+              <colgroup>
+                <col style={{ width: "30%" }} />
+                <col style={{ width: "25%" }} />
+                <col style={{ width: "25%" }} />
+                <col style={{ width: "20%" }} />
+              </colgroup>
               <thead>
                 <tr>
                   <th>Mã</th>
                   <th>Ngày</th>
-                  <th>{labelFor("money", "order_receivable")}</th>
+                  <th className="num">{labelFor("money", "order_receivable")}</th>
                   <th>{labelFor("field", "status")}</th>
                 </tr>
               </thead>
@@ -123,7 +136,7 @@ function PartnerRows({
                   <tr key={order.id}>
                     <td>{order.code}</td>
                     <td>{formatMoneyDate(order.createdAt)}</td>
-                    <td>{formatDong(order.receivable)}</td>
+                    <td className="num">{formatDong(order.receivable)}</td>
                     <td>{orderStateLabel(order.state)}</td>
                   </tr>
                 ))}

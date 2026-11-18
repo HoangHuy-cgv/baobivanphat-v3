@@ -52,12 +52,20 @@ export function BlowingTable({
         style={{ "--row-pad": `${page.padY}px` } as CSSProperties}
       >
         <table className="catalog-table" data-testid="money-blowing-table">
+          <colgroup>
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "33%" }} />
+          </colgroup>
           <thead>
             <tr>
               <th>Ngày</th>
               <th>Loại</th>
               <th>{labelFor("field", "cash_category")}</th>
-              <th>{labelFor("field", "amount")}</th>
+              <th className="num">{labelFor("field", "amount")}</th>
               <th>{labelFor("field", "account")}</th>
               <th>Nội dung</th>
             </tr>
@@ -80,7 +88,7 @@ export function BlowingTable({
                   <td>{formatMoneyDate(row.createdAt)}</td>
                   <td>{kindLabel(row.kind)}</td>
                   <td>{categoryLabel(row.category, row.kind)}</td>
-                  <td>{formatDong(row.amount)}</td>
+                  <td className="num">{formatDong(row.amount)}</td>
                   <td>{accountLabel(row.account)}</td>
                   <td>{row.note ?? "—"}</td>
                 </tr>

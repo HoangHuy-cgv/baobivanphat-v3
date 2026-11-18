@@ -65,7 +65,7 @@ Visual palette, typography, and geometry tokens live in one owner: [public.css](
 
 | Token Group | Owning File | Tokens & Values | Agent Rule |
 | :--- | :--- | :--- | :--- |
-| **Surfaces** | `public.css` | `--canvas` (`#110f0d`), `--card` (`#161412`), `--section` (`#1a1714`), `--border` (`rgba(255, 255, 255, 0.08)`), `--border-hairline` (`rgba(255, 255, 255, 0.06)`) | Never use pure black (`#000`) or white surfaces in dark mode. |
+| **Surfaces** | `public.css` | `--canvas` (`#110f0d`, flat minimal dark surface with zero glow or grid overlay), `--card` (`#161412`), `--section` (`#1a1714`), `--border` (`rgba(255, 255, 255, 0.08)`), `--border-hairline` (`rgba(255, 255, 255, 0.06)`) | Never use pure black (`#000`) or white surfaces in dark mode. |
 | **Typography** | `public.css` | `"Be Vietnam Pro"` (`--font`); `--text-xl` (`20px` page title), `--text-lg` (`18px` drawer title), `--text-base` (`14px` body/table), `--text-compact` (`13px` hints/subtle) | All numeric quantities, currency `đ`, and dates must use `.num-tabular` (`tabular-nums`). |
 | **Semantic & Actions** | `public.css` | `--primary` (`#2563eb`), `--brand` (`#ec1c24`), `--success` (`#34d399`), `--warning` (`#fbbf24`), `--danger` (`#f87171`) | Action buttons use primary/ghost; status text uses semantic tokens. |
 | **Geometry** | `public.css` | `--radius-sm` (`4px`), `--radius-md` (`6px`), `--radius-lg` (`8px`), `--radius-xl` (`12px`), `--shadow-drawer` (`-4px 0 24px rgba(0, 0, 0, 0.6)`) | Controls take `--radius-sm`, panels `--radius-md`, and the drawer casts `--shadow-drawer`. Sidebar and drawer widths are literal lengths in the stylesheet, not tokens. |
@@ -96,7 +96,8 @@ The two AGPL repositories are read-only references. No file, component, styleshe
 ## 3. Shell navigation & layout structure
 
 ### 3.1 Sidebar & Dead-Nav rule
-* Fixed left sidebar (`240px`).
+* **Desktop (`>= 1024px`):** Slim fixed left sidebar (`200px`, `padding: 16px 12px`, `border-right: 1px solid var(--border-hairline)`), compact `16px` wordmark (`letter-spacing: 0.6px`), compact nav items (`padding: 8px 10px`, `gap: 10px`, `border: none`, `var(--text-compact)`), and monochrome quiet icons (`--text-faint` -> `--text-muted` on hover -> `--text` when active; zero per-module color overrides in the sidebar). Main content area uses `padding: 20px 32px 0`.
+* **Mobile (`< 1024px`, down to `390×844`):** Shell switches to a vertical stack with a `50px` `.mobile-topbar` (left `36×36` hamburger toggle, Vạn Phát mark, active screen name, and signed-in employee name on the right) and `.shell__main` `padding: 10px 14px 0`. The sidebar slides out as a fixed `248px` drawer (`z-index: 250`, `--card` surface) above `.mobile-nav-backdrop` (`z-index: 240`) and closes on backdrop click or route selection.
 * **Dead-Nav Hide Rule:** Sidebar renders only routes that are mounted, working, and permitted for the signed-in role (`v3-dead-nav-hidden-2026-11-10`).
 * **Navigation Order (Top to Bottom):**
   1. `Danh mục` (`/catalog`).
@@ -118,11 +119,12 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 
 ## 4. Shared UI kit primitives
 
-1. **`PageShell` & `Toolbar`:**
-   * Tabs on left, search field + compact filter in center, at most 1 primary CTA button on right (`Thêm <đối tượng>` trên danh mục; `Tạo <chứng từ>` trên giao dịch; **không có tiền tố `+` trên nút chính**).
+1. **`PageShell`, `Toolbar` & Segmented Filters:**
+   * Tabs on left (`.tabs` without a full-width `border-bottom`; only `.tabs__tab[aria-selected="true"]` keeps the `2px` `--primary` underline), search field (`36px`) + compact segmented filter strip (`.seg-group` / `.seg-btn`, `height: 28px`, subtle pill container with `aria-pressed="true"` highlight) in center, at most 1 primary CTA button on right (`36px` toolbar height; `Thêm <đối tượng>` trên danh mục; `Tạo <chứng từ>` trên giao dịch; **không có tiền tố `+` trên nút chính**).
    * Secondary toolbar actions use `.button--secondary`.
 2. **`FittedTable` & Sizing Modes:**
    * **No STT column, no machine codes:** Table opens directly with domain column (`Ngày` on transactions; entity short-name on masters).
+   * **Borderless flat tables:** `.catalog-table-wrap` renders directly on the flat canvas with zero outer card box. `thead th` stays quiet (`--text-faint`, `--text-sm`, `--weight-medium`, zero `border-bottom`); `1px solid var(--border-hairline)` separates `tbody` data rows only, with subtle hover (`rgba(255, 255, 255, 0.028)`). Proportional column widths prevent trailing right gaps; `.num` right-aligns `tabular-nums` cells/headers and `.center` centers column alignment.
    * **Two Sizing Modes (both wrapped in `overflow-x: auto`):**
      * `useFitPagination(active, watch)` ([fit-page.ts](../../src/modules/platform/views/fit-page.ts)): Fits rows dynamically to viewport height (`MIN_ROWS = 8`..`MAX_ROWS = 30`) with pagination footer (`Trước | Trang X / Y | Sau`).
      * `.table-wrap--scroll`: Sticky header with internal scroll for low-volume active queues (`Xin giá` -> `Chờ tính giá`; `Đơn hàng` -> `Đang xử lý`; `Kho & Mua hàng` -> `Chờ nhận & Giao`; `Sản xuất` -> `Bảng việc`).
@@ -229,7 +231,10 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 ### 5.4 `/money`: `Tài chính` (cash ledger, receivables & blowing machine)
 * **Job:** Cross-order receipts (`PT`), supplier payments (`PC`), customer refunds, blowing machine monthly fund.
 * **Access:** `accountant`, `director`.
-* **Chrome & Tabs (4 KPI cards as switcher, `useFitPagination`):**
+* **Chrome & Tabs (4 single-label + single-value KPI cards as switcher, `useFitPagination`, borderless flat tables):**
+  * KPI colors match drawer and operator semantics with strictly one label and one value (no secondary caption line): `Phải thu` (`debt`) blue (`--primary-text` / `--primary`), `Phiếu thu` (`in`) blue (`--primary-text` / `--primary`), `Phiếu chi` (`out`) red (`--danger` / `--danger-wash`), `Máy thổi` (`fund`) green (`--success` / `--success-wash`).
+  * Ledger status filters render as a compact `.seg-group` / `.seg-btn` strip alongside the search box and `36px` primary CTA (`Lập phiếu thu` / `Tạo phiếu chi`, no `+` prefix).
+  * Tables inherit the borderless flat `overflow-y: hidden` fit-paginated wrap (zero outer card border, zero internal scroll) with proportional `<colgroup>` columns and `.num` tabular right-alignment across currency columns.
   1. `Phải thu`: 2-level expandable table (Level 1: Partner summary -> Level 2: unpaid orders list).
   2. `Phiếu thu`: `Ngày | Đối tác | Phân loại | Số tiền | Tài khoản | Trạng thái`. Toolbar: `Lập phiếu thu`.
   3. `Phiếu chi`: `Ngày | Đối tượng / Nội dung | Phân loại | Số tiền | Tài khoản | Trạng thái`. Toolbar: `Tạo phiếu chi`.
