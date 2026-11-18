@@ -1,5 +1,8 @@
 export { ownerOfPartner, ownerShare, parseOwner, settlementEvent, settlementNote, settlementOf } from "./model/blowing-payout.ts";
 export {
+  accountBoard,
+  type AccountBalance,
+  type AccountBoard,
   type BlowingAction,
   blowingActions,
   type BlowingLine,
@@ -15,6 +18,9 @@ export {
   type MoneyBoard,
   type MoneyRole,
   narrowPartners,
+  type PartnerPaymentMode,
+  type PayableDocument,
+  type PayablePartner,
   ordersForPartner,
   postedAmount,
   type ReceivableLine,

@@ -1,4 +1,11 @@
-import type { FinancialAccount, VoucherCategory, VoucherKind, VoucherState } from "./voucher.ts";
+import type { TransferView } from "./transfer.ts";
+import {
+  ACCOUNTS,
+  type FinancialAccount,
+  type VoucherCategory,
+  type VoucherKind,
+  type VoucherState,
+} from "./voucher.ts";
 
 export type MoneyRole = "director" | "accountant";
 
@@ -44,11 +51,16 @@ export type BlowingMonth = {
   result: number;
 };
 
+export type PartnerPaymentMode = "prepaid" | "postpaid" | "credit";
+
 export type ReceivableOrder = {
   id: string;
   code: string;
   createdAt: string;
   state: string;
+  summary: string;
+  invoiced: boolean;
+  delivered: boolean;
   amountToCollect: number;
   paid: number;
   receivable: number;
@@ -59,14 +71,50 @@ export type ReceivablePartner = {
   code: string;
   name: string;
   role: "customer" | "supplier" | "both";
+  paymentMode: PartnerPaymentMode;
   totalBilled: number;
   totalPaid: number;
   receivable: number;
   orders: ReceivableOrder[];
 };
 
+export type PayableDocument = {
+  id: string;
+  referenceType: "purchase_order" | "print_job";
+  createdAt: string;
+  summary: string;
+  received: boolean;
+  invoiced: boolean;
+  amount: number;
+  paid: number;
+  payable: number;
+};
+
+export type PayablePartner = {
+  partnerId: string;
+  code: string;
+  name: string;
+  supplierKind: "material" | "silk";
+  paymentMode: PartnerPaymentMode;
+  totalBilled: number;
+  totalPaid: number;
+  payable: number;
+  documents: PayableDocument[];
+};
+
+export type AccountBalance = {
+  account: FinancialAccount;
+  inTotal: number;
+  outTotal: number;
+  balance: number;
+};
+
+export type AccountBoard = { total: number; items: AccountBalance[] };
+
 export type MoneyBoard = {
   receivables: { total: number; partners: ReceivablePartner[] };
+  payables: { total: number; partners: PayablePartner[] };
+  accounts: AccountBoard;
   vouchers: LedgerRow[];
   blowing: { fund: number; months: BlowingMonth[]; rows: BlowingLine[] };
 };
@@ -168,6 +216,28 @@ export function narrowPartners(
     next.push({ ...partner, orders });
   }
   return next;
+}
+
+export function accountBoard(
+  vouchers: readonly LedgerRow[],
+  transfers: readonly TransferView[],
+): AccountBoard {
+  const items = ACCOUNTS.map((account) => {
+    let inTotal = 0;
+    let outTotal = 0;
+    for (const row of vouchers) {
+      if (row.state !== "posted" || row.account !== account) continue;
+      if (row.kind === "receive") inTotal += row.amount;
+      else outTotal += row.amount;
+    }
+    for (const transfer of transfers) {
+      if (transfer.state !== "posted") continue;
+      if (transfer.toAccount === account) inTotal += transfer.amount;
+      if (transfer.fromAccount === account) outTotal += transfer.amount;
+    }
+    return { account, inTotal, outTotal, balance: inTotal - outTotal };
+  });
+  return { total: items.reduce((sum, item) => sum + item.balance, 0), items };
 }
 
 export function postedAmount(rows: readonly LedgerRow[], kind: VoucherKind): number {

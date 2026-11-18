@@ -57,6 +57,7 @@ settled for an upcoming screen.
 | `field` | form field labels | §2.1, §3, §7, §8, §10, §13, §20, §21, §24, §27 | shipped |
 | `handle_type` | pouch handle values | §6 | shipped |
 | `job_card_state` | job card states | §2.3 | planned |
+| `invoice` | issued and received invoice status | §10 | planned |
 | `location` | cylinder locations | §12 | shipped |
 | `material_group` | material groups | §24 | shipped |
 | `money` | computed order amounts | §10 | shipped |
@@ -154,6 +155,7 @@ A rejected quotation carries one reason:
 | `sales_order_state/draft` | Chờ cọc | Commercial order (ERPNext `Draft`, docstatus 0) for already-cataloged, priced products awaiting Gate 1 deposit / `Chốt đơn`. Never used as an unpriced inquiry or quotation. |
 | `sales_order_state/sale` | Đã chốt | Customer ordered and Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens; child `PO`/`IN`/`SX` unlocked. |
 | `sales_order_state/full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đang xử lý` while money is still owed (`order_receivable > 0`), including `postpaid`. |
+| `sales_order_state/not_full` | Chưa giao đủ | **Computed, never stored.** The opposite of `full`: delivered quantity is still below the settled quantity, including an order that delivered part of it. |
 | `sales_order_state/completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0` (for both `prepaid` and `postpaid`). Only this closes it. |
 | `sales_order_state/cancel` | Đã hủy | Terminal. |
 
@@ -455,6 +457,8 @@ machine, not inside the report.
 | `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `money/invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 | `money/receivable` | Phải thu | The money screen tab and drawer title for open customer debt. |
+| `money/payable` | Phải trả | The money screen card for what Vạn Phát owes suppliers. Planned: it stays empty until purchase and silk print documents exist ([money-api.md](../tech/money-api.md)). |
+| `money/cashbook` | Sổ quỹ | The money screen card that lists `PT` and `PC` together. |
 
 Collection labels, read from the three amounts and never stored:
 
@@ -498,6 +502,17 @@ A receipt and a payment each carry their own `other`, so one code never prints t
 list per kind, the reference account each one notes, and which categories take a partner, an employee, or an
 allocation, is [money.md](money.md) §1.4.
 
+Invoice status, read from the invoice flag and never stored. A sales order says whether Vạn Phát issued its invoice; a supplier document says whether the supplier's invoice is in hand. The `đủ` texts summarise a partner whose every open document carries the flag.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `invoice/issued` | Đã xuất | The order's `invoiced` flag is set. |
+| `invoice/not_issued` | Chưa xuất | The order's `invoiced` flag is clear. |
+| `invoice/all_issued` | Đã xuất đủ | Every open order of the partner is invoiced. |
+| `invoice/received` | Đã có | The supplier invoice for the document is in hand. Planned with `Phải trả`. |
+| `invoice/not_received` | Chưa có | The supplier invoice for the document is not in hand yet. Planned with `Phải trả`. |
+| `invoice/all_received` | Đã có đủ | Every open document of the supplier has its invoice in hand. Planned with `Phải trả`. |
+
 Ledger time filters:
 
 | Code | Label |
@@ -529,6 +544,7 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `cash_category/unspecified` | Khác | The neutral category text when a category is printed with no kind. A receipt and a payment still each carry their own `other`. |
 | `action/create_receive_voucher` | Lập phiếu thu | The button that opens the compose drawer for a `PT` receipt voucher. |
 | `action/create_pay_voucher` | Tạo phiếu chi | The button that opens the compose drawer for a `PC` payment voucher. |
+| `action/create_voucher` | Lập phiếu | The single button on `/money` that opens the compose drawer, where `Loại phiếu` picks receipt, payment, or transfer. |
 | `action/transfer_voucher` | Chuyển quỹ | The chip, title, and submit label of the internal transfer drawer (`cash_transfer` in [money.md §1.3](money.md)). |
 | `refusal/ask_accountant_release_deposit` | Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn | Shown on a draft order that carries a posted `PT` when the signed-in role may not unlink it; sales sees this instead of an unlink action ([money.md §4](money.md)). |
 
@@ -588,10 +604,11 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 | `screen/production` | Sản xuất |
 | `screen/inventory` | Kho & Mua hàng |
 | `screen/money` | Tài chính |
+| `screen/blowing` | Máy thổi |
 | `screen/floor_inventory` | Kho điện thoại |
 | `screen/floor_job` | Việc máy điện thoại |
 
-The two phone screens route at `/floor/inventory` and `/floor/job`.
+The two phone screens route at `/floor/inventory` and `/floor/job`. The `blowing` screen carries the name of the accounting unit it shows, `Máy thổi` ([§22](#22-accounting-unit)), so the screen and the unit read one word.
 
 A list screen's search box uses one placeholder, so neither list carries its own copy:
 

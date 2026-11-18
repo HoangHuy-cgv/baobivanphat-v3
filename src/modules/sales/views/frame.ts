@@ -2,6 +2,7 @@ import {
   formatMicrosQuantity,
   lineGoodsFromMicros,
   microsToQuantity,
+  orderSummary,
   orderTotal,
   parseQuantityMicros,
   toolTotal,
@@ -204,18 +205,6 @@ export function orderQuantityLabel(
   return quantityLabel(microsToQuantity(totalMicros), order.productGroup);
 }
 
-export function orderBrandDisplay(
-  order: Pick<OrderView, "brand" | "needsBrand" | "lines">,
-): string {
-  const cleanBrand = (order.brand ?? "").trim();
-  if (order.needsBrand || cleanBrand !== "") {
-    return cleanBrand || "—";
-  }
-  const primary = order.lines[0]?.productName ?? "";
-  if (primary === "") return "—";
-  return order.lines.length > 1 ? `${primary} (+${order.lines.length - 1})` : primary;
-}
-
 export function listLines(lines: OrderView["lines"]): ListLine[] {
   return lines.map((line) => ({
     name: line.productName,
@@ -257,7 +246,7 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       faceLabel: FACE_LABEL[placed.face],
       dateLabel: orderDateLabel(order.createdAt),
       customerName: order.customer.name,
-      brandDisplay: orderBrandDisplay(order),
+      brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),
       orderTotal: formatMoney(order.orderTotal),
       paidLabel: formatMoney(order.orderPaid),

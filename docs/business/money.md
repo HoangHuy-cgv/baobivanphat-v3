@@ -101,6 +101,16 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 * A posted `PT` allocation label may show the target code; the `Phải thu` order subtable may show `DH-YYMM-NNN`. No other list shows a code under `v3-codes-are-for-machines-2026-11-05`.
 * The endpoint shapes, pagination envelope, draft edit rules, and error statuses are in [money-api.md](../tech/money-api.md).
 
+### 1.5 Account totals (`Tài khoản`)
+
+Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 recorded moving through it. The server computes the numbers; no screen sums them itself.
+
+* `inTotal` is the sum of `posted` `PT` on the account plus `posted` transfers whose `to_account` is the account.
+* `outTotal` is the sum of `posted` `PC` on the account plus `posted` transfers whose `from_account` is the account.
+* `balance = inTotal - outTotal`, and the card total is the sum of the four balances, so a transfer never changes it.
+* A `draft` or `unapproved` voucher and a cancelled voucher or transfer move nothing. The unit does not matter: a `blowing_machine` voucher still moves money through a `Vạn Phát` account (§6).
+* v3 stores no opening balance, so `balance` is the net of what v3 recorded since go-live, not the bank statement balance, and it can be negative. Whether to record an opening balance per account is an open operator question.
+
 ---
 
 ## 2. State machine & posting workflow

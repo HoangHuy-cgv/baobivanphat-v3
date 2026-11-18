@@ -47,6 +47,7 @@ export const SCREEN_CODES = [
   "inventory",
   "production",
   "money",
+  "blowing",
   "floor_inventory",
   "floor_job",
 ] as const;
@@ -63,6 +64,7 @@ export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
   inventory: ["director", "accountant"],
   production: ["director", "workshop_manager"],
   money: ["director", "accountant"],
+  blowing: ["director", "accountant"],
   floor_inventory: ["warehouse"],
   floor_job: ["technician"],
 };
