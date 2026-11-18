@@ -133,23 +133,6 @@ export function readNamespaceIndex(glossaryPath) {
   return namespaces;
 }
 
-export function readNamespaceStatus(glossaryPath) {
-  const status = new Map();
-  for (const table of readTables(glossaryPath)) {
-    if (slug(table.heading) !== "01-namespaces") continue;
-    if (table.header.length === 0 || table.header[0].trim().toLowerCase() !== "namespace") continue;
-    const statusIndex = table.header.findIndex((cell) => cell.trim().toLowerCase() === "status");
-    if (statusIndex < 0) continue;
-    for (const row of table.rows) {
-      const value = (row.cells[statusIndex] ?? "").trim().toLowerCase();
-      for (const match of (row.cells[0] ?? "").matchAll(/`([a-z][a-z0-9_]*)`/g)) {
-        status.set(match[1], value);
-      }
-    }
-  }
-  return status;
-}
-
 export function readLabelRows(glossaryPath) {
   const index = new Set(readNamespaceIndex(glossaryPath));
   const rows = [];

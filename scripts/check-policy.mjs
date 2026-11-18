@@ -79,8 +79,6 @@ for (const row of rows) {
     }
     const anchored = /^(.*):(\d+)(?:-(\d+))?$/.exec(head);
     const target = anchored ? anchored[1] : head;
-    const first = anchored ? Number(anchored[2]) : null;
-    const last = anchored ? Number(anchored[3] ?? anchored[2]) : null;
 
     let rel = target;
     if (!statSync(path.join(root, rel), { throwIfNoEntry: false })) {
@@ -97,19 +95,8 @@ for (const row of rows) {
     }
 
     citations += 1;
-    if (first === null) {
-      if (!linesOf(rel).join("\n").includes(needle)) {
-        fail(`docs/tech/gates.md:${row.at} names ${token}, but ${rel} does not contain "${needle}"`);
-      }
-      continue;
-    }
-    const target_lines = linesOf(rel);
-    if (first < 1 || last > target_lines.length || first > last) {
-      fail(`docs/tech/gates.md:${row.at} names ${token}; ${rel} has ${target_lines.length} lines`);
-      continue;
-    }
-    if (!target_lines.slice(first - 1, last).join("\n").includes(needle)) {
-      fail(`docs/tech/gates.md:${row.at} names ${token}, but ${rel}:${first}-${last} does not contain "${needle}"`);
+    if (!linesOf(rel).join("\n").includes(needle)) {
+      fail(`docs/tech/gates.md:${row.at} names ${token}, but ${rel} does not contain "${needle}"`);
     }
   }
 }

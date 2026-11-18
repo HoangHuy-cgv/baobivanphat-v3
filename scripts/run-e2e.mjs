@@ -2,7 +2,6 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
-import { changedPaths, resolve as resolveScope } from "./e2e-scope.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const begun = Date.now();
 const state = { port: 0, baseUrl: "", stateDir: "" };
@@ -168,38 +167,7 @@ const argv = process.argv.slice(2);
 const separator = argv.indexOf("--");
 const head = separator >= 0 ? argv.slice(0, separator) : argv;
 const tail = separator >= 0 ? argv.slice(separator + 1) : [];
-let playwrightArgs = [...head, ...tail];
-const changed = head.includes("--changed");
-if (changed) {
-  let base = null;
-  const own = [];
-  for (let index = 0; index < head.length; index += 1) {
-    if (head[index] === "--changed") continue;
-    if (head[index] === "--base") {
-      base = head[index + 1] ?? null;
-      index += 1;
-      continue;
-    }
-    own.push(head[index]);
-  }
-  const scope = resolveScope(changedPaths(root, base), { root });
-  for (const entry of scope.entries) {
-    const shown = entry.mode === "full" ? "full" : entry.mode === "none" ? "none" : entry.specs.join(", ");
-    console.log(`${entry.path} -> ${entry.owner} -> ${shown}`);
-  }
-  if (scope.mode === "none") {
-    for (const reason of scope.reasons) console.log(`  ${reason}`);
-    console.log("e2e scope: no changed path selects a spec, nothing to run");
-    process.exit(0);
-  }
-  if (scope.mode === "full") {
-    console.log("e2e scope: full");
-    playwrightArgs = [...own, ...tail];
-  } else {
-    console.log(`e2e scope: ${scope.specs.length} specs`);
-    playwrightArgs = [...scope.specs.map((spec) => `tests/e2e/${spec}`), ...own, ...tail];
-  }
-}
+const playwrightArgs = [...head, ...tail];
 await resolve();
 const server = await start();
 let code = 1;

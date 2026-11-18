@@ -50,7 +50,7 @@ Keep implementation internals out of every feature file. That means no database 
 | Tài chính | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
 | Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `quotations.spec.ts`, `sales.spec.ts`, `money.spec.ts`, `product-bom.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
 
-The Specs column is derived from [FEATURES.md](../FEATURES.md), and `scripts/e2e-scope.mjs` reads it to compute each module's closure; a new spec lands in FEATURES first and then in this row.
+The Specs column is derived from [FEATURES.md](../FEATURES.md); a new spec lands in FEATURES first and then in this row.
 
 ## Not yet mapped
 

@@ -17,7 +17,6 @@
     "clean": "node scripts/clean.mjs",
     "test": "vitest run",
     "test:e2e": "node scripts/run-e2e.mjs",
-    "test:e2e:changed": "node scripts/run-e2e.mjs --changed",
     "merge": "node scripts/merge-when-green.mjs"
   },
   "dependencies": {

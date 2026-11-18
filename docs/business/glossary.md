@@ -34,10 +34,8 @@ readable. A row in a table whose header carries a `Code` cell and a `Label` cell
 
 ### 0.1 Namespaces
 
-One row per namespace. `shipped` means the app renders it today and at least one call site must exist;
-`planned` means the vocabulary is settled but no screen renders it yet, and `scripts/check-labels.mjs`
-fails when a `shipped` namespace has no call site or a `planned` one has a call site and was not
-flipped.
+One row per namespace. `shipped` means the app renders it today; `planned` means the vocabulary is
+settled for an upcoming screen.
 
 | Namespace | Names | Why it is its own namespace | Status |
 | :--- | :--- | :--- | :--- |

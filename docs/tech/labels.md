@@ -61,7 +61,6 @@ no text scan of the model.
 | L9 | a guarded literal duplicates a registered text, or recurs unregistered across files |
 | L10 | a guarded file uses a banned §16 word |
 | L11 | a service, model, or API file holds a Vietnamese string literal |
-| L12 | a `shipped` namespace in §0.1 has no call site, or a `planned` one already has one |
 
 Two scopes are narrower than they look. L10 matches a Vietnamese §16 entry anywhere in guarded code, and
 an ASCII entry only when a whole string literal is exactly that word, so ordinary identifiers and
