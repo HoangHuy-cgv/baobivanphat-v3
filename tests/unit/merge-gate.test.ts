@@ -1,13 +1,30 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { decide, decideVerdict, needsJudge, requiredJobs, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
+import { judgeStatus, parseJudgeArgs } from "../../scripts/judge-post.mjs";
+import {
+  decide,
+  decideJudgeStatus,
+  decideVerdict,
+  JUDGE_EXEMPT_FILES,
+  JUDGE_NEVER_EXEMPT,
+  needsJudge,
+  requiredJobs,
+  requiredJobsFromDisk,
+  resolveJudgeLogin,
+  type CheckRun,
+  type CommitStatus,
+  type IssueComment,
+} from "../../scripts/merge-when-green.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const required = ["check", "browser"];
 const head = "a".repeat(40);
 const owner = "HoangHuy-cgv";
+const judgeLogin = "bbvp-judge";
 
 function greenRuns(): CheckRun[] {
   return [
@@ -26,6 +43,14 @@ function comment(id: number, body: string, login = owner, type = "User"): IssueC
 
 function judge(comments: IssueComment[], headSha = head) {
   return decideVerdict({ comments, owner, headSha });
+}
+
+function status(id: number, state: string, login = judgeLogin, sha = head, context = "judge"): CommitStatus {
+  return { id, state, context, url: `https://api.github.com/repos/${owner}/baobivanphat-v3/statuses/${sha}`, creator: { login } };
+}
+
+function judgeByStatus(statuses: CommitStatus[], authorLogin = owner) {
+  return decideJudgeStatus({ statuses, judgeLogin, authorLogin, headSha: head });
 }
 
 describe("merge gate", () => {
@@ -166,19 +191,42 @@ describe("merge gate", () => {
     expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
   });
 
-  it("needs no judge for a tooling-scripts-only change", () => {
-    expect(needsJudge(["scripts/clean.mjs", "scripts/db-migrate.mjs"])).toBe(false);
+  it("needs no judge when every file is on the exempt list", () => {
+    expect(needsJudge(["scripts/clean.mjs", "docs/tech/stack.md", "tests/unit/cli-doc.test.ts"])).toBe(false);
   });
 
-  it("needs no judge for unit tests and tech docs", () => {
-    expect(needsJudge(["tests/unit/merge-gate.test.ts", "docs/tech/gates.md"])).toBe(false);
+  it("needs a judge for a file next to an exempt one but not on the list", () => {
+    expect(needsJudge(["scripts/db-migrate.mjs"])).toBe(true);
+    expect(needsJudge(["docs/tech/gates.md"])).toBe(true);
+    expect(needsJudge(["tests/unit/merge-gate.test.ts"])).toBe(true);
   });
 
-  it("needs a judge for gate-enforcement scripts", () => {
-    expect(needsJudge(["scripts/check-policy.mjs"])).toBe(true);
-    expect(needsJudge(["scripts/merge-when-green.mjs"])).toBe(true);
-    expect(needsJudge(["scripts/e2e-changed.mjs"])).toBe(true);
-    expect(needsJudge(["scripts/run-e2e.mjs"])).toBe(true);
+  it("needs a judge for gate-enforcement and production scripts", () => {
+    for (const file of [
+      "scripts/check-policy.mjs",
+      "scripts/merge-when-green.mjs",
+      "scripts/merge-gate.json",
+      "scripts/judge-post.mjs",
+      "scripts/e2e-changed.mjs",
+      "scripts/run-e2e.mjs",
+      "scripts/d1-migrate-production.mjs",
+      "scripts/lib/d1-migrations.mjs",
+      "scripts/control-v3.mjs",
+      "scripts/control-v3/cli.mjs",
+      ".github/workflows/check.yml",
+    ]) {
+      expect(needsJudge([file])).toBe(true);
+    }
+  });
+
+  it("no exempt file matches a never-exempt pattern", () => {
+    const clashes = JUDGE_EXEMPT_FILES.filter((file) => JUDGE_NEVER_EXEMPT.some((pattern) => pattern.test(file)));
+    expect(clashes).toEqual([]);
+  });
+
+  it("every exempt file exists on disk", () => {
+    const missing = JUDGE_EXEMPT_FILES.filter((file) => !existsSync(path.join(root, file)));
+    expect(missing).toEqual([]);
   });
 
   it("needs a judge for a rename out of product code", () => {
@@ -199,5 +247,66 @@ describe("merge gate", () => {
 
   it("needs a judge when the file list is empty", () => {
     expect(needsJudge([])).toBe(true);
+  });
+
+  it("allows a success status by the judge login on the head", () => {
+    const result = judgeByStatus([status(5, "success")]);
+    expect(result.allowed).toBe(true);
+    expect(result.lines).toContain(`  ok    judge ACCEPT by ${judgeLogin} for head ${head.slice(0, 7)}`);
+  });
+
+  it("a status by another login is ignored", () => {
+    const result = judgeByStatus([status(5, "success", owner), status(6, "success", "someone-else")]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`no judge status by ${judgeLogin} on head ${head.slice(0, 7)}`);
+  });
+
+  it("a status for another commit is ignored", () => {
+    const result = judgeByStatus([status(5, "success", judgeLogin, "b".repeat(40))]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`no judge status by ${judgeLogin} on head ${head.slice(0, 7)}`);
+  });
+
+  it("a status in another context is ignored", () => {
+    const result = judgeByStatus([status(5, "success", judgeLogin, head, "ci/other")]);
+    expect(result.allowed).toBe(false);
+  });
+
+  it("a REJECT status blocks", () => {
+    const result = judgeByStatus([status(5, "success"), status(9, "failure")]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`judge status by ${judgeLogin} is failure on head ${head.slice(0, 7)}`);
+  });
+
+  it("a newer ACCEPT status clears an older REJECT", () => {
+    expect(judgeByStatus([status(9, "success"), status(5, "failure")]).allowed).toBe(true);
+  });
+
+  it("refuses a judge login that is the pr author", () => {
+    const result = judgeByStatus([status(5, "success")], judgeLogin.toUpperCase());
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toContain("is the pr author");
+  });
+
+  it("an env judge login cannot override the configured one", () => {
+    expect(resolveJudgeLogin({ configured: judgeLogin, env: owner }).error).toContain("differs");
+    expect(resolveJudgeLogin({ configured: judgeLogin, env: undefined }).login).toBe(judgeLogin);
+    expect(resolveJudgeLogin({ configured: "", env: judgeLogin }).login).toBe(judgeLogin);
+    expect(resolveJudgeLogin({ configured: "", env: "" }).login).toBeNull();
+  });
+
+  it("judge:post maps ACCEPT to success and REJECT to failure on the judge context", () => {
+    expect(judgeStatus({ verdict: "ACCEPT", headSha: head, reason: "" })).toEqual({
+      state: "success",
+      context: "judge",
+      description: `VERDICT: ACCEPT ${head}`,
+    });
+    expect(judgeStatus({ verdict: "REJECT", headSha: head, reason: "x" }).state).toBe("failure");
+  });
+
+  it("judge:post refuses a verdict other than ACCEPT or REJECT", () => {
+    expect(parseJudgeArgs(["--pr", "3", "--verdict", "ESCALATE"]).error).toBe("--verdict ACCEPT|REJECT is required");
+    expect(parseJudgeArgs(["--pr", "x", "--verdict", "ACCEPT"]).error).toBe("--pr <n> is required");
+    expect(parseJudgeArgs(["--pr", "3", "--verdict", "ACCEPT"]).args?.verdict).toBe("ACCEPT");
   });
 });

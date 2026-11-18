@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const workflowFile = ".github/workflows/check.yml";
+const gateConfigFile = "scripts/merge-gate.json";
 const baseBranch = "main";
 const api = "https://api.github.com";
 
@@ -47,7 +48,7 @@ export function requiredJobsFromDisk(root) {
   return requiredJobs(readFileSync(path.join(root, workflowFile), "utf8"));
 }
 
-function short(sha) {
+export function short(sha) {
   return typeof sha === "string" ? sha.slice(0, 7) : "none";
 }
 
@@ -115,17 +116,76 @@ export function decideVerdict({ comments, owner, headSha }) {
   return { allowed: true, lines, reason: null };
 }
 
-export const JUDGE_EXEMPT_PREFIXES = ["scripts/", "tests/unit/", "docs/tech/"];
+export const JUDGE_EXEMPT_FILES = [
+  "scripts/clean.mjs",
+  "scripts/clean-targets.mjs",
+  "scripts/evidence-path.mjs",
+  "docs/tech/stack.md",
+  "docs/tech/module-spec.md",
+  "tests/unit/cli-doc.test.ts",
+  "tests/unit/parse-material-spec.test.ts",
+];
 
-export const JUDGE_NEVER_EXEMPT_PREFIXES = ["scripts/check", "scripts/merge", "scripts/run-e2e", "scripts/e2e-"];
+export const JUDGE_NEVER_EXEMPT = [
+  /^\.github\//,
+  /^scripts\/d1-/,
+  /^scripts\/lib\//,
+  /^scripts\/control-v3/,
+  /^scripts\/check/,
+  /^scripts\/merge/,
+  /^scripts\/judge/,
+  /^scripts\/run-e2e/,
+  /^scripts\/e2e-/,
+];
 
 export function needsJudge(files) {
   if (files.length === 0) return true;
-  if (files.some((file) => JUDGE_NEVER_EXEMPT_PREFIXES.some((prefix) => file.startsWith(prefix)))) return true;
-  return files.some((file) => !JUDGE_EXEMPT_PREFIXES.some((prefix) => file.startsWith(prefix)));
+  if (files.some((file) => JUDGE_NEVER_EXEMPT.some((pattern) => pattern.test(file)))) return true;
+  return files.some((file) => !JUDGE_EXEMPT_FILES.includes(file));
 }
 
-function repoSlug() {
+export const JUDGE_CONTEXT = "judge";
+
+export function decideJudgeStatus({ statuses, judgeLogin, authorLogin, headSha }) {
+  const lines = [];
+  const refuse = (reason) => ({ allowed: false, lines, reason });
+  if (judgeLogin.toLowerCase() === (authorLogin ?? "").toLowerCase()) {
+    return refuse(`judge login ${judgeLogin} is the pr author, so the verdict would be self-issued`);
+  }
+  const head = headSha.toLowerCase();
+  const judged = statuses
+    .filter((status) => status?.context === JUDGE_CONTEXT)
+    .filter((status) => (status.creator?.login ?? "").toLowerCase() === judgeLogin.toLowerCase())
+    .filter((status) => (status.url ?? "").toLowerCase().endsWith(`/statuses/${head}`))
+    .sort((left, right) => Number(right.id) - Number(left.id));
+  const newest = judged[0];
+  if (newest === undefined) {
+    return refuse(`no ${JUDGE_CONTEXT} status by ${judgeLogin} on head ${short(headSha)}`);
+  }
+  lines.push(`  judge ${newest.state} by ${judgeLogin} on ${short(headSha)}`);
+  if (newest.state !== "success") {
+    return refuse(`${JUDGE_CONTEXT} status by ${judgeLogin} is ${newest.state} on head ${short(headSha)}`);
+  }
+  lines.push(`  ok    judge ACCEPT by ${judgeLogin} for head ${short(headSha)}`);
+  return { allowed: true, lines, reason: null };
+}
+
+export function resolveJudgeLogin({ configured, env }) {
+  const fromConfig = (configured ?? "").trim();
+  const fromEnv = (env ?? "").trim();
+  if (fromConfig !== "" && fromEnv !== "" && fromConfig.toLowerCase() !== fromEnv.toLowerCase()) {
+    return { login: null, error: `JUDGE_LOGIN ${fromEnv} differs from ${gateConfigFile} judgeLogin ${fromConfig} on ${baseBranch}` };
+  }
+  return { login: fromConfig || fromEnv || null, error: null };
+}
+
+export const FORGEABLE_WARNING = [
+  "merge-gate: WARNING: no judge login is configured, so the judge verdict is read from an owner comment.",
+  "merge-gate: WARNING: every bot posts as the owner, so that verdict is FORGEABLE. Set judgeLogin in",
+  "merge-gate: WARNING: scripts/merge-gate.json on main (docs/tech/gates.md, Judge identity) to make the gate strict.",
+];
+
+export function repoSlug() {
   if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
   const remote = spawnSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" });
   const url = (remote.stdout ?? "").trim();
@@ -150,7 +210,7 @@ function parseArgs(argv) {
   return { args };
 }
 
-async function call(token, method, route, body) {
+export async function call(token, method, route, body) {
   const response = await fetch(`${api}${route}`, {
     method,
     headers: {
@@ -169,6 +229,56 @@ async function call(token, method, route, body) {
     data = null;
   }
   return { status: response.status, data };
+}
+
+async function readGateConfig(token, repo) {
+  const read = await call(token, "GET", `/repos/${repo}/contents/${gateConfigFile}?ref=${baseBranch}`);
+  if (read.status === 404) return { judgeLogin: "", error: null };
+  if (read.status !== 200 || typeof read.data?.content !== "string") {
+    return { judgeLogin: "", error: `${gateConfigFile} on ${baseBranch} could not be read (${read.status})` };
+  }
+  try {
+    const parsed = JSON.parse(Buffer.from(read.data.content, "base64").toString("utf8"));
+    return { judgeLogin: typeof parsed.judgeLogin === "string" ? parsed.judgeLogin : "", error: null };
+  } catch {
+    return { judgeLogin: "", error: `${gateConfigFile} on ${baseBranch} is not valid JSON` };
+  }
+}
+
+async function readJudge(token, repo, pr, headSha, authorLogin) {
+  const config = await readGateConfig(token, repo);
+  if (config.error) return { error: config.error };
+  const resolved = resolveJudgeLogin({ configured: config.judgeLogin, env: process.env.JUDGE_LOGIN });
+  if (resolved.error) return { error: resolved.error };
+  if (resolved.login !== null) {
+    const statuses = [];
+    let page = 1;
+    let more = true;
+    while (more && page <= 10) {
+      const listed = await call(token, "GET", `/repos/${repo}/commits/${headSha}/statuses?per_page=100&page=${page}`);
+      if (listed.status !== 200 || !Array.isArray(listed.data)) {
+        return { error: `statuses for ${short(headSha)} could not be read (${listed.status})` };
+      }
+      statuses.push(...listed.data);
+      more = listed.data.length === 100;
+      page += 1;
+    }
+    return { verdict: decideJudgeStatus({ statuses, judgeLogin: resolved.login, authorLogin, headSha }) };
+  }
+  for (const line of FORGEABLE_WARNING) console.log(line);
+  const comments = [];
+  let page = 1;
+  let more = true;
+  while (more && page <= 10) {
+    const listed = await call(token, "GET", `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
+    if (listed.status !== 200 || !Array.isArray(listed.data)) {
+      return { error: `comments for pr #${pr} could not be read (${listed.status})` };
+    }
+    comments.push(...listed.data);
+    more = listed.data.length === 100;
+    page += 1;
+  }
+  return { verdict: decideVerdict({ comments, owner: repo.split("/")[0], headSha }) };
 }
 
 function fail(reason) {
@@ -211,7 +321,6 @@ async function main(argv) {
   console.log(`merge-gate: required ${required.join(", ")}`);
 
   if (pr !== null) {
-    const owner = repo.split("/")[0];
     const files = [];
     let filePage = 1;
     let moreFiles = true;
@@ -233,23 +342,12 @@ async function main(argv) {
       return fail(`files for pr #${pr} exceed 1000 entries; split the PR so every file is judged`);
     }
     if (!needsJudge(files)) {
-      console.log("  judge skipped: technical-only change");
+      console.log("  judge skipped: every file is on JUDGE_EXEMPT_FILES");
     } else {
-      const comments = [];
-      let page = 1;
-      let more = true;
-      while (more && page <= 10) {
-        const listed = await call(token, "GET", `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
-        if (listed.status !== 200 || !Array.isArray(listed.data)) {
-          return fail(`comments for pr #${pr} could not be read (${listed.status})`);
-        }
-        comments.push(...listed.data);
-        more = listed.data.length === 100;
-        page += 1;
-      }
-      const judge = decideVerdict({ comments, owner, headSha });
-      for (const line of judge.lines) console.log(line);
-      if (!judge.allowed) return fail(judge.reason);
+      const judge = await readJudge(token, repo, pr, headSha, prState.user?.login ?? "");
+      if (judge.error) return fail(judge.error);
+      for (const line of judge.verdict.lines) console.log(line);
+      if (!judge.verdict.allowed) return fail(judge.verdict.reason);
     }
   } else {
     console.log("merge-gate: judge not checked without --pr");
