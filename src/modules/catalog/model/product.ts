@@ -82,11 +82,12 @@ export type ProductInput = {
   colour: Colour | null;
   materialSpec: string | null;
   sellingPrice: number | null;
+  silkPrintPrice: number | null;
   customerId: string | null;
   pendingPlateFee: number;
 };
 
-export type ProductSpec = Omit<ProductInput, "name" | "sellingPrice" | "customerId" | "pendingPlateFee">;
+export type ProductSpec = Omit<ProductInput, "name" | "sellingPrice" | "silkPrintPrice" | "customerId" | "pendingPlateFee">;
 
 export type ProductRow = ProductInput & {
   id: string;
@@ -120,6 +121,7 @@ export type ProductErrorCode =
   | "invalid_width"
   | "invalid_cut_pitch"
   | "invalid_selling_price"
+  | "invalid_silk_print_price"
   | "missing_dimension"
   | "bottom_gusset_required"
   | "side_gusset_required"
@@ -403,6 +405,12 @@ export function parseProductInput(raw: unknown): ProductInput {
       "selling price",
       1,
     ),
+    silkPrintPrice: optionalInt(
+      record.silkPrintPrice,
+      "invalid_silk_print_price",
+      "silk print price",
+      0,
+    ),
     customerId: optionalText(record.customerId),
     pendingPlateFee: optionalInt(
       record.pendingPlateFee,
@@ -412,6 +420,12 @@ export function parseProductInput(raw: unknown): ProductInput {
     ) ?? 0,
   };
 
+  if (input.silkPrintPrice !== null && input.productGroup !== "tui_ngcs") {
+    throw new ProductError(
+      "invalid_silk_print_price",
+      "only a tui_ngcs stock product carries a silk print price",
+    );
+  }
   if (input.productGroup === "tui_ngcs" && input.customerId !== null) {
     throw new ProductError(
       "invalid_customer_product",
@@ -465,6 +479,7 @@ export function productChanges(before: ProductInput, after: ProductInput): Field
   push("colour", before.colour, after.colour);
   push("material_spec", before.materialSpec, after.materialSpec);
   push("selling_price", before.sellingPrice, after.sellingPrice);
+  push("silk_print_price", before.silkPrintPrice, after.silkPrintPrice);
   push("customer_id", before.customerId, after.customerId);
   push("pending_plate_fee", before.pendingPlateFee, after.pendingPlateFee);
   return changes;
@@ -499,6 +514,8 @@ export function assertProductStructureImmutable(before: ProductInput, after: Pro
   }
 }
 
+const PRICE_FIELDS: ReadonlySet<string> = new Set(["selling_price", "silk_print_price"]);
+
 export type ProductActions = { spec: boolean; price: boolean };
 
 export type ProductSavePlan = {
@@ -513,8 +530,8 @@ export function productSavePlan(
   actions: ProductActions,
 ): ProductSavePlan {
   const changes = productChanges(before, after);
-  const specChanges = changes.filter((change) => change.field !== "selling_price");
-  const priceChanged = changes.some((change) => change.field === "selling_price");
+  const specChanges = changes.filter((change) => !PRICE_FIELDS.has(change.field));
+  const priceChanged = changes.some((change) => PRICE_FIELDS.has(change.field));
   if ((specChanges.length > 0 && !actions.spec) || (priceChanged && !actions.price)) {
     return { changes: [], specRefused: true, priceIgnored: false };
   }

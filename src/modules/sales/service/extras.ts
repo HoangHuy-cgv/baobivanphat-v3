@@ -19,7 +19,6 @@ import {
 } from "./session.ts";
 
 const DESIGN_ACTION = "attach_or_replace_design_file" as const;
-const PURCHASE_ACTION = "create_order_driven_purchase_order" as const;
 const ROUTE_ACTION = "select_route" as const;
 
 export async function attachDesignFile(env: Env, request: Request, orderId: string): Promise<Response> {
@@ -34,7 +33,7 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
     if (bundle.order.state === "cancel") {
       return fail(new SalesError("invalid_order_state", "a cancelled order takes no new file"));
     }
-    if (bundle.order.state === "sale" && bundle.order.purchaseNoted) {
+    if (bundle.order.state === "sale" && bundle.order.liveChildren.length > 0) {
       return fail(
         new SalesError("line_locked_by_child", "design file cannot change after child documents start"),
       );
@@ -67,7 +66,7 @@ export async function selectOrderRoute(env: Env, request: Request, orderId: stri
     if (bundle.order.state !== "sale") {
       return fail(new SalesError("invalid_order_state", "route can only be set on a confirmed order"));
     }
-    if (bundle.order.purchaseNoted) {
+    if (bundle.order.liveChildren.length > 0) {
       return fail(new SalesError("line_locked_by_child", "route locks once PO or SX begins"));
     }
     if (bundle.lines.some((line) => line.productGroup !== "laminated_pouch")) {
@@ -230,7 +229,7 @@ export async function getOrderWorkspace(
           can(session.role, "select_route") === "allow" &&
           order.state === "sale" &&
           order.productGroup === "laminated_pouch" &&
-          !order.purchaseNoted,
+          !order.hasLiveChildren,
         canToggleInvoiced:
           (session.role === "director" || session.role === "accountant") && order.state === "sale",
         canConfirm: can(session.role, "confirm_sales_order") === "allow" && order.state === "draft",
@@ -254,29 +253,6 @@ export async function orderHistory(env: Env, request: Request, orderId: string):
     lines.push({ lineId: line.id, history: await listChanges(env, "sales_order_line", line.id) });
   }
   return json({ history, lines }, 200);
-}
-
-export async function noteOrderPurchase(env: Env, request: Request, orderId: string): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (!allowed(session, PURCHASE_ACTION)) return forbidden();
-  try {
-    const bundle = await loadBundle(env, orderId);
-    if (!bundle) return fail(new SalesError("order_not_found", `${orderId} names no order`));
-    if (!bundle.order.purchaseNoted) {
-      await dbFor(env)
-        .update(salesOrder)
-        .set({ purchaseNoted: true, updatedAt: new Date() })
-        .where(eq(salesOrder.id, bundle.order.id));
-      await recordFields(env, session.actor, "sales_order", bundle.order.id, [
-        { field: "purchase_noted", before: "false", after: "true" },
-      ]);
-    }
-    return reloadOrder(env, orderId);
-  } catch (error) {
-    if (error instanceof SalesError) return fail(error);
-    throw error;
-  }
 }
 
 export async function salesOptions(env: Env, request: Request): Promise<Response> {

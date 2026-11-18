@@ -1,0 +1,347 @@
+import { mkdtempSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import { applyMigrations, envFor } from "../../../testing/db.ts";
+import type { Role } from "../../access/public.ts";
+import type { Env } from "../../platform/public.ts";
+
+const holders = vi.hoisted(() => ({
+  session: null as { actor: { userId: string; phone: null; name: string }; role: string; employeeId: string } | null,
+}));
+
+vi.mock("../../access/public.ts", async () => {
+  const actual = await vi.importActual<typeof import("../../access/public.ts")>("../../access/public.ts");
+  return { ...actual, resolveEmployeeSession: async () => holders.session };
+});
+
+import { purchaseBoard } from "./board.ts";
+import {
+  cancelPurchaseOrder,
+  closePurchaseOrder,
+  createPurchaseOrder,
+  editPurchaseOrder,
+  getPurchaseOrder,
+  suggestForSalesOrder,
+} from "./orders.ts";
+import { createPrintJob, returnPrintJob } from "./print-jobs.ts";
+import { cancelReceipt, createReceipt, createSupplierReturn, postReceipt } from "./receipts.ts";
+import { readReturnPhoto, uploadReturnPhoto } from "./uploads.ts";
+
+const SUPPLIER = "supplier-film";
+const SILK = "supplier-silk";
+const CUSTOMER = "customer-1";
+const ROLL = "product-roll";
+const NGCS = "product-ngcs";
+const FILM = "material-film";
+const ORDER = "order-1";
+const ROLL_LINE = "sol-roll";
+const NGCS_ORDER = "order-ngcs";
+const NGCS_LINE = "sol-ngcs";
+
+type Answer = { status: number; error?: string; [key: string]: unknown };
+type Line = { id: string; quantity: number; netReceived: number };
+type Receipt = { id: string; code: string; state: string; isReturn: boolean };
+type Po = {
+  id: string;
+  code: string;
+  state: string;
+  amount: number;
+  paid: number;
+  payable: number;
+  lines: Line[];
+  receipts: Receipt[];
+};
+
+let db: DatabaseSync;
+let env: Env;
+const media = new Map<string, { bytes: Uint8Array; type: string }>();
+
+function signIn(role: Role): void {
+  holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
+}
+
+function req(body?: unknown, init: { type?: string; raw?: Uint8Array } = {}): Request {
+  if (init.raw !== undefined) {
+    return new Request("http://local/api/purchase", {
+      method: "POST",
+      headers: { "content-type": init.type ?? "image/png" },
+      body: new Blob([init.raw as Uint8Array<ArrayBuffer>]),
+    });
+  }
+  return new Request("http://local/api/purchase", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+}
+
+async function answered(response: Response): Promise<Answer> {
+  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: response.status, ...body };
+}
+
+function po(answer: Answer): Po {
+  expect(answer.error).toBeUndefined();
+  return answer.order as Po;
+}
+
+const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+
+function seed(): void {
+  db.exec(
+    `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
+      `('${CUSTOMER}', 'DT-00001', 'An Nhien', 'an nhien', 1, 'postpaid', 'employee-sales', 0, null, null, 'active', 1, 1), ` +
+      `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, null, null, 1, 'material', 'postpaid', 'active', 1, 1), ` +
+      `('${SILK}', 'DT-00003', 'Xuong In Lua', 'xuong in lua', 0, null, null, 1, 'silk', 'credit', 'active', 1, 1)`,
+  );
+  db.exec(
+    `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+      `('${FILM}', 'NVL-00001', 'PET 12 mic', 'pet 12 mic', 'film', 'meter', 'active', 1, 1)`,
+  );
+  db.exec(
+    `insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, selling_price, silk_print_price, customer_id, pending_plate_fee, status, created_at, updated_at) values ` +
+      `('${ROLL}', 'SP-00001', 'Cuon An Nhien', 'cuon an nhien', 'laminated_roll', 'rotogravure', null, null, null, '[]', 'none', null, 700, 350, null, null, 60, null, null, null, null, 40000, null, '${CUSTOMER}', 0, 'active', 1, 1), ` +
+      `('${NGCS}', 'SP-00002', 'Tui NGCS lon', 'tui ngcs lon', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 200, 700, 350, 240, 160, 60, 40, null, 'large', 'red', 9400, 1000, null, 0, 'active', 1, 1)`,
+  );
+  db.exec(
+    `insert into product_component (id, product_id, material_id, quantity_micros, created_at) values ('bom-1', '${ROLL}', '${FILM}', 1000000, 1)`,
+  );
+  db.exec(
+    `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
+      `('${ORDER}', 'DH-2611-001', '${CUSTOMER}', 'postpaid', 8, 'sale', 1, 1), ` +
+      `('${NGCS_ORDER}', 'DH-2611-002', '${CUSTOMER}', 'postpaid', 8, 'sale', 2, 2)`,
+  );
+  db.exec(
+    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+      `('${ROLL_LINE}', '${ORDER}', '${ROLL}', 'Cuon An Nhien', 'laminated_roll', 'rotogravure', 1000, 1000000000, 40000, '{}', 1, 1), ` +
+      `('${NGCS_LINE}', '${NGCS_ORDER}', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', 500, 500000000, 9400, '{}', 2, 2)`,
+  );
+}
+
+beforeEach(() => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-purchase-"));
+  db = new DatabaseSync(path.join(directory, "purchase.sqlite"));
+  applyMigrations(db);
+  db.exec("pragma foreign_keys = on");
+  media.clear();
+  env = {
+    ...envFor(db),
+    MEDIA: {
+      async put(key: string, bytes: Uint8Array, options: { httpMetadata: { contentType: string } }) {
+        media.set(key, { bytes, type: options.httpMetadata.contentType });
+      },
+      async head(key: string) {
+        return media.has(key) ? { key } : null;
+      },
+      async get(key: string) {
+        const stored = media.get(key);
+        return stored === undefined ? null : { body: stored.bytes, httpMetadata: { contentType: stored.type } };
+      },
+    },
+  } as unknown as Env;
+  seed();
+});
+
+async function orderPurchase(quantity = 1000, unitPrice = 5000): Promise<Po> {
+  signIn("accountant");
+  const created = await answered(
+    await createPurchaseOrder(
+      env,
+      req({
+        origin: "order",
+        salesOrderId: ORDER,
+        supplierId: SUPPLIER,
+        lines: [{ kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity, unitPrice }],
+      }),
+    ),
+  );
+  expect(created.status).toBe(201);
+  return po(created);
+}
+
+async function receive(order: Po, quantity: number, draft = false): Promise<Po> {
+  const body = { lines: [{ lineId: order.lines[0]?.id, quantity }], draft };
+  return po(await answered(await createReceipt(env, req(body), order.id)));
+}
+
+function ledger(): { move: string; quantity_micros: number }[] {
+  return db.prepare("select move, quantity_micros from stock_ledger_entry order by rowid").all() as never;
+}
+
+describe("purchase screen access", () => {
+  it("opens the board to director and accountant only", async () => {
+    for (const role of ["director", "accountant"] as const) {
+      signIn(role);
+      expect((await answered(await purchaseBoard(env, req()))).status).toBe(200);
+    }
+    for (const role of ["sales", "warehouse", "workshop_manager"] as const) {
+      signIn(role);
+      expect((await answered(await purchaseBoard(env, req()))).status).toBe(403);
+    }
+    holders.session = null;
+    expect((await answered(await purchaseBoard(env, req()))).status).toBe(401);
+  });
+});
+
+describe("order-driven purchase orders", () => {
+  it("suggests printed film with waste and books a PO with VAT", async () => {
+    signIn("accountant");
+    const suggestion = await answered(await suggestForSalesOrder(env, req(), ORDER));
+    expect(suggestion.lines).toEqual([
+      expect.objectContaining({ kind: "printed_film", materialId: FILM, unit: "meter", quantity: 1020 }),
+    ]);
+    const order = await orderPurchase();
+    expect(order.code).toMatch(/^PO-\d{4}-\d{3}$/);
+    expect(order.state).toBe("ordered");
+    expect(order.amount).toBe(5_400_000);
+
+    const board = await answered(await purchaseBoard(env, req()));
+    const queue = board.orderQueue as { kind: string }[];
+    expect(queue.map((row) => row.kind)).toEqual(["purchase_order"]);
+    const silk = board.silkOrders as { kind: string; unitPrice: number | null }[];
+    expect(silk).toEqual([expect.objectContaining({ kind: "order_line", unitPrice: 1000 })]);
+  });
+
+  it("refuses foreign suppliers, wrong kinds, and sales staff", async () => {
+    signIn("accountant");
+    const base = { origin: "order", salesOrderId: ORDER, supplierId: SUPPLIER };
+    const silkSupplier = await answered(
+      await createPurchaseOrder(env, req({ ...base, supplierId: SILK, lines: [{ kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1, unitPrice: 1 }] })),
+    );
+    expect(silkSupplier.error).toBe("invalid_partner");
+    const pouch = await answered(
+      await createPurchaseOrder(env, req({ ...base, lines: [{ kind: "pouch", salesOrderLineId: ROLL_LINE, quantity: 1, unitPrice: 1 }] })),
+    );
+    expect(pouch.error).toBe("invalid_purchase_line");
+    const noOrder = await answered(await createPurchaseOrder(env, req({ ...base, salesOrderId: null, lines: [] })));
+    expect(noOrder.error).toBe("invalid_origin");
+    signIn("sales");
+    expect((await answered(await createPurchaseOrder(env, req(base)))).status).toBe(403);
+  });
+
+  it("receives in parts, posts stock, locks edits, and closes short", async () => {
+    const order = await orderPurchase();
+    signIn("warehouse");
+    const draft = await answered(await createReceipt(env, req({ lines: [{ lineId: order.lines[0]?.id, quantity: 400 }], draft: true }), order.id));
+    expect(draft.status).toBe(201);
+    expect(draft.order).toBeNull();
+    expect(ledger()).toEqual([]);
+
+    signIn("accountant");
+    const withDraft = await answered(await editPurchaseOrder(env, req({ reason: "price", lines: [{ id: order.lines[0]?.id, kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1000, unitPrice: 5500 }] }), order.id));
+    expect(po(withDraft).amount).toBe(5_940_000);
+    const draftId = (withDraft.order as Po).receipts[0]?.id ?? "";
+    const dropDrafted = await answered(await editPurchaseOrder(env, req({ reason: "swap", lines: [{ kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1000, unitPrice: 5500 }] }), order.id));
+    expect(dropDrafted.error).toBe("purchase_order_locked");
+    const posted = po(await answered(await postReceipt(env, req(), draftId)));
+    expect(posted.state).toBe("partial_receipt");
+    expect(posted.receipts[0]?.code).toMatch(/^PN-\d{4}-\d{3}$/);
+    expect(ledger()).toEqual([{ move: "receipt", quantity_micros: 400_000_000 }]);
+
+    const locked = await answered(await editPurchaseOrder(env, req({ reason: "x", lines: [{ id: order.lines[0]?.id, kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 900, unitPrice: 5500 }] }), order.id));
+    expect(locked.error).toBe("purchase_order_locked");
+    expect((await answered(await cancelPurchaseOrder(env, req({ reason: "x" }), order.id))).error).toBe("po_has_posted_receipts");
+
+    const closed = po(await answered(await closePurchaseOrder(env, req(), order.id)));
+    expect(closed.state).toBe("received");
+    expect(closed.amount).toBe(2_376_000);
+  });
+
+  it("returns goods only with an uploaded photo and within the source receipt", async () => {
+    const order = await orderPurchase();
+    const received = await receive(order, 1000);
+    expect(received.state).toBe("received");
+    const source = received.receipts[0]?.id ?? "";
+
+    signIn("accountant");
+    const bad = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/jpeg", raw: PNG })));
+    expect(bad.error).toBe("invalid_photo");
+    const big = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: new Uint8Array(5 * 1024 * 1024 + 1) })));
+    expect(big.status).toBe(413);
+    const photo = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: PNG })));
+    expect(photo.status).toBe(201);
+    expect(String(photo.key)).toMatch(/^return-photo-[0-9a-f-]{36}\.png$/);
+    expect(photo.url).toBe(`/api/purchase/photos/${String(photo.key)}`);
+    expect((await readReturnPhoto(env, req(), String(photo.key))).status).toBe(200);
+
+    const body = { reason: "damaged", lines: [{ lineId: order.lines[0]?.id, quantity: 100 }] };
+    expect((await answered(await createSupplierReturn(env, req(body), source))).error).toBe("missing_proof_photo");
+    expect((await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: "return-photo-00000000-0000-0000-0000-000000000000.png" }), source))).error).toBe("missing_proof_photo");
+    expect((await answered(await createSupplierReturn(env, req({ ...body, reason: "late", proofPhotoKey: photo.key }), source))).error).toBe("invalid_return_reason");
+    const tooMany = { ...body, proofPhotoKey: photo.key, lines: [{ lineId: order.lines[0]?.id, quantity: 1001 }] };
+    expect((await answered(await createSupplierReturn(env, req(tooMany), source))).error).toBe("invalid_return_qty");
+
+    const returned = po(await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: photo.key }), source)));
+    expect(returned.state).toBe("partial_receipt");
+    expect(returned.lines[0]?.netReceived).toBe(900);
+    const again = await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: photo.key }), returned.receipts.find((entry) => entry.isReturn)?.id ?? ""));
+    expect(again.error).toBe("invalid_receipt_state");
+    expect(ledger().map((row) => row.quantity_micros)).toEqual([1_000_000_000, -100_000_000]);
+  });
+
+  it("closes short on the receipt itself and refuses a cancel with no reason", async () => {
+    const order = await orderPurchase();
+    expect((await answered(await cancelPurchaseOrder(env, req({}), order.id))).error).toBe("missing_reason");
+    signIn("warehouse");
+    const floor = await answered(await createReceipt(env, req({ lines: [{ lineId: order.lines[0]?.id, quantity: 980 }], closeShort: true, draft: true }), order.id));
+    expect(floor.status).toBe(403);
+    signIn("accountant");
+    const closed = po(await answered(await createReceipt(env, req({ lines: [{ lineId: order.lines[0]?.id, quantity: 980 }], closeShort: true }), order.id)));
+    expect(closed.state).toBe("received");
+    expect(closed.amount).toBe(5_292_000);
+  });
+
+  it("cancels draft receipts and refuses a PO cancel after payment", async () => {
+    const order = await orderPurchase();
+    const drafted = await receive(order, 10, true);
+    const draftId = drafted.receipts[0]?.id ?? "";
+    const cancelled = po(await answered(await cancelReceipt(env, req(), draftId)));
+    expect(cancelled.receipts[0]?.state).toBe("cancel");
+
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, posted_by, posted_at, created_at, updated_at) values ('pc-1', 'PC-2611-001', 'pay', 'supplier_payment', '${SUPPLIER}', 'cash', 'van_phat', 1000000, 'posted', 'director', 'director', 1, 1, 1);` +
+        `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) values ('cvl-1', 'pc-1', 'purchase_order', '${order.id}', 1000000, 1, 1)`,
+    );
+    const paid = po(await answered(await getPurchaseOrder(env, req(), order.id)));
+    expect(paid.paid).toBe(1_000_000);
+    expect(paid.payable).toBe(4_400_000);
+    expect((await answered(await cancelPurchaseOrder(env, req({ reason: "x" }), order.id))).error).toBe("po_has_payments");
+  });
+});
+
+describe("silk print jobs", () => {
+  it("sends, returns, writes off damage, and refuses over-sending", async () => {
+    signIn("accountant");
+    const over = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 501 }] })));
+    expect(over.error).toBe("print_qty_exceeds_order");
+    const notSilk = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: ROLL_LINE, quantity: 1 }] })));
+    expect(notSilk.error).toBe("invalid_purchase_line");
+
+    const empty = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 10 }] })));
+    expect(empty.error).toBe("negative_stock");
+    db.exec(`insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`);
+    const created = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 500 }] })));
+    expect(created.status).toBe(201);
+    const job = created.printJob as { id: string; code: string; state: string; lines: { id: string; unitPrice: number }[] };
+    expect(job.code).toMatch(/^IN-\d{4}-\d{3}$/);
+    expect(job.state).toBe("sent");
+    expect(job.lines[0]?.unitPrice).toBe(1000);
+
+    const again = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 1 }] })));
+    expect(again.error).toBe("print_qty_exceeds_order");
+
+    const partial = await answered(await returnPrintJob(env, req({ lines: [{ lineId: job.lines[0]?.id, returned: 300, damaged: 10 }] }), job.id));
+    const partialJob = partial.printJob as { state: string; amount: number };
+    expect(partialJob.state).toBe("partial");
+    expect(partialJob.amount).toBe(300_000);
+    const rest = await answered(await returnPrintJob(env, req({ lines: [{ lineId: job.lines[0]?.id, returned: 191 }] }), job.id));
+    expect(rest.error).toBe("invalid_return_qty");
+    const done = await answered(await returnPrintJob(env, req({ lines: [{ lineId: job.lines[0]?.id, returned: 190 }] }), job.id));
+    expect((done.printJob as { state: string }).state).toBe("closed");
+    expect(ledger().find((row) => row.move === "print_writeoff")?.quantity_micros).toBe(-10_000_000);
+  });
+});

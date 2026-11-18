@@ -91,6 +91,7 @@ type UiErrorCode = MoneyErrorCode | "no_permission" | "unauthorized";
 const ERROR_LABEL: Record<UiErrorCode, string> = {
   invalid_voucher_amount: labelFor("error", "invalid_voucher_amount"),
   allocation_exceeds_amount: labelFor("error", "allocation_exceeds_amount"),
+  allocation_exceeds_payable: labelFor("error", "allocation_exceeds_payable"),
   over_refund_exceeds_credit: labelFor("error", "over_refund_exceeds_credit"),
   no_permission_refund: labelFor("error", "no_permission_refund"),
   invalid_voucher_state: labelFor("error", "invalid_voucher_state"),

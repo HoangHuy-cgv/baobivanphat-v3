@@ -30,6 +30,20 @@ export const REPORTS = [
     kind: "count",
     missingTableIsEmpty: true,
   },
+  {
+    file: "0037_product_silk_print_price.sql",
+    id: "0037 tui_ngcs_unsized",
+    sql: "select code from product where product_group = 'tui_ngcs' and (size_class is null or size_class not in ('small', 'medium', 'large')) order by code",
+    kind: "codes",
+    missingTableIsEmpty: true,
+  },
+  {
+    file: "0038_drop_purchase_noted.sql",
+    id: "0038 purchase_noted",
+    sql: "select code from sales_order where purchase_noted = 1 order by code",
+    kind: "codes",
+    missingTableIsEmpty: true,
+  },
 ];
 
 function parseJson(stdout) {

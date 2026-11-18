@@ -412,6 +412,14 @@ A `rotogravure` `new_print` order (or `Chưa có trục` quotation) uses a `cyli
 | `pouch` | Túi | `combine`, `trading`, `single_film_pouch`. `order` origin only. |
 | `accessory` | Phụ kiện | `stock` origin only. |
 
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/silk_print_price` | Giá in lụa | The Thanh Tùng silk-printing cost per piece on a `tui_ngcs` product (`product.silk_print_price`), edited beside `Giá bán`; a new `IN` line reads it ([supply.md §3.1](supply.md)). |
+| `field/return_reason` | Lý do trả | The reason chip on a `Phiếu trả hàng`, one of the three `return_reason` values (§2.5). |
+| `action/create_purchase_order` | Tạo đơn mua | Opens the `PO` create drawer on `/purchase` and in the `/sales` order drawer. |
+| `action/close_purchase_order` | Chốt nhận đủ | Closes a `partial_receipt` `PO` short: the unreceived remainder ceases to exist and the `PO` reads `received` ([supply.md §1.1](supply.md)). |
+| `action/create_print_job` | Tạo phiếu gửi in | Creates one `IN` dispatch to Thanh Tùng from the selected silk-screen order lines ([supply.md §3.1](supply.md)). |
+
 ## 8. Order types
 
 | Code | Label | Meaning |
@@ -457,7 +465,7 @@ machine, not inside the report.
 | `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `money/invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 | `money/receivable` | Phải thu | The money screen tab and drawer title for open customer debt. |
-| `money/payable` | Phải trả | The money screen card for what Vạn Phát owes suppliers. Planned: it stays empty until purchase and silk print documents exist ([money-api.md](../tech/money-api.md)). |
+| `money/payable` | Phải trả | The money screen card for what Vạn Phát owes suppliers: one row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md), [money-api.md](../tech/money-api.md)). |
 | `money/cashbook` | Sổ quỹ | The money screen card that lists `PT` and `PC` together. |
 
 Collection labels, read from the three amounts and never stored:
@@ -601,8 +609,9 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 | `screen/catalog` | Danh mục |
 | `screen/quotations` | Xin giá |
 | `screen/sales` | Đơn hàng |
+| `screen/purchase` | Mua hàng |
 | `screen/production` | Sản xuất |
-| `screen/inventory` | Kho & Mua hàng |
+| `screen/inventory` | Kho |
 | `screen/money` | Tài chính |
 | `screen/blowing` | Máy thổi |
 | `screen/floor_inventory` | Kho điện thoại |
@@ -618,7 +627,7 @@ A list screen's search box uses one placeholder, so neither list carries its own
 
 Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints).
 
-The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`) sits directly above `sales` (`Đơn hàng`) in the sidebar (`v3-separate-quotation-screen-xin-gia-2026-11-11`). `purchase` (`Mua hàng`, `/purchase`) and `inventory` (`Kho`, `/inventory`) are two separate desktop hubs (`v3-separate-purchase-screen-2026-11-18`, superseding the purchase-merge half of `v3-order-centric-desktop-first-2026-11-10`); `screen/purchase` and renaming `screen/inventory` to `Kho` land with the backend purchase module.
+The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`) sits directly above `sales` (`Đơn hàng`) in the sidebar (`v3-separate-quotation-screen-xin-gia-2026-11-11`). `purchase` (`Mua hàng`, `/purchase`) and `inventory` (`Kho`, `/inventory`) are two separate desktop hubs (`v3-separate-purchase-screen-2026-11-18`, superseding the purchase-merge half of `v3-order-centric-desktop-first-2026-11-10`).
 
 ## 14. Stock movement kinds
 
@@ -987,6 +996,24 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/unauthorized` | Phiên đăng nhập đã hết hạn | No signed-in session |
 | `error/po_has_posted_receipts` | Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng | `PO` cannot cancel while `receipt_done` `PN` exists |
 | `error/work_order_has_output` | Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh | Ready/running `SX` cannot cancel after step output is recorded |
+| `error/purchase_order_not_found` | Không tìm thấy đơn mua hàng | `PO` id does not exist |
+| `error/receipt_not_found` | Không tìm thấy phiếu nhận | `PN` id does not exist on that `PO` |
+| `error/print_job_not_found` | Không tìm thấy phiếu gửi in | `IN` id does not exist |
+| `error/invalid_origin` | Nguồn đơn mua phải là theo đơn hoặc mua kho | `origin` is not `order` or `stock`, or the sales order link does not match it |
+| `error/invalid_purchase_line` | Dòng mua hàng không hợp lệ | Line kind not allowed for the origin, or its material, product, name, or unit is missing |
+| `error/purchase_order_locked` | Đơn mua đã có phiếu nhập, không thể sửa | `PO` edit attempted after a `receipt_done` `PN` posted |
+| `error/invalid_purchase_order_state` | Trạng thái đơn mua không cho phép thao tác này | Receipt, short close, edit, or cancel on a `PO` in the wrong state |
+| `error/po_has_payments` | Đơn mua đã có phiếu chi, cần gỡ phân bổ trước khi hủy | `PO` cannot cancel while posted `PC` allocations remain linked |
+| `error/invalid_receipt_state` | Trạng thái phiếu nhận không cho phép thao tác này | Post or cancel attempted on a `PN` that is not `receipt_draft` |
+| `error/invalid_return_reason` | Lý do trả không hợp lệ | Return reason is not `wrong_spec`, `damaged`, or `print_error` |
+| `error/missing_proof_photo` | Phiếu trả hàng cần ảnh chứng minh | `Phiếu trả hàng` carries no uploaded proof photo |
+| `error/invalid_photo` | Ảnh phải là JPEG, PNG hoặc WebP | Upload is not a JPEG, PNG, or WebP image |
+| `error/photo_too_large` | Ảnh vượt quá 5 MiB | Upload is larger than 5 MiB |
+| `error/invalid_print_job_state` | Trạng thái phiếu gửi in không cho phép thao tác này | Send, return, or cancel on an `IN` in the wrong state |
+| `error/print_qty_exceeds_order` | Số lượng gửi in vượt quá số lượng đơn hàng | Live `IN` lines would send more than the order line holds |
+| `error/missing_print_price` | Dòng gửi in chưa có đơn giá | Good returns posted on an `IN` line with no unit price |
+| `error/silk_supplier_missing` | Chưa có nhà in lụa đang hoạt động | No active `silk` supplier exists, or the named one is not silk |
+| `error/allocation_exceeds_payable` | Số tiền phân bổ vượt quá số còn phải trả | Supplier payment allocation exceeds the open payable of that `PO` or `IN` |
 | `error/print_job_has_returns` | Phiếu gửi in đã ghi nhận trả/hư hỏng, không thể hủy phiếu | Sent `IN` cannot cancel after returns or write-offs are recorded |
 | `error/invalid_color_count` | Số màu trục in phải là số nguyên lớn hơn 0 | Cylinder colour count is not a positive integer |
 | `error/invalid_spec` | Thông số quy cách sản phẩm không hợp lệ | The product spec is incomplete or internally contradictory |

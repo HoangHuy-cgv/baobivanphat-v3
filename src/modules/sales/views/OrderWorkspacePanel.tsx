@@ -210,7 +210,7 @@ export function OrderWorkspacePanel({
     order.state === "sale" &&
     order.productGroup === "laminated_pouch" &&
     permissions.canSelectRoute &&
-    !order.purchaseNoted;
+    !order.hasLiveChildren;
   const showReceiptInline = canCollectMoney && receiptOpen;
   const remainingFull =
     order.state === "draft" ? Math.max(0, order.orderTotal - order.orderPaid) : order.orderReceivable;

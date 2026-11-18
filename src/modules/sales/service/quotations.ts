@@ -255,6 +255,7 @@ async function parseQuotePayload(
           name: existing.name,
           ...existing.spec,
           sellingPrice: null,
+          silkPrintPrice: null,
           customerId: isCustomGroup ? customer.id : null,
           pendingPlateFee: existing.pendingPlateFee,
         },

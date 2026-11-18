@@ -287,7 +287,7 @@ async function editSaleOrDraft(
 ): Promise<Response> {
   if (mode === "sale") {
     if (!allowed(session, SALE_ACTION)) return forbidden();
-    if (bundle.order.purchaseNoted) {
+    if (bundle.order.liveChildren.length > 0) {
       throw new SalesError("line_locked_by_child", "order is locked after a child document");
     }
   } else {

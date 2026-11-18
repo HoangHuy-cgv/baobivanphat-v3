@@ -118,6 +118,7 @@ export const decodeProductRow = obj<ProductRow>({
   colour: nullable(oneOf(COLOURS)),
   materialSpec: (value) => (value === undefined ? null : nullable(text)(value)),
   sellingPrice: nullable(count),
+  silkPrintPrice: (value) => (value === undefined ? null : nullable(count)(value)),
   customerId: (value) => (value === undefined ? null : nullable(text)(value)),
   pendingPlateFee: optZeroCount,
   lanes: nullable(count),

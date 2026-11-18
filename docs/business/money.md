@@ -231,6 +231,7 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `400` | `invalid_voucher_amount` | Voucher amount $\le 0$. |
 | `400` | `invalid_counter_account` | A transfer names the same account twice. |
 | `400` | `allocation_exceeds_amount` | Sum of line allocations exceeds voucher amount. |
+| `400` | `allocation_exceeds_payable` | Draft and posted `supplier_payment` allocations on one `PO` or `IN` would exceed its amount. |
 | `400` | `over_refund_exceeds_credit` | Customer refund exceeds available overpaid/unallocated balance. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |

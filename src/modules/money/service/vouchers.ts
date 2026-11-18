@@ -50,7 +50,9 @@ import {
 } from "../../catalog/public.ts";
 import { listChanges, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import { readOrderCodes, readOrderSnapshot } from "../../sales/public.ts";
+import { readSupplierDocumentCodes } from "../../supply/public.ts";
 import { assertBlowingMonthOpen } from "./blowing-close.ts";
+import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 
@@ -72,6 +74,7 @@ async function resolveReferenceCodes(
   const out = new Map<string, string>();
   const orderCodes = await readOrderCodes(env, orderIds);
   for (const [id, code] of orderCodes) out.set(`sales_order:${id}`, code);
+  for (const [key, code] of await readSupplierDocumentCodes(env, lines)) out.set(key, code);
   for (const line of lines) {
     if (line.referenceType === "cash_voucher") {
       const voucher = await readVoucherRow(env, line.referenceId);
@@ -439,6 +442,23 @@ export async function updateDraftVoucher(
         await updateVoucherLineAmount(env, line.id, amount, now);
         linesChanged = true;
       }
+    } else if (category === "supplier_payment") {
+      if (Object.hasOwn(raw, "allocations")) {
+        const next = parseSupplierAllocations(raw);
+        assertAllocationsWithinAmount(amount, next);
+        if (current.partnerId === null) throw new MoneyError("invalid_partner", "voucher needs a supplier");
+        await assertSupplierTargetsValid(env, current.partnerId, next, current.id);
+        await replaceVoucherLines(env, current.id, next, now);
+        linesChanged = true;
+      } else {
+        const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
+        if (allocated > amount) {
+          throw new MoneyError(
+            "allocation_exceeds_amount",
+            `existing allocations ${allocated} exceed the new amount ${amount}`,
+          );
+        }
+      }
     } else if (Object.hasOwn(raw, "allocations") || Object.hasOwn(raw, "orderId")) {
       throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
     }
@@ -599,16 +619,13 @@ export async function approveVoucher(
       }
     }
     if (current.partnerId !== null) {
-      const lines = await listVoucherLines(env, current.id);
-      await assertOrderTargetsValid(
-        env,
-        current.partnerId,
-        lines.map((line) => ({
-          referenceType: line.referenceType as VoucherLineInput["referenceType"],
-          referenceId: line.referenceId,
-          allocatedAmount: line.allocatedAmount,
-        })),
-      );
+      const lines = (await listVoucherLines(env, current.id)).map((line) => ({
+        referenceType: line.referenceType as VoucherLineInput["referenceType"],
+        referenceId: line.referenceId,
+        allocatedAmount: line.allocatedAmount,
+      }));
+      await assertOrderTargetsValid(env, current.partnerId, lines);
+      await assertSupplierTargetsValid(env, current.partnerId, lines, current.id);
     }
     await updateVoucherStateRow(
       env,
@@ -704,21 +721,31 @@ export async function allocateVoucherToOrder(
   try {
     const current = await readVoucherRow(env, voucherId);
     if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
-    if (
-      current.state !== "posted" ||
-      current.kind !== "receive" ||
-      current.category !== "customer_receipt" ||
-      current.partnerId === null
-    ) {
-      throw new MoneyError("invalid_voucher_state", "only posted customer receipts can be allocated");
+    const customerReceipt = current.kind === "receive" && current.category === "customer_receipt";
+    const supplierPayment = current.kind === "pay" && current.category === "supplier_payment";
+    if (current.state !== "posted" || !(customerReceipt || supplierPayment) || current.partnerId === null) {
+      throw new MoneyError(
+        "invalid_voucher_state",
+        "only posted customer receipts and supplier payments can be allocated",
+      );
     }
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_allocation", "allocation payload required");
     }
-    const orderId = typeof raw.orderId === "string" ? raw.orderId.trim() : "";
-    if (orderId === "") throw new MoneyError("invalid_allocation", "target orderId required");
     const allocatedAmount = parseVoucherAmount(raw.allocatedAmount);
+    let target: VoucherLineInput;
+    if (customerReceipt) {
+      const orderId = typeof raw.orderId === "string" ? raw.orderId.trim() : "";
+      if (orderId === "") throw new MoneyError("invalid_allocation", "target orderId required");
+      target = { referenceType: "sales_order", referenceId: orderId, allocatedAmount };
+    } else {
+      const [parsed] = parseSupplierAllocations({
+        allocations: [{ referenceType: raw.referenceType, referenceId: raw.referenceId, allocatedAmount }],
+      });
+      if (!parsed) throw new MoneyError("invalid_allocation", "target document required");
+      target = parsed;
+    }
 
     const view = await buildVoucherView(env, current);
     if (allocatedAmount > view.unallocatedAmount) {
@@ -727,21 +754,16 @@ export async function allocateVoucherToOrder(
         `requested ${allocatedAmount} exceeds unallocated ${view.unallocatedAmount}`,
       );
     }
-    await assertOrderTargetsValid(env, current.partnerId, [
-      { referenceType: "sales_order", referenceId: orderId, allocatedAmount },
-    ]);
+    if (customerReceipt) await assertOrderTargetsValid(env, current.partnerId, [target]);
+    else await assertSupplierTargetsValid(env, current.partnerId, [target], null);
 
-    await insertVoucherLine(env, current.id, {
-      referenceType: "sales_order",
-      referenceId: orderId,
-      allocatedAmount,
-    });
+    await insertVoucherLine(env, current.id, target);
     await recordChange(env, session.actor, {
       entity: "cash_voucher",
       entityId: current.id,
       field: "allocation",
       before: null,
-      after: `${orderId}:${allocatedAmount}`,
+      after: `${target.referenceId}:${allocatedAmount}`,
     });
     const fresh = await readVoucherRow(env, current.id);
     if (!fresh) throw new MoneyError("voucher_not_found", voucherId);
@@ -881,6 +903,15 @@ export async function createCashPaymentVoucher(
     const note = textOrNull(raw.note);
     await assertBlowingMonthOpen(env, unit, now);
     const { partnerId, employeeId } = await resolveCounterparty(env, spec, raw);
+    let allocations: VoucherLineInput[] = [];
+    if (spec.allocation === "supplier_document") {
+      allocations = parseSupplierAllocations(raw);
+      assertAllocationsWithinAmount(amount, allocations);
+      if (partnerId === null) throw new MoneyError("invalid_partner", "voucher needs a supplier");
+      await assertSupplierTargetsValid(env, partnerId, allocations, null);
+    } else if (Array.isArray(raw.allocations) && raw.allocations.length > 0) {
+      throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
+    }
 
     const state = initialVoucherState(session.role, category);
     const stored = await createVoucherRecord(
@@ -900,6 +931,7 @@ export async function createCashPaymentVoucher(
         postedBy: state === "posted" ? session.employeeId : null,
         postedAt: state === "posted" ? now : null,
         settlementMonth: null,
+        allocations,
       },
       now,
     );

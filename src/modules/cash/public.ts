@@ -70,12 +70,15 @@ export { type BlowingCloseRow, createBlowingCloseRecord, listDraftBlowingCreated
 export { cancelTransferRecord, type CashTransferRow, createTransferRecord, listTransferRecords, readTransferRecord } from "./service/transfers.ts";
 export {
   type CashVoucherRow,
+  type SupplierAllocation,
   createVoucherRecord,
   deleteVoucherLineById,
   insertVoucherLine,
   listAllVoucherLines,
   listAllVoucherRows,
   listOrderVouchers,
+  listSupplierAllocations,
+  postedSupplierPaid,
   listUnallocatedCustomerReceipts,
   listVoucherLines,
   readPaidAmountsForOrders,

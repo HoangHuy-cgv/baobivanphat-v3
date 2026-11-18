@@ -12,6 +12,7 @@ import {
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import { allocateCode, textOrNull, type Env } from "../../platform/public.ts";
+import { liveSupplyChildren } from "../../supply/public.ts";
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -32,6 +33,7 @@ import {
   type PaymentMode,
   type OrderView,
   type PrintType,
+  type LiveChild,
   type ProductGroup,
   type SalesErrorCode,
 } from "../model/order.ts";
@@ -68,7 +70,7 @@ function failCode(code: SalesErrorCode): Response {
   return fail(new SalesError(code, code));
 }
 
-function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
+function asOrder(row: typeof salesOrder.$inferSelect, liveChildren: LiveChild[]): StoredOrder {
   return {
     id: row.id,
     code: row.code,
@@ -81,7 +83,7 @@ function asOrder(row: typeof salesOrder.$inferSelect): StoredOrder {
     designFileKey: row.designFileKey,
     state: parseOrderState(row.state),
     createdAt: row.createdAt,
-    purchaseNoted: row.purchaseNoted ?? false,
+    liveChildren,
     invoiced: row.invoiced ?? false,
     note: row.note ?? null,
     cylinderQuantity: row.cylinderQuantity,
@@ -114,7 +116,8 @@ export async function loadBundle(env: Env, orderId: string) {
   const db = dbFor(env);
   const found = await db.select().from(salesOrder).where(eq(salesOrder.id, orderId)).get();
   if (!found) return null;
-  const order = asOrder(found);
+  const children = await liveSupplyChildren(env, [found.id]);
+  const order = asOrder(found, children.get(found.id) ?? []);
   const lineRows = await db
     .select()
     .from(salesOrderLine)
@@ -437,7 +440,6 @@ export async function persistOrderRecord(
     designFileKey: input.designFileKey,
     designFileAt: input.designFileKey ? now : null,
     state: "draft",
-    purchaseNoted: false,
     invoiced: false,
     note: input.note,
     cylinderQuantity: input.tool.cylinderQuantity,
@@ -545,6 +547,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
     });
   const orderIds = visible.map((row) => row.id);
   const paidByOrder = await readPaidAmountsForOrders(env, orderIds);
+  const childrenByOrder = await liveSupplyChildren(env, orderIds);
   const quotationIds = visible
     .map((row) => row.quotationId)
     .filter((id): id is string => typeof id === "string" && id !== "");
@@ -568,7 +571,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
   for (const [id, product] of allProducts) productCodes.set(id, product.code);
 
   const out: OrderView[] = visible.map((row) => {
-    const order = asOrder(row);
+    const order = asOrder(row, childrenByOrder.get(row.id) ?? []);
     const customer = byCustomer.get(order.customerId);
     const salesperson = people.find((person) => person.id === customer?.salespersonId)?.name ?? null;
     const lines = linesByOrder.get(order.id) ?? [];

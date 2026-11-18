@@ -27,7 +27,6 @@ import { confirmOrder } from "./confirm.ts";
 import {
   attachDesignFile,
   getOrderWorkspace,
-  noteOrderPurchase,
   orderHistory,
   selectOrderRoute,
   toggleOrderInvoiced,
@@ -99,6 +98,13 @@ function seedPostedReceipt(orderId: string, customerId: string, amount: number, 
       `('${ptId}', 'PT-2611-${String(seq).padStart(3, "0")}', 'receive', 'customer_receipt', '${customerId}', 'cash', 'van_phat', ${amount}, 'posted', 'director', 'director', 1, 1, 1);` +
       `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) values ` +
       `('cvl-${orderId}-${seq}', '${ptId}', 'sales_order', '${orderId}', ${amount}, 1, 1);`,
+  );
+}
+
+function seedPurchaseOrder(orderId: string, seq = 1): void {
+  db.exec(
+    `insert into purchase_order (id, code, origin, sales_order_id, supplier_id, unit, vat_rate, invoiced, created_by, created_at, updated_at) values ` +
+      `('po-${orderId}-${seq}', 'PO-2611-${String(seq).padStart(3, "0")}', 'order', '${orderId}', 'supplier', 'van_phat', 8, 0, 'accountant', 1, 1)`,
   );
 }
 
@@ -441,9 +447,7 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(inv.status).toBe(200);
     expect(inv.order?.invoiced).toBe(true);
 
-    signIn("accountant");
-    await answered(await noteOrderPurchase(env, request(undefined), draft.id));
-    signIn("director");
+    seedPurchaseOrder(draft.id);
     const lockedAfterPo = await answered(
       await updateOrder(
         env,
@@ -545,19 +549,18 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(confirmed.status).toBe(200);
   });
 
-  it("refuses to cancel a confirmed order once its purchase note marks a child document", async () => {
+  it("refuses to cancel a confirmed order while a live purchase order points at it", async () => {
     const noted = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     seedPostedReceipt(noted.id, CUSTOMER_PREPAID, 5_076_000, 1);
     signIn("sales", SELLER);
     expect((await answered(await confirmOrder(env, request(undefined), noted.id))).status).toBe(200);
-    signIn("accountant");
-    expect((await answered(await noteOrderPurchase(env, request(undefined), noted.id))).status).toBe(200);
+    seedPurchaseOrder(noted.id);
 
     signIn("director");
     const blocked = await answered(await cancelConfirmed(env, request(undefined), noted.id));
     expect(blocked.status).toBe(409);
     expect(blocked.error).toBe("live_children");
-    expect(blocked.children?.[0]?.kind).toBe("purchase_order");
+    expect(blocked.children?.[0]).toMatchObject({ kind: "purchase_order", id: `po-${noted.id}-1`, code: "PO-2611-001" });
 
     const clean = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     seedPostedReceipt(clean.id, CUSTOMER_PREPAID, 5_076_000, 2);

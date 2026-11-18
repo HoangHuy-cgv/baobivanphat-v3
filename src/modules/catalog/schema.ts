@@ -149,6 +149,7 @@ export const product = sqliteTable(
     colour: text("colour").$type<Colour>(),
     materialSpec: text("material_spec"),
     sellingPrice: integer("selling_price"),
+    silkPrintPrice: integer("silk_print_price"),
     customerId: text("customer_id"),
     pendingPlateFee: integer("pending_plate_fee").notNull().default(0),
     status: text("status").$type<PartnerStatus>().notNull().default("active"),
@@ -245,6 +246,10 @@ export const product = sqliteTable(
     check(
       "product_selling_price",
       sql`${table.sellingPrice} is null or ${table.sellingPrice} > 0`,
+    ),
+    check(
+      "product_silk_print_price",
+      sql`${table.silkPrintPrice} is null or (${table.silkPrintPrice} >= 0 and ${table.productGroup} = 'tui_ngcs')`,
     ),
     check(
       "product_pending_plate_fee",
