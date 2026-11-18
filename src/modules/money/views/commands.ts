@@ -1,5 +1,6 @@
 import {
   assertAllocationsWithinAmount,
+  categorySpec,
   MoneyError,
   ordersForPartner,
   parseTransferLegs,
@@ -31,7 +32,7 @@ export type ReceiveDraft = {
 export type PayDraft = { document: "pay"; fields: MoneyFields } & (
   | { category: "salary"; employeeId: string }
   | { category: "supplier_payment"; partnerId: string }
-  | { category: "operations" | "logistics" | "other"; partnerId: string | null }
+  | { category: Exclude<PayCategory, "salary" | "supplier_payment">; partnerId: string | null }
 );
 
 export type RefundDraft = {
@@ -58,8 +59,16 @@ export const PAY_CHOICE_ORDER = [
   { document: "pay", category: "supplier_payment" },
   { document: "refund" },
   { document: "pay", category: "salary" },
+  { document: "pay", category: "staff_advance" },
+  { document: "pay", category: "raw_material_purchase" },
+  { document: "pay", category: "tools_purchase" },
+  { document: "pay", category: "machinery_purchase" },
+  { document: "pay", category: "tax_payment" },
+  { document: "pay", category: "social_insurance" },
   { document: "pay", category: "operations" },
+  { document: "pay", category: "loan_interest" },
   { document: "pay", category: "logistics" },
+  { document: "pay", category: "office_expense" },
   { document: "pay", category: "other" },
 ] as const satisfies readonly PayChoice[];
 
@@ -227,6 +236,9 @@ function payCommand(draft: PayDraft, ctx: ComposeContext, amount: number): Compo
       ok: true,
       command: { ...shared, category: "supplier_payment", partnerId: draft.partnerId, employeeId: null },
     };
+  }
+  if (draft.partnerId !== null && categorySpec("pay", draft.category).party !== "partner_optional") {
+    return { ok: false };
   }
   if (draft.partnerId !== null && !ctx.parties.some((item) => item.id === draft.partnerId)) {
     return { ok: false };

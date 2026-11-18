@@ -32,6 +32,8 @@ const CASH_KIND_LABEL = labelMap("cash_kind");
 const RECEIPT_CATEGORY_LABEL = {
   customer_receipt: labelFor("cash_category", "customer_receipt"),
   scrap_sale: labelFor("cash_category", "scrap_sale"),
+  advance_return: labelFor("cash_category", "advance_return"),
+  bank_interest: labelFor("cash_category", "bank_interest"),
   other: labelFor("cash_category", "receive_other"),
 } as const satisfies Record<ReceiveCategory, string>;
 
@@ -39,8 +41,16 @@ const PAYMENT_CATEGORY_LABEL = {
   supplier_payment: labelFor("cash_category", "supplier_payment"),
   customer_refund: labelFor("cash_category", "customer_refund"),
   salary: labelFor("cash_category", "salary"),
+  staff_advance: labelFor("cash_category", "staff_advance"),
+  raw_material_purchase: labelFor("cash_category", "raw_material_purchase"),
+  tools_purchase: labelFor("cash_category", "tools_purchase"),
+  machinery_purchase: labelFor("cash_category", "machinery_purchase"),
+  tax_payment: labelFor("cash_category", "tax_payment"),
+  social_insurance: labelFor("cash_category", "social_insurance"),
   operations: labelFor("cash_category", "operations"),
+  loan_interest: labelFor("cash_category", "loan_interest"),
   logistics: labelFor("cash_category", "logistics"),
+  office_expense: labelFor("cash_category", "office_expense"),
   other: labelFor("cash_category", "pay_other"),
 } as const satisfies Record<PayCategory | "customer_refund", string>;
 

@@ -475,14 +475,25 @@ Voucher prefixes: `PT` for money in, `PC` for money out.
 | `cash_category/supplier_payment` | Trả tiền NCC |
 | `cash_category/customer_refund` | Hoàn khách |
 | `cash_category/scrap_sale` | Bán phế liệu |
+| `cash_category/advance_return` | Hoàn ứng |
+| `cash_category/bank_interest` | Lãi ngân hàng |
 | `cash_category/salary` | Lương |
-| `cash_category/operations` | Vận hành |
+| `cash_category/staff_advance` | Tạm ứng |
+| `cash_category/raw_material_purchase` | Mua NVL |
+| `cash_category/tools_purchase` | Mua CCDC |
+| `cash_category/machinery_purchase` | Mua máy |
+| `cash_category/tax_payment` | Nộp thuế |
+| `cash_category/social_insurance` | Nộp BHXH |
+| `cash_category/operations` | Điện nước |
+| `cash_category/loan_interest` | Lãi vay |
 | `cash_category/logistics` | Vận chuyển |
+| `cash_category/office_expense` | Văn phòng |
 | `cash_category/receive_other` | Thu khác |
 | `cash_category/pay_other` | Chi khác |
 
 A receipt and a payment each carry their own `other`, so one code never prints two texts. The closed
-list per kind, and which categories take a partner or an allocation, is [money.md](money.md) §1.4.
+list per kind, the reference account each one notes, and which categories take a partner, an employee, or an
+allocation, is [money.md](money.md) §1.4.
 
 Ledger time filters:
 

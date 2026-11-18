@@ -329,6 +329,31 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     ).toBe(403);
   });
 
+  it("creates every new receipt category with its own party rule", async () => {
+    signIn("accountant");
+    const receipt = async (body: Record<string, unknown>) =>
+      readJson(await createCashReceiptVoucher(env, req({ account: "cash", amount: 100_000, ...body })));
+
+    const advance = await receipt({ category: "advance_return", employeeId: "employee-payee" });
+    expect(advance.status).toBe(201);
+    expect(advance.voucher?.category).toBe("advance_return");
+    expect(advance.voucher?.employeeName).toBe("Tran Van Nhan Vien");
+    expect(advance.voucher?.partnerId).toBeNull();
+    expect((await receipt({ category: "advance_return" })).voucher?.employeeId).toBeNull();
+    expect((await receipt({ category: "advance_return", partnerId: CUSTOMER })).error).toBe("invalid_partner");
+    expect((await receipt({ category: "advance_return", employeeId: "nobody" })).error).toBe("invalid_employee");
+
+    const interest = await receipt({ category: "bank_interest", account: "vietcom" });
+    expect(interest.status).toBe(201);
+    expect(interest.voucher?.state).toBe("posted");
+    expect((await receipt({ category: "bank_interest", partnerId: CUSTOMER })).error).toBe("invalid_partner");
+    expect((await receipt({ category: "scrap_sale", employeeId: "employee-payee" })).error).toBe("invalid_employee");
+    expect((await receipt({ category: "salary" })).error).toBe("invalid_category");
+
+    signIn("sales", SELLER);
+    expect((await receipt({ category: "bank_interest" })).status).toBe(403);
+  });
+
   it("reads a voucher detail with the referenced order code", async () => {
     signIn("accountant");
     const created = await readJson(
@@ -678,6 +703,44 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
     expect(over.status).toBe(400);
     expect(over.error).toBe("over_refund_exceeds_credit");
+  });
+
+  it("creates every manual payment category and refuses a party the category does not take", async () => {
+    signIn("accountant");
+    const pay = async (body: Record<string, unknown>) =>
+      readJson(await createCashPaymentVoucher(env, req({ account: "cash", amount: 100_000, ...body })));
+
+    for (const category of ["raw_material_purchase", "tools_purchase", "machinery_purchase", "operations", "logistics", "office_expense", "other"]) {
+      const withPartner = await pay({ category, partnerId: CUSTOMER });
+      expect(withPartner.status).toBe(201);
+      expect(withPartner.voucher?.category).toBe(category);
+      expect(withPartner.voucher?.partnerId).toBe(CUSTOMER);
+      expect((await pay({ category })).status).toBe(201);
+      expect((await pay({ category, employeeId: "employee-payee" })).error).toBe("invalid_employee");
+    }
+    for (const category of ["tax_payment", "social_insurance", "loan_interest"]) {
+      const created = await pay({ category });
+      expect(created.status).toBe(201);
+      expect(created.voucher?.partnerId).toBeNull();
+      expect(created.voucher?.employeeId).toBeNull();
+      expect((await pay({ category, partnerId: CUSTOMER })).error).toBe("invalid_partner");
+      expect((await pay({ category, employeeId: "employee-payee" })).error).toBe("invalid_employee");
+    }
+
+    const advance = await pay({ category: "staff_advance", employeeId: "employee-payee" });
+    expect(advance.status).toBe(201);
+    expect(advance.voucher?.employeeName).toBe("Tran Van Nhan Vien");
+    expect((await pay({ category: "staff_advance" })).voucher?.employeeId).toBeNull();
+    expect((await pay({ category: "staff_advance", partnerId: CUSTOMER })).error).toBe("invalid_partner");
+
+    expect((await pay({ category: "salary" })).error).toBe("invalid_employee");
+    expect((await pay({ category: "salary", employeeId: "employee-payee", partnerId: CUSTOMER })).error).toBe(
+      "invalid_partner",
+    );
+    expect((await pay({ category: "supplier_payment", partnerId: CUSTOMER })).error).toBe("invalid_partner");
+    expect((await pay({ category: "supplier_payment" })).error).toBe("invalid_partner");
+    expect((await pay({ category: "bank_interest" })).error).toBe("invalid_category");
+    expect((await pay({ category: "cash_transfer" })).error).toBe("invalid_category");
   });
 
   it("creates a Chi khác payment and keeps the refund category on its own flow", async () => {

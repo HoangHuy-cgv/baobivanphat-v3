@@ -19,6 +19,10 @@ The UI never renders a raw code. `src/modules/money/views/labels.ts` owns the Vi
 
 `category` is the closed registry in [money.md §1.4](../business/money.md), and that section owns the table, the ERPNext `Payment Entry` mapping, and the party and allocation rules. This file keeps the wire shapes.
 
+`POST /api/money/vouchers` takes any `receive` code in `category` and defaults to `customer_receipt` when the field is absent. `POST /api/money/payments` takes any `pay` code except `customer_refund`. Both take `partnerId` and `employeeId` only where the party column of that table allows them, and refuse the other with `invalid_partner` or `invalid_employee`. An unknown code, or a code of the other kind, refuses with `invalid_category`.
+
+The reference account of each category is read from `categoryAccountCode(kind, category)` in `src/modules/cash/model/voucher.ts`. It is a display note; no endpoint stores it, filters by it, or sums by it.
+
 `customer_refund` is reached only through `POST /api/money/refunds`; it is not offered by the ordinary payment form. A refund target is either an overpaid `sale` order (credit `= refundDue - posted refunds`) or a posted `customer_receipt` receipt (credit `= amount - allocations - posted refunds`, never below zero).
 
 ## 3. Endpoints
