@@ -1,0 +1,127 @@
+import { spawnSync, spawn } from "node:child_process";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
+const root = path.resolve(import.meta.dirname, "..");
+const specsDir = path.join(root, "tests", "e2e");
+
+function git(args) {
+  const run = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+  if ((run.status ?? 1) !== 0) return null;
+  return run.stdout.trim();
+}
+
+function baseCommit() {
+  for (const ref of ["origin/main", "main"]) {
+    const base = git(["merge-base", ref, "HEAD"]);
+    if (base) return base;
+  }
+  return git(["rev-parse", "HEAD"]);
+}
+
+function collect(out, names) {
+  for (const entry of (out ?? "").split("\n").map((line) => line.trim()).filter(Boolean)) names.add(entry);
+}
+
+function changedFiles(base) {
+  const names = new Set();
+  collect(git(["diff", "--name-only", `${base}...HEAD`]), names);
+  collect(git(["diff", "--name-only", "HEAD"]), names);
+  collect(git(["diff", "--cached", "--name-only"]), names);
+  collect(git(["ls-files", "--others", "--exclude-standard"]), names);
+  return [...names].sort();
+}
+
+function specsOnDisk() {
+  return readdirSync(specsDir)
+    .filter((name) => name.endsWith(".spec.ts"))
+    .map((name) => `tests/e2e/${name}`)
+    .sort();
+}
+
+function readSafe(file) {
+  try {
+    return readFileSync(path.join(root, file), "utf8");
+  } catch {
+    return "";
+  }
+}
+
+function moduleOf(file) {
+  const match = /^src\/modules\/([^/]+)\//.exec(file);
+  return match ? match[1] : null;
+}
+
+function moduleKeywords(mod) {
+  const keys = new Set();
+  const routes = readSafe(`src/modules/${mod}/routes.ts`);
+  for (const match of routes.matchAll(/path:\s*"(\/api\/[^"]+)"/g)) {
+    const full = match[1];
+    const parts = full.split("/").filter(Boolean);
+    if (parts.length >= 2) keys.add(`/${parts[0]}/${parts[1]}`);
+    keys.add(full.split("/:")[0]);
+  }
+  const entry = readSafe(`src/modules/${mod}/entry.tsx`);
+  for (const match of entry.matchAll(/path:\s*"([^"]+)"/g)) {
+    if (match[1]) keys.add(`/${match[1]}`);
+  }
+  keys.add(`modules/${mod}`);
+  return [...keys];
+}
+
+const CORE_PREFIXES = [
+  ".github/workflows/",
+  "scripts/check",
+  "scripts/merge",
+  "scripts/run-e2e",
+  "scripts/e2e-results",
+  "src/modules/platform/",
+  "src/modules/access/",
+  "src/labels/",
+  "docs/business/glossary.md",
+  "docs/FEATURES.md",
+  "docs/tech/gates.md",
+];
+
+const base = baseCommit();
+const changed = changedFiles(base);
+const specs = specsOnDisk();
+const texts = new Map(specs.map((spec) => [spec, readSafe(spec)]));
+
+if (changed.length === 0) {
+  console.log("e2e-changed: no local changes against base; run pnpm test:e2e for the full suite");
+  process.exit(0);
+}
+
+const core = changed.filter((file) => CORE_PREFIXES.some((prefix) => file.startsWith(prefix)));
+if (core.length > 0) {
+  console.log(`e2e-changed: core change touches ${core[0]}; run the full suite`);
+  console.log("pnpm test:e2e");
+  process.exit(0);
+}
+
+const direct = changed.filter((file) => file.startsWith("tests/e2e/") && file.endsWith(".spec.ts"));
+const modules = [...new Set(changed.map(moduleOf).filter(Boolean))];
+const scoped = new Set(direct.filter((spec) => specs.includes(spec)));
+
+for (const mod of modules) {
+  const keys = moduleKeywords(mod);
+  for (const [spec, text] of texts) {
+    if (keys.some((key) => text.includes(key))) scoped.add(spec);
+  }
+}
+
+const ordered = [...scoped].sort();
+if (ordered.length === 0) {
+  console.log("e2e-changed: no spec maps to the changed files; run the full suite");
+  console.log("pnpm test:e2e");
+  process.exit(0);
+}
+
+console.log(`e2e-changed: base ${base.slice(0, 12)}, ${changed.length} changed file(s), ${ordered.length} scoped spec(s)`);
+console.log(`pnpm test:e2e ${ordered.join(" ")}`);
+
+if (process.argv.includes("--run")) {
+  const child = spawn("pnpm", ["exec", "playwright", "test", ...ordered], { cwd: root, stdio: "inherit", shell: true });
+  child.on("exit", (code) => process.exit(code ?? 1));
+}
