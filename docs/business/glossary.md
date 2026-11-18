@@ -291,7 +291,7 @@ A product line prints the counting word of its own group, which is not the same 
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
 mẹ** and **cuộn con**. The app uses **Số làn** because the same field also counts bag lanes across a web.
 
-Stocked colours, for `tui_ngcs` only (`catalog.md §4`; the colour set is recorded in `docs/decisions-archive.tsv` under `v3-ngcs-eight-colours-2026-11-06`):
+Stocked colours, for `tui_ngcs` only (`catalog.md §4`; decision `v3-ngcs-eight-colours-2026-11-06`, in the git history of the former decisions archive):
 
 | Code | Label |
 | :--- | :--- |
