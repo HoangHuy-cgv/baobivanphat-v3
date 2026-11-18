@@ -49,6 +49,39 @@ function PartnerIdentityFields({ scope, partner }: { scope: string; partner: Par
           data-testid={`${scope}-tax-code`}
         />
       </div>
+      <div className="catalog-grid-2">
+        <input
+          className="field__input"
+          id={`${scope}-contact-name`}
+          name="contactName"
+          aria-label={TERM.contact_name}
+          defaultValue={partner?.contactName ?? ""}
+          placeholder={`${TERM.contact_name}...`}
+          maxLength={200}
+          data-testid={`${scope}-contact-name`}
+        />
+        <input
+          className="field__input"
+          id={`${scope}-contact-phone`}
+          name="contactPhone"
+          aria-label={TERM.contact_phone}
+          defaultValue={partner?.contactPhone ?? ""}
+          placeholder={`${TERM.contact_phone}...`}
+          maxLength={40}
+          data-testid={`${scope}-contact-phone`}
+        />
+      </div>
+
+      <input
+        className="field__input"
+        id={`${scope}-shipping-address`}
+        name="shippingAddress"
+        aria-label={TERM.shipping_address}
+        defaultValue={partner?.shippingAddress ?? ""}
+        placeholder={`${TERM.shipping_address}...`}
+        maxLength={400}
+        data-testid={`${scope}-shipping-address`}
+      />
     </>
   );
 }
@@ -98,14 +131,14 @@ function PartnerRolePicker({
   );
 }
 
-function LockedPostpaid({ name }: { name: string }) {
+function LockedCredit({ name }: { name: string }) {
   return (
     <>
-      <input type="hidden" name={name} value="postpaid" />
+      <input type="hidden" name={name} value="credit" />
       <input
         type="text"
         className="field__input"
-        value={PAYMENT_LABEL.postpaid}
+        value={PAYMENT_LABEL.credit}
         readOnly
         disabled
       />
@@ -251,7 +284,7 @@ function PartnerSupplierFields({
       </select>
 
       {kindForSave === "silk" ? (
-        <LockedPostpaid name="supplierPaymentMode" />
+        <LockedCredit name="supplierPaymentMode" />
       ) : (
         <PaymentModeSelect
           id={`${scope}-supplier-payment-mode`}

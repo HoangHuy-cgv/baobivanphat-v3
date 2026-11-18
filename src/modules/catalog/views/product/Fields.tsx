@@ -18,6 +18,7 @@ import {
   COLOUR_LABEL,
   FEATURE_LABEL,
   HANDLE_TYPE_LABEL,
+  LABEL,
   PRINT_TYPE_LABEL,
   PRODUCT_GROUP_LABEL,
   POUCH_STYLE_LABEL,
@@ -309,6 +310,67 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
   );
 }
 
+function ProductFixedIdentity({
+  product,
+  partners,
+}: {
+  product: ProductRow;
+  partners: readonly PartnerRow[];
+}) {
+  const owner = product.customerId
+    ? partners.find((entry) => entry.id === product.customerId)
+    : undefined;
+  return (
+    <dl className="catalog-fixed-grid" data-testid="edit-product-fixed-structure">
+      <div className="catalog-fixed-item">
+        <dt>{TERM.product_group}</dt>
+        <dd>{PRODUCT_GROUP_LABEL[product.productGroup]}</dd>
+      </div>
+      <div className="catalog-fixed-item">
+        <dt>{TERM.print_type}</dt>
+        <dd>{PRINT_TYPE_LABEL[product.printType]}</dd>
+      </div>
+      <div className="catalog-fixed-item">
+        <dt>{TERM.pouch_style}</dt>
+        <dd>{product.pouchStyle ? POUCH_STYLE_LABEL[product.pouchStyle] : "—"}</dd>
+      </div>
+      <div className="catalog-fixed-item">
+        <dt>{TERM.seal_type}</dt>
+        <dd>{product.sealType ? SEAL_TYPE_LABEL[product.sealType] : "—"}</dd>
+      </div>
+      <div className="catalog-fixed-item">
+        <dt>{TERM.closure}</dt>
+        <dd>{product.closure ? CLOSURE_LABEL[product.closure] : "—"}</dd>
+      </div>
+      <div className="catalog-fixed-item">
+        <dt>{TERM.handle_type}</dt>
+        <dd>{HANDLE_TYPE_LABEL[product.handleType]}</dd>
+      </div>
+      {owner ? (
+        <div className="catalog-fixed-item">
+          <dt>{TERM.features}</dt>
+          <dd>
+            {product.features.length > 0
+              ? product.features.map((feature) => FEATURE_LABEL[feature]).join(", ")
+              : "—"}
+          </dd>
+        </div>
+      ) : null}
+      {owner ? (
+        <div className="catalog-fixed-item">
+          <dt>{LABEL.customer}</dt>
+          <dd>{owner.name}</dd>
+        </div>
+      ) : product.features.length > 0 ? (
+        <div className="catalog-fixed-item catalog-spec-item--full">
+          <dt>{TERM.features}</dt>
+          <dd>{product.features.map((feature) => FEATURE_LABEL[feature]).join(", ")}</dd>
+        </div>
+      ) : null}
+    </dl>
+  );
+}
+
 export function ProductFields({
   scope,
   product,
@@ -322,23 +384,29 @@ export function ProductFields({
   return (
     <>
       <ProductNameField scope={scope} product={product} />
-      {customers.length > 0 || product?.customerId ? (
-        <FieldSelect
-          testId={`${scope}-customer`}
-          label="Khách hàng sở hữu"
-          name="customerId"
-          value={product?.customerId ?? ""}
-        >
-          <option value="">Khách hàng (chung)…</option>
-          {customers.map((customer) => (
-            <option key={customer.id} value={customer.id}>
-              {customer.name}
-            </option>
-          ))}
-        </FieldSelect>
-      ) : null}
-      <ProductSpecFields scope={scope} product={product} />
-      <ProductFeatureFields scope={scope} product={product} />
+      {product !== null ? (
+        <ProductFixedIdentity product={product} partners={partners} />
+      ) : (
+        <>
+          {customers.length > 0 ? (
+            <FieldSelect
+              testId={`${scope}-customer`}
+              label="Khách hàng sở hữu"
+              name="customerId"
+              value=""
+            >
+              <option value="">Khách hàng (chung)…</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}
+                </option>
+              ))}
+            </FieldSelect>
+          ) : null}
+          <ProductSpecFields scope={scope} product={null} />
+          <ProductFeatureFields scope={scope} product={null} />
+        </>
+      )}
       <ProductSizeFields scope={scope} product={product} />
     </>
   );

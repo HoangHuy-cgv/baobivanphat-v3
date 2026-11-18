@@ -4,7 +4,7 @@ function numberField(form: FormData, name: string): string {
   return String(form.get(name) ?? "");
 }
 
-function productPayload(form: FormData): string {
+function createProductPayload(form: FormData): string {
   return JSON.stringify({
     name: String(form.get("name") ?? ""),
     productGroup: String(form.get("productGroup") ?? ""),
@@ -29,6 +29,23 @@ function productPayload(form: FormData): string {
   });
 }
 
+function updateProductPayload(form: FormData): string {
+  return JSON.stringify({
+    name: String(form.get("name") ?? ""),
+    cutPitchMm: numberField(form, "cutPitchMm"),
+    webWidthMm: numberField(form, "webWidthMm"),
+    finishedWidthMm: numberField(form, "finishedWidthMm"),
+    lengthMm: numberField(form, "lengthMm"),
+    widthMm: numberField(form, "widthMm"),
+    thicknessMic: numberField(form, "thicknessMic"),
+    bottomGussetMm: numberField(form, "bottomGussetMm"),
+    sideGussetMm: numberField(form, "sideGussetMm"),
+    sizeClass: String(form.get("sizeClass") ?? ""),
+    colour: String(form.get("colour") ?? ""),
+    sellingPrice: numberField(form, "sellingPrice"),
+  });
+}
+
 function bomPayload(form: FormData): string {
   let lines: unknown = [];
   try {
@@ -44,13 +61,13 @@ export const productIntents: CatalogIntentTable = {
     method: "POST",
     path: () => "/api/catalog/products",
     historyBase: "/api/catalog/products",
-    body: productPayload,
+    body: createProductPayload,
   },
   update_product: {
     method: "PATCH",
     path: (id) => `/api/catalog/products/${id}`,
     historyBase: "/api/catalog/products",
-    body: productPayload,
+    body: updateProductPayload,
   },
   save_bom: {
     method: "POST",

@@ -31,6 +31,13 @@ export function partnerTermsLabel(partner: PartnerRow, redactSupplier = false): 
 
 export function filterPartners(partners: PartnerRow[], query: string): PartnerRow[] {
   return partners.filter((partner) =>
-    matchesQuery(query, [partner.name, partner.fullName, partner.code, partner.taxCode]),
+    matchesQuery(query, [
+      partner.name,
+      partner.fullName,
+      partner.code,
+      partner.taxCode,
+      partner.contactName,
+      partner.contactPhone,
+    ]),
   );
 }
