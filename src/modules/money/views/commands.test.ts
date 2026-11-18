@@ -72,6 +72,19 @@ describe("commandFromDraft", () => {
       commandFromDraft(
         {
           document: "receive",
+          category: "bank_interest",
+          fields: { ...fields, amount: "80" },
+          partnerId: null,
+          employeeId: null,
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "bank_interest", partnerId: null, employeeId: null } });
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
           category: "other",
           fields: { ...fields, amount: "80" },
           partnerId: "s1",

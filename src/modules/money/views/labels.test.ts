@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ACCOUNTS, MONEY_ERROR_CODES } from "../../cash/public.ts";
-import { ACCOUNT_CHOICES, categoryLabel, categoryWithAccount, moneyErrorLabel } from "./labels.ts";
+import { ACCOUNTS, MONEY_ERROR_CODES, type LedgerRow } from "../../cash/public.ts";
+import { ACCOUNT_CHOICES, categoryLabel, categoryWithAccount, ledgerSubject, moneyErrorLabel } from "./labels.ts";
 
 describe("money error labels", () => {
   it("translates every money code and the shared guard codes", () => {
@@ -32,5 +32,30 @@ describe("money labels", () => {
   it("keeps the account choices in the shared display order", () => {
     expect([...ACCOUNT_CHOICES]).toEqual([...ACCOUNTS]);
     expect([...ACCOUNT_CHOICES]).toEqual(["sacom", "acb", "vietcom", "cash"]);
+  });
+
+  it("resolves ledgerSubject prioritizing employeeName, partnerName, then note", () => {
+    const base: LedgerRow = {
+      id: "v1",
+      code: "PT-1",
+      kind: "receive",
+      category: "advance_return",
+      state: "posted",
+      unit: "van_phat",
+      account: "cash",
+      amount: 100,
+      allocatedAmount: 0,
+      unallocatedAmount: 0,
+      partnerId: null,
+      partnerName: null,
+      employeeId: "e1",
+      employeeName: "Lan",
+      note: "Hoàn ứng công tác",
+      createdBy: "e1",
+      createdAt: "2026-11-18T00:00:00Z",
+    };
+    expect(ledgerSubject(base)).toBe("Lan");
+    expect(ledgerSubject({ ...base, employeeName: null, partnerName: "An Nhiên" })).toBe("An Nhiên");
+    expect(ledgerSubject({ ...base, employeeName: null, partnerName: null })).toBe("Hoàn ứng công tác");
   });
 });

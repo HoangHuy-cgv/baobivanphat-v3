@@ -346,7 +346,7 @@ function ProductFixedIdentity({
         <dt>{TERM.handle_type}</dt>
         <dd>{HANDLE_TYPE_LABEL[product.handleType]}</dd>
       </div>
-      {owner ? (
+      {product.customerId ? (
         <div className="catalog-fixed-item">
           <dt>{TERM.features}</dt>
           <dd>
@@ -356,10 +356,10 @@ function ProductFixedIdentity({
           </dd>
         </div>
       ) : null}
-      {owner ? (
+      {product.customerId ? (
         <div className="catalog-fixed-item">
           <dt>{LABEL.customer}</dt>
-          <dd>{owner.name}</dd>
+          <dd>{owner ? owner.name : product.customerId}</dd>
         </div>
       ) : product.features.length > 0 ? (
         <div className="catalog-fixed-item catalog-spec-item--full">

@@ -71,17 +71,6 @@ function PartnerIdentityFields({ scope, partner }: { scope: string; partner: Par
           data-testid={`${scope}-contact-phone`}
         />
       </div>
-
-      <input
-        className="field__input"
-        id={`${scope}-shipping-address`}
-        name="shippingAddress"
-        aria-label={TERM.shipping_address}
-        defaultValue={partner?.shippingAddress ?? ""}
-        placeholder={`${TERM.shipping_address}...`}
-        maxLength={400}
-        data-testid={`${scope}-shipping-address`}
-      />
     </>
   );
 }
@@ -138,6 +127,7 @@ function LockedCredit({ name }: { name: string }) {
       <input
         type="text"
         className="field__input"
+        aria-label="Hình thức thanh toán NCC"
         value={PAYMENT_LABEL.credit}
         readOnly
         disabled
@@ -190,6 +180,7 @@ function PartnerCustomerFields({
   salespersonId,
   salespeople,
   brands,
+  shippingAddress,
   isSales,
 }: {
   scope: string;
@@ -198,6 +189,7 @@ function PartnerCustomerFields({
   salespersonId: string;
   salespeople: { id: string; name: string }[];
   brands: string[];
+  shippingAddress: string;
   isSales: boolean;
 }) {
   return (
@@ -253,6 +245,17 @@ function PartnerCustomerFields({
         defaultValue={brands.join(", ")}
         placeholder="Thương hiệu gợi ý (cách nhau dấu phẩy)..."
         data-testid={`${scope}-brands`}
+      />
+
+      <input
+        className="field__input"
+        id={`${scope}-shipping-address`}
+        name="shippingAddress"
+        aria-label={TERM.shipping_address}
+        defaultValue={shippingAddress}
+        placeholder={`${TERM.shipping_address}...`}
+        maxLength={400}
+        data-testid={`${scope}-shipping-address`}
       />
     </div>
   );
@@ -362,6 +365,7 @@ export function PartnerForm({
             salespersonId={partner?.customer?.salespersonId ?? ""}
             salespeople={salespeople}
             brands={partner?.brands ?? []}
+            shippingAddress={partner?.shippingAddress ?? ""}
             isSales={isSales}
           />
         ) : null}

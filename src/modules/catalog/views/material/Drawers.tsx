@@ -24,14 +24,12 @@ function MaterialAttrNumber({
   field,
   name,
   label,
-  unit,
   value,
 }: {
   scope: string;
   field: string;
   name: string;
   label: string;
-  unit: string;
   value: number | null;
 }) {
   return (
@@ -48,7 +46,6 @@ function MaterialAttrNumber({
         defaultValue={value ?? ""}
         data-testid={`${scope}-${field}`}
       />
-      <span className="catalog-unit-box__suffix">{unit}</span>
     </div>
   );
 }
@@ -84,19 +81,19 @@ export function MaterialViewDrawer({
           {material.widthMm !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.material_width_mm}</dt>
-              <dd className="num">{`${material.widthMm} mm`}</dd>
+              <dd className="num">{material.widthMm}</dd>
             </div>
           ) : null}
           {material.thicknessMic !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.material_thickness_mic}</dt>
-              <dd className="num">{`${material.thicknessMic} mic`}</dd>
+              <dd className="num">{material.thicknessMic}</dd>
             </div>
           ) : null}
           {material.packKg !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.pack_kg}</dt>
-              <dd className="num">{`${material.packKg} kg`}</dd>
+              <dd className="num">{material.packKg}</dd>
             </div>
           ) : null}
           {material.mixNote !== null ? (
@@ -108,7 +105,7 @@ export function MaterialViewDrawer({
           {material.sizeMm !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.size_mm}</dt>
-              <dd className="num">{`${material.sizeMm} mm`}</dd>
+              <dd className="num">{material.sizeMm}</dd>
             </div>
           ) : null}
           {material.colour !== null ? (
@@ -120,13 +117,13 @@ export function MaterialViewDrawer({
           {material.lengthMm !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.material_length_mm}</dt>
-              <dd className="num">{`${material.lengthMm} mm`}</dd>
+              <dd className="num">{material.lengthMm}</dd>
             </div>
           ) : null}
           {material.heightMm !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.material_height_mm}</dt>
-              <dd className="num">{`${material.heightMm} mm`}</dd>
+              <dd className="num">{material.heightMm}</dd>
             </div>
           ) : null}
           {material.ply !== null ? (
@@ -190,7 +187,6 @@ function MaterialGroupFields({
           field="width-mm"
           name="widthMm"
           label={TERM.material_width_mm}
-          unit="mm"
           value={sameGroup ? material.widthMm : null}
         />
         <MaterialAttrNumber
@@ -198,7 +194,6 @@ function MaterialGroupFields({
           field="thickness-mic"
           name="thicknessMic"
           label={TERM.material_thickness_mic}
-          unit="mic"
           value={sameGroup ? material.thicknessMic : null}
         />
       </div>
@@ -227,7 +222,6 @@ function MaterialGroupFields({
             field="pack-kg"
             name="packKg"
             label={TERM.pack_kg}
-            unit="kg"
             value={sameGroup ? material.packKg : null}
           />
         </div>
@@ -266,7 +260,6 @@ function MaterialGroupFields({
             field="size-mm"
             name="sizeMm"
             label={TERM.size_mm}
-            unit="mm"
             value={sameGroup ? material.sizeMm : null}
           />
         </div>
@@ -321,7 +314,6 @@ function MaterialGroupFields({
             field="length-mm"
             name="lengthMm"
             label={TERM.material_length_mm}
-            unit="mm"
             value={sameGroup ? material.lengthMm : null}
           />
           <MaterialAttrNumber
@@ -329,7 +321,6 @@ function MaterialGroupFields({
             field="width-mm"
             name="widthMm"
             label={TERM.material_width_mm}
-            unit="mm"
             value={sameGroup ? material.widthMm : null}
           />
         </div>
@@ -338,7 +329,6 @@ function MaterialGroupFields({
           field="height-mm"
           name="heightMm"
           label={TERM.material_height_mm}
-          unit="mm"
           value={sameGroup ? material.heightMm : null}
         />
       </>
@@ -380,16 +370,7 @@ export function MaterialForm({
   const [group, setGroup] = useState<MaterialGroup | null>(creating ? null : material.group);
 
   return (
-    <Form
-      method="post"
-      className="partner-drawer-form"
-      data-testid={scope}
-      key={
-        creating
-          ? "create-material"
-          : `${material.id}:${material.name}:${material.group ?? ""}:${material.spec ?? ""}:${material.unit ?? ""}`
-      }
-    >
+    <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
       {creating ? null : <input type="hidden" name="id" value={material.id} />}
 
