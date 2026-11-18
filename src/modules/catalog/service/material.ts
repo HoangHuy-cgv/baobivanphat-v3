@@ -41,18 +41,40 @@ function toRow(row: typeof material.$inferSelect): MaterialRow {
     id: row.id,
     code: row.code,
     name: row.name,
+    fullName: row.fullName,
     group: row.materialGroup,
     spec: row.materialSpec,
     unit: row.materialUnit,
+    widthMm: row.widthMm,
+    thicknessMic: row.thicknessMic,
+    kind: row.kind,
+    packKg: row.packKg,
+    mixNote: row.mixNote,
+    sizeMm: row.sizeMm,
+    colour: row.colour,
+    lengthMm: row.lengthMm,
+    heightMm: row.heightMm,
+    ply: row.ply,
   };
 }
 
 function inputOf(row: typeof material.$inferSelect): MaterialInput {
   return {
     name: row.name,
+    fullName: row.fullName,
     group: row.materialGroup,
     spec: row.materialSpec,
     unit: row.materialUnit,
+    widthMm: row.widthMm,
+    thicknessMic: row.thicknessMic,
+    kind: row.kind,
+    packKg: row.packKg,
+    mixNote: row.mixNote,
+    sizeMm: row.sizeMm,
+    colour: row.colour,
+    lengthMm: row.lengthMm,
+    heightMm: row.heightMm,
+    ply: row.ply,
   };
 }
 
@@ -60,9 +82,20 @@ function toValues(input: MaterialInput) {
   return {
     name: input.name,
     nameKey: nameKey(input.name),
+    fullName: input.fullName ?? null,
     materialGroup: input.group ?? null,
     materialSpec: input.spec ?? null,
     materialUnit: input.unit ?? null,
+    widthMm: input.widthMm ?? null,
+    thicknessMic: input.thicknessMic ?? null,
+    kind: input.kind ?? null,
+    packKg: input.packKg ?? null,
+    mixNote: input.mixNote ?? null,
+    sizeMm: input.sizeMm ?? null,
+    colour: input.colour ?? null,
+    lengthMm: input.lengthMm ?? null,
+    heightMm: input.heightMm ?? null,
+    ply: input.ply ?? null,
   };
 }
 

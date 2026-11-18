@@ -1,5 +1,6 @@
 import { labelFor, labelMap } from "../../../labels/index.ts";
 import type {
+  PaymentMode,
   PrintType,
   ProductGroup,
   Route,
@@ -18,7 +19,7 @@ export const ROUTE_LABEL: Record<Route, string> = labelMap("route");
 
 export const PRINT_TYPE_LABEL: Record<PrintType, string> = labelMap("print_type");
 
-export const PAYMENT_LABEL: Record<"prepaid" | "postpaid", string> = labelMap("payment_mode");
+export const PAYMENT_LABEL: Record<PaymentMode, string> = labelMap("payment_mode");
 
 export const ACCOUNT_LABEL = labelMap("account") satisfies Record<FinancialAccount, string>;
 
@@ -54,6 +55,8 @@ export const SALES_ERROR_LABEL: Record<
   amount_below_paid: labelFor("error", "amount_below_paid"),
   print_tool_unpaid: labelFor("error", "print_tool_unpaid"),
   gate1_prepaid_unpaid: labelFor("error", "gate1_prepaid_unpaid"),
+  gate2_receivable_unpaid: labelFor("error", "gate2_receivable_unpaid"),
+  delivery_unpaid: labelFor("error", "delivery_unpaid"),
   live_children: labelFor("error", "live_children"),
   line_locked_by_child: labelFor("error", "line_locked_by_child"),
   invalid_order_type: labelFor("error", "invalid_order_type"),

@@ -134,7 +134,8 @@ export type ProductErrorCode =
   | "duplicate_stock_product"
   | "invalid_customer_product"
   | "invalid_customer"
-  | "invalid_material_spec";
+  | "invalid_material_spec"
+  | "product_structure_immutable";
 
 export class ProductError extends Error {
   readonly code: ProductErrorCode;
@@ -467,6 +468,35 @@ export function productChanges(before: ProductInput, after: ProductInput): Field
   push("customer_id", before.customerId, after.customerId);
   push("pending_plate_fee", before.pendingPlateFee, after.pendingPlateFee);
   return changes;
+}
+
+function featuresKey(features: readonly Feature[]): string {
+  return [...features].sort().join(",");
+}
+
+export function productStructureChanges(before: ProductInput, after: ProductInput): FieldChange[] {
+  const changes: FieldChange[] = [];
+  const push = (field: string, from: string | null, to: string | null) => {
+    if (from !== to) changes.push({ field, before: from, after: to });
+  };
+  push("product_group", before.productGroup, after.productGroup);
+  push("print_type", before.printType, after.printType);
+  push("pouch_style", before.pouchStyle, after.pouchStyle);
+  push("seal_type", before.sealType, after.sealType);
+  push("closure", before.closure, after.closure);
+  push("handle_type", before.handleType, after.handleType);
+  push("features", featuresKey(before.features), featuresKey(after.features));
+  push("customer_id", before.customerId, after.customerId);
+  return changes;
+}
+
+export function assertProductStructureImmutable(before: ProductInput, after: ProductInput): void {
+  if (productStructureChanges(before, after).length > 0) {
+    throw new ProductError(
+      "product_structure_immutable",
+      "product structure cannot change on an existing product",
+    );
+  }
 }
 
 export type ProductActions = { spec: boolean; price: boolean };

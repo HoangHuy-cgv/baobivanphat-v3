@@ -296,7 +296,7 @@ test("C2 partner role authority: a save that touches a field the actor may not c
     supplierPaymentMode: "prepaid",
   });
   expect(silkPrepaid.status).toBe(400);
-  expect(silkPrepaid.error).toBe("supplier_silk_needs_postpaid");
+  expect(silkPrepaid.error).toBe("supplier_silk_needs_credit");
   console.log(
     `supplier refusals: no kind ${noKind.status} ${noKind.error}, cylinder ${wrongKind.status} ${wrongKind.error}, silk prepaid ${silkPrepaid.status} ${silkPrepaid.error}`,
   );

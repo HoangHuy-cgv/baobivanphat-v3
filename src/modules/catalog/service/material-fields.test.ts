@@ -67,9 +67,20 @@ type MaterialBody = {
   id: string;
   code: string;
   name: string;
+  fullName: string | null;
   group: string | null;
   spec: string | null;
   unit: string | null;
+  widthMm: number | null;
+  thicknessMic: number | null;
+  kind: string | null;
+  packKg: number | null;
+  mixNote: string | null;
+  sizeMm: number | null;
+  colour: string | null;
+  lengthMm: number | null;
+  heightMm: number | null;
+  ply: number | null;
 };
 
 async function readError(response: Response): Promise<string> {
@@ -163,6 +174,70 @@ describe("material detail fields", () => {
       { field: "spec", before: null, after: "khổ 560" },
       { field: "unit", before: null, after: "roll" },
     ]);
+  });
+
+  it("stores structured film attributes and records history with snake_case fields", async () => {
+    signIn("accountant");
+    const created = await createMaterialMaster(
+      env,
+      post({
+        name: "Màng PET",
+        group: "film",
+        spec: "khổ 560",
+        unit: "roll",
+        widthMm: 560,
+        thicknessMic: 12,
+      }),
+    );
+    expect(created.status).toBe(201);
+    const body = (await created.json()) as { material: MaterialBody };
+    expect(body.material.widthMm).toBe(560);
+    expect(body.material.thicknessMic).toBe(12);
+
+    const updated = await updateMaterialMaster(
+      env,
+      patch(body.material.id, {
+        name: "Màng PET",
+        group: "film",
+        spec: "khổ 560",
+        unit: "roll",
+        widthMm: 580,
+        thicknessMic: 12,
+      }),
+      body.material.id,
+    );
+    const updatedBody = (await updated.json()) as { changed: number };
+    expect(updatedBody.changed).toBe(1);
+
+    const history = await materialHistory(
+      env,
+      get(`http://local/api/catalog/materials/${body.material.id}/history`),
+      body.material.id,
+    );
+    const historyBody = (await history.json()) as {
+      history: { field: string; before: string | null; after: string | null }[];
+    };
+    expect(
+      historyBody.history.map((row) => ({
+        field: row.field,
+        before: row.before,
+        after: row.after,
+      })),
+    ).toContainEqual({
+      field: "width_mm",
+      before: "560",
+      after: "580",
+    });
+  });
+
+  it("refuses structured attributes outside the material group", async () => {
+    signIn("accountant");
+    const refused = await createMaterialMaster(
+      env,
+      post({ name: "Keo", group: "chemical", kind: "adhesive", widthMm: 10 }),
+    );
+    expect(refused.status).toBe(400);
+    expect(await readError(refused)).toBe("invalid_material_attr");
   });
 
   it("keeps duplicate_name whole on a clashing rename", async () => {

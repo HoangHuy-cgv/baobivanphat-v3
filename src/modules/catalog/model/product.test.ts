@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   ProductError,
+  assertProductStructureImmutable,
   accessorySteps,
+  productStructureChanges,
   hasBrandInName,
   isDuplicateStockProduct,
   lanesOf,
@@ -349,6 +351,53 @@ describe("duplicate stocked products", () => {
         colour: null,
       }),
     ).toBe(false);
+  });
+});
+
+describe("product structure immutability", () => {
+  const pouchBase = parseProductInput({
+    ...stockProduct,
+    productGroup: "laminated_pouch",
+    printType: "rotogravure",
+    pouchStyle: "stand_up_pouch",
+    sealType: "back_center",
+    closure: "zipper",
+    sizeClass: null,
+    colour: null,
+    bottomGussetMm: 40,
+  });
+
+  const structuralCases: { field: string; after: ProductInput }[] = [
+    {
+      field: "productGroup",
+      after: { ...pouchBase, productGroup: "laminated_roll", pouchStyle: null, bottomGussetMm: null },
+    },
+    { field: "printType", after: { ...pouchBase, printType: "offset" } },
+    { field: "pouchStyle", after: { ...pouchBase, pouchStyle: "three_side_seal" } },
+    { field: "sealType", after: { ...pouchBase, sealType: "back_offset" } },
+    { field: "closure", after: { ...pouchBase, closure: "open" } },
+    { field: "handleType", after: { ...pouchBase, handleType: "fit_handle" } },
+    { field: "features", after: { ...pouchBase, features: ["tear_notch"] } },
+    { field: "customerId", after: { ...pouchBase, customerId: "cust-1" } },
+  ];
+
+  it.each(structuralCases)("refuses changing $field", ({ after }) => {
+    expect(productStructureChanges(pouchBase, after).length).toBeGreaterThan(0);
+    expect(refusal(() => assertProductStructureImmutable(pouchBase, after))).toBe(
+      "product_structure_immutable",
+    );
+  });
+
+  it("accepts identical structure and still allows non-structural edits", () => {
+    const after: ProductInput = {
+      ...pouchBase,
+      name: "Túi mới",
+      sellingPrice: 9400,
+      lengthMm: 250,
+      materialSpec: "PET / AL / PE",
+    };
+    expect(productStructureChanges(pouchBase, after)).toEqual([]);
+    expect(() => assertProductStructureImmutable(pouchBase, after)).not.toThrow();
   });
 });
 

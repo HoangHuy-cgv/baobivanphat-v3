@@ -55,6 +55,9 @@ describe("catalog route data functions", () => {
       name: "Đối tác thử",
       fullName: null,
       taxCode: null,
+      contactName: null,
+      contactPhone: null,
+      shippingAddress: null,
       brands: [],
       status: "active",
       customer: { paymentMode: "prepaid", salespersonId: null },
@@ -288,7 +291,7 @@ describe("catalog route data functions", () => {
               actorName: "Bảo",
               field: "location",
               before: "vanphat",
-              after: "at_customer",
+              after: "tue_nhi",
               at: 1,
             },
           ],
@@ -302,7 +305,7 @@ describe("catalog route data functions", () => {
     form.set("code", "G4010806");
     form.set("product", "Túi cà phê 250g");
     form.set("partnerId", "p1");
-    form.set("location", "at_customer");
+    form.set("location", "tue_nhi");
     const result = await catalogAction({
       request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
       params: {},
@@ -314,12 +317,12 @@ describe("catalog route data functions", () => {
       code: "G4010806",
       product: "Túi cà phê 250g",
       partnerId: "p1",
-      location: "at_customer",
+      location: "tue_nhi",
     });
     expect(result).toMatchObject({
       status: 200,
       code: "G4010806",
-      history: [expect.objectContaining({ field: "location", before: "vanphat", after: "at_customer" })],
+      history: [expect.objectContaining({ field: "location", before: "vanphat", after: "tue_nhi" })],
     });
     vi.unstubAllGlobals();
   });

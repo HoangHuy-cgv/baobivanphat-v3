@@ -44,6 +44,9 @@ const before: PartnerSnapshot = {
   name: "Công ty An Phát",
   fullName: null,
   taxCode: null,
+  contactName: null,
+  contactPhone: null,
+  shippingAddress: null,
   brands: [],
   customer: { paymentMode: "prepaid", salespersonId: null },
   supplier: null,
@@ -55,6 +58,9 @@ describe("parsePartnerInput", () => {
       name: "Công ty An Phát",
       fullName: null,
       taxCode: null,
+      contactName: null,
+      contactPhone: null,
+      shippingAddress: null,
       brands: [],
       customer: { paymentMode: "prepaid", salespersonId: null },
       supplier: null,
@@ -68,6 +74,9 @@ describe("parsePartnerInput", () => {
       name: "Công ty An Phát",
       fullName: null,
       taxCode: null,
+      contactName: null,
+      contactPhone: null,
+      shippingAddress: null,
       brands: [],
       customer: { paymentMode: "postpaid", salespersonId: "employee-1" },
       supplier: { paymentMode: "postpaid", kind: "material" },
@@ -129,6 +138,9 @@ describe("parsePartnerInput", () => {
       name: "Công ty An Phát",
       fullName: null,
       taxCode: null,
+      contactName: null,
+      contactPhone: null,
+      shippingAddress: null,
       brands: [],
       customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
       supplier: { paymentMode: "postpaid", kind: "material" },
@@ -160,9 +172,16 @@ describe("parsePartnerInput", () => {
     );
   });
 
-  it("refuses a payment mode outside prepaid and postpaid", () => {
+  it("accepts credit as a customer payment mode", () => {
+    expect(parsePartnerInput({ ...customerOnly, customerPaymentMode: "credit" }).customer).toEqual({
+      paymentMode: "credit",
+      salespersonId: null,
+    });
+  });
+
+  it("refuses a payment mode outside prepaid, postpaid, and credit", () => {
     expect(
-      refusal(() => parsePartnerInput({ ...customerOnly, customerPaymentMode: "credit" })),
+      refusal(() => parsePartnerInput({ ...customerOnly, customerPaymentMode: "net30" })),
     ).toBe("invalid_payment_mode");
   });
 
@@ -194,17 +213,39 @@ describe("parsePartnerInput", () => {
           supplierPaymentMode: "prepaid",
         }),
       ),
-    ).toBe("supplier_silk_needs_postpaid");
+    ).toBe("supplier_silk_needs_credit");
   });
 
-  it("accepts a silk supplier on postpaid", () => {
+  it("stores a silk supplier as credit regardless of posted mode", () => {
     const parsed = parsePartnerInput({
       ...both,
       roles: ["supplier"],
       supplierKind: "silk",
       supplierPaymentMode: "postpaid",
     });
-    expect(parsed.supplier).toEqual({ paymentMode: "postpaid", kind: "silk" });
+    expect(parsed.supplier).toEqual({ paymentMode: "credit", kind: "silk" });
+  });
+
+  it("validates contact phone digit count", () => {
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, contactPhone: "123" })),
+    ).toBe("invalid_contact_phone");
+    expect(
+      parsePartnerInput({ ...customerOnly, contactPhone: "0901 234 567" }).contactPhone,
+    ).toBe("0901 234 567");
+    expect(parsePartnerInput({ ...customerOnly, contactPhone: "" }).contactPhone).toBeNull();
+  });
+
+  it("clears shipping address when partner has no customer role", () => {
+    expect(
+      parsePartnerInput({
+        name: "Minh Long",
+        roles: ["supplier"],
+        supplierKind: "material",
+        supplierPaymentMode: "prepaid",
+        shippingAddress: "123 Street",
+      }).shippingAddress,
+    ).toBeNull();
   });
 });
 
@@ -215,6 +256,9 @@ describe("partnerChanges", () => {
         name: "An Phát mới",
         fullName: null,
         taxCode: null,
+        contactName: null,
+        contactPhone: null,
+        shippingAddress: null,
         brands: [],
         customer: { paymentMode: "postpaid", salespersonId: null },
         supplier: null,
@@ -231,6 +275,9 @@ describe("partnerChanges", () => {
         name: before.name,
         fullName: null,
         taxCode: "0312345678",
+        contactName: null,
+        contactPhone: null,
+        shippingAddress: null,
         brands: [],
         customer: before.customer,
         supplier: null,
@@ -245,6 +292,9 @@ describe("partnerChanges", () => {
           name: "Công ty An Phát",
           fullName: null,
           taxCode: null,
+          contactName: null,
+          contactPhone: null,
+          shippingAddress: null,
           brands: [],
           customer: { paymentMode: "prepaid", salespersonId: null },
           supplier: { paymentMode: "postpaid", kind: "material" },
@@ -253,6 +303,9 @@ describe("partnerChanges", () => {
           name: "Công ty An Phát",
           fullName: null,
           taxCode: null,
+          contactName: null,
+          contactPhone: null,
+          shippingAddress: null,
           brands: [],
           customer: { paymentMode: "prepaid", salespersonId: "employee-1" },
           supplier: { paymentMode: "prepaid", kind: "silk" },
@@ -271,6 +324,9 @@ describe("partnerChanges", () => {
         name: before.name,
         fullName: null,
         taxCode: null,
+        contactName: null,
+        contactPhone: null,
+        shippingAddress: null,
         brands: [],
         customer: before.customer,
         supplier: { paymentMode: "prepaid", kind: "material" },
@@ -285,6 +341,9 @@ describe("partnerChanges", () => {
           name: before.name,
           fullName: null,
           taxCode: null,
+          contactName: null,
+          contactPhone: null,
+          shippingAddress: null,
           brands: [],
           customer: before.customer,
           supplier: { paymentMode: "postpaid", kind: "silk" },
@@ -293,6 +352,9 @@ describe("partnerChanges", () => {
           name: before.name,
           fullName: null,
           taxCode: null,
+          contactName: null,
+          contactPhone: null,
+          shippingAddress: null,
           brands: [],
           customer: before.customer,
           supplier: null,
@@ -315,6 +377,9 @@ describe("partnerChanges", () => {
       name: "Hai Vai",
       fullName: null,
       taxCode: null,
+      contactName: null,
+      contactPhone: null,
+      shippingAddress: null,
       brands: ["Vạn Phát"],
       customer: { paymentMode: "postpaid", salespersonId: "e-1" },
       supplier: { kind: "material", paymentMode: "postpaid" },
@@ -372,6 +437,7 @@ describe("authority", () => {
     expect(fieldOwner("supplier")).toBe("supplier");
     expect(fieldOwner("supplier_kind")).toBe("supplier");
     expect(fieldOwner("supplier_payment_mode")).toBe("supplier");
+    expect(fieldOwner("shipping_address")).toBe("customer");
   });
 
   it("refuses only the changed fields the actor may not touch", () => {

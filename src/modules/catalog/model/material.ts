@@ -1,5 +1,7 @@
 import { displayName } from "./name.ts";
 
+export { parseMaterialSpec, planMaterialSpecBackfill } from "../../../../scripts/lib/parse-material-spec.mjs";
+
 export const MATERIAL_GROUPS = [
   "film",
   "chemical",
@@ -14,20 +16,48 @@ export const MATERIAL_UNITS = ["meter", "kg", "piece", "roll"] as const;
 
 export type MaterialUnit = (typeof MATERIAL_UNITS)[number];
 
+export const CHEMICAL_KINDS = ["adhesive", "hardener", "solvent", "resin"] as const;
+export const ACCESSORY_KINDS = ["spout", "zipper", "fit_handle", "tape", "valve", "label"] as const;
+export const PACKAGING_KINDS = ["carton", "core", "pp_sack", "carton_tape"] as const;
+export const SCRAP_KINDS = ["laminated_film", "mono_film", "blown_plastic"] as const;
+export const PLY_VALUES = [3, 5] as const;
+
 export type MaterialInput = {
   name: string;
+  fullName?: string | null;
   group?: MaterialGroup | null;
   spec?: string | null;
   unit?: MaterialUnit | null;
+  widthMm?: number | null;
+  thicknessMic?: number | null;
+  kind?: string | null;
+  packKg?: number | null;
+  mixNote?: string | null;
+  sizeMm?: number | null;
+  colour?: string | null;
+  lengthMm?: number | null;
+  heightMm?: number | null;
+  ply?: number | null;
 };
 
 export type MaterialRow = {
   id: string;
   code: string;
   name: string;
+  fullName: string | null;
   group: MaterialGroup | null;
   spec: string | null;
   unit: MaterialUnit | null;
+  widthMm: number | null;
+  thicknessMic: number | null;
+  kind: string | null;
+  packKg: number | null;
+  mixNote: string | null;
+  sizeMm: number | null;
+  colour: string | null;
+  lengthMm: number | null;
+  heightMm: number | null;
+  ply: number | null;
 };
 
 export type FieldChange = {
@@ -40,7 +70,8 @@ export type MaterialErrorCode =
   | "invalid_name"
   | "invalid_material_group"
   | "invalid_material_spec"
-  | "invalid_material_unit";
+  | "invalid_material_unit"
+  | "invalid_material_attr";
 
 export class MaterialError extends Error {
   readonly code: MaterialErrorCode;
@@ -55,12 +86,47 @@ export class MaterialError extends Error {
 export const NAME_LIMIT = 200;
 export const SPEC_LIMIT = 200;
 
+const STRUCTURED_KEYS = [
+  "widthMm",
+  "thicknessMic",
+  "kind",
+  "packKg",
+  "mixNote",
+  "sizeMm",
+  "colour",
+  "lengthMm",
+  "heightMm",
+  "ply",
+] as const;
+
+type StructuredKey = (typeof STRUCTURED_KEYS)[number];
+
+const GROUP_ATTRS: Record<MaterialGroup, readonly StructuredKey[]> = {
+  film: ["widthMm", "thicknessMic"],
+  chemical: ["kind", "packKg", "mixNote"],
+  accessory: ["kind", "sizeMm", "colour"],
+  packaging: ["kind", "lengthMm", "widthMm", "heightMm", "ply"],
+  scrap: ["kind"],
+};
+
+const GROUP_KINDS: Record<MaterialGroup, readonly string[] | null> = {
+  film: null,
+  chemical: CHEMICAL_KINDS,
+  accessory: ACCESSORY_KINDS,
+  packaging: PACKAGING_KINDS,
+  scrap: SCRAP_KINDS,
+};
+
 function isGroup(value: string): value is MaterialGroup {
   return (MATERIAL_GROUPS as readonly string[]).includes(value);
 }
 
 function isUnit(value: string): value is MaterialUnit {
   return (MATERIAL_UNITS as readonly string[]).includes(value);
+}
+
+function attrError(message: string): never {
+  throw new MaterialError("invalid_material_attr", message);
 }
 
 function parseGroup(value: unknown): MaterialGroup | null {
@@ -105,6 +171,102 @@ function parseUnit(value: unknown): MaterialUnit | null {
   return unit;
 }
 
+function parseFullName(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") {
+    attrError("a material full name is text or empty");
+  }
+  const trimmed = displayName(value);
+  if (trimmed === "") return null;
+  if (trimmed.length > NAME_LIMIT) {
+    attrError(`a material full name is at most ${NAME_LIMIT} characters`);
+  }
+  return trimmed;
+}
+
+function parseOptionalText(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") {
+    attrError("a material attribute note is text or empty");
+  }
+  const trimmed = displayName(value);
+  if (trimmed === "") return null;
+  if (trimmed.length > SPEC_LIMIT) {
+    attrError(`a material attribute note is at most ${SPEC_LIMIT} characters`);
+  }
+  return trimmed;
+}
+
+function parsePositiveInt(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || parsed <= 0) {
+    attrError("a material dimension is a positive whole number or empty");
+  }
+  return parsed;
+}
+
+function parsePly(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = typeof value === "number" ? value : Number(value);
+  if (!Number.isInteger(parsed) || !(PLY_VALUES as readonly number[]).includes(parsed)) {
+    attrError("ply is 3, 5, or empty");
+  }
+  return parsed;
+}
+
+function parseKind(value: unknown, allowed: readonly string[]): string | null {
+  if (value === null || value === undefined || value === "") return null;
+  if (typeof value !== "string" || value.trim() === "") return null;
+  const kind = value.trim();
+  if (!allowed.includes(kind)) {
+    attrError(`${kind} is not a kind for this material group`);
+  }
+  return kind;
+}
+
+function structuredValue(input: MaterialInput, key: StructuredKey): unknown {
+  if (key === "widthMm") return input.widthMm ?? null;
+  if (key === "thicknessMic") return input.thicknessMic ?? null;
+  if (key === "kind") return input.kind ?? null;
+  if (key === "packKg") return input.packKg ?? null;
+  if (key === "mixNote") return input.mixNote ?? null;
+  if (key === "sizeMm") return input.sizeMm ?? null;
+  if (key === "colour") return input.colour ?? null;
+  if (key === "lengthMm") return input.lengthMm ?? null;
+  if (key === "heightMm") return input.heightMm ?? null;
+  return input.ply ?? null;
+}
+
+function assertGroupAttrs(group: MaterialGroup | null, input: MaterialInput): void {
+  const setKeys = STRUCTURED_KEYS.filter((key) => structuredValue(input, key) !== null);
+  if (group === null) {
+    if (setKeys.length > 0) {
+      attrError("structured attributes need a material group");
+    }
+    return;
+  }
+  const allowed = new Set(GROUP_ATTRS[group]);
+  for (const key of setKeys) {
+    if (!allowed.has(key)) {
+      attrError(`${key} does not belong to material group ${group}`);
+    }
+  }
+  const kinds = GROUP_KINDS[group];
+  if (kinds !== null && input.kind !== undefined && input.kind !== null && !kinds.includes(input.kind)) {
+    attrError(`${input.kind} is not a kind for material group ${group}`);
+  }
+}
+
+function parseField(
+  record: Record<string, unknown>,
+  key: string,
+  parse: (value: unknown) => unknown,
+): { key: string; value: unknown } | null {
+  if (!(key in record)) return null;
+  return { key, value: parse(record[key]) };
+}
+
 export function parseMaterialInput(raw: unknown): MaterialInput {
   if (raw === null || typeof raw !== "object") {
     throw new MaterialError("invalid_name", "a material is an object");
@@ -114,12 +276,46 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
   if (name === "" || name.length > NAME_LIMIT) {
     throw new MaterialError("invalid_name", `a material name is 1 to ${NAME_LIMIT} characters`);
   }
-  return {
-    name,
-    ...("group" in record ? { group: parseGroup(record.group) } : {}),
-    ...("spec" in record ? { spec: parseSpec(record.spec) } : {}),
-    ...("unit" in record ? { unit: parseUnit(record.unit) } : {}),
-  };
+
+  const group = "group" in record ? parseGroup(record.group) : undefined;
+  const parsed: MaterialInput = { name };
+
+  const optional = [
+    parseField(record, "fullName", parseFullName),
+    parseField(record, "spec", parseSpec),
+    parseField(record, "unit", parseUnit),
+    parseField(record, "widthMm", parsePositiveInt),
+    parseField(record, "thicknessMic", parsePositiveInt),
+    parseField(record, "packKg", parsePositiveInt),
+    parseField(record, "sizeMm", parsePositiveInt),
+    parseField(record, "lengthMm", parsePositiveInt),
+    parseField(record, "heightMm", parsePositiveInt),
+    parseField(record, "mixNote", parseOptionalText),
+    parseField(record, "colour", parseOptionalText),
+    parseField(record, "ply", parsePly),
+  ];
+  for (const entry of optional) {
+    if (entry) (parsed as Record<string, unknown>)[entry.key] = entry.value;
+  }
+  if ("group" in record) parsed.group = group ?? null;
+  if ("kind" in record) {
+    const allowed = group ? GROUP_KINDS[group] : null;
+    parsed.kind =
+      allowed === null
+        ? typeof record.kind === "string" && record.kind.trim() !== ""
+          ? attrError("kind does not belong to this material group")
+          : null
+        : parseKind(record.kind, allowed);
+  }
+
+  assertGroupAttrs(group ?? null, parsed);
+  return parsed;
+}
+
+function logValue(value: string | number | null | undefined): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return String(value);
+  return value;
 }
 
 export function materialChanges(
@@ -127,23 +323,31 @@ export function materialChanges(
   after: MaterialInput,
 ): FieldChange[] {
   const changes: FieldChange[] = [];
-  const beforeGroup = before.group ?? null;
-  const afterGroup = after.group ?? null;
-  const beforeSpec = before.spec ?? null;
-  const afterSpec = after.spec ?? null;
-  const beforeUnit = before.unit ?? null;
-  const afterUnit = after.unit ?? null;
-  if (before.name !== after.name) {
-    changes.push({ field: "name", before: before.name, after: after.name });
-  }
-  if (beforeGroup !== afterGroup) {
-    changes.push({ field: "group", before: beforeGroup, after: afterGroup });
-  }
-  if (beforeSpec !== afterSpec) {
-    changes.push({ field: "spec", before: beforeSpec, after: afterSpec });
-  }
-  if (beforeUnit !== afterUnit) {
-    changes.push({ field: "unit", before: beforeUnit, after: afterUnit });
+  const pairs: [string, unknown, unknown][] = [
+    ["name", before.name, after.name],
+    ["full_name", before.fullName ?? null, after.fullName ?? null],
+    ["group", before.group ?? null, after.group ?? null],
+    ["spec", before.spec ?? null, after.spec ?? null],
+    ["unit", before.unit ?? null, after.unit ?? null],
+    ["width_mm", before.widthMm ?? null, after.widthMm ?? null],
+    ["thickness_mic", before.thicknessMic ?? null, after.thicknessMic ?? null],
+    ["kind", before.kind ?? null, after.kind ?? null],
+    ["pack_kg", before.packKg ?? null, after.packKg ?? null],
+    ["mix_note", before.mixNote ?? null, after.mixNote ?? null],
+    ["size_mm", before.sizeMm ?? null, after.sizeMm ?? null],
+    ["colour", before.colour ?? null, after.colour ?? null],
+    ["length_mm", before.lengthMm ?? null, after.lengthMm ?? null],
+    ["height_mm", before.heightMm ?? null, after.heightMm ?? null],
+    ["ply", before.ply ?? null, after.ply ?? null],
+  ];
+  for (const [field, left, right] of pairs) {
+    if (left !== right) {
+      changes.push({
+        field,
+        before: logValue(left as string | number | null),
+        after: logValue(right as string | number | null),
+      });
+    }
   }
   return changes;
 }

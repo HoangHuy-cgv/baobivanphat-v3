@@ -110,13 +110,13 @@ test("print tool: four fields, the three refusals, an editable code, and a carri
   await expect(page.getByTestId("save-print-tool")).toBeVisible();
   await expect(editForm.locator('[name="code"]')).toHaveValue(toolCode);
   await expect(editForm.locator('[name="product"]')).toHaveCount(1);
-  await page.getByTestId("edit-print-tool-location").selectOption("at_customer");
+  await page.getByTestId("edit-print-tool-location").selectOption("trang_tin");
   await page.getByTestId("save-print-tool").click();
   await expect(page.getByTestId("change-log-row").first()).toContainText("location");
   await expect(page.getByTestId("change-log-row").first()).toContainText("vanphat");
-  await expect(page.getByTestId("change-log-row").first()).toContainText("at_customer");
+  await expect(page.getByTestId("change-log-row").first()).toContainText("trang_tin");
   const moved = page.locator(`[data-testid="print-tool-row"][data-print-tool-code="${toolCode}"]`);
-  await expect(moved).toHaveAttribute("data-location", "at_customer");
+  await expect(moved).toHaveAttribute("data-location", "trang_tin");
   const toolId = await moved.getAttribute("data-print-tool-id");
 
   await page.getByLabel("Đóng").click();
@@ -207,7 +207,7 @@ test("print tool: four fields, the three refusals, an editable code, and a carri
       `duplicate ${refusals.duplicateCode.status} ${refusals.duplicateCode.error}`,
   );
   console.log(
-    `print tool ${toolCode}: product ${productName}, location vanphat -> at_customer, ` +
+    `print tool ${toolCode}: product ${productName}, location vanphat -> trang_tin, ` +
       `stock ${stock.status} ${stock.body.error}, sales ${refused.status} ${refused.body.error}, ` +
       "carried row with no customer screenshot .audit/evidence/p10-null-customer.png",
   );
