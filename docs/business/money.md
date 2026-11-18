@@ -164,10 +164,10 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
 
 ### 3.3 Gate 2: accessory gate
 
-* `prepaid` Customer: Accessory `Bước làm` steps are blocked unless:
+* `prepaid` and `postpaid` Customer: Accessory `Bước làm` steps are blocked unless:
   $$\text{order\_receivable} == 0$$
   *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only. Delivery payment is owned by [flow.md §4.1](flow.md): `prepaid` and `postpaid` must be fully paid before `PX`; `credit` delivers first. A `prepaid` or `postpaid` order reaches `Hoàn thành` only once fully collected.
-* `postpaid` and `credit` Customer: Bypass Gate 2 unconditionally. A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
+* `credit` Customer: Bypasses Gate 2 unconditionally (`v3-postpaid-passes-gate2-2026-11-18`). A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
 
 ---
 
@@ -221,7 +221,7 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `400` | `over_refund_exceeds_credit` | Customer refund exceeds available overpaid/unallocated balance. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted on a prepaid account that still has a receivable. |
+| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted on a `prepaid` or `postpaid` order that still has a receivable. |
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
 | `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice, or closing a month while an `unapproved` voucher is dated in it. |
