@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { decide, decideVerdict, needsJudge, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
+import { decide, decideVerdict, needsJudge, requiredJobs, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const required = ["check", "browser"];
@@ -72,7 +72,31 @@ describe("merge gate", () => {
   });
 
   it("derives the required list from the real check.yml", () => {
-    expect(requiredJobsFromDisk(root)).toEqual(["check", "browser"]);
+    expect(requiredJobsFromDisk(root)).toEqual([
+      "check",
+      "browser (1, 3)",
+      "browser (2, 3)",
+      "browser (3, 3)",
+      "merge-e2e",
+    ]);
+  });
+
+  it("expands a matrix job into one required name per shard", () => {
+    const workflow = [
+      "jobs:",
+      "  check:",
+      "  browser:",
+      "    strategy:",
+      "      matrix:",
+      "        shardIndex: [1, 2]",
+      "        shardTotal: [2]",
+    ].join("\n");
+    expect(requiredJobs(workflow)).toEqual(["check", "browser (1, 2)", "browser (2, 2)"]);
+  });
+
+  it("keeps the bare name when the matrix has no shard axes", () => {
+    const workflow = ["jobs:", "  browser:", "    strategy:", "      matrix:", "        os: [ubuntu]"].join("\n");
+    expect(requiredJobs(workflow)).toEqual(["browser"]);
   });
 
   it("refuses when no judge verdict exists", () => {
