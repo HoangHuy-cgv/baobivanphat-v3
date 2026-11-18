@@ -33,3 +33,9 @@ export declare function decideVerdict(input: {
   owner: string;
   headSha: string;
 }): Verdict;
+
+export declare const JUDGE_EXEMPT_PREFIXES: string[];
+
+export declare const JUDGE_NEVER_EXEMPT_PREFIXES: string[];
+
+export declare function needsJudge(files: string[]): boolean;

@@ -8,8 +8,10 @@ sentences below.
 
 - `pnpm check` — fast local deterministic gate (docs, policy, comments, architecture, labels,
   features, dev port, binding types, typecheck, lint, build, unit tests).
-- `pnpm test:e2e` — the browser suite, for anything a user touches (run `pnpm test:e2e:changed` to print the scoped `tests/e2e/<spec>.spec.ts` list from `scripts/e2e-changed.mjs`, or pass spec paths directly; CI runs the full suite and verifies `.audit/evidence/e2e-results.json`).
+- `pnpm test:e2e` — the browser suite, for anything a user touches (run `pnpm test:e2e:changed` to print the scoped `tests/e2e/<spec>.spec.ts` list from `scripts/e2e-changed.mjs`, or pass spec paths directly; CI scopes PR runs by diff and runs the full suite on main, verifying the results file against the scope file).
 - `pnpm db:migrate` — applies `drizzle/*.sql` in file order to the running dev database.
+- `pnpm verify` — the API acceptance smoke, for changes under `src/modules/access/` or `api/`
+  (refuses port 5173; point `VERIFY_BASE_URL` at a scoped server).
 - `node scripts/control-v3.mjs doctor` — before driving any instance.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` — writes its own
   `.json`, `.exit`, and `.stderr`.
@@ -36,8 +38,11 @@ sentences below.
   run on the same commit. A failure that CI does not reproduce on that commit is triaged and reported
   with its evidence, not fixed.
 - A PR body gives the target, how it was verified, and the evidence.
-- Before merge, run the `reviewer` subagent, then the `judge` subagent, each with the PR number and
-  head sha. Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
+- Before merge, run the `reviewer` subagent with the PR number and head sha, then the `judge`
+  subagent unless the PR touches only tooling scripts, unit tests, or tech docs outside the
+  gate-enforcement scripts (`scripts/check*`, `scripts/merge*`, `scripts/run-e2e*`, `scripts/e2e-*`).
+  A technical-only PR needs reviewer pass plus green CI and no judge verdict; anything else still
+  needs the judge. Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
 - The judge verdict line that `pnpm merge` reads is defined in `docs/tech/gates.md`.
 - When the judge escalates, stop and state the one decision needed.
 

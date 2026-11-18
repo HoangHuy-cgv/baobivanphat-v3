@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { decide, decideVerdict, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
+import { decide, decideVerdict, needsJudge, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const required = ["check", "browser"];
@@ -140,5 +140,40 @@ describe("merge gate", () => {
     const result = judge([comment(1, `VERDICT: ACCEPT ${head.slice(0, 6)}`)]);
     expect(result.allowed).toBe(false);
     expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
+  });
+
+  it("needs no judge for a tooling-scripts-only change", () => {
+    expect(needsJudge(["scripts/clean.mjs", "scripts/db-migrate.mjs"])).toBe(false);
+  });
+
+  it("needs no judge for unit tests and tech docs", () => {
+    expect(needsJudge(["tests/unit/merge-gate.test.ts", "docs/tech/gates.md"])).toBe(false);
+  });
+
+  it("needs a judge for gate-enforcement scripts", () => {
+    expect(needsJudge(["scripts/check-policy.mjs"])).toBe(true);
+    expect(needsJudge(["scripts/merge-when-green.mjs"])).toBe(true);
+    expect(needsJudge(["scripts/e2e-changed.mjs"])).toBe(true);
+    expect(needsJudge(["scripts/run-e2e.mjs"])).toBe(true);
+  });
+
+  it("needs a judge for a rename out of product code", () => {
+    expect(needsJudge(["scripts/foo.ts", "src/modules/sales/orders.ts"])).toBe(true);
+  });
+
+  it("needs a judge when product code changes", () => {
+    expect(needsJudge(["scripts/e2e-changed.mjs", "src/modules/sales/service/orders.ts"])).toBe(true);
+  });
+
+  it("needs a judge when business docs change", () => {
+    expect(needsJudge(["scripts/check-docs.mjs", "docs/business/money.md"])).toBe(true);
+  });
+
+  it("needs a judge when e2e specs change", () => {
+    expect(needsJudge(["tests/e2e/sales.spec.ts"])).toBe(true);
+  });
+
+  it("needs a judge when the file list is empty", () => {
+    expect(needsJudge([])).toBe(true);
   });
 });

@@ -9,6 +9,7 @@ import { afterAll, describe, expect, it } from "vitest";
 
 const gateScript = fileURLToPath(new URL("../../scripts/check-e2e-results.mjs", import.meta.url));
 const resultsFile = ".audit/evidence/e2e-results.json";
+const scopeFile = ".audit/evidence/e2e-scope.json";
 const specBody = "export {};\n";
 const specSha256 = createHash("sha256").update(specBody).digest("hex");
 
@@ -106,13 +107,28 @@ function runGate(root: string) {
   return spawnSync(process.execPath, [gateScript, root], { encoding: "utf8" });
 }
 
+function writeScope(root: string, scope: unknown) {
+  write(root, scopeFile, `${JSON.stringify(scope, null, 2)}\n`);
+}
+
+function alphaOnlyResults(commit: string, startedAt: string) {
+  return {
+    commit,
+    startedAt,
+    stats: { expected: 2, unexpected: 0, skipped: 0, flaky: 0 },
+    specs: [specRecord("tests/e2e/alpha.spec.ts")],
+    tests: passingTests.filter((test) => test.file === "tests/e2e/alpha.spec.ts"),
+  };
+}
+
 afterAll(() => {
   for (const root of fixtures) rmSync(root, { recursive: true, force: true });
 });
 
 describe("e2e results gate", () => {
   it("passes a green result file for this commit", () => {
-    const { root } = buildFixture();
+    const { root, commit } = buildFixture();
+    writeScope(root, { version: 1, base: commit, changed: [], specs: [], full: true });
     const result = runGate(root);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("e2e results: 3 passed tests over 2 specs");
@@ -235,5 +251,54 @@ describe("e2e results gate", () => {
     const result = runGate(root);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(`${resultsFile} is not valid JSON`);
+  });
+
+  it("passes a scoped run that covers its scope file", () => {
+    const { root, commit, startedAt } = buildFixture();
+    writeResults(root, alphaOnlyResults(commit, startedAt));
+    writeScope(root, { version: 1, base: commit, changed: [], specs: ["tests/e2e/alpha.spec.ts"], full: false });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("scope 1 spec");
+  });
+
+  it("fails a scoped run that misses a scope spec", () => {
+    const { root, commit, startedAt } = buildFixture();
+    writeResults(root, alphaOnlyResults(commit, startedAt));
+    writeScope(root, {
+      version: 1,
+      base: commit,
+      changed: [],
+      specs: ["tests/e2e/alpha.spec.ts", "tests/e2e/beta.spec.ts"],
+      full: false,
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("tests/e2e/beta.spec.ts has no recorded test");
+  });
+
+  it("fails when the scope file is unreadable", () => {
+    const { root } = buildFixture();
+    write(root, scopeFile, "{ not json\n");
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${scopeFile} is not valid JSON`);
+  });
+
+  it("fails an empty scope that claims to be scoped", () => {
+    const { root, commit, startedAt } = buildFixture();
+    writeResults(root, alphaOnlyResults(commit, startedAt));
+    writeScope(root, { version: 1, base: commit, changed: [], specs: [], full: false });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("names an empty scope with full false");
+  });
+
+  it("fails when the scope file is missing", () => {
+    const { root } = buildFixture();
+    rmSync(path.join(root, scopeFile), { force: true });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${scopeFile} is missing`);
   });
 });

@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -88,18 +88,7 @@ const changed = changedFiles(base);
 const specs = specsOnDisk();
 const texts = new Map(specs.map((spec) => [spec, readSafe(spec)]));
 
-if (changed.length === 0) {
-  console.log("e2e-changed: no local changes against base; run pnpm test:e2e for the full suite");
-  process.exit(0);
-}
-
 const core = changed.filter((file) => CORE_PREFIXES.some((prefix) => file.startsWith(prefix)));
-if (core.length > 0) {
-  console.log(`e2e-changed: core change touches ${core[0]}; run the full suite`);
-  console.log("pnpm test:e2e");
-  process.exit(0);
-}
-
 const direct = changed.filter((file) => file.startsWith("tests/e2e/") && file.endsWith(".spec.ts"));
 const modules = [...new Set(changed.map(moduleOf).filter(Boolean))];
 const scoped = new Set(direct.filter((spec) => specs.includes(spec)));
@@ -112,8 +101,33 @@ for (const mod of modules) {
 }
 
 const ordered = [...scoped].sort();
-if (ordered.length === 0) {
-  console.log("e2e-changed: no spec maps to the changed files; run the full suite");
+const full = changed.length === 0 || core.length > 0 || ordered.length === 0;
+
+function scopePayload() {
+  return { version: 1, base, changed, specs: full ? [] : ordered, full };
+}
+
+const scopeIndex = process.argv.indexOf("--scope-out");
+if (scopeIndex >= 0) {
+  const outArg = process.argv[scopeIndex + 1];
+  if (!outArg) {
+    console.error("e2e-changed: missing path after --scope-out");
+    process.exit(2);
+  }
+  const outFile = path.resolve(root, outArg);
+  mkdirSync(path.dirname(outFile), { recursive: true });
+  writeFileSync(outFile, `${JSON.stringify(scopePayload(), null, 2)}\n`);
+}
+
+if (process.argv.includes("--specs-only")) {
+  console.log(full ? "" : ordered.join(" "));
+  process.exit(0);
+}
+
+if (full) {
+  if (changed.length === 0) console.log("e2e-changed: no local changes against base; run pnpm test:e2e for the full suite");
+  else if (core.length > 0) console.log(`e2e-changed: core change touches ${core[0]}; run the full suite`);
+  else console.log("e2e-changed: no spec maps to the changed files; run the full suite");
   console.log("pnpm test:e2e");
   process.exit(0);
 }
