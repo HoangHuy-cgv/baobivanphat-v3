@@ -13,10 +13,11 @@ resolving or has no `#needle`.
 | Browser views never call raw `response.json()`; decode via `readJson` / `tryReadJson` | `eslint.config.js:112-119#readJson`, `eslint.config.js:300-310#no-raw-view-json` |
 | A module reaches another module only through `<module>/public.ts` for code and `<module>/public.css` for stylesheets | `eslint.config.js:54-101#noCrossModuleInternals`, `eslint.config.js:244-250#no-cross-module-internals`, `scripts/check-architecture.mjs:241#public.css-surface` |
 | A `.ts`/`.tsx` file under `src/modules` imports a stylesheet only as `<module>/public.css` from its own `entry.tsx` | `scripts/check-architecture.mjs:260#stylesheet-entry` |
-| A published `<module>/public.css` is imported once, from its `entry.tsx`; `src/modules/platform/public.css` is imported once by `app/main.tsx` | `scripts/check-architecture.mjs:320#stylesheet-loaded` |
+| A published `<module>/public.css` is imported once, from its `entry.tsx`; `src/modules/platform/public.css` is imported once by `app/main.tsx` | `scripts/check-architecture.mjs:335#stylesheet-loaded` |
 | Every published `<module>/public.css` reaches the shipped app: it enters the client build graph, its `@import` chain on disk holds rules, and the emitted `index.html` links a non-empty built stylesheet | `scripts/build-stylesheets.mjs#stylesheets-in-bundle`, `scripts/check.mjs:21#pnpm build` |
 | Design tokens live in `src/modules/platform/public.css`; no other stylesheet declares a custom property | `scripts/check-architecture.mjs:282#design-tokens` |
-| Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs:298#tests-public-surface` |
+| Drawer close, footer, and button tiers live in `src/modules/platform/public.css`; no other module stylesheet overrides `.drawer-header__close`, `.drawer-footer`, or `.button--*` | `scripts/check-architecture.mjs:298#drawer-chrome` |
+| Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs:313#tests-public-surface` |
 | A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js:251-281#drizzle-orm` |
 | Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js:282-298#Dune 1-way` |
 | TypeScript stays strict: no `any`, no unused locals/params, no unchecked index access | `tsconfig.json:8-14#noUnusedLocals`, `eslint.config.js:179-183#no-explicit-any`, `eslint.config.js:322-328#TSAnyKeyword` |

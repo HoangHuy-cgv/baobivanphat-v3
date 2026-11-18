@@ -480,11 +480,6 @@
   cursor: not-allowed;
 }
 
-.order-create .drawer-footer {
-  display: flex;
-  justify-content: space-between;
-}
-
 .sales-inline-form {
   display: flex;
   flex-wrap: wrap;

@@ -295,6 +295,21 @@ for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(en
   }
 }
 
+// #drawer-chrome
+const drawerChromeRe = /\.(drawer-header__close|drawer-footer|button--(?:ghost|primary|secondary|danger))(?![\w-])/g;
+for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(entry))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (rel === tokenOwner) continue;
+  const src = stripCssComments(readFileSync(file, "utf8"));
+  for (const match of src.matchAll(drawerChromeRe)) {
+    const selector = match[0];
+    const line = lineAt(src, match.index);
+    failures.push(
+      `${rel}:${line}: styles drawer chrome "${selector}". Drawer close, footer, and button tiers live only in ${tokenOwner}; delete the module override.`,
+    );
+  }
+}
+
 // #tests-public-surface
 const testsDir = path.join(root, "tests");
 if (statSync(testsDir, { throwIfNoEntry: false })) {

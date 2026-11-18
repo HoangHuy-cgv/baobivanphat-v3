@@ -788,14 +788,14 @@ export function QuotationFormDrawer({
         </div>
       </div>
 
-      <div className="drawer-footer drawer-footer--between">
+      <div className="drawer-footer">
         <button
           type="button"
           className="button button--ghost"
           onClick={onCancel}
           disabled={pending}
         >
-          Hủy bỏ
+          {labelFor("action", "cancel")}
         </button>
         <button
           type="submit"
