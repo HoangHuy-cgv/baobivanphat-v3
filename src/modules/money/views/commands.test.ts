@@ -16,7 +16,7 @@ const ctx: ComposeContext = {
 const fields = { account: "cash" as const, unit: "van_phat" as const, amount: "100", note: "" };
 
 describe("commandFromDraft", () => {
-  it("builds receipts across all five categories and refuses an allocation past the amount", () => {
+  it("builds receipts across all six categories and refuses an allocation past the amount", () => {
     const ok = commandFromDraft(
       {
         document: "receive",
@@ -85,6 +85,32 @@ describe("commandFromDraft", () => {
       commandFromDraft(
         {
           document: "receive",
+          category: "supplier_refund",
+          fields: { ...fields, amount: "80" },
+          partnerId: "s1",
+          employeeId: null,
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toEqual({
+      ok: true,
+      command: {
+        kind: "create-receipt",
+        category: "supplier_refund",
+        partnerId: "s1",
+        employeeId: null,
+        account: "cash",
+        unit: "van_phat",
+        amount: 80,
+        note: null,
+        allocations: [],
+      },
+    });
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
           category: "other",
           fields: { ...fields, amount: "80" },
           partnerId: "s1",
@@ -106,6 +132,61 @@ describe("commandFromDraft", () => {
       ctx,
     );
     expect(over).toEqual({ ok: false });
+  });
+
+  it("refuses supplier_refund when partner is missing, customer-only, or carries allocations or an employee", () => {
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
+          category: "supplier_refund",
+          fields,
+          partnerId: null,
+          employeeId: null,
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toEqual({ ok: false });
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
+          category: "supplier_refund",
+          fields,
+          partnerId: "c1",
+          employeeId: null,
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toEqual({ ok: false });
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
+          category: "supplier_refund",
+          fields,
+          partnerId: "s1",
+          employeeId: null,
+          allocations: [{ orderId: "o1", amount: "10" }],
+        },
+        ctx,
+      ),
+    ).toEqual({ ok: false });
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
+          category: "supplier_refund",
+          fields,
+          partnerId: "s1",
+          employeeId: "e1",
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toEqual({ ok: false });
   });
 
   it("refuses a refund past the receipt and a transfer between one account", () => {

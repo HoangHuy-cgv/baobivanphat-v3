@@ -47,6 +47,26 @@ test("director opens Tài chính on Phải thu and can read every tab", async ({
 test("a draft link opens Phiếu thu and the create drawer opens", async ({ page, request }) => {
   await resetFixture(request);
   await establishSession(page, DIRECTOR);
+
+  const stamp = Date.now();
+  const customerName = `KH An Nhiên ${stamp}`;
+  const supplierName = `NCC Minh Phát ${stamp}`;
+  const customerReply = await page.request.post("/api/catalog/partners", {
+    data: { name: customerName, roles: ["customer"], customerPaymentMode: "prepaid" },
+  });
+  expect(customerReply.status()).toBe(201);
+  const { partner: customer } = (await customerReply.json()) as { partner: { id: string } };
+  const supplierReply = await page.request.post("/api/catalog/partners", {
+    data: {
+      name: supplierName,
+      roles: ["supplier"],
+      supplierKind: "material",
+      supplierPaymentMode: "prepaid",
+    },
+  });
+  expect(supplierReply.status()).toBe(201);
+  const { partner: supplier } = (await supplierReply.json()) as { partner: { id: string } };
+
   await page.goto("/money?status=draft");
 
   await expect(page.getByTestId("money-tab-receive")).toHaveAttribute("aria-selected", "true");
@@ -62,8 +82,49 @@ test("a draft link opens Phiếu thu and the create drawer opens", async ({ page
 
   await page.getByRole("button", { name: "Lập phiếu thu", exact: true }).click();
   const drawer = page.getByRole("dialog");
+  const categories = drawer.getByTestId("money-receive-category");
+  const customerChip = categories.getByRole("button", { name: /Thu khách/ });
+  const supplierRefundChip = categories.getByRole("button", { name: /NCC hoàn tiền/ });
+  const partnerPicker = drawer.getByTestId("money-receive-partner");
+
   await expect(drawer.getByText("Thu khách", { exact: true })).toBeVisible();
+  await expect(customerChip).toHaveAttribute("aria-pressed", "true");
+  await expect(supplierRefundChip).toBeVisible();
+  await expect(partnerPicker.locator(`option[value="${customer.id}"]`)).toHaveText(customerName);
+  await expect(partnerPicker.locator(`option[value="${supplier.id}"]`)).toHaveCount(0);
   await page.screenshot({ path: ".audit/evidence/money-receive-draft.png", fullPage: true });
+
+  await supplierRefundChip.click();
+  await expect(supplierRefundChip).toHaveAttribute("aria-pressed", "true");
+  await expect(customerChip).toHaveAttribute("aria-pressed", "false");
+  await expect(partnerPicker).toBeVisible();
+  await expect(partnerPicker.locator(`option[value="${supplier.id}"]`)).toHaveText(supplierName);
+  await expect(partnerPicker.locator(`option[value="${customer.id}"]`)).toHaveCount(0);
+  await partnerPicker.selectOption(supplier.id);
+  await expect(partnerPicker).toHaveValue(supplier.id);
+  await expect(drawer.locator(".money-alloc-row")).toHaveCount(0);
+  await page.screenshot({ path: ".audit/evidence/money-receive-supplier-refund.png", fullPage: true });
+
+  await customerChip.click();
+  await expect(customerChip).toHaveAttribute("aria-pressed", "true");
+  await expect(supplierRefundChip).toHaveAttribute("aria-pressed", "false");
+  await expect(partnerPicker.locator(`option[value="${customer.id}"]`)).toHaveText(customerName);
+  await expect(partnerPicker.locator(`option[value="${supplier.id}"]`)).toHaveCount(0);
+  await partnerPicker.selectOption(customer.id);
+  await expect(partnerPicker).toHaveValue(customer.id);
+
+  await supplierRefundChip.click();
+  await partnerPicker.selectOption(supplier.id);
+  await expect(partnerPicker).toHaveValue(supplier.id);
+  await drawer.getByTestId("money-receive-amount").fill("500000");
+  await drawer.getByRole("button", { name: "Lập phiếu thu", exact: true }).click();
+
+  await expect(page.getByRole("dialog")).toContainText(supplierName);
+  await expect(page.getByRole("dialog")).toContainText("331 · NCC hoàn tiền");
+  await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
+  await expect(page.getByTestId("money-ledger-table")).toContainText(supplierName);
+  await expect(page.getByTestId("money-ledger-table")).toContainText("NCC hoàn tiền");
+  await expect(page.getByTestId("money-ledger-table")).toContainText("500.000 đ");
 });
 
 test("sales and warehouse are refused, and the accountant sees the four tabs", async ({ browser, request }) => {

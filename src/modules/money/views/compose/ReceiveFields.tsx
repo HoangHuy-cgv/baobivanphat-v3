@@ -26,8 +26,13 @@ export function ReceiveFields({
 }) {
   const spec = categorySpec("receive", category);
   const customers = ctx.parties.filter((party) => party.stands.includes("customer"));
+  const suppliers = ctx.parties.filter((party) => party.stands.includes("supplier"));
   const [partnerId, setPartnerId] = useState(
-    spec.party === "customer" ? (customers[0]?.id ?? "") : "",
+    spec.party === "customer"
+      ? (customers[0]?.id ?? "")
+      : spec.party === "supplier"
+        ? (suppliers[0]?.id ?? "")
+        : "",
   );
   const [employeeId, setEmployeeId] = useState("");
   const [fields, setFields] = useState<MoneyFields>(EMPTY);
@@ -41,7 +46,7 @@ export function ReceiveFields({
     category,
     fields,
     partnerId:
-      spec.party === "customer" || spec.party === "partner_optional"
+      spec.party === "customer" || spec.party === "supplier" || spec.party === "partner_optional"
         ? partnerId === ""
           ? null
           : partnerId
@@ -90,6 +95,14 @@ export function ReceiveFields({
           value={partnerId}
           options={customers.map((party) => ({ id: party.id, label: party.name }))}
           onChange={switchPartner}
+        />
+      ) : spec.party === "supplier" ? (
+        <Picker
+          label={labelFor("entity", "partner")}
+          testId="money-receive-partner"
+          value={partnerId}
+          options={suppliers.map((party) => ({ id: party.id, label: party.name }))}
+          onChange={setPartnerId}
         />
       ) : spec.party === "partner_optional" ? (
         <Picker
