@@ -52,8 +52,8 @@ export function LedgerTable({
                   onClick={() => onOpen(row.id)}
                 >
                   <td>{formatMoneyDate(row.createdAt)}</td>
-                  <td>{kind === "receive" ? (row.partnerName ?? "—") : ledgerSubject(row) || "—"}</td>
-                  <td>{categoryLabel(row.category)}</td>
+                  <td>{ledgerSubject(row) || "—"}</td>
+                  <td>{categoryLabel(row.category, row.kind)}</td>
                   <td>{formatDong(row.amount)}</td>
                   <td>{accountLabel(row.account)}</td>
                   <td>{stateLabel(row.state)}</td>

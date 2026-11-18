@@ -64,15 +64,56 @@ export const MATERIAL_GROUP_LABEL: Record<MaterialGroup, string> = {
 
 export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> = labelMap("unit");
 
+export const CHEMICAL_KIND_LABEL = labelMap("chemical_kind");
+export const ACCESSORY_KIND_LABEL = labelMap("accessory_kind");
+export const PACKAGING_KIND_LABEL = labelMap("packaging_kind");
+export const SCRAP_KIND_LABEL = labelMap("scrap_kind");
+
+export function materialKindOptions(group: MaterialGroup | null): readonly { value: string; label: string }[] {
+  if (group === "chemical") {
+    return Object.entries(CHEMICAL_KIND_LABEL).map(([value, label]) => ({ value, label }));
+  }
+  if (group === "accessory") {
+    return Object.entries(ACCESSORY_KIND_LABEL).map(([value, label]) => ({ value, label }));
+  }
+  if (group === "packaging") {
+    return Object.entries(PACKAGING_KIND_LABEL).map(([value, label]) => ({ value, label }));
+  }
+  if (group === "scrap") {
+    return Object.entries(SCRAP_KIND_LABEL).map(([value, label]) => ({ value, label }));
+  }
+  return [];
+}
+
+export function materialKindLabel(group: MaterialGroup | null, kind: string | null): string | null {
+  if (kind === null || kind === "") return null;
+  const match = materialKindOptions(group).find((entry) => entry.value === kind);
+  return match ? match.label : kind;
+}
+
 export const ACCESSORY_STEP_LABEL: Record<AccessoryStep, string> = labelMap("work_step");
 
 export const TERM = {
   create_partner: labelFor("action", "create_partner"),
   deactivate_partner: labelFor("action", "deactivate_partner"),
   save: labelFor("action", "save"),
+  contact_name: labelFor("field", "contact_name"),
+  contact_phone: labelFor("field", "contact_phone"),
+  shipping_address: labelFor("field", "shipping_address"),
+  material_full_name: labelFor("field", "material_full_name"),
   material_group: labelFor("field", "material_group"),
+  material_kind: labelFor("field", "material_kind"),
   material_spec: labelFor("field", "material_spec"),
   material_unit: labelFor("field", "unit"),
+  material_width_mm: labelFor("field", "material_width_mm"),
+  material_thickness_mic: labelFor("field", "material_thickness_mic"),
+  material_length_mm: labelFor("field", "material_length_mm"),
+  material_height_mm: labelFor("field", "material_height_mm"),
+  material_colour: labelFor("field", "material_colour"),
+  pack_kg: labelFor("field", "pack_kg"),
+  mix_note: labelFor("field", "mix_note"),
+  size_mm: labelFor("field", "size_mm"),
+  ply: labelFor("field", "ply"),
   create_material: labelFor("action", "create_material"),
   product_name: labelFor("field", "product_name"),
   create_product: labelFor("action", "create_product"),

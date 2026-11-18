@@ -2,6 +2,7 @@ import { labelFor, labelMap, type TextOf } from "../../../labels/index.ts";
 import {
   ACCOUNTS,
   ACCOUNTING_UNITS,
+  categoryAccountCode,
   type AccountingUnit,
   type BlowingLine,
   type FinancialAccount,
@@ -170,8 +171,12 @@ export function kindLabel(kind: LedgerRow["kind"]): TextOf<"cash_kind"> {
   return CASH_KIND_LABEL[kind];
 }
 
+export function categoryWithAccount(category: VoucherCategory, kind: VoucherKind): string {
+  return `${categoryAccountCode(kind, category)} · ${categoryLabel(category, kind)}`;
+}
+
 export function ledgerSubject(row: LedgerRow): string {
-  if (row.category === "salary") return row.employeeName ?? row.note ?? "";
+  if (row.employeeName !== null && row.employeeName !== "") return row.employeeName;
   if (row.partnerName !== null && row.partnerName !== "") return row.partnerName;
   return row.note ?? "";
 }
@@ -179,7 +184,7 @@ export function ledgerSubject(row: LedgerRow): string {
 export function ledgerGrid(row: LedgerRow): readonly GridField[] {
   return [
     { label: labelFor("field", "cash_kind"), value: kindLabel(row.kind) },
-    { label: labelFor("field", "cash_category"), value: categoryLabel(row.category) },
+    { label: labelFor("field", "cash_category"), value: categoryWithAccount(row.category, row.kind) },
     { label: labelFor("accounting_unit", "unit"), value: unitLabel(row.unit) },
     { label: labelFor("field", "account"), value: accountLabel(row.account) },
     { label: labelFor("field", "amount"), value: formatDong(row.amount) },
@@ -190,7 +195,7 @@ export function ledgerGrid(row: LedgerRow): readonly GridField[] {
 export function blowingGrid(row: BlowingLine): readonly GridField[] {
   return [
     { label: labelFor("field", "cash_kind"), value: kindLabel(row.kind) },
-    { label: labelFor("field", "cash_category"), value: categoryLabel(row.category) },
+    { label: labelFor("field", "cash_category"), value: categoryWithAccount(row.category, row.kind) },
     { label: labelFor("accounting_unit", "unit"), value: unitLabel(row.unit) },
     { label: labelFor("field", "account"), value: accountLabel(row.account) },
     { label: labelFor("field", "amount"), value: formatDong(row.amount) },

@@ -79,7 +79,7 @@ export function BlowingTable({
                 >
                   <td>{formatMoneyDate(row.createdAt)}</td>
                   <td>{kindLabel(row.kind)}</td>
-                  <td>{categoryLabel(row.category)}</td>
+                  <td>{categoryLabel(row.category, row.kind)}</td>
                   <td>{formatDong(row.amount)}</td>
                   <td>{accountLabel(row.account)}</td>
                   <td>{row.note ?? "—"}</td>

@@ -61,6 +61,27 @@ export function PartnerViewDrawer({
             </div>
           ) : null}
 
+          {partner.contactName ? (
+            <div className="catalog-spec-item">
+              <dt>{TERM.contact_name}</dt>
+              <dd>{partner.contactName}</dd>
+            </div>
+          ) : null}
+
+          {partner.contactPhone ? (
+            <div className="catalog-spec-item">
+              <dt>{TERM.contact_phone}</dt>
+              <dd className="num">{partner.contactPhone}</dd>
+            </div>
+          ) : null}
+
+          {partner.shippingAddress ? (
+            <div className="catalog-spec-item catalog-spec-item--full">
+              <dt>{TERM.shipping_address}</dt>
+              <dd>{partner.shippingAddress}</dd>
+            </div>
+          ) : null}
+
           {partner.customer && partner.brands.length > 0 ? (
             <div className="catalog-spec-item catalog-spec-item--full">
               <dt>{labelFor("entity", "brand")}</dt>

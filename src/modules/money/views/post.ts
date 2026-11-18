@@ -12,7 +12,13 @@ import {
 } from "../../cash/public.ts";
 import { decodeBoard, decodePartyList, type MoneyDesk } from "./decode.ts";
 import { decodeLens, href } from "./lens.ts";
-import { routeAfter, type CommandAck, type MoneyActionData, type MoneyCommand } from "./commands.ts";
+import {
+  RECEIVE_CHOICE_ORDER,
+  routeAfter,
+  type CommandAck,
+  type MoneyActionData,
+  type MoneyCommand,
+} from "./commands.ts";
 
 const COMMAND_KINDS = [
   "create-receipt",
@@ -26,7 +32,9 @@ const COMMAND_KINDS = [
 
 const decodeCreateReceipt = obj<Extract<MoneyCommand, { kind: "create-receipt" }>>({
   kind: oneOf(["create-receipt"] as const),
-  partnerId: text,
+  category: oneOf(RECEIVE_CHOICE_ORDER),
+  partnerId: nullable(text),
+  employeeId: nullable(text),
   account: oneOf(ACCOUNTS),
   unit: oneOf(ACCOUNTING_UNITS),
   amount: count,
@@ -136,16 +144,22 @@ function commandPath(command: MoneyCommand): { path: string; body: unknown } {
       return {
         path: "/api/money/vouchers",
         body: {
-          partnerId: command.partnerId,
+          category: command.category,
+          ...(command.partnerId === null ? {} : { partnerId: command.partnerId }),
+          ...(command.employeeId === null ? {} : { employeeId: command.employeeId }),
           account: command.account,
           unit: command.unit,
           amount: command.amount,
           note: command.note,
-          allocations: command.allocations.map((line) => ({
-            referenceType: "sales_order",
-            referenceId: line.orderId,
-            allocatedAmount: line.allocatedAmount,
-          })),
+          ...(command.allocations.length === 0
+            ? {}
+            : {
+                allocations: command.allocations.map((line) => ({
+                  referenceType: "sales_order",
+                  referenceId: line.orderId,
+                  allocatedAmount: line.allocatedAmount,
+                })),
+              }),
         },
       };
     case "create-payment":

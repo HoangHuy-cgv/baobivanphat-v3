@@ -3,10 +3,16 @@ import type { CatalogIntentTable } from "../catalog-intent.ts";
 function partnerPayload(form: FormData): string {
   const roles = form.getAll("roles").map(String);
   const fullNameRaw = form.get("fullName");
+  const contactNameRaw = form.get("contactName");
+  const contactPhoneRaw = form.get("contactPhone");
+  const shippingAddressRaw = form.get("shippingAddress");
   const payload: Record<string, unknown> = {
     name: String(form.get("name") ?? ""),
     fullName: fullNameRaw === null ? undefined : String(fullNameRaw),
     taxCode: String(form.get("taxCode") ?? ""),
+    contactName: contactNameRaw === null ? undefined : String(contactNameRaw),
+    contactPhone: contactPhoneRaw === null ? undefined : String(contactPhoneRaw),
+    shippingAddress: shippingAddressRaw === null ? undefined : String(shippingAddressRaw),
     roles,
   };
   if (roles.includes("customer")) {

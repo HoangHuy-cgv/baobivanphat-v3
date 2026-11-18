@@ -4,12 +4,15 @@ import { Drawer } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import {
   PAY_CATEGORIES,
+  categoryAccountCode,
   type LedgerFilter,
   type PayCategory,
+  type ReceiveCategory,
   type VoucherKind,
 } from "../../../cash/public.ts";
 import {
   PAY_CHOICE_ORDER,
+  RECEIVE_CHOICE_ORDER,
   chipOf,
   type ComposeContext,
 } from "../commands.ts";
@@ -65,8 +68,9 @@ export function ComposeForm({
   onClose: () => void;
   onRoute: (route: MoneyRoute) => void;
 }) {
-  const [category, setCategory] = useState<PayCategory>("supplier_payment");
-  const choice = document === "refund" ? "refund" : category;
+  const [receiveCategory, setReceiveCategory] = useState<ReceiveCategory>("customer_receipt");
+  const [payCategory, setPayCategory] = useState<PayCategory>("supplier_payment");
+  const payChoice = document === "refund" ? "refund" : payCategory;
 
   const topSlot = (
     <>
@@ -88,7 +92,34 @@ export function ComposeForm({
     </>
   );
 
-  const categorySlot = (
+  const receiveCategorySlot = (
+    <div
+      className="money-cat-grid"
+      role="group"
+      aria-label={labelFor("field", "cash_category")}
+      data-testid="money-receive-category"
+    >
+      {RECEIVE_CHOICE_ORDER.map((cat) => {
+        const text = categoryLabel(cat, "receive");
+        const code = categoryAccountCode("receive", cat);
+        return (
+          <button
+            key={cat}
+            type="button"
+            className="money-cat-chip"
+            data-tone="receive"
+            aria-pressed={receiveCategory === cat}
+            onClick={() => setReceiveCategory(cat)}
+          >
+            <span className="money-cat-chip__code">{code}</span>
+            <span className="money-cat-chip__label">{text}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const payCategorySlot = (
     <div
       className="money-cat-grid"
       role="group"
@@ -97,54 +128,58 @@ export function ComposeForm({
     >
       {PAY_CHOICE_ORDER.map((item) => {
         const value = item.document === "refund" ? "refund" : item.category;
+        const catCode = item.document === "refund" ? "customer_refund" : item.category;
         const text =
           item.document === "refund"
             ? labelFor("cash_category", "customer_refund")
-            : categoryLabel(item.category);
+            : categoryLabel(item.category, "pay");
+        const code = categoryAccountCode("pay", catCode);
         return (
           <button
             key={value}
             type="button"
             className="money-cat-chip"
             data-tone="pay"
-            aria-pressed={choice === value}
+            aria-pressed={payChoice === value}
             onClick={() => {
               if (value === "refund") {
                 onRoute(routeFor(kind, state, "refund"));
                 return;
               }
               if (!isPayCategory(value)) return;
-              setCategory(value);
+              setPayCategory(value);
               if (document !== "pay") onRoute(routeFor(kind, state, "pay"));
             }}
           >
-            {text}
+            <span className="money-cat-chip__code">{code}</span>
+            <span className="money-cat-chip__label">{text}</span>
           </button>
         );
       })}
     </div>
   );
 
-  const receiveStatus =
-    document === "receive" ? (
-      <span className="money-status money-status--muted" data-testid="money-receive-category">
-        {labelFor("cash_category", "customer_receipt")}
-      </span>
-    ) : undefined;
-
   return (
-    <Drawer isOpen title={titleOf(document)} status={receiveStatus} onClose={onClose}>
+    <Drawer isOpen title={titleOf(document)} onClose={onClose}>
       {document === "receive" ? (
-        <ReceiveFields key="receive" ctx={ctx} submitting={submitting} topSlot={topSlot} onClose={onClose} />
+        <ReceiveFields
+          key={receiveCategory}
+          ctx={ctx}
+          category={receiveCategory}
+          submitting={submitting}
+          topSlot={topSlot}
+          categorySlot={receiveCategorySlot}
+          onClose={onClose}
+        />
       ) : null}
       {document === "pay" ? (
         <PayFields
-          key={category}
+          key={payCategory}
           ctx={ctx}
-          category={category}
+          category={payCategory}
           submitting={submitting}
           topSlot={topSlot}
-          categorySlot={categorySlot}
+          categorySlot={payCategorySlot}
           onClose={onClose}
         />
       ) : null}
@@ -154,7 +189,7 @@ export function ComposeForm({
           ctx={ctx}
           submitting={submitting}
           topSlot={topSlot}
-          categorySlot={categorySlot}
+          categorySlot={payCategorySlot}
           onClose={onClose}
         />
       ) : null}

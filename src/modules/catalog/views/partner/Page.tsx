@@ -26,9 +26,8 @@ export function PartnerPage({
   isSales?: boolean;
   canDeactivate: boolean;
 }) {
-  const [drawer, setDrawer] = useState<
-    { mode: "view" | "edit"; partner: PartnerRow } | null
-  >(null);
+  const [drawer, setDrawer] = useState<{ mode: "view" | "edit"; id: string } | null>(null);
+  const current = drawer === null ? null : (partners.find((entry) => entry.id === drawer.id) ?? null);
   const visible = filterPartners(partners, query);
   const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
     useTablePage(visible.length, query);
@@ -44,7 +43,7 @@ export function PartnerPage({
           start={start}
           wrapRef={wrapRef}
           padY={padY}
-          onSelect={(partner) => setDrawer({ mode: "view", partner })}
+          onSelect={(partner) => setDrawer({ mode: "view", id: partner.id })}
         />
         <Pagination
           safePage={safePage}
@@ -56,29 +55,30 @@ export function PartnerPage({
       </section>
 
       <Drawer
-        isOpen={drawer !== null}
-        title={drawer === null ? "" : drawer.partner.name}
+        isOpen={current !== null}
+        title={current === null ? "" : current.name}
         onClose={() => setDrawer(null)}
       >
-        {drawer?.mode === "edit" ? (
+        {current !== null && drawer?.mode === "edit" ? (
           <PartnerForm
+            key={JSON.stringify(current)}
             scope="edit-partner"
             intent="update_partner"
-            partner={drawer.partner}
+            partner={current}
             salespeople={salespeople}
             canEditCustomer={canEditCustomer}
             canEditSupplier={canEditSupplier}
             isSales={isSales}
-            onCancel={() => setDrawer({ mode: "view", partner: drawer.partner })}
+            onCancel={() => setDrawer({ mode: "view", id: current.id })}
           />
-        ) : drawer?.mode === "view" ? (
+        ) : current !== null && drawer?.mode === "view" ? (
           <PartnerViewDrawer
-            partner={drawer.partner}
+            partner={current}
             salespeople={salespeople}
             canEdit={canEdit}
             canDeactivate={canDeactivate}
             redactSupplier={isSales}
-            onEdit={() => setDrawer({ mode: "edit", partner: drawer.partner })}
+            onEdit={() => setDrawer({ mode: "edit", id: current.id })}
           />
         ) : null}
       </Drawer>

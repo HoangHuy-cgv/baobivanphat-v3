@@ -49,6 +49,28 @@ function PartnerIdentityFields({ scope, partner }: { scope: string; partner: Par
           data-testid={`${scope}-tax-code`}
         />
       </div>
+      <div className="catalog-grid-2">
+        <input
+          className="field__input"
+          id={`${scope}-contact-name`}
+          name="contactName"
+          aria-label={TERM.contact_name}
+          defaultValue={partner?.contactName ?? ""}
+          placeholder={`${TERM.contact_name}...`}
+          maxLength={200}
+          data-testid={`${scope}-contact-name`}
+        />
+        <input
+          className="field__input"
+          id={`${scope}-contact-phone`}
+          name="contactPhone"
+          aria-label={TERM.contact_phone}
+          defaultValue={partner?.contactPhone ?? ""}
+          placeholder={`${TERM.contact_phone}...`}
+          maxLength={40}
+          data-testid={`${scope}-contact-phone`}
+        />
+      </div>
     </>
   );
 }
@@ -98,14 +120,15 @@ function PartnerRolePicker({
   );
 }
 
-function LockedPostpaid({ name }: { name: string }) {
+function LockedCredit({ name }: { name: string }) {
   return (
     <>
-      <input type="hidden" name={name} value="postpaid" />
+      <input type="hidden" name={name} value="credit" />
       <input
         type="text"
         className="field__input"
-        value={PAYMENT_LABEL.postpaid}
+        aria-label="Hình thức thanh toán NCC"
+        value={PAYMENT_LABEL.credit}
         readOnly
         disabled
       />
@@ -157,6 +180,7 @@ function PartnerCustomerFields({
   salespersonId,
   salespeople,
   brands,
+  shippingAddress,
   isSales,
 }: {
   scope: string;
@@ -165,6 +189,7 @@ function PartnerCustomerFields({
   salespersonId: string;
   salespeople: { id: string; name: string }[];
   brands: string[];
+  shippingAddress: string;
   isSales: boolean;
 }) {
   return (
@@ -221,6 +246,17 @@ function PartnerCustomerFields({
         placeholder="Thương hiệu gợi ý (cách nhau dấu phẩy)..."
         data-testid={`${scope}-brands`}
       />
+
+      <input
+        className="field__input"
+        id={`${scope}-shipping-address`}
+        name="shippingAddress"
+        aria-label={TERM.shipping_address}
+        defaultValue={shippingAddress}
+        placeholder={`${TERM.shipping_address}...`}
+        maxLength={400}
+        data-testid={`${scope}-shipping-address`}
+      />
     </div>
   );
 }
@@ -251,7 +287,7 @@ function PartnerSupplierFields({
       </select>
 
       {kindForSave === "silk" ? (
-        <LockedPostpaid name="supplierPaymentMode" />
+        <LockedCredit name="supplierPaymentMode" />
       ) : (
         <PaymentModeSelect
           id={`${scope}-supplier-payment-mode`}
@@ -329,6 +365,7 @@ export function PartnerForm({
             salespersonId={partner?.customer?.salespersonId ?? ""}
             salespeople={salespeople}
             brands={partner?.brands ?? []}
+            shippingAddress={partner?.shippingAddress ?? ""}
             isSales={isSales}
           />
         ) : null}

@@ -66,10 +66,10 @@ flipped.
 | `partner_role` | a partner that holds both roles | §20 | shipped |
 | `partner_status` | partner statuses | §20 | shipped |
 | `payment_mode` | prepaid, postpaid, and credit | §11 | shipped |
-| `chemical_kind` | chemical material kinds | §24 | planned |
-| `accessory_kind` | accessory material kinds | §24 | planned |
-| `packaging_kind` | packaging material kinds | §24 | planned |
-| `scrap_kind` | scrap material kinds | §24 | planned |
+| `chemical_kind` | chemical material kinds | §24 | shipped |
+| `accessory_kind` | accessory material kinds | §24 | shipped |
+| `packaging_kind` | packaging material kinds | §24 | shipped |
+| `scrap_kind` | scrap material kinds | §24 | shipped |
 | `phone_button` | phone floor buttons | §19 | planned |
 | `pouch_style` | pouch styles | §5 | shipped |
 | `print_job_state` | print job states | §2.3 | planned |
