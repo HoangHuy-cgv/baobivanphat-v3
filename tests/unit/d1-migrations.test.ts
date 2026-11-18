@@ -312,7 +312,7 @@ describe("production migration preflight", () => {
     });
     expect(result.pending).toEqual(["0029_employee_name_repair.sql"]);
     expect(result.failures).toEqual([
-      "0029_employee_name_repair.sql is not newer than 0034_material_structured_attrs.sql",
+      `0029_employee_name_repair.sql is not newer than ${files.at(-1)}`,
     ]);
   });
 

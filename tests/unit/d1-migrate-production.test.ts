@@ -21,6 +21,7 @@ const NEWEST = [
   "0032_print_tool_four_locations.sql",
   "0033_payment_modes_credit.sql",
   "0034_material_structured_attrs.sql",
+  "0035_cash_voucher_categories.sql",
 ] as const;
 
 const QUERY_0030 = "select count(*) as n from sales_order_line where quantity_micros <= 0";
@@ -109,7 +110,7 @@ describe("production migration step", () => {
     expect(result.stdout).toContain(`pending: ${NEWEST.join(" ")}`);
     expect(result.stdout).toContain("report 0032 at_customer: 0");
     expect(result.stdout).toContain("report 0033 silk_postpaid: 0");
-    expect(result.stdout).toContain("apply: 3 pending");
+    expect(result.stdout).toContain(`apply: ${NEWEST.length} pending`);
     expect(result.stdout).toContain("pending after apply: none");
     expect(result.stdout).toContain("backfill material_spec: scanned 0, full 0, partial 0, unparsed 0");
 
