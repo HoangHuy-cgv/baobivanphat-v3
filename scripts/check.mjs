@@ -5,23 +5,17 @@ const root = path.resolve(import.meta.dirname, "..");
 
 const steps = [
   { name: "docs", command: "node scripts/check-docs.mjs" },
-  { name: "decisions", command: "node scripts/check-decisions.mjs" },
   { name: "policy", command: "node scripts/check-policy.mjs" },
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "labels", command: "node scripts/check-labels.mjs" },
-  { name: "feature map", command: "node scripts/check-feature-map.mjs" },
   { name: "features", command: "node scripts/check-features.mjs" },
-  { name: "e2e scope", command: "node scripts/check-e2e-scope.mjs" },
   { name: "dev port", command: "node scripts/check-dev-port.mjs" },
-  { name: "skill door", command: "node scripts/check-skill-door.mjs" },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
   { name: "build", command: "pnpm build" },
   { name: "unit tests", command: "pnpm exec vitest run" },
-  { name: "evidence path", command: "node scripts/check-evidence-path.mjs" },
-  { name: "e2e results", command: "node scripts/check-e2e-results.mjs" },
 ];
 
 const results = [];

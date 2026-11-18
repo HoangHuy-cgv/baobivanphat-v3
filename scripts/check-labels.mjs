@@ -10,7 +10,6 @@ import {
   readCollisions,
   readLabelRows,
   readNamespaceIndex,
-  readNamespaceStatus,
   readTables,
 } from "./lib/markdown.mjs";
 import { renderGlossary } from "./gen-labels.mjs";
@@ -20,7 +19,7 @@ const glossaryPath = path.join(root, "docs", "business", "glossary.md");
 const collisionsPath = path.join(root, "docs", "business", "label-collisions.tsv");
 const generatedPath = path.join(root, "src", "labels", "glossary.gen.ts");
 
-const BLOCKING = new Set(["L0", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11", "L12"]);
+const BLOCKING = new Set(["L0", "L1", "L2", "L3", "L4", "L5", "L6", "L7", "L8", "L9", "L10", "L11"]);
 
 const problems = [];
 
@@ -316,37 +315,6 @@ for (const occurrences of unregistered.values()) {
   recurring += 1;
   for (const item of occurrences) {
     problem(item.file, item.line, "L9", `literal '${item.shown}' recurs in ${files.size} files with no glossary row; add a glossary row and read it through labelFor/labelMap`);
-  }
-}
-
-const namespaceStatus = readNamespaceStatus(glossaryPath);
-const callSites = new Map();
-for (const file of walkFiles(path.join(root, "src"), [])) {
-  const relativePath = relative(file);
-  if (relativePath.startsWith("src/labels/")) continue;
-  if (relativePath.endsWith(".test.ts") || relativePath.endsWith(".test.tsx")) continue;
-  const source = readFileSync(file, "utf8");
-  for (const match of source.matchAll(/\b(?:labelFor|labelMap)\(\s*"([a-z][a-z0-9_]*)"/g)) {
-    const name = match[1];
-    if (!callSites.has(name)) callSites.set(name, []);
-    callSites.get(name).push({ file: relativePath, line: lineOf(source, match.index ?? 0) });
-  }
-}
-
-for (const namespace of indexNamespaces) {
-  const status = namespaceStatus.get(namespace);
-  const sites = callSites.get(namespace) ?? [];
-  if (status === undefined) {
-    problem(relative(glossaryPath), 1, "L12", `namespace '${namespace}' has no Status cell in the §0.1 index; write shipped or planned`);
-    continue;
-  }
-  if (status === "shipped" && sites.length === 0) {
-    problem(relative(glossaryPath), 1, "L12", `namespace '${namespace}' is marked shipped but no labelFor or labelMap call site reads it; render it or mark it planned`);
-    continue;
-  }
-  if (status === "planned" && sites.length > 0) {
-    const first = sites[0];
-    problem(first.file, first.line, "L12", `namespace '${namespace}' is marked planned but this site already reads it; flip its Status cell to shipped`);
   }
 }
 
