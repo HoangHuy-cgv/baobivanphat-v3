@@ -1,4 +1,4 @@
-import { spawnSync, spawn } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -120,8 +120,3 @@ if (ordered.length === 0) {
 
 console.log(`e2e-changed: base ${base.slice(0, 12)}, ${changed.length} changed file(s), ${ordered.length} scoped spec(s)`);
 console.log(`pnpm test:e2e ${ordered.join(" ")}`);
-
-if (process.argv.includes("--run")) {
-  const child = spawn("pnpm", ["exec", "playwright", "test", ...ordered], { cwd: root, stdio: "inherit", shell: true });
-  child.on("exit", (code) => process.exit(code ?? 1));
-}
