@@ -107,21 +107,13 @@ for (const file of scans.flatMap((entry) => walk(entry))) {
 }
 
 const decisionLog = path.join(root, "docs/decisions.tsv");
-const decisionPath = /(?:^|[^A-Za-z0-9_@./-])((?:[A-Za-z0-9_-]+\/)+[A-Za-z0-9_.-]+\.[A-Za-z0-9]+)(?![A-Za-z0-9_/-])/g;
-const topLevel = new Set(
-  readdirSync(root, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name),
-);
-
-for (const [index, line] of readFileSync(decisionLog, "utf8").split(/\r?\n/).entries()) {
-  const ticked = [...line.matchAll(/`[^`]*`/g)].map((match) => [match.index, match.index + match[0].length]);
-  for (const match of line.matchAll(decisionPath)) {
-    const candidate = match[1];
-    const at = match.index + match[0].indexOf(candidate);
-    if (ticked.some(([start, end]) => at >= start && at < end)) continue;
+const decisionLines = readFileSync(decisionLog, "utf8").split(/\r?\n/);
+for (const [index, line] of decisionLines.entries()) {
+  if (index === 0 || line.trim() === "") continue;
+  const fields = line.split("\t");
+  const refs = fields[4] ?? "";
+  for (const candidate of refs.split(";").map((entry) => entry.trim()).filter(Boolean)) {
     if (!checkedExtensions.has(path.extname(candidate))) continue;
-    if (!topLevel.has(candidate.split("/")[0])) continue;
     pathCount += 1;
     const fromRoot = path.resolve(root, candidate);
     const fromFile = path.resolve(path.dirname(decisionLog), candidate);
