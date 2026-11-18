@@ -105,7 +105,7 @@ export const salesOrder = sqliteTable(
     check("sales_order_state_allowed", sql`${table.state} in ('draft', 'sale', 'cancel')`),
     check(
       "sales_order_payment_mode_allowed",
-      sql`${table.paymentMode} in ('prepaid', 'postpaid')`,
+      sql`${table.paymentMode} in ('prepaid', 'postpaid', 'credit')`,
     ),
     check(
       "sales_order_type_allowed",

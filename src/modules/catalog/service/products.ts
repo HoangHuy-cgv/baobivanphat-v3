@@ -26,6 +26,7 @@ import {
   lanesOf,
   isDuplicateStockProduct,
   parseProductInput,
+  assertProductStructureImmutable,
   productSavePlan,
   type FieldChange,
   type ProductInput,
@@ -310,6 +311,7 @@ export async function updateProductMaster(
       ...inputOf(current),
       ...(raw as Record<string, unknown>),
     });
+    assertProductStructureImmutable(inputOf(current), input);
     const plan = productSavePlan(inputOf(current), input, {
       spec: allowed(session, SPEC_ACTION),
       price: allowed(session, PRICE_ACTION),

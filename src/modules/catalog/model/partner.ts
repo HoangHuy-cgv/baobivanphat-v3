@@ -1,6 +1,6 @@
 import { displayName, legalName } from "./name.ts";
 
-export const PAYMENT_MODES = ["prepaid", "postpaid"] as const;
+export const PAYMENT_MODES = ["prepaid", "postpaid", "credit"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export const PARTNER_STATUSES = ["active", "inactive"] as const;
@@ -26,6 +26,9 @@ export type PartnerInput = {
   name: string;
   fullName: string | null;
   taxCode: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  shippingAddress: string | null;
   brands: string[];
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
@@ -35,6 +38,9 @@ export type PartnerSnapshot = {
   name: string;
   fullName: string | null;
   taxCode: string | null;
+  contactName: string | null;
+  contactPhone: string | null;
+  shippingAddress: string | null;
   brands: string[];
   customer: CustomerRole | null;
   supplier: SupplierRole | null;
@@ -63,7 +69,8 @@ export type PartnerErrorCode =
   | "invalid_payment_mode"
   | "invalid_salesperson"
   | "invalid_supplier_kind"
-  | "supplier_silk_needs_postpaid";
+  | "supplier_silk_needs_credit"
+  | "invalid_contact_phone";
 
 export class PartnerError extends Error {
   readonly code: PartnerErrorCode;
@@ -82,7 +89,7 @@ export type RoleActions = { customer: boolean; supplier: boolean };
 export const NAME_LIMIT = 200;
 
 export function isPaymentMode(value: unknown): value is PaymentMode {
-  return value === "prepaid" || value === "postpaid";
+  return value === "prepaid" || value === "postpaid" || value === "credit";
 }
 
 export function isSupplierKind(value: unknown): value is SupplierKind {
@@ -92,7 +99,7 @@ export function isSupplierKind(value: unknown): value is SupplierKind {
 function parsePaymentMode(value: unknown): PaymentMode {
   if (value === undefined || value === null || value === "") return "prepaid";
   if (!isPaymentMode(value)) {
-    throw new PartnerError("invalid_payment_mode", "payment mode is prepaid or postpaid");
+    throw new PartnerError("invalid_payment_mode", "payment mode is prepaid, postpaid, or credit");
   }
   return value;
 }
@@ -122,6 +129,37 @@ function parseTaxCode(value: unknown): string | null {
   if (typeof value !== "string") {
     throw new PartnerError("invalid_tax_code", "a tax code is text or empty");
   }
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+function parseContactName(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
+function parseContactPhone(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") {
+    throw new PartnerError("invalid_contact_phone", "a contact phone is text or empty");
+  }
+  const trimmed = value.trim();
+  if (trimmed === "") return null;
+  if (!/^\+?[0-9\s.\-]+$/.test(trimmed)) {
+    throw new PartnerError("invalid_contact_phone", "a contact phone uses an optional leading plus, digits, spaces, dots, and dashes");
+  }
+  const digits = trimmed.replace(/\D/g, "").length;
+  if (digits < 8 || digits > 15) {
+    throw new PartnerError("invalid_contact_phone", "a contact phone has 8 to 15 digits");
+  }
+  return trimmed;
+}
+
+function parseShippingAddress(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
 }
@@ -188,6 +226,11 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
   const taxCode = parseTaxCode(record.taxCode);
   const roles = parseRoles(record.roles);
   const brands = roles.includes("customer") ? parseBrands(record.brands) : [];
+  const contactName = parseContactName(record.contactName);
+  const contactPhone = parseContactPhone(record.contactPhone);
+  const shippingAddress = roles.includes("customer")
+    ? parseShippingAddress(record.shippingAddress)
+    : null;
   let customer: CustomerRole | null = null;
   let supplier: SupplierRole | null = null;
   if (roles.includes("customer")) {
@@ -201,13 +244,16 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
     if (!isSupplierKind(kind)) {
       throw new PartnerError("invalid_supplier_kind", "a supplier kind is material or silk");
     }
-    const paymentMode = parsePaymentMode(record.supplierPaymentMode);
-    if (kind === "silk" && paymentMode !== "postpaid") {
-      throw new PartnerError("supplier_silk_needs_postpaid", "a silk supplier is always postpaid");
+    let paymentMode = parsePaymentMode(record.supplierPaymentMode);
+    if (kind === "silk") {
+      if (paymentMode === "prepaid") {
+        throw new PartnerError("supplier_silk_needs_credit", "a silk supplier is always credit");
+      }
+      paymentMode = "credit";
     }
     supplier = { kind, paymentMode };
   }
-  return { name, fullName, taxCode, brands, customer, supplier };
+  return { name, fullName, taxCode, contactName, contactPhone, shippingAddress, brands, customer, supplier };
 }
 
 export function resolvePartnerPatchRaw(
@@ -237,13 +283,18 @@ export function resolvePartnerPatchRaw(
     !roles.includes("customer") &&
     !("customerPaymentMode" in record) &&
     !("salespersonId" in record) &&
-    !("brands" in record)
+    !("brands" in record) &&
+    !("shippingAddress" in record)
   ) {
     roles.push("customer");
     record.customerPaymentMode = before.customer.paymentMode;
     record.salespersonId = before.customer.salespersonId;
     record.brands = before.brands;
+    record.shippingAddress = before.shippingAddress;
   }
+  if (!("contactName" in record)) record.contactName = before.contactName;
+  if (!("contactPhone" in record)) record.contactPhone = before.contactPhone;
+  if (!("shippingAddress" in record)) record.shippingAddress = before.shippingAddress;
   record.roles = roles;
   return record;
 }
@@ -274,7 +325,13 @@ export function holdsEveryRoleAction(
 }
 
 export function fieldOwner(field: string): FieldOwner {
-  if (field === "customer" || field === "customer_payment_mode" || field === "salesperson_id" || field === "brands") {
+  if (
+    field === "customer" ||
+    field === "customer_payment_mode" ||
+    field === "salesperson_id" ||
+    field === "brands" ||
+    field === "shipping_address"
+  ) {
     return "customer";
   }
   if (field === "supplier" || field === "supplier_kind" || field === "supplier_payment_mode") {
@@ -313,6 +370,19 @@ export function partnerChanges(
   }
   if (before.taxCode !== after.taxCode) {
     changes.push({ field: "tax_code", before: before.taxCode, after: after.taxCode });
+  }
+  if (before.contactName !== after.contactName) {
+    changes.push({ field: "contact_name", before: before.contactName, after: after.contactName });
+  }
+  if (before.contactPhone !== after.contactPhone) {
+    changes.push({ field: "contact_phone", before: before.contactPhone, after: after.contactPhone });
+  }
+  if (before.shippingAddress !== after.shippingAddress) {
+    changes.push({
+      field: "shipping_address",
+      before: before.shippingAddress,
+      after: after.shippingAddress,
+    });
   }
   const beforeBrands = before.brands.join(", ") || null;
   const afterBrands = after.brands.join(", ") || null;

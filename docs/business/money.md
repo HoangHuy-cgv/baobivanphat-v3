@@ -160,14 +160,14 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
   $$\text{order\_paid} \ge \begin{cases} \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) + \text{cylVat} & \text{if } \text{print\_type} = \text{rotogravure} \\ \text{round}\big(\text{round}((\text{goods} + \text{plate}) \times 1.08) \times 0.5\big) & \text{if } \text{print\_type} = \text{offset} \\ \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) & \text{if } \text{silk\_screen} \lor \text{no\_print} \end{cases}$$
   where $\text{cylVat} = \text{round}(\text{cylinder} \times 1.08)$.
   **Refusal Precedence**: If `print_type === 'rotogravure' && cylVat > 0 && order_paid < cylVat`, refuse with `400 print_tool_unpaid`; otherwise if `order_paid < requiredDeposit`, refuse with `400 gate1_prepaid_unpaid`.
-* `postpaid` Customer: Bypasses Gate 1 unconditionally at `Submit` (`Chốt đơn`), and opens `order_receivable = amount_to_collect` upon entering `sale`.
+* `postpaid` and `credit` Customer: Bypass Gate 1 unconditionally at `Submit` (`Chốt đơn`), and open `order_receivable = amount_to_collect` upon entering `sale`.
 
 ### 3.3 Gate 2: accessory gate
 
 * `prepaid` Customer: Accessory `Bước làm` steps are blocked unless:
   $$\text{order\_receivable} == 0$$
-  *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only. A receivable never blocks a delivery ([flow.md §4.1](flow.md) owns that rule). The receivable stays in this book, and a `prepaid` order reaches `Hoàn thành` only once it is fully collected.
-* `postpaid` Customer: Bypasses Gate 2 unconditionally (stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`).
+  *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only. Delivery payment is owned by [flow.md §4.1](flow.md): `prepaid` and `postpaid` must be fully paid before `PX`; `credit` delivers first. A `prepaid` or `postpaid` order reaches `Hoàn thành` only once fully collected.
+* `postpaid` and `credit` Customer: Bypass Gate 2 unconditionally. A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
 
 ---
 
@@ -181,7 +181,7 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 
 ## 5. Subcontracted silk screen payables (Thanh Tung)
 
-* Silk print supplier Thanh Tung is `postpaid`.
+* Silk print supplier Thanh Tung is `credit` (supplier payment modes are payable terms only: what Vạn Phát owes; no deposit or delivery language). [glossary.md §11](glossary.md) owns the three-mode vocabulary.
 * **Payable Amount**:
   $$\text{payable\_amount} = \text{returned\_qty} \times \text{unit\_price}$$
   *(Ex-VAT; billed strictly on good output returned to the factory).*

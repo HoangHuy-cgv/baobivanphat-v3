@@ -140,7 +140,7 @@ describe("partner create spends no DT code on a refusal", () => {
         role: "accountant",
         body: { ...supplier, supplierKind: "silk", supplierPaymentMode: "prepaid" },
         status: 400,
-        error: "supplier_silk_needs_postpaid",
+        error: "supplier_silk_needs_credit",
       },
     ];
 
@@ -291,7 +291,7 @@ describe("sales partner scoping and partial PATCH preservation", () => {
     };
     expect(stored.is_supplier).toBe(1);
     expect(stored.supplier_kind).toBe("silk");
-    expect(stored.supplier_payment_mode).toBe("postpaid");
+    expect(stored.supplier_payment_mode).toBe("credit");
 
     const salesHistoryRes = await partnerHistory(
       env,

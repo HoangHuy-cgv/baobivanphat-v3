@@ -264,12 +264,12 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   const supplierField = await patchPartner(accountant, twoStep.id, {
     ...inputOf(afterCustomerField as Partner),
     supplierKind: "silk",
-    supplierPaymentMode: "postpaid",
+    supplierPaymentMode: "credit",
   });
   expect(supplierField.status).toBe(200);
   expect((await readPartner(accountant, twoStep.id))?.supplier).toEqual({
     kind: "silk",
-    paymentMode: "postpaid",
+    paymentMode: "credit",
   });
   const restored = await patchPartner(accountant, twoStep.id, {
     ...inputOf((await readPartner(accountant, twoStep.id)) as Partner),
@@ -301,7 +301,7 @@ test("C2 partner role authority: a save that touches a field the actor may not c
     supplierPaymentMode: "prepaid",
   });
   expect(silkPrepaid.status).toBe(400);
-  expect(silkPrepaid.error).toBe("supplier_silk_needs_postpaid");
+  expect(silkPrepaid.error).toBe("supplier_silk_needs_credit");
   console.log(
     `supplier refusals: no kind ${noKind.status} ${noKind.error}, cylinder ${wrongKind.status} ${wrongKind.error}, silk prepaid ${silkPrepaid.status} ${silkPrepaid.error}`,
   );
@@ -354,7 +354,7 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   const salesSupplierField = await patchPartner(sales, twoStep.id, {
     ...inputOf((await readPartner(director, twoStep.id)) as Partner),
     supplierKind: "silk",
-    supplierPaymentMode: "postpaid",
+    supplierPaymentMode: "credit",
   });
   expect(salesSupplierField.status).toBe(403);
   const salesDeactivate = await deactivatePartner(sales, twoStep.id);
@@ -415,7 +415,7 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   const directorSupplierField = await patchPartner(director, twoStep.id, {
     ...inputOf(directorBefore as Partner),
     supplierKind: "silk",
-    supplierPaymentMode: "postpaid",
+    supplierPaymentMode: "credit",
   });
   expect(directorSupplierField.status).toBe(200);
   const directorAfter = await readPartner(director, twoStep.id);

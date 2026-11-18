@@ -366,7 +366,7 @@ describe("print tool master", () => {
       request("PATCH", "http://local/api/catalog/print-tools/id", {
         product: "Túi cà phê 500g",
         partnerId: OTHER_CUSTOMER_ID,
-        location: "at_customer",
+        location: "trang_tin",
       }),
       id,
     );
@@ -381,12 +381,12 @@ describe("print tool master", () => {
       code: "G4010806",
       product: "Túi cà phê 500g",
       partnerId: OTHER_CUSTOMER_ID,
-      location: "at_customer",
+      location: "trang_tin",
     });
 
     const rows = (await history(id)).map(({ field, before, after }) => ({ field, before, after }));
     expect(rows.sort((left, right) => left.field.localeCompare(right.field))).toEqual([
-      { field: "location", before: "vanphat", after: "at_customer" },
+      { field: "location", before: "vanphat", after: "trang_tin" },
       { field: "partner_id", before: PARTNER_ID, after: OTHER_CUSTOMER_ID },
       { field: "product", before: "Túi cà phê 250g", after: "Túi cà phê 500g" },
     ]);

@@ -3,7 +3,6 @@ export const PRINT_TOOL_LOCATIONS = [
   "trang_tin",
   "kien_tam",
   "tue_nhi",
-  "at_customer",
 ] as const;
 
 export type PrintToolLocation = (typeof PRINT_TOOL_LOCATIONS)[number];
@@ -90,7 +89,7 @@ function parseLocation(value: unknown): PrintToolLocation {
   if (typeof value !== "string" || !isLocation(value)) {
     throw new PrintToolError(
       "invalid_print_tool_location",
-      "a print tool location is one of the five codes",
+      "a print tool location is one of the four codes",
     );
   }
   return value;
