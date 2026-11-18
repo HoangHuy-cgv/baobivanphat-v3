@@ -378,6 +378,72 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect((await receipt({ partnerId: "supplier-1" })).status).toBe(403);
   });
 
+  it("refuses allocations and customer refunds on a dual-role partner supplier_refund receipt", async () => {
+    const dualPartner = "dual-partner-1";
+    const dualOrder = "order-dual-1";
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
+        `('${dualPartner}', 'DT-00010', 'Doi Tac Hai Vai', 'doi tac hai vai', 1, 'postpaid', '${SELLER}', 1, 'material', 'postpaid', 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
+        `('${dualOrder}', 'DH-2611-010', '${dualPartner}', 'postpaid', 8, 'sale', 1, 1)`,
+    );
+
+    signIn("accountant");
+    const withAlloc = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          category: "supplier_refund",
+          partnerId: dualPartner,
+          account: "cash",
+          amount: 500_000,
+          allocations: [{ referenceType: "sales_order", referenceId: dualOrder, allocatedAmount: 500_000 }],
+        }),
+      ),
+    );
+    expect(withAlloc.status).toBe(400);
+    expect(withAlloc.error).toBe("invalid_allocation");
+
+    const supplierRefund = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ category: "supplier_refund", partnerId: dualPartner, account: "cash", amount: 500_000 }),
+      ),
+    );
+    expect(supplierRefund.status).toBe(201);
+    expect(supplierRefund.voucher?.state).toBe("posted");
+
+    const allocated = await readJson(
+      await allocateVoucherToOrder(
+        env,
+        req({ orderId: dualOrder, allocatedAmount: 200_000 }),
+        supplierRefund.voucher!.id,
+      ),
+    );
+    expect(allocated.status).toBe(400);
+    expect(allocated.error).toBe("invalid_voucher_state");
+
+    const refundAttempt = await readJson(
+      await createCashRefund(
+        env,
+        req({
+          partnerId: dualPartner,
+          voucherId: supplierRefund.voucher!.id,
+          account: "cash",
+          amount: 200_000,
+        }),
+      ),
+    );
+    expect(refundAttempt.status).toBe(400);
+    expect(refundAttempt.error).toBe("invalid_allocation");
+
+    expect(await listUnallocatedCustomerReceipts(env, dualPartner)).toEqual([]);
+    expect(await listRefundTargets(env, dualPartner)).toEqual([]);
+    expect((await readPaidAmountsForOrders(env, [dualOrder])).get(dualOrder) ?? 0).toBe(0);
+  });
+
   it("reads a voucher detail with the referenced order code", async () => {
     signIn("accountant");
     const created = await readJson(

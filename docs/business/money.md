@@ -16,7 +16,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | :--- | :--- | :--- |
 | `code` | `string` | Unique document ID: `PT-YYMM-NNN` (Money-in) or `PC-YYMM-NNN` (Money-out). Never edited or reused. |
 | `kind` | `enum` | Direction: `receive` (Cash in) or `pay` (Cash out). |
-| `category` | `enum` | Purpose: the closed registry in §1.4, 5 `receive` codes and 14 `pay` codes. |
+| `category` | `enum` | Purpose: the closed registry in §1.4, 6 `receive` codes and 14 `pay` codes. |
 | `partner_id` | `uuid` | Optional foreign key to `partner`; §1.4 says which categories require, allow, or refuse one. |
 | `employee_id` | `uuid` | Optional foreign key to `employee`; required for `salary`, optional for `advance_return` and `staff_advance`, null otherwise. |
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |

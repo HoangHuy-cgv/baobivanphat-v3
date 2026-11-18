@@ -193,6 +193,21 @@ describe("money actions", () => {
     ];
     expect(refundReceipts(rows, "p1").map((row) => row.id)).toEqual(["ok"]);
   });
+
+  it("never offers allocation or refund for a posted supplier_refund even with matching partner and open orders", () => {
+    const supplierRefund = voucher({
+      id: "sr",
+      kind: "receive",
+      category: "supplier_refund",
+      state: "posted",
+      partnerId: "p1",
+      unallocatedAmount: 100,
+    });
+    expect(ledgerActions(supplierRefund, "director", [openOrder])).toEqual([
+      { type: "cancel", voucherId: "sr", reason: "required" },
+    ]);
+    expect(refundReceipts([supplierRefund], "p1")).toEqual([]);
+  });
 });
 
 describe("time span", () => {

@@ -704,7 +704,12 @@ export async function allocateVoucherToOrder(
   try {
     const current = await readVoucherRow(env, voucherId);
     if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
-    if (current.state !== "posted" || current.kind !== "receive" || current.partnerId === null) {
+    if (
+      current.state !== "posted" ||
+      current.kind !== "receive" ||
+      current.category !== "customer_receipt" ||
+      current.partnerId === null
+    ) {
       throw new MoneyError("invalid_voucher_state", "only posted customer receipts can be allocated");
     }
     const raw = (await readJson(request)) as Record<string, unknown> | null;

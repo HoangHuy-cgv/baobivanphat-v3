@@ -28,11 +28,11 @@ export const RECEIVE_CHOICE_ORDER = [
   "scrap_sale",
   "advance_return",
   "bank_interest",
+  "supplier_refund",
   "other",
 ] as const satisfies readonly ReceiveCategory[];
 
-type ReceiveAwaitingSupplierPicker = "supplier_refund";
-type UncoveredReceive = Exclude<ReceiveCategory, (typeof RECEIVE_CHOICE_ORDER)[number] | ReceiveAwaitingSupplierPicker>;
+type UncoveredReceive = Exclude<ReceiveCategory, (typeof RECEIVE_CHOICE_ORDER)[number]>;
 const RECEIVE_CHOICES_COVERED: UncoveredReceive extends never ? true : never = true;
 void RECEIVE_CHOICES_COVERED;
 
@@ -252,17 +252,29 @@ function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number
     };
   }
   if (draft.employeeId !== null) return { ok: false };
+  if (spec.party === "supplier") {
+    if (draft.partnerId === null) return { ok: false };
+    const partner = ctx.parties.find((item) => item.id === draft.partnerId);
+    if (partner === undefined || !partner.stands.includes("supplier")) return { ok: false };
+    return {
+      ok: true,
+      command: { ...shared, partnerId: draft.partnerId, employeeId: null, allocations: [] },
+    };
+  }
   if (spec.party === "none") {
     if (draft.partnerId !== null) return { ok: false };
     return { ok: true, command: { ...shared, partnerId: null, employeeId: null, allocations: [] } };
   }
-  if (draft.partnerId !== null && !ctx.parties.some((item) => item.id === draft.partnerId)) {
-    return { ok: false };
+  if (spec.party === "partner_optional") {
+    if (draft.partnerId !== null && !ctx.parties.some((item) => item.id === draft.partnerId)) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      command: { ...shared, partnerId: draft.partnerId, employeeId: null, allocations: [] },
+    };
   }
-  return {
-    ok: true,
-    command: { ...shared, partnerId: draft.partnerId, employeeId: null, allocations: [] },
-  };
+  return { ok: false };
 }
 
 function payCommand(draft: PayDraft, ctx: ComposeContext, amount: number): ComposeResult {
