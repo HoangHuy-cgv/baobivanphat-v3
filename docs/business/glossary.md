@@ -488,10 +488,11 @@ Voucher prefixes: `PT` for money in, `PC` for money out.
 | `cash_category/machinery_purchase` | Mua máy |
 | `cash_category/tax_payment` | Nộp thuế |
 | `cash_category/social_insurance` | Nộp BHXH |
-| `cash_category/operations` | Điện nước |
+| `cash_category/operations` | Chi phí xưởng |
 | `cash_category/loan_interest` | Lãi vay |
 | `cash_category/logistics` | Vận chuyển |
 | `cash_category/office_expense` | Văn phòng |
+| `cash_category/supplier_refund` | NCC hoàn tiền |
 | `cash_category/receive_other` | Thu khác |
 | `cash_category/pay_other` | Chi khác |
 

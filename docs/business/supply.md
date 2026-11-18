@@ -21,7 +21,7 @@ Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director ve
 * **Supplier Variance Acceptance**: Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity.
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
   * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`.
-  * Deducts warehouse stock and reduces open supplier payables. Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `other` (`Thu khác`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
+  * Deducts warehouse stock and reduces open supplier payables. Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
 
 ---
 

@@ -65,7 +65,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 
 `category` is the voucher reason printed as `Lý do nộp` on form `01-TT` (`Phiếu thu`) or `Lý do chi` on form `02-TT` (`Phiếu chi`) of Thông tư 99/2025/TT-BTC, effective 2026-01-01. It is a closed registry, never free text. The registry follows ERPNext v16 `Payment Entry` rather than inventing a second document model: `kind` maps to `payment_type` (`receive` / `pay`; an internal transfer is the separate `cash_transfer` document of §1.3, equivalent to ERPNext `Internal Transfer`, and never a category), the party maps to `party_type` (`Customer`, `Supplier`, `Employee`, or none), `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category itself is a v3 business reason; ERPNext has no category field.
 
-`Reference account` is the Thông tư 99/2025/TT-BTC account the external accounting app usually books the counter side to. It is a display note only: v3 keeps no journal, ledger account, tax report, or e-invoice, never posts to the account, and never derives a total from it. The accountant decides the actual booking in the external app.
+The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC chart of accounts for regular enterprises. `Reference account` is the account of that chart the external app usually books the counter side to. It is a display note only: v3 keeps no journal, ledger account, tax report, or e-invoice, never posts to the account, and never derives a total from it. The accountant decides the actual booking in the external app.
 
 | Kind | Code | Vietnamese label | Reference account | Party | Allocation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -73,6 +73,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 | `receive` | `scrap_sale` | Bán phế liệu | `711` | None | None |
 | `receive` | `advance_return` | Hoàn ứng | `141` | Employee optional, no partner | None |
 | `receive` | `bank_interest` | Lãi ngân hàng | `515` | None | None |
+| `receive` | `supplier_refund` | NCC hoàn tiền | `331` | Supplier required | None |
 | `receive` | `other` | Thu khác | `711` | Partner optional | None |
 | `pay` | `supplier_payment` | Trả tiền NCC | `331` | Supplier required | None until supplier documents exist |
 | `pay` | `customer_refund` | Hoàn khách | `131` | Customer required | Refund target: overpaid `sales_order` or unallocated `PT` |
@@ -83,7 +84,7 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 | `pay` | `machinery_purchase` | Mua máy | `211` | Partner optional | None |
 | `pay` | `tax_payment` | Nộp thuế | `333` | None | None |
 | `pay` | `social_insurance` | Nộp BHXH | `338` | None | None |
-| `pay` | `operations` | Điện nước | `627` | Partner optional | None |
+| `pay` | `operations` | Chi phí xưởng | `627` | Partner optional | None |
 | `pay` | `loan_interest` | Lãi vay | `635` | None | None |
 | `pay` | `logistics` | Vận chuyển | `641` | Partner optional | None |
 | `pay` | `office_expense` | Văn phòng | `642` | Partner optional | None |
@@ -93,7 +94,8 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 * Every other receipt category is created by the accountant or Director, never by Sales, and never allocates.
 * `scrap_sale` carries no partner and no allocation; it is the money half of the stock adjustment in [supply.md](supply.md) section 2.
 * A category whose party is None refuses a partner and an employee. A Partner optional category refuses an employee. An Employee optional category refuses a partner.
-* `other` is a manual reason on both sides. It never allocates, and its partner is optional because some cash movements have no counterparty document. A supplier cash refund of an over-return is a `receive` `other` voucher: the supplier is the partner and the voucher names no allocation ([supply.md §1.2](supply.md) owns when the refund is due).
+* `other` is a manual reason on both sides. It never allocates, and its partner is optional because some cash movements have no counterparty document.
+* A supplier cash refund of an over-return is a `supplier_refund` voucher: the supplier is the partner and the voucher names no allocation ([supply.md §1.2](supply.md) owns when the refund is due). It is never a `receive` `other` voucher.
 * `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
 * Every payment category except `customer_refund` is offered by the ordinary payment form.
 * A posted `PT` allocation label may show the target code; the `Phải thu` order subtable may show `DH-YYMM-NNN`. No other list shows a code under `v3-codes-are-for-machines-2026-11-05`.
