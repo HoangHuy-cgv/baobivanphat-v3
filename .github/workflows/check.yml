@@ -15,7 +15,7 @@ concurrency:
 jobs:
   check:
     needs: merge-e2e
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, baovp-vps]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -89,7 +89,7 @@ jobs:
         run: cat dev.log
 
   merge-e2e:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, baovp-vps]
     needs: browser
     steps:
       - uses: actions/checkout@v5
