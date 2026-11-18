@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   check:
-    runs-on: [self-hosted, baovp-vps]
+    runs-on: ubuntu-latest
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -92,7 +92,7 @@ jobs:
         run: cat dev.log
 
   merge-e2e:
-    runs-on: [self-hosted, baovp-vps]
+    runs-on: ubuntu-latest
     needs: browser
     steps:
       - name: Refuse fork PRs on the self-hosted runner
