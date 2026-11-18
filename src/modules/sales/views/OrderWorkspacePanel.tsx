@@ -27,16 +27,28 @@ function accountLabel(account: string): string {
   return account;
 }
 
+function formatViInt(raw: string): string {
+  const digits = raw.replace(/\D/g, "");
+  if (digits === "") return "";
+  return Number(digits).toLocaleString("vi-VN");
+}
+
+function parseViInt(input: string): string {
+  return input.replace(/\D/g, "");
+}
+
 export function OrderWorkspacePanel({
   order,
   workspace,
   subView,
+  receiptOpen,
   pending,
   onSubView,
 }: {
   order: OrderView;
   workspace: OrderWorkspaceBody | null;
   subView: DrawerSubView;
+  receiptOpen: boolean;
   pending: boolean;
   onSubView: (view: DrawerSubView) => void;
 }) {
@@ -199,52 +211,55 @@ export function OrderWorkspacePanel({
     permissions.canAllocateAdvance &&
     unallocatedReceipts.length > 0 &&
     (order.state === "draft" || order.orderReceivable > 0);
-  const showRouteCard = order.state === "sale" && order.productGroup === "laminated_pouch";
+  const showRouteCard =
+    order.state === "sale" &&
+    order.productGroup === "laminated_pouch" &&
+    permissions.canSelectRoute &&
+    !order.purchaseNoted;
+  const showReceiptInline = canCollectMoney && receiptOpen;
+  const remainingFull =
+    order.state === "draft" ? Math.max(0, order.orderTotal - order.orderPaid) : order.orderReceivable;
+  const depositNeeded =
+    order.requiredDeposit !== null && order.orderPaid < order.requiredDeposit
+      ? Math.max(0, order.requiredDeposit - order.orderPaid)
+      : Math.round(remainingFull / 2);
   const pendingDraftVouchers = vouchers.filter((entry) => entry.state === "draft");
 
   return (
     <>
-      {canCollectMoney || canShowAllocate || showRouteCard ? (
+      {showReceiptInline || canShowAllocate || showRouteCard ? (
         <section className="drawer-section sales-actions-minimal" data-testid="sales-next-step">
           {showRouteCard ? (
             <div className="sales-route-block" data-testid="sales-route-block">
-              <span className="field__label">
-                Tuyến túi màng ghép {order.purchaseNoted ? "(Đã khóa)" : ""}
-              </span>
-              {permissions.canSelectRoute ? (
-                <div className="order-choices" role="group" aria-label="Chọn tuyến">
-                  {ROUTES.map((routeKey: Route) => (
-                    <Form method="post" key={routeKey}>
-                      <input type="hidden" name="intent" value="route" />
-                      <input type="hidden" name="id" value={order.id} />
-                      <input type="hidden" name="orderId" value={order.id} />
-                      <input type="hidden" name="route" value={routeKey} />
-                      <button
-                        type="submit"
-                        data-testid={`sales-route-${routeKey}`}
-                        className={order.route === routeKey ? "is-on" : ""}
-                        disabled={pending}
-                      >
-                        {ROUTE_LABEL[routeKey]}
-                      </button>
-                    </Form>
-                  ))}
-                </div>
-              ) : (
-                <span className="sales-hint" data-testid="sales-route-readonly">
-                  {order.route ? ROUTE_LABEL[order.route] : "Chưa chọn tuyến"}
-                </span>
-              )}
+              <div className="order-choices" role="group" aria-label="Chọn tuyến">
+                {ROUTES.map((routeKey: Route) => (
+                  <Form method="post" key={routeKey}>
+                    <input type="hidden" name="intent" value="route" />
+                    <input type="hidden" name="id" value={order.id} />
+                    <input type="hidden" name="orderId" value={order.id} />
+                    <input type="hidden" name="route" value={routeKey} />
+                    <button
+                      type="submit"
+                      data-testid={`sales-route-${routeKey}`}
+                      className={order.route === routeKey ? "is-on" : ""}
+                      disabled={pending}
+                    >
+                      {ROUTE_LABEL[routeKey]}
+                    </button>
+                  </Form>
+                ))}
+              </div>
             </div>
           ) : null}
 
-          {canCollectMoney ? (
+          {showReceiptInline ? (
             <Form method="post" className="sales-receipt-inline" data-testid="sales-receipt-inline">
               <input type="hidden" name="intent" value="record-pt" />
               <input type="hidden" name="id" value="" />
               <input type="hidden" name="orderId" value={order.id} />
               <input type="hidden" name="partnerId" value={order.customer.id} />
               <input type="hidden" name="account" value={account} />
+              <input type="hidden" name="amount" value={amount} />
               <input type="hidden" name="note" value="" />
               <div
                 className="order-choices sales-account-chips"
@@ -264,18 +279,39 @@ export function OrderWorkspacePanel({
                 ))}
               </div>
               <div className="sales-receipt-inline__row">
-                <input
-                  type="number"
-                  name="amount"
-                  min={1}
-                  step={1}
-                  aria-label="Số tiền thu"
-                  data-testid="sales-pt-amount"
-                  className="field__input num"
-                  placeholder="Số tiền thu"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                />
+                <div className="sales-quick-fills">
+                  {depositNeeded > 0 && depositNeeded < remainingFull ? (
+                    <button
+                      type="button"
+                      className={`sales-quick-pill${Number(amount) === depositNeeded ? " is-on" : ""}`}
+                      onClick={() => setAmount(String(depositNeeded))}
+                    >
+                      Cọc 50%
+                    </button>
+                  ) : null}
+                  {remainingFull > 0 ? (
+                    <button
+                      type="button"
+                      className={`sales-quick-pill${Number(amount) === remainingFull ? " is-on" : ""}`}
+                      onClick={() => setAmount(String(remainingFull))}
+                    >
+                      Thu đủ
+                    </button>
+                  ) : null}
+                </div>
+                <div className="unit-box">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Số tiền thu"
+                    data-testid="sales-pt-amount"
+                    className="unit-box__input num"
+                    placeholder="Số tiền thu"
+                    value={formatViInt(amount)}
+                    onChange={(event) => setAmount(parseViInt(event.target.value))}
+                  />
+                  <span className="unit-box__suffix">đ</span>
+                </div>
                 <button
                   type="submit"
                   data-testid="sales-pt-submit"

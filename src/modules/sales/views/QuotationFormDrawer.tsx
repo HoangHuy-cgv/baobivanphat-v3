@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Form } from "react-router";
 
 import { PRINT_TYPES, allowsDecimalQuantity, type PrintType, type ProductGroup } from "../model/order.ts";
@@ -32,6 +32,179 @@ import {
   type QuoteSpecDraft,
 } from "./quotation-frame.ts";
 import type { OptionCustomer, OptionProduct } from "./sales-decode.ts";
+
+type QuoteChip = {
+  key: string;
+  label: string;
+  testId: string;
+  active: boolean;
+  onToggle: () => void;
+};
+
+function defaultQtyFor(group: ProductGroup): string {
+  return allowsDecimalQuantity(group) ? "50" : "1000";
+}
+
+function toggleList(list: string[], id: string): string[] {
+  return list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
+}
+
+function QuoteChipButton({
+  testId,
+  active,
+  disabled,
+  locked,
+  onClick,
+  children,
+}: {
+  testId?: string;
+  active?: boolean;
+  disabled?: boolean;
+  locked?: boolean;
+  onClick?: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      data-testid={testId}
+      className={`quote-chip${active ? " is-on" : ""}${locked ? " is-locked" : ""}`}
+      disabled={disabled || locked ? true : undefined}
+      onClick={onClick}
+    >
+      {children}
+    </button>
+  );
+}
+
+function QuoteChipRow({ chips, label }: { chips: QuoteChip[]; label: string }) {
+  if (chips.length === 0) return null;
+  return (
+    <div
+      className={`quote-chips-${Math.min(4, Math.max(2, chips.length))}`}
+      role="group"
+      aria-label={label}
+    >
+      {chips.map((chip) => (
+        <QuoteChipButton
+          key={chip.key}
+          testId={chip.testId}
+          active={chip.active}
+          onClick={chip.onToggle}
+        >
+          {chip.label}
+        </QuoteChipButton>
+      ))}
+    </div>
+  );
+}
+
+function DimCell({
+  label,
+  testId,
+  value,
+  onChange,
+  unit,
+}: {
+  label: string;
+  testId: string;
+  value: string;
+  onChange: (value: string) => void;
+  unit?: string;
+}) {
+  return (
+    <label className="quote-dim-cell">
+      <span>{label}</span>
+      <input
+        type="number"
+        min={1}
+        data-testid={testId}
+        className="num"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {unit ? <span className="sales-hint">{unit}</span> : null}
+    </label>
+  );
+}
+
+const CLOSURE_CHIP_LABEL: Record<string, string> = {
+  zipper: labelFor("closure", "zipper"),
+  spout: "Gắn vòi",
+  zipper_slider: "Zipper trượt",
+  adhesive_tape: "Băng keo dán",
+};
+
+const FEATURE_CHIP_LABEL: Record<string, string> = {
+  tear_notch: labelFor("feature", "tear_notch"),
+  hang_hole: labelFor("feature", "hang_hole"),
+  fold_over_header: "Nẹp đầu / Lỗ treo",
+};
+
+const SEAL_CHIP_LABEL: Record<string, string> = {
+  back_center: labelFor("seal_type", "back_center"),
+  back_offset: labelFor("seal_type", "back_offset"),
+};
+
+function closureChip(key: string, current: string, onChange: (next: string) => void): QuoteChip {
+  return {
+    key,
+    label: CLOSURE_CHIP_LABEL[key] ?? key,
+    testId: `quote-closure-${key}`,
+    active: current === key,
+    onToggle: () => onChange(current === key ? "open" : key),
+  };
+}
+
+function featureChip(key: string, features: string[], onChange: (next: string[]) => void): QuoteChip {
+  return {
+    key,
+    label: FEATURE_CHIP_LABEL[key] ?? key,
+    testId: `quote-feature-${key}`,
+    active: features.includes(key),
+    onToggle: () => onChange(toggleList(features, key)),
+  };
+}
+
+function sealChip(key: string, current: string, onChange: (next: string) => void): QuoteChip {
+  return {
+    key,
+    label: SEAL_CHIP_LABEL[key] ?? key,
+    testId: `quote-seal-${key}`,
+    active: current === key,
+    onToggle: () => onChange(current === key ? "none" : key),
+  };
+}
+
+function packagingChips(
+  group: ProductGroup,
+  style: string,
+  spec: QuoteSpecDraft,
+  patchSpec: (patch: Partial<QuoteSpecDraft>) => void,
+): { closures: QuoteChip[]; features: QuoteChip[] } {
+  const close = (key: string) =>
+    closureChip(key, spec.closure, (closure) => patchSpec({ closure }));
+  const feat = (key: string) =>
+    featureChip(key, spec.features, (features) => patchSpec({ features }));
+  const seal = (key: string) =>
+    sealChip(key, spec.sealType, (sealType) => patchSpec({ sealType }));
+  if (style === "stand_up_pouch") {
+    return { closures: [close("zipper"), close("spout")], features: [feat("tear_notch"), feat("hang_hole")] };
+  }
+  if (style === "three_side_seal") {
+    return { closures: [close("zipper")], features: [feat("tear_notch"), feat("hang_hole")] };
+  }
+  if (style === "flat_bottom_pouch") {
+    return { closures: [close("zipper"), close("zipper_slider")], features: [feat("tear_notch")] };
+  }
+  if (style === "side_gusset" || style === "quad_seal") {
+    return { closures: [close("spout")], features: [seal("back_center"), seal("back_offset")] };
+  }
+  if (group === "single_film_pouch") {
+    return { closures: [close("adhesive_tape")], features: [feat("tear_notch"), feat("fold_over_header")] };
+  }
+  return { closures: [], features: [] };
+}
 
 export function QuotationFormDrawer({
   mode,
@@ -89,12 +262,11 @@ export function QuotationFormDrawer({
     if (groupsLocked) return;
     const nextPrint: PrintType =
       group === "single_film_pouch" ? "silk_screen" : draft.printType === "silk_screen" ? "rotogravure" : draft.printType;
-    const nextQty = allowsDecimalQuantity(group) ? "50" : "1000";
     onDraft({
       ...draft,
       productGroup: group,
       printType: nextPrint,
-      primaryQty: nextQty,
+      primaryQty: defaultQtyFor(group),
       spec: defaultSpecForGroup(group),
     });
   }
@@ -137,7 +309,7 @@ export function QuotationFormDrawer({
       key: `ql-${Date.now()}-${Math.random()}`,
       productId: null,
       productName: finalName,
-      quantity: draft.primaryQty.trim() || (allowsDecimalQuantity(draft.productGroup) ? "50" : "1000"),
+      quantity: draft.primaryQty.trim() || defaultQtyFor(draft.productGroup),
       ...draft.spec,
     };
     onDraft({
@@ -153,10 +325,10 @@ export function QuotationFormDrawer({
       ...emptyQuoteLine(draft.productGroup),
       productId: pickedExisting.id,
       productName: pickedExisting.name,
-      quantity: existingQty.trim() || (allowsDecimalQuantity(draft.productGroup) ? "50" : "1000"),
+      quantity: existingQty.trim() || defaultQtyFor(draft.productGroup),
     };
     onDraft({ ...draft, lines: [...draft.lines, entry] });
-    setExistingQty(allowsDecimalQuantity(draft.productGroup) ? "50" : "1000");
+    setExistingQty(defaultQtyFor(draft.productGroup));
     setPickExistingOpen(false);
   }
 
@@ -174,192 +346,12 @@ export function QuotationFormDrawer({
     !pending &&
     draft.customerId !== "" &&
     (draft.lines.length > 0 || draft.primaryName.trim() !== "");
-
-  const closureChips: Array<{
-    key: string;
-    label: string;
-    testId: string;
-    active: boolean;
-    onToggle: () => void;
-  }> = [];
-
-  const featureChips: Array<{
-    key: string;
-    label: string;
-    testId: string;
-    active: boolean;
-    onToggle: () => void;
-  }> = [];
-
-  if (spec.pouchStyle === "stand_up_pouch") {
-    closureChips.push(
-      {
-        key: "zipper",
-        label: labelFor("closure", "zipper"),
-        testId: "quote-closure-zipper",
-        active: spec.closure === "zipper",
-        onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
-      },
-      {
-        key: "spout",
-        label: "Gắn vòi",
-        testId: "quote-closure-spout",
-        active: spec.closure === "spout",
-        onToggle: () => patchSpec({ closure: spec.closure === "spout" ? "open" : "spout" }),
-      },
-    );
-    featureChips.push(
-      {
-        key: "tear_notch",
-        label: labelFor("feature", "tear_notch"),
-        testId: "quote-feature-tear_notch",
-        active: spec.features.includes("tear_notch"),
-        onToggle: () =>
-          patchSpec({
-            features: spec.features.includes("tear_notch")
-              ? spec.features.filter((f) => f !== "tear_notch")
-              : [...spec.features, "tear_notch"],
-          }),
-      },
-      {
-        key: "hang_hole",
-        label: labelFor("feature", "hang_hole"),
-        testId: "quote-feature-hang_hole",
-        active: spec.features.includes("hang_hole"),
-        onToggle: () =>
-          patchSpec({
-            features: spec.features.includes("hang_hole")
-              ? spec.features.filter((f) => f !== "hang_hole")
-              : [...spec.features, "hang_hole"],
-          }),
-      },
-    );
-  } else if (spec.pouchStyle === "three_side_seal") {
-    closureChips.push({
-      key: "zipper",
-      label: labelFor("closure", "zipper"),
-      testId: "quote-closure-zipper",
-      active: spec.closure === "zipper",
-      onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
-    });
-    featureChips.push(
-      {
-        key: "tear_notch",
-        label: labelFor("feature", "tear_notch"),
-        testId: "quote-feature-tear_notch",
-        active: spec.features.includes("tear_notch"),
-        onToggle: () =>
-          patchSpec({
-            features: spec.features.includes("tear_notch")
-              ? spec.features.filter((f) => f !== "tear_notch")
-              : [...spec.features, "tear_notch"],
-          }),
-      },
-      {
-        key: "hang_hole",
-        label: labelFor("feature", "hang_hole"),
-        testId: "quote-feature-hang_hole",
-        active: spec.features.includes("hang_hole"),
-        onToggle: () =>
-          patchSpec({
-            features: spec.features.includes("hang_hole")
-              ? spec.features.filter((f) => f !== "hang_hole")
-              : [...spec.features, "hang_hole"],
-          }),
-      },
-    );
-  } else if (spec.pouchStyle === "flat_bottom_pouch") {
-    closureChips.push(
-      {
-        key: "zipper",
-        label: labelFor("closure", "zipper"),
-        testId: "quote-closure-zipper",
-        active: spec.closure === "zipper",
-        onToggle: () => patchSpec({ closure: spec.closure === "zipper" ? "open" : "zipper" }),
-      },
-      {
-        key: "zipper_slider",
-        label: "Zipper trượt",
-        testId: "quote-closure-zipper_slider",
-        active: spec.closure === "zipper_slider",
-        onToggle: () =>
-          patchSpec({ closure: spec.closure === "zipper_slider" ? "open" : "zipper_slider" }),
-      },
-    );
-    featureChips.push({
-      key: "tear_notch",
-      label: labelFor("feature", "tear_notch"),
-      testId: "quote-feature-tear_notch",
-      active: spec.features.includes("tear_notch"),
-      onToggle: () =>
-        patchSpec({
-          features: spec.features.includes("tear_notch")
-            ? spec.features.filter((f) => f !== "tear_notch")
-            : [...spec.features, "tear_notch"],
-        }),
-    });
-  } else if (spec.pouchStyle === "side_gusset" || spec.pouchStyle === "quad_seal") {
-    closureChips.push({
-      key: "spout",
-      label: "Gắn vòi",
-      testId: "quote-closure-spout",
-      active: spec.closure === "spout",
-      onToggle: () => patchSpec({ closure: spec.closure === "spout" ? "open" : "spout" }),
-    });
-    featureChips.push(
-      {
-        key: "back_center",
-        label: labelFor("seal_type", "back_center"),
-        testId: "quote-seal-back_center",
-        active: spec.sealType === "back_center",
-        onToggle: () =>
-          patchSpec({ sealType: spec.sealType === "back_center" ? "none" : "back_center" }),
-      },
-      {
-        key: "back_offset",
-        label: labelFor("seal_type", "back_offset"),
-        testId: "quote-seal-back_offset",
-        active: spec.sealType === "back_offset",
-        onToggle: () =>
-          patchSpec({ sealType: spec.sealType === "back_offset" ? "none" : "back_offset" }),
-      },
-    );
-  } else if (draft.productGroup === "single_film_pouch") {
-    closureChips.push({
-      key: "adhesive_tape",
-      label: "Băng keo dán",
-      testId: "quote-closure-adhesive_tape",
-      active: spec.closure === "adhesive_tape",
-      onToggle: () =>
-        patchSpec({ closure: spec.closure === "adhesive_tape" ? "open" : "adhesive_tape" }),
-    });
-    featureChips.push(
-      {
-        key: "tear_notch",
-        label: labelFor("feature", "tear_notch"),
-        testId: "quote-feature-tear_notch",
-        active: spec.features.includes("tear_notch"),
-        onToggle: () =>
-          patchSpec({
-            features: spec.features.includes("tear_notch")
-              ? spec.features.filter((f) => f !== "tear_notch")
-              : [...spec.features, "tear_notch"],
-          }),
-      },
-      {
-        key: "fold_over_header",
-        label: "Nẹp đầu / Lỗ treo",
-        testId: "quote-feature-fold_over_header",
-        active: spec.features.includes("fold_over_header"),
-        onToggle: () =>
-          patchSpec({
-            features: spec.features.includes("fold_over_header")
-              ? spec.features.filter((f) => f !== "fold_over_header")
-              : [...spec.features, "fold_over_header"],
-          }),
-      },
-    );
-  }
+  const { closures: closureChips, features: featureChips } = packagingChips(
+    draft.productGroup,
+    spec.pouchStyle,
+    spec,
+    patchSpec,
+  );
 
   return (
     <Form method="post" className="order-create">
@@ -413,16 +405,15 @@ export function QuotationFormDrawer({
 
         <div className="quote-chips-3" role="group" aria-label="Nhóm hàng xin giá">
           {QUOTATION_GROUPS.map((group) => (
-            <button
+            <QuoteChipButton
               key={group}
-              type="button"
-              data-testid={`quote-group-${group}`}
-              className={`quote-chip${draft.productGroup === group ? " is-on" : ""}`}
+              testId={`quote-group-${group}`}
+              active={draft.productGroup === group}
               disabled={groupsLocked && draft.productGroup !== group}
               onClick={() => switchGroup(group)}
             >
               {GROUP_LABEL[group]}
-            </button>
+            </QuoteChipButton>
           ))}
         </div>
 
@@ -430,99 +421,58 @@ export function QuotationFormDrawer({
           <>
             <div className="quote-chips-3" role="group" aria-label={labelFor("field", "pouch_style")}>
               {pouchOptions.map((style) => (
-                <button
+                <QuoteChipButton
                   key={style}
-                  type="button"
-                  data-testid={`quote-style-${style}`}
-                  className={`quote-chip${spec.pouchStyle === style ? " is-on" : ""}`}
+                  testId={`quote-style-${style}`}
+                  active={spec.pouchStyle === style}
                   onClick={() => switchPouchStyle(style)}
                 >
                   {QUOTE_POUCH_STYLE_LABEL[style] ?? style}
-                </button>
+                </QuoteChipButton>
               ))}
               {Array.from({ length: Math.max(0, 6 - pouchOptions.length) }).map((_, idx) => (
-                <button key={`lock-style-${idx}`} type="button" className="quote-chip is-locked" disabled>
+                <QuoteChipButton key={`lock-style-${idx}`} locked>
                   ---
-                </button>
+                </QuoteChipButton>
               ))}
             </div>
 
-            {closureChips.length > 0 ? (
-              <div
-                className={`quote-chips-${Math.min(4, Math.max(2, closureChips.length))}`}
-                role="group"
-                aria-label="Kiểu đóng gói miệng"
-              >
-                {closureChips.map((chip) => (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    data-testid={chip.testId}
-                    className={`quote-chip${chip.active ? " is-on" : ""}`}
-                    onClick={chip.onToggle}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
-
-            {featureChips.length > 0 ? (
-              <div
-                className={`quote-chips-${Math.min(4, Math.max(2, featureChips.length))}`}
-                role="group"
-                aria-label="Phụ kiện túi"
-              >
-                {featureChips.map((chip) => (
-                  <button
-                    key={chip.key}
-                    type="button"
-                    data-testid={chip.testId}
-                    className={`quote-chip${chip.active ? " is-on" : ""}`}
-                    onClick={chip.onToggle}
-                  >
-                    {chip.label}
-                  </button>
-                ))}
-              </div>
-            ) : null}
+            <QuoteChipRow chips={closureChips} label="Kiểu đóng gói miệng" />
+            <QuoteChipRow chips={featureChips} label="Phụ kiện túi" />
           </>
         ) : null}
 
         <div className="quote-chips-4" role="group" aria-label="Kiểu in xin giá">
           {PRINT_TYPES.map((printType) => (
-            <button
+            <QuoteChipButton
               key={printType}
-              type="button"
-              data-testid={`quote-print-${printType}`}
-              className={`quote-chip${draft.printType === printType ? " is-on" : ""}`}
+              testId={`quote-print-${printType}`}
+              active={draft.printType === printType}
               disabled={groupsLocked && draft.printType !== printType}
               onClick={() => switchPrint(printType)}
             >
               {PRINT_TYPE_LABEL[printType]}
-            </button>
+            </QuoteChipButton>
           ))}
         </div>
 
         {draft.printType === "rotogravure" ? (
           <div className="quote-roto-block" data-testid="quote-roto-tooling">
             <div className="quote-chips-2">
-              <button
-                type="button"
-                data-testid="quote-has-cyl-true"
-                className={`quote-chip${draft.hasCylinder ? " is-on" : ""}`}
+              <QuoteChipButton
+                testId="quote-has-cyl-true"
+                active={draft.hasCylinder}
                 onClick={() => onDraft({ ...draft, hasCylinder: true })}
               >
                 Đã có trục
-              </button>
-              <button
-                type="button"
-                data-testid="quote-has-cyl-false"
-                className={`quote-chip${!draft.hasCylinder ? " is-on" : ""}`}
+              </QuoteChipButton>
+              <QuoteChipButton
+                testId="quote-has-cyl-false"
+                active={!draft.hasCylinder}
                 onClick={() => onDraft({ ...draft, hasCylinder: false })}
               >
                 Chưa có trục
-              </button>
+              </QuoteChipButton>
             </div>
             {!draft.hasCylinder ? (
               <div className="quote-boxed-row quote-color-count-row">
@@ -548,39 +498,24 @@ export function QuotationFormDrawer({
           <div className="quote-dim-bar__group">
             {draft.productGroup === "laminated_roll" ? (
               <>
-                <label className="quote-dim-cell">
-                  <span>Cắt</span>
-                  <input
-                    type="number"
-                    min={1}
-                    data-testid="quote-spec-cut-pitch"
-                    className="num"
-                    value={spec.cutPitchMm}
-                    onChange={(event) => patchSpec({ cutPitchMm: event.target.value })}
-                  />
-                </label>
-                <label className="quote-dim-cell">
-                  <span>Khổ màng</span>
-                  <input
-                    type="number"
-                    min={1}
-                    data-testid="quote-spec-web-width"
-                    className="num"
-                    value={spec.webWidthMm}
-                    onChange={(event) => patchSpec({ webWidthMm: event.target.value })}
-                  />
-                </label>
-                <label className="quote-dim-cell">
-                  <span>TP</span>
-                  <input
-                    type="number"
-                    min={1}
-                    data-testid="quote-spec-finished-width"
-                    className="num"
-                    value={spec.finishedWidthMm}
-                    onChange={(event) => patchSpec({ finishedWidthMm: event.target.value })}
-                  />
-                </label>
+                <DimCell
+                  label="Cắt"
+                  testId="quote-spec-cut-pitch"
+                  value={spec.cutPitchMm}
+                  onChange={(cutPitchMm) => patchSpec({ cutPitchMm })}
+                />
+                <DimCell
+                  label="Khổ màng"
+                  testId="quote-spec-web-width"
+                  value={spec.webWidthMm}
+                  onChange={(webWidthMm) => patchSpec({ webWidthMm })}
+                />
+                <DimCell
+                  label="TP"
+                  testId="quote-spec-finished-width"
+                  value={spec.finishedWidthMm}
+                  onChange={(finishedWidthMm) => patchSpec({ finishedWidthMm })}
+                />
                 <span className="sales-hint">
                   mm{" "}
                   {Number(spec.finishedWidthMm) > 0
@@ -590,71 +525,46 @@ export function QuotationFormDrawer({
               </>
             ) : (
               <>
-                <label className="quote-dim-cell">
-                  <span>Dài</span>
-                  <input
-                    type="number"
-                    min={1}
-                    data-testid="quote-spec-length"
-                    className="num"
-                    value={spec.lengthMm}
-                    onChange={(event) => patchSpec({ lengthMm: event.target.value })}
-                  />
-                </label>
-                <label className="quote-dim-cell">
-                  <span>Rộng</span>
-                  <input
-                    type="number"
-                    min={1}
-                    data-testid="quote-spec-width"
-                    className="num"
-                    value={spec.widthMm}
-                    onChange={(event) => patchSpec({ widthMm: event.target.value })}
-                  />
-                </label>
+                <DimCell
+                  label="Dài"
+                  testId="quote-spec-length"
+                  value={spec.lengthMm}
+                  onChange={(lengthMm) => patchSpec({ lengthMm })}
+                />
+                <DimCell
+                  label="Rộng"
+                  testId="quote-spec-width"
+                  value={spec.widthMm}
+                  onChange={(widthMm) => patchSpec({ widthMm })}
+                />
                 {needsBottomGusset ? (
-                  <label className="quote-dim-cell">
-                    <span>Đáy</span>
-                    <input
-                      type="number"
-                      min={1}
-                      data-testid="quote-spec-bottom-gusset"
-                      className="num"
-                      value={spec.bottomGussetMm}
-                      onChange={(event) => patchSpec({ bottomGussetMm: event.target.value })}
-                    />
-                  </label>
+                  <DimCell
+                    label="Đáy"
+                    testId="quote-spec-bottom-gusset"
+                    value={spec.bottomGussetMm}
+                    onChange={(bottomGussetMm) => patchSpec({ bottomGussetMm })}
+                  />
                 ) : null}
                 {needsSideGusset ? (
-                  <label className="quote-dim-cell">
-                    <span>Hông</span>
-                    <input
-                      type="number"
-                      min={1}
-                      data-testid="quote-spec-side-gusset"
-                      className="num"
-                      value={spec.sideGussetMm}
-                      onChange={(event) => patchSpec({ sideGussetMm: event.target.value })}
-                    />
-                  </label>
+                  <DimCell
+                    label="Hông"
+                    testId="quote-spec-side-gusset"
+                    value={spec.sideGussetMm}
+                    onChange={(sideGussetMm) => patchSpec({ sideGussetMm })}
+                  />
                 ) : null}
                 <span className="sales-hint">mm</span>
               </>
             )}
           </div>
           <span className="quote-sep">│</span>
-          <label className="quote-dim-cell">
-            <span>Dày</span>
-            <input
-              type="number"
-              min={1}
-              data-testid="quote-spec-thickness"
-              className="num"
-              value={spec.thicknessMic}
-              onChange={(event) => patchSpec({ thicknessMic: event.target.value })}
-            />
-            <span className="sales-hint">mic</span>
-          </label>
+          <DimCell
+            label="Dày"
+            testId="quote-spec-thickness"
+            value={spec.thicknessMic}
+            onChange={(thicknessMic) => patchSpec({ thicknessMic })}
+            unit="mic"
+          />
         </div>
 
         <div className="quote-structure-block">
@@ -731,7 +641,7 @@ export function QuotationFormDrawer({
                 aria-label="Số lượng dự kiến"
                 data-testid="quote-new-qty"
                 className="quote-boxed-row__input num"
-                placeholder={allowsDecimalQuantity(draft.productGroup) ? "50" : "1000"}
+                placeholder={defaultQtyFor(draft.productGroup)}
                 value={draft.primaryQty}
                 onChange={(event) => onDraft({ ...draft, primaryQty: event.target.value })}
               />

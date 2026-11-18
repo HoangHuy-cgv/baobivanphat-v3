@@ -16,47 +16,36 @@ import { LABEL, PAYMENT_LABEL, SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
 function PartnerIdentityFields({ scope, partner }: { scope: string; partner: PartnerRow | null }) {
   return (
     <>
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-name`} className="guideline-input__label">
-          Tên đối tác (ngắn gọn)
-        </label>
-        <input
-          className="guideline-input__field"
-          id={`${scope}-name`}
-          name="name"
-          defaultValue={partner?.name ?? ""}
-          placeholder="Nhập tên đối tác thường gọi..."
-          required
-          maxLength={200}
-          data-testid={`${scope}-name`}
-        />
-      </div>
+      <input
+        className="field__input"
+        id={`${scope}-name`}
+        name="name"
+        aria-label={labelFor("field", "partner_name")}
+        defaultValue={partner?.name ?? ""}
+        placeholder="Tên đối tác ngắn gọn (vd: An Nhiên)..."
+        required
+        maxLength={200}
+        data-testid={`${scope}-name`}
+      />
 
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-full-name`} className="guideline-input__label">
-          Tên pháp lý / đầy đủ
-        </label>
+      <div className="catalog-grid-wide-narrow">
         <input
-          className="guideline-input__field"
+          className="field__input"
           id={`${scope}-full-name`}
           name="fullName"
+          aria-label="Tên pháp lý"
           defaultValue={partner?.fullName ?? ""}
-          placeholder="Công ty TNHH / Cổ phần... (dùng xuất hóa đơn)"
+          placeholder="Tên pháp lý (xuất hóa đơn)..."
           maxLength={200}
           data-testid={`${scope}-full-name`}
         />
-      </div>
-
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-tax-code`} className="guideline-input__label">
-          {labelFor("field", "tax_code")}
-        </label>
         <input
-          className="guideline-input__field"
+          className="field__input"
           id={`${scope}-tax-code`}
           name="taxCode"
+          aria-label={labelFor("field", "tax_code")}
           defaultValue={partner?.taxCode ?? ""}
-          placeholder="Nhập mã số thuế..."
+          placeholder={`${labelFor("field", "tax_code")}...`}
           data-testid={`${scope}-tax-code`}
         />
       </div>
@@ -74,36 +63,34 @@ function PartnerRolePicker({
   onToggle: (role: PartnerRole) => void;
 }) {
   return (
-    <div className="button-group" data-testid={`${scope}-roles`}>
+    <div className="catalog-chip-row" data-testid={`${scope}-roles`}>
       <label
         className={`option-btn ${roles.includes("customer") ? "option-btn--active" : ""}`}
         data-testid={`${scope}-btn-customer`}
-        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
       >
         <input
           type="checkbox"
+          className="catalog-chip__input"
           name="roles"
           value="customer"
           checked={roles.includes("customer")}
           onChange={() => onToggle("customer")}
           data-testid={`${scope}-role-customer`}
-          style={{ marginRight: 6 }}
         />
         {LABEL.customer}
       </label>
       <label
         className={`option-btn ${roles.includes("supplier") ? "option-btn--active" : ""}`}
         data-testid={`${scope}-btn-supplier`}
-        style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
       >
         <input
           type="checkbox"
+          className="catalog-chip__input"
           name="roles"
           value="supplier"
           checked={roles.includes("supplier")}
           onChange={() => onToggle("supplier")}
           data-testid={`${scope}-role-supplier`}
-          style={{ marginRight: 6 }}
         />
         {LABEL.supplier}
       </label>
@@ -117,7 +104,7 @@ function LockedPostpaid({ name }: { name: string }) {
       <input type="hidden" name={name} value="postpaid" />
       <input
         type="text"
-        className="guideline-input__field"
+        className="field__input"
         value={PAYMENT_LABEL.postpaid}
         readOnly
         disabled
@@ -130,12 +117,14 @@ function PaymentModeSelect({
   id,
   name,
   testId,
+  ariaLabel,
   value,
   onChange,
 }: {
   id: string;
   name: string;
   testId: string;
+  ariaLabel: string;
   value: PaymentMode;
   onChange: (mode: PaymentMode) => void;
 }) {
@@ -143,7 +132,8 @@ function PaymentModeSelect({
     <select
       id={id}
       name={name}
-      className="guideline-input__field"
+      aria-label={ariaLabel}
+      className="field__input"
       value={value}
       onChange={(event) => {
         const next = event.target.value;
@@ -179,30 +169,24 @@ function PartnerCustomerFields({
 }) {
   return (
     <div data-role="customer" className="choice-stack">
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-customer-payment-mode`} className="guideline-input__label">
-          Hình thức thanh toán KH
-        </label>
+      <div className="catalog-grid-2">
         <PaymentModeSelect
           id={`${scope}-customer-payment-mode`}
           name="customerPaymentMode"
           testId={`${scope}-customer-payment-mode`}
+          ariaLabel="Hình thức thanh toán KH"
           value={customerMode}
           onChange={onCustomerMode}
         />
-      </div>
 
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-salesperson`} className="guideline-input__label">
-          Phụ trách
-        </label>
         {isSales && salespeople[0] ? (
           <>
             <input type="hidden" name="salespersonId" value={salespersonId || salespeople[0].id} />
             <input
               id={`${scope}-salesperson`}
               type="text"
-              className="guideline-input__field"
+              className="field__input"
+              aria-label="Phụ trách"
               value={salespeople[0].name}
               readOnly
               disabled
@@ -211,14 +195,14 @@ function PartnerCustomerFields({
           </>
         ) : (
           <select
-            className="guideline-input__field"
+            className="field__input"
             id={`${scope}-salesperson`}
             name="salespersonId"
             defaultValue={salespersonId}
             aria-label="Phụ trách"
             data-testid={`${scope}-salesperson`}
           >
-            <option value="">Phụ trách</option>
+            <option value="">Phụ trách…</option>
             {salespeople.map((person) => (
               <option key={person.id} value={person.id}>
                 {person.name}
@@ -228,19 +212,15 @@ function PartnerCustomerFields({
         )}
       </div>
 
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-brands`} className="guideline-input__label">
-          Thương hiệu gợi ý
-        </label>
-        <input
-          id={`${scope}-brands`}
-          name="brands"
-          className="guideline-input__field"
-          defaultValue={brands.join(", ")}
-          placeholder="Nhập thương hiệu, cách nhau dấu phẩy..."
-          data-testid={`${scope}-brands`}
-        />
-      </div>
+      <input
+        id={`${scope}-brands`}
+        name="brands"
+        aria-label="Thương hiệu gợi ý"
+        className="field__input"
+        defaultValue={brands.join(", ")}
+        placeholder="Thương hiệu gợi ý (cách nhau dấu phẩy)..."
+        data-testid={`${scope}-brands`}
+      />
     </div>
   );
 }
@@ -257,39 +237,31 @@ function PartnerSupplierFields({
   kindForSave: SupplierKind;
 }) {
   return (
-    <div data-role="supplier" className="choice-stack">
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-supplier-kind`} className="guideline-input__label">
-          Loại nhà cung cấp
-        </label>
-        <select
-          id={`${scope}-supplier-kind`}
-          name="supplierKind"
-          className="guideline-input__field"
-          value={kindForSave}
-          onChange={() => {}}
-          data-testid={`${scope}-supplier-kind`}
-        >
-          <option value={kindForSave}>{SUPPLIER_KIND_LABEL[kindForSave]}</option>
-        </select>
-      </div>
+    <div data-role="supplier" className="catalog-grid-2">
+      <select
+        id={`${scope}-supplier-kind`}
+        name="supplierKind"
+        aria-label={labelFor("field", "partner_kind")}
+        className="field__input"
+        value={kindForSave}
+        onChange={() => {}}
+        data-testid={`${scope}-supplier-kind`}
+      >
+        <option value={kindForSave}>{SUPPLIER_KIND_LABEL[kindForSave]}</option>
+      </select>
 
-      <div className="guideline-input">
-        <label htmlFor={`${scope}-supplier-payment-mode`} className="guideline-input__label">
-          Hình thức thanh toán NCC
-        </label>
-        {kindForSave === "silk" ? (
-          <LockedPostpaid name="supplierPaymentMode" />
-        ) : (
-          <PaymentModeSelect
-            id={`${scope}-supplier-payment-mode`}
-            name="supplierPaymentMode"
-            testId={`${scope}-supplier-payment-mode`}
-            value={supplierMode}
-            onChange={onSupplierMode}
-          />
-        )}
-      </div>
+      {kindForSave === "silk" ? (
+        <LockedPostpaid name="supplierPaymentMode" />
+      ) : (
+        <PaymentModeSelect
+          id={`${scope}-supplier-payment-mode`}
+          name="supplierPaymentMode"
+          testId={`${scope}-supplier-payment-mode`}
+          ariaLabel="Hình thức thanh toán NCC"
+          value={supplierMode}
+          onChange={onSupplierMode}
+        />
+      )}
     </div>
   );
 }

@@ -32,24 +32,24 @@ export function PrintToolViewDrawer({
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">
-        <dl className="property-list">
-          <div className="property-item">
+        <dl className="catalog-spec-grid">
+          <div className="catalog-spec-item">
             <dt>{TERM.print_tool_code}</dt>
             <dd>
               <code className="code">{tool.code}</code>
             </dd>
           </div>
-          <div className="property-item">
+          <div className="catalog-spec-item">
+            <dt>{TERM.print_tool_location}</dt>
+            <dd>{PRINT_TOOL_LOCATION_LABEL[tool.location]}</dd>
+          </div>
+          <div className="catalog-spec-item">
             <dt>{TERM.product_name}</dt>
             <dd>{tool.product}</dd>
           </div>
-          <div className="property-item">
+          <div className="catalog-spec-item">
             <dt>{LABEL.customer}</dt>
-            <dd className="property-item__name">{customer ? customer.name : ""}</dd>
-          </div>
-          <div className="property-item">
-            <dt>{TERM.print_tool_location}</dt>
-            <dd>{PRINT_TOOL_LOCATION_LABEL[tool.location]}</dd>
+            <dd>{customer ? customer.name : "—"}</dd>
           </div>
         </dl>
       </div>
@@ -91,12 +91,9 @@ export function PrintToolForm({
       <input type="hidden" name="intent" value={intent} />
       {tool === null ? null : <input type="hidden" name="id" value={tool.id} />}
       <div className="drawer-form__body">
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-code`} className="guideline-input__label">
-            {TERM.print_tool_code}
-          </label>
+        <div className="catalog-grid-2">
           <input
-            className="guideline-input__field"
+            className="field__input"
             type="text"
             id={`${scope}-code`}
             name="code"
@@ -104,33 +101,26 @@ export function PrintToolForm({
             pattern="[A-Za-z0-9_\-]{1,32}"
             maxLength={32}
             defaultValue={tool?.code ?? ""}
-            placeholder="VD: G4010806, G401-0806"
+            placeholder={`${TERM.print_tool_code} (vd: G401-0806)...`}
             aria-label={TERM.print_tool_code}
             data-testid={`${scope}-code`}
           />
-        </div>
 
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-product`} className="guideline-input__label">
-            {TERM.product_name}
-          </label>
           <input
-            className="guideline-input__field"
+            className="field__input"
             type="text"
             id={`${scope}-product`}
             name="product"
             required
             maxLength={PRINT_TOOL_PRODUCT_LIMIT}
             defaultValue={tool?.product ?? ""}
+            placeholder={`${TERM.product_name}...`}
             aria-label={TERM.product_name}
             data-testid={`${scope}-product`}
           />
         </div>
 
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-customer`} className="guideline-input__label">
-            {LABEL.customer}
-          </label>
+        <div className="catalog-grid-2">
           <select
             className="field__input"
             id={`${scope}-customer`}
@@ -140,19 +130,14 @@ export function PrintToolForm({
             aria-label={LABEL.customer}
             data-testid={`${scope}-customer`}
           >
-            <option value="">— Chọn khách hàng —</option>
+            <option value="">{LABEL.customer}…</option>
             {customers.map((partner) => (
               <option key={partner.id} value={partner.id}>
                 {partner.name}
               </option>
             ))}
           </select>
-        </div>
 
-        <div className="guideline-input">
-          <label htmlFor={`${scope}-location`} className="guideline-input__label">
-            {TERM.print_tool_location}
-          </label>
           <select
             className="field__input"
             id={`${scope}-location`}
@@ -162,7 +147,7 @@ export function PrintToolForm({
             aria-label={TERM.print_tool_location}
             data-testid={`${scope}-location`}
           >
-            <option value="">— Chọn vị trí —</option>
+            <option value="">{TERM.print_tool_location}…</option>
             {PRINT_TOOL_LOCATIONS.map((code) => (
               <option key={code} value={code}>
                 {PRINT_TOOL_LOCATION_LABEL[code]}

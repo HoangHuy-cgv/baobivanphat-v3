@@ -5,14 +5,12 @@ export function EmployeeViewDrawer({ employee }: { employee: EmployeeWithLockout
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">
-        <dl className="property-list">
-          <div className="property-item">
-            <dt>Mã</dt>
-            <dd>
-              <code className="code">{employee.code}</code>
-            </dd>
+        <dl className="catalog-spec-grid">
+          <div className="catalog-spec-item">
+            <dt>{EMPLOYEE_LABEL.phone_number}</dt>
+            <dd className="num">{employee.phone}</dd>
           </div>
-          <div className="property-item">
+          <div className="catalog-spec-item">
             <dt>{EMPLOYEE_LABEL.status}</dt>
             <dd>
               <span
@@ -26,19 +24,23 @@ export function EmployeeViewDrawer({ employee }: { employee: EmployeeWithLockout
               </span>
             </dd>
           </div>
-          <div className="property-item">
-            <dt>Tên pháp lý</dt>
-            <dd className="property-item__name">{employee.fullName ?? "—"}</dd>
-          </div>
-          <div className="property-item">
-            <dt>{EMPLOYEE_LABEL.phone_number}</dt>
-            <dd>{employee.phone}</dd>
-          </div>
-          <div className="property-item">
+          <div className="catalog-spec-item catalog-spec-item--full">
             <dt>{EMPLOYEE_LABEL.role}</dt>
             <dd>{ROLE_LABEL[employee.role]}</dd>
           </div>
         </dl>
+
+        {employee.fullName ? (
+          <details className="catalog-details">
+            <summary>{EMPLOYEE_LABEL.employee_full_name}</summary>
+            <dl className="catalog-spec-grid">
+              <div className="catalog-spec-item catalog-spec-item--full">
+                <dt>{EMPLOYEE_LABEL.employee_full_name}</dt>
+                <dd>{employee.fullName}</dd>
+              </div>
+            </dl>
+          </details>
+        ) : null}
       </div>
     </div>
   );

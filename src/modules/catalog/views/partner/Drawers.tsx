@@ -26,14 +26,12 @@ export function PartnerViewDrawer({
   return (
     <div className="drawer-view">
       <div className="drawer-view__body">
-        <dl className="property-list">
-          <div className="property-item">
-            <dt>Mã</dt>
-            <dd>
-              <code className="code">{partner.code}</code>
-            </dd>
+        <dl className="catalog-spec-grid">
+          <div className="catalog-spec-item">
+            <dt>{labelFor("field", "partner_class")}</dt>
+            <dd>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</dd>
           </div>
-          <div className="property-item">
+          <div className="catalog-spec-item">
             <dt>{labelFor("field", "status")}</dt>
             <dd>
               <span className={`status-badge status-badge--${partner.status}`}>
@@ -41,52 +39,55 @@ export function PartnerViewDrawer({
               </span>
             </dd>
           </div>
-          <div className="property-item">
-            <dt>{labelFor("field", "partner_name")}</dt>
-            <dd className="property-item__name">{partner.name}</dd>
-          </div>
-          <div className="property-item">
-            <dt>Tên pháp lý</dt>
-            <dd>{partner.fullName || "—"}</dd>
-          </div>
-          <div className="property-item">
-            <dt>{labelFor("field", "tax_code")}</dt>
-            <dd>{partner.taxCode ?? "—"}</dd>
-          </div>
-          <div className="property-item">
-            <dt>{labelFor("field", "partner_class")}</dt>
-            <dd>
-              <span>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</span>
-            </dd>
-          </div>
 
           {partner.customer || (!redactSupplier && partner.supplier) ? (
-            <div className="property-item">
+            <div className="catalog-spec-item">
               <dt>Điều khoản</dt>
               <dd>{partnerTermsLabel(partner, redactSupplier)}</dd>
             </div>
           ) : null}
 
           {partner.customer ? (
-            <>
-              <div className="property-item">
-                <dt>Phụ trách</dt>
-                <dd>{salesperson ? salesperson.name : "—"}</dd>
-              </div>
-              <div className="property-item">
-                <dt>Thương hiệu gợi ý</dt>
-                <dd>{partner.brands.length === 0 ? "—" : partner.brands.join(", ")}</dd>
-              </div>
-            </>
+            <div className="catalog-spec-item">
+              <dt>Phụ trách</dt>
+              <dd>{salesperson ? salesperson.name : "—"}</dd>
+            </div>
           ) : null}
 
           {!redactSupplier && partner.supplier ? (
-            <div className="property-item">
+            <div className="catalog-spec-item">
               <dt>{labelFor("field", "partner_kind")}</dt>
               <dd>{SUPPLIER_KIND_LABEL[partner.supplier.kind]}</dd>
             </div>
           ) : null}
+
+          {partner.customer && partner.brands.length > 0 ? (
+            <div className="catalog-spec-item catalog-spec-item--full">
+              <dt>{labelFor("entity", "brand")}</dt>
+              <dd>{partner.brands.join(", ")}</dd>
+            </div>
+          ) : null}
         </dl>
+
+        {partner.fullName || partner.taxCode ? (
+          <details className="catalog-details">
+            <summary>Thông tin pháp lý</summary>
+            <dl className="catalog-spec-grid">
+              {partner.fullName ? (
+                <div className="catalog-spec-item catalog-spec-item--full">
+                  <dt>Tên pháp lý</dt>
+                  <dd>{partner.fullName}</dd>
+                </div>
+              ) : null}
+              {partner.taxCode ? (
+                <div className="catalog-spec-item catalog-spec-item--full">
+                  <dt>{labelFor("field", "tax_code")}</dt>
+                  <dd>{partner.taxCode}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </details>
+        ) : null}
       </div>
 
       <div className="drawer-footer drawer-footer--between">

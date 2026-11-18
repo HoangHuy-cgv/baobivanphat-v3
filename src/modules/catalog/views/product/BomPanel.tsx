@@ -44,9 +44,11 @@ function BomLineList({ product }: { product: ProductRow }) {
           data-material-code={line.code}
           data-quantity={line.quantity}
         >
-          <code className="code">{line.code}</code>
-          <span>{line.name}</span>
-          <span>
+          <span className="bom-line__name">
+            <span>{line.name}</span>
+            <code className="bom-line__code">{line.code}</code>
+          </span>
+          <span className="bom-line__qty">
             {line.quantity} {unit}
           </span>
         </li>
@@ -74,9 +76,6 @@ function BomEditor({
       <input type="hidden" name="intent" value="save_bom" />
       <input type="hidden" name="id" value={product.id} />
       <input type="hidden" name="bom" value={JSON.stringify(stored)} />
-      <div className="bom-editor__unit">
-        {TERM.bom_unit}: <code className="code">{unit}</code>
-      </div>
       {lines.map((line, index) => (
         <div className="bom-editor__row" key={index}>
           <select
@@ -87,25 +86,28 @@ function BomEditor({
             onChange={(event) => update(index, { materialId: event.target.value })}
             data-testid={`bom-material-${index}`}
           >
-            <option value="">—</option>
+            <option value="">Chọn vật tư…</option>
             {materials.map((material) => (
               <option key={material.id} value={material.id}>
-                {material.code} · {material.name}
+                {material.name}
               </option>
             ))}
           </select>
-          <input
-            className="field__input"
-            name={`quantity-${index}`}
-            value={line.quantity}
-            inputMode="decimal"
-            placeholder={TERM.bom_quantity}
-            aria-label={TERM.bom_quantity}
-            onChange={(event) => update(index, { quantity: event.target.value })}
-            data-testid={`bom-quantity-${index}`}
-          />
+          <div className="catalog-unit-box">
+            <input
+              className="catalog-unit-box__input catalog-unit-box__input--num"
+              name={`quantity-${index}`}
+              value={line.quantity}
+              inputMode="decimal"
+              placeholder="0"
+              aria-label={TERM.bom_quantity}
+              onChange={(event) => update(index, { quantity: event.target.value })}
+              data-testid={`bom-quantity-${index}`}
+            />
+            <span className="catalog-unit-box__suffix">{unit}</span>
+          </div>
           <button
-            className="button"
+            className="catalog-remove-btn"
             type="button"
             aria-label={TERM.bom_remove_line}
             title={TERM.bom_remove_line}
@@ -122,18 +124,18 @@ function BomEditor({
           </button>
         </div>
       ))}
-      <div className="partner-form__row">
+      <div className="bom-editor__actions">
         <button
-          className="button"
+          className="button button--ghost"
           type="button"
           onClick={() =>
             setLines((current) => [...current, { materialId: "", quantity: "" }])
           }
           data-testid="bom-add-line"
         >
-          {TERM.bom_add_line}
+          + {TERM.bom_add_line}
         </button>
-        <button className="button button--primary" type="submit" data-testid="bom-save">
+        <button className="button button--secondary" type="submit" data-testid="bom-save">
           {TERM.bom_save}
         </button>
       </div>
@@ -151,19 +153,15 @@ export function BomPanel({
   canEditProduct: boolean;
 }) {
   return (
-    <div className="bom" data-testid="bom-panel" style={{ marginTop: "24px" }}>
-      <h3 className="bom__title" style={{ marginBottom: "12px", fontSize: "15px", fontWeight: 600 }}>
-        {TERM.bom}
-      </h3>
+    <div className="bom" data-testid="bom-panel">
+      <h3 className="bom__title">{TERM.bom}</h3>
       <BomLineList product={product} />
       {canEditProduct ? (
-        <div style={{ marginTop: "16px" }}>
-          <BomEditor
-            key={`${product.id}:${bomSignature(product.bom)}`}
-            product={product}
-            materials={materials}
-          />
-        </div>
+        <BomEditor
+          key={`${product.id}:${bomSignature(product.bom)}`}
+          product={product}
+          materials={materials}
+        />
       ) : null}
     </div>
   );

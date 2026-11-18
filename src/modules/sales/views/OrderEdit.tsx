@@ -13,7 +13,6 @@ import {
 } from "../model/order.ts";
 import {
   createFormFields,
-  createLineAmount,
   createPreview,
   draftLinesGroupAndPrint,
   draftToolAmount,
@@ -32,8 +31,41 @@ function isCustomGroup(group: ProductGroup | null): boolean {
   return group !== null && (CUSTOM_OWNED_GROUPS as readonly string[]).includes(group);
 }
 
-function formatLineStep(group: ProductGroup | null): string {
-  return group !== null && allowsDecimalQuantity(group) ? "any" : "1";
+function formatFormattedNumber(raw: string, allowDecimal: boolean): string {
+  if (raw === "") return "";
+  if (!allowDecimal) {
+    const digits = raw.replace(/\D/g, "");
+    if (digits === "") return "";
+    return Number(digits).toLocaleString("vi-VN");
+  }
+  const hasTrailingDot = raw.endsWith(".");
+  const [intPart = "", decPart] = raw.split(".");
+  const cleanInt = intPart.replace(/\D/g, "");
+  const formattedInt = cleanInt === "" ? "" : Number(cleanInt).toLocaleString("vi-VN");
+  if (decPart !== undefined) {
+    return `${formattedInt || "0"},${decPart.replace(/\D/g, "")}`;
+  }
+  return hasTrailingDot ? `${formattedInt || "0"},` : formattedInt;
+}
+
+function parseFormattedNumber(input: string, allowDecimal: boolean): string {
+  if (input === "") return "";
+  if (!allowDecimal) {
+    return input.replace(/\D/g, "");
+  }
+  if (input.includes(",")) {
+    const [intPart = "", ...rest] = input.split(",");
+    const cleanInt = intPart.replace(/\D/g, "");
+    const cleanDec = rest.join("").replace(/\D/g, "");
+    return cleanDec === "" && input.endsWith(",") ? `${cleanInt}.` : `${cleanInt}.${cleanDec}`;
+  }
+  const dotParts = input.split(".");
+  if (dotParts.length === 2 && dotParts[1]!.length !== 3) {
+    const cleanInt = dotParts[0]!.replace(/\D/g, "");
+    const cleanDec = dotParts[1]!.replace(/\D/g, "");
+    return `${cleanInt}.${cleanDec}`;
+  }
+  return input.replace(/\D/g, "");
 }
 
 function moneyValue(line: { label: string; value: string; strong: boolean }) {
@@ -72,6 +104,7 @@ export function OrderFormBody({
   const brandListId = useId();
   const [addProductId, setAddProductId] = useState("");
   const [addQty, setAddQty] = useState("");
+  const [noPrintSelected, setNoPrintSelected] = useState(false);
 
   const byProductId = new Map(products.map((product) => [product.id, product]));
   const derived = draftLinesGroupAndPrint(draft.lines, byProductId);
@@ -79,6 +112,7 @@ export function OrderFormBody({
   const activePrint = derived.printType;
   const groupsLocked = draft.lines.length > 0;
   const editDraft = mode === "edit" ? (draft as EditDraft) : null;
+  const isSaleEdit = editDraft?.state === "sale";
   const lockCustomer = editDraft?.lockCustomer ?? false;
   const needsReason = editDraft?.needsReason ?? false;
   const orderPaid = editDraft?.orderPaid ?? 0;
@@ -86,10 +120,9 @@ export function OrderFormBody({
   const selectedCustomer = customers.find((customer) => customer.id === draft.customerId) ?? null;
   const customerBrands = selectedCustomer?.brands ?? [];
 
-  const canEditPrices = role === "director" || role === "accountant";
+  const canEditPrices = !isSaleEdit && (role === "director" || role === "accountant");
   const canEditTool = canEditPrices;
-  const isNoPrint = activePrint === "no_print";
-  const showOrderType = activePrint !== null && !isNoPrint;
+  const isNoPrint = activePrint === "no_print" || (!groupsLocked && noPrintSelected);
   const isNewPrint = draft.orderType === "new_print";
   const hasPendingPlate = draft.lines.some(
     (line) => (byProductId.get(line.productId)?.pendingPlateFee ?? 0) > 0,
@@ -104,6 +137,10 @@ export function OrderFormBody({
   const filteredCatalog = pricedCatalog.filter((product) => {
     if (activeGroup !== null && product.productGroup !== activeGroup) return false;
     if (activePrint !== null && product.printType !== activePrint) return false;
+    if (activePrint === null && noPrintSelected && product.printType !== "no_print") return false;
+    if (activePrint === null && !noPrintSelected && draft.orderType !== "" && product.printType === "no_print") {
+      return false;
+    }
     if (
       isCustomGroup(product.productGroup) &&
       draft.customerId !== "" &&
@@ -195,6 +232,7 @@ export function OrderFormBody({
   }
 
   function switchOrderType(nextType: OrderType) {
+    setNoPrintSelected(false);
     if (nextType !== "new_print") {
       onDraft({
         ...draft,
@@ -214,6 +252,19 @@ export function OrderFormBody({
         ? String(maxPendingPlate)
         : draft.plateFee;
     onDraft({ ...draft, orderType: nextType, plateFee: nextPlateFee });
+  }
+
+  function selectNoPrint() {
+    if (groupsLocked && activePrint !== "no_print") return;
+    setNoPrintSelected(true);
+    onDraft({
+      ...draft,
+      orderType: "",
+      designFileKey: "",
+      cylinderQuantity: "0",
+      cylinderUnitPrice: "0",
+      plateFee: "0",
+    });
   }
 
   const previewLines = createPreview(
@@ -256,45 +307,39 @@ export function OrderFormBody({
         ) : null}
 
         <div className="order-pair">
-          <div className="field">
-            <span className="field__label">{labelFor("entity", "customer")}</span>
-            {lockCustomer ? (
-              <div className="sales-readonly-box" data-testid="sales-customer-locked">
-                {selectedCustomer
-                  ? `${selectedCustomer.code} — ${selectedCustomer.name}`
-                  : draft.customerId}
-                <span className="sales-hint">
-                  {orderPaid > 0 ? " (đã thu tiền)" : " (đơn đã chốt)"}
-                </span>
-              </div>
-            ) : (
-              <select
-                className="field__input"
-                aria-label={labelFor("entity", "customer")}
-                data-testid="sales-customer-select"
-                value={draft.customerId}
-                onChange={(event) => updateCustomer(event.target.value)}
-              >
-                <option value="">Chọn khách hàng…</option>
-                {customers.map((customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.code} — {customer.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+          {lockCustomer ? (
+            <div className="sales-readonly-box" data-testid="sales-customer-locked">
+              {selectedCustomer ? selectedCustomer.name : draft.customerId}
+              <span className="sales-hint">
+                {orderPaid > 0 ? " (đã thu tiền)" : " (đơn đã chốt)"}
+              </span>
+            </div>
+          ) : (
+            <select
+              className="field__input"
+              aria-label={labelFor("entity", "customer")}
+              data-testid="sales-customer-select"
+              value={draft.customerId}
+              onChange={(event) => updateCustomer(event.target.value)}
+            >
+              <option value="">Chọn khách hàng…</option>
+              {customers.map((customer) => (
+                <option key={customer.id} value={customer.id}>
+                  {customer.name}
+                </option>
+              ))}
+            </select>
+          )}
 
           {showBulkBrand ? (
-            <div className="field">
-              <span className="field__label">{labelFor("entity", "brand")}</span>
+            <div>
               <input
                 type="text"
                 className="field__input"
                 aria-label={labelFor("entity", "brand")}
                 data-testid="sales-brand-input"
                 list={customerBrands.length > 0 ? brandListId : undefined}
-                placeholder="Nhập thương hiệu"
+                placeholder={`${labelFor("entity", "brand")}...`}
                 value={draft.brand}
                 onChange={(event) => onDraft({ ...draft, brand: event.target.value })}
               />
@@ -311,62 +356,130 @@ export function OrderFormBody({
           )}
         </div>
 
-        <div className="field">
-          <span className="field__label">
-            Nhóm hàng
-            {groupsLocked ? (
-              <span className="sales-hint"> · Đã khóa theo dòng 1 ({PRINT_TYPE_LABEL[activePrint!]})</span>
-            ) : null}
-          </span>
-          <div className="order-choices" role="group" aria-label="Nhóm hàng">
-            {PRODUCT_GROUPS.map((group) => (
-              <button
-                key={group}
-                type="button"
-                data-testid={`sales-group-${group}`}
-                className={activeGroup === group ? "is-on" : ""}
-                disabled={groupsLocked && activeGroup !== group}
-                onClick={() => onSelectGroup(activeGroup === group ? null : group)}
-              >
-                {GROUP_LABEL[group]}
-              </button>
-            ))}
-          </div>
+        <div className="order-choices order-choices--4" role="group" aria-label="Nhóm hàng">
+          {PRODUCT_GROUPS.map((group) => (
+            <button
+              key={group}
+              type="button"
+              data-testid={`sales-group-${group}`}
+              className={activeGroup === group ? "is-on" : ""}
+              disabled={groupsLocked && activeGroup !== group}
+              onClick={() => onSelectGroup(activeGroup === group ? null : group)}
+            >
+              {GROUP_LABEL[group]}
+            </button>
+          ))}
         </div>
 
-        {showOrderType ? (
-          <div className="field">
-            <span className="field__label">Kiểu đơn</span>
-            <div className="order-choices" role="group" aria-label="Kiểu đơn">
-              {ORDER_TYPES.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  data-testid={`sales-type-${kind}`}
-                  className={draft.orderType === kind ? "is-on" : ""}
-                  onClick={() => switchOrderType(kind)}
-                >
-                  {ORDER_TYPE_LABEL[kind]}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
+        <div className="order-choices order-choices--4" role="group" aria-label="Kiểu đơn">
+          {ORDER_TYPES.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              data-testid={`sales-type-${kind}`}
+              className={!isNoPrint && draft.orderType === kind ? "is-on" : ""}
+              disabled={
+                (groupsLocked && activePrint === "no_print") ||
+                (isSaleEdit && toolAmount > 0 && kind !== "new_print")
+              }
+              onClick={() => switchOrderType(kind)}
+            >
+              {ORDER_TYPE_LABEL[kind]}
+            </button>
+          ))}
+          <button
+            type="button"
+            data-testid="sales-type-no_print"
+            className={isNoPrint ? "is-on" : ""}
+            disabled={groupsLocked && activePrint !== "no_print"}
+            onClick={selectNoPrint}
+          >
+            {labelFor("print_type", "no_print")}
+          </button>
+        </div>
 
         <div className="order-sheet">
-          <div className="order-line-head">
-            <span>{labelFor("field", "product_name")}</span>
-            <span>{labelFor("field", "quantity")}</span>
-            <span className="num">Đơn giá</span>
-            <span className="num">{labelFor("money", "line_amount")}</span>
+          <div className="order-add">
+            <select
+              className="field__input"
+              aria-label="Chọn sản phẩm có giá"
+              data-testid="sales-product-picker"
+              value={resolvedAddProduct?.id ?? ""}
+              onChange={(event) => setAddProductId(event.target.value)}
+            >
+              {filteredCatalog.length === 0 ? (
+                <option value="">Không có sản phẩm đã có giá phù hợp</option>
+              ) : (
+                filteredCatalog.map((product) => (
+                  <option key={product.id} value={product.id}>
+                    {product.name} ({PRINT_TYPE_LABEL[product.printType]} · {formatAmount(product.sellingPrice ?? 0)})
+                  </option>
+                ))
+              )}
+            </select>
+            <div className="unit-box unit-box--add">
+              <input
+                type="text"
+                inputMode={
+                  allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs")
+                    ? "decimal"
+                    : "numeric"
+                }
+                className="unit-box__input num order-add__qty"
+                aria-label="Số lượng thêm"
+                data-testid="sales-add-qty"
+                placeholder={allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs") ? "10,5" : "1.000"}
+                value={formatFormattedNumber(
+                  addQty,
+                  allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"),
+                )}
+                onChange={(event) =>
+                  setAddQty(
+                    parseFormattedNumber(
+                      event.target.value,
+                      allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"),
+                    ),
+                  )
+                }
+              />
+              <span className="unit-box__suffix">
+                {GROUP_UNIT[resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs"]}
+              </span>
+            </div>
+            <button
+              type="button"
+              data-testid="sales-add-line"
+              className="button button--ghost quote-add-line-btn"
+              onClick={addLine}
+              disabled={!resolvedAddProduct}
+            >
+              + Thêm dòng
+            </button>
           </div>
+          <p className="sales-hint">
+            Sản phẩm chưa có giá hoặc quy cách mới:{" "}
+            <Link to="/quotations" className="sales-inline-link">
+              Tạo phiếu Xin giá →
+            </Link>
+          </p>
+
+          {draft.lines.length > 0 || toolAmount > 0 ? (
+            <div className="order-line-head">
+              <span>{labelFor("field", "product_name")}</span>
+              <span className="num">{labelFor("field", "quantity")}</span>
+              <span className="num">Đơn giá</span>
+            </div>
+          ) : null}
 
           {draft.lines.map((line, index) => {
             const product = byProductId.get(line.productId);
+            const group = product?.productGroup ?? activeGroup ?? "tui_ngcs";
+            const allowDec = allowsDecimalQuantity(group);
             const unit = product ? GROUP_UNIT[product.productGroup] : "";
             const lineLocked = mode === "edit" && (line as EditLine).locked;
             const unitPriceEditable =
-              canEditPrices || (role === "sales" && product?.productGroup === "tui_ngcs");
+              !isSaleEdit &&
+              (canEditPrices || (role === "sales" && product?.productGroup === "tui_ngcs"));
             return (
               <div className="order-line-edit" key={line.key} data-testid={`sales-line-row-${index}`}>
                 <div className="order-line-title">
@@ -380,15 +493,10 @@ export function OrderFormBody({
                       ×
                     </button>
                   )}
-                  <div>
+                  <div className="order-line-title__text">
                     <span className="order-edit-name">
                       {product?.name ?? (line as EditLine).productName ?? line.productId}
                     </span>
-                    {role === "sales" && product?.productGroup === "tui_ngcs" && product.sellingPrice ? (
-                      <span className="sales-hint">
-                        Tối thiểu {formatAmount(product.sellingPrice)}
-                      </span>
-                    ) : null}
                     {draft.lines.length > 1 && isCustomGroup(activeGroup) && !isNoPrint ? (
                       <input
                         type="text"
@@ -403,32 +511,38 @@ export function OrderFormBody({
                     ) : null}
                   </div>
                 </div>
-                <div className="order-line-qty">
+                <div className={`order-line-qty unit-box${lineLocked ? " is-readonly" : ""}`}>
                   <input
-                    type="number"
-                    min={allowsDecimalQuantity(product?.productGroup ?? "tui_ngcs") ? "0.000001" : "1"}
-                    step={formatLineStep(product?.productGroup ?? null)}
+                    type="text"
+                    inputMode={allowDec ? "decimal" : "numeric"}
                     aria-label={labelFor("field", "quantity")}
                     data-testid={`sales-line-qty-${index}`}
-                    className="field__input num"
-                    value={line.quantity}
-                    onChange={(event) => patchLine(index, { quantity: event.target.value })}
+                    className="unit-box__input num"
+                    value={formatFormattedNumber(line.quantity, allowDec)}
+                    onChange={(event) =>
+                      patchLine(index, { quantity: parseFormattedNumber(event.target.value, allowDec) })
+                    }
                     readOnly={lineLocked}
                   />
-                  <span>{unit}</span>
+                  <span className="unit-box__suffix">{unit}</span>
                 </div>
-                <input
-                  type="number"
-                  min={1}
-                  step={1}
-                  aria-label="Đơn giá"
-                  data-testid={`sales-line-price-${index}`}
-                  className="field__input num"
-                  value={line.unitPrice}
-                  onChange={(event) => patchLine(index, { unitPrice: event.target.value })}
-                  readOnly={lineLocked || !unitPriceEditable}
-                />
-                <span className="num">{createLineAmount(line, activeGroup)}</span>
+                <div
+                  className={`order-line-price-wrap unit-box${lineLocked || !unitPriceEditable ? " is-readonly" : ""}`}
+                >
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    aria-label="Đơn giá"
+                    data-testid={`sales-line-price-${index}`}
+                    className="unit-box__input num"
+                    value={formatFormattedNumber(line.unitPrice, false)}
+                    onChange={(event) =>
+                      patchLine(index, { unitPrice: parseFormattedNumber(event.target.value, false) })
+                    }
+                    readOnly={lineLocked || !unitPriceEditable}
+                  />
+                  <span className="unit-box__suffix">đ</span>
+                </div>
               </div>
             );
           })}
@@ -436,112 +550,58 @@ export function OrderFormBody({
           {toolAmount > 0 ? (
             <div className="order-line-edit order-line-edit--tool" data-testid="sales-tool-preview-row">
               <span>{activePrint === "offset" ? labelFor("work_tool", "plate") : `Trục in (${draft.cylinderQuantity} trục)`}</span>
-              <span className="sales-hint">—</span>
-              <span className="num">—</span>
+              <span className="num sales-hint">—</span>
               <span className="num">{formatAmount(toolAmount)}</span>
             </div>
           ) : null}
-
-          <div className="order-add">
-            <select
-              className="field__input"
-              aria-label="Chọn sản phẩm có giá"
-              data-testid="sales-product-picker"
-              value={resolvedAddProduct?.id ?? ""}
-              onChange={(event) => setAddProductId(event.target.value)}
-            >
-              {filteredCatalog.length === 0 ? (
-                <option value="">Không có sản phẩm đã có giá phù hợp</option>
-              ) : (
-                filteredCatalog.map((product) => (
-                  <option key={product.id} value={product.id}>
-                    {product.code} — {product.name} ({PRINT_TYPE_LABEL[product.printType]} · {formatAmount(product.sellingPrice ?? 0)})
-                  </option>
-                ))
-              )}
-            </select>
-            <input
-              type="number"
-              min={
-                allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs")
-                  ? "0.000001"
-                  : "1"
-              }
-              step={formatLineStep(resolvedAddProduct?.productGroup ?? activeGroup)}
-              className="field__input num"
-              aria-label="Số lượng thêm"
-              data-testid="sales-add-qty"
-              placeholder={allowsDecimalQuantity(resolvedAddProduct?.productGroup ?? activeGroup ?? "tui_ngcs") ? "10.5" : "500"}
-              value={addQty}
-              onChange={(event) => setAddQty(event.target.value)}
-            />
-            <button
-              type="button"
-              data-testid="sales-add-line"
-              className="button"
-              onClick={addLine}
-              disabled={!resolvedAddProduct}
-            >
-              Thêm
-            </button>
-          </div>
-          <p className="sales-hint">
-            Sản phẩm chưa có giá hoặc quy cách mới:{" "}
-            <Link to="/quotations" className="sales-inline-link">
-              Tạo phiếu Xin giá →
-            </Link>
-          </p>
         </div>
 
         {showRotoTool ? (
           <div className="order-pair" data-testid="sales-roto-tool-inputs">
-            <label className="field">
-              <span className="field__label">Số trục</span>
-              <input
-                type="number"
-                min={0}
-                step={1}
-                className="field__input num"
-                aria-label="Số trục"
-                data-testid="sales-cyl-qty"
-                value={draft.cylinderQuantity}
-                readOnly={!canEditTool}
-                onChange={(event) => onDraft({ ...draft, cylinderQuantity: event.target.value })}
-              />
-            </label>
-            <label className="field">
-              <span className="field__label">Đơn giá trục (đ)</span>
-              <input
-                type="number"
-                min={0}
-                step={1}
-                className="field__input num"
-                aria-label={labelFor("field", "print_tool_price")}
-                data-testid="sales-cyl-price"
-                value={draft.cylinderUnitPrice}
-                readOnly={!canEditTool}
-                onChange={(event) => onDraft({ ...draft, cylinderUnitPrice: event.target.value })}
-              />
-            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="field__input num"
+              aria-label="Số trục"
+              data-testid="sales-cyl-qty"
+              placeholder="Số trục..."
+              value={formatFormattedNumber(draft.cylinderQuantity, false)}
+              readOnly={!canEditTool}
+              onChange={(event) =>
+                onDraft({ ...draft, cylinderQuantity: parseFormattedNumber(event.target.value, false) })
+              }
+            />
+            <input
+              type="text"
+              inputMode="numeric"
+              className="field__input num"
+              aria-label={labelFor("field", "print_tool_price")}
+              data-testid="sales-cyl-price"
+              placeholder="Đơn giá trục (đ)..."
+              value={formatFormattedNumber(draft.cylinderUnitPrice, false)}
+              readOnly={!canEditTool}
+              onChange={(event) =>
+                onDraft({ ...draft, cylinderUnitPrice: parseFormattedNumber(event.target.value, false) })
+              }
+            />
           </div>
         ) : null}
 
         {showOffsetPlate ? (
           <div className="order-pair" data-testid="sales-offset-plate-inputs">
-            <label className="field">
-              <span className="field__label">Phí khuôn in (đ)</span>
-              <input
-                type="number"
-                min={0}
-                step={1}
-                className="field__input num"
-                aria-label={labelFor("field", "plate_fee")}
-                data-testid="sales-plate-fee"
-                value={draft.plateFee}
-                readOnly={!canEditTool}
-                onChange={(event) => onDraft({ ...draft, plateFee: event.target.value })}
-              />
-            </label>
+            <input
+              type="text"
+              inputMode="numeric"
+              className="field__input num"
+              aria-label={labelFor("field", "plate_fee")}
+              data-testid="sales-plate-fee"
+              placeholder="Phí khuôn in (đ)..."
+              value={formatFormattedNumber(draft.plateFee, false)}
+              readOnly={!canEditTool}
+              onChange={(event) =>
+                onDraft({ ...draft, plateFee: parseFormattedNumber(event.target.value, false) })
+              }
+            />
             <div />
           </div>
         ) : null}
@@ -585,35 +645,29 @@ export function OrderFormBody({
           </div>
         </div>
 
-        <label className="field">
-          <span className="field__label">Ghi chú</span>
-          <input
-            type="text"
-            className="field__input"
-            aria-label="Ghi chú"
-            data-testid="sales-note-input"
-            placeholder="Ghi chú đơn hàng (không bắt buộc)"
-            value={draft.note}
-            onChange={(event) => onDraft({ ...draft, note: event.target.value })}
-          />
-        </label>
+        <input
+          type="text"
+          className="field__input"
+          aria-label="Ghi chú"
+          data-testid="sales-note-input"
+          placeholder="Ghi chú đơn hàng (không bắt buộc)..."
+          value={draft.note}
+          onChange={(event) => onDraft({ ...draft, note: event.target.value })}
+        />
 
         {needsReason ? (
-          <label className="field">
-            <span className="field__label">Lý do sửa (bắt buộc cho đơn đã chốt)</span>
-            <input
-              type="text"
-              name="reason"
-              aria-label="Lý do sửa"
-              data-testid="sales-edit-reason"
-              placeholder="Nhập lý do sửa đơn đã chốt"
-              className="field__input order-reason"
-              value={editDraft?.reason ?? ""}
-              onChange={(event) =>
-                editDraft && onDraft({ ...editDraft, reason: event.target.value })
-              }
-            />
-          </label>
+          <input
+            type="text"
+            name="reason"
+            aria-label="Lý do sửa"
+            data-testid="sales-edit-reason"
+            placeholder="Nhập lý do sửa đơn đã chốt (bắt buộc)..."
+            className="field__input order-reason"
+            value={editDraft?.reason ?? ""}
+            onChange={(event) =>
+              editDraft && onDraft({ ...editDraft, reason: event.target.value })
+            }
+          />
         ) : null}
       </div>
 

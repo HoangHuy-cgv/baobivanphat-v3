@@ -28,21 +28,17 @@ import {
 
 function ProductNameField({ scope, product }: { scope: string; product: ProductRow | null }) {
   return (
-    <div className="guideline-input">
-      <label className="guideline-input__label" htmlFor={`${scope}-name`}>
-        {TERM.product_name}
-      </label>
-      <input
-        className="guideline-input__field"
-        id={`${scope}-name`}
-        name="name"
-        defaultValue={product?.name ?? ""}
-        placeholder="Nhập tên sản phẩm..."
-        required
-        maxLength={200}
-        data-testid={`${scope}-name`}
-      />
-    </div>
+    <input
+      className="field__input"
+      id={`${scope}-name`}
+      name="name"
+      aria-label={TERM.product_name}
+      defaultValue={product?.name ?? ""}
+      placeholder={`${TERM.product_name}...`}
+      required
+      maxLength={200}
+      data-testid={`${scope}-name`}
+    />
   );
 }
 
@@ -60,12 +56,15 @@ function FieldSelect({
   children: ReactNode;
 }) {
   return (
-    <label className="field">
-      <span className="field__label">{label}</span>
-      <select className="field__input" name={name} defaultValue={value} data-testid={testId}>
-        {children}
-      </select>
-    </label>
+    <select
+      className="field__input"
+      name={name}
+      aria-label={label}
+      defaultValue={value}
+      data-testid={testId}
+    >
+      {children}
+    </select>
   );
 }
 
@@ -74,25 +73,30 @@ function SizeNumber({
   field,
   label,
   name,
+  unit,
   value,
 }: {
   scope: string;
   field: string;
   label: string;
   name: string;
+  unit: string;
   value: string | number;
 }) {
   return (
-    <label className="field">
-      <span className="field__label">{label}</span>
+    <div className="catalog-unit-box">
+      <span className="catalog-unit-box__prefix">{label}</span>
       <input
-        className="field__input"
+        className="catalog-unit-box__input catalog-unit-box__input--num"
         type="number"
         name={name}
+        aria-label={label}
+        placeholder="0"
         defaultValue={value}
         data-testid={`${scope}-${field}`}
       />
-    </label>
+      <span className="catalog-unit-box__suffix">{unit}</span>
+    </div>
   );
 }
 
@@ -110,50 +114,35 @@ const SPEC_SELECTS: {
     label: TERM.product_group,
     name: "productGroup",
     value: (product) => product?.productGroup ?? "",
-    options: [
-      { value: "", label: "—" },
-      ...PRODUCT_GROUPS.map((group) => ({ value: group, label: PRODUCT_GROUP_LABEL[group] })),
-    ],
+    options: PRODUCT_GROUPS.map((group) => ({ value: group, label: PRODUCT_GROUP_LABEL[group] })),
   },
   {
     field: "print-type",
     label: TERM.print_type,
     name: "printType",
     value: (product) => product?.printType ?? "",
-    options: [
-      { value: "", label: "—" },
-      ...PRINT_TYPES.map((printType) => ({ value: printType, label: PRINT_TYPE_LABEL[printType] })),
-    ],
+    options: PRINT_TYPES.map((printType) => ({ value: printType, label: PRINT_TYPE_LABEL[printType] })),
   },
   {
     field: "pouch-style",
     label: TERM.pouch_style,
     name: "pouchStyle",
     value: (product) => product?.pouchStyle ?? "",
-    options: [
-      { value: "", label: "—" },
-      ...POUCH_STYLES.map((style) => ({ value: style, label: POUCH_STYLE_LABEL[style] })),
-    ],
+    options: POUCH_STYLES.map((style) => ({ value: style, label: POUCH_STYLE_LABEL[style] })),
   },
   {
     field: "seal-type",
     label: TERM.seal_type,
     name: "sealType",
     value: (product) => product?.sealType ?? "",
-    options: [
-      { value: "", label: "—" },
-      ...SEAL_TYPES.map((sealType) => ({ value: sealType, label: SEAL_TYPE_LABEL[sealType] })),
-    ],
+    options: SEAL_TYPES.map((sealType) => ({ value: sealType, label: SEAL_TYPE_LABEL[sealType] })),
   },
   {
     field: "closure",
     label: TERM.closure,
     name: "closure",
     value: (product) => product?.closure ?? "",
-    options: [
-      { value: "", label: "—" },
-      ...CLOSURES.map((closure) => ({ value: closure, label: CLOSURE_LABEL[closure] })),
-    ],
+    options: CLOSURES.map((closure) => ({ value: closure, label: CLOSURE_LABEL[closure] })),
   },
   {
     field: "handle-type",
@@ -169,7 +158,7 @@ const SPEC_SELECTS: {
 
 function ProductSpecFields({ scope, product }: { scope: string; product: ProductRow | null }) {
   return (
-    <div className="partner-form__row">
+    <div className="catalog-grid-2">
       {SPEC_SELECTS.map((field) => (
         <FieldSelect
           key={field.field}
@@ -178,6 +167,7 @@ function ProductSpecFields({ scope, product }: { scope: string; product: Product
           name={field.name}
           value={field.value(product)}
         >
+          {field.field === "handle-type" ? null : <option value="">{field.label}…</option>}
           {field.options.map((option) => (
             <option key={option.value} value={option.value}>
               {option.label}
@@ -191,21 +181,26 @@ function ProductSpecFields({ scope, product }: { scope: string; product: Product
 
 function ProductFeatureFields({ scope, product }: { scope: string; product: ProductRow | null }) {
   return (
-    <fieldset className="partner-form__roles" data-testid={`${scope}-features`}>
-      <legend className="field__label">{TERM.features}</legend>
+    <div
+      className="catalog-chip-row"
+      role="group"
+      aria-label={TERM.features}
+      data-testid={`${scope}-features`}
+    >
       {FEATURES.map((feature) => (
-        <label className="partner-form__check" key={feature}>
+        <label className="option-btn" key={feature}>
           <input
             type="checkbox"
+            className="catalog-chip__input"
             name="features"
             value={feature}
             defaultChecked={product?.features.includes(feature) ?? false}
             data-testid={`${scope}-feature-${feature}`}
           />
-          <span>{FEATURE_LABEL[feature]}</span>
+          {FEATURE_LABEL[feature]}
         </label>
       ))}
-    </fieldset>
+    </div>
   );
 }
 
@@ -213,51 +208,58 @@ const SIZE_NUMBERS: {
   field: string;
   label: string;
   name: string;
+  unit: string;
   value: (product: ProductRow | null) => number | "";
 }[] = [
-  { field: "length", label: TERM.length, name: "lengthMm", value: (product) => product?.lengthMm ?? "" },
-  { field: "width", label: TERM.width, name: "widthMm", value: (product) => product?.widthMm ?? "" },
+  { field: "length", label: TERM.length, name: "lengthMm", unit: "mm", value: (product) => product?.lengthMm ?? "" },
+  { field: "width", label: TERM.width, name: "widthMm", unit: "mm", value: (product) => product?.widthMm ?? "" },
   {
     field: "thickness",
     label: TERM.thickness,
     name: "thicknessMic",
+    unit: "mic",
     value: (product) => product?.thicknessMic ?? "",
   },
   {
     field: "bottom-gusset",
     label: TERM.bottom_gusset,
     name: "bottomGussetMm",
+    unit: "mm",
     value: (product) => product?.bottomGussetMm ?? "",
   },
   {
     field: "side-gusset",
     label: TERM.side_gusset,
     name: "sideGussetMm",
+    unit: "mm",
     value: (product) => product?.sideGussetMm ?? "",
   },
   {
     field: "cut-pitch",
     label: TERM.cut_pitch,
     name: "cutPitchMm",
+    unit: "mm",
     value: (product) => product?.cutPitchMm ?? "",
   },
   {
     field: "web-width",
     label: TERM.web_width,
     name: "webWidthMm",
+    unit: "mm",
     value: (product) => product?.webWidthMm ?? "",
   },
   {
     field: "finished-width",
     label: TERM.finished_width,
     name: "finishedWidthMm",
+    unit: "mm",
     value: (product) => product?.finishedWidthMm ?? "",
   },
 ];
 
 function ProductSizeFields({ scope, product }: { scope: string; product: ProductRow | null }) {
   return (
-    <div className="partner-form__row">
+    <div className="catalog-grid-2">
       {SIZE_NUMBERS.map((field) => (
         <SizeNumber
           key={field.field}
@@ -265,6 +267,7 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
           field={field.field}
           label={field.label}
           name={field.name}
+          unit={field.unit}
           value={field.value(product)}
         />
       ))}
@@ -274,7 +277,7 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
         name="sizeClass"
         value={product?.sizeClass ?? ""}
       >
-        <option value="">—</option>
+        <option value="">{TERM.size_class}…</option>
         {SIZE_CLASSES.map((sizeClass) => (
           <option key={sizeClass} value={sizeClass}>
             {SIZE_CLASS_LABEL[sizeClass]}
@@ -287,7 +290,7 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
         name="colour"
         value={product?.colour ?? ""}
       >
-        <option value="">—</option>
+        <option value="">{TERM.colour}…</option>
         {COLOURS.map((colour) => (
           <option key={colour} value={colour}>
             {COLOUR_LABEL[colour]}
@@ -299,6 +302,7 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
         field="selling-price"
         label={TERM.selling_price}
         name="sellingPrice"
+        unit="đ"
         value={product?.sellingPrice ?? ""}
       />
     </div>
@@ -321,11 +325,11 @@ export function ProductFields({
       {customers.length > 0 || product?.customerId ? (
         <FieldSelect
           testId={`${scope}-customer`}
-          label="Khách hàng sở hữu (hàng thiết kế riêng)"
+          label="Khách hàng sở hữu"
           name="customerId"
           value={product?.customerId ?? ""}
         >
-          <option value="">Chung / Chưa gán khách</option>
+          <option value="">Khách hàng (chung)…</option>
           {customers.map((customer) => (
             <option key={customer.id} value={customer.id}>
               {customer.name}

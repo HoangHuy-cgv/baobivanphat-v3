@@ -10,6 +10,7 @@ import {
   type Locator,
   type Page,
   type PageResponse,
+  setChipChecked,
 } from "./fixture.ts";
 
 const WORKSHOP_PHONE = "0901000005";
@@ -60,8 +61,7 @@ async function setFeatures(form: Locator, scope: string, features: string[] | un
   if (features === undefined) return;
   for (const feature of FEATURES) {
     const box = form.getByTestId(`${scope}-feature-${feature}`);
-    if (features.includes(feature)) await box.check();
-    else await box.uncheck();
+    await setChipChecked(box, features.includes(feature));
   }
 }
 

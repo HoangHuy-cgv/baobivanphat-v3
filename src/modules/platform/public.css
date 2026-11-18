@@ -122,6 +122,17 @@ textarea {
   font-size: inherit;
 }
 
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 .tabs {
   display: flex;
   align-items: flex-end;
@@ -235,6 +246,11 @@ textarea {
   font-size: var(--text-base);
   border-bottom: 1px solid var(--border-hairline);
   white-space: nowrap;
+  text-align: left;
+}
+
+.catalog-table thead th.num {
+  text-align: right;
 }
 
 .catalog-table tbody td {
