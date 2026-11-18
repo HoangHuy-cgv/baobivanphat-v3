@@ -29,6 +29,16 @@ Domain terms, states, and business rules follow [glossary.md](../business/glossa
 10. **Progressive Drawer (540px, Zero Noise):** Show only fields and actions relevant to the current state. Inactive downstream stages and completed historical documents collapse into `<details>` or remain hidden until reached.
 11. **Unslop Rule (Zero Explanatory Banners & Strict 1-Line Labels):** Never add decorative explanatory banners (e.g. 'BẢNG DUYỆT ĐƠN GIÁ XƯỞNG', 'NHẬP TRỰC TIẾP VÀO BẢNG'). Table headers must be short Vietnamese words (`Sản phẩm`, `Số lượng`, `Đơn giá`, `Thành tiền`), strictly on 1 line without wrapping. Customer notes render as simple text (`Ghi chú: <nội dung>`) without colorful container boxes or quote wrapping.
 12. **Payment Summary Split (Artwork Spanning Money Breakdown):** Following the Drawer Đơn Hàng layout (`.order-summary`), the payment calculation block places the artwork thumbnail on the left, spanning/merging the entire height of the right-side money summary (`Tiền hàng`, `Trục in`, `VAT`, `Tổng cộng`). Never separate the thumbnail into a detached wide card.
+13. **Aligned Table Column Headers:** Table column headers match their column data alignment: text columns left-aligned, numeric `.num` columns right-aligned, and full-width input-box columns centered directly over the box.
+14. **Borderless Row Rhythm (Single Section Dividers):** Detail property lists and inline BOM rows carry **zero** row-to-row horizontal rules; whitespace (`gap: 10px`) separates rows, and strictly one hairline (`var(--border-hairline)`) divides major sections so two adjacent horizontal lines never collide.
+
+### 1.2B The 4 Strict Drawer Bans
+
+Every Drawer layout across the system must strictly pass these 4 bans:
+1. **Zero External Labels:** No `<label>` elements above or beside inputs and choice chips. Placeholders and button values are the only labels.
+2. **Zero Secondary Lines:** Strictly one line per entity, line item, or data row. No subtitles, descriptions, or multi-line wraps.
+3. **Zero Nested Boxes:** Tables, choice chips, and summaries sit directly on the drawer canvas (`var(--card)`). Never wrap sections inside nested card borders or secondary backgrounds.
+4. **Zero Explanatory Titles:** No section headers like "NHÓM HÀNG", "KIỂU ĐƠN", "DÒNG SẢN PHẨM", or "THANH TOÁN". Context and placement convey meaning.
 
 ### 1.3 Six states, every screen
 
@@ -181,15 +191,14 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
 * **Table Columns (8, no STT, no codes):** `Ngày | Khách hàng | Thương hiệu (hoặc Tên hàng) | Số lượng | Trạng thái | Tổng cần thanh toán | Đã thu | Còn phải thu`
 * **Drawer (`540px`):**
   * `view`:
-    * Header: Khách hàng + `StatusPill` (`Chờ cọc | Nháp | Đã chốt | Đã giao đủ | Hoàn thành | Đã hủy`) + `In` + `×`.
-    * 4-column `.drawer-lines-table` (`Tên sản phẩm | Số lượng | Đơn giá | Thành tiền`) + explicit tooling row.
-    * `.summary-split`: image spans 5 money rows (`Tổng tiền | VAT 8% | Tổng cần thanh toán | Đã thu | Còn phải thu`). The image is the placeholder design thumbnail with a zoom lightbox; `no_print` hides the design block and the order type.
-    * **State-driven progressive actions:**
-      * If receivable remains: Inline 4-account receipt strip (`Sacombank | ACB | Vietcombank | Tiền mặt` + amount + `Lập phiếu thu`).
-      * If `sale` + `laminated_pouch`: 3-button `Tuyến` selector (`Tự sản xuất | Kết hợp | Thương mại`).
-      * Downstream triggers: Direct action buttons for `PO`, `IN`, `SX`, `PX` appear only when preconditions pass.
-      * Completed: All historical vouchers collapse into `<details> Chứng từ liên quan (n)`.
-  * `create` / `edit`: Follows v1 `OrderCreateDrawer`: Customer + Brand row, 4 product group buttons, 3 order type buttons, catalog picker, lines table, sample image beside money summary, note.
+    * Header: Customer short-name + borderless `StatusPill` (`Chờ cọc | Nháp | Đã chốt | Đã giao đủ | Hoàn thành | Đã hủy`) + printer icon button + circular close `×`.
+    * 4-column `.order-lines` (`Sản phẩm | Số lượng | Đơn giá | Thành tiền`) with headers matching column data alignment (left text, right numbers) + dashed tooling row when `toolAmount > 0`.
+    * `.order-summary`: artwork thumbnail (pouch SVG fallback + zoom lightbox) spans 5 money rows (`Tổng tiền | VAT 8% | Tổng cần thanh toán | Đã thu | Còn phải thu`), zero nested boxes; `no_print` hides the design block.
+    * **State-driven progressive actions (obeying §1.2B — zero external labels, zero nested boxes):**
+      * **Receipt strip (PA-Thu 3 + PA-Thu 2):** Inline `+ Thu tiền` toggle beside `Còn phải thu` (auto-open on `Chờ cọc`, collapsed by default on `Đã chốt`). Expands 4 account chips (`Sacombank | ACB | Vietcombank | Tiền mặt`) + quick-fill pills (`Cọc 50%` / `Thu đủ`) + thousand-separated `.unit-box` (`đ` inside box) + `Lập phiếu thu`.
+      * **Route selector (`Tuyến`):** Rendered strictly when `role ∈ {director, workshop_manager}` AND `state === "sale"` AND `productGroup === "laminated_pouch"` AND unlocked (before live `PO`/`SX`); 3 chips (`Tự sản xuất | Kết hợp | Thương mại`), zero external label. Fixed-flow groups (`tui_ngcs`, `single_film_pouch`, `laminated_roll`), draft orders, and non-routing roles skip it completely; locked routes show read-only inside `<details> Trục in & Quy cách`.
+      * Secondary metadata (`Chứng từ liên quan`, `Trục in & Quy cách` without raw `DH-` code, `Lịch sử sửa`) collapse into `<details>`.
+  * `create` / `edit`: Zero-noise form obeying §1.2B (zero external labels, zero secondary lines, zero nested card boxes, short-name only on customer and product pickers): Customer + Brand row -> 4 product group chips (`Túi NGCS`, `Túi màng đơn`, `Túi màng ghép`, `Cuộn màng ghép`) -> 4 print/order-type chips (`In mới`, `Tái bản`, `Tái bản chỉnh sửa`, `Không in`; selecting `Không in` filters catalog to unprinted items and hides artwork/tooling) -> single-line catalog product adder placed above the table -> 3-column lines table with aligned headers (`Sản phẩm | Số lượng | Đơn giá`, hiding line total since money breakdown computes live below; thousand-separated inputs sized to fit `999.999` with spinner arrows hidden and inline unit suffix inside the input box: `túi`, `kg`, `m`, `đ`; unit prices freeze read-only on `sale` edits) -> 2-column payment split (artwork thumbnail spanning money rows) -> note input (+ mandatory `Lý do sửa` input on `sale` edits).
 
 ### 5.2 `/inventory`: `Kho & Mua hàng` (stock, purchasing & silk subcontracting)
 * **Job:** Supplier purchasing (`PO`), goods receipt/delivery posting (`PN`/`PX`), stock balance, silk screen subcontracting (`IN`).
@@ -218,7 +227,9 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
   2. `Phiếu thu`: `Ngày | Đối tác | Phân loại | Số tiền | Tài khoản | Trạng thái`. Toolbar: `Lập phiếu thu`.
   3. `Phiếu chi`: `Ngày | Đối tượng / Nội dung | Phân loại | Số tiền | Tài khoản | Trạng thái`. Toolbar: `Tạo phiếu chi`.
   4. `Máy thổi`: Monthly summary totals (`Doanh thu | Chi phí | Kết quả tháng | Quỹ Máy thổi`) + voucher list.
-* **Drawer (`540px`):** Voucher `view`/`create`/`edit`, multi-document allocation picker, `Ghi sổ` / `Hủy phiếu`.
+* **Drawer (`540px`, obeying §1.2B — zero external labels, zero secondary lines, zero nested boxes, zero explanatory titles, Rule 6 thousand separators, Rule 14 borderless row rhythm):**
+  * `compose` (`Lập phiếu thu` / `Tạo phiếu chi` / `Hoàn khách` / `Chuyển quỹ`): 3-tier drawer (`drawer-header`, scrollable `drawer-form__body`, single pinned `drawer-footer` with `Hủy` + primary CTA). Document switcher renders 3 equal-width chips (`Phiếu thu | Phiếu chi | Chuyển quỹ`); `receive` shows `Thu khách` in the 1-line header status slot. `pay` and `refund` pair `[ Phân loại | Đối tác / Nhân viên ]` in one 2-column row. Account (`Sacombank | ACB | Vietcombank | Tiền mặt`) and unit (`Vạn Phát | Máy thổi`) use equal-width chip rows; `transfer` stacks source and destination 4-chip rows around a centered `↓` flow arrow. All money inputs use `.money-unit-box` with Vietnamese thousand separators (`.`) and inline `đ` suffix. Open-order allocations on `receive` sit in a borderless list below a single hairline with clickable remaining-receivable quick-fill and compact `đ` inputs.
+  * `view` (`LedgerDrawer` and `BlowingDrawer`): Header displays clean subject short-name (partner, employee, or note fallback, never raw `PT-`/`PC-` code) + borderless semantic `StatusPill` (`Đã ghi sổ` `--success`, `Nháp` / `Chờ duyệt` `--warning`, `Đã hủy` `--danger`). Body uses single-column borderless `.money-spec-grid` (`[Label | Value]`, right-aligned `.num-tabular`, zero row-to-row dividers, Rule 14). When unallocated balance allows allocation, one flat inline strip (`[ Đơn hàng | Số tiền đ | Phân bổ ]`) sits below a single hairline. Single pinned `.drawer-footer` places `Hủy phiếu` on the left (progressively expanding an inline reason bar on click so idle views stay clutter-free) and `Đóng` + `Ghi sổ` on the right.
 * **Deferred:** the `Phải trả` tab, the `Chia 50/50 kết quả tháng` CTA, and the settlement drawer stay out until purchase documents exist and the tab is in daily use.
 
 ### 5.5 `/catalog`: `Danh mục` (master data)
@@ -230,7 +241,9 @@ Which role opens each hub is [roles.md §3](../business/roles.md); this list own
   3. `Vật tư`: `Tên vật tư | Nhóm | Quy cách | Đơn vị tính`.
   4. `Trục in`: `Mã khắc trục | Sản phẩm | Khách hàng | Vị trí`.
   5. `Nhân viên`: `Tên ngắn | Số điện thoại | Vai trò | Trạng thái`.
-* **Drawer (`540px`):** Single-column form, `.form-grid-2` for numeric pairs, `<details>` for secondary fields (`Tên pháp lý đầy đủ`, `Mã số thuế`, `Lịch sử sửa`). `Số làn` reads in Vietnamese and the product list carries no `Lanes` column; the `Nhân viên` tab carries the 1-click Director unlock control.
+* **Drawer (`540px`, obeying §1.2B — zero external labels, zero secondary lines, zero nested boxes, zero explanatory titles):**
+  * `view`: Single-column borderless `.catalog-spec-grid` (one `[Label | Value]` pair per row across the full `540px` width, zero row dividers, strictly one hairline between sections per Rule 14) hiding raw machine codes (`DT-`, `SP-`, `VT-`, `NV-`; sole exception: `Mã khắc trục` on `Trục in` per `v3-codes-are-for-machines-2026-11-05`). Secondary legal metadata (`Tên pháp lý`, `Mã số thuế`) collapses into `<details className="catalog-details">`. `ProductViewDrawer` embeds the flat borderless inline `BomPanel` (single-layer PA2 target with compact `92px` quantity box so material short-names fit untruncated).
+  * `create` / `edit`: Flat zero-external-label `.field__input` / `.catalog-unit-box` controls arranged in `.catalog-grid-2` pairs, equal-width `.option-btn` choice chips for roles, cylinder locations, and product features, and `button--ghost` cancel + `button--primary` submit footer. On `ProductForm` edit, the 6 immutable structural identity specs render as a borderless 3-row × 2-column `.catalog-fixed-grid` above the editable fields. `Số làn` reads in Vietnamese and the product list carries no `Lanes` column; the `Nhân viên` tab carries the 1-click Director unlock control.
 
 ### 5.6 `/me`: `Công và lương` (personal salary payouts)
 * **Job:** Read-only check of personal salary vouchers (`PC salary` posted) for the signed-in employee.

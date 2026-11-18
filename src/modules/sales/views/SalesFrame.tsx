@@ -42,6 +42,7 @@ import {
   GROUP_LABEL,
   ORDER_TYPE_LABEL,
   PRINT_TYPE_LABEL,
+  ROUTE_LABEL,
 } from "./labels.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import {
@@ -160,6 +161,7 @@ export function SalesFrame({
       ? { orderId: initialOrderId, entries: initialHistory }
       : null,
   );
+  const [receiptToggle, setReceiptToggle] = useState<{ orderId: string; open: boolean } | null>(null);
   const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(actionData);
   const viewSeq = useRef(0);
 
@@ -266,6 +268,18 @@ export function SalesFrame({
     activeOrder && workspaceState?.orderId === activeOrder.id ? workspaceState.data : null;
   const activeHistory =
     activeOrder && historyState?.orderId === activeOrder.id ? historyState.entries : [];
+  const canCollectActive =
+    activeOrder !== null &&
+    activeWorkspace !== null &&
+    activeOrder.state !== "cancel" &&
+    activeWorkspace.permissions.canRecordReceipt &&
+    (activeOrder.state === "draft"
+      ? activeOrder.orderPaid < activeOrder.orderTotal
+      : activeOrder.orderReceivable > 0);
+  const receiptOpen =
+    activeOrder !== null && receiptToggle?.orderId === activeOrder.id
+      ? receiptToggle.open
+      : placedActive?.face === "pending_deposit";
 
   return (
     <div className="page page--sales">
@@ -443,7 +457,21 @@ export function SalesFrame({
                 title="In đơn hàng"
                 onClick={() => window.print()}
               >
-                In
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 6 2 18 2 18 9" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" />
+                </svg>
               </button>
             </div>
           ) : undefined
@@ -549,7 +577,27 @@ export function SalesFrame({
                 <div className="order-pay">
                   {drawerMoney(activeOrder).map((line) => (
                     <Fragment key={line.label}>
-                      <span className="order-pay__label">{line.label}</span>
+                      <span
+                        className={
+                          canCollectActive && line.testId === "sales-money-receivable"
+                            ? "order-pay__label sales-due-label"
+                            : "order-pay__label"
+                        }
+                      >
+                        {line.label}
+                        {canCollectActive && line.testId === "sales-money-receivable" ? (
+                          <button
+                            type="button"
+                            data-testid="sales-collect-toggle"
+                            className={`sales-collect-toggle${receiptOpen ? " is-open" : ""}`}
+                            onClick={() =>
+                              setReceiptToggle({ orderId: activeOrder.id, open: !receiptOpen })
+                            }
+                          >
+                            {receiptOpen ? "− Thu tiền" : "+ Thu tiền"}
+                          </button>
+                        ) : null}
+                      </span>
                       <span
                         data-testid={line.testId}
                         className={line.strong ? "num order-pay__total" : "num"}
@@ -586,6 +634,7 @@ export function SalesFrame({
                 order={activeOrder}
                 workspace={activeWorkspace}
                 subView={subView}
+                receiptOpen={receiptOpen}
                 pending={pending}
                 onSubView={setSubView}
               />
@@ -593,10 +642,6 @@ export function SalesFrame({
               <details className="drawer-section">
                 <summary className="drawer-section__title">Trục in & Quy cách</summary>
                 <dl className="order-tool">
-                  <div>
-                    <dt>Mã đơn</dt>
-                    <dd>{activeOrder.code}</dd>
-                  </div>
                   <div>
                     <dt>Nhóm hàng</dt>
                     <dd>{activeOrder.productGroup ? GROUP_LABEL[activeOrder.productGroup] : "—"}</dd>
@@ -609,6 +654,12 @@ export function SalesFrame({
                     <dt>Loại đơn</dt>
                     <dd>{activeOrder.orderType ? ORDER_TYPE_LABEL[activeOrder.orderType] : "—"}</dd>
                   </div>
+                  {activeOrder.route ? (
+                    <div>
+                      <dt>Tuyến</dt>
+                      <dd>{ROUTE_LABEL[activeOrder.route]}</dd>
+                    </div>
+                  ) : null}
                   {activeOrder.brand ? (
                     <div>
                       <dt>{labelFor("entity", "brand")}</dt>
