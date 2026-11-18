@@ -8,20 +8,24 @@ Defines the supply chain domain model, purchase orders (`purchase_order`: `PO`),
 
 ### 1.1 Purchase orders (`purchase_order`: `PO`)
 
-Accountant or Director creates purchase orders (`PO-YYMM-NNN`). Origins:
-1. `order`: Sourced against a confirmed sales order (`sales_order_id`, `sales_order_line_id`). Enforces `Gate 1` and `missing_route`; pre-fills suggested quantities from BOM (+ 2% waste) strictly on `printed_film` (`in_house` / `laminated_roll`) and exact ordered qty on `pouch`. Accountant may adjust quantities to match supplier roll increments or MOQ.
-2. `stock`: Sourced for shared factory inventory (`plain_film` base rolls, resin pellets, spouts, handles, packaging). No Gate 1 check.
+Accountant or Director creates multi-line purchase orders (`PO-YYMM-NNN`, child table `purchase_order_line`) on Desktop (`/purchase`, or via the `Tạo đơn mua` shortcut inside the `/sales` order drawer). Every `PO` carries accounting unit `unit` (`van_phat` default, or `blowing_machine` when buying resin and additives exclusively for the blowing machine) and the fixed statutory VAT rate (`8%`, matching `Đơn hàng`, changing only on a scheduled statutory effective date). Origins:
+1. `order`: Links strictly to **one** confirmed sales order (`sales_order_id`, lines linking `sales_order_line_id`). Enforces `Gate 1` and `missing_route`; pre-fills suggested quantities from BOM (+2% waste) on `printed_film` (`laminated_pouch` `in_house` and `laminated_roll`) and exact ordered qty on `pouch` (`laminated_pouch` `combine`/`trading` and `single_film_pouch`). Accountant may adjust quantities to match supplier roll increments or MOQ.
+   * **Printed film isolation (`printed_film`).** Custom printed film is unique to one product and is never pooled with plain shared film. Rather than minting a catalog `material` row per artwork, a `printed_film` `PO` line selects the base film `material_id` from BOM, stores the owning `product_id` (and `sales_order_line_id`) plus the product-specific display name (for example `Màng PET in 888 phấn thơm K620 12mic`), and isolates its stock balance by `(material_id, product_id)` so it can only issue to work orders for that product.
+2. `stock`: Sourced for shared factory inventory (`plain_film` base rolls, resin pellets, additives, spouts, handles, packaging) with no `sales_order_id` and no Gate 1 check.
 
-**Computed Status**: `ordered`, `partial_receipt`, `received`, `cancel`. Cancelling a `PO` is blocked while any `receipt_done` `PN` exists until `Phiếu trả hàng` (`is_return`) reverses the received qty.
+**Computed Status & Lifecycle**: `ordered`, `partial_receipt`, `received`, `cancel`.
+* **Editing (`Update Items`).** Accountant or Director may edit line quantities, unit prices, and note directly on a `PO` while zero `receipt_done` `PN` rows exist, recording a mandatory `Lý do sửa` in `change_log`. Once any `PN` posts, `PO` lines freeze.
+* **Short-Delivery Close (`Chốt nhận đủ`).** When a `PO` is `partial_receipt` and the supplier will not deliver a minor shortfall (for example 4,920 m delivered on a 5,000 m roll order), Accountant or Director may close the `PO` short to `received`, locking payable settlement strictly to net received quantity without waiting for a backorder.
+* **Cancellation.** Cancelling a `PO` is blocked while any `receipt_done` `PN` exists (`400 po_has_posted_receipts`) until `Phiếu trả hàng` (`is_return`) reverses the received qty, and blocked while posted `PC` allocations remain linked.
 
 ### 1.2 Physical receipts (`receipt`: `PN`)
 
-Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director verifies and posts on Desktop (`/inventory`):
-* **Draft then Post Workflow**: `warehouse` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and a photo of the signed slip at the size limit in [flow.md](flow.md) §4.1). Strictly `accountant` or `director` posts `receipt_draft -> receipt_done` (`Nhập kho` / return posting) to the stock ledger without a prepaid `PC` gate; `receipt_done` is immutable and only `receipt_draft` can cancel.
-* **Supplier Variance Acceptance**: Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity.
+Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director posts on Desktop (`/purchase`):
+* **Desktop 1-Step Post vs Phone Draft Workflow.** On Desktop (`/purchase`), `accountant` or `director` posts `receipt_done` (`Nhập kho`) in one step directly from the `PO` drawer, immediately writing positive `stock_ledger_entry` rows without a prepaid `PC` gate. On phone (`/floor/inventory`), `warehouse` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and a `<= 5 MiB` photo uploaded to R2) for Desktop `accountant` or `director` to verify and post to `receipt_done`. `receipt_done` is immutable and only `receipt_draft` can cancel.
+* **Locked Unit Price & Supplier Variance Acceptance.** `PN` unit prices stay strictly locked to their parent `PO` line (any pre-receipt price change happens by editing the `PO`). Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity (`VAT 8%`).
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
-  * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`.
-  * Deducts warehouse stock and reduces open supplier payables. Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
+  * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`, requiring `Lý do trả` (`Sai quy cách | Hư hỏng | Lỗi in`) and a mandatory `<= 5 MiB` proof photo stored in Cloudflare R2 on both Desktop and phone.
+  * Deducts warehouse stock and reduces open supplier payables on the parent `PO`. Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
 
 ---
 
@@ -51,9 +55,13 @@ A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-op
 
 ## 3. Subcontracted silk screen printing (`print_job`: `IN`)
 
-Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/inventory`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` `IN` jobs and ready-to-deliver orders.
+Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/purchase`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` `IN` jobs and ready-to-deliver orders.
 
-### 3.1 Lifecycle & state machine
+### 3.1 Lifecycle, mixed dispatch & centralized price list
+
+One `print_job` (`IN`) and its printable A5 dispatch slip may combine multiple orders across both `tui_ngcs` (`piece` / `túi`) and `single_film_pouch` (`kg`) with explicit per-line units and per-line `unit_price`:
+* **Centralized silk-screen price list (`Bảng giá in lụa`).** Maintained by `accountant` or `director` in one centralized table on `/purchase` (never scattered across orders): `tui_ngcs` carries three fixed prices strictly by `size_class` (`small` `Nhỏ`: `800 đ/túi`, `medium` `Vừa`: `900 đ/túi`, `large` `Lớn`: `1.000 đ/túi`; same size keeps the same price across all colours and brands).
+* **`single_film_pouch` pricing.** Silk printing on `single_film_pouch` varies per `kg` and has no fixed row in the price list; the accountant may leave `unit_price` blank at dispatch and enter it manually per line before posting returns and payable settlement.
 
 Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`, matching each order line's UOM: integer `piece` for `tui_ngcs`, decimals allowed in `kg` for `single_film_pouch`):
 

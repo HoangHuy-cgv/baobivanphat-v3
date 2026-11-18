@@ -51,23 +51,23 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| P1 | Order purchase | Buy what this order needs | `origin=order` links to sales order / order lines; carries `material_id` (`printed_film`) or `product_id` (`pouch`) with BOM suggestion editable for supplier MOQ | [supply.md §1.1](business/supply.md) | planned | - |
-| P2 | Stock purchase | Replenish shared stock | `origin=stock` carries no sales order (`material_id` or `product_id`) | [supply.md §1.1](business/supply.md) | planned | - |
-| P3 | Material need | Show the BOM need on the PO creation drawer | Suggested quantities pre-filled from BOM (+2% on `printed_film`); accountant edits PO lines directly | [supply.md §1.1](business/supply.md) | planned | - |
-| P4 | Goods receipt | Received quantity enters stock and opens payable | Records actual received quantity (including roll/film delivery variances); partial keeps the line open | [supply.md §1.2](business/supply.md), [flow.md §4](business/flow.md) | planned | - |
-| P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts on `/floor/inventory` or Accountant creates; Accountant or Director posts (`receipt_done`) so stock and payable both drop | [supply.md §1.2](business/supply.md), [money.md §2](business/money.md) | planned | - |
-| P6 | Computed PO status | Status follows receipts, never an edit | 1 of 2 received shows `partial_receipt`; `PO` cancel blocked while `receipt_done` `PN` exists | [supply.md §1.1](business/supply.md) | planned | - |
+| P1 | Order purchase | Buy what this order needs | Multi-line `origin=order` `PO` links to one confirmed `sales_order` (from `/purchase` queue or `/sales` shortcut), carries fixed 8% VAT and `unit`, scopes `printed_film` by `(material_id, product_id)` with product-specific display name and isolated stock, or links `product_id` (`pouch`) with BOM suggestion editable for supplier MOQ | [supply.md §1.1](business/supply.md) | planned | - |
+| P2 | Stock purchase | Replenish shared stock | Multi-line `origin=stock` `PO` carries no sales order (`material_id` or `product_id`), fixed 8% VAT, and `unit` (`van_phat` or `blowing_machine` for resin/additives) | [supply.md §1.1](business/supply.md) | planned | - |
+| P3 | Material need & PO edit | Show the BOM need on creation and allow pre-receipt updates | Suggested quantities pre-filled from BOM (+2% on `printed_film`); accountant edits lines directly at create or updates unreceived `PO` qty/price with mandatory reason (`change_log`) | [supply.md §1.1](business/supply.md) | planned | - |
+| P4 | Goods receipt | Received quantity enters stock and settles payable | Desktop `accountant`/`director` posts `receipt_done` in 1 step (or approves phone `receipt_draft`) with unit price locked to `PO`; records actual received qty (including roll variances) and allows `Chốt nhận đủ` on minor shortfalls | [supply.md §1.2](business/supply.md), [money.md §5](business/money.md) | planned | - |
+| P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts on `/floor/inventory` or Accountant posts on Desktop with `Lý do trả` and mandatory R2 proof photo (`<= 5 MiB`); `receipt_done` reduces stock and parent `PO` payable | [supply.md §1.2](business/supply.md), [money.md §5](business/money.md) | planned | - |
+| P6 | Computed PO status | Status follows receipts or manual short close | 1 of 2 received shows `partial_receipt`; `Chốt nhận đủ` closes minor short deliveries to `received`; `PO` cancel blocked while `receipt_done` `PN` or posted `PC` allocations exist | [supply.md §1.1](business/supply.md) | planned | - |
 
 ## Print
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1 | Create print job | One dispatch to one silk shop, many orders | Accountant or Director creates job across orders (`tui_ngcs`, printed `single_film_pouch`) | [supply.md §3](business/supply.md) | planned | - |
-| R2 | Dispatch slip | The shop needs one A5 paper | Printable slip (`In`) lists every order and quantity | [supply.md §3](business/supply.md) | planned | - |
-| R3 | Return | Goods come back in one or several deliveries | Accountant or Director records `returned_qty` and `damaged_qty` (`<= sent_qty`) per order line | [supply.md §3.1](business/supply.md) | planned | - |
+| R1 | Create print job | One dispatch to Thanh Tùng across mixed orders | Accountant or Director creates `IN` on `/purchase` combining `tui_ngcs` (`piece`) and `single_film_pouch` (`kg`) orders with per-line prices from centralized `Bảng giá in lụa` (`Nhỏ` 800, `Vừa` 900, `Lớn` 1.000 đ/túi) or manual per-kg price | [supply.md §3](business/supply.md) | planned | - |
+| R2 | Dispatch slip | The shop needs one A5 paper | Printable A5 slip (`In`) lists every order, unit (`túi` / `kg`), and quantity | [supply.md §3](business/supply.md) | planned | - |
+| R3 | Return | Goods come back in one or several deliveries | Accountant or Director records `returned_qty` and `damaged_qty` (`<= sent_qty`) per order line (entering manual `single_film_pouch` per-kg price before settlement if deferred) | [supply.md §3.1](business/supply.md) | planned | - |
 | R4 | Write-off | Damaged print goods reduce stock with no payable | `damaged_qty > 0` posts `print_writeoff` row; stock drops; zero payable penalty on damaged qty | [supply.md §3.2](business/supply.md) | planned | - |
-| R5 | Outstanding view | See what is still at the shop | Tab 5 `Phiếu gửi in` shows sent/returned/damaged and status (`job_draft`..`closed`/`cancel`) | [supply.md §3.1](business/supply.md) | planned | - |
-| R6 | Print payable | The shop is paid from its open payables, ex-VAT, with no monthly statement | Payable opens on good `returned_qty` when return posts | [supply.md §3.2](business/supply.md), [money.md §5](business/money.md) | planned | - |
+| R5 | Outstanding view | See what is still at the shop | `/purchase` `Gia công in lụa` tab shows pending orders, active `IN` dispatches (`job_draft`..`partial`), and centralized `Bảng giá in lụa` | [supply.md §3.1](business/supply.md) | planned | - |
+| R6 | Print payable | The shop is paid from its open payables, ex-VAT, with no monthly statement | Payable opens ex-VAT (0%) on good `returned_qty` when return posts | [supply.md §3.2](business/supply.md), [money.md §5](business/money.md) | planned | - |
 
 ## Production
 
@@ -144,12 +144,13 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Build order
 
-Target shape: seven Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, unified `inventory` `Kho & Mua hàng`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`). Catalog, quotations, sales, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; production and the `/floor/*` pages are planned and not mounted:
+Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`). Catalog, quotations, sales, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; purchase, production, and the `/floor/*` pages are planned and not mounted:
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
 2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping
 3. `quotations` + `sales`: `Xin giá` (`BG`, pricing + MOQ + conversion) then `Đơn hàng` (`DH` root hub, `Chờ cọc` then Gate 1 then `Chốt đơn`, `Tuyến` routing)
-4. `inventory`: unified `Kho & Mua hàng` (`PO`, `PN`, `PX`, `IN`, `/floor/inventory`)
-5. `money`: `PT`/`PC` (`Payment Entry`), order settlement, `Hoàn khách`, `Máy thổi` 50/50
-6. `production`: workshop Kanban/SX (`Lệnh sản xuất`), `/floor/job/:id`, auto-settlement
-7. `me` + `/` landing: personal `Công và lương` and role-scoped landing strip
+4. `money` + `blowing`: `PT`/`PC` (`Payment Entry`), order settlement, `Hoàn khách`, `Tài khoản`, `Máy thổi` 50/50
+5. `purchase`: `Mua hàng` (`/purchase`: `PO`, `PN`, `Phiếu trả hàng` with R2 photo, `IN` silk subcontracting, `Bảng giá in lụa`, and `Phải trả` wiring)
+6. `inventory`: `Kho` (`/inventory`: stock balances, ledger, `PX` deliveries, stock counts, scrap, and `/floor/inventory`)
+7. `production`: workshop Kanban/SX (`Lệnh sản xuất`), `/floor/job/:id`, auto-settlement
+8. `me` + `/` landing: personal `Công và lương` and role-scoped landing strip

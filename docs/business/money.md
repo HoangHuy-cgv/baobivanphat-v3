@@ -75,7 +75,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 | `receive` | `bank_interest` | Lãi ngân hàng | `515` | None | None |
 | `receive` | `supplier_refund` | NCC hoàn tiền | `331` | Supplier required | None |
 | `receive` | `other` | Thu khác | `711` | Partner optional | None |
-| `pay` | `supplier_payment` | Trả tiền NCC | `331` | Supplier required | None until supplier documents exist |
+| `pay` | `supplier_payment` | Trả tiền NCC | `331` | Supplier required | `purchase_order` (from `ordered` onward, including prepaid deposits before `PN`) and `print_job` allowed |
 | `pay` | `customer_refund` | Hoàn khách | `131` | Customer required | Refund target: overpaid `sales_order` or unallocated `PT` |
 | `pay` | `salary` | Lương | `334` | Employee required, no partner | None |
 | `pay` | `staff_advance` | Tạm ứng | `141` | Employee optional, no partner | None |
@@ -191,16 +191,17 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 
 ---
 
-## 5. Subcontracted silk screen payables (Thanh Tung)
+## 5. Supplier payables (`PO`, `PN`, and Thanh Tung `IN`)
 
-* Silk print supplier Thanh Tung is `credit` (supplier payment modes are payable terms only: what Vạn Phát owes; no deposit or delivery language). [glossary.md §11](glossary.md) owns the three-mode vocabulary.
-* **Payable Amount**:
-  $$\text{payable\_amount} = \text{returned\_qty} \times \text{unit\_price}$$
-  *(Ex-VAT; billed strictly on good output returned to the factory).*
+* **Purchase orders (`PO` / `PN`).** Supplier payables group as **one row per `PO`** on `/money` `Phải trả`, opening immediately from `ordered` so Accountant or Director may allocate prepaid deposits (`PC` `supplier_payment`) before goods arrive. Every `PO` carries the fixed `8%` statutory VAT rate ([supply.md §1.1](supply.md)). While a `PO` is open (`ordered` or `partial_receipt`), payable basis tracks `max(ordered_qty, net_received_qty)` across lines (including VAT 8%); once `PO` reaches `received` (including manual short close `Chốt nhận đủ`), payable settles strictly to net received quantity minus posted supplier returns (`is_return = true`). The supplier invoice flag (`Đã có` / `Chưa có`) lives on each `PO`.
+* **Subcontracted silk screen (`print_job`: `IN`).** Silk print supplier Thanh Tung is `credit` (supplier payment modes are payable terms only: what Vạn Phát owes; no deposit or delivery language). [glossary.md §11](glossary.md) owns the three-mode vocabulary.
+* **Silk Payable Amount**:
+  $$\text{payable\_amount} = \sum (\text{returned\_qty} \times \text{unit\_price})$$
+  *(Ex-VAT 0%; billed strictly on good output returned to the factory using the centralized `tui_ngcs` size price list in [supply.md §3.1](supply.md) or the manually entered per-kg rate on `single_film_pouch`).*
 * **Defective Pouches (`damaged_qty`)**:
   * Written off as factory waste (`print_writeoff`) in the stock ledger.
   * No penalty deduction is made against Thanh Tung's payable balance.
-* **Payment**: Settled via `PC` (`supplier_payment`) vouchers referencing completed `print_job` records.
+* **Payment**: Settled via `PC` (`supplier_payment`) vouchers referencing open `purchase_order` or `print_job` records.
 
 ---
 
