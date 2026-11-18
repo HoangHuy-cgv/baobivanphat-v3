@@ -49,12 +49,16 @@ resolving or has no `#needle`.
 
 ## Unchecked, and why
 
-Four rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
+Eight rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
 
 - A PR body states its target, how it was verified, and its evidence.
 - One commit holds one intent, staged by path.
-- `reviewer` and `judge` run before a merge, and their findings land as one PR comment.
+- The reviewer runs before a merge, and its FINDINGS and the judge's verdict land as one PR comment. The judge status itself is the checked row above.
+- A user-visible change updates its owning business, design, or feature map doc.
+- A failure is reproduced before it is fixed, and a failure CI does not reproduce on that commit is reported, not fixed.
+- Business rules come from `docs/business/` and `docs/decisions.tsv`. A missing field or a divergence from a signed frame is a business question, not a code decision.
 - A plan, a document, or a green unit test is not proof that a screen works.
+- Nothing bypasses the commit hook or weakens an assertion. `.skip`, `.only`, and an invented label are separate checked rows.
 
 ## Not covered
 

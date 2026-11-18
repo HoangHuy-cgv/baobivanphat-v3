@@ -1,8 +1,8 @@
 # Bao Bì Vạn Phát v3
 
 Every enforced rule is a row in `docs/tech/gates.md`; `scripts/check-policy.mjs` fails when a
-citation there stops resolving. Rules that need judgment are listed under Unchecked in that file,
-and the sentences below are those rules.
+citation there stops resolving. Rules a script cannot check are listed under Unchecked in that
+file. The sentences below are guidance, and where one restates a row, the row wins.
 
 ## Commands
 
@@ -49,9 +49,9 @@ and the sentences below are those rules.
 - `pnpm check` passes locally with exit 0. For anything a user touches, run the relevant
   `pnpm test:e2e` specs (the known Windows S4 failure in `tests/e2e/sales.spec.ts` test
   "S4 Mobile 390 create drawer line row and Chốt đơn stay legible and tappable" is green on Linux CI
-  and does not block) and keep visual `.audit/evidence/` proof, shown as one line per screen: what
-  it shows and what still fails. Local checks are fast feedback; the merge record is CI on the head
-  commit.
+  and does not block) and keep visual `.audit/evidence/` proof, shown in the reply as one line per
+  screen in Vietnamese: which screen, what it shows, and what still fails. Local checks are fast
+  feedback; the merge record is CI on the head commit.
 - One intent per commit, staged by path. Run `pnpm check` before pushing. A commit that exists on
   one disk is not the record.
 - A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).
