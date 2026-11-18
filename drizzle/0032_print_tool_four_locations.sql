@@ -1,3 +1,4 @@
+PRAGMA defer_foreign_keys=TRUE;
 DELETE FROM `print_tool` WHERE `location` = 'at_customer';
 --> statement-breakpoint
 CREATE TABLE `__print_tool_new` (

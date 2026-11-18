@@ -1,4 +1,11 @@
-UPDATE `partner` SET `supplier_payment_mode` = 'credit' WHERE `supplier_kind` = 'silk' AND `supplier_payment_mode` = 'postpaid';
+PRAGMA defer_foreign_keys=TRUE;
+CREATE TABLE `__print_tool_keep` AS SELECT * FROM `print_tool`;
+--> statement-breakpoint
+DROP TABLE `print_tool`;
+--> statement-breakpoint
+CREATE TABLE `__sales_order_line_keep` AS SELECT * FROM `sales_order_line`;
+--> statement-breakpoint
+DROP TABLE `sales_order_line`;
 --> statement-breakpoint
 CREATE TABLE `__partner_new` (
 	`id` text PRIMARY KEY NOT NULL,
@@ -33,7 +40,7 @@ CREATE TABLE `__partner_new` (
 	CONSTRAINT "partner_status_allowed" CHECK("status" in ('active', 'inactive'))
 );
 --> statement-breakpoint
-INSERT INTO `__partner_new`("id", "code", "name", "name_key", "full_name", "tax_code", "contact_name", "contact_phone", "shipping_address", "is_customer", "customer_payment_mode", "salesperson_id", "is_supplier", "supplier_kind", "supplier_payment_mode", "brands_json", "status", "created_at", "updated_at") SELECT "id", "code", "name", "name_key", "full_name", "tax_code", NULL, NULL, NULL, "is_customer", "customer_payment_mode", "salesperson_id", "is_supplier", "supplier_kind", "supplier_payment_mode", "brands_json", "status", "created_at", "updated_at" FROM `partner`;
+INSERT INTO `__partner_new`("id", "code", "name", "name_key", "full_name", "tax_code", "contact_name", "contact_phone", "shipping_address", "is_customer", "customer_payment_mode", "salesperson_id", "is_supplier", "supplier_kind", "supplier_payment_mode", "brands_json", "status", "created_at", "updated_at") SELECT "id", "code", "name", "name_key", "full_name", "tax_code", NULL, NULL, NULL, "is_customer", "customer_payment_mode", "salesperson_id", "is_supplier", "supplier_kind", CASE WHEN "supplier_kind" = 'silk' THEN 'credit' ELSE "supplier_payment_mode" END, "brands_json", "status", "created_at", "updated_at" FROM `partner`;
 --> statement-breakpoint
 DROP TABLE `partner`;
 --> statement-breakpoint
@@ -83,3 +90,59 @@ CREATE UNIQUE INDEX `sales_order_code_unique` ON `sales_order` (`code`);
 CREATE INDEX `sales_order_customer_state` ON `sales_order` (`customer_id`, `state`);
 --> statement-breakpoint
 CREATE UNIQUE INDEX `sales_order_quotation_unique` ON `sales_order` (`quotation_id`) WHERE `quotation_id` is not null;
+--> statement-breakpoint
+CREATE TABLE `__print_tool_new` (
+	`id` text PRIMARY KEY NOT NULL,
+	`code` text NOT NULL,
+	`partner_id` text,
+	`product` text NOT NULL,
+	`location` text NOT NULL,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	FOREIGN KEY (`partner_id`) REFERENCES `partner`(`id`) ON UPDATE no action ON DELETE no action,
+	CONSTRAINT "print_tool_product" CHECK(length("product") between 1 and 200),
+	CONSTRAINT "print_tool_location_allowed" CHECK("location" in ('vanphat', 'trang_tin', 'kien_tam', 'tue_nhi'))
+);
+--> statement-breakpoint
+INSERT INTO `__print_tool_new`("id", "code", "partner_id", "product", "location", "created_at", "updated_at") SELECT "id", "code", "partner_id", "product", "location", "created_at", "updated_at" FROM `__print_tool_keep`;
+--> statement-breakpoint
+DROP TABLE `__print_tool_keep`;
+--> statement-breakpoint
+ALTER TABLE `__print_tool_new` RENAME TO `print_tool`;
+--> statement-breakpoint
+CREATE UNIQUE INDEX `print_tool_code_unique` ON `print_tool` (`code`);
+--> statement-breakpoint
+CREATE INDEX `print_tool_partner` ON `print_tool` (`partner_id`);
+--> statement-breakpoint
+CREATE TABLE `__new_sales_order_line` (
+	`id` text PRIMARY KEY NOT NULL,
+	`order_id` text NOT NULL REFERENCES `sales_order`(`id`),
+	`product_id` text NOT NULL,
+	`product_name` text NOT NULL,
+	`product_group` text NOT NULL,
+	`print_type` text NOT NULL,
+	`route` text,
+	`quantity` integer NOT NULL,
+	`quantity_micros` integer DEFAULT 0 NOT NULL,
+	`unit_price` integer,
+	`delivery_date` text,
+	`design_file_key` text,
+	`spec_json` text NOT NULL,
+	`bom_version` integer,
+	`created_at` integer NOT NULL,
+	`updated_at` integer NOT NULL,
+	CONSTRAINT "sales_order_line_group_allowed" CHECK("product_group" in ('laminated_pouch', 'laminated_roll', 'single_film_pouch', 'tui_ngcs')),
+	CONSTRAINT "sales_order_line_print_allowed" CHECK("print_type" in ('no_print', 'silk_screen', 'rotogravure', 'offset')),
+	CONSTRAINT "sales_order_line_route_allowed" CHECK("route" is null or "route" in ('in_house', 'combine', 'trading')),
+	CONSTRAINT "sales_order_line_quantity_positive" CHECK("quantity" > 0),
+	CONSTRAINT "sales_order_line_quantity_micros_positive" CHECK("quantity_micros" > 0),
+	CONSTRAINT "sales_order_line_price_positive" CHECK("unit_price" is null or "unit_price" > 0)
+);
+--> statement-breakpoint
+INSERT INTO `__new_sales_order_line`("id", "order_id", "product_id", "product_name", "product_group", "print_type", "route", "quantity", "quantity_micros", "unit_price", "delivery_date", "design_file_key", "spec_json", "bom_version", "created_at", "updated_at") SELECT "id", "order_id", "product_id", "product_name", "product_group", "print_type", "route", "quantity", "quantity_micros", "unit_price", "delivery_date", "design_file_key", "spec_json", "bom_version", "created_at", "updated_at" FROM `__sales_order_line_keep`;
+--> statement-breakpoint
+DROP TABLE `__sales_order_line_keep`;
+--> statement-breakpoint
+ALTER TABLE `__new_sales_order_line` RENAME TO `sales_order_line`;
+--> statement-breakpoint
+CREATE INDEX `sales_order_line_order` ON `sales_order_line` (`order_id`);
