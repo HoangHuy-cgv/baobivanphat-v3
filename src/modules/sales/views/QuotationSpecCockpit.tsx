@@ -16,7 +16,7 @@ import {
 
 export type PriceInputRow = { unitPrice: string; moq: string };
 
-export function formatThousands(val: string | number): string {
+function formatThousands(val: string | number): string {
   if (val === "" || val === undefined || val === null) return "";
   const digits = String(val).replace(/\D/g, "");
   if (digits === "") return "";

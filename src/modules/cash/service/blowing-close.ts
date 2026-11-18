@@ -7,7 +7,7 @@ import { blowingMonthClose } from "../schema.ts";
 
 export type BlowingCloseRow = typeof blowingMonthClose.$inferSelect;
 
-export type BlowingVoucherRaw = {
+type BlowingVoucherRaw = {
   id: string;
   code: string;
   kind: string;
@@ -19,7 +19,7 @@ export type BlowingVoucherRaw = {
   createdAtSec: number;
 };
 
-export type BlowingSettlementRaw = {
+type BlowingSettlementRaw = {
   kind: string;
   partnerId: string | null;
   amount: number;

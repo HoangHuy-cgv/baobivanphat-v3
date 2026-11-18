@@ -21,9 +21,9 @@ import {
 import { cashVoucher, cashVoucherLine } from "../schema.ts";
 
 export type CashVoucherRow = typeof cashVoucher.$inferSelect;
-export type CashVoucherLineRow = typeof cashVoucherLine.$inferSelect;
+type CashVoucherLineRow = typeof cashVoucherLine.$inferSelect;
 
-export type CreateVoucherInput = {
+type CreateVoucherInput = {
   kind: VoucherKind;
   category: VoucherCategory;
   partnerId: string | null;

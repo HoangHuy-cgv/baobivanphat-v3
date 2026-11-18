@@ -6,7 +6,7 @@ import { LABEL } from "./labels.ts";
 
 const decodeCode = obj<{ code?: string }>({ code: maybe(text) });
 
-export type ChangePasswordActionData = {
+type ChangePasswordActionData = {
   error: "password_mismatch" | "current_password_wrong" | "change_password_failed";
 };
 

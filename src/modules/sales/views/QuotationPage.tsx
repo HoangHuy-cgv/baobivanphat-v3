@@ -14,7 +14,7 @@ import {
 
 export { salesAction as quotationAction };
 
-export type QuotationData =
+type QuotationData =
   | { allowed: false }
   | {
       allowed: true;

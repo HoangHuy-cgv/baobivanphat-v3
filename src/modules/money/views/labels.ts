@@ -25,8 +25,6 @@ export const MONEY_TABS = [
   { id: "accounts", label: labelFor("field", "account"), testId: "money-tab-accounts", tone: "accounts" },
 ] as const;
 
-export type MoneyTabId = (typeof MONEY_TABS)[number]["id"];
-
 export const TIME_SPAN_LABEL = labelMap("time_span") satisfies Record<TimeSpan, string>;
 
 const STATE_LABEL = labelMap("cash_voucher_state") satisfies Record<VoucherState, string>;
@@ -79,12 +77,6 @@ const ROLE_LABEL = {
   supplier: labelFor("entity", "supplier"),
   both: labelFor("partner_role", "both"),
 } as const satisfies Record<ReceivablePartner["role"], string>;
-
-const ORDER_STATE_LABEL: Record<string, string> = {
-  draft: labelFor("sales_order_state", "draft"),
-  sale: labelFor("sales_order_state", "sale"),
-  cancel: labelFor("sales_order_state", "cancel"),
-};
 
 type UiErrorCode = MoneyErrorCode | "no_permission" | "unauthorized";
 
@@ -177,10 +169,6 @@ export function unitLabel(unit: AccountingUnit): string {
 
 export function roleLabel(role: ReceivablePartner["role"]): string {
   return ROLE_LABEL[role];
-}
-
-export function orderStateLabel(state: string): string {
-  return ORDER_STATE_LABEL[state] ?? state;
 }
 
 export function kindLabel(kind: LedgerRow["kind"]): TextOf<"cash_kind"> {

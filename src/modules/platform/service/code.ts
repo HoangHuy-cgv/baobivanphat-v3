@@ -9,7 +9,7 @@ import {
 } from "../model/code.ts";
 import type { Env } from "./auth.ts";
 
-export type AllocatedCode = { code: string; series: string; value: number };
+type AllocatedCode = { code: string; series: string; value: number };
 
 const FIND_ALLOCATION =
   "select value from code_allocation where series = ? and request_id = ?";

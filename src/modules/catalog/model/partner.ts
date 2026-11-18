@@ -6,7 +6,7 @@ export type PaymentMode = (typeof PAYMENT_MODES)[number];
 export const PARTNER_STATUSES = ["active", "inactive"] as const;
 export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
 
-export const PARTNER_ROLES = ["customer", "supplier"] as const;
+const PARTNER_ROLES = ["customer", "supplier"] as const;
 export type PartnerRole = (typeof PARTNER_ROLES)[number];
 
 export const SUPPLIER_KINDS = ["material", "silk"] as const;
@@ -59,7 +59,7 @@ export type FieldChange = {
   after: string | null;
 };
 
-export type PartnerErrorCode =
+type PartnerErrorCode =
   | "invalid_name"
   | "invalid_full_name"
   | "invalid_tax_code"
@@ -82,7 +82,7 @@ export class PartnerError extends Error {
   }
 }
 
-export type FieldOwner = "customer" | "supplier" | "shared";
+type FieldOwner = "customer" | "supplier" | "shared";
 
 export type RoleActions = { customer: boolean; supplier: boolean };
 
@@ -92,7 +92,7 @@ export function isPaymentMode(value: unknown): value is PaymentMode {
   return value === "prepaid" || value === "postpaid" || value === "credit";
 }
 
-export function isSupplierKind(value: unknown): value is SupplierKind {
+function isSupplierKind(value: unknown): value is SupplierKind {
   return value === "material" || value === "silk";
 }
 

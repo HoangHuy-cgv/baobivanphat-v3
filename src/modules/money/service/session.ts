@@ -12,7 +12,7 @@ export {
   unauthorizedResponse as unauthorized,
 } from "../../platform/public.ts";
 
-export type MoneySession = EmployeeSession;
+type MoneySession = EmployeeSession;
 export const sessionFor = resolveEmployeeSession;
 
 export function permissionLevel(session: MoneySession, action: ActionCode) {

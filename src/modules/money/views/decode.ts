@@ -141,7 +141,7 @@ const decodeTransfer = obj<TransferView>({
   createdAt: text,
 });
 
-export type DecodedBoard = MoneyBoard & { transfers: readonly TransferView[] };
+type DecodedBoard = MoneyBoard & { transfers: readonly TransferView[] };
 
 const decodeMoneyBoard = obj<MoneyBoard & { transfers?: TransferView[] }>({
   receivables: obj({ total: count, partners: listOf(decodeReceivablePartner) }),

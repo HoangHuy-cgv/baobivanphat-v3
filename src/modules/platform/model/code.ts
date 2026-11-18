@@ -2,13 +2,13 @@ export const MASTER_PREFIXES = ["SP", "DT", "NV", "NVL"] as const;
 export const DOCUMENT_PREFIXES = ["BG", "DH", "PO", "PN", "PX", "SX", "IN", "PT", "PC", "TR"] as const;
 
 export type MasterPrefix = (typeof MASTER_PREFIXES)[number];
-export type DocumentPrefix = (typeof DOCUMENT_PREFIXES)[number];
+type DocumentPrefix = (typeof DOCUMENT_PREFIXES)[number];
 
 export type CodeRequest =
   | { kind: "master"; prefix: MasterPrefix }
   | { kind: "document"; prefix: DocumentPrefix };
 
-export type ResolvedSeries =
+type ResolvedSeries =
   | {
       kind: "master";
       prefix: MasterPrefix;
@@ -24,7 +24,7 @@ export type ResolvedSeries =
       limit: number;
     };
 
-export type CodeErrorCode =
+type CodeErrorCode =
   | "invalid_request"
   | "unknown_prefix"
   | "series_exhausted"
@@ -41,7 +41,7 @@ export class CodeError extends Error {
   }
 }
 
-export const CODE_TIME_ZONE = "Asia/Ho_Chi_Minh";
+const CODE_TIME_ZONE = "Asia/Ho_Chi_Minh";
 export const MASTER_LIMIT = 99_999;
 export const DOCUMENT_LIMIT = 999;
 

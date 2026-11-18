@@ -17,7 +17,7 @@ import {
 
 export { salesAction };
 
-export type SalesData =
+type SalesData =
   | { allowed: false }
   | {
       allowed: true;

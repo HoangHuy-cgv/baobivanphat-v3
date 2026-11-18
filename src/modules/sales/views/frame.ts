@@ -19,7 +19,7 @@ import type { OptionProduct } from "./sales-decode.ts";
 
 export type SalesTab = "open" | "done" | "cancel";
 
-export type OrderFace =
+type OrderFace =
   | "pending_deposit"
   | "draft"
   | "sale"
@@ -27,7 +27,7 @@ export type OrderFace =
   | "done"
   | "cancel";
 
-export type Placement = { tab: SalesTab; face: OrderFace };
+type Placement = { tab: SalesTab; face: OrderFace };
 
 export const FACE_LABEL: Record<OrderFace, string> = {
   pending_deposit: labelFor("sales_order_state", "draft"),
@@ -44,9 +44,9 @@ export const SALES_TABS: readonly { id: SalesTab; label: string; testId: string 
   { id: "cancel", label: labelFor("sales_order_state", "cancel"), testId: "sales-tab-cancel" },
 ];
 
-export type ListLine = { name: string; quantityLabel: string };
+type ListLine = { name: string; quantityLabel: string };
 
-export type OrderRowView = {
+type OrderRowView = {
   id: string;
   code: string;
   tab: SalesTab;
@@ -75,7 +75,7 @@ export type FrameAlert = {
   children?: NonNullable<SalesActionData["children"]>;
 };
 
-export type ViewActions = {
+type ViewActions = {
   edit: boolean;
   confirm: boolean;
   cancelDraft: boolean;
@@ -83,7 +83,7 @@ export type ViewActions = {
   design: boolean;
 };
 
-export type MoneyLine = {
+type MoneyLine = {
   label: string;
   value: string;
   strong: boolean;
@@ -112,7 +112,7 @@ export type CreateDraft = {
   lines: CreateLine[];
 };
 
-export type CreatePostFields = {
+type CreatePostFields = {
   customerId: string;
   brand: string;
   orderType: string;
@@ -148,7 +148,7 @@ export type EditDraft = {
   lines: EditLine[];
 };
 
-export type EditPostFields = CreatePostFields & {
+type EditPostFields = CreatePostFields & {
   orderId: string;
   reason: string;
 };
@@ -197,7 +197,7 @@ export function quantityLabel(quantity: number, group: ProductGroup): string {
   return `${formatted} ${GROUP_UNIT[group]}`;
 }
 
-export function orderQuantityLabel(
+function orderQuantityLabel(
   order: Pick<OrderView, "productGroup" | "lines">,
 ): string {
   if (order.lines.length === 0 || order.productGroup === null) return "—";
@@ -205,7 +205,7 @@ export function orderQuantityLabel(
   return quantityLabel(microsToQuantity(totalMicros), order.productGroup);
 }
 
-export function listLines(lines: OrderView["lines"]): ListLine[] {
+function listLines(lines: OrderView["lines"]): ListLine[] {
   return lines.map((line) => ({
     name: line.productName,
     quantityLabel: quantityLabel(line.quantity, line.productGroup),
@@ -357,7 +357,7 @@ export function drawerMoney(
   return rows;
 }
 
-export function parseDraftQtyMicros(raw: string, group: ProductGroup): number | null {
+function parseDraftQtyMicros(raw: string, group: ProductGroup): number | null {
   try {
     return parseQuantityMicros(raw, group);
   } catch {
@@ -365,7 +365,7 @@ export function parseDraftQtyMicros(raw: string, group: ProductGroup): number | 
   }
 }
 
-export function linePreviewAmount(
+function linePreviewAmount(
   line: Pick<CreateLine, "quantity" | "unitPrice">,
   group: ProductGroup | null,
 ): number {
@@ -378,13 +378,6 @@ export function linePreviewAmount(
   const qty = Number(line.quantity);
   if (!Number.isFinite(qty) || qty <= 0) return 0;
   return Math.round(qty * price);
-}
-
-export function createLineAmount(
-  line: Pick<CreateLine, "quantity" | "unitPrice">,
-  group: ProductGroup | null = null,
-): string {
-  return formatMoney(linePreviewAmount(line, group));
 }
 
 export function draftToolAmount(
