@@ -37,8 +37,8 @@ export function MaterialViewDrawer({
         </dl>
       </div>
 
-      <div className="drawer-footer drawer-footer--right">
-        {canEdit ? (
+      {canEdit ? (
+        <div className="drawer-footer">
           <button
             type="button"
             className="button button--primary"
@@ -46,8 +46,8 @@ export function MaterialViewDrawer({
           >
             Sửa
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

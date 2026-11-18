@@ -401,23 +401,24 @@ input[type="number"] {
 }
 
 .drawer-header__close {
-  width: 40px;
-  height: 40px;
+  width: 32px;
+  height: 32px;
   background: transparent;
   border: none;
-  color: var(--danger);
+  color: var(--text-muted);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
   line-height: 1;
   flex-shrink: 0;
+  transition: background var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing);
 }
 
 .drawer-header__close:hover {
-  background: transparent;
-  color: var(--danger);
+  background: var(--hover);
+  color: var(--text);
 }
 
 .drawer-header__close svg {
@@ -498,41 +499,53 @@ input[type="number"] {
 }
 
 .drawer-footer {
-  padding: 16px 24px;
+  padding: 12px 24px;
   border-top: 1px solid var(--border);
   background: var(--card);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
+  justify-content: space-between;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.drawer-footer > .button--primary:only-child,
+.drawer-footer > .drawer-footer__actions:only-child {
+  margin-left: auto;
 }
 
 .drawer-footer--between {
   justify-content: space-between;
 }
 
+.drawer-footer__left,
 .drawer-footer__actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
+}
+
+.drawer-footer .button {
+  height: 36px;
+  padding: 0 14px;
+  font-size: var(--text-compact);
 }
 
 .button {
   height: 40px;
   padding: 0 16px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--radius-md);
   font-family: var(--font);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
   cursor: pointer;
-  transition: opacity var(--duration-fast) var(--easing);
+  transition: background var(--duration-fast) var(--easing), border-color var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing), opacity var(--duration-fast) var(--easing);
 }
 
 .button:disabled {
-  opacity: 0.7;
-  cursor: wait;
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .button:focus-visible {
@@ -545,27 +558,38 @@ input[type="number"] {
   color: var(--primary-fg);
 }
 
+.button--secondary {
+  background: var(--section);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.button--secondary:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--border-strong);
+}
+
 .button--code {
   font-weight: var(--weight-medium);
 }
 
 .button--ghost {
   background: transparent;
-  border: 1px solid var(--border);
+  border-color: transparent;
+  color: var(--text-muted);
+}
+
+.button--ghost:hover:not(:disabled) {
+  background: var(--hover);
   color: var(--text);
 }
 
-.button--ghost:hover {
-  background: var(--hover);
-  border-color: var(--border-strong);
-}
-
 .button--danger {
-  background: var(--danger-wash);
-  border: 1px solid var(--danger-border);
+  background: transparent;
+  border-color: var(--danger-border);
   color: var(--danger);
 }
 
-.button--danger:hover {
-  background: rgba(248, 113, 113, 0.2);
+.button--danger:hover:not(:disabled) {
+  background: var(--danger-wash);
 }

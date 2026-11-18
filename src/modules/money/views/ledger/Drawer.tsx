@@ -1,12 +1,16 @@
 import { useState } from "react";
+import { Form } from "react-router";
 
 import { Drawer } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerAction } from "../../../cash/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedLedgerFocus } from "../lens.ts";
-import { moneyErrorLabel, stateLabel } from "../labels.ts";
-import { CommandForm, Picker } from "../compose/choices.tsx";
+import { categoryLabel, formatMoneyDate, moneyErrorLabel, stateLabel } from "../labels.ts";
+import { AmountBox, CancelBar, Picker } from "../compose/choices.tsx";
+
+const AMOUNT_LABEL = labelFor("field", "amount");
+const UNALLOCATED_LABEL = labelFor("field", "unallocated_amount");
 
 export function LedgerDrawer({
   focus,
@@ -19,92 +23,130 @@ export function LedgerDrawer({
   error: string | null;
   onClose: () => void;
 }) {
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const postAction = focus.actions.find((action) => action.type === "post");
+  const cancelAction = focus.actions.find((action) => action.type === "cancel");
+  const allocateAction = focus.actions.find((action) => action.type === "allocate");
+  const title =
+    focus.subject !== "" ? focus.subject : categoryLabel(focus.row.category, focus.row.kind);
+  const showNote =
+    focus.row.note !== null && focus.row.note.trim() !== "" && focus.row.note.trim() !== title;
+
   return (
     <Drawer
       isOpen
-      title={focus.row.code}
-      status={<span>{stateLabel(focus.row.state)}</span>}
+      title={title}
+      status={
+        <span className={`money-status money-status--${focus.row.state}`}>
+          {stateLabel(focus.row.state)}
+        </span>
+      }
       onClose={onClose}
     >
       <div className="drawer-view">
         <div className="drawer-view__body">
-          <p>{focus.subject}</p>
-          <dl className="property-list">
-            {focus.grid.map((field) => (
-              <div className="property-item" key={field.label}>
-                <dt>{field.label}</dt>
-                <dd>{field.value}</dd>
+          <dl className="money-spec-grid">
+            <div className="money-spec-item">
+              <dt>Ngày</dt>
+              <dd className="num-tabular">{formatMoneyDate(focus.row.createdAt)}</dd>
+            </div>
+            {focus.grid.map((field) => {
+              const isMainAmount = field.label === AMOUNT_LABEL;
+              const isAmount = isMainAmount || field.label === UNALLOCATED_LABEL;
+              const isWarn =
+                field.label === UNALLOCATED_LABEL && focus.row.unallocatedAmount > 0;
+              const amountTone = isMainAmount
+                ? focus.row.kind === "receive"
+                  ? "money-spec-item__in"
+                  : "money-spec-item__out"
+                : "";
+              const ddClass = [
+                isAmount ? "num-tabular" : "",
+                amountTone,
+                isWarn ? "money-spec-item__warn" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+              const displayValue = isMainAmount
+                ? `${focus.row.kind === "receive" ? "+" : "-"}${field.value}`
+                : field.value;
+              return (
+                <div className="money-spec-item" key={field.label}>
+                  <dt>{field.label}</dt>
+                  <dd className={ddClass || undefined}>{displayValue}</dd>
+                </div>
+              );
+            })}
+            {showNote ? (
+              <div className="money-spec-item">
+                <dt>Ghi chú</dt>
+                <dd className="money-spec-item__note">{focus.row.note}</dd>
               </div>
-            ))}
+            ) : null}
           </dl>
           {error === null ? null : (
             <p className="strip strip--danger" role="alert">
               {moneyErrorLabel(error)}
             </p>
           )}
-          {focus.actions.map((action) => {
-            switch (action.type) {
-              case "post":
-                return (
-                  <CommandForm
-                    key="post"
-                    command={{ kind: "post", voucherId: action.voucherId }}
-                    disabled={submitting}
-                    label="Ghi sổ"
-                  />
-                );
-              case "cancel":
-                return <CancelFields key="cancel" action={action} submitting={submitting} />;
-              case "allocate":
-                return <AllocateFields key="allocate" action={action} submitting={submitting} />;
-              default: {
-                const unreachable: never = action;
-                return unreachable;
-              }
-            }
-          })}
+          {allocateAction === undefined ? null : (
+            <div className="money-section">
+              <AllocateStrip
+                key={`${allocateAction.voucherId}:${allocateAction.remaining}`}
+                action={allocateAction}
+                submitting={submitting}
+              />
+            </div>
+          )}
         </div>
+        {cancelAction !== undefined || postAction !== undefined ? (
+          <div className="drawer-footer">
+            {confirmingCancel && cancelAction !== undefined ? (
+              <CancelBar
+                voucherId={cancelAction.voucherId}
+                required={cancelAction.reason === "required"}
+                submitting={submitting}
+                onBack={() => setConfirmingCancel(false)}
+              />
+            ) : (
+              <>
+                {cancelAction === undefined ? null : (
+                  <button
+                    type="button"
+                    className="button button--danger"
+                    disabled={submitting}
+                    onClick={() => setConfirmingCancel(true)}
+                  >
+                    {labelFor("action", "cancel_voucher")}
+                  </button>
+                )}
+                {postAction === undefined ? null : (
+                  <div className="drawer-footer__actions">
+                    <Form method="post" className="money-footer-form">
+                      <input
+                        type="hidden"
+                        name="command"
+                        value={JSON.stringify({
+                          kind: "post",
+                          voucherId: postAction.voucherId,
+                        } satisfies MoneyCommand)}
+                      />
+                      <button type="submit" className="button button--primary" disabled={submitting}>
+                        Ghi sổ
+                      </button>
+                    </Form>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        ) : null}
       </div>
     </Drawer>
   );
 }
 
-function CancelFields({
-  action,
-  submitting,
-}: {
-  action: Extract<LedgerAction, { type: "cancel" }>;
-  submitting: boolean;
-}) {
-  const [reason, setReason] = useState("");
-  const trimmed = reason.trim();
-  const blocked = action.reason === "required" && trimmed === "";
-  const command: MoneyCommand = {
-    kind: "cancel",
-    voucherId: action.voucherId,
-    reason: trimmed === "" ? null : trimmed,
-  };
-  return (
-    <CommandForm
-      command={blocked ? null : command}
-      disabled={submitting}
-      label={labelFor("action", "cancel_voucher")}
-      danger
-    >
-      <label className="field">
-        Lý do
-        <input
-          className="field__input"
-          value={reason}
-          required={action.reason === "required"}
-          onChange={(event) => setReason(event.target.value)}
-        />
-      </label>
-    </CommandForm>
-  );
-}
-
-function AllocateFields({
+function AllocateStrip({
   action,
   submitting,
 }: {
@@ -113,30 +155,40 @@ function AllocateFields({
 }) {
   const [orderId, setOrderId] = useState(action.orders[0]?.id ?? "");
   const [amount, setAmount] = useState("");
+  const selectedOrderId = action.orders.some((order) => order.id === orderId)
+    ? orderId
+    : (action.orders[0]?.id ?? "");
   const value = Number(amount);
-  const allowed = action.orders.some((order) => order.id === orderId);
+  const allowed = selectedOrderId !== "";
   const ready = allowed && Number.isInteger(value) && value > 0 && value <= action.remaining;
   const command: MoneyCommand | null = ready
-    ? { kind: "allocate", voucherId: action.voucherId, orderId, allocatedAmount: value }
+    ? { kind: "allocate", voucherId: action.voucherId, orderId: selectedOrderId, allocatedAmount: value }
     : null;
   return (
-    <CommandForm command={command} disabled={submitting} label="Phân bổ">
+    <Form method="post" className="money-alloc-inline">
+      {command === null ? null : (
+        <input type="hidden" name="command" value={JSON.stringify(command)} />
+      )}
       <Picker
         label={labelFor("entity", "sales_order")}
         testId="money-allocate-order"
-        value={orderId}
+        value={selectedOrderId}
         options={action.orders.map((order) => ({ id: order.id, label: order.code }))}
         onChange={setOrderId}
       />
-      <label className="field">
-        {labelFor("field", "amount")}
-        <input
-          className="field__input"
-          inputMode="numeric"
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
-        />
-      </label>
-    </CommandForm>
+      <AmountBox
+        label={AMOUNT_LABEL}
+        placeholder={AMOUNT_LABEL}
+        value={amount}
+        onChange={setAmount}
+      />
+      <button
+        type="submit"
+        className="button button--secondary"
+        disabled={submitting || command === null}
+      >
+        Phân bổ
+      </button>
+    </Form>
   );
 }

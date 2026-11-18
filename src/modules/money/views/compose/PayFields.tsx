@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
 import type { PayCategory } from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, PayDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
-import { AccountUnit, CommandForm, Picker } from "./choices.tsx";
+import { AccountUnit, ComposeShell, Picker } from "./choices.tsx";
 
 const EMPTY: MoneyFields = { account: "sacom", unit: "van_phat", amount: "", note: "" };
 
@@ -12,10 +12,16 @@ export function PayFields({
   ctx,
   category,
   submitting,
+  topSlot,
+  categorySlot,
+  onClose,
 }: {
   ctx: ComposeContext;
   category: PayCategory;
   submitting: boolean;
+  topSlot: ReactNode;
+  categorySlot: ReactNode;
+  onClose: () => void;
 }) {
   const suppliers = ctx.parties.filter((party) => party.stands.includes("supplier"));
   const [fields, setFields] = useState<MoneyFields>(EMPTY);
@@ -24,11 +30,14 @@ export function PayFields({
   const draft = payDraft(category, fields, partnerId, employeeId);
   const result = draft === null ? { ok: false as const } : commandFromDraft(draft, ctx);
   return (
-    <CommandForm
+    <ComposeShell
       command={result.ok ? result.command : null}
       disabled={submitting}
       label={labelFor("action", "create_pay_voucher")}
+      onClose={onClose}
     >
+      {topSlot}
+      {categorySlot}
       {category === "salary" ? (
         <Picker
           label={labelFor("entity", "employee")}
@@ -45,13 +54,16 @@ export function PayFields({
           options={
             category === "supplier_payment"
               ? suppliers.map((party) => ({ id: party.id, label: party.name }))
-              : [{ id: "", label: "—" }, ...ctx.parties.map((party) => ({ id: party.id, label: party.name }))]
+              : [
+                  { id: "", label: `${labelFor("entity", "partner")} (tùy chọn)` },
+                  ...ctx.parties.map((party) => ({ id: party.id, label: party.name })),
+                ]
           }
           onChange={setPartnerId}
         />
       )}
       <AccountUnit fields={fields} onChange={setFields} testId="money-pay" />
-    </CommandForm>
+    </ComposeShell>
   );
 }
 

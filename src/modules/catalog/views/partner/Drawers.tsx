@@ -90,36 +90,38 @@ export function PartnerViewDrawer({
         ) : null}
       </div>
 
-      <div className="drawer-footer drawer-footer--between">
-        <div>
-          {canDeactivate && partner.status === "active" ? (
-            <Form method="post" data-testid="deactivate-partner-form">
-              <input type="hidden" name="intent" value="deactivate_partner" />
-              <input type="hidden" name="id" value={partner.id} />
-              <button
-                className="button button--danger"
-                type="submit"
-                aria-label={TERM.deactivate_partner}
-                title={TERM.deactivate_partner}
-                data-testid="deactivate-partner"
-              >
-                {TERM.deactivate_partner}
-              </button>
-            </Form>
-          ) : null}
-        </div>
-        <div className="drawer-footer__actions">
+      {(canDeactivate && partner.status === "active") || canEdit ? (
+        <div className="drawer-footer drawer-footer--between">
+          <div>
+            {canDeactivate && partner.status === "active" ? (
+              <Form method="post" data-testid="deactivate-partner-form">
+                <input type="hidden" name="intent" value="deactivate_partner" />
+                <input type="hidden" name="id" value={partner.id} />
+                <button
+                  className="button button--danger"
+                  type="submit"
+                  aria-label={TERM.deactivate_partner}
+                  title={TERM.deactivate_partner}
+                  data-testid="deactivate-partner"
+                >
+                  {TERM.deactivate_partner}
+                </button>
+              </Form>
+            ) : null}
+          </div>
           {canEdit ? (
-            <button
-              type="button"
-              className="button button--primary"
-              onClick={onEdit}
-            >
-              Sửa
-            </button>
+            <div className="drawer-footer__actions">
+              <button
+                type="button"
+                className="button button--primary"
+                onClick={onEdit}
+              >
+                Sửa
+              </button>
+            </div>
           ) : null}
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

@@ -56,16 +56,16 @@ export function Drawer({
             title={`${labelFor("action", "close")} (Esc)`}
           >
             <svg
-              width="22"
-              height="22"
-              viewBox="0 0 22 22"
+              width="16"
+              height="16"
+              viewBox="0 0 16 16"
               fill="none"
               aria-hidden="true"
             >
               <path
-                d="M5 5l12 12M17 5L5 17"
+                d="M4 4l8 8M12 4L4 12"
                 stroke="currentColor"
-                strokeWidth={2.5}
+                strokeWidth={2}
                 strokeLinecap="round"
               />
             </svg>

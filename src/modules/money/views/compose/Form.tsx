@@ -22,9 +22,9 @@ import { RefundFields } from "./RefundFields.tsx";
 import { TransferFields } from "./TransferFields.tsx";
 
 const CHIPS = [
-  { id: "receive", label: kindLabel("receive") },
-  { id: "pay", label: kindLabel("pay") },
-  { id: "transfer", label: labelFor("action", "transfer_voucher") },
+  { id: "receive", label: kindLabel("receive"), tone: "receive" as const },
+  { id: "pay", label: kindLabel("pay"), tone: "pay" as const },
+  { id: "transfer", label: labelFor("action", "transfer_voucher"), tone: "transfer" as const },
 ] as const;
 
 function titleOf(document: ComposeDocument): string {
@@ -67,58 +67,100 @@ export function ComposeForm({
 }) {
   const [category, setCategory] = useState<PayCategory>("supplier_payment");
   const choice = document === "refund" ? "refund" : category;
+
+  const topSlot = (
+    <>
+      <ChoiceButtons
+        label={labelFor("field", "cash_kind")}
+        testId="money-document"
+        value={chipOf(document)}
+        options={CHIPS}
+        onChange={(chip) => {
+          const next: ComposeDocument = chip === "pay" ? "pay" : chip;
+          onRoute(routeFor(kind, state, next));
+        }}
+      />
+      {error === null ? null : (
+        <p className="strip strip--danger" role="alert">
+          {moneyErrorLabel(error)}
+        </p>
+      )}
+    </>
+  );
+
+  const categorySlot = (
+    <div
+      className="money-cat-grid"
+      role="group"
+      aria-label={labelFor("field", "cash_category")}
+      data-testid="money-pay-category"
+    >
+      {PAY_CHOICE_ORDER.map((item) => {
+        const value = item.document === "refund" ? "refund" : item.category;
+        const text =
+          item.document === "refund"
+            ? labelFor("cash_category", "customer_refund")
+            : categoryLabel(item.category);
+        return (
+          <button
+            key={value}
+            type="button"
+            className="money-cat-chip"
+            data-tone="pay"
+            aria-pressed={choice === value}
+            onClick={() => {
+              if (value === "refund") {
+                onRoute(routeFor(kind, state, "refund"));
+                return;
+              }
+              if (!isPayCategory(value)) return;
+              setCategory(value);
+              if (document !== "pay") onRoute(routeFor(kind, state, "pay"));
+            }}
+          >
+            {text}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const receiveStatus =
+    document === "receive" ? (
+      <span className="money-status money-status--muted" data-testid="money-receive-category">
+        {labelFor("cash_category", "customer_receipt")}
+      </span>
+    ) : undefined;
+
   return (
-    <Drawer isOpen title={titleOf(document)} onClose={onClose}>
-      <div className="drawer-form__body" data-testid="money-compose">
-        <ChoiceButtons
-          label={labelFor("field", "cash_kind")}
-          testId="money-document"
-          value={chipOf(document)}
-          options={CHIPS}
-          onChange={(chip) => {
-            const next: ComposeDocument = chip === "pay" ? "pay" : chip;
-            onRoute(routeFor(kind, state, next));
-          }}
+    <Drawer isOpen title={titleOf(document)} status={receiveStatus} onClose={onClose}>
+      {document === "receive" ? (
+        <ReceiveFields key="receive" ctx={ctx} submitting={submitting} topSlot={topSlot} onClose={onClose} />
+      ) : null}
+      {document === "pay" ? (
+        <PayFields
+          key={category}
+          ctx={ctx}
+          category={category}
+          submitting={submitting}
+          topSlot={topSlot}
+          categorySlot={categorySlot}
+          onClose={onClose}
         />
-        {document === "receive" ? <p data-testid="money-receive-category">{labelFor("cash_category", "customer_receipt")}</p> : null}
-        {document === "pay" || document === "refund" ? (
-          <label className="field">
-            {labelFor("field", "cash_category")}
-            <select
-              className="field__input"
-              data-testid="money-pay-category"
-              value={choice}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (value === "refund") {
-                  onRoute(routeFor(kind, state, "refund"));
-                  return;
-                }
-                if (!isPayCategory(value)) return;
-                setCategory(value);
-                if (document !== "pay") onRoute(routeFor(kind, state, "pay"));
-              }}
-            >
-              {PAY_CHOICE_ORDER.map((item) => (
-                <option key={item.document === "refund" ? "refund" : item.category} value={item.document === "refund" ? "refund" : item.category}>
-                  {item.document === "refund" ? labelFor("cash_category", "customer_refund") : categoryLabel(item.category)}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : null}
-        {error === null ? null : (
-          <p className="strip strip--danger" role="alert">
-            {moneyErrorLabel(error)}
-          </p>
-        )}
-        {document === "receive" ? <ReceiveFields key="receive" ctx={ctx} submitting={submitting} /> : null}
-        {document === "pay" ? (
-          <PayFields key={category} ctx={ctx} category={category} submitting={submitting} />
-        ) : null}
-        {document === "refund" ? <RefundFields key="refund" ctx={ctx} submitting={submitting} /> : null}
-        {document === "transfer" ? <TransferFields key="transfer" ctx={ctx} submitting={submitting} /> : null}
-      </div>
+      ) : null}
+      {document === "refund" ? (
+        <RefundFields
+          key="refund"
+          ctx={ctx}
+          submitting={submitting}
+          topSlot={topSlot}
+          categorySlot={categorySlot}
+          onClose={onClose}
+        />
+      ) : null}
+      {document === "transfer" ? (
+        <TransferFields key="transfer" ctx={ctx} submitting={submitting} topSlot={topSlot} onClose={onClose} />
+      ) : null}
     </Drawer>
   );
 }
