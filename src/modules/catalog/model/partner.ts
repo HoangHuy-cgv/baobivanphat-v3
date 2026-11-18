@@ -147,8 +147,8 @@ function parseContactPhone(value: unknown): string | null {
   }
   const trimmed = value.trim();
   if (trimmed === "") return null;
-  if (!/^[0-9\s.\-]+$/.test(trimmed)) {
-    throw new PartnerError("invalid_contact_phone", "a contact phone uses digits, spaces, dots, and dashes");
+  if (!/^\+?[0-9\s.\-]+$/.test(trimmed)) {
+    throw new PartnerError("invalid_contact_phone", "a contact phone uses an optional leading plus, digits, spaces, dots, and dashes");
   }
   const digits = trimmed.replace(/\D/g, "").length;
   if (digits < 8 || digits > 15) {

@@ -234,6 +234,12 @@ describe("parsePartnerInput", () => {
       parsePartnerInput({ ...customerOnly, contactPhone: "0901 234 567" }).contactPhone,
     ).toBe("0901 234 567");
     expect(parsePartnerInput({ ...customerOnly, contactPhone: "" }).contactPhone).toBeNull();
+    expect(
+      parsePartnerInput({ ...customerOnly, contactPhone: "+84 901 234 567" }).contactPhone,
+    ).toBe("+84 901 234 567");
+    expect(
+      refusal(() => parsePartnerInput({ ...customerOnly, contactPhone: "0901-abc-567" })),
+    ).toBe("invalid_contact_phone");
   });
 
   it("clears shipping address when partner has no customer role", () => {
