@@ -349,11 +349,17 @@
     z-index: 250;
     background: var(--card);
     border-right: 1px solid var(--border);
+    visibility: hidden;
+    pointer-events: none;
     transform: translateX(-105%);
-    transition: transform var(--duration-fast) var(--easing);
+    transition:
+      transform var(--duration-fast) var(--easing),
+      visibility var(--duration-fast) var(--easing);
   }
 
   .sidebar--open {
+    visibility: visible;
+    pointer-events: auto;
     transform: translateX(0);
   }
 

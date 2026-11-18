@@ -1,20 +1,26 @@
 import { useState } from "react";
-import { useActionData, useLoaderData, useNavigate, useNavigation, useSearchParams } from "react-router";
+import { useActionData, useFetcher, useLoaderData, useNavigate, useNavigation, useSearchParams } from "react-router";
 
 import { ScreenRefusal } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { SearchField } from "../../platform/public.ts";
-import { postedAmount, TIME_SPAN_IDS, type TimeSpan } from "../../cash/public.ts";
+import { TIME_SPAN_IDS, type FinancialAccount, type TimeSpan } from "../../cash/public.ts";
 import { composeContext } from "./commands.ts";
-import { BlowingTable } from "./blowing/Table.tsx";
-import { BlowingDrawer } from "./blowing/Drawer.tsx";
+import { AccountsTable } from "./accounts/Table.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
 import { LedgerDrawer } from "./ledger/Drawer.tsx";
 import { LedgerTable } from "./ledger/Table.tsx";
-import { assemble, decodeLens, href, resolve, type MoneyRoute } from "./lens.ts";
-import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel, stateLabel } from "./labels.ts";
-import { moneyAction, moneyLoader } from "./post.ts";
+import { PayableTable } from "./payable/Table.tsx";
 import { ReceivableTable } from "./receivable/Table.tsx";
+import { assemble, decodeLens, href, resolve, type CashKindFilter, type ComposeDocument, type MoneyRoute } from "./lens.ts";
+import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel } from "./labels.ts";
+import { moneyAction, moneyLoader } from "./post.ts";
+
+const DIRECTION_FILTERS: readonly { id: CashKindFilter; label: string }[] = [
+  { id: "all", label: labelFor("time_span", "all") },
+  { id: "receive", label: labelFor("cash_kind", "receive") },
+  { id: "pay", label: labelFor("cash_kind", "pay") },
+];
 
 export default function MoneyPage() {
   const desk = useLoaderData<typeof moneyLoader>();
@@ -22,71 +28,108 @@ export default function MoneyPage() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const navigation = useNavigation();
+  const invoiceFetcher = useFetcher();
+
   const [query, setQuery] = useState("");
   const [span, setSpan] = useState<TimeSpan>("all");
   const [openPartnerId, setOpenPartnerId] = useState<string | null>(null);
+  const [openPayablePartnerId, setOpenPayablePartnerId] = useState<string | null>(null);
+  const [openAccount, setOpenAccount] = useState<FinancialAccount | null>(null);
+
+  if (desk.screen === "refused") {
+    return <ScreenRefusal screen="money" />;
+  }
+
   const route = decodeLens(params);
-  const lens = assemble(route, { query, openPartnerId });
+  const lens = assemble(route, { query, openPartnerId, openPayablePartnerId, openAccount });
   const resolved = resolve(desk, lens, new Date(), span);
+
+  if (resolved.surface === "refused") {
+    return <ScreenRefusal screen="money" />;
+  }
+
   const submitting = navigation.state !== "idle";
-  const error = actionData?.error ?? null;
+  const error = actionData && "error" in actionData ? actionData.error : null;
+
+  const togglingOrderId =
+    invoiceFetcher.state !== "idle" && typeof invoiceFetcher.formData?.get("command") === "string"
+      ? (JSON.parse(invoiceFetcher.formData.get("command") as string) as { orderId?: string })?.orderId ?? null
+      : null;
 
   function go(next: MoneyRoute) {
     navigate(href(next));
   }
 
-  if (desk.screen === "refused" || resolved.surface === "refused") {
-    return <ScreenRefusal screen="money" />;
-  }
-
-  const selected = resolved.surface === "ledger" ? resolved.kind : resolved.surface;
-
-  function openTab(id: (typeof MONEY_TABS)[number]["id"]) {
+  function openTab(tabId: (typeof MONEY_TABS)[number]["id"]) {
     setOpenPartnerId(null);
-    if (id === "receivable") {
-      go({ surface: "receivable" });
-      return;
+    setOpenPayablePartnerId(null);
+    setOpenAccount(null);
+    if (tabId === "cashbook") {
+      go({ surface: "cashbook", kind: "all", state: "all", focus: { mode: "shut" } });
+    } else {
+      go({ surface: tabId, focus: { mode: "shut" } });
     }
-    if (id === "blowing") {
-      go({
-        surface: "blowing",
-        month: route.surface === "blowing" ? route.month : null,
-        focus: { mode: "shut" },
-      });
-      return;
-    }
-    go({ surface: "ledger", kind: id, state: "all", focus: { mode: "shut" } });
   }
+
+  function handleOpenCompose() {
+    const defaultDoc: ComposeDocument =
+      resolved.surface === "payable" ||
+      (resolved.surface === "cashbook" && resolved.kind === "pay")
+        ? "pay"
+        : "receive";
+    go({ ...route, focus: { mode: "compose", document: defaultDoc } });
+  }
+
+  function handleToggleInvoice(orderId: string, invoiced: boolean) {
+    invoiceFetcher.submit(
+      { command: JSON.stringify({ kind: "toggle-invoiced", orderId, invoiced }) },
+      { method: "post" },
+    );
+  }
+
+  const payableHasDocs = desk.board.payables.partners.length > 0 || desk.board.payables.total > 0;
 
   const cards = [
     {
+      id: "cashbook" as const,
+      label: labelFor("money", "cashbook"),
+      tone: "cashbook" as const,
+      testId: "money-tab-cashbook",
+      displayValue: formatDong(desk.board.accounts.total),
+      valueTestId: undefined,
+      ariaLabel: undefined,
+    },
+    {
       id: "receivable" as const,
-      tone: "debt",
-      amount: desk.board.receivables.total,
-      caption: "Tổng phải thu",
+      label: labelFor("money", "receivable"),
+      tone: "receivable" as const,
+      testId: "money-tab-receivable",
+      displayValue: formatDong(desk.board.receivables.total),
+      valueTestId: "money-total-receivable",
+      ariaLabel: `Tổng phải thu ${formatDong(desk.board.receivables.total)}`,
     },
     {
-      id: "receive" as const,
-      tone: "in",
-      amount: postedAmount(desk.board.vouchers, "receive"),
-      caption: stateLabel("posted"),
+      id: "payable" as const,
+      label: labelFor("money", "payable"),
+      tone: "payable" as const,
+      testId: "money-tab-payable",
+      displayValue: payableHasDocs ? formatDong(desk.board.payables.total) : "—",
+      valueTestId: undefined,
+      ariaLabel: undefined,
     },
     {
-      id: "pay" as const,
-      tone: "out",
-      amount: postedAmount(desk.board.vouchers, "pay"),
-      caption: stateLabel("posted"),
-    },
-    {
-      id: "blowing" as const,
-      tone: "fund",
-      amount: desk.board.blowing.fund,
-      caption: labelFor("accounting_unit", "blowing_fund"),
+      id: "accounts" as const,
+      label: labelFor("field", "account"),
+      tone: "accounts" as const,
+      testId: "money-tab-accounts",
+      displayValue: formatDong(desk.board.accounts.total),
+      valueTestId: undefined,
+      ariaLabel: undefined,
     },
   ];
 
   return (
-    <main className="page money-page">
+    <main className="page money-page" data-testid="money-page">
       <div className="money-filter">
         <div className="money-span" role="group" aria-label="Khoảng thời gian">
           {TIME_SPAN_IDS.map((id) => (
@@ -109,161 +152,149 @@ export default function MoneyPage() {
             query={query}
             onQuery={setQuery}
           />
-          {resolved.surface === "ledger" ? (
-            <div className="seg-group" role="group" aria-label={labelFor("field", "status")}>
-              {LEDGER_FILTERS.map((filter) => (
-                <button
-                  key={filter.id}
-                  type="button"
-                  className="seg-btn"
-                  aria-pressed={resolved.state === filter.id}
-                  onClick={() =>
-                    go({
-                      surface: "ledger",
-                      kind: resolved.kind,
-                      state: filter.id,
-                      focus: { mode: "shut" },
-                    })
-                  }
-                >
-                  {filter.label}
-                </button>
-              ))}
-            </div>
+          {resolved.surface === "cashbook" ? (
+            <>
+              <div className="seg-group" role="group" aria-label={labelFor("field", "cash_kind")}>
+                {DIRECTION_FILTERS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="seg-btn"
+                    aria-pressed={resolved.kind === item.id}
+                    onClick={() =>
+                      go({
+                        surface: "cashbook",
+                        kind: item.id,
+                        state: resolved.state,
+                        focus: { mode: "shut" },
+                      })
+                    }
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div className="seg-group" role="group" aria-label={labelFor("field", "status")}>
+                {LEDGER_FILTERS.map((filter) => (
+                  <button
+                    key={filter.id}
+                    type="button"
+                    className="seg-btn"
+                    aria-pressed={resolved.state === filter.id}
+                    onClick={() =>
+                      go({
+                        surface: "cashbook",
+                        kind: resolved.kind,
+                        state: filter.id,
+                        focus: { mode: "shut" },
+                      })
+                    }
+                  >
+                    {filter.label}
+                  </button>
+                ))}
+              </div>
+            </>
           ) : null}
-          {resolved.surface === "ledger" ? (
-            <button
-              type="button"
-              className="button button--primary"
-              data-testid={resolved.kind === "receive" ? "money-open-receive" : "money-open-pay"}
-              onClick={() =>
-                go({
-                  surface: "ledger",
-                  kind: resolved.kind,
-                  state: resolved.state,
-                  focus: {
-                    mode: "compose",
-                    document: resolved.kind === "receive" ? "receive" : "pay",
-                  },
-                })
-              }
-            >
-              {resolved.kind === "receive"
-                ? labelFor("action", "create_receive_voucher")
-                : labelFor("action", "create_pay_voucher")}
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="button button--primary"
+            data-testid="money-open-compose"
+            onClick={handleOpenCompose}
+          >
+            {labelFor("action", "create_voucher")}
+          </button>
         </div>
       </div>
       <div className="money-kpis" role="tablist" aria-label={labelFor("screen", "money")}>
-        {cards.map((card) => {
-          const tab = MONEY_TABS.find((item) => item.id === card.id);
-          if (tab === undefined) return null;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              role="tab"
-              className="money-kpi"
-              data-tone={card.tone}
-              aria-selected={selected === card.id}
-              data-testid={tab.testId}
-              onClick={() => openTab(card.id)}
+        {cards.map((card) => (
+          <button
+            key={card.id}
+            type="button"
+            role="tab"
+            className="money-kpi"
+            data-tone={card.tone}
+            aria-selected={resolved.surface === card.id}
+            data-testid={card.testId}
+            onClick={() => openTab(card.id)}
+          >
+            <span className="money-kpi__label">{card.label}</span>
+            <span
+              className="money-kpi__value"
+              data-testid={card.valueTestId}
+              aria-label={card.ariaLabel}
             >
-              <span className="money-kpi__label">{tab.label}</span>
-              <span
-                className="money-kpi__value"
-                data-testid={card.id === "receivable" ? "money-total-receivable" : undefined}
-                aria-label={`${card.caption} ${formatDong(card.amount)}`}
-              >
-                {formatDong(card.amount)}
-              </span>
-            </button>
-          );
-        })}
+              {card.displayValue}
+            </span>
+          </button>
+        ))}
       </div>
-      {error !== null && !drawerOpen(resolved) ? (
+      {error !== null && resolved.focus.mode === "shut" ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}
         </p>
       ) : null}
-      {resolved.surface === "ledger" && resolved.focus.mode === "moved" ? (
+      {resolved.focus.mode === "moved" ? (
         <p className="strip" data-testid="money-moved">{`Chuyển quỹ ${resolved.focus.code}`}</p>
+      ) : null}
+      {resolved.surface === "cashbook" ? (
+        <LedgerTable
+          rows={resolved.rows}
+          query={resolved.query}
+          onOpen={(voucherId) => go({ ...route, focus: { mode: "view", voucherId } })}
+        />
       ) : null}
       {resolved.surface === "receivable" ? (
         <ReceivableTable
           lines={resolved.lines}
           query={resolved.query}
-          openPartnerId={resolved.openPartnerId}
+          openPartnerId={openPartnerId}
+          togglingOrderId={togglingOrderId}
           onToggle={setOpenPartnerId}
+          onToggleInvoice={handleToggleInvoice}
         />
       ) : null}
-      {resolved.surface === "ledger" ? (
-        <LedgerTable
-          kind={resolved.kind}
-          rows={resolved.rows}
+      {resolved.surface === "payable" ? (
+        <PayableTable
+          partners={resolved.partners}
           query={resolved.query}
-          onOpen={(voucherId) =>
-            go({
-              surface: "ledger",
-              kind: resolved.kind,
-              state: resolved.state,
-              focus: { mode: "view", voucherId },
-            })
-          }
+          openPartnerId={openPayablePartnerId}
+          onToggle={setOpenPayablePartnerId}
         />
       ) : null}
-      {resolved.surface === "blowing" ? (
-        <BlowingTable
-          month={resolved.month}
-          months={resolved.months}
-          totals={resolved.totals}
-          rows={resolved.rows}
-          onMonth={(month) => go({ surface: "blowing", month, focus: { mode: "shut" } })}
-          onOpen={(voucherId) =>
-            go({ surface: "blowing", month: resolved.month, focus: { mode: "view", voucherId } })
-          }
+      {resolved.surface === "accounts" ? (
+        <AccountsTable
+          accounts={resolved.accounts}
+          vouchers={resolved.vouchers}
+          transfers={resolved.transfers}
+          query={resolved.query}
+          openAccount={openAccount}
+          onToggle={setOpenAccount}
+          onOpenVoucher={(voucherId) => go({ ...route, focus: { mode: "view", voucherId } })}
         />
       ) : null}
-      {resolved.surface === "ledger" && resolved.focus.mode === "view" ? (
+      {resolved.focus.mode === "view" ? (
         <LedgerDrawer
           key={resolved.focus.row.id}
           focus={resolved.focus}
           submitting={submitting}
           error={error}
-          onClose={() =>
-            go({ surface: "ledger", kind: resolved.kind, state: resolved.state, focus: { mode: "shut" } })
-          }
+          onClose={() => go({ ...route, focus: { mode: "shut" } })}
         />
       ) : null}
-      {resolved.surface === "ledger" && resolved.focus.mode === "compose" ? (
+      {resolved.focus.mode === "compose" ? (
         <ComposeForm
           document={resolved.focus.document}
-          kind={resolved.kind}
-          state={resolved.state}
+          kind={resolved.surface === "cashbook" ? resolved.kind : "receive"}
+          state={resolved.surface === "cashbook" ? resolved.state : "all"}
           ctx={composeContext(desk)}
           submitting={submitting}
           error={error}
-          onClose={() =>
-            go({ surface: "ledger", kind: resolved.kind, state: resolved.state, focus: { mode: "shut" } })
-          }
+          defaultUnit="van_phat"
+          onClose={() => go({ ...route, focus: { mode: "shut" } })}
           onRoute={go}
-        />
-      ) : null}
-      {resolved.surface === "blowing" && resolved.focus.mode === "view" ? (
-        <BlowingDrawer
-          key={resolved.focus.row.id}
-          focus={resolved.focus}
-          submitting={submitting}
-          error={error}
-          onClose={() => go({ surface: "blowing", month: resolved.month, focus: { mode: "shut" } })}
         />
       ) : null}
     </main>
   );
-}
-
-function drawerOpen(resolved: { surface: "receivable" | "ledger" | "blowing"; focus?: { mode: string } }): boolean {
-  if (resolved.surface === "receivable" || resolved.focus === undefined) return false;
-  return resolved.focus.mode === "view" || resolved.focus.mode === "compose";
 }

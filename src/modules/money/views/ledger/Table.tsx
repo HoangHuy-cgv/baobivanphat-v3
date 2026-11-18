@@ -2,16 +2,14 @@ import type { CSSProperties } from "react";
 
 import { Pagination, useTablePage } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import type { LedgerRow, VoucherKind } from "../../../cash/public.ts";
+import type { LedgerRow } from "../../../cash/public.ts";
 import { accountLabel, categoryLabel, formatDong, formatMoneyDate, ledgerSubject, stateLabel } from "../labels.ts";
 
 export function LedgerTable({
-  kind,
   rows,
   query,
   onOpen,
 }: {
-  kind: VoucherKind;
   rows: readonly LedgerRow[];
   query: string;
   onOpen: (voucherId: string) => void;
@@ -28,18 +26,20 @@ export function LedgerTable({
         <table className="catalog-table" data-testid="money-ledger-table">
           <colgroup>
             <col style={{ width: "11%" }} />
-            <col style={{ width: "31%" }} />
-            <col style={{ width: "19%" }} />
-            <col style={{ width: "14%" }} />
+            <col style={{ width: "25%" }} />
+            <col style={{ width: "17%" }} />
             <col style={{ width: "13%" }} />
-            <col style={{ width: "12%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "10%" }} />
           </colgroup>
           <thead>
             <tr>
               <th>Ngày</th>
-              <th>{kind === "receive" ? labelFor("entity", "partner") : "Đối tượng / Nội dung"}</th>
+              <th>Đối tượng / Nội dung</th>
               <th>{labelFor("field", "cash_category")}</th>
-              <th className="num">{labelFor("field", "amount")}</th>
+              <th className="num">{labelFor("cash_kind", "receive")}</th>
+              <th className="num">{labelFor("cash_kind", "pay")}</th>
               <th>{labelFor("field", "account")}</th>
               <th>{labelFor("field", "status")}</th>
             </tr>
@@ -47,7 +47,7 @@ export function LedgerTable({
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={6} className="catalog-table__empty">
+                <td colSpan={7} className="catalog-table__empty">
                   Không có dữ liệu phù hợp
                 </td>
               </tr>
@@ -62,9 +62,26 @@ export function LedgerTable({
                   <td>{formatMoneyDate(row.createdAt)}</td>
                   <td>{ledgerSubject(row) || "—"}</td>
                   <td>{categoryLabel(row.category, row.kind)}</td>
-                  <td className="num">{formatDong(row.amount)}</td>
+                  <td className="num">
+                    {row.kind === "receive" ? (
+                      <span className="tone-primary">{formatDong(row.amount)}</span>
+                    ) : (
+                      <span className="cell-faint">—</span>
+                    )}
+                  </td>
+                  <td className="num">
+                    {row.kind === "pay" ? (
+                      <span className="tone-danger">{formatDong(row.amount)}</span>
+                    ) : (
+                      <span className="cell-faint">—</span>
+                    )}
+                  </td>
                   <td>{accountLabel(row.account)}</td>
-                  <td>{stateLabel(row.state)}</td>
+                  <td>
+                    <span className={`money-status money-status--${row.state}`}>
+                      {stateLabel(row.state)}
+                    </span>
+                  </td>
                 </tr>
               ))
             )}

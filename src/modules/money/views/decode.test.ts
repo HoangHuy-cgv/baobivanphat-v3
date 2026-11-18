@@ -3,21 +3,40 @@ import { describe, expect, it } from "vitest";
 import { DecodeError } from "../../platform/public.ts";
 import { decodeBoard, decodePartyList } from "./decode.ts";
 
+const sampleTransfer = {
+  id: "tr-1",
+  code: "TR-1",
+  fromAccount: "sacom" as const,
+  toAccount: "cash" as const,
+  unit: "van_phat" as const,
+  amount: 100,
+  note: null,
+  state: "posted" as const,
+  createdBy: "e-1",
+  createdAt: "2026-11-01T00:00:00.000Z",
+};
+
 const board = {
   receivables: { total: 10, partners: [] },
   payables: { total: 0, partners: [] },
-  accounts: { total: 0, items: [{ account: "cash", inTotal: 5, outTotal: 7, balance: -2 }] },
+  accounts: { total: 0, items: [{ account: "cash" as const, inTotal: 5, outTotal: 7, balance: -2 }] },
   vouchers: [],
   blowing: { fund: 1, months: [], rows: [] },
-  transfers: [{ id: "tr-1", code: "TR-1" }],
+  transfers: [sampleTransfer],
 };
 
 describe("decodeBoard", () => {
-  it("drops transfers and keeps exactly the five board keys", () => {
+  it("decodes transfers when present and keeps board keys", () => {
     const decoded = decodeBoard(board);
-    expect(Object.keys(decoded)).toEqual(["receivables", "payables", "accounts", "vouchers", "blowing"]);
+    expect(decoded.transfers).toEqual([sampleTransfer]);
     expect(decoded.accounts.items[0]?.balance).toBe(-2);
     expect(decoded.blowing.fund).toBe(1);
+  });
+
+  it("defaults transfers to empty array when omitted", () => {
+    const { transfers: _omitted, ...rest } = board;
+    const decoded = decodeBoard(rest);
+    expect(decoded.transfers).toEqual([]);
   });
 
   it("refuses a blowing row whose state is not posted", () => {

@@ -1,13 +1,12 @@
 import { useState, type ReactNode } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
-import { categorySpec, type ReceiveCategory } from "../../../cash/public.ts";
+import { categorySpec, type AccountingUnit, type ReceiveCategory } from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, ReceiveDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { formatDong } from "../labels.ts";
 import { AccountUnit, AmountBox, ComposeShell, Picker, optionalPickerLabel } from "./choices.tsx";
 
-const EMPTY: MoneyFields = { account: "sacom", unit: "van_phat", amount: "", note: "" };
 
 export function ReceiveFields({
   ctx,
@@ -15,6 +14,7 @@ export function ReceiveFields({
   submitting,
   topSlot,
   categorySlot,
+  defaultUnit,
   onClose,
 }: {
   ctx: ComposeContext;
@@ -22,6 +22,7 @@ export function ReceiveFields({
   submitting: boolean;
   topSlot: ReactNode;
   categorySlot: ReactNode;
+  defaultUnit?: AccountingUnit;
   onClose: () => void;
 }) {
   const spec = categorySpec("receive", category);
@@ -35,7 +36,12 @@ export function ReceiveFields({
         : "",
   );
   const [employeeId, setEmployeeId] = useState("");
-  const [fields, setFields] = useState<MoneyFields>(EMPTY);
+  const [fields, setFields] = useState<MoneyFields>({
+    account: "sacom",
+    unit: defaultUnit ?? "van_phat",
+    amount: "",
+    note: "",
+  });
   const [amounts, setAmounts] = useState<Record<string, string>>({});
   const orders =
     spec.allocation === "sales_order"

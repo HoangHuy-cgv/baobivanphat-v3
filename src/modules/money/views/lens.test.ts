@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MoneyBoard } from "../../cash/public.ts";
 import type { MoneyDesk } from "./decode.ts";
-import { assemble, decodeLens, href, resolve, type MoneyRoute } from "./lens.ts";
+import { assemble, decodeLens, href, resolve, resolveBlowing, type MoneyRoute } from "./lens.ts";
 import { LEDGER_FILTERS } from "./labels.ts";
 
 const NOW = new Date("2026-10-15T06:00:00Z");
@@ -42,7 +42,7 @@ const board: MoneyBoard = {
     ],
   },
   payables: { total: 0, partners: [] },
-  accounts: { total: 0, items: [] },
+  accounts: { total: 0, items: [{ account: "cash", inTotal: 20, outTotal: 0, balance: 20 }] },
   vouchers: [
     {
       ...shared,
@@ -76,27 +76,51 @@ const desk: MoneyDesk = {
   screen: "open",
   role: "accountant",
   board,
+  transfers: [],
   parties: [],
   people: [],
 };
 
 describe("decodeLens", () => {
-  it("opens Phải thu with an empty query and Phiếu thu when only a known status is set", () => {
-    expect(decodeLens(new URLSearchParams())).toEqual({ surface: "receivable" });
+  it("opens Sổ quỹ with an empty query and status=draft sets Nháp", () => {
+    expect(decodeLens(new URLSearchParams())).toEqual({
+      surface: "cashbook",
+      kind: "all",
+      state: "all",
+      focus: { mode: "shut" },
+    });
     expect(decodeLens(new URLSearchParams("status=draft"))).toEqual({
-      surface: "ledger",
-      kind: "receive",
+      surface: "cashbook",
+      kind: "all",
       state: "draft",
       focus: { mode: "shut" },
     });
-    expect(decodeLens(new URLSearchParams("status=nope"))).toEqual({ surface: "receivable" });
-    expect(decodeLens(new URLSearchParams("tab=payable"))).toEqual({ surface: "receivable" });
+    expect(decodeLens(new URLSearchParams("status=nope"))).toEqual({
+      surface: "cashbook",
+      kind: "all",
+      state: "all",
+      focus: { mode: "shut" },
+    });
+    expect(decodeLens(new URLSearchParams("tab=cashbook&kind=pay&status=posted"))).toEqual({
+      surface: "cashbook",
+      kind: "pay",
+      state: "posted",
+      focus: { mode: "shut" },
+    });
+    expect(decodeLens(new URLSearchParams("tab=payable"))).toEqual({
+      surface: "payable",
+      focus: { mode: "shut" },
+    });
+    expect(decodeLens(new URLSearchParams("tab=accounts&open=v1"))).toEqual({
+      surface: "accounts",
+      focus: { mode: "view", voucherId: "v1" },
+    });
   });
 
   it("offers Chờ duyệt as a fourth status the ledger accepts", () => {
     expect(decodeLens(new URLSearchParams("status=unapproved"))).toEqual({
-      surface: "ledger",
-      kind: "receive",
+      surface: "cashbook",
+      kind: "all",
       state: "unapproved",
       focus: { mode: "shut" },
     });
@@ -110,41 +134,33 @@ describe("decodeLens", () => {
     expect(LEDGER_FILTERS.find((filter) => filter.id === "unapproved")?.label).toBe("Chờ duyệt");
   });
 
-  it("lets moved win over compose, and ignores compose on Máy thổi", () => {
+  it("lets moved win over compose on cashbook", () => {
     expect(decodeLens(new URLSearchParams("tab=receive&moved=TR-1&compose=refund&open=x"))).toEqual({
-      surface: "ledger",
+      surface: "cashbook",
       kind: "receive",
       state: "all",
       focus: { mode: "moved", code: "TR-1" },
-    });
-    expect(decodeLens(new URLSearchParams("tab=blowing&month=2026-10&compose=refund&status=draft&open=same"))).toEqual({
-      surface: "blowing",
-      month: "2026-10",
-      focus: { mode: "view", voucherId: "same" },
     });
   });
 
   it("round-trips every route href itself writes", () => {
     const routes: MoneyRoute[] = [
-      { surface: "receivable" },
+      { surface: "cashbook", kind: "all", state: "all", focus: { mode: "shut" } },
+      { surface: "receivable", focus: { mode: "shut" } },
+      { surface: "payable", focus: { mode: "shut" } },
+      { surface: "accounts", focus: { mode: "view", voucherId: "v-1" } },
       {
-        surface: "ledger",
+        surface: "cashbook",
         kind: "receive",
         state: "draft",
         focus: { mode: "compose", document: "receive" },
       },
       {
-        surface: "ledger",
+        surface: "cashbook",
         kind: "pay",
         state: "all",
         focus: { mode: "moved", code: "TR-2601-01" },
       },
-      {
-        surface: "blowing",
-        month: "2026-10",
-        focus: { mode: "view", voucherId: "same" },
-      },
-      { surface: "blowing", month: null, focus: { mode: "shut" } },
     ];
     for (const route of routes) expect(roundTrip(route)).toBe(href(route));
   });
@@ -153,7 +169,7 @@ describe("decodeLens", () => {
 describe("resolve", () => {
   it("returns refused without reading the lens", () => {
     expect(
-      resolve({ screen: "refused" }, { surface: "receivable", query: "x", openPartnerId: "p" }, NOW),
+      resolve({ screen: "refused" }, { surface: "receivable", query: "x", openPartnerId: "p", focus: { mode: "shut" } }, NOW),
     ).toEqual({ surface: "refused" });
   });
 
@@ -166,11 +182,11 @@ describe("resolve", () => {
     expect(resolved).toMatchObject({ surface: "receivable", total: 900, lines: [] });
   });
 
-  it("reads a ledger view from vouchers and a blowing view from blowing rows", () => {
-    const ledger = resolve(
+  it("reads cashbook view from vouchers and blowing view via resolveBlowing", () => {
+    const cashbook = resolve(
       desk,
       {
-        surface: "ledger",
+        surface: "cashbook",
         kind: "receive",
         query: "",
         state: "all",
@@ -178,42 +194,28 @@ describe("resolve", () => {
       },
       NOW,
     );
-    const blowing = resolve(
-      desk,
-      { surface: "blowing", month: "2026-10", focus: { mode: "view", voucherId: "same" } },
-      NOW,
-    );
-    expect(ledger).toMatchObject({ surface: "ledger" });
-    expect(blowing).toMatchObject({ surface: "blowing" });
-    if (ledger.surface !== "ledger" || ledger.focus.mode !== "view") throw new Error("ledger focus");
-    if (blowing.surface !== "blowing" || blowing.focus.mode !== "view") throw new Error("blowing focus");
-    expect(ledger.focus.grid.map((field) => field.label)).toContain("Còn chưa phân bổ");
+    const blowing = resolveBlowing(desk, "2026-10", NOW, { mode: "view", voucherId: "same" });
+    expect(cashbook).toMatchObject({ surface: "cashbook" });
+    expect(blowing).toMatchObject({ month: "2026-10" });
+    if (cashbook.surface !== "cashbook" || cashbook.focus.mode !== "view") throw new Error("cashbook focus");
+    if (blowing.focus.mode !== "view") throw new Error("blowing focus");
+    expect(cashbook.focus.grid.map((field) => field.label)).toContain("Còn chưa phân bổ");
     expect(blowing.focus.grid.map((field) => field.label)).not.toContain("Còn chưa phân bổ");
     expect(blowing.focus.row.state).toBe("posted");
   });
 
-  it("marks a missing id instead of joining the other slice", () => {
-    const blowingOnly: MoneyDesk = {
-      ...desk,
-      board: {
-        ...board,
-        blowing: {
-          ...board.blowing,
-          rows: board.blowing.rows.map((row) => ({ ...row, id: "blow-only" })),
-        },
-      },
-    };
+  it("marks a missing id when voucher is not found", () => {
     const resolved = resolve(
-      blowingOnly,
+      desk,
       {
-        surface: "ledger",
+        surface: "cashbook",
         kind: "receive",
         query: "",
         state: "all",
-        focus: { mode: "view", voucherId: "blow-only" },
+        focus: { mode: "view", voucherId: "nonexistent" },
       },
       NOW,
     );
-    expect(resolved).toMatchObject({ surface: "ledger", focus: { mode: "missing" } });
+    expect(resolved).toMatchObject({ surface: "cashbook", focus: { mode: "missing" } });
   });
 });

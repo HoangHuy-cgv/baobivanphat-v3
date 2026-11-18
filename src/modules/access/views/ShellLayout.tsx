@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Form, Link, NavLink, Outlet, redirect, useLoaderData, useLocation } from "react-router";
 
 import { apiFetch, maybe, obj, readJson } from "../../platform/public.ts";
@@ -40,6 +40,9 @@ export async function signOutAction() {
 }
 
 function activeScreenLabel(pathname: string): string {
+  if (pathname === "/me" || pathname.startsWith("/me/")) {
+    return SCREEN_LABEL.me;
+  }
   for (const [screen, path] of Object.entries(SCREEN_PATH) as [ScreenCode, string | undefined][]) {
     if (path !== undefined && (pathname === path || pathname.startsWith(`${path}/`))) {
       return SCREEN_LABEL[screen];
@@ -53,6 +56,15 @@ export default function ShellLayout() {
   const { pathname } = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
   const screenTitle = activeScreenLabel(pathname);
+
+  const openBackdrop = useCallback((node: HTMLDivElement | null) => {
+    if (node === null) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div className="shell">
       <header className="mobile-topbar">
@@ -73,6 +85,7 @@ export default function ShellLayout() {
       </header>
       {mobileOpen ? (
         <div
+          ref={openBackdrop}
           className="mobile-nav-backdrop"
           onClick={() => setMobileOpen(false)}
           aria-hidden="true"
