@@ -8,7 +8,7 @@
 - `money-receive` lists `Phiếu thu` by `Ngày`, `Đối tác`, `Phân loại`, `Số tiền`, `Tài khoản`, and `Trạng thái`. `?status=draft` on `/money` opens this tab with `Nháp` selected. The card shows the posted total.
 - `money-pay` lists `Phiếu chi` by `Ngày`, `Đối tượng / Nội dung`, `Phân loại`, `Số tiền`, `Tài khoản`, and `Trạng thái`.
 - `money-blowing` shows `Doanh thu`, `Chi phí`, `Kết quả tháng`, and `Quỹ Máy thổi`, then the posted rows for the chosen month.
-- `money-compose` opens `Lập phiếu thu`, `Phiếu chi`, or `Chuyển quỹ`. The categories are the closed registry in [money.md §1.4](../business/money.md); the drawer offers the receive and pay sets that registry defines.
+- `money-compose` opens `Lập phiếu thu`, `Phiếu chi`, or `Chuyển quỹ`. The categories are the closed registry in [money.md §1.4](../business/money.md); the drawer offers the receive and pay sets that registry defines, except `NCC hoàn tiền` (`supplier_refund`), which stays off `Lập phiếu thu` until the drawer has a supplier picker.
 - `money-refusal` shows the no-permission screen to every role except `Giám đốc` and `Kế toán`, and shows no money tabs.
 
 ## How to get to it (user POV)
@@ -32,7 +32,7 @@
 
 - `Phải trả` is not on this screen. It waits for purchasing.
 - `Máy thổi` shows the month numbers only. `Chia 50/50 kết quả tháng` is not on the screen.
-- `Lập phiếu thu` offers `Thu khách`, `Bán phế liệu`, and `Thu khác`. `Bán phế liệu` carries no partner and no allocation; `Thu khác` carries an optional partner and no allocation.
+- `Lập phiếu thu` offers `Thu khách`, `Bán phế liệu`, `Hoàn ứng`, `Lãi ngân hàng`, and `Thu khác`. `Bán phế liệu` carries no partner and no allocation; `Thu khác` carries an optional partner and no allocation. `NCC hoàn tiền` is accepted by the API but not offered on the form yet.
 - `Hoàn khách` picks an overpaid posted `Đơn hàng` (`DH-...`) or a posted `Phiếu thu` that still has money left to assign (`PT-...`) directly in the refund target picker.
 - The `Phải thu` expanded subtable shows the order code `DH-...`; ordinary lists still hide codes.
 - The history tables `Phiếu thu` and `Phiếu chi` paginate cleanly across pages; changing tab, filter, search, or time range resets to page 1. Expanding a partner on `Phải thu` is a nested table and never counts as a paginable row.
