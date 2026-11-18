@@ -349,6 +349,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect((await receipt({ category: "bank_interest", partnerId: CUSTOMER })).error).toBe("invalid_partner");
     expect((await receipt({ category: "scrap_sale", employeeId: "employee-payee" })).error).toBe("invalid_employee");
     expect((await receipt({ category: "salary" })).error).toBe("invalid_category");
+    expect((await receipt({ partnerId: CUSTOMER, employeeId: "employee-payee" })).error).toBe("invalid_employee");
 
     signIn("sales", SELLER);
     expect((await receipt({ category: "bank_interest" })).status).toBe(403);

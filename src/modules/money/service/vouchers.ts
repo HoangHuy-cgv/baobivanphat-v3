@@ -264,6 +264,9 @@ export async function createCashReceiptVoucher(
     if (spec.party === "customer") {
       const rawPartner = textOrNull(raw.partnerId) ?? "";
       if (rawPartner === "") throw new MoneyError("invalid_customer", "voucher needs a partner");
+      if (textOrNull(raw.employeeId) !== null) {
+        throw new MoneyError("invalid_employee", `${category} carries no employee`);
+      }
       const customer = await readCustomer(env, rawPartner);
       if (!customer || !customer.active) {
         throw new MoneyError("invalid_customer", `${rawPartner} is no active customer`);
