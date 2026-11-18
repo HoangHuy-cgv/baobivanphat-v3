@@ -147,7 +147,7 @@ The guard covers every kind in that list, not only the kinds that have storage t
 * **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
   Opens for **`prepaid`, `postpaid`, and `credit`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
-* **Gate 2 (Accessory Steps)**: Owned by [money.md §3.3](money.md). `prepaid` and `postpaid` require `order_receivable === 0` before accessory steps (`400 gate2_receivable_unpaid`); `credit` bypasses Gate 2. Delivery payment is a separate rule in §4.1.
+* **Gate 2 (Accessory Steps)**: Owned by [money.md §3.3](money.md). Delivery payment is a separate rule in §4.1.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
   * `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `postpaid` or `credit` order with `order_receivable > 0` remains in `Đang xử lý` until paid in full.

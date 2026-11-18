@@ -84,7 +84,7 @@ describe("sales money & precision", () => {
 
   it("enforces gate2 receivable for prepaid and postpaid only", () => {
     expect(gate2Refusal("prepaid", 1)).toBe("gate2_receivable_unpaid");
-    expect(gate2Refusal("postpaid", 50_000)).toBe("gate2_receivable_unpaid");
+    expect(gate2Refusal("postpaid", 50_000)).toBeNull();
     expect(gate2Refusal("prepaid", 0)).toBeNull();
     expect(gate2Refusal("credit", 99_999_999)).toBeNull();
   });

@@ -149,10 +149,10 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
 
 ### 3.3 Gate 2: accessory gate
 
-* `prepaid` and `postpaid` Customer: Accessory `Bước làm` steps are blocked unless:
+* `prepaid` Customer: Accessory `Bước làm` steps are blocked unless:
   $$\text{order\_receivable} == 0$$
   *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only. Delivery payment is owned by [flow.md §4.1](flow.md): `prepaid` and `postpaid` must be fully paid before `PX`; `credit` delivers first. A `prepaid` or `postpaid` order reaches `Hoàn thành` only once fully collected.
-* `credit` Customer: Bypasses Gate 2 unconditionally (stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`).
+* `postpaid` and `credit` Customer: Bypass Gate 2 unconditionally. A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
 
 ---
 
