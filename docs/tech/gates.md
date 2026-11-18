@@ -49,7 +49,7 @@ resolving or has no `#needle`.
 
 ## Unchecked, and why
 
-Eight rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
+Ten rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
 
 - A PR body states its target, how it was verified, and its evidence.
 - One commit holds one intent, staged by path.
@@ -57,6 +57,8 @@ Eight rules need judgment, so no script enforces them. They stay prose, and this
 - A user-visible change updates its owning business, design, or feature map doc.
 - A failure is reproduced before it is fixed, and a failure CI does not reproduce on that commit is reported, not fixed.
 - Business rules come from `docs/business/` and `docs/decisions.tsv`. A missing field or a divergence from a signed frame is a business question, not a code decision.
+- Code, commits, documents, and messages between agents are English, and only a UI label is Vietnamese, decided in the glossary. The label registry is the checked row above.
+- Technical choices are the agent's, and the complex branch wins when the behavior needs it, with the reason stated.
 - A plan, a document, or a green unit test is not proof that a screen works.
 - Nothing bypasses the commit hook or weakens an assertion. `.skip`, `.only`, and an invented label are separate checked rows.
 
