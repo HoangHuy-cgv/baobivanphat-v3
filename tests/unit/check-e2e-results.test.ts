@@ -285,6 +285,15 @@ describe("e2e results gate", () => {
     expect(result.stderr).toContain(`${scopeFile} is not valid JSON`);
   });
 
+  it("fails an empty scope that claims to be scoped", () => {
+    const { root, commit, startedAt } = buildFixture();
+    writeResults(root, alphaOnlyResults(commit, startedAt));
+    writeScope(root, { version: 1, base: commit, changed: [], specs: [], full: false });
+    const result = runGate(root);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("names an empty scope with full false");
+  });
+
   it("fails when the scope file is missing", () => {
     const { root } = buildFixture();
     rmSync(path.join(root, scopeFile), { force: true });

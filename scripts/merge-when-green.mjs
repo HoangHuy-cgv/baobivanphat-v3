@@ -105,8 +105,11 @@ export function decideVerdict({ comments, owner, headSha }) {
 
 export const JUDGE_EXEMPT_PREFIXES = ["scripts/", "tests/unit/", "docs/tech/"];
 
+export const JUDGE_NEVER_EXEMPT_PREFIXES = ["scripts/check", "scripts/merge", "scripts/run-e2e", "scripts/e2e-"];
+
 export function needsJudge(files) {
   if (files.length === 0) return true;
+  if (files.some((file) => JUDGE_NEVER_EXEMPT_PREFIXES.some((prefix) => file.startsWith(prefix)))) return true;
   return files.some((file) => !JUDGE_EXEMPT_PREFIXES.some((prefix) => file.startsWith(prefix)));
 }
 
@@ -205,9 +208,17 @@ async function main(argv) {
       if (listed.status !== 200 || !Array.isArray(listed.data)) {
         return fail(`files for pr #${pr} could not be read (${listed.status})`);
       }
-      for (const entry of listed.data) files.push(entry.filename ?? "");
+      for (const entry of listed.data) {
+        files.push(entry.filename ?? "");
+        if (typeof entry.previous_filename === "string" && entry.previous_filename !== "") {
+          files.push(entry.previous_filename);
+        }
+      }
       moreFiles = listed.data.length === 100;
       filePage += 1;
+    }
+    if (moreFiles) {
+      return fail(`files for pr #${pr} exceed 1000 entries; split the PR so every file is judged`);
     }
     if (!needsJudge(files)) {
       console.log("  judge skipped: technical-only change");

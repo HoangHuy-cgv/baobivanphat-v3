@@ -54,6 +54,10 @@ function readScope() {
     fail(`${scopeFile} has no full flag or specs list; run node scripts/e2e-changed.mjs --scope-out ${scopeFile}`);
     return null;
   }
+  if (data.full === false && data.specs.length === 0) {
+    fail(`${scopeFile} names an empty scope with full false; run node scripts/e2e-changed.mjs --scope-out ${scopeFile}`);
+    return null;
+  }
   return data;
 }
 

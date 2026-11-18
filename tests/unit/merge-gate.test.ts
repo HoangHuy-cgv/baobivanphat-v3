@@ -142,12 +142,23 @@ describe("merge gate", () => {
     expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
   });
 
-  it("needs no judge for a scripts-only change", () => {
-    expect(needsJudge(["scripts/e2e-changed.mjs", "scripts/check-docs.mjs"])).toBe(false);
+  it("needs no judge for a tooling-scripts-only change", () => {
+    expect(needsJudge(["scripts/clean.mjs", "scripts/db-migrate.mjs"])).toBe(false);
   });
 
   it("needs no judge for unit tests and tech docs", () => {
     expect(needsJudge(["tests/unit/merge-gate.test.ts", "docs/tech/gates.md"])).toBe(false);
+  });
+
+  it("needs a judge for gate-enforcement scripts", () => {
+    expect(needsJudge(["scripts/check-policy.mjs"])).toBe(true);
+    expect(needsJudge(["scripts/merge-when-green.mjs"])).toBe(true);
+    expect(needsJudge(["scripts/e2e-changed.mjs"])).toBe(true);
+    expect(needsJudge(["scripts/run-e2e.mjs"])).toBe(true);
+  });
+
+  it("needs a judge for a rename out of product code", () => {
+    expect(needsJudge(["scripts/foo.ts", "src/modules/sales/orders.ts"])).toBe(true);
   });
 
   it("needs a judge when product code changes", () => {

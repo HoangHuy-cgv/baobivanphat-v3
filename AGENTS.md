@@ -39,9 +39,10 @@ sentences below.
   with its evidence, not fixed.
 - A PR body gives the target, how it was verified, and the evidence.
 - Before merge, run the `reviewer` subagent with the PR number and head sha, then the `judge`
-  subagent unless the PR touches only `scripts/`, `tests/unit/`, or `docs/tech/`. A technical-only
-  PR needs reviewer pass plus green CI and no judge verdict; anything else still needs the judge.
-  Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
+  subagent unless the PR touches only tooling scripts, unit tests, or tech docs outside the
+  gate-enforcement scripts (`scripts/check*`, `scripts/merge*`, `scripts/run-e2e*`, `scripts/e2e-*`).
+  A technical-only PR needs reviewer pass plus green CI and no judge verdict; anything else still
+  needs the judge. Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
 - The judge verdict line that `pnpm merge` reads is defined in `docs/tech/gates.md`.
 - When the judge escalates, stop and state the one decision needed.
 

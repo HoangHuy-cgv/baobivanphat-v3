@@ -36,4 +36,6 @@ export declare function decideVerdict(input: {
 
 export declare const JUDGE_EXEMPT_PREFIXES: string[];
 
+export declare const JUDGE_NEVER_EXEMPT_PREFIXES: string[];
+
 export declare function needsJudge(files: string[]): boolean;
