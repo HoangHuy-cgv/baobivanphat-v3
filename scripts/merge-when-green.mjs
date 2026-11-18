@@ -4,6 +4,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+if (typeof process.loadEnvFile === "function") {
+  try {
+    process.loadEnvFile();
+  } catch {}
+}
+
 const workflowFile = ".github/workflows/check.yml";
 const gateConfigFile = "scripts/merge-gate.json";
 const baseBranch = "main";
