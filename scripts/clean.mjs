@@ -1,12 +1,11 @@
 import { rmSync } from "node:fs";
 import path from "node:path";
 
-import { TARGETS } from "./clean-targets.mjs";
-
 const root = path.resolve(import.meta.dirname, "..");
+const targets = ["test-results", "playwright-report", ".audit/playwright"];
 
-for (const rel of TARGETS) {
+for (const rel of targets) {
   rmSync(path.join(root, rel), { recursive: true, force: true });
 }
 
-console.log(`clean: removed ${TARGETS.join(", ")} (missing entries skipped)`);
+console.log(`clean: removed ${targets.join(", ")} (missing entries skipped)`);
