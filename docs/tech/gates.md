@@ -52,7 +52,7 @@ resolving or has no `#needle`.
 Every bot posts to GitHub as the repository owner, so an owner comment proves nothing about who
 judged. The gate becomes strict when the operator gives the judge its own GitHub account:
 
-1. Create a GitHub account for the judge (for example `bbvp-judge`) with its own email and 2FA.
+1. Create a GitHub account for the judge (for example `vanphat-judge`) with its own email and 2FA.
 2. As the repository owner, invite it under Settings, Collaborators. A personal private repository
    has one collaborator level, which can write; the account is used only to post statuses.
 3. Signed in as the judge, create a classic personal access token with the `repo` scope and an

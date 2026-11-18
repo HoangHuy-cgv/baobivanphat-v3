@@ -22,7 +22,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 const required = ["check", "browser"];
 const head = "a".repeat(40);
 const owner = "HoangHuy-cgv";
-const judgeLogin = "bbvp-judge";
+const judgeLogin = "vanphat-judge";
 
 function greenRuns(): CheckRun[] {
   return [
