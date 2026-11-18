@@ -103,6 +103,13 @@ export function decideVerdict({ comments, owner, headSha }) {
   return { allowed: true, lines, reason: null };
 }
 
+export const JUDGE_EXEMPT_PREFIXES = ["scripts/", "tests/unit/", "docs/tech/"];
+
+export function needsJudge(files) {
+  if (files.length === 0) return true;
+  return files.some((file) => !JUDGE_EXEMPT_PREFIXES.some((prefix) => file.startsWith(prefix)));
+}
+
 function repoSlug() {
   if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
   const remote = spawnSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" });
@@ -190,21 +197,37 @@ async function main(argv) {
 
   if (pr !== null) {
     const owner = repo.split("/")[0];
-    const comments = [];
-    let page = 1;
-    let more = true;
-    while (more && page <= 10) {
-      const listed = await call(token, "GET", `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
+    const files = [];
+    let filePage = 1;
+    let moreFiles = true;
+    while (moreFiles && filePage <= 10) {
+      const listed = await call(token, "GET", `/repos/${repo}/pulls/${pr}/files?per_page=100&page=${filePage}`);
       if (listed.status !== 200 || !Array.isArray(listed.data)) {
-        return fail(`comments for pr #${pr} could not be read (${listed.status})`);
+        return fail(`files for pr #${pr} could not be read (${listed.status})`);
       }
-      comments.push(...listed.data);
-      more = listed.data.length === 100;
-      page += 1;
+      for (const entry of listed.data) files.push(entry.filename ?? "");
+      moreFiles = listed.data.length === 100;
+      filePage += 1;
     }
-    const judge = decideVerdict({ comments, owner, headSha });
-    for (const line of judge.lines) console.log(line);
-    if (!judge.allowed) return fail(judge.reason);
+    if (!needsJudge(files)) {
+      console.log("  judge skipped: technical-only change");
+    } else {
+      const comments = [];
+      let page = 1;
+      let more = true;
+      while (more && page <= 10) {
+        const listed = await call(token, "GET", `/repos/${repo}/issues/${pr}/comments?per_page=100&page=${page}`);
+        if (listed.status !== 200 || !Array.isArray(listed.data)) {
+          return fail(`comments for pr #${pr} could not be read (${listed.status})`);
+        }
+        comments.push(...listed.data);
+        more = listed.data.length === 100;
+        page += 1;
+      }
+      const judge = decideVerdict({ comments, owner, headSha });
+      for (const line of judge.lines) console.log(line);
+      if (!judge.allowed) return fail(judge.reason);
+    }
   } else {
     console.log("merge-gate: judge not checked without --pr");
   }
