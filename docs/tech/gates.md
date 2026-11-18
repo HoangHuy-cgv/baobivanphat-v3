@@ -47,6 +47,19 @@ resolving or has no `#needle`.
 | The judge verdict is a GitHub commit status with context `judge` on the PR head commit, posted by `pnpm judge:post --pr <n> --verdict ACCEPT` (or `--verdict REJECT`) with `JUDGE_GH_TOKEN` (ACCEPT is `success`, REJECT is `failure`). When `judgeLogin` in `scripts/merge-gate.json` on main is set, or `JUDGE_LOGIN` while it is empty, `pnpm merge` reads only statuses created by that login, ignores any status for another commit, refuses when that login is the PR author, and refuses unless the newest such status is `success`; an env login that differs from the configured one refuses. While no judge login is set, the gate falls back to the newest repository-owner comment carrying `VERDICT: ACCEPT <head sha>` (7 or more hex characters) and prints a warning that this verdict is forgeable | `scripts/merge-when-green.mjs#decideJudgeStatus`, `scripts/merge-when-green.mjs#FORGEABLE_WARNING`, `scripts/judge-post.mjs#judge-post`, `tests/unit/merge-gate.test.ts#a status by another login is ignored`, `tests/unit/merge-gate.test.ts#a status for another commit is ignored`, `tests/unit/merge-gate.test.ts#a REJECT status blocks` |
 | The deploy job migrates production D1 before `cf deploy`, and a read-only preflight refuses a missing bookkeeping table on a populated database, an out-of-order pending file, or a failed data precondition | `.github/workflows/check.yml#d1-migrate-production.mjs`, `scripts/lib/d1-migrations.mjs#PRECONDITIONS` |
 
+## Unchecked, and why
+
+Four rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
+
+- A PR body states its target, how it was verified, and its evidence.
+- One commit holds one intent, staged by path.
+- `reviewer` and `judge` run before a merge, and their findings land as one PR comment.
+- A plan, a document, or a green unit test is not proof that a screen works.
+
+## Not covered
+
+Verification here is runtime only. A proof of invariants (TLA+) or of an algorithm (Lean) needs a flow whose invariants pay for a model, and none is named yet, so no formal layer exists.
+
 ## Judge identity
 
 Every bot posts to GitHub as the repository owner, so an owner comment proves nothing about who
