@@ -57,7 +57,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      - run: pnpm exec playwright install --only-shell chromium
       - name: Write the dev bindings
         run: |
           test -n "$BETTER_AUTH_SECRET" || { echo "missing repository secret BETTER_AUTH_SECRET"; exit 1; }
