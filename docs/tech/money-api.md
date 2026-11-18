@@ -29,7 +29,7 @@ The reference account of each category is read from `categoryAccountCode(kind, c
 
 | Method | Path | Permission | Request / response |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/money/board` | `record_payment_voucher` | `{ receivables, vouchers, transfers, blowing }`; means and card totals |
+| `GET` | `/api/money/board` | `record_payment_voucher` | `MoneyBoard & { transfers: TransferView[] }`; see `MoneyBoard` below |
 | `GET` | `/api/money/vouchers/:id` | `record_payment_voucher` | `{ voucher: VoucherDetail }` |
 | `PATCH` | `/api/money/vouchers/:id` | `record_money_in_voucher` at `allow` level for a receipt, `record_payment_voucher` for a payment | `{ voucher: VoucherDetail }`; draft only |
 | `POST` | `/api/money/vouchers` | `record_money_in_voucher` / `record_scrap_sale` | `{ voucher: VoucherDetail }`, `201` |
@@ -52,6 +52,59 @@ The reference account of each category is read from `categoryAccountCode(kind, c
 The ledger query filters by time before paginating, so `total`, `pages`, and the page itself all describe the same filtered set. `span` defaults to `all`; `today` starts at the ICT (UTC+7) midnight of the request day, `week` is a rolling 7×24h window, `month` starts at the ICT month start, and `all` applies no bound. A value outside those four refuses with `invalid_span`.
 
 ## 4. Shapes
+
+### `MoneyBoard` (`GET /api/money/board`)
+
+```ts
+{
+  receivables: { total: number; partners: ReceivablePartner[] };
+  payables: { total: number; partners: PayablePartner[] }; // planned: always { total: 0, partners: [] } today
+  accounts: { total: number; items: AccountBalance[] };
+  vouchers: VoucherRow[];
+  transfers: TransferView[];
+  blowing: { fund: number; months: BlowingMonth[]; rows: BlowingLine[] };
+}
+
+ReceivablePartner = {
+  partnerId: string; code: string; name: string;
+  role: "customer" | "supplier" | "both";
+  paymentMode: "prepaid" | "postpaid" | "credit";
+  totalBilled: number; totalPaid: number; receivable: number;
+  orders: ReceivableOrder[];
+}
+
+ReceivableOrder = {
+  id: string; code: string; createdAt: string; state: string;
+  summary: string; invoiced: boolean; delivered: boolean;
+  amountToCollect: number; paid: number; receivable: number;
+}
+
+PayablePartner = {
+  partnerId: string; code: string; name: string;
+  supplierKind: "material" | "silk";
+  paymentMode: "prepaid" | "postpaid" | "credit";
+  totalBilled: number; totalPaid: number; payable: number;
+  documents: PayableDocument[];
+}
+
+PayableDocument = {
+  id: string; referenceType: "purchase_order" | "print_job"; createdAt: string;
+  summary: string; received: boolean; invoiced: boolean;
+  amount: number; paid: number; payable: number;
+}
+
+AccountBalance = {
+  account: "sacom" | "acb" | "vietcom" | "cash";
+  inTotal: number; outTotal: number; balance: number;
+}
+```
+
+* `ReceivablePartner.paymentMode` is the partner's current customer mode (`customer_payment_mode`); a partner missing from the catalog falls back to the order's own mode.
+* `ReceivableOrder.invoiced` is `sales_order.invoiced`; `POST /api/sales/orders/:id/invoiced` toggles it. `delivered` is the computed `full` flag of [glossary §2.2](../business/glossary.md): delivered quantity reached the settled quantity. A partly delivered order is `false`.
+* `ReceivableOrder.summary` is the same text the `Đơn hàng` list prints for the order: the brand when the order carries one, otherwise the first line's product name, with `(+N)` when more lines follow. The code `DH-...` stays in `code` for the subtable exception of [money.md §1.4](../business/money.md).
+* `payables` is planned. It returns `{ total: 0, partners: [] }` until purchase and silk print documents exist; `total: 0` then means "not tracked yet", not "nothing owed", so a screen must not present it as a debt figure. When it lands, `paymentMode` is the supplier mode (`supplier_payment_mode`), `received` says the goods arrived, and `invoiced` says the supplier invoice is in hand.
+* `accounts.items` lists the four accounts in `ACCOUNTS` order. [money.md §1.5](../business/money.md) owns the rule; `accountBoard` in `src/modules/cash/model/board.ts` is the only place that computes it.
+* `transfers` lists every transfer, posted or cancelled, newest first.
 
 ### `VoucherDetail`
 

@@ -40,6 +40,7 @@ export const LABELS = {
     create_print_tool: "Thêm trục in",
     create_product: "Thêm sản phẩm",
     create_receive_voucher: "Lập phiếu thu",
+    create_voucher: "Lập phiếu",
     deactivate_employee: "Cho nghỉ",
     deactivate_partner: "Ngưng dùng",
     desktop_delivery_confirm: "Xác nhận giao",
@@ -326,6 +327,14 @@ export const LABELS = {
     fit_handle: "Dập quai",
     none: "Không",
   },
+  invoice: {
+    all_issued: "Đã xuất đủ",
+    all_received: "Đã có đủ",
+    issued: "Đã xuất",
+    not_issued: "Chưa xuất",
+    not_received: "Chưa có",
+    received: "Đã có",
+  },
   job_card_state: {
     cancel: "Đã hủy",
     claimed: "Đã nhận",
@@ -347,11 +356,13 @@ export const LABELS = {
   },
   money: {
     amount_to_collect: "Tổng cần thanh toán",
+    cashbook: "Sổ quỹ",
     goods_amount: "Tổng tiền",
     invoiced: "Đã xuất hóa đơn",
     line_amount: "Thành tiền",
     order_paid: "Đã thu",
     order_receivable: "Còn phải thu",
+    payable: "Phải trả",
     receivable: "Phải thu",
     vat_amount: "VAT 8%",
   },
@@ -481,6 +492,7 @@ export const LABELS = {
     completed: "Hoàn thành",
     draft: "Chờ cọc",
     full: "Đã giao đủ",
+    not_full: "Chưa giao đủ",
     sale: "Đã chốt",
   },
   scrap_kind: {
@@ -489,6 +501,7 @@ export const LABELS = {
     mono_film: "Màng đơn PE/PP",
   },
   screen: {
+    blowing: "Máy thổi",
     catalog: "Danh mục",
     floor_inventory: "Kho điện thoại",
     floor_job: "Việc máy điện thoại",

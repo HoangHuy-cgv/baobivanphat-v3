@@ -20,3 +20,4 @@ Phân loại	field/cash_category,field/partner_class	#20-partner-master-labels	T
 Vòi	closure/spout,accessory_kind/spout	#24-material-groups-and-units	The pouch closure spout and the accessory material kind are the same physical part, so one word names both.
 Tem	feature/tag,accessory_kind/label	#24-material-groups-and-units	The pouch tag feature and the label accessory kind are the same hang-tag part.
 Vạn Phát	location/vanphat,accounting_unit/van_phat	#12-locations	The cylinder location and the accounting unit both name the factory, and §12 and §22 keep one Vietnamese word.
+Máy thổi	accounting_unit/blowing_machine,screen/blowing	#13-roles-and-screens	The blowing screen shows one accounting unit and carries its name, and §13 says the screen and the unit read one word.
