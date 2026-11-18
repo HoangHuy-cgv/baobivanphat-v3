@@ -1,5 +1,5 @@
 // #merge-e2e
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -84,7 +84,9 @@ if (invoked) {
   if (inputs.length === 0) fail("no shard files given");
   try {
     const merged = mergeResults(inputs.map(load));
-    writeFileSync(path.resolve(root, outArg), `${JSON.stringify(merged, null, 2)}\n`);
+    const outFile = path.resolve(root, outArg);
+    mkdirSync(path.dirname(outFile), { recursive: true });
+    writeFileSync(outFile, `${JSON.stringify(merged, null, 2)}\n`);
     console.log(`merge e2e: ${merged.tests.length} tests over ${merged.specs.length} specs from ${inputs.length} shard(s)`);
   } catch (error) {
     fail(error instanceof Error ? error.message : String(error));

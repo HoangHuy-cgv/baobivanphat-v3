@@ -1,3 +1,9 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { mergeResults, type E2eResults } from "../../scripts/merge-e2e-results.mjs";
@@ -75,5 +81,25 @@ describe("merge e2e results", () => {
 
   it("refuses an empty shard list", () => {
     expect(() => mergeResults([])).toThrow("no shard files");
+  });
+
+  it("creates missing parent dirs on the CLI write path", () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), "merge-e2e-cli-"));
+    try {
+      const sample = shard({});
+      const first = path.join(dir, "shards", "one.json");
+      const second = path.join(dir, "shards", "two.json");
+      mkdirSync(path.dirname(first), { recursive: true });
+      writeFileSync(first, JSON.stringify(sample));
+      writeFileSync(second, JSON.stringify(sample));
+      const out = path.join(dir, "missing", "nested", "merged.json");
+      const script = fileURLToPath(new URL("../../scripts/merge-e2e-results.mjs", import.meta.url));
+      const run = spawnSync(process.execPath, [script, "--out", out, first, second], { encoding: "utf8" });
+      expect(run.status, run.stderr).toBe(0);
+      const merged = JSON.parse(readFileSync(out, "utf8"));
+      expect(merged.tests).toHaveLength(2);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
