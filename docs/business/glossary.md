@@ -65,7 +65,11 @@ flipped.
 | `order_type` | order types | §8 | shipped |
 | `partner_role` | a partner that holds both roles | §20 | shipped |
 | `partner_status` | partner statuses | §20 | shipped |
-| `payment_mode` | prepaid and postpaid | §11 | shipped |
+| `payment_mode` | prepaid, postpaid, and credit | §11 | shipped |
+| `chemical_kind` | chemical material kinds | §24 | planned |
+| `accessory_kind` | accessory material kinds | §24 | planned |
+| `packaging_kind` | packaging material kinds | §24 | planned |
+| `scrap_kind` | scrap material kinds | §24 | planned |
 | `phone_button` | phone floor buttons | §19 | planned |
 | `pouch_style` | pouch styles | §5 | shipped |
 | `print_job_state` | print job states | §2.3 | planned |
@@ -311,7 +315,7 @@ Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.
 
-A `sales`-origin work order carries accessory steps once Gate 2 (`order_receivable = 0` for `prepaid`, or `postpaid`) is satisfied. A `stock`-origin order never does; accessories belong to the customer's order.
+A `sales`-origin work order carries accessory steps once Gate 2 (`order_receivable = 0` for `prepaid`/`postpaid`, or `credit` bypass) is satisfied. A `stock`-origin order never does; accessories belong to the customer's order.
 
 QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
 
@@ -522,10 +526,11 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `payment_mode/prepaid` | Trả trước | Paid before the goods are received, either as a deposit or at the moment of receipt. A supplier role that pays at receipt is `prepaid`. A new customer role starts here. |
-| `payment_mode/postpaid` | Trả sau | Goods received first, payment later. A `silk` supplier role is always `postpaid`. The Director moves a customer role here manually. |
+| `payment_mode/prepaid` | Trả trước | Customer: Gate 1 deposit (50% goods + 100% cylinder) and 100% paid before delivery. Supplier: payable term only (Vạn Phát pays before or at receipt). A new customer role starts here. |
+| `payment_mode/postpaid` | Trả sau | Customer: no Gate 1 deposit; Gate 2 still applies; 100% paid before delivery. Supplier: payable term only (goods first, pay later). The Director moves a customer role here or to `credit`. |
+| `payment_mode/credit` | Công nợ | Customer: skips Gate 1, Gate 2, and the delivery payment block (deliver first, pay later). Supplier: payable term only; a `silk` supplier role is always `credit`. |
 | `supplier_kind/material` | NCC vật tư | Sells film, accessories, packaging. |
-| `supplier_kind/silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `postpaid`. |
+| `supplier_kind/silk` | Cơ sở in lụa | The only silk shop is cơ sở in Thanh Tùng. Receives goods for silk printing. Payment is always `credit`. |
 
 Brand (`Thương hiệu`) is a JSON list on the partner, not a table: `partner.brands_json`. That list is only a suggestion
 when typing a quotation or order. Always use `Thương hiệu` in Vietnamese labels; never use `nhãn hàng` or `nhãn hiệu`.
@@ -543,11 +548,12 @@ Cylinder locations, last known only, no stock document. An offset plate has no l
 
 | Code | Label |
 | :--- | :--- |
-| `location/vanphat` | Kho Vạn Phát |
+| `location/vanphat` | Vạn Phát |
 | `location/trang_tin` | Trang Tín |
 | `location/kien_tam` | Kiến Tâm |
 | `location/tue_nhi` | Tuệ Nhi |
-| `location/at_customer` | Khách đang giữ |
+
+Cylinder sets held by customers are customer property and are not tracked (`v3-print-tool-four-locations-2026-11-18`).
 
 ## 13. Roles and screens
 
@@ -670,7 +676,7 @@ These words never appear in v3 code, docs, or UI:
 | `nhãn hàng`, `nhãn hiệu` | `Thương hiệu` |
 | `Báo giá nháp` for `sales_order.draft` | `Chờ cọc` (`sales_order.draft`) or `Xin giá` (`quotation`) |
 | `cái` as a unit code | `piece` |
-| `credit`, `immediate` as supplier payment terms | `prepaid`, `postpaid` |
+| `immediate` as a payment term | `prepaid`, `postpaid`, or `credit` |
 | `KH`, `NCC` as master prefixes | `DT` |
 | "Còn lại", "Số dư nợ", "Đã thanh toán", "Credit khả dụng" | "Còn phải thu" |
 | `TD` voucher prefix | `PT` |
@@ -824,18 +830,49 @@ The screen refusal is owned by [roles.md §3](roles.md#3-screen-access--mobile-f
 
 ## 24. Material groups and units
 
-Optional descriptive fields on the `material` master, owned by
-[catalog.md §2](catalog.md). Every field accepts an empty value, stored as no value.
+Optional descriptive fields on the `material` master. Screen behaviour is owned by
+[catalog-materials-and-tools.md](../features/catalog-materials-and-tools.md). Every structured
+attribute accepts an empty value, stored as no value. Validators refuse attributes that do not
+belong to the material's group. `name` is the short UI name (width before thickness; never a
+roll-length phrase such as `6000m/roll`). Legacy `material_spec` stays in the database and DTO.
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `field/material_group` | Nhóm | The usage group of a material. One of the five group codes below. Process loss is never a group: waste is computed on the run and enters no stock (§14). |
-| `field/material_spec` | Quy cách | The free-text spec of a material, trimmed, at most 200 characters. |
+| `field/material_spec` | Quy cách | Legacy free-text spec, trimmed, at most 200 characters. Kept when structured fields are filled from a parse. |
+| `field/material_full_name` | Tên đầy đủ | Optional purchasing/invoice naming, distinct from partner `field/full_name`. |
+| `field/material_width_mm` | Khổ (mm) | Film or packaging width in millimetres. Distinct from product `field/width_mm`. |
+| `field/material_thickness_mic` | Độ dày (mic) | Film thickness in micrometres. Distinct from product `field/thickness_um`. |
+| `field/material_kind` | Loại vật tư | Group-scoped kind; values live in `chemical_kind`, `accessory_kind`, `packaging_kind`, or `scrap_kind`. |
+| `field/pack_kg` | Quy cách (kg) | Chemical pack weight in kilograms. |
+| `field/mix_note` | Tỷ lệ / ghi chú | Optional chemical mix ratio or note. |
+| `field/size_mm` | Kích thước (mm) | Accessory size in millimetres. |
+| `field/material_colour` | Màu vật tư | Accessory colour text. Distinct from product `field/colour`. |
+| `field/material_length_mm` | Dài (mm) | Packaging length in millimetres. Distinct from product `field/length_mm`. |
+| `field/material_height_mm` | Cao (mm) | Packaging height in millimetres. |
+| `field/ply` | Lớp | Packaging ply, 3 or 5. |
 | `field/unit` | Đơn vị tính | The measurement unit a material or a BOM line is counted in (`m/kg/cái/cuộn`), disambiguated from accounting unit `Đơn vị` (`accounting_unit/unit` in §22). |
-| `material_group/film` | Màng | Film and sheet goods. A `material_group` value. |
-| `material_group/chemical` | Keo và hóa chất | Glue and chemicals. A `material_group` value. |
-| `material_group/packaging` | Bao bì đóng gói | Packing goods. A `material_group` value. |
+| `material_group/film` | Màng | Film and sheet goods. Attributes: `material_width_mm`, then `material_thickness_mic`. |
+| `material_group/chemical` | Keo và hóa chất | Glue and chemicals. Attributes: kind, `pack_kg`, optional `mix_note`. |
+| `material_group/packaging` | Bao bì đóng gói | Packing goods. Attributes: kind, length/width/height mm, optional ply. |
 | `unit/roll` | cuộn | A roll of material. A `material_unit` value alongside `meter`, `kg`, and `piece` from §3. Never a product group unit. |
+| `chemical_kind/adhesive` | Keo ghép | Chemical kind. |
+| `chemical_kind/hardener` | Chất đóng rắn | Chemical kind. |
+| `chemical_kind/solvent` | Dung môi | Chemical kind. |
+| `chemical_kind/resin` | Hạt nhựa | Chemical kind. |
+| `accessory_kind/spout` | Vòi | Accessory kind. |
+| `accessory_kind/zipper` | Zipper | Accessory kind. |
+| `accessory_kind/fit_handle` | Quai nhựa | Accessory kind. |
+| `accessory_kind/tape` | Băng keo | Accessory kind. |
+| `accessory_kind/valve` | Van | Accessory kind. |
+| `accessory_kind/label` | Tem | Accessory kind. |
+| `packaging_kind/carton` | Thùng carton | Packaging kind. |
+| `packaging_kind/core` | Lõi giấy | Packaging kind. |
+| `packaging_kind/pp_sack` | Bao tải PP | Packaging kind. |
+| `packaging_kind/carton_tape` | Băng keo đóng thùng | Packaging kind. |
+| `scrap_kind/laminated_film` | Màng ghép | Scrap kind. |
+| `scrap_kind/mono_film` | Màng đơn PE/PP | Scrap kind. |
+| `scrap_kind/blown_plastic` | Nhựa thổi | Scrap kind. |
 
 `accessory` (Phụ kiện) and `scrap` (Phế liệu) are `material_group` values through their existing
 rows in §7 and §17; `meter` (m), `kg` (kg), and `piece` (cái) are `material_unit` values through
@@ -880,7 +917,12 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/insufficient_raw_material` | Không đủ vật tư trong kho để khởi động lệnh | BOM materials missing in warehouse |
 | `error/duplicate_name` | Tên đã tồn tại trong hệ thống | Name folded key clashes |
 | `error/invalid_partner_role` | Đối tác phải có ít nhất 1 vai trò | Partner requires customer or supplier role |
-| `error/no_permission_postpaid` | Chỉ Giám đốc mới có quyền đổi sang trả sau | Only Director changes customer payment mode |
+| `error/no_permission_postpaid` | Chỉ Giám đốc mới có quyền đổi sang trả sau hoặc công nợ | Only Director sets customer payment mode to `postpaid` or `credit` |
+| `error/delivery_unpaid` | Phải thu đủ trước khi giao hàng | `prepaid`/`postpaid` delivery refused while `order_paid < amount_to_collect` |
+| `error/product_structure_immutable` | Đổi cấu trúc sản phẩm cần tạo sản phẩm mới | Product update refused a change to group, print, style, seal, closure, handle, features, or owning customer |
+| `error/invalid_material_attr` | Thuộc tính không thuộc nhóm vật tư này | Material attribute does not belong to the material's group |
+| `error/invalid_contact_phone` | Số điện thoại liên hệ không hợp lệ | Partner contact phone fails digit/`+`/space/`.`/`-` length rules |
+| `error/supplier_silk_needs_credit` | Nhà in lụa phải là công nợ | Silk supplier payment mode must be `credit` |
 | `error/invalid_tool_code` | Mã trục in chỉ chấp nhận [A-Z0-9_-] | Tool code contains illegal characters |
 | `error/no_permission` | Bạn không có quyền thực hiện hành động này | User lacks action permission |
 | `error/second_role` | Mỗi nhân viên chỉ được giữ đúng 1 vai trò | User cannot hold multiple roles |
@@ -970,7 +1012,10 @@ The product, print tool, and BOM forms. Field order follows the drawer.
 | `action/bom_save` | Lưu định mức | Stores the whole BOM. |
 | `refusal/price_refused` | Giá bán bị từ chối; chỉ Giám đốc hoặc Kế toán được đặt giá. | Shown when a role without pricing rights edits the price. |
 | `field/print_tool_code` | Mã trục | The cylinder's code on the print tool master. |
-| `field/print_tool_location` | Vị trí | The cylinder's last known location, one of the five §12 values. |
+| `field/print_tool_location` | Vị trí | The cylinder's last known location, one of the four §12 values. |
+| `field/contact_name` | Người liên hệ | Optional partner contact person. |
+| `field/contact_phone` | Số điện thoại liên hệ | Optional partner contact phone. |
+| `field/shipping_address` | Địa chỉ nhận hàng | Customer-role shipping address; refused on non-customer partners. |
 | `action/create_print_tool` | Thêm trục in | The button that opens the print tool drawer. |
 
 | Code | Label |

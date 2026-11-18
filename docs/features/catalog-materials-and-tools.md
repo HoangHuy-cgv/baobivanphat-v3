@@ -4,8 +4,8 @@ The remaining tabs on `/catalog` manage purchasable raw materials, customer roto
 
 ## Sub-features
 
-- `material-master` creates and edits raw materials with `Nhóm`, `Quy cách`, and `Đơn vị`. Each edited field writes one row in `Lịch sử sửa`.
-- `print-tool-master` creates and updates rotogravure cylinder sets from the physical engraving code (e.g. `G4010806`), the product name, the owning customer, and the current storage location. The location is one of five factory or supplier locations.
+- `material-master` creates and edits raw materials with a short `name`, optional `Tên đầy đủ`, `Nhóm`, group-scoped structured attributes, legacy `Quy cách`, and `Đơn vị`. Each edited field writes one row in `Lịch sử sửa`. Unambiguous legacy `material_spec` text may be auto-parsed into structured fields on migrate without deleting the original text.
+- `print-tool-master` creates and updates rotogravure cylinder sets from the physical engraving code (e.g. `G4010806`), the product name, the owning customer, and the current storage location. The location is one of four factory or supplier locations (`Vạn Phát`, `Kiến Tâm`, `Tuệ Nhi`, `Trang Tín`).
 - `employee-master` hires an employee into one operational role (never Director) and moves that role. Offboarding an employee stops their sign-in.
 
 ## How to get to it (user POV)

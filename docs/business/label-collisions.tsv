@@ -17,3 +17,6 @@ Dập quai	handle_type/fit_handle,work_step/fit_handle	#6-seal-closure-features	
 Đã ngưng	partner_status/inactive,employee_status/inactive	#20-partner-master-labels	An inactive partner and an inactive employee both read as stopped, and neither hides the other.
 Chờ duyệt	quotation_state/line_awaits_price,cash_voucher_state/unapproved	#21-quotation-xin-giá	A quotation line with no price yet and a cash voucher waiting for approval both read the same words, and each key names its own document.
 Phân loại	field/cash_category,field/partner_class	#20-partner-master-labels	Two different classifications share one word: a voucher's category on the money screen and a partner's class on the partner master.
+Vòi	closure/spout,accessory_kind/spout	#24-material-groups-and-units	The pouch closure spout and the accessory material kind are the same physical part, so one word names both.
+Tem	feature/tag,accessory_kind/label	#24-material-groups-and-units	The pouch tag feature and the label accessory kind are the same hang-tag part.
+Vạn Phát	location/vanphat,accounting_unit/van_phat	#12-locations	The cylinder location and the accounting unit both name the factory, and §12 and §22 keep one Vietnamese word.
