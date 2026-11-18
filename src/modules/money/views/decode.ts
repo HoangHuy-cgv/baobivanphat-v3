@@ -8,8 +8,11 @@ import {
   type BlowingLine,
   type BlowingMonth,
   type LedgerRow,
+  type AccountBalance,
   type MoneyBoard,
   type MoneyRole,
+  type PayableDocument,
+  type PayablePartner,
   type ReceivableOrder,
   type ReceivablePartner,
 } from "../../cash/public.ts";
@@ -24,12 +27,16 @@ export type PartyOption = {
 export type PersonOption = { id: string; name: string };
 
 const POSTED = ["posted"] as const;
+const PAYMENT_MODES = ["prepaid", "postpaid", "credit"] as const;
 
 const decodeOrder = obj<ReceivableOrder>({
   id: text,
   code: text,
   createdAt: text,
   state: text,
+  summary: text,
+  invoiced: flag,
+  delivered: flag,
   amountToCollect: count,
   paid: count,
   receivable: count,
@@ -40,10 +47,42 @@ const decodeReceivablePartner = obj<ReceivablePartner>({
   code: text,
   name: text,
   role: oneOf(["customer", "supplier", "both"] as const),
+  paymentMode: oneOf(PAYMENT_MODES),
   totalBilled: count,
   totalPaid: count,
   receivable: count,
   orders: listOf(decodeOrder),
+});
+
+const decodePayableDocument = obj<PayableDocument>({
+  id: text,
+  referenceType: oneOf(["purchase_order", "print_job"] as const),
+  createdAt: text,
+  summary: text,
+  received: flag,
+  invoiced: flag,
+  amount: count,
+  paid: count,
+  payable: count,
+});
+
+const decodePayablePartner = obj<PayablePartner>({
+  partnerId: text,
+  code: text,
+  name: text,
+  supplierKind: oneOf(["material", "silk"] as const),
+  paymentMode: oneOf(PAYMENT_MODES),
+  totalBilled: count,
+  totalPaid: count,
+  payable: count,
+  documents: listOf(decodePayableDocument),
+});
+
+const decodeAccountBalance = obj<AccountBalance>({
+  account: oneOf(ACCOUNTS),
+  inTotal: count,
+  outTotal: count,
+  balance: count,
 });
 
 const decodeLedgerRow = obj<LedgerRow>({
@@ -90,6 +129,8 @@ const decodeBlowingLine = obj<BlowingLine>({
 
 const decodeMoneyBoard = obj<MoneyBoard>({
   receivables: obj({ total: count, partners: listOf(decodeReceivablePartner) }),
+  payables: obj({ total: count, partners: listOf(decodePayablePartner) }),
+  accounts: obj({ total: count, items: listOf(decodeAccountBalance) }),
   vouchers: listOf(decodeLedgerRow),
   blowing: obj({
     fund: count,

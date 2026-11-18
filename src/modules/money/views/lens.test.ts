@@ -33,6 +33,7 @@ const board: MoneyBoard = {
         code: "DT-1",
         name: "An",
         role: "both",
+        paymentMode: "postpaid",
         totalBilled: 900,
         totalPaid: 0,
         receivable: 900,
@@ -40,6 +41,8 @@ const board: MoneyBoard = {
       },
     ],
   },
+  payables: { total: 0, partners: [] },
+  accounts: { total: 0, items: [] },
   vouchers: [
     {
       ...shared,

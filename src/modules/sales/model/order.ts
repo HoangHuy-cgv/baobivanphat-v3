@@ -532,3 +532,13 @@ export type OrderView = {
   full: boolean;
   completed: boolean;
 };
+
+export function orderSummary(order: Pick<OrderView, "brand" | "needsBrand" | "lines">): string {
+  const cleanBrand = (order.brand ?? "").trim();
+  if (order.needsBrand || cleanBrand !== "") {
+    return cleanBrand || "—";
+  }
+  const primary = order.lines[0]?.productName ?? "";
+  if (primary === "") return "—";
+  return order.lines.length > 1 ? `${primary} (+${order.lines.length - 1})` : primary;
+}

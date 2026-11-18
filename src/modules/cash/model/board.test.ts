@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import type { TransferView } from "./transfer.ts";
 import {
+  accountBoard,
   blowingActions,
   blowingMonthIds,
   filterLedger,
@@ -24,6 +26,9 @@ function order(id: string, code: string, receivable = 100): ReceivablePartner["o
     code,
     createdAt: "2026-10-01T00:00:00.000Z",
     state: "sale",
+    summary: "Tui An",
+    invoiced: false,
+    delivered: false,
     amountToCollect: receivable,
     paid: 0,
     receivable,
@@ -40,6 +45,7 @@ function partner(
     code: partnerId,
     name,
     role: "customer",
+    paymentMode: "prepaid",
     totalBilled: 100,
     totalPaid: 0,
     receivable: 100,
@@ -238,5 +244,66 @@ describe("time span", () => {
     ];
     expect(postedAmount(rows, "receive")).toBe(40);
     expect(postedAmount(rows, "pay")).toBe(15);
+  });
+});
+
+function transfer(patch: Partial<TransferView> & Pick<TransferView, "id" | "fromAccount" | "toAccount">): TransferView {
+  return {
+    code: patch.id,
+    unit: "van_phat",
+    amount: 30,
+    note: null,
+    state: "posted",
+    createdBy: "e1",
+    createdAt: "2026-10-01T00:00:00.000Z",
+    ...patch,
+  };
+}
+
+describe("accountBoard", () => {
+  it("sums posted receipts in and posted payments out per account, in the account order", () => {
+    const board = accountBoard(
+      [
+        voucher({ id: "r1", kind: "receive", state: "posted", account: "sacom", amount: 500 }),
+        voucher({ id: "p1", kind: "pay", state: "posted", account: "sacom", amount: 120 }),
+        voucher({ id: "r2", kind: "receive", state: "posted", account: "cash", amount: 80 }),
+      ],
+      [],
+    );
+    expect(board.items.map((item) => item.account)).toEqual(["sacom", "acb", "vietcom", "cash"]);
+    expect(board.items[0]).toEqual({ account: "sacom", inTotal: 500, outTotal: 120, balance: 380 });
+    expect(board.items[3]).toEqual({ account: "cash", inTotal: 80, outTotal: 0, balance: 80 });
+    expect(board.total).toBe(460);
+  });
+
+  it("ignores draft and cancelled vouchers and cancelled transfers", () => {
+    const board = accountBoard(
+      [
+        voucher({ id: "d", kind: "receive", state: "draft", account: "acb", amount: 900 }),
+        voucher({ id: "u", kind: "pay", state: "draft", account: "acb", amount: 700 }),
+        voucher({ id: "c", kind: "receive", state: "cancel", account: "acb", amount: 500 }),
+      ],
+      [transfer({ id: "t", fromAccount: "acb", toAccount: "cash", state: "cancel", amount: 400 })],
+    );
+    expect(board.items.every((item) => item.inTotal === 0 && item.outTotal === 0)).toBe(true);
+    expect(board.total).toBe(0);
+  });
+
+  it("moves a posted transfer out of one account and into the other without changing the total", () => {
+    const vouchers = [voucher({ id: "r", kind: "receive", state: "posted", account: "vietcom", amount: 1000 })];
+    const before = accountBoard(vouchers, []);
+    const after = accountBoard(vouchers, [
+      transfer({ id: "t", fromAccount: "vietcom", toAccount: "cash", amount: 300 }),
+    ]);
+    const vietcom = after.items.find((item) => item.account === "vietcom");
+    const cash = after.items.find((item) => item.account === "cash");
+    expect(vietcom).toEqual({ account: "vietcom", inTotal: 1000, outTotal: 300, balance: 700 });
+    expect(cash).toEqual({ account: "cash", inTotal: 300, outTotal: 0, balance: 300 });
+    expect(after.total).toBe(before.total);
+  });
+
+  it("lets an account go below zero when v3 recorded more out than in", () => {
+    const board = accountBoard([voucher({ id: "p", kind: "pay", state: "posted", account: "cash", amount: 50 })], []);
+    expect(board.items.find((item) => item.account === "cash")?.balance).toBe(-50);
   });
 });

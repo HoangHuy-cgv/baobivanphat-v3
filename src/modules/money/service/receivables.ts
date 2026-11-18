@@ -1,6 +1,6 @@
 import type { ReceivablePartner } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
-import { listOrderViews } from "../../sales/public.ts";
+import { listOrderViews, orderSummary, type OrderView } from "../../sales/public.ts";
 import type { Env } from "../../platform/public.ts";
 
 export type ReceivableBoard = {
@@ -14,8 +14,10 @@ function roleOf(partner: CatalogPartner): ReceivablePartner["role"] {
   return "customer";
 }
 
-export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
-  const [orders, partners] = await Promise.all([listOrderViews(env), listPartners(env)]);
+export function groupReceivables(
+  orders: readonly OrderView[],
+  partners: readonly CatalogPartner[],
+): ReceivableBoard {
   const byId = new Map(partners.map((partner) => [partner.id, partner]));
   const grouped = new Map<string, ReceivablePartner>();
 
@@ -28,6 +30,7 @@ export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
       code: order.customer.code,
       name: order.customer.name,
       role: partner === undefined ? "customer" : roleOf(partner),
+      paymentMode: partner?.paymentMode ?? order.paymentMode,
       totalBilled: 0,
       totalPaid: 0,
       receivable: 0,
@@ -41,6 +44,9 @@ export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
       code: order.code,
       createdAt: order.createdAt,
       state: order.state,
+      summary: orderSummary(order),
+      invoiced: order.invoiced,
+      delivered: order.full,
       amountToCollect: order.amountToCollect,
       paid: order.amountToCollect - order.orderReceivable,
       receivable: order.orderReceivable,
@@ -59,4 +65,9 @@ export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
     total: rows.reduce((sum, row) => sum + row.receivable, 0),
     partners: rows,
   };
+}
+
+export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
+  const [orders, partners] = await Promise.all([listOrderViews(env), listPartners(env)]);
+  return groupReceivables(orders, partners);
 }

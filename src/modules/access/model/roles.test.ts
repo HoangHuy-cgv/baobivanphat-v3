@@ -47,6 +47,11 @@ describe("screens by role", () => {
     expect(canOpenScreen("warehouse", "floor_inventory")).toBe(true);
   });
 
+  it("opens the blowing screen to the Director and the accountant only", () => {
+    const open = ROLE_CODES.filter((role) => canOpenScreen(role, "blowing"));
+    expect(open).toEqual(["director", "accountant"]);
+  });
+
   it("gives every role the personal screen", () => {
     for (const role of ROLE_CODES) expect(canOpenScreen(role, "me")).toBe(true);
   });

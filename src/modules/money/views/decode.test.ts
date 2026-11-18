@@ -5,15 +5,18 @@ import { decodeBoard, decodePartyList } from "./decode.ts";
 
 const board = {
   receivables: { total: 10, partners: [] },
+  payables: { total: 0, partners: [] },
+  accounts: { total: 0, items: [{ account: "cash", inTotal: 5, outTotal: 7, balance: -2 }] },
   vouchers: [],
   blowing: { fund: 1, months: [], rows: [] },
   transfers: [{ id: "tr-1", code: "TR-1" }],
 };
 
 describe("decodeBoard", () => {
-  it("drops transfers and keeps exactly the three board keys", () => {
+  it("drops transfers and keeps exactly the five board keys", () => {
     const decoded = decodeBoard(board);
-    expect(Object.keys(decoded)).toEqual(["receivables", "vouchers", "blowing"]);
+    expect(Object.keys(decoded)).toEqual(["receivables", "payables", "accounts", "vouchers", "blowing"]);
+    expect(decoded.accounts.items[0]?.balance).toBe(-2);
     expect(decoded.blowing.fund).toBe(1);
   });
 
