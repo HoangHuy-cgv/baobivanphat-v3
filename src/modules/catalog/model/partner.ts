@@ -284,18 +284,17 @@ export function resolvePartnerPatchRaw(
     !("customerPaymentMode" in record) &&
     !("salespersonId" in record) &&
     !("brands" in record) &&
-    !("contactName" in record) &&
-    !("contactPhone" in record) &&
     !("shippingAddress" in record)
   ) {
     roles.push("customer");
     record.customerPaymentMode = before.customer.paymentMode;
     record.salespersonId = before.customer.salespersonId;
     record.brands = before.brands;
-    record.contactName = before.contactName;
-    record.contactPhone = before.contactPhone;
     record.shippingAddress = before.shippingAddress;
   }
+  if (!("contactName" in record)) record.contactName = before.contactName;
+  if (!("contactPhone" in record)) record.contactPhone = before.contactPhone;
+  if (!("shippingAddress" in record)) record.shippingAddress = before.shippingAddress;
   record.roles = roles;
   return record;
 }

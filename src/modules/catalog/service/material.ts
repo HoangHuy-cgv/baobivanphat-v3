@@ -78,6 +78,30 @@ function inputOf(row: typeof material.$inferSelect): MaterialInput {
   };
 }
 
+const ATTRIBUTE_KEYS = [
+  "widthMm",
+  "thicknessMic",
+  "kind",
+  "packKg",
+  "mixNote",
+  "sizeMm",
+  "colour",
+  "lengthMm",
+  "heightMm",
+  "ply",
+] as const;
+
+function patchOver(row: typeof material.$inferSelect, raw: unknown): unknown {
+  if (raw === null || typeof raw !== "object") return raw;
+  const patch = raw as Record<string, unknown>;
+  const base: Record<string, unknown> = { ...inputOf(row) };
+  const nextGroup = "group" in patch ? patch.group || null : row.materialGroup;
+  if (nextGroup !== row.materialGroup) {
+    for (const key of ATTRIBUTE_KEYS) delete base[key];
+  }
+  return { ...base, ...patch };
+}
+
 function toValues(input: MaterialInput) {
   return {
     name: input.name,
@@ -147,7 +171,7 @@ export async function updateMaterialMaster(
   const current = await db.select().from(material).where(eq(material.id, materialId)).get();
   if (!current) return json({ error: "material_not_found" }, 404);
   try {
-    const input = parseMaterialInput(await readJson(request));
+    const input = parseMaterialInput(patchOver(current, await readJson(request)));
     const changes = materialChanges(inputOf(current), input);
     if (changes.length === 0) return json({ material: toRow(current), changed: 0 }, 200);
     await db

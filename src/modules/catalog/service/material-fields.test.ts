@@ -176,6 +176,35 @@ describe("material detail fields", () => {
     ]);
   });
 
+  it("keeps structured attributes when the screen posts only name, group, spec, and unit", async () => {
+    signIn("accountant");
+    const created = await createMaterialMaster(
+      env,
+      post({ name: "PE K460 60mic", group: "film", spec: "K460 60mic", unit: "roll", widthMm: 460, thicknessMic: 60 }),
+    );
+    const body = (await created.json()) as { material: MaterialBody };
+
+    const same = await updateMaterialMaster(
+      env,
+      patch(body.material.id, { name: "PE K460 60mic", group: "film", spec: "K460 60mic", unit: "roll" }),
+      body.material.id,
+    );
+    const sameBody = (await same.json()) as { material: MaterialBody; changed: number };
+    expect(sameBody.changed).toBe(0);
+    expect(sameBody.material.widthMm).toBe(460);
+    expect(sameBody.material.thicknessMic).toBe(60);
+
+    const regrouped = await updateMaterialMaster(
+      env,
+      patch(body.material.id, { name: "PE K460 60mic", group: "scrap", spec: "K460 60mic", unit: "kg" }),
+      body.material.id,
+    );
+    expect(regrouped.status).toBe(200);
+    const regroupedBody = (await regrouped.json()) as { material: MaterialBody };
+    expect(regroupedBody.material.widthMm).toBeNull();
+    expect(regroupedBody.material.thicknessMic).toBeNull();
+  });
+
   it("stores structured film attributes and records history with snake_case fields", async () => {
     signIn("accountant");
     const created = await createMaterialMaster(

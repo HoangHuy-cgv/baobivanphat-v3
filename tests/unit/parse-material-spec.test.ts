@@ -16,6 +16,8 @@ describe("parseMaterialSpec", () => {
     expect(parseMaterialSpec("K460 K560 60mic")).toEqual({ thicknessMic: 60 });
     expect(parseMaterialSpec("")).toEqual({});
     expect(parseMaterialSpec("   ")).toEqual({});
+    expect(parseMaterialSpec("pack 40 60mic")).toEqual({ thicknessMic: 60 });
+    expect(parseMaterialSpec("check 400")).toEqual({});
   });
 });
 

@@ -508,3 +508,27 @@ describe("statusChange", () => {
     expect(statusChange("inactive", "inactive")).toBeNull();
   });
 });
+
+describe("partner patch carries contact fields the form leaves out", () => {
+  it("keeps stored contact name, phone, and shipping address when the patch omits them", () => {
+    const before = {
+      name: "An Nhiên",
+      fullName: null,
+      taxCode: null,
+      contactName: "Chị Lan",
+      contactPhone: "+84 901 234 567",
+      shippingAddress: "12 Lê Lợi",
+      brands: [],
+      customer: { paymentMode: "prepaid" as const, salespersonId: null },
+      supplier: null,
+    };
+    const resolved = resolvePartnerPatchRaw(
+      { name: "An Nhiên", roles: ["customer"], customerPaymentMode: "prepaid" },
+      before,
+      { customer: true, supplier: true },
+    ) as Record<string, unknown>;
+    expect(resolved.contactName).toBe("Chị Lan");
+    expect(resolved.contactPhone).toBe("+84 901 234 567");
+    expect(resolved.shippingAddress).toBe("12 Lê Lợi");
+  });
+});
