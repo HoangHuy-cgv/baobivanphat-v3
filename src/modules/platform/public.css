@@ -518,6 +518,7 @@ input[type="number"] {
   justify-content: space-between;
 }
 
+.drawer-footer__left,
 .drawer-footer__actions {
   display: flex;
   align-items: center;

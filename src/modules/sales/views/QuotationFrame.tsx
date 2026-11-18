@@ -625,7 +625,7 @@ export function QuotationFrame({
               return (
                 <div className="drawer-footer drawer-footer--between">
                   {hasLeft ? (
-                    <div className="drawer-footer__actions">
+                    <div className="drawer-footer__left">
                       {canCancelQuote ? (
                         <Form method="post">
                           <input type="hidden" name="intent" value="cancel-quote" />
