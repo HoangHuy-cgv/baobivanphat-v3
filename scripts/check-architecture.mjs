@@ -297,7 +297,7 @@ for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(en
 
 // #drawer-chrome
 const drawerChromeRe =
-  /\.(drawer-backdrop|drawer-panel|drawer-header|drawer-header__close|drawer-footer|button--(?:ghost|primary|secondary|danger))(?![\w-])/g;
+  /\.(drawer-backdrop|drawer-panel|drawer-header|drawer-header__close|drawer-footer|button--[\w-]+)(?![\w-])/g;
 for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(entry))) {
   const rel = path.relative(root, file).replaceAll("\\", "/");
   if (rel === tokenOwner) continue;
@@ -331,7 +331,7 @@ for (const file of walkFiles(modulesDir, (entry) => /\.tsx$/.test(entry))) {
     const start = match.index;
     let depth = 0;
     let end = src.length;
-    const tagRe = /<\/?div\b/g;
+    const tagRe = /<\/?div\b[^>]*>/g;
     tagRe.lastIndex = start;
     for (let tag = tagRe.exec(src); tag !== null; tag = tagRe.exec(src)) {
       if (tag[0].startsWith("</")) {
@@ -340,7 +340,7 @@ for (const file of walkFiles(modulesDir, (entry) => /\.tsx$/.test(entry))) {
           end = tag.index + tag[0].length;
           break;
         }
-      } else {
+      } else if (!tag[0].endsWith("/>")) {
         depth += 1;
       }
     }

@@ -224,10 +224,11 @@ describe("architecture gate drawer chrome and footer hygiene", () => {
   const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
 
   it("rejects module CSS overriding drawer chrome selectors", () => {
-    const root = buildFixture(PUBLISHED, `.drawer-header__close { color: red; }\n`);
+    const root = buildFixture(PUBLISHED, `.drawer-header__close { color: red; }\n.button--code { color: red; }\n`);
     const result = runGate(root);
     expect(result.status).not.toBe(0);
     expect(result.stderr).toContain('styles drawer chrome ".drawer-header__close"');
+    expect(result.stderr).toContain('styles drawer chrome ".button--code"');
   });
 
   it("rejects Hủy bỏ and dead drawer-footer--right in TSX views", () => {
@@ -240,7 +241,7 @@ describe("architecture gate drawer chrome and footer hygiene", () => {
     expect(result.stderr).toContain('uses dead class "drawer-footer--right"');
   });
 
-  it("rejects action/close inside .drawer-footer while allowing it on header close", () => {
+  it("rejects action/close inside .drawer-footer while allowing it outside and handling self-closing divs", () => {
     const badRoot = buildFixture(PUBLISHED, "", {
       "src/modules/alpha/views/CloseInFooter.tsx": `export function Bad() { return <div className="drawer-footer"><button>{labelFor("action", "close")}</button></div>; }\n`,
     });
@@ -249,7 +250,7 @@ describe("architecture gate drawer chrome and footer hygiene", () => {
     expect(badResult.stderr).toContain('action/close ("Đóng") inside .drawer-footer');
 
     const okRoot = buildFixture(PUBLISHED, "", {
-      "src/modules/alpha/views/CleanDrawer.tsx": `export function Ok() { return <div><button aria-label={labelFor("action", "close")}>x</button><div className="drawer-footer"><button>{labelFor("action", "cancel")}</button></div></div>; }\n`,
+      "src/modules/alpha/views/CleanDrawer.tsx": `export function Ok() { return <div><div className="drawer-footer"><div /><button>{labelFor("action", "cancel")}</button></div><button aria-label={labelFor("action", "close")}>x</button></div>; }\n`,
     });
     const okResult = runGate(okRoot);
     expect(okResult.status).toBe(0);

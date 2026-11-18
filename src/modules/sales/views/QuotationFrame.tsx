@@ -605,111 +605,129 @@ export function QuotationFrame({
                   ✓ Xác nhận chuyển đơn
                 </button>
               </div>
-            ) : (
-              <div className="drawer-footer drawer-footer--between">
-                <div className="drawer-footer__actions">
-                  {(activeQuote.effectiveState === "pending_price" ||
-                    activeQuote.effectiveState === "priced") &&
-                  allowDeclineOrCancel ? (
-                    <Form method="post">
-                      <input type="hidden" name="intent" value="cancel-quote" />
-                      <input type="hidden" name="id" value={activeQuote.id} />
-                      <input type="hidden" name="reason" value="Hủy phiếu xin giá" />
-                      <button
-                        type="submit"
-                        data-testid="quote-cancel-btn"
-                        className="button button--danger"
-                        disabled={pending}
-                      >
-                        {labelFor("action", "cancel_voucher")}
-                      </button>
-                    </Form>
+            ) : (() => {
+              const canCancelQuote =
+                (activeQuote.effectiveState === "pending_price" ||
+                  activeQuote.effectiveState === "priced") &&
+                allowDeclineOrCancel;
+              const canStartReject =
+                ((activeQuote.effectiveState === "pending_price" && allowPriceOrReject) ||
+                  (activeQuote.effectiveState === "priced" && allowDeclineOrCancel)) &&
+                !rejectOpen;
+              const hasLeft = canCancelQuote || canStartReject || rejectOpen;
+              const canEditQuote = activeQuote.effectiveState === "pending_price" && allowCreate;
+              const canPriceQuote =
+                activeQuote.effectiveState === "pending_price" && allowPriceOrReject && !rejectOpen;
+              const canConvertQuote =
+                activeQuote.effectiveState === "priced" && allowConvert && !rejectOpen;
+              const hasRight = canEditQuote || canPriceQuote || canConvertQuote;
+              if (!hasLeft && !hasRight) return null;
+              return (
+                <div className="drawer-footer drawer-footer--between">
+                  {hasLeft ? (
+                    <div className="drawer-footer__actions">
+                      {canCancelQuote ? (
+                        <Form method="post">
+                          <input type="hidden" name="intent" value="cancel-quote" />
+                          <input type="hidden" name="id" value={activeQuote.id} />
+                          <input type="hidden" name="reason" value="Hủy phiếu xin giá" />
+                          <button
+                            type="submit"
+                            data-testid="quote-cancel-btn"
+                            className="button button--danger"
+                            disabled={pending}
+                          >
+                            {labelFor("action", "cancel_voucher")}
+                          </button>
+                        </Form>
+                      ) : null}
+
+                      {canStartReject ? (
+                        <button
+                          type="button"
+                          data-testid="quote-reject-open"
+                          className="button button--ghost"
+                          onClick={() => setRejectOpen(true)}
+                        >
+                          {labelFor("quotation_state", "rejected")}
+                        </button>
+                      ) : null}
+
+                      {rejectOpen ? (
+                        <>
+                          <Form method="post">
+                            <input type="hidden" name="intent" value="reject-quote" />
+                            <input type="hidden" name="id" value={activeQuote.id} />
+                            <input type="hidden" name="reason" value={rejectReason} />
+                            <button
+                              type="submit"
+                              data-testid="quote-reject-submit"
+                              className="button button--danger"
+                              disabled={pending}
+                            >
+                              Xác nhận từ chối
+                            </button>
+                          </Form>
+                          <button
+                            type="button"
+                            className="button button--ghost"
+                            onClick={() => {
+                              setRejectOpen(false);
+                              setRejectReason("");
+                            }}
+                          >
+                            Quay lại
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
                   ) : null}
 
-                  {((activeQuote.effectiveState === "pending_price" && allowPriceOrReject) ||
-                    (activeQuote.effectiveState === "priced" && allowDeclineOrCancel)) &&
-                  !rejectOpen ? (
-                    <button
-                      type="button"
-                      data-testid="quote-reject-open"
-                      className="button button--ghost"
-                      onClick={() => setRejectOpen(true)}
-                    >
-                      {labelFor("quotation_state", "rejected")}
-                    </button>
-                  ) : null}
+                  {hasRight ? (
+                    <div className="drawer-footer__actions">
+                      {canEditQuote ? (
+                        <button
+                          type="button"
+                          data-testid="quote-edit-open"
+                          className={
+                            canPriceQuote ? "button button--secondary" : "button button--primary"
+                          }
+                          onClick={() => {
+                            setDraft(quoteDraftFromView(activeQuote));
+                            setDrawer({ kind: "edit", quoteId: activeQuote.id });
+                          }}
+                        >
+                          Sửa
+                        </button>
+                      ) : null}
 
-                  {rejectOpen ? (
-                    <>
-                      <Form method="post">
-                        <input type="hidden" name="intent" value="reject-quote" />
-                        <input type="hidden" name="id" value={activeQuote.id} />
-                        <input type="hidden" name="reason" value={rejectReason} />
+                      {canPriceQuote ? (
                         <button
                           type="submit"
-                          data-testid="quote-reject-submit"
-                          className="button button--danger"
+                          form={priceFormId}
+                          data-testid="quote-price-submit"
+                          className="button button--primary"
                           disabled={pending}
                         >
-                          Xác nhận từ chối
+                          ✓ Duyệt giá
                         </button>
-                      </Form>
-                      <button
-                        type="button"
-                        className="button button--ghost"
-                        onClick={() => {
-                          setRejectOpen(false);
-                          setRejectReason("");
-                        }}
-                      >
-                        Quay lại
-                      </button>
-                    </>
+                      ) : null}
+
+                      {canConvertQuote ? (
+                        <button
+                          type="button"
+                          data-testid="quote-convert-open"
+                          className="button button--primary"
+                          onClick={() => setConvertOpen(true)}
+                        >
+                          Chuyển thành đơn hàng →
+                        </button>
+                      ) : null}
+                    </div>
                   ) : null}
                 </div>
-
-                <div className="drawer-footer__actions">
-                  {activeQuote.effectiveState === "pending_price" && allowCreate ? (
-                    <button
-                      type="button"
-                      data-testid="quote-edit-open"
-                      className="button"
-                      onClick={() => {
-                        setDraft(quoteDraftFromView(activeQuote));
-                        setDrawer({ kind: "edit", quoteId: activeQuote.id });
-                      }}
-                    >
-                      Sửa
-                    </button>
-                  ) : null}
-
-                  {activeQuote.effectiveState === "pending_price" &&
-                  allowPriceOrReject &&
-                  !rejectOpen ? (
-                    <button
-                      type="submit"
-                      form={priceFormId}
-                      data-testid="quote-price-submit"
-                      className="button button--primary"
-                      disabled={pending}
-                    >
-                      ✓ Duyệt giá
-                    </button>
-                  ) : null}
-
-                  {activeQuote.effectiveState === "priced" && allowConvert && !rejectOpen ? (
-                    <button
-                      type="button"
-                      data-testid="quote-convert-open"
-                      className="button button--primary"
-                      onClick={() => setConvertOpen(true)}
-                    >
-                      Chuyển thành đơn hàng →
-                    </button>
-                  ) : null}
-                </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
         ) : null}
       </Drawer>

@@ -9,7 +9,7 @@ import { ACCOUNT_CHOICES, UNIT_CHOICES, accountLabel, unitLabel } from "../label
 export function formatViInt(raw: string): string {
   const digits = raw.replace(/\D/g, "");
   if (digits === "") return "";
-  return Number(digits).toLocaleString("vi-VN");
+  return digits.replace(/^0+(?=\d)/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 }
 
 export function parseViInt(input: string): string {

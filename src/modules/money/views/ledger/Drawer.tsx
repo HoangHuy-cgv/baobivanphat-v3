@@ -91,7 +91,11 @@ export function LedgerDrawer({
           )}
           {allocateAction === undefined ? null : (
             <div className="money-section">
-              <AllocateStrip action={allocateAction} submitting={submitting} />
+              <AllocateStrip
+                key={`${allocateAction.voucherId}:${allocateAction.remaining}`}
+                action={allocateAction}
+                submitting={submitting}
+              />
             </div>
           )}
         </div>
@@ -151,11 +155,14 @@ function AllocateStrip({
 }) {
   const [orderId, setOrderId] = useState(action.orders[0]?.id ?? "");
   const [amount, setAmount] = useState("");
+  const selectedOrderId = action.orders.some((order) => order.id === orderId)
+    ? orderId
+    : (action.orders[0]?.id ?? "");
   const value = Number(amount);
-  const allowed = action.orders.some((order) => order.id === orderId);
+  const allowed = selectedOrderId !== "";
   const ready = allowed && Number.isInteger(value) && value > 0 && value <= action.remaining;
   const command: MoneyCommand | null = ready
-    ? { kind: "allocate", voucherId: action.voucherId, orderId, allocatedAmount: value }
+    ? { kind: "allocate", voucherId: action.voucherId, orderId: selectedOrderId, allocatedAmount: value }
     : null;
   return (
     <Form method="post" className="money-alloc-inline">
@@ -165,7 +172,7 @@ function AllocateStrip({
       <Picker
         label={labelFor("entity", "sales_order")}
         testId="money-allocate-order"
-        value={orderId}
+        value={selectedOrderId}
         options={action.orders.map((order) => ({ id: order.id, label: order.code }))}
         onChange={setOrderId}
       />

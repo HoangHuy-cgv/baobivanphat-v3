@@ -35,6 +35,12 @@ export function ReceiveFields({
   };
   const result = commandFromDraft(draft, ctx);
 
+  function switchPartner(nextId: string) {
+    setPartnerId(nextId);
+    setAmounts({});
+    setFields({ ...fields, amount: "" });
+  }
+
   function setAllocation(orderId: string, digits: string) {
     const next = { ...amounts, [orderId]: digits };
     setAmounts(next);
@@ -58,7 +64,7 @@ export function ReceiveFields({
         testId="money-receive-partner"
         value={partnerId}
         options={customers.map((party) => ({ id: party.id, label: party.name }))}
-        onChange={setPartnerId}
+        onChange={switchPartner}
       />
       <AccountUnit fields={fields} onChange={setFields} testId="money-receive" />
       {orders.length > 0 ? (
