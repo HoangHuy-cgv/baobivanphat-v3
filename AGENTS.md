@@ -31,6 +31,11 @@ sentences below.
   the behaviour needs it, and say why.
 - Never commit `--no-verify`, `.skip`, `.only`, a weakened `expect(`, or an invented label (`docs/tech/gates.md`).
 - `../baobivanphat-v1-audit/` is layout reference; no code is reused.
+- **Mandatory UI Laws (automatic FAIL in review & judge if violated — never optional; full contract in `docs/designs/ui-list-drawer-contract.md` §1.2 & §4.5):**
+  1. **Short-name only (`name`).** Every table cell, picker, and drawer line MUST display the short `name` only (never `full_name`, raw codes, or verbose concatenated specs that truncate with `...`). `full_name` belongs strictly inside `<details>` or print sheets.
+  2. **Column header centered over data.** Every table column header (`<th>`) MUST sit centered directly over its rendered data footprint (never drifting to an empty left/right cell edge).
+  3. **Shared borderless Drawer print icon.** Every printable drawer MUST use the shared borderless transparent printer SVG icon button from `Drawer` (identical to `/sales` and `/quotations`), never a custom bordered text `[ In ]` button.
+  4. **Smart date formatting everywhere.** Same calendar year MUST display `dd/MM` (e.g. `18/11`); a different year MUST display `dd/MM/yyyy` (e.g. `18/11/2025`), applied identically across every list table and every drawer.
 
 ## Loop
 
