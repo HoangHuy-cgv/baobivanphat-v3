@@ -6,9 +6,10 @@ sentences below.
 
 ## Commands
 
-- `pnpm check` — the gate, read after the suite. Its e2e step accepts the result file only from a full run at the current commit, so the order is commit, `pnpm test:e2e`, `pnpm check`, push.
-- `pnpm test:e2e` — the browser suite, for anything a user touches.
-- `pnpm test:e2e:changed` — scoped browser specs for a change inside one screen directory; a module path runs that module's closure, and app and unknown paths run the full suite (`docs/tech/e2e-scope.md`).
+- `pnpm check` — fast local deterministic gate (docs, policy, comments, architecture, labels,
+  features, dev port, binding types, typecheck, lint, build, unit tests).
+- `pnpm test:e2e` — the browser suite, for anything a user touches (pass `tests/e2e/<spec>.spec.ts`
+  for targeted local specs; CI runs the full suite and verifies `.audit/evidence/e2e-results.json`).
 - `pnpm db:migrate` — applies `drizzle/*.sql` in file order to the running dev database.
 - `node scripts/control-v3.mjs doctor` — before driving any instance.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` — writes its own
@@ -18,7 +19,8 @@ sentences below.
 
 ## Boundaries
 
-- A change starts by updating the document that owns it, and the same PR carries it (`docs/tech/gates.md`).
+- Update the owning business, design, or feature map doc (`docs/FEATURES.md`, `docs/features/`)
+  when user-visible behavior or a contract changes.
 - Code, commits, documents, and messages between agents are English. A UI label is Vietnamese,
   decided only in `docs/business/glossary.md` and read through `src/labels/index.ts` (`docs/tech/gates.md`).
 - Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
@@ -42,13 +44,13 @@ sentences below.
 
 ## Done
 
-- `pnpm check` passes locally apart from the known Windows S4 failure in
-  `tests/e2e/sales.spec.ts` test "S4 Mobile 390 create drawer line row and Chốt đơn stay legible and tappable" (right edge 391.05 > 390.5, green on Linux CI); it does not block.
-  For anything a user touches, `.audit/evidence/` holds the run's own `.exit`, shown as one line per
-  screen: what it shows and what still fails. Local `pnpm check` is fast feedback. The merge record
-  is CI on the head commit.
-- One intent per commit, staged by path. The suite and the gate run on that commit before it is
-  pushed, because the gate only accepts a result file written at the commit it checks. A commit
-  that exists on one disk is not the record.
+- `pnpm check` passes locally with exit 0. For anything a user touches, run the relevant
+  `pnpm test:e2e` specs (the known Windows S4 failure in `tests/e2e/sales.spec.ts` test
+  "S4 Mobile 390 create drawer line row and Chốt đơn stay legible and tappable" is green on Linux CI
+  and does not block) and keep visual `.audit/evidence/` proof, shown as one line per screen: what
+  it shows and what still fails. Local checks are fast feedback; the merge record is CI on the head
+  commit.
+- One intent per commit, staged by path. Run `pnpm check` before pushing. A commit that exists on
+  one disk is not the record.
 - A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).
 - A plan, a document, or a green unit test is never proof that a screen works.

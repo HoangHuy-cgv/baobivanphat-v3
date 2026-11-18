@@ -11,7 +11,7 @@ Read `docs/features/README.md` for the map, then the feature's recipe in the sam
 
 ## Launch
 
-The app the operator opens is `http://localhost:5173`. If nothing answers there, start `pnpm dev` and wait. Port, seeding, and state rules are owned by `AGENTS.md` §1 and apply to every drive below.
+The app the operator opens is `http://localhost:5173`. If nothing answers there, start `pnpm dev` and wait. Port, seeding, and state rules are owned by `AGENTS.md` (`## Commands`) and apply to every drive below.
 
 ```powershell
 pnpm dev
@@ -32,7 +32,7 @@ pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-S8-S9"
 
 Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare/state-e2e`, then `db:migrate on DB-baobivanphat-v3: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
 
-The changed-path loop is scoped by screen directory. `pnpm test:e2e:changed` reads `docs/tech/e2e-scope.tsv` and runs only the specs a change inside one screen directory selects, so a job that touches a single screen does not pay for the whole suite. It runs the full suite when the change touches a module-level file, a file shared by several screens, `app/`, `api/`, `src/labels/`, `tests/e2e/fixture.ts`, a build or test config, `package.json`, `drizzle/`, `scripts/`, or any path with no row, and it runs nothing when the change is only under `docs/` or `tests/unit/`. `pnpm test:e2e` without a flag stays the full suite and remains the release proof.
+For fast local feedback while iterating on a single screen, pass the specific spec path to `pnpm test:e2e tests/e2e/<spec>.spec.ts`. `pnpm test:e2e` without a flag runs the full suite and remains the CI release proof.
 
 `pnpm verify` seeds and changes passwords; it is not how you look at the app.
 
@@ -121,7 +121,7 @@ Run it before a driving session, and again after a module lands. It is the daily
 
 ## Evidence
 
-Write proof to `.audit/evidence/<feature>/`. `control-v3 snapshot` writes `.audit/evidence/control-v3/<slug>-snapshot[-<viewport>]-<stamp>.png|.json`, beside the run's `.stderr` and `.exit`; pass `--out <dir>` to collect a proof under `.audit/evidence/<feature>/` instead. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. Do not point evidence at `test-results/`, which `scripts/check-evidence-path.mjs` rejects, and do not "clean up" `.audit/evidence/`.
+Write proof to `.audit/evidence/<feature>/`. `control-v3 snapshot` writes `.audit/evidence/control-v3/<slug>-snapshot[-<viewport>]-<stamp>.png|.json`, beside the run's `.stderr` and `.exit`; pass `--out <dir>` to collect a proof under `.audit/evidence/<feature>/` instead. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. Do not point evidence at `test-results/`, and do not "clean up" `.audit/evidence/`.
 
 What counts as proof:
 
@@ -152,4 +152,4 @@ Signatures and behavior of the five helpers are in [references/helpers.md](refer
 
 Read [docs/features/README.md](../../../docs/features/README.md) first for the map index. Then open the matching User-POV feature recipe in the same directory before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
 
-`docs/features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. That directory is the repo's maintained map (AGENTS.md §4) and the only copy. Keep it current instead of forking it here.
+`docs/features/README.md` indexes every shipped flow with its entry route, spec, drive command, and proof path. That directory is the repo's maintained map (`AGENTS.md`, `## Boundaries`) and the only copy. Keep it current instead of forking it here.

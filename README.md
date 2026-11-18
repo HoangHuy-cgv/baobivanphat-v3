@@ -30,11 +30,10 @@ Status 2026-11-17: `/money` shipped; `/inventory` and `/me` are shells; `/produc
 11. `docs/decisions.tsv` - why each rule exists, dated.
 12. `docs/business/README.md` - the operating model in one screen: each concept and the file that owns it.
 13. `docs/tech/labels.md` - the label pipeline from glossary row to view.
-14. `docs/tech/e2e-scope.md` - which browser specs a change runs.
 
 ## What to read
 
-Start with `AGENTS.md` for how to work. The list above is the order for a first read, not for every task; `AGENTS.md` says how to find the one section a task needs.
+Start with `AGENTS.md` for how to work. The list above is the order for a first read, not for every task; `AGENTS.md` owns the commands, boundaries, and merge loop.
 
 ## What is still open
 
