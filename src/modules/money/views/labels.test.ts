@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ACCOUNTS, MONEY_ERROR_CODES } from "../../cash/public.ts";
-import { ACCOUNT_CHOICES, categoryLabel, moneyErrorLabel } from "./labels.ts";
+import { ACCOUNT_CHOICES, categoryLabel, categoryWithAccount, moneyErrorLabel } from "./labels.ts";
 
 describe("money error labels", () => {
   it("translates every money code and the shared guard codes", () => {
@@ -23,6 +23,10 @@ describe("money labels", () => {
     expect(categoryLabel("other", "receive")).toBe("Thu khác");
     expect(categoryLabel("other", "pay")).toBe("Chi khác");
     expect(categoryLabel("other")).toBe("Khác");
+    expect(categoryWithAccount("customer_receipt", "receive")).toBe("131 · Thu khách");
+    expect(categoryWithAccount("supplier_payment", "pay")).toBe("331 · Trả tiền NCC");
+    expect(categoryWithAccount("other", "receive")).toBe("711 · Thu khác");
+    expect(categoryWithAccount("other", "pay")).toBe("811 · Chi khác");
   });
 
   it("keeps the account choices in the shared display order", () => {

@@ -1,37 +1,60 @@
 import { useState, type ReactNode } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
+import { categorySpec, type ReceiveCategory } from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, ReceiveDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { formatDong } from "../labels.ts";
-import { AccountUnit, AmountBox, ComposeShell, Picker } from "./choices.tsx";
+import { AccountUnit, AmountBox, ComposeShell, Picker, optionalPickerLabel } from "./choices.tsx";
 
 const EMPTY: MoneyFields = { account: "sacom", unit: "van_phat", amount: "", note: "" };
 
 export function ReceiveFields({
   ctx,
+  category,
   submitting,
   topSlot,
+  categorySlot,
   onClose,
 }: {
   ctx: ComposeContext;
+  category: ReceiveCategory;
   submitting: boolean;
   topSlot: ReactNode;
+  categorySlot: ReactNode;
   onClose: () => void;
 }) {
+  const spec = categorySpec("receive", category);
   const customers = ctx.parties.filter((party) => party.stands.includes("customer"));
-  const [partnerId, setPartnerId] = useState(customers[0]?.id ?? "");
+  const [partnerId, setPartnerId] = useState(
+    spec.party === "customer" ? (customers[0]?.id ?? "") : "",
+  );
+  const [employeeId, setEmployeeId] = useState("");
   const [fields, setFields] = useState<MoneyFields>(EMPTY);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
-  const orders = ctx.orders.filter((order) => order.partnerId === partnerId);
+  const orders =
+    spec.allocation === "sales_order"
+      ? ctx.orders.filter((order) => order.partnerId === partnerId)
+      : [];
   const draft: ReceiveDraft = {
     document: "receive",
+    category,
     fields,
-    partnerId,
-    allocations: orders.flatMap((order) => {
-      const amount = amounts[order.id] ?? "";
-      return amount.trim() === "" ? [] : [{ orderId: order.id, amount }];
-    }),
+    partnerId:
+      spec.party === "customer" || spec.party === "partner_optional"
+        ? partnerId === ""
+          ? null
+          : partnerId
+        : null,
+    employeeId:
+      spec.party === "employee_optional" ? (employeeId === "" ? null : employeeId) : null,
+    allocations:
+      spec.allocation === "sales_order"
+        ? orders.flatMap((order) => {
+            const amount = amounts[order.id] ?? "";
+            return amount.trim() === "" ? [] : [{ orderId: order.id, amount }];
+          })
+        : [],
   };
   const result = commandFromDraft(draft, ctx);
 
@@ -59,13 +82,38 @@ export function ReceiveFields({
       onClose={onClose}
     >
       {topSlot}
-      <Picker
-        label={labelFor("entity", "partner")}
-        testId="money-receive-partner"
-        value={partnerId}
-        options={customers.map((party) => ({ id: party.id, label: party.name }))}
-        onChange={switchPartner}
-      />
+      {categorySlot}
+      {spec.party === "customer" ? (
+        <Picker
+          label={labelFor("entity", "partner")}
+          testId="money-receive-partner"
+          value={partnerId}
+          options={customers.map((party) => ({ id: party.id, label: party.name }))}
+          onChange={switchPartner}
+        />
+      ) : spec.party === "partner_optional" ? (
+        <Picker
+          label={labelFor("entity", "partner")}
+          testId="money-receive-partner"
+          value={partnerId}
+          options={[
+            { id: "", label: optionalPickerLabel(labelFor("entity", "partner")) },
+            ...ctx.parties.map((party) => ({ id: party.id, label: party.name })),
+          ]}
+          onChange={setPartnerId}
+        />
+      ) : spec.party === "employee_optional" ? (
+        <Picker
+          label={labelFor("entity", "employee")}
+          testId="money-receive-employee"
+          value={employeeId}
+          options={[
+            { id: "", label: optionalPickerLabel(labelFor("entity", "employee")) },
+            ...ctx.people.map((person) => ({ id: person.id, label: person.name })),
+          ]}
+          onChange={setEmployeeId}
+        />
+      ) : null}
       <AccountUnit fields={fields} onChange={setFields} testId="money-receive" />
       {orders.length > 0 ? (
         <div className="money-section">

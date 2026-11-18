@@ -50,6 +50,10 @@ export function ChoiceButtons<T extends string>({
   );
 }
 
+export function optionalPickerLabel(entity: string): string {
+  return `${entity} (tùy chọn)`;
+}
+
 export function Picker({
   label,
   value,

@@ -16,16 +16,25 @@ const ctx: ComposeContext = {
 const fields = { account: "cash" as const, unit: "van_phat" as const, amount: "100", note: "" };
 
 describe("commandFromDraft", () => {
-  it("builds a receipt with no category and refuses an allocation past the amount", () => {
+  it("builds receipts across all five categories and refuses an allocation past the amount", () => {
     const ok = commandFromDraft(
-      { document: "receive", fields: { ...fields, amount: "80" }, partnerId: "c1", allocations: [] },
+      {
+        document: "receive",
+        category: "customer_receipt",
+        fields: { ...fields, amount: "80" },
+        partnerId: "c1",
+        employeeId: null,
+        allocations: [],
+      },
       ctx,
     );
     expect(ok).toEqual({
       ok: true,
       command: {
         kind: "create-receipt",
+        category: "customer_receipt",
         partnerId: "c1",
+        employeeId: null,
         account: "cash",
         unit: "van_phat",
         amount: 80,
@@ -33,12 +42,52 @@ describe("commandFromDraft", () => {
         allocations: [],
       },
     });
-    expect(ok.ok && ok.command).not.toHaveProperty("category");
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
+          category: "scrap_sale",
+          fields: { ...fields, amount: "80" },
+          partnerId: null,
+          employeeId: null,
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "scrap_sale", partnerId: null } });
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
+          category: "advance_return",
+          fields: { ...fields, amount: "80" },
+          partnerId: null,
+          employeeId: "e1",
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "advance_return", employeeId: "e1" } });
+    expect(
+      commandFromDraft(
+        {
+          document: "receive",
+          category: "other",
+          fields: { ...fields, amount: "80" },
+          partnerId: "s1",
+          employeeId: null,
+          allocations: [],
+        },
+        ctx,
+      ),
+    ).toMatchObject({ ok: true, command: { kind: "create-receipt", category: "other", partnerId: "s1" } });
     const over = commandFromDraft(
       {
         document: "receive",
+        category: "customer_receipt",
         fields,
         partnerId: "c1",
+        employeeId: null,
         allocations: [{ orderId: "o1", amount: "150" }],
       },
       ctx,
@@ -77,12 +126,25 @@ describe("routeAfter", () => {
     focus: { mode: "shut" },
   };
 
-  it("sends a partner only on a category whose partner is optional", () => {
-    const pay = (category: "tax_payment" | "staff_advance" | "raw_material_purchase") =>
-      commandFromDraft({ document: "pay", category, fields, partnerId: "s1" }, ctx);
-    expect(pay("tax_payment")).toEqual({ ok: false });
-    expect(pay("staff_advance")).toEqual({ ok: false });
-    expect(pay("raw_material_purchase")).toMatchObject({
+  it("validates counterparty rules for payment categories including staff_advance", () => {
+    expect(
+      commandFromDraft({ document: "pay", category: "tax_payment", fields, partnerId: "s1" }, ctx),
+    ).toEqual({ ok: false });
+    expect(
+      commandFromDraft({ document: "pay", category: "staff_advance", fields, employeeId: "e1" }, ctx),
+    ).toMatchObject({
+      ok: true,
+      command: { kind: "create-payment", category: "staff_advance", partnerId: null, employeeId: "e1" },
+    });
+    expect(
+      commandFromDraft({ document: "pay", category: "staff_advance", fields, employeeId: null }, ctx),
+    ).toMatchObject({
+      ok: true,
+      command: { kind: "create-payment", category: "staff_advance", partnerId: null, employeeId: null },
+    });
+    expect(
+      commandFromDraft({ document: "pay", category: "raw_material_purchase", fields, partnerId: "s1" }, ctx),
+    ).toMatchObject({
       ok: true,
       command: { kind: "create-payment", category: "raw_material_purchase", partnerId: "s1" },
     });
@@ -94,7 +156,9 @@ describe("routeAfter", () => {
   it("opens the new voucher on its ledger with the state filter cleared", () => {
     const command: MoneyCommand = {
       kind: "create-receipt",
+      category: "customer_receipt",
       partnerId: "c1",
+      employeeId: null,
       account: "cash",
       unit: "van_phat",
       amount: 80,

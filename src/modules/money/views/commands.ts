@@ -9,6 +9,7 @@ import {
   type AccountingUnit,
   type FinancialAccount,
   type PayCategory,
+  type ReceiveCategory,
   type VoucherKind,
   type VoucherState,
 } from "../../cash/public.ts";
@@ -22,17 +23,32 @@ export type MoneyFields = {
   note: string;
 };
 
+export const RECEIVE_CHOICE_ORDER = [
+  "customer_receipt",
+  "scrap_sale",
+  "advance_return",
+  "bank_interest",
+  "other",
+] as const satisfies readonly ReceiveCategory[];
+
+type UncoveredReceive = Exclude<ReceiveCategory, (typeof RECEIVE_CHOICE_ORDER)[number]>;
+const RECEIVE_CHOICES_COVERED: UncoveredReceive extends never ? true : never = true;
+void RECEIVE_CHOICES_COVERED;
+
 export type ReceiveDraft = {
   document: "receive";
+  category: ReceiveCategory;
   fields: MoneyFields;
-  partnerId: string;
+  partnerId: string | null;
+  employeeId: string | null;
   allocations: readonly { orderId: string; amount: string }[];
 };
 
 export type PayDraft = { document: "pay"; fields: MoneyFields } & (
   | { category: "salary"; employeeId: string }
+  | { category: "staff_advance"; employeeId: string | null }
   | { category: "supplier_payment"; partnerId: string }
-  | { category: Exclude<PayCategory, "salary" | "supplier_payment">; partnerId: string | null }
+  | { category: Exclude<PayCategory, "salary" | "staff_advance" | "supplier_payment">; partnerId: string | null }
 );
 
 export type RefundDraft = {
@@ -82,7 +98,9 @@ void PAY_CHOICES_COVERED;
 export type MoneyCommand =
   | {
       kind: "create-receipt";
-      partnerId: string;
+      category: ReceiveCategory;
+      partnerId: string | null;
+      employeeId: string | null;
       account: FinancialAccount;
       unit: AccountingUnit;
       amount: number;
@@ -189,28 +207,60 @@ function commandFromDraftUnchecked(draft: ComposeDraft, ctx: ComposeContext): Co
 }
 
 function receiveCommand(draft: ReceiveDraft, ctx: ComposeContext, amount: number): ComposeResult {
-  const partner = ctx.parties.find((item) => item.id === draft.partnerId);
-  if (partner === undefined || !partner.stands.includes("customer")) return { ok: false };
-  const allocations: { orderId: string; allocatedAmount: number }[] = [];
-  for (const line of draft.allocations) {
-    const allocated = amountOf(line.amount);
-    if (allocated === null) return { ok: false };
-    const order = ctx.orders.find((item) => item.id === line.orderId && item.partnerId === draft.partnerId);
-    if (order === undefined) return { ok: false };
-    allocations.push({ orderId: line.orderId, allocatedAmount: allocated });
+  const spec = categorySpec("receive", draft.category);
+  const shared = {
+    kind: "create-receipt" as const,
+    category: draft.category,
+    account: draft.fields.account,
+    unit: draft.fields.unit,
+    amount,
+    note: noteOf(draft.fields.note),
+  };
+  if (spec.party === "customer") {
+    if (draft.partnerId === null || draft.employeeId !== null) return { ok: false };
+    const partner = ctx.parties.find((item) => item.id === draft.partnerId);
+    if (partner === undefined || !partner.stands.includes("customer")) return { ok: false };
+    const allocations: { orderId: string; allocatedAmount: number }[] = [];
+    for (const line of draft.allocations) {
+      const allocated = amountOf(line.amount);
+      if (allocated === null) return { ok: false };
+      const order = ctx.orders.find((item) => item.id === line.orderId && item.partnerId === draft.partnerId);
+      if (order === undefined) return { ok: false };
+      allocations.push({ orderId: line.orderId, allocatedAmount: allocated });
+    }
+    assertAllocationsWithinAmount(amount, allocations);
+    return {
+      ok: true,
+      command: {
+        ...shared,
+        partnerId: draft.partnerId,
+        employeeId: null,
+        allocations,
+      },
+    };
   }
-  assertAllocationsWithinAmount(amount, allocations);
+  if (draft.allocations.length > 0) return { ok: false };
+  if (spec.party === "employee_optional") {
+    if (draft.partnerId !== null) return { ok: false };
+    if (draft.employeeId !== null && !ctx.people.some((person) => person.id === draft.employeeId)) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      command: { ...shared, partnerId: null, employeeId: draft.employeeId, allocations: [] },
+    };
+  }
+  if (draft.employeeId !== null) return { ok: false };
+  if (spec.party === "none") {
+    if (draft.partnerId !== null) return { ok: false };
+    return { ok: true, command: { ...shared, partnerId: null, employeeId: null, allocations: [] } };
+  }
+  if (draft.partnerId !== null && !ctx.parties.some((item) => item.id === draft.partnerId)) {
+    return { ok: false };
+  }
   return {
     ok: true,
-    command: {
-      kind: "create-receipt",
-      partnerId: draft.partnerId,
-      account: draft.fields.account,
-      unit: draft.fields.unit,
-      amount,
-      note: noteOf(draft.fields.note),
-      allocations,
-    },
+    command: { ...shared, partnerId: draft.partnerId, employeeId: null, allocations: [] },
   };
 }
 
@@ -227,6 +277,15 @@ function payCommand(draft: PayDraft, ctx: ComposeContext, amount: number): Compo
     return {
       ok: true,
       command: { ...shared, category: "salary", partnerId: null, employeeId: draft.employeeId },
+    };
+  }
+  if (draft.category === "staff_advance") {
+    if (draft.employeeId !== null && !ctx.people.some((person) => person.id === draft.employeeId)) {
+      return { ok: false };
+    }
+    return {
+      ok: true,
+      command: { ...shared, category: "staff_advance", partnerId: null, employeeId: draft.employeeId },
     };
   }
   if (draft.category === "supplier_payment") {
