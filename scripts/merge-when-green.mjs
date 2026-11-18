@@ -84,10 +84,11 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
 
 const verdictPattern = /^VERDICT: (ACCEPT|REJECT|ESCALATE) ([0-9a-f]{7,40})$/;
 
-export function decideVerdict({ comments, owner, headSha }) {
+export function decideVerdict({ comments, owner, headSha, judges = JUDGE_LOGINS }) {
+  const trusted = new Set([owner, ...judges]);
   const lines = [];
   const ordered = comments
-    .filter((comment) => comment?.user?.login === owner && comment.user.type !== "Bot")
+    .filter((comment) => trusted.has(comment?.user?.login) && comment.user.type !== "Bot")
     .sort((left, right) => Number(left.id) - Number(right.id));
   let newest = null;
   for (const comment of ordered) {
@@ -118,6 +119,8 @@ export function decideVerdict({ comments, owner, headSha }) {
 export const JUDGE_EXEMPT_PREFIXES = ["scripts/", "tests/unit/", "docs/tech/"];
 
 export const JUDGE_NEVER_EXEMPT_PREFIXES = ["scripts/check", "scripts/merge", "scripts/run-e2e", "scripts/e2e-"];
+
+export const JUDGE_LOGINS = ["hoanghuyacc1"];
 
 export function needsJudge(files) {
   if (files.length === 0) return true;

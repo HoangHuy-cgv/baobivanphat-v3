@@ -2,7 +2,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { decide, decideVerdict, needsJudge, requiredJobs, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
+import { decide, decideVerdict, JUDGE_LOGINS, needsJudge, requiredJobs, requiredJobsFromDisk, type CheckRun, type IssueComment } from "../../scripts/merge-when-green.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const required = ["check", "browser"];
@@ -164,6 +164,30 @@ describe("merge gate", () => {
     const result = judge([comment(1, `VERDICT: ACCEPT ${head.slice(0, 6)}`)]);
     expect(result.allowed).toBe(false);
     expect(result.reason).toBe(`no judge ACCEPT for head ${head.slice(0, 7)}`);
+  });
+
+  it("pins the judge bot login", () => {
+    expect(JUDGE_LOGINS).toContain("hoanghuyacc1");
+  });
+
+  it("accepts an ACCEPT from the judge bot", () => {
+    const result = judge([comment(1, `VERDICT: ACCEPT ${head}`, "hoanghuyacc1")]);
+    expect(result.allowed).toBe(true);
+    expect(result.reason).toBeNull();
+  });
+
+  it("refuses a judge bot verdict for a stale head", () => {
+    const result = judge([comment(1, `VERDICT: ACCEPT ${"b".repeat(40)}`, "hoanghuyacc1")]);
+    expect(result.allowed).toBe(false);
+  });
+
+  it("lets a newer owner REJECT beat an older bot ACCEPT", () => {
+    const result = judge([
+      comment(2, `VERDICT: REJECT ${head}`, owner),
+      comment(1, `VERDICT: ACCEPT ${head}`, "hoanghuyacc1"),
+    ]);
+    expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`judge verdict is REJECT for head ${head.slice(0, 7)}`);
   });
 
   it("needs no judge for a tooling-scripts-only change", () => {

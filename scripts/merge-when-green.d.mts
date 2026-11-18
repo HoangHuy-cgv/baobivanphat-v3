@@ -32,7 +32,10 @@ export declare function decideVerdict(input: {
   comments: IssueComment[];
   owner: string;
   headSha: string;
+  judges?: string[];
 }): Verdict;
+
+export declare const JUDGE_LOGINS: string[];
 
 export declare const JUDGE_EXEMPT_PREFIXES: string[];
 

@@ -42,8 +42,9 @@ sentences below.
   subagent unless the PR touches only tooling scripts, unit tests, or tech docs outside the
   gate-enforcement scripts (`scripts/check*`, `scripts/merge*`, `scripts/run-e2e*`, `scripts/e2e-*`).
   A technical-only PR needs reviewer pass plus green CI and no judge verdict; anything else still
-  needs the judge. Widening the exemption needs a fresh operator-approved proposal with its own
-  evidence. Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
+  needs the judge. The verdict is posted by the Hermes judge as the judge bot, or by Sếp as the
+  owner; dev agents never post verdicts. Widening the exemption needs a fresh operator-approved
+  proposal with its own evidence. Post the reviewer's FINDINGS and the judge's verdict as one PR comment.
 - The judge verdict line that `pnpm merge` reads is defined in `docs/tech/gates.md`.
 - When the judge escalates, stop and state the one decision needed.
 
