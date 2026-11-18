@@ -29,6 +29,7 @@ import {
   validateOrderCohesion,
   validateToolCharge,
   type OrderType,
+  type PaymentMode,
   type OrderView,
   type PrintType,
   type ProductGroup,
@@ -401,7 +402,7 @@ export type PersistOrderInput = {
   quotationId: string | null;
   customerId: string;
   brand: string | null;
-  paymentMode: "prepaid" | "postpaid";
+  paymentMode: PaymentMode;
   orderType: OrderType | null;
   designFileKey: string | null;
   note: string | null;

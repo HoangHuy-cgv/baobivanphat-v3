@@ -44,6 +44,8 @@ export type SalesErrorCode =
   | "amount_below_paid"
   | "print_tool_unpaid"
   | "gate1_prepaid_unpaid"
+  | "gate2_receivable_unpaid"
+  | "delivery_unpaid"
   | "live_children"
   | "line_locked_by_child"
   | "invalid_order_type"
@@ -176,7 +178,7 @@ export function gate1Refusal(
   tool: number,
   paid: number,
 ): SalesErrorCode | null {
-  if (paymentMode === "postpaid") return null;
+  if (paymentMode === "postpaid" || paymentMode === "credit") return null;
   const deposit = requiredDeposit(printType, goods, tool);
   if (deposit === null) return null;
   if (printType === "rotogravure" && tool > 0) {
@@ -185,6 +187,28 @@ export function gate1Refusal(
   }
   if (paid < deposit) return "gate1_prepaid_unpaid";
   return null;
+}
+
+export function gate2Refusal(paymentMode: PaymentMode, orderReceivable: number): SalesErrorCode | null {
+  if (paymentMode !== "prepaid") return null;
+  if (orderReceivable !== 0) return "gate2_receivable_unpaid";
+  return null;
+}
+
+export type CanDeliverInput = {
+  paymentMode: PaymentMode;
+  paidMicros: number;
+  totalMicros: number;
+};
+
+export type CanDeliverResult =
+  | { ok: true }
+  | { ok: false; code: "delivery_unpaid" };
+
+export function canDeliver(input: CanDeliverInput): CanDeliverResult {
+  if (input.paymentMode === "credit") return { ok: true };
+  if (input.paidMicros >= input.totalMicros) return { ok: true };
+  return { ok: false, code: "delivery_unpaid" };
 }
 
 export function orderProductGroup(lines: Pick<RoutedLine, "productGroup">[]): ProductGroup | null {
@@ -385,7 +409,7 @@ export function parseUnitPrice(value: unknown): number | null {
   return price;
 }
 
-export const PAYMENT_MODES = ["prepaid", "postpaid"] as const;
+export const PAYMENT_MODES = ["prepaid", "postpaid", "credit"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 export function parsePaymentMode(value: unknown): PaymentMode {
@@ -477,7 +501,7 @@ export type OrderView = {
   customer: { id: string; code: string; name: string };
   salesperson: string | null;
   brand: string | null;
-  paymentMode: "prepaid" | "postpaid";
+  paymentMode: PaymentMode;
   vatRate: number;
   productGroup: ProductGroup | null;
   printType: PrintType | null;

@@ -31,7 +31,7 @@ resolving or has no `#needle`.
 | Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts:15-16#route-access`, `api/app.test.ts:25-34#employee-route-gates` |
 | Every document link, anchor, and repo path resolves, including a repo path written mid-sentence in the decision log | `scripts/check-docs.mjs#missing anchor`, `scripts/check-docs.mjs#decisions.tsv` |
 | Every decision row cites the Lauren Tan reference by claim ID or `NOT_COVERED`; a fabricated ID, a derived ID without `DERIVED`, a missing pin, a stale pin, or an empty claims cell fails | `scripts/check-decisions.mjs#PIN_STALE`, `tests/unit/check-decisions.test.ts#empty claims cell` |
-| Drizzle migrations are hand-written SQL applied in file order, and the worker/client bundles build | `scripts/db-migrate.mjs:32#migrationFiles`, `scripts/check.mjs:21#pnpm build` |
+| Drizzle migrations are hand-written SQL applied in file order, and the worker/client bundles build | `scripts/db-migrate.mjs:34#migrationFiles`, `scripts/check.mjs:21#pnpm build` |
 | The running database has every file in `drizzle/` applied and every column `src/modules/*/schema.ts` reads | `scripts/control-v3.mjs:70-74#schema.pending`, `scripts/control-v3.mjs:75-79#schema.missing` |
 | `control-v3` writes its own evidence: a run leaves `<stem>.json`, `<stem>.stderr`, and `<stem>.exit` in `--out`, and the exit file carries the process's own code | `tests/unit/control-v3-evidence.test.ts#writes json, stderr, and the real exit code` |
 | Every citation in this file resolves to a real line and anchor | `scripts/check-policy.mjs#does not contain` |

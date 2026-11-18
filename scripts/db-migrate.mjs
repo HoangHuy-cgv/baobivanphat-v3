@@ -8,6 +8,8 @@ import {
   runSql,
 } from "./control-v3/schema.mjs";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
+import { formatReportLine, reportsFor } from "./lib/d1-migrations.mjs";
+import { planMaterialSpecBackfill } from "./lib/parse-material-spec.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const base = process.env.DB_BASE_URL ?? "http://localhost:5173";
@@ -31,6 +33,41 @@ const applied = new Set(await appliedMigrations(base, databaseId));
 
 const files = await migrationFiles();
 
+async function rowsOf(sql) {
+  const results = await runSql(base, databaseId, sql);
+  if (Array.isArray(results)) return results;
+  if (Array.isArray(results?.rows)) {
+    return results.rows.map((row) => {
+      if (row && typeof row === "object" && !Array.isArray(row)) return row;
+      return row;
+    });
+  }
+  return [];
+}
+
+for (const file of files) {
+  if (applied.has(file)) continue;
+  for (const report of reportsFor(file)) {
+    try {
+      const rows = await rowsOf(report.sql);
+      if (report.kind === "codes") {
+        const codes = rows.map((row) => row.code).filter((code) => typeof code === "string");
+        console.log(formatReportLine(report, codes));
+      } else {
+        const count = Number(rows[0]?.n ?? rows[0]?.[0] ?? 0);
+        console.log(formatReportLine(report, count));
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (report.missingTableIsEmpty && /no such table/i.test(message)) {
+        console.log(formatReportLine(report, report.kind === "codes" ? [] : 0));
+      } else {
+        console.log(`report ${report.id}: ${message}`);
+      }
+    }
+  }
+}
+
 let appliedCount = 0;
 for (const file of files) {
   if (applied.has(file)) continue;
@@ -50,6 +87,20 @@ for (const file of files) {
   await runSql(base, databaseId, `insert into d1_migrations (name) values ('${file.replaceAll("'", "''")}')`);
   appliedCount += 1;
   console.log(`applied ${file} (${statements.length} statements)`);
+}
+
+try {
+  const materialRows = await rowsOf(
+    "select id, material_group, material_spec, width_mm, thickness_mic from material",
+  );
+  const plan = planMaterialSpecBackfill(materialRows);
+  for (const sql of plan.updates) {
+    await runSql(base, databaseId, sql);
+  }
+  console.log(plan.summary);
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  if (!/no such table/i.test(message)) throw error;
 }
 
 console.log(`db:migrate on ${databaseId}: ${appliedCount} applied, ${files.length - appliedCount} already applied`);

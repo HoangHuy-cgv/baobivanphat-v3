@@ -3,13 +3,17 @@ import { createRequire } from "node:module";
 import path from "node:path";
 
 import {
+  formatReportLine,
+  parseCodes,
   parseCount,
   parseDatabaseId,
   parseMigrationNames,
   parseNames,
   preflight,
   preconditionFor,
+  reportsFor,
 } from "./lib/d1-migrations.mjs";
+import { planMaterialSpecBackfill } from "./lib/parse-material-spec.mjs";
 import { migrationFiles, pendingNames } from "./control-v3/schema.mjs";
 
 const require = createRequire(import.meta.url);
@@ -39,6 +43,16 @@ function query(databaseId, sql) {
   return cf("d1", "query", databaseId, "--sql", sql);
 }
 
+function queryResultRows(stdout) {
+  const payload = JSON.parse(stdout);
+  const list = Array.isArray(payload) ? payload : payload?.result;
+  const result = list?.[0];
+  if (!result || result.success !== true || !Array.isArray(result.results)) {
+    throw new Error("cf d1 query returned a failed result");
+  }
+  return result.results;
+}
+
 function applyPending(databaseId) {
   const result = spawnSync(
     process.execPath,
@@ -47,6 +61,39 @@ function applyPending(databaseId) {
   );
   if (result.error) throw new Error(`cf d1 migrations apply failed: ${result.error.message}`);
   if (result.status !== 0) throw new Error("cf d1 migrations apply failed");
+}
+
+function printReports(databaseId, pending) {
+  for (const file of pending) {
+    for (const report of reportsFor(file)) {
+      try {
+        const stdout = query(databaseId, report.sql);
+        const value = report.kind === "codes" ? parseCodes(stdout) : parseCount(stdout);
+        console.log(formatReportLine(report, value));
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (report.missingTableIsEmpty && /no such table/i.test(message)) {
+          console.log(formatReportLine(report, report.kind === "codes" ? [] : 0));
+        } else {
+          console.log(`report ${report.id}: ${message}`);
+        }
+      }
+    }
+  }
+}
+
+function backfillMaterialSpec(databaseId) {
+  const rows = queryResultRows(
+    query(
+      databaseId,
+      "select id, material_group, material_spec, width_mm, thickness_mic from material",
+    ),
+  );
+  const plan = planMaterialSpecBackfill(rows);
+  for (const sql of plan.updates) {
+    query(databaseId, sql);
+  }
+  console.log(plan.summary);
 }
 
 async function main() {
@@ -96,6 +143,7 @@ async function main() {
     : null;
 
   console.log(`pending: ${pending.length > 0 ? pending.join(" ") : "none"}`);
+  printReports(databaseId, pending);
   for (const result of preconditionResults) {
     console.log(
       `precondition ${result.file}: ${"error" in result ? result.error : result.count} (must be 0)`,
@@ -124,6 +172,8 @@ async function main() {
   const after = parseMigrationNames(cf("d1", "migrations", "list", databaseId, "--dir", "drizzle"));
   console.log(`pending after apply: ${after.length > 0 ? after.join(" ") : "none"}`);
   if (after.length > 0) throw new Error(`migrations remain after apply: ${after.join(" ")}`);
+
+  backfillMaterialSpec(databaseId);
 }
 
 main().catch((error) => {

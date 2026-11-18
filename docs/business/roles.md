@@ -10,7 +10,7 @@ Factory operates without generic `admin` superusers. The Director holds top auth
 
 | Role (`role`) | Vietnamese Label | Primary Device | Operational Boundary |
 | :--- | :--- | :--- | :--- |
-| `director` | Giám đốc | Desktop | Commercial & financial control, pricing `Xin giá` (`quotation`), customer payment mode switches (`prepaid` ↔ `postpaid`), cash refund approval, `Máy thổi` 50/50 settlement, cancellation of active orders, account unlock. |
+| `director` | Giám đốc | Desktop | Commercial & financial control, pricing `Xin giá` (`quotation`), customer payment mode switches to `postpaid` or `credit`, cash refund approval, `Máy thổi` 50/50 settlement, cancellation of active orders, account unlock. |
 | `workshop_manager` | Quản lý xưởng | Desktop | Prices `Xin giá` (`unit_price`, `MOQ`, cylinder/plate fees; rejects quote if unfeasible), sets `Tuyến` on `laminated_pouch`, issues `SX` work orders, schedules `Bước làm` cards, maintains products/BOM/tools/employees; ERPNext `Manufacturing User` (**does NOT create/edit/cancel `Đơn hàng`**, zero `IN` access). |
 | `accountant` | Kế toán | Desktop | Cash vouchers (`PT`/`PC`), payables/receivables, `Máy thổi` 50/50 settlement, `PO`/`PN`/`PX` & Thanh Tùng silk subcontracting (`IN`), confirmed `sale` edits before child docs, partner supplier role, catalog pricing/tools, creates/converts `Xin giá` & `Đơn hàng`. |
 | `sales` | Kinh doanh | Desktop | Own `Đối tác` (`customer`-role, `salesperson_id === me.id` on `/catalog`), `Xin giá` (`pending_price` create/edit & convert on own customers), `Đơn hàng` (`draft` create/edit & `Chốt đơn` on catalog items; `tui_ngcs >= selling_price`), design files, `PT` drafts (and cancel own unposted `draft` `PT` inside `Đơn hàng`), read-only `PX` inspection (`Đơn hàng`). |
@@ -45,7 +45,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Set / switch `Tuyến` (`laminated_pouch` before live `PO`/`SX`) | yes | yes | no | no | no | no | no |
 | Cancel `draft` `DH` / Cancel `draft` `SX` | yes | `SX` only | `DH` only | own `DH` | no | no | no |
 | Cancel confirmed `sale` order (`DH`) | yes | no | no | no | no | no | no |
-| Switch customer payment mode (`prepaid` ↔ `postpaid`) | yes | no | no | no | no | no | no |
+| Switch customer payment mode to `postpaid` or `credit` (`set_customer_to_postpaid`) | yes | no | no | no | no | no | no |
 | Record money-in cash voucher (`PT`) | yes | no | yes | draft only | no | no | no |
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no | no | no |
 | Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`, Y11) | no | no | no | no |

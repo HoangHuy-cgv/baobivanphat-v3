@@ -17,12 +17,23 @@ const RISKY = [
   "0031_drop_sales_quantity_lock.sql",
 ] as const;
 
+const NEWEST = [
+  "0032_print_tool_four_locations.sql",
+  "0033_payment_modes_credit.sql",
+  "0034_material_structured_attrs.sql",
+] as const;
+
 const QUERY_0030 = "select count(*) as n from sales_order_line where quantity_micros <= 0";
 const QUERY_0031 = "select count(*) as n from sales_quantity_lock";
+const QUERY_0032 = "select code from print_tool where location = 'at_customer' order by code";
+const QUERY_0033 =
+  "select count(*) as n from partner where supplier_kind = 'silk' and supplier_payment_mode = 'postpaid'";
 
 interface Query {
   contains: string;
   count?: number;
+  codes?: string[];
+  rows?: unknown[];
   error?: string;
 }
 
@@ -37,19 +48,24 @@ interface Scenario {
   applyExit: number;
 }
 
+function through(files: string[], last: number): string[] {
+  return files.filter((file) => Number(file.slice(0, 4)) <= last);
+}
+
+function fromNumber(files: string[], first: number): string[] {
+  return files.filter((file) => Number(file.slice(0, 4)) >= first);
+}
+
 async function base(): Promise<Scenario> {
   const files = await migrationFiles();
   return {
     databases: [{ uuid: "uuid-1", name: "baobivanphat-v3" }],
     bookkeeping: true,
-    applied: files.filter((file) => !RISKY.some((name) => name === file)),
+    applied: through(files, 31),
     appTables: 20,
-    pending: files.filter((file) => RISKY.some((name) => name === file)),
+    pending: [...NEWEST],
     after: [],
-    queries: [
-      { contains: QUERY_0030, count: 0 },
-      { contains: QUERY_0031, count: 0 },
-    ],
+    queries: [],
     applyExit: 0,
   };
 }
@@ -84,29 +100,32 @@ function applied(calls: string[][]): string[][] {
 }
 
 describe("production migration step", () => {
-  it("resolves the database, proves the preflight, applies, and re-lists", async () => {
+  it("resolves the database, proves the preflight, applies, reports, and backfills", async () => {
     const { result, calls } = await run({});
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("database: baobivanphat-v3 uuid-1");
     expect(result.stdout).toContain("d1_migrations: present");
-    expect(result.stdout).toContain("pending: 0030_sales_order_line_quantity_micros_positive.sql 0031_drop_sales_quantity_lock.sql");
-    expect(result.stdout).toContain(`precondition ${RISKY[0]}: 0 (must be 0)`);
-    expect(result.stdout).toContain(`precondition ${RISKY[1]}: 0 (must be 0)`);
-    expect(result.stdout).toContain("apply: 2 pending");
+    expect(result.stdout).toContain(`pending: ${NEWEST.join(" ")}`);
+    expect(result.stdout).toContain("report 0032 at_customer: 0");
+    expect(result.stdout).toContain("report 0033 silk_postpaid: 0");
+    expect(result.stdout).toContain("apply: 3 pending");
     expect(result.stdout).toContain("pending after apply: none");
+    expect(result.stdout).toContain("backfill material_spec: scanned 0, full 0, partial 0, unparsed 0");
 
     expect(calls[0]).toEqual(["d1", "list", "--name", "baobivanphat-v3"]);
-    expect(calls).toContainEqual(["d1", "query", "uuid-1", "--sql", QUERY_0030]);
-    expect(calls).toContainEqual(["d1", "query", "uuid-1", "--sql", QUERY_0031]);
+    expect(calls).toContainEqual(["d1", "query", "uuid-1", "--sql", QUERY_0032]);
+    expect(calls).toContainEqual(["d1", "query", "uuid-1", "--sql", QUERY_0033]);
     expect(applied(calls)).toEqual([
       ["d1", "migrations", "apply", "uuid-1", "--dir", "drizzle"],
     ]);
-    expect(calls.at(-1)).toEqual(["d1", "migrations", "list", "uuid-1", "--dir", "drizzle"]);
   });
 
   it("fails on dirty data and never applies", async () => {
+    const files = await migrationFiles();
     const { result, calls } = await run({
+      applied: through(files, 29),
+      pending: fromNumber(files, 30),
       queries: [
         { contains: QUERY_0030, count: 4 },
         { contains: QUERY_0031, count: 0 },
@@ -121,7 +140,10 @@ describe("production migration step", () => {
   });
 
   it("fails when 0031 still holds rows", async () => {
+    const files = await migrationFiles();
     const { result, calls } = await run({
+      applied: through(files, 29),
+      pending: fromNumber(files, 30),
       queries: [
         { contains: QUERY_0030, count: 0 },
         { contains: QUERY_0031, count: 2 },
@@ -159,6 +181,8 @@ describe("production migration step", () => {
       queries: [
         { contains: QUERY_0030, error: "no such table: sales_order_line" },
         { contains: QUERY_0031, error: "no such table: sales_quantity_lock" },
+        { contains: "location = 'at_customer'", error: "no such table: print_tool" },
+        { contains: "supplier_kind = 'silk'", error: "no such table: partner" },
       ],
     });
 
@@ -166,13 +190,18 @@ describe("production migration step", () => {
     expect(result.stdout).toContain("d1_migrations: absent");
     expect(result.stdout).toContain(`precondition ${RISKY[0]}: 0 (must be 0)`);
     expect(result.stdout).toContain(`precondition ${RISKY[1]}: 0 (must be 0)`);
+    expect(result.stdout).toContain("report 0032 at_customer: 0");
+    expect(result.stdout).toContain("report 0033 silk_postpaid: 0");
     expect(result.stdout).toContain(`apply: ${files.length} pending`);
     expect(result.stdout).toContain("pending after apply: none");
     expect(applied(calls)).toHaveLength(1);
   });
 
   it("keeps a real query failure on 0031 out of the missing-table exemption", async () => {
+    const files = await migrationFiles();
     const { result, calls } = await run({
+      applied: through(files, 29),
+      pending: fromNumber(files, 30),
       queries: [
         { contains: QUERY_0030, count: 0 },
         { contains: QUERY_0031, error: "authentication error" },
@@ -194,10 +223,10 @@ describe("production migration step", () => {
   });
 
   it("fails when a migration is still pending after apply", async () => {
-    const { result } = await run({ after: [RISKY[1]] });
+    const { result } = await run({ after: [NEWEST[2]] });
 
     expect(result.status).toBe(1);
-    expect(result.stdout).toContain(`pending after apply: ${RISKY[1]}`);
-    expect(result.stdout).toContain(`migrations remain after apply: ${RISKY[1]}`);
+    expect(result.stdout).toContain(`pending after apply: ${NEWEST[2]}`);
+    expect(result.stdout).toContain(`migrations remain after apply: ${NEWEST[2]}`);
   });
 });

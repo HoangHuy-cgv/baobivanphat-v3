@@ -58,6 +58,83 @@ describe("parseMaterialInput detail fields", () => {
       "invalid_material_unit",
     );
   });
+
+  it("accepts group-scoped structured attributes", () => {
+    expect(
+      parseMaterialInput({
+        name: "Màng PET",
+        group: "film",
+        widthMm: 560,
+        thicknessMic: 12,
+      }),
+    ).toEqual({ name: "Màng PET", group: "film", widthMm: 560, thicknessMic: 12 });
+    expect(
+      parseMaterialInput({
+        name: "Keo",
+        group: "chemical",
+        kind: "adhesive",
+        packKg: 20,
+        mixNote: "1:1",
+      }),
+    ).toMatchObject({ kind: "adhesive", packKg: 20, mixNote: "1:1" });
+    expect(
+      parseMaterialInput({
+        name: "Vòi",
+        group: "accessory",
+        kind: "spout",
+        sizeMm: 10,
+        colour: "đỏ",
+      }),
+    ).toMatchObject({ kind: "spout", sizeMm: 10, colour: "đỏ" });
+    expect(
+      parseMaterialInput({
+        name: "Thùng",
+        group: "packaging",
+        kind: "carton",
+        lengthMm: 400,
+        widthMm: 300,
+        heightMm: 200,
+        ply: 5,
+      }),
+    ).toMatchObject({ kind: "carton", ply: 5 });
+    expect(
+      parseMaterialInput({ name: "Phế", group: "scrap", kind: "mono_film" }),
+    ).toMatchObject({ kind: "mono_film" });
+  });
+
+  it("refuses structured attributes without a group", () => {
+    expect(refusal(() => parseMaterialInput({ name: "X", widthMm: 560 }))).toBe(
+      "invalid_material_attr",
+    );
+    expect(refusal(() => parseMaterialInput({ name: "X", kind: "adhesive" }))).toBe(
+      "invalid_material_attr",
+    );
+  });
+
+  it("refuses attributes that do not belong to the material group", () => {
+    expect(
+      refusal(() =>
+        parseMaterialInput({ name: "X", group: "film", kind: "adhesive", widthMm: 560 }),
+      ),
+    ).toBe("invalid_material_attr");
+    expect(
+      refusal(() =>
+        parseMaterialInput({ name: "X", group: "chemical", widthMm: 560, kind: "adhesive" }),
+      ),
+    ).toBe("invalid_material_attr");
+    expect(
+      refusal(() => parseMaterialInput({ name: "X", group: "scrap", packKg: 5, kind: "mono_film" })),
+    ).toBe("invalid_material_attr");
+  });
+
+  it("refuses non-positive dimensions and invalid ply", () => {
+    expect(refusal(() => parseMaterialInput({ name: "X", group: "film", widthMm: 0 }))).toBe(
+      "invalid_material_attr",
+    );
+    expect(refusal(() => parseMaterialInput({ name: "X", group: "packaging", kind: "carton", ply: 4 }))).toBe(
+      "invalid_material_attr",
+    );
+  });
 });
 
 describe("materialChanges detail fields", () => {
@@ -94,5 +171,25 @@ describe("materialChanges detail fields", () => {
         { name: "Màng PET", group: "film", spec: "12mic", unit: "roll" },
       ),
     ).toEqual([]);
+  });
+
+  it("writes snake_case rows for structured attributes", () => {
+    expect(
+      materialChanges(
+        { name: "Màng PET" },
+        {
+          name: "Màng PET",
+          fullName: "Màng PET nhập khẩu",
+          group: "film",
+          widthMm: 560,
+          thicknessMic: 12,
+        },
+      ),
+    ).toEqual([
+      { field: "full_name", before: null, after: "Màng PET nhập khẩu" },
+      { field: "group", before: null, after: "film" },
+      { field: "width_mm", before: null, after: "560" },
+      { field: "thickness_mic", before: null, after: "12" },
+    ]);
   });
 });

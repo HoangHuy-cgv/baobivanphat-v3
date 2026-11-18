@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import {
   SalesError,
+  canDeliver,
   confirmGate,
   gate1Refusal,
+  gate2Refusal,
   isCompleted,
   isLineFull,
   isSingleRoute,
@@ -77,6 +79,27 @@ describe("sales money & precision", () => {
     );
     expect(gate1Refusal("prepaid", "rotogravure", 200_000_000, 10_000_000, 118_800_000)).toBeNull();
     expect(gate1Refusal("postpaid", "rotogravure", 200_000_000, 10_000_000, 0)).toBeNull();
+    expect(gate1Refusal("credit", "rotogravure", 200_000_000, 10_000_000, 0)).toBeNull();
+  });
+
+  it("enforces gate2 receivable for prepaid and postpaid only", () => {
+    expect(gate2Refusal("prepaid", 1)).toBe("gate2_receivable_unpaid");
+    expect(gate2Refusal("postpaid", 50_000)).toBeNull();
+    expect(gate2Refusal("prepaid", 0)).toBeNull();
+    expect(gate2Refusal("credit", 99_999_999)).toBeNull();
+  });
+
+  it("blocks delivery until paid for prepaid and postpaid", () => {
+    expect(canDeliver({ paymentMode: "credit", paidMicros: 0, totalMicros: 1_000_000 })).toEqual({
+      ok: true,
+    });
+    expect(canDeliver({ paymentMode: "prepaid", paidMicros: 1_000_000, totalMicros: 1_000_000 })).toEqual({
+      ok: true,
+    });
+    expect(canDeliver({ paymentMode: "postpaid", paidMicros: 500_000, totalMicros: 1_000_000 })).toEqual({
+      ok: false,
+      code: "delivery_unpaid",
+    });
   });
 });
 

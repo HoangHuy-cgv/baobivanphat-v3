@@ -3,6 +3,7 @@ import {
   parseProductGroup,
   parseQuantityMicros,
   parseUnitPrice,
+  type PaymentMode,
   type PrintType,
   type ProductGroup,
 } from "./order.ts";
@@ -180,7 +181,7 @@ export type QuotationLineView = {
 export type QuotationView = {
   id: string;
   code: string;
-  customer: { id: string; code: string; name: string; paymentMode: "prepaid" | "postpaid" };
+  customer: { id: string; code: string; name: string; paymentMode: PaymentMode };
   salesperson: string | null;
   brand: string | null;
   productGroup: ProductGroup;

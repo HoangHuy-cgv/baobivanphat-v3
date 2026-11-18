@@ -15,6 +15,23 @@ export const PRECONDITIONS = [
   },
 ];
 
+export const REPORTS = [
+  {
+    file: "0032_print_tool_four_locations.sql",
+    id: "0032 at_customer",
+    sql: "select code from print_tool where location = 'at_customer' order by code",
+    kind: "codes",
+    missingTableIsEmpty: true,
+  },
+  {
+    file: "0033_payment_modes_credit.sql",
+    id: "0033 silk_postpaid",
+    sql: "select count(*) as n from partner where supplier_kind = 'silk' and supplier_payment_mode = 'postpaid'",
+    kind: "count",
+    missingTableIsEmpty: true,
+  },
+];
+
 function parseJson(stdout) {
   try {
     return JSON.parse(stdout);
@@ -66,6 +83,15 @@ export function parseNames(stdout) {
   });
 }
 
+export function parseCodes(stdout) {
+  return queryRows(parseJson(stdout)).map((row) => {
+    if (!row || typeof row !== "object" || typeof row.code !== "string") {
+      throw new Error("cf d1 query returned a row without a code");
+    }
+    return row.code;
+  });
+}
+
 export function parseMigrationNames(stdout) {
   return listOf(parseJson(stdout), "d1 migrations list").map((entry) => {
     if (typeof entry === "string") return entry;
@@ -74,8 +100,21 @@ export function parseMigrationNames(stdout) {
   });
 }
 
+export function formatReportLine(report, value) {
+  if (report.kind === "codes") {
+    const codes = value;
+    if (codes.length === 0) return `report ${report.id}: 0`;
+    return `report ${report.id}: ${codes.length} ${codes.join(",")}`;
+  }
+  return `report ${report.id}: ${value}`;
+}
+
 export function preconditionFor(file) {
   return PRECONDITIONS.find((entry) => entry.file === file);
+}
+
+export function reportsFor(file) {
+  return REPORTS.filter((entry) => entry.file === file);
 }
 
 function leadingNumber(file) {

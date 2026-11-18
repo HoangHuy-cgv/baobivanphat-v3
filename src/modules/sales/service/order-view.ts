@@ -14,6 +14,7 @@ import {
   requiredDeposit,
   toolTotal,
   type OrderLineView,
+  type PaymentMode,
   type OrderState,
   type OrderType,
   type OrderView,
@@ -28,7 +29,7 @@ export type StoredOrder = {
   quotationId: string | null;
   customerId: string;
   brand: string | null;
-  paymentMode: "prepaid" | "postpaid";
+  paymentMode: PaymentMode;
   vatRate: number;
   orderType: OrderType | null;
   designFileKey: string | null;

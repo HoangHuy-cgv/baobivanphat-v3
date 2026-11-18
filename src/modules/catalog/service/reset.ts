@@ -8,7 +8,7 @@ type BaselineTool = {
   code: string;
   product: string;
   customerCode: string | null;
-  location: "vanphat" | "trang_tin" | "kien_tam" | "tue_nhi" | "at_customer";
+  location: "vanphat" | "trang_tin" | "kien_tam" | "tue_nhi";
 };
 
 const BASELINE_TOOLS: readonly BaselineTool[] = [

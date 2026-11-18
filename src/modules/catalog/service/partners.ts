@@ -57,6 +57,9 @@ function toRow(row: typeof partner.$inferSelect, redactSupplier = false): Partne
     name: row.name,
     fullName: row.fullName,
     taxCode: row.taxCode,
+    contactName: row.contactName,
+    contactPhone: row.contactPhone,
+    shippingAddress: row.shippingAddress,
     brands: Array.isArray(row.brandsJson) ? row.brandsJson : [],
     status: row.status,
     customer:
@@ -76,6 +79,9 @@ function snapshotOf(row: typeof partner.$inferSelect): PartnerSnapshot {
     name: mapped.name,
     fullName: mapped.fullName,
     taxCode: mapped.taxCode,
+    contactName: mapped.contactName,
+    contactPhone: mapped.contactPhone,
+    shippingAddress: mapped.shippingAddress,
     brands: mapped.brands,
     customer: mapped.customer,
     supplier: mapped.supplier,
@@ -105,6 +111,9 @@ function toValues(input: PartnerInput) {
     nameKey: nameKey(input.name),
     fullName: input.fullName,
     taxCode: input.taxCode,
+    contactName: input.contactName,
+    contactPhone: input.contactPhone,
+    shippingAddress: input.shippingAddress,
     brandsJson: input.brands,
     isCustomer: input.customer !== null,
     customerPaymentMode: input.customer?.paymentMode ?? null,
@@ -163,7 +172,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
       return forbidden();
     }
     if (
-      input.customer?.paymentMode === "postpaid" &&
+      (input.customer?.paymentMode === "postpaid" || input.customer?.paymentMode === "credit") &&
       !allowed(session, "set_customer_to_postpaid")
     ) {
       return forbidden();
@@ -226,9 +235,11 @@ export async function updatePartnerMaster(
     const heldRoles = [...new Set([...rolesOf(before), ...rolesOf(input)])];
     if (!holdsAnyRoleAction(heldRoles, actions)) return forbidden();
     if (refusedChanges(changes, actions).length > 0) return forbidden();
+    const beforeDeferred = before.customer?.paymentMode;
+    const afterDeferred = input.customer?.paymentMode;
     if (
-      before.customer?.paymentMode !== "postpaid" &&
-      input.customer?.paymentMode === "postpaid" &&
+      afterDeferred !== beforeDeferred &&
+      (afterDeferred === "postpaid" || afterDeferred === "credit") &&
       !allowed(session, "set_customer_to_postpaid")
     ) {
       return forbidden();
