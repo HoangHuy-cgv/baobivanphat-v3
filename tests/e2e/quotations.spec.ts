@@ -22,15 +22,23 @@ const SALES_PHONE = "0901000004";
 const WORKSHOP_PHONE = "0901000005";
 
 const RUN_DIR = path.resolve(import.meta.dirname, "../../.audit/evidence/quotations");
+const STICKY_DIR = path.resolve(
+  import.meta.dirname,
+  "../../.audit/evidence/sticky-queue-header",
+);
 
-async function captureEvidence(page: Page, name: string): Promise<void> {
-  if (!existsSync(RUN_DIR)) mkdirSync(RUN_DIR, { recursive: true });
-  await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`), fullPage: false });
+async function captureInto(page: Page, dir: string, name: string): Promise<void> {
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
-    path.join(RUN_DIR, `${name}.json`),
+    path.join(dir, `${name}.json`),
     JSON.stringify({ name, url: page.url(), aria }, null, 2),
   );
+}
+
+async function captureEvidence(page: Page, name: string): Promise<void> {
+  await captureInto(page, RUN_DIR, name);
 }
 
 type ApiReply = {
@@ -540,6 +548,141 @@ test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create dra
   const created = ((await createRes.json()) as { quotation: { code: string } }).quotation;
   await expect(sales.getByTestId(`quote-row-${created.code}`)).toBeVisible();
   await captureEvidence(sales, "q3-mobile-390-quote-list");
+
+  await sales.context().close();
+});
+
+type QueueScrollProbe = {
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+  headerTop: number;
+  wrapTop: number;
+  firstRowTop: number;
+  position: string;
+  top: string;
+  pageScrollHeight: number;
+  pageClientHeight: number;
+};
+
+function readQueueScroll(page: Page): Promise<QueueScrollProbe> {
+  return page.evaluate(() => {
+    const wrapEl = document.querySelector<HTMLElement>(
+      ".page--sales .catalog-section .table-wrap--scroll",
+    );
+    if (!wrapEl) throw new Error("no .table-wrap--scroll on the queue tab");
+    const cell = wrapEl.querySelector<HTMLElement>(".catalog-table thead th");
+    if (!cell) throw new Error("no header cell inside the queue table");
+    const firstRow = wrapEl.querySelector<HTMLElement>(".catalog-table tbody tr");
+    const style = getComputedStyle(cell);
+    const root = document.scrollingElement as HTMLElement;
+    return {
+      scrollTop: wrapEl.scrollTop,
+      scrollHeight: wrapEl.scrollHeight,
+      clientHeight: wrapEl.clientHeight,
+      headerTop: Math.round(cell.getBoundingClientRect().top * 100) / 100,
+      wrapTop: Math.round(wrapEl.getBoundingClientRect().top * 100) / 100,
+      firstRowTop: Math.round((firstRow?.getBoundingClientRect().top ?? 0) * 100) / 100,
+      position: style.position,
+      top: style.top,
+      pageScrollHeight: root.scrollHeight,
+      pageClientHeight: root.clientHeight,
+    };
+  });
+}
+
+test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  const director = await newPage(browser, DIRECTOR_PHONE);
+  const sellerId = await salesIdOf(director, SALES_PHONE);
+  const customerRes = await api(director, "POST", "/api/catalog/partners", {
+    name: `Khách Sticky ${stamp}`,
+    brands: ["Hương Việt"],
+    roles: ["customer"],
+    customerPaymentMode: "prepaid",
+    salespersonId: sellerId,
+  });
+  expect(customerRes.status).toBe(201);
+  const customerId = must(customerRes.partner, "partner").id;
+
+  for (let index = 0; index < 30; index += 1) {
+    const created = await api(director, "POST", "/api/sales/quotations", {
+      customerId,
+      brand: "Hương Việt",
+      productGroup: "laminated_pouch",
+      printType: "rotogravure",
+      hasCylinder: false,
+      colorCount: 3,
+      lines: [
+        {
+          productName: `Túi Sticky ${stamp}-${index} - Hương Việt`,
+          quantity: 3000,
+          materialSpec: "PET / MPET / PE Sữa",
+          pouchStyle: "stand_up_pouch",
+          sealType: "none",
+          closure: "zipper",
+          features: ["tear_notch"],
+          handleType: "none",
+          lengthMm: 220,
+          widthMm: 150,
+          bottomGussetMm: 40,
+          thicknessMic: 80,
+        },
+      ],
+    });
+    expect(created.status, `quotation ${index} create`).toBe(201);
+  }
+  await director.context().close();
+
+  const sales = await newPage(browser, SALES_PHONE);
+  await sales.setViewportSize({ width: 1280, height: 900 });
+  await sales.goto("/quotations");
+  await sales.getByTestId("quote-tab-pending").click();
+  const wrap = sales.locator(".page--sales .catalog-section .table-wrap--scroll");
+  await expect(wrap).toBeVisible();
+  const queueRows = sales.getByTestId("quotations-table").locator("tbody tr");
+  expect(await queueRows.count(), "pending queue carries the 30 quotations").toBeGreaterThanOrEqual(30);
+
+  const before = await readQueueScroll(sales);
+  expect(
+    before.scrollHeight - before.clientHeight,
+    "the pending queue overflows its wrapper",
+  ).toBeGreaterThanOrEqual(200);
+  expect(
+    Math.abs(before.headerTop - before.wrapTop),
+    "header sits on the wrapper top before scrolling",
+  ).toBeLessThanOrEqual(2);
+  expect(before.pageScrollHeight, "the page itself does not scroll").toBeLessThanOrEqual(
+    before.pageClientHeight,
+  );
+  await captureInto(sales, STICKY_DIR, "q4-sticky-header-before");
+
+  const box = await wrap.boundingBox();
+  if (!box) throw new Error("the queue wrapper has no box to hover");
+  await sales.mouse.move(box.x + box.width / 2, box.y + Math.min(80, box.height / 2));
+  await sales.mouse.wheel(0, 200);
+  await expect
+    .poll(async () => (await readQueueScroll(sales)).scrollTop, { message: "the wheel scrolled the queue" })
+    .toBeGreaterThan(0);
+
+  const after = await readQueueScroll(sales);
+  expect(after.scrollTop, "the queue scrolled by 200px").toBe(200);
+  expect(after.firstRowTop, "body rows travel above the sticky header").toBeLessThan(after.wrapTop);
+  expect(
+    Math.abs(after.headerTop - after.wrapTop),
+    "header stays on the wrapper top after scrolling 200px",
+  ).toBeLessThanOrEqual(2);
+  expect(after.position).toBe("sticky");
+  expect(after.top).toBe("0px");  expect(after.pageScrollHeight, "the page still does not scroll").toBeLessThanOrEqual(
+    after.pageClientHeight,
+  );
+  await captureInto(sales, STICKY_DIR, "q4-sticky-header-after");
 
   await sales.context().close();
 });
