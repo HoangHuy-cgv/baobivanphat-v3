@@ -1,7 +1,7 @@
 # Bao Bì Vạn Phát v3
 
 Every enforced rule is a row in `docs/tech/gates.md`; `scripts/check-policy.mjs` fails when a
-citation there stops resolving. Rules that need judgment are the Judge rubric below. The other
+citation there stops resolving. Rules that need judgment are the Review rubric below. The other
 sentences are guidance, and where one restates a row, the row wins.
 
 ## Commands
@@ -21,7 +21,7 @@ sentences are guidance, and where one restates a row, the row wins.
 ## Boundaries
 
 - `../baobivanphat-v1-audit/` is layout reference; no code is reused.
-- **Mandatory UI Laws (automatic FAIL in review & judge if violated — never optional; full contract in `docs/designs/ui-contract.md`):**
+- **Mandatory UI Laws (automatic FAIL in review if violated — never optional; full contract in `docs/designs/ui-contract.md`):**
   1. **Short-name only (`name`).** Every table cell, picker, header, and drawer line MUST display the short `name` only (never `full_name`, raw machine codes, or verbose concatenated specs that truncate with `...`). Legal `full_name` is strictly for printing and file exports.
   2. **Column header alignment parity.** Every table column header (`<th>`) MUST align directly with rendered column data (`<td>`): text columns left-aligned, numeric columns right-aligned, and badge/progress columns centered directly over their fixed data footprint.
   3. **Shared borderless Drawer print icon.** Every printable drawer MUST use the shared borderless transparent printer SVG icon button from `Drawer` (identical to `/sales` and `/quotations`), never a custom bordered text `[ In ]` button.
@@ -33,11 +33,10 @@ sentences are guidance, and where one restates a row, the row wins.
 - Every PR runs the `reviewer` subagent on its head sha. A PR that touches no gate-class path
   merges when CI is green and the reviewer finds nothing; there is no human verdict and no token.
   The classes are `scripts/merge-when-green.mjs#GATE_PATHS`.
-- A PR that touches a gate-class path also runs the `judge` subagent, and one human ACCEPT for the
-  head commit is required. If either finds a real problem, fix it once, push, and re-run only the
-  judge on the new head. How the judge records a verdict that `pnpm merge` accepts is defined in
-  `docs/tech/gates.md`.
-- When the judge escalates, stop and state the one decision needed.
+- A PR that touches a gate-class path needs one approving review by the login in
+  `scripts/merge-gate.json`, submitted on the head commit. The operator approves it in GitHub.
+  If the reviewer finds a real problem, fix it once, push, and ask for a new approval on the new head.
+- When the reviewer escalates, stop and state the one decision needed.
 
 ## Done
 
@@ -47,9 +46,9 @@ sentences are guidance, and where one restates a row, the row wins.
 - A commit that exists on one disk is not the record.
 - A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).
 
-## Judge rubric
+## Review rubric
 
-The judge rejects a PR that breaks one of these. No script can decide them, so this list is their
+The reviewer rejects a PR that breaks one of these. No script can decide them, so this list is their
 only home.
 
 - A user-visible behavior or contract change updates its owning business, design, or feature map

@@ -4,25 +4,24 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { judgeStatus, parseJudgeArgs } from "../../scripts/judge-post.mjs";
 import {
   decide,
-  decideJudgeStatus,
+  decideReviewApproval,
   GATE_PATHS,
   needsHuman,
   NO_HUMAN_FILES,
   requiredJobs,
   requiredJobsFromDisk,
-  resolveJudgeLogin,
+  resolveReviewLogin,
   type CheckRun,
-  type CommitStatus,
+  type Review,
 } from "../../scripts/merge-when-green.mjs";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const required = ["check", "browser"];
 const head = "a".repeat(40);
 const owner = "HoangHuy-cgv";
-const judgeLogin = "vanphat-judge";
+const reviewLogin = "vanphat-reviewer";
 
 function greenRuns(): CheckRun[] {
   return [
@@ -35,12 +34,12 @@ function verdict(runs: CheckRun[], currentHeadSha = head) {
   return decide({ required, runs, headSha: head, currentHeadSha });
 }
 
-function status(id: number, state: string, login = judgeLogin, sha = head, context = "judge"): CommitStatus {
-  return { id, state, context, url: `https://api.github.com/repos/${owner}/baobivanphat-v3/statuses/${sha}`, creator: { login } };
+function review(id: number, state: string, login = reviewLogin, sha = head): Review {
+  return { id, state, commit_id: sha, user: { login } };
 }
 
-function judgeByStatus(statuses: CommitStatus[], authorLogin = owner) {
-  return decideJudgeStatus({ statuses, judgeLogin, authorLogin, headSha: head });
+function approve(reviews: Review[], authorLogin = owner) {
+  return decideReviewApproval({ reviews, reviewLogin, authorLogin, headSha: head });
 }
 
 describe("merge gate", () => {
@@ -130,7 +129,7 @@ describe("merge gate", () => {
       "scripts/check-policy.mjs",
       "scripts/merge-when-green.mjs",
       "scripts/merge-gate.json",
-      "scripts/judge-post.mjs",
+      "scripts/merge-when-green.d.mts",
       "scripts/e2e-changed.mjs",
       "scripts/run-e2e.mjs",
       "scripts/d1-migrate-production.mjs",
@@ -184,64 +183,49 @@ describe("merge gate", () => {
     expect(needsHuman([])).toBe(true);
   });
 
-  it("allows a success status by the judge login on the head", () => {
-    const result = judgeByStatus([status(5, "success")]);
+  it("allows an approved review by the review login on the head", () => {
+    const result = approve([review(5, "APPROVED")]);
     expect(result.allowed).toBe(true);
-    expect(result.lines).toContain(`  ok    judge ACCEPT by ${judgeLogin} for head ${head.slice(0, 7)}`);
+    expect(result.lines).toContain(`  ok    approval by ${reviewLogin} for head ${head.slice(0, 7)}`);
   });
 
-  it("a status by another login is ignored", () => {
-    const result = judgeByStatus([status(5, "success", owner), status(6, "success", "someone-else")]);
+  it("a review by another login is ignored", () => {
+    const result = approve([review(5, "APPROVED", owner), review(6, "APPROVED", "someone-else")]);
     expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`no judge status by ${judgeLogin} on head ${head.slice(0, 7)}`);
+    expect(result.reason).toBe(`no review by ${reviewLogin} on pr head ${head.slice(0, 7)}`);
   });
 
-  it("a status for another commit is ignored", () => {
-    const result = judgeByStatus([status(5, "success", judgeLogin, "b".repeat(40))]);
+  it("a review for another commit is ignored", () => {
+    const other = "b".repeat(40);
+    const result = approve([review(5, "APPROVED", reviewLogin, other)]);
     expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`no judge status by ${judgeLogin} on head ${head.slice(0, 7)}`);
+    expect(result.reason).toBe(`review by ${reviewLogin} is on ${other.slice(0, 7)}, not the head ${head.slice(0, 7)}`);
   });
 
-  it("a status in another context is ignored", () => {
-    const result = judgeByStatus([status(5, "success", judgeLogin, head, "ci/other")]);
+  it("a changes-requested review blocks", () => {
+    const result = approve([review(5, "APPROVED"), review(9, "CHANGES_REQUESTED")]);
     expect(result.allowed).toBe(false);
+    expect(result.reason).toBe(`review by ${reviewLogin} is CHANGES_REQUESTED, not APPROVED`);
   });
 
-  it("a REJECT status blocks", () => {
-    const result = judgeByStatus([status(5, "success"), status(9, "failure")]);
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe(`judge status by ${judgeLogin} is failure on head ${head.slice(0, 7)}`);
+  it("a newer approval clears an older changes request", () => {
+    expect(approve([review(9, "APPROVED"), review(5, "CHANGES_REQUESTED")]).allowed).toBe(true);
   });
 
-  it("a newer ACCEPT status clears an older REJECT", () => {
-    expect(judgeByStatus([status(9, "success"), status(5, "failure")]).allowed).toBe(true);
+  it("a dismissed review does not approve", () => {
+    expect(approve([review(5, "DISMISSED")]).allowed).toBe(false);
   });
 
-  it("refuses a judge login that is the pr author", () => {
-    const result = judgeByStatus([status(5, "success")], judgeLogin.toUpperCase());
+  it("refuses a review login that is the pr author", () => {
+    const result = approve([review(5, "APPROVED")], reviewLogin.toUpperCase());
     expect(result.allowed).toBe(false);
     expect(result.reason).toContain("is the pr author");
   });
 
-  it("refuses when no judge login is configured", () => {
-    expect(resolveJudgeLogin({ configured: judgeLogin }).login).toBe(judgeLogin);
-    expect(resolveJudgeLogin({ configured: "" }).error).toContain("no judge login is configured");
-    expect(resolveJudgeLogin({ configured: "  " }).error).toContain("no judge login is configured");
-    expect(resolveJudgeLogin({ configured: undefined }).login).toBeNull();
-  });
-
-  it("judge:post maps ACCEPT to success and REJECT to failure on the judge context", () => {
-    expect(judgeStatus({ verdict: "ACCEPT", headSha: head, reason: "" })).toEqual({
-      state: "success",
-      context: "judge",
-      description: `VERDICT: ACCEPT ${head}`,
-    });
-    expect(judgeStatus({ verdict: "REJECT", headSha: head, reason: "x" }).state).toBe("failure");
-  });
-
-  it("judge:post refuses a verdict other than ACCEPT or REJECT", () => {
-    expect(parseJudgeArgs(["--pr", "3", "--verdict", "ESCALATE"]).error).toBe("--verdict ACCEPT|REJECT is required");
-    expect(parseJudgeArgs(["--pr", "x", "--verdict", "ACCEPT"]).error).toBe("--pr <n> is required");
-    expect(parseJudgeArgs(["--pr", "3", "--verdict", "ACCEPT"]).args?.verdict).toBe("ACCEPT");
+  it("refuses when no review login is configured", () => {
+    expect(resolveReviewLogin({ configured: reviewLogin }).login).toBe(reviewLogin);
+    expect(resolveReviewLogin({ configured: "" }).error).toContain("no review login is configured");
+    expect(resolveReviewLogin({ configured: "  " }).error).toContain("no review login is configured");
+    expect(resolveReviewLogin({ configured: undefined }).login).toBeNull();
   });
 });
