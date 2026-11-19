@@ -30,9 +30,9 @@ export interface CommitStatus {
   creator?: { login?: string } | null;
 }
 
-export declare const JUDGE_EXEMPT_FILES: string[];
+export declare const NO_HUMAN_FILES: string[];
 
-export declare const JUDGE_NEVER_EXEMPT: RegExp[];
+export declare const GATE_PATHS: RegExp[];
 
 export declare const JUDGE_CONTEXT: string;
 
@@ -58,4 +58,4 @@ export declare function call(
   body?: unknown,
 ): Promise<{ status: number; data: unknown }>;
 
-export declare function needsJudge(files: string[]): boolean;
+export declare function needsHuman(files: string[]): boolean;
