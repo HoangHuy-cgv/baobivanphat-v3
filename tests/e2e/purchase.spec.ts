@@ -164,12 +164,12 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await expect(page.getByTestId("po-vat")).toHaveText(money(po.vat));
   await expect(page.getByTestId("po-amount")).toHaveText(money(po.amount));
 
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_view_po_1920.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/purchase_drawer_view_po_1920.png", fullPage: true, animations: "disabled" });
 
   await page.getByTestId("po-receive-open-btn").click();
   await expect(page.getByTestId("inline-receive-panel")).toBeVisible();
   await expect(page.getByTestId("receive-submit-btn")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_receive_1920.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/purchase_drawer_receive_1920.png", fullPage: true, animations: "disabled" });
 
   const receiveInput = page.locator('input[data-testid^="receive-qty-input-"]').first();
   await receiveInput.fill("400");
