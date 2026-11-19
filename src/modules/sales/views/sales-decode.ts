@@ -69,7 +69,7 @@ const decodeLedger = obj<OrderLineView["ledger"]>({
   remaining: count,
 });
 
-export const decodeOrderLineView = obj<OrderLineView>({
+const decodeOrderLineView = obj<OrderLineView>({
   id: text,
   productId: text,
   productCode: text,
@@ -88,7 +88,7 @@ export const decodeOrderLineView = obj<OrderLineView>({
   lineFull: flag,
 });
 
-export const decodeOrderView = obj<OrderView>({
+const decodeOrderView = obj<OrderView>({
   id: text,
   code: text,
   quotationId: nullable(text),
@@ -166,7 +166,7 @@ export const decodeOptionsBody = obj<{ customers: OptionCustomer[]; products: Op
   ),
 });
 
-export type OrderHistoryBody = {
+type OrderHistoryBody = {
   history: ChangeRecord[];
   lines: { lineId: string; history: ChangeRecord[] }[];
 };
@@ -194,7 +194,7 @@ export type OrderVoucherRow = {
   createdAt: string;
 };
 
-export type UnallocatedAdvanceRow = {
+type UnallocatedAdvanceRow = {
   id: string;
   code: string;
   account: string;
@@ -261,7 +261,7 @@ export const decodeOrderWorkspace = obj<OrderWorkspaceBody>({
   }),
 });
 
-export type ReplyChild = { kind: string; id: string | null; code: string | null };
+type ReplyChild = { kind: string; id: string | null; code: string | null };
 
 const decodeReplyChild = obj<ReplyChild>({
   kind: oneOf(LIVE_CHILD_KINDS),
@@ -274,7 +274,7 @@ const decodeRecord = (value: unknown): Record<string, unknown> =>
     ? (value as Record<string, unknown>)
     : {};
 
-export const decodeQuotationLineView = obj<QuotationLineView>({
+const decodeQuotationLineView = obj<QuotationLineView>({
   id: text,
   productId: nullable(text),
   productName: text,
@@ -287,7 +287,7 @@ export const decodeQuotationLineView = obj<QuotationLineView>({
   convertedProductId: nullable(text),
 });
 
-export const decodeQuotationView = obj<QuotationView>({
+const decodeQuotationView = obj<QuotationView>({
   id: text,
   code: text,
   customer: obj({

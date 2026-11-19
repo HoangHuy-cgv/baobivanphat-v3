@@ -1,6 +1,6 @@
 # Blowing machine close and payout
 
-Status: the close and the payout are implemented (`POST` and `GET /api/money/blowing/close`, `POST /api/money/blowing/payouts`, the `blowing_month_close` row, and the month lock). One route writes both the profit payout and the loss contribution, and the voucher kind follows the sign of the owner's remaining share. The code today also has `cash_voucher.settlement_month`, `blowingBoard`, and the refusal on a voucher whose `settlementMonth` is set. The business rules are in [money.md §6](../business/money.md); this file owns the contract.
+Status: implemented. The close and the payout are implemented (`POST` and `GET /api/money/blowing/close`, `POST /api/money/blowing/payouts`, the `blowing_month_close` row, and the month lock). One route writes both the profit payout and the loss contribution, and the voucher kind follows the sign of the owner's remaining share. The business rules are in [money.md §6](../business/money.md); this file owns the contract.
 
 ## 1. What the close stores
 
@@ -58,30 +58,9 @@ The close writes one row and reads it back; a payout writes one voucher and noth
 
 ## 4. Test scenarios
 
-Close:
-
-1. Profit `90.000.000` stores `result = 90.000.000`, `vp_share = 45.000.000`, `tn_share = 45.000.000`, creates no voucher, and leaves the fund unchanged.
-2. Profit `90.000.001` gives `vp_share = 45.000.001`, `tn_share = 45.000.000`.
-3. Loss `80.000.000` stores `result = -80.000.000`, `vp_share = -40.000.000`, `tn_share = -40.000.000`.
-4. Loss `80.000.001` gives `vp_share = -40.000.001`, `tn_share = -40.000.000`.
-5. Result `0` still writes the close row and locks the month.
-6. A second close refuses `already_settled`.
-7. The current month refuses `invalid_month`.
-8. A draft `blowing_machine` voucher in the month refuses `draft_voucher_exists`.
-9. After close, create, post, edit, cancel, and unlink in that month refuse `settled_month_locked`.
-
-The nine close scenarios run in `src/modules/money/service/blowing-close.test.ts`.
-
-Payout and contribution:
-
-10. Profit `90.000.000`, payout `5.000.000` split `2.500.000` each: two `PC` rows, fund drops `5.000.000`, due drops to `42.500.000` each, result stays `90.000.000`.
-11. Loss `80.000.000`, contribution `40.000.000` per side: two `PT` rows, the `Vạn Phát` one internal and the `Tuệ Nhi` one real, the fund moves from `-80.000.000` to `0`, and the result stays `-80.000.000`.
-12. A payout above the remaining share refuses `payout_exceeds_share`.
-13. Several partial payouts accumulate; the last one may equal the remainder.
-14. A payout in a month with no close refuses `month_not_closed`.
-15. Sales and warehouse refuse with `403`.
-
-The six payout scenarios run in `src/modules/money/service/blowing-payouts.test.ts`.
+`src/modules/money/service/blowing-close.test.ts` pins the nine close scenarios and
+`src/modules/money/service/blowing-payouts.test.ts` the six payout and contribution scenarios. The
+amounts and expected shares live in those files.
 
 ## 5. Bridge
 

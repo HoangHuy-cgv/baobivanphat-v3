@@ -3,7 +3,7 @@ import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import { listOrderViews, orderSummary, type OrderView } from "../../sales/public.ts";
 import type { Env } from "../../platform/public.ts";
 
-export type ReceivableBoard = {
+type ReceivableBoard = {
   total: number;
   partners: ReceivablePartner[];
 };

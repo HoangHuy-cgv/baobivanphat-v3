@@ -3,7 +3,7 @@ import { SupplyError } from "../../supply/public.ts";
 import { allowed, json, withSession } from "./session.ts";
 import { photoUrl } from "./views.ts";
 
-export const PHOTO_LIMIT_BYTES = 5 * 1024 * 1024;
+const PHOTO_LIMIT_BYTES = 5 * 1024 * 1024;
 
 const PHOTO_TYPES: Record<string, string> = {
   "image/jpeg": "jpg",

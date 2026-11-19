@@ -4,20 +4,16 @@ import { listSalespeople } from "../../access/public.ts";
 import {
   ProductError,
   checkProductNameExists,
-  hasBrandInName,
   isNameKeyConflict,
   listCustomers,
   mintOrPriceCatalogProductFromQuote,
   parseProductInput,
   readCustomer,
-  readProducts,
-  type ProductInput,
-  type ProductSpec,
 } from "../../catalog/public.ts";
 import { allocateCode, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
-  CUSTOM_OWNED_GROUPS,
+  isCustomOwnedGroup,
   microsToQuantity,
   toolTotal,
   type PrintType,
@@ -27,7 +23,6 @@ import {
   QuotationError,
   expiresAtFromPriced,
   isQuotationExpired,
-  parseColorCount,
   parseNonNegIntTool,
   parseQuotationState,
   parseQuoteMoqMicros,
@@ -39,7 +34,8 @@ import {
   type QuotationState,
   type QuotationView,
 } from "../model/quotation.ts";
-import { dbFor, hasMixedPhysicalSpecs, ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
+import { parseQuotePayload } from "./quotation-payload.ts";
+import { dbFor, ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
 import {
   allowedOnQuotations,
   forbidden,
@@ -157,182 +153,6 @@ async function buildQuotationView(
     convertedOrderCode,
     createdAt: row.createdAt.toISOString(),
     lines: lineViews,
-  };
-}
-
-type ParsedQuoteLine = {
-  productId: string | null;
-  productName: string;
-  quantityMicros: number;
-  specInput: ProductInput;
-};
-
-async function parseQuotePayload(
-  env: Env,
-  session: { role: string; employeeId: string },
-  raw: Record<string, unknown>,
-) {
-  const customerId = typeof raw.customerId === "string" ? raw.customerId.trim() : "";
-  if (customerId === "") {
-    throw new QuotationError("invalid_customer", "quotation must name a customer");
-  }
-  const customer = await readCustomer(env, customerId);
-  if (!customer || !customer.active) {
-    throw new QuotationError("invalid_customer", `${customerId} is not an active customer`);
-  }
-  if (!ownOrder(session.role, session.employeeId, customer.salespersonId)) {
-    throw new QuotationError("invalid_customer", "customer belongs to another salesperson");
-  }
-
-  const productGroup = parseQuoteProductGroup(raw.productGroup);
-  const printType = parseQuotePrintType(raw.printType);
-  const hasCylinder =
-    printType === "rotogravure"
-      ? typeof raw.hasCylinder === "boolean"
-        ? raw.hasCylinder
-        : (() => {
-            throw new QuotationError("invalid_tool_charge", "rotogravure quote requires hasCylinder flag");
-          })()
-      : null;
-  const colorCount = parseColorCount(printType, hasCylinder, raw.colorCount);
-  const isCustomGroup = (CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup);
-  const brand = textOrNull(raw.brand);
-  const designFileKey = printType === "no_print" ? null : textOrNull(raw.designFileKey);
-  const note = textOrNull(raw.note);
-
-  const rawLines = Array.isArray(raw.lines) ? raw.lines : [];
-  if (rawLines.length === 0) {
-    throw new QuotationError("empty_order", "quotation needs at least one product line");
-  }
-
-  const existingIds = rawLines
-    .map((line) =>
-      line !== null && typeof line === "object" && typeof (line as Record<string, unknown>).productId === "string"
-        ? ((line as Record<string, unknown>).productId as string).trim()
-        : "",
-    )
-    .filter((id) => id !== "");
-  const catalogProducts = await readProducts(env, existingIds);
-
-  const seenNames = new Set<string>();
-  const parsedLines: ParsedQuoteLine[] = [];
-  for (const item of rawLines) {
-    if (item === null || typeof item !== "object") {
-      throw new QuotationError("invalid_spec", "quotation line must be an object");
-    }
-    const line = item as Record<string, unknown>;
-    const quantityMicros = parseQuoteQuantityMicros(line.quantity, productGroup);
-    const productId =
-      typeof line.productId === "string" && line.productId.trim() !== ""
-        ? line.productId.trim()
-        : null;
-
-    if (productId !== null) {
-      const existing = catalogProducts.get(productId);
-      if (!existing || !existing.active) {
-        throw new QuotationError("invalid_spec", `${productId} names no active catalog product`);
-      }
-      if (existing.sellingPrice !== null) {
-        throw new QuotationError(
-          "invalid_spec",
-          `${existing.name} already has a catalog selling price - order directly on a sales order`,
-        );
-      }
-      if (existing.productGroup !== productGroup) {
-        throw new QuotationError("mixed_product_group", "line productGroup differs from quotation header");
-      }
-      if (existing.printType !== printType) {
-        throw new QuotationError("mixed_print_type", "line printType differs from quotation header");
-      }
-      if (isCustomGroup && existing.customerId !== null && existing.customerId !== customer.id) {
-        throw new QuotationError("invalid_spec", "product belongs to another customer");
-      }
-      parsedLines.push({
-        productId: existing.id,
-        productName: existing.name,
-        quantityMicros,
-        specInput: {
-          name: existing.name,
-          ...existing.spec,
-          sellingPrice: null,
-          silkPrintPrice: null,
-          customerId: isCustomGroup ? customer.id : null,
-          pendingPlateFee: existing.pendingPlateFee,
-        },
-      });
-      continue;
-    }
-
-    const rawName = typeof line.productName === "string" ? line.productName.trim() : "";
-    const specRaw =
-      line.spec !== null && typeof line.spec === "object" && !Array.isArray(line.spec)
-        ? (line.spec as Record<string, unknown>)
-        : line;
-    let specInput: ProductInput;
-    try {
-      specInput = parseProductInput({
-        ...specRaw,
-        materialSpec: specRaw.materialSpec ?? raw.materialSpec ?? null,
-        name: rawName || specRaw.name,
-        productGroup,
-        printType,
-        sellingPrice: null,
-        customerId: isCustomGroup ? customer.id : null,
-        pendingPlateFee: 0,
-      });
-    } catch (error) {
-      if (error instanceof ProductError) {
-        throw new QuotationError("invalid_spec", error.message);
-      }
-      throw error;
-    }
-    if (isCustomGroup) {
-      if (brand === null) {
-        throw new QuotationError("missing_brand", "custom quotation requires a customer brand");
-      }
-      if (!hasBrandInName(specInput.name, brand)) {
-        throw new QuotationError(
-          "invalid_spec",
-          `product name "${specInput.name}" must contain the brand "${brand}"`,
-        );
-      }
-    }
-    const folded = specInput.name.toLowerCase();
-    if (seenNames.has(folded) || (await checkProductNameExists(env, specInput.name))) {
-      throw new QuotationError("duplicate_name", `product name "${specInput.name}" already exists`);
-    }
-    seenNames.add(folded);
-    parsedLines.push({
-      productId: null,
-      productName: specInput.name,
-      quantityMicros,
-      specInput,
-    });
-  }
-
-  if (isCustomGroup && parsedLines.length > 1) {
-    const asSpec = (input: ProductInput): ProductSpec => {
-      const { name: _n, sellingPrice: _s, customerId: _c, pendingPlateFee: _p, ...spec } = input;
-      return spec;
-    };
-    if (hasMixedPhysicalSpecs(parsedLines.map((line) => asSpec(line.specInput)))) {
-      throw new QuotationError(
-        "mixed_spec",
-        "custom quotation lines must share one physical spec (print variants only)",
-      );
-    }
-  }
-
-  return {
-    customer,
-    brand,
-    productGroup,
-    printType,
-    hasCylinder,
-    colorCount,
-    designFileKey,
-    note,
-    parsedLines,
   };
 }
 
@@ -598,7 +418,7 @@ export async function priceQuotation(
         throw new QuotationError("line_missing_price", `line ${storedLine.productName} needs unitPrice and moq`);
       }
     }
-    if ((CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup) && bundle.lines.length > 1) {
+    if (isCustomOwnedGroup(productGroup) && bundle.lines.length > 1) {
       const baseline = byLineId.get(bundle.lines[0]!.id)!;
       for (let i = 1; i < bundle.lines.length; i += 1) {
         const current = byLineId.get(bundle.lines[i]!.id)!;
@@ -817,7 +637,7 @@ export async function convertQuotation(
     const raw = ((await readJson(request)) as Record<string, unknown> | null) ?? {};
     const productGroup = parseQuoteProductGroup(bundle.row.productGroup);
     const printType = parseQuotePrintType(bundle.row.printType);
-    const isCustomGroup = (CUSTOM_OWNED_GROUPS as readonly string[]).includes(productGroup);
+    const isCustomGroup = isCustomOwnedGroup(productGroup);
     const brand = isCustomGroup ? null : textOrNull(raw.brand) ?? bundle.row.brand;
     if (!isCustomGroup && brand === null) {
       throw new QuotationError("missing_brand", "bulk stock quotation needs brand before conversion");

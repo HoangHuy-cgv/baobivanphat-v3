@@ -1,5 +1,6 @@
 import type { BomLineRow } from "./bom.ts";
 import { displayName } from "./name.ts";
+import { optionalText } from "./text.ts";
 
 export const PRODUCT_GROUPS = [
   "laminated_pouch",
@@ -104,7 +105,7 @@ export type FieldChange = {
   after: string | null;
 };
 
-export type ProductErrorCode =
+type ProductErrorCode =
   | "invalid_name"
   | "invalid_product_group"
   | "invalid_print_type"
@@ -150,7 +151,7 @@ export class ProductError extends Error {
 }
 
 export const NAME_LIMIT = 200;
-export const MATERIAL_SPEC_LIMIT = 200;
+const MATERIAL_SPEC_LIMIT = 200;
 
 function foldSpecText(value: string | null | undefined): string {
   return (value ?? "").normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
@@ -194,13 +195,6 @@ function requiredText(value: unknown, code: ProductErrorCode, label: string): st
     throw new ProductError(code, `${label} is text`);
   }
   return value.trim();
-}
-
-function optionalText(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
 }
 
 function optionalInt(value: unknown, code: ProductErrorCode, label: string, min: number): number | null {
@@ -516,9 +510,9 @@ export function assertProductStructureImmutable(before: ProductInput, after: Pro
 
 const PRICE_FIELDS: ReadonlySet<string> = new Set(["selling_price", "silk_print_price"]);
 
-export type ProductActions = { spec: boolean; price: boolean };
+type ProductActions = { spec: boolean; price: boolean };
 
-export type ProductSavePlan = {
+type ProductSavePlan = {
   changes: FieldChange[];
   specRefused: boolean;
   priceIgnored: boolean;

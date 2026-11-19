@@ -24,7 +24,7 @@ const CREATE_ACTION: ActionCode = "create_employee";
 const ROLE_ACTION: ActionCode = "change_employee_role";
 const DEACTIVATE_ACTION: ActionCode = "deactivate_employee";
 
-export type EmployeeRow = {
+type EmployeeRow = {
   id: string;
   code: string;
   name: string;

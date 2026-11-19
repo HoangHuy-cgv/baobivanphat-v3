@@ -12,7 +12,7 @@ import {
   type ReceiptRecord,
 } from "../../supply/public.ts";
 
-export type ViewContext = {
+type ViewContext = {
   partners: Map<string, CatalogPartner>;
   paid: Map<string, number>;
   orderCodes: Map<string, string>;
@@ -60,8 +60,6 @@ export function receiptView(entry: ReceiptRecord) {
   };
 }
 
-export type ReceiptView = ReturnType<typeof receiptView>;
-
 export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewContext) {
   const paid = context.paid.get(`purchase_order:${record.id}`) ?? 0;
   const open = record.state === "ordered" || record.state === "partial_receipt";
@@ -108,8 +106,6 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
   };
 }
 
-export type PurchaseOrderView = ReturnType<typeof purchaseOrderView>;
-
 export function printJobView(record: PrintJobRecord, context: ViewContext) {
   const paid = context.paid.get(`print_job:${record.id}`) ?? 0;
   const untouched = record.lines.every((line) => line.returnedMicros === 0 && line.damagedMicros === 0);
@@ -147,5 +143,3 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
     },
   };
 }
-
-export type PrintJobView = ReturnType<typeof printJobView>;

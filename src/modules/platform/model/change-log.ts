@@ -1,4 +1,4 @@
-export const CHANGE_ENTITIES = [
+const CHANGE_ENTITIES = [
   "employee",
   "material",
   "partner",
@@ -29,7 +29,7 @@ export type ChangeEntry = {
   reason?: string | null;
 };
 
-export type ChangeLogErrorCode = "empty_entity" | "empty_entity_id" | "empty_field";
+type ChangeLogErrorCode = "empty_entity" | "empty_entity_id" | "empty_field";
 
 export class ChangeLogError extends Error {
   readonly code: ChangeLogErrorCode;

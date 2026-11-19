@@ -6,7 +6,7 @@ import { LABEL } from "./labels.ts";
 
 const decodeErrorBody = obj<{ error?: string }>({ error: maybe(text) });
 
-export type SignInActionData = {
+type SignInActionData = {
   error: "wrong_credentials" | "account_locked" | "inactive_employee";
 };
 

@@ -64,10 +64,10 @@ export const MATERIAL_GROUP_LABEL: Record<MaterialGroup, string> = {
 
 export const MATERIAL_UNIT_LABEL: Record<MaterialUnit, string> = labelMap("unit");
 
-export const CHEMICAL_KIND_LABEL = labelMap("chemical_kind");
-export const ACCESSORY_KIND_LABEL = labelMap("accessory_kind");
-export const PACKAGING_KIND_LABEL = labelMap("packaging_kind");
-export const SCRAP_KIND_LABEL = labelMap("scrap_kind");
+const CHEMICAL_KIND_LABEL = labelMap("chemical_kind");
+const ACCESSORY_KIND_LABEL = labelMap("accessory_kind");
+const PACKAGING_KIND_LABEL = labelMap("packaging_kind");
+const SCRAP_KIND_LABEL = labelMap("scrap_kind");
 
 export function materialKindOptions(group: MaterialGroup | null): readonly { value: string; label: string }[] {
   if (group === "chemical") {

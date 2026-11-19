@@ -11,9 +11,9 @@ import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listSupplierDocuments, type SupplierDocument } from "../../supply/public.ts";
 
-export type PayableBoard = { total: number; partners: PayablePartner[] };
+type PayableBoard = { total: number; partners: PayablePartner[] };
 
-export function groupPayables(
+function groupPayables(
   documents: readonly SupplierDocument[],
   allocations: readonly SupplierAllocation[],
   partners: readonly CatalogPartner[],

@@ -2,9 +2,9 @@ import type { CatalogMaterial, CatalogProduct } from "../../catalog/public.ts";
 import type { OrderLineView } from "../../sales/public.ts";
 import { MICROS, type PurchaseLineKind, type StockUnit } from "../../supply/public.ts";
 
-export const PRINTED_FILM_WASTE_PERCENT = 2;
+const PRINTED_FILM_WASTE_PERCENT = 2;
 
-export type LineNeed =
+type LineNeed =
   | { kind: "printed_film"; unit: StockUnit }
   | { kind: "pouch"; unit: StockUnit }
   | { kind: "none" }
@@ -19,7 +19,7 @@ export function needOf(line: Pick<OrderLineView, "productGroup" | "route">): Lin
   return { kind: "pouch", unit: "piece" };
 }
 
-export type SuggestedLine = {
+type SuggestedLine = {
   kind: PurchaseLineKind;
   salesOrderLineId: string;
   productId: string;
@@ -40,11 +40,11 @@ export function filmMaterials(
   });
 }
 
-export function printedFilmMicros(orderedMicros: number, bomMicros: number): number {
+function printedFilmMicros(orderedMicros: number, bomMicros: number): number {
   return Math.ceil((orderedMicros * bomMicros * (100 + PRINTED_FILM_WASTE_PERCENT)) / (100 * MICROS));
 }
 
-export function printedFilmNames(
+function printedFilmNames(
   material: Pick<CatalogMaterial, "name" | "fullName">,
   product: Pick<CatalogProduct, "name">,
 ): { name: string; fullName: string } {

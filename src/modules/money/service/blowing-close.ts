@@ -37,7 +37,7 @@ function parseCloseAmount(value: unknown): number {
   return amount;
 }
 
-export type BlowingCloseView = {
+type BlowingCloseView = {
   month: string;
   revenue: number;
   cost: number;

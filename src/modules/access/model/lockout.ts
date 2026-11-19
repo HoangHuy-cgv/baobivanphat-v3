@@ -1,6 +1,6 @@
 export const LOCKOUT_THRESHOLD = 5;
 
-export const OUTCOMES = [
+const OUTCOMES = [
   "success",
   "wrong_password",
   "account_locked",

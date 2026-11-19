@@ -208,7 +208,7 @@ async function touchesForeignCustomer(
   );
 }
 
-export type ScopedBundle<B = NonNullable<Awaited<ReturnType<typeof loadBundle>>>> =
+type ScopedBundle<B = NonNullable<Awaited<ReturnType<typeof loadBundle>>>> =
   | { kind: "missing" }
   | { kind: "outside"; bundle: B }
   | { kind: "ok"; bundle: B };
@@ -389,7 +389,7 @@ async function parseCreateInput(
   return { customer, parsed, brand, note, orderType, designFileKey, tool };
 }
 
-export type PersistOrderLineInput = {
+type PersistOrderLineInput = {
   productId: string;
   productName: string;
   productGroup: ProductGroup;
@@ -401,7 +401,7 @@ export type PersistOrderLineInput = {
   specJson: string;
 };
 
-export type PersistOrderInput = {
+type PersistOrderInput = {
   quotationId: string | null;
   customerId: string;
   brand: string | null;

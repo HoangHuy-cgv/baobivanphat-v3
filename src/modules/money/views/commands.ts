@@ -68,9 +68,9 @@ export type TransferDraft = {
   toAccount: FinancialAccount;
 };
 
-export type ComposeDraft = ReceiveDraft | PayDraft | RefundDraft | TransferDraft;
+type ComposeDraft = ReceiveDraft | PayDraft | RefundDraft | TransferDraft;
 
-export type PayChoice = { document: "pay"; category: PayCategory } | { document: "refund" };
+type PayChoice = { document: "pay"; category: PayCategory } | { document: "refund" };
 
 export const PAY_CHOICE_ORDER = [
   { document: "pay", category: "supplier_payment" },
@@ -147,7 +147,7 @@ export type ComposeContext = {
   receipts: readonly { id: string; code: string; partnerId: string; unallocatedAmount: number }[];
 };
 
-export type ComposeResult = { ok: true; command: MoneyCommand } | { ok: false };
+type ComposeResult = { ok: true; command: MoneyCommand } | { ok: false };
 
 export type CommandAck =
   | { document: "voucher"; id: string; code: string; kind: VoucherKind; state: VoucherState }

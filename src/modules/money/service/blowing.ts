@@ -9,7 +9,7 @@ import {
   type VoucherState,
 } from "../../cash/public.ts";
 
-export type BlowingRow = {
+type BlowingRow = {
   id: string;
   code: string;
   kind: VoucherKind;
@@ -31,7 +31,7 @@ export type BlowingMonth = {
   result: number;
 };
 
-export type BlowingBoard = {
+type BlowingBoard = {
   fund: number;
   months: BlowingMonth[];
   rows: BlowingRow[];

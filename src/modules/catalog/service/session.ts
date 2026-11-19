@@ -14,7 +14,7 @@ export {
   unauthorizedResponse as unauthorized,
 } from "../../platform/public.ts";
 
-export type CatalogSession = EmployeeSession;
+type CatalogSession = EmployeeSession;
 export const sessionFor = resolveEmployeeSession;
 
 export function mayOpen(role: Role): boolean {

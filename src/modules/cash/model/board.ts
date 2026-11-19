@@ -139,7 +139,7 @@ export type LedgerAction =
 
 export type BlowingAction = { type: "cancel"; voucherId: string; reason: "required" };
 
-export type BlowingSlice = {
+type BlowingSlice = {
   month: string;
   months: readonly string[];
   totals: { revenue: number; expense: number; result: number; fund: number };
@@ -186,7 +186,7 @@ function ictMidnight(year: number, month: number, day: number): number {
   return Date.UTC(year, month - 1, day) - 7 * 60 * 60 * 1000;
 }
 
-export function spanStartMs(span: TimeSpan, now: Date): number | null {
+function spanStartMs(span: TimeSpan, now: Date): number | null {
   if (span === "all") return null;
   if (span === "week") return now.getTime() - 7 * 24 * 60 * 60 * 1000;
   const [year, month, day] = ICT_DAY.format(now).split("-").map(Number);

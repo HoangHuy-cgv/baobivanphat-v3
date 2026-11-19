@@ -22,7 +22,7 @@ import { parseEmployeeStatus, type EmployeeWithLockout } from "../model/employee
 import { isPhoneLocked } from "./attempt.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
-export type EmployeeRef = { id: string; name: string; role: Role };
+type EmployeeRef = { id: string; name: string; role: Role };
 
 const UNLOCK_ACTION: ActionCode = "unlock_locked_account";
 
@@ -121,7 +121,7 @@ export async function checkAction(env: Env, request: Request): Promise<Response>
   return json({ error: "no_permission", action }, 403);
 }
 
-export async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLockout[]> {
+async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLockout[]> {
   const rows = await dbFor(env)
     .select({
       id: employee.id,

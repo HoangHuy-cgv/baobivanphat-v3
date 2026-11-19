@@ -1,14 +1,14 @@
 export const VOUCHER_KINDS = ["receive", "pay"] as const;
 export type VoucherKind = (typeof VOUCHER_KINDS)[number];
 
-export type CategoryParty =
+type CategoryParty =
   | "customer"
   | "supplier"
   | "employee"
   | "employee_optional"
   | "partner_optional"
   | "none";
-export type CategoryAllocation = "sales_order" | "supplier_document" | "refund" | "none";
+type CategoryAllocation = "sales_order" | "supplier_document" | "refund" | "none";
 
 export type CategorySpec = {
   code: string;
@@ -68,7 +68,7 @@ export type AccountingUnit = (typeof ACCOUNTING_UNITS)[number];
 export const VOUCHER_STATES = ["draft", "posted", "cancel"] as const;
 export type VoucherState = (typeof VOUCHER_STATES)[number];
 
-export const VOUCHER_REF_TYPES = [
+const VOUCHER_REF_TYPES = [
   "sales_order",
   "purchase_order",
   "receipt",
@@ -157,7 +157,7 @@ export type VoucherLineInput = {
   allocatedAmount: number;
 };
 
-export type VoucherLineView = VoucherLineInput & {
+type VoucherLineView = VoucherLineInput & {
   id: string;
   referenceCode: string | null;
 };

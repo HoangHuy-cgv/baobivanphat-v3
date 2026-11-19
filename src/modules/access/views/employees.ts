@@ -3,7 +3,7 @@ import { apiFetch, flag, listOf, nullable, obj, oneOf, readJson, text } from "..
 import { EMPLOYEE_STATUSES, type EmployeeWithLockout } from "../model/employee.ts";
 import { ROLE_CODES } from "../model/roles.ts";
 
-export const EMPLOYEES_ROUTE = "/api/access/employees";
+const EMPLOYEES_ROUTE = "/api/access/employees";
 
 const decodeEmployee = obj<EmployeeWithLockout>({
   id: text,

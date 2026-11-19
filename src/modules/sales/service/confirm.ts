@@ -21,7 +21,7 @@ import {
 
 const CONFIRM_ACTION = "confirm_sales_order" as const;
 
-export async function findReprintLock(
+async function findReprintLock(
   env: Env,
   customerId: string,
   productIds: string[],
