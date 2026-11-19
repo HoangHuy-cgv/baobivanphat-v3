@@ -54,8 +54,8 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no | no | no |
 | Create / edit purchase order (`PO`) & close short (`Chốt nhận đủ`) | yes | no | yes | no | no | no | no |
 | Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) on phone | no | no | no | no | yes | no | no |
-| Record stock count on planned `/floor/inventory` (`count_draft`) | no | no | no | no | yes | no | no |
-| Approve stock count (`adjustment` posting on `/inventory`) | yes | no | yes | no | no | no | no |
+| Record a stock count draft on planned `/floor/inventory` (`count_draft`, not built) | no | no | no | no | yes | no | no |
+| Record a direct stock adjustment on `/inventory` (`record_stock_adjustment`) | yes | no | yes | no | no | no | no |
 | Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve phone draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no | no | no |
 | Create / approve work order (`SX`) | yes | yes | no | no | no | no | no |
@@ -67,13 +67,13 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no | no | no |
 | Unlock locked employee account | yes | no | no | no | no | no | no |
 
-Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). Stock-count approval follows `v3-stock-count-is-optional-2026-11-16`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule. The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
+Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed (`v3-stock-count-is-optional-2026-11-16`), and the direct adjustment that records one follows `v3-inventory-direct-adjustment-2026-11-19`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule. The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
 
 ---
 
 ## 3. Screen access & mobile floor constraints
 
-Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API is mounted and the screen is not), `Kho` (`/inventory`: `director`, `accountant`; stock balance, ledger, `PX`, counts, scrap; Stage 1 stub), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
+Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API is mounted and the screen is not), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock-card, and direct-adjustment endpoints of `/api/inventory` are mounted and the screen is a Stage 1 stub; `PX`, scrap sale, and a phone count draft are not built), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
@@ -85,7 +85,7 @@ Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `direct
   * `warehouse` (planned `/floor/inventory`): Physical inventory scan/count and proof photo drafts (`receipt_draft`, `Phiếu trả hàng` draft) awaiting Accountant/Director approval, and completing a delivery with the signed-slip photo. Zero `IN` actions, zero prices.
   * `technician` (planned `/floor/job`, `/floor/job/:id`): Assigned `Bước làm` cards, good output & end-of-run scrap reporting. Zero prices (`workshop_manager` and `director` will manage cards either on planned Desktop `/production` or when opening a Telegram `/floor/job/:id` link).
   * `worker` (`/me`): Personal `Công và lương` payout list.
-* If the warehouse phone is lost or broken, the accountant drafts a receipt, a supplier return, or a delivery note on a desktop, as rows §2 grant; the draft-and-post rules do not change. A stock count is not one of them: only `warehouse` records a count ([supply.md §2](supply.md)).
+* If the warehouse phone is lost or broken, the accountant drafts a receipt, a supplier return, or a delivery note on a desktop, as rows §2 grant; the draft-and-post rules do not change. A direct stock adjustment is one of them: the accountant or the director records it on `/inventory` ([supply.md §2](supply.md)).
 * Offline behavior (`v3-phone-offline-readonly-2026-11-02`): Live network connection required for mutations; offline saves fail explicitly with `"Mất kết nối. Cần có mạng để lưu."` (no silent background write queue; photo uploads retry up to 3 times keeping drafts open on failure, and an interrupted upload starts again rather than resuming).
 
 ---

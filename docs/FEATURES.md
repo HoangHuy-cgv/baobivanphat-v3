@@ -97,9 +97,9 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| I1 | Stock ledger | One append-only truth | Every movement is a row; balance is derived | [supply.md §2](business/supply.md) | planned | - |
+| I1 | Stock ledger | One append-only truth per item and warehouse | Every movement is one signed row keyed by item × warehouse (`van_phat` or `blowing_machine`, independent); balance is derived; a zero balance stays visible and sorts below the stocked rows | [supply.md §2](business/supply.md), [inventory-api.md](tech/inventory-api.md) | planned | - |
 | I2 | Movement kinds | Every stock change has a reason | Canonical kinds enforced by constraint (including `production_in`) | [glossary.md §14](business/glossary.md) | planned | - |
-| I3 | Manual adjustment | Counts drift, corrections stay visible | A count is optional and never scheduled: `warehouse` saves counted quantities as `count_draft` on `/floor/inventory` with no stock movement, and `accountant` or `director` approving on `/inventory` posts one signed `adjustment` row per line carrying ledger balance, counted balance, signed difference, approver, and note; a difference never posts itself | [supply.md §2](business/supply.md) | planned | - |
+| I3 | Manual adjustment | Counts drift, corrections stay visible | A count is optional and never scheduled: `accountant` or `director` enters the observed quantity on `/inventory` and `POST /api/inventory/adjust` (`record_stock_adjustment`) stores one `stock_adjustment` row plus exactly one signed `adjustment` ledger row carrying ledger balance, counted balance, signed difference, and a `KK-YYMM-NNN` code, moving no price; a zero difference is refused and no phone `count_draft` stands in front of it | [supply.md §2](business/supply.md), [inventory-api.md](tech/inventory-api.md) | planned | - |
 | I4 | Print tool location | Know where the customer's tool is | Location change recorded; only last location kept | [glossary.md §12](business/glossary.md) | planned | - |
 | I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing; selling scrap clears `scrap_balance > 0` via atomic `adjustment` + `PT` (`scrap_sale`) | [supply.md §2](business/supply.md) | planned | - |
 

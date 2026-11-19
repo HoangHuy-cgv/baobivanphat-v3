@@ -31,10 +31,14 @@ Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director po
 
 ## 2. Warehouse inventory (`stock_ledger_entry`)
 
-Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
-* References either `material_id` (raw film, chemicals, accessories, packaging, scrap) or `product_id` (semi-finished pouches, finished pouches).
+Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each row is **one item × one warehouse**:
+* The item is `material_id` (raw film, chemicals, accessories, packaging, scrap), `product_id` (semi-finished pouches, finished pouches), or both for printed film.
+* The warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`. The two warehouses are independent: a balance reads one warehouse, and a movement in one never changes the other.
 * Finished converting output from `SX` (`laminate` on `laminated_roll`, terminal `cut` on `laminated_pouch` `in_house` or `tui_ngcs` `stock` run) posts positive `product_id` stock via `production_in` (`Nhập từ sản xuất`). Accessory-only `SX` (`combine`, `trading` with tag, `tui_ngcs` `sales`) never increments `product_id` stock (`combine` already enters via `PN` `receipt`).
 * Quantity precision follows the unit table in [glossary.md §3](glossary.md): whole `piece` multiples, decimals on `meter` and `kg`.
+* A zero balance stays visible. The `Kho` balance list never hides a row because its quantity reached zero, and zero rows sort below the stocked rows ([inventory-api.md](../tech/inventory-api.md)).
+* `min_stock` is a nullable threshold per `material` and per `product`. A balance is `low_stock` only when the threshold is set and the closing quantity is at or below it; no threshold means no low-stock warning, never an invented one.
+* A manual adjustment is one signed `adjustment` row carrying the `KK-YYMM-NNN` code, and it never moves a price.
 * **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`).
@@ -43,13 +47,13 @@ Factory operates a **single unified inventory ledger** (`stock_ledger_entry`):
 
 A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-optional-2026-11-16`). Nothing asks for a count, blocks a day, or refuses a document for want of one.
 
-* `warehouse` records counted quantities on `/floor/inventory` as `count_draft`, which moves no stock. `accountant` and `director` never record a count.
-* `accountant` or `director` approves on `/inventory`. Approval posts one signed `adjustment` row per line carrying the ledger balance, the counted balance, the signed difference, the approver, and a note.
-* Either one approves and `warehouse` never does. A difference never posts itself, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
+* In this slice the director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). There is no phone `count_draft` step in front of an adjustment.
+* One adjustment stores one `stock_adjustment` row and appends exactly one signed `adjustment` ledger row per item × warehouse carrying the ledger balance, the counted balance, the signed difference, the approver, and a note.
+* A difference never posts itself. A zero difference is refused (`400 no_change`) because the ledger forbids a zero-quantity row, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
 
 ### Factory scrap (`scrap`)
-* Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms.
-* When sold: Accountant posts a stock adjustment (`adjustment`) clearing scrap balance, paired with a `PT` (`scrap_sale`) cash voucher.
+* Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms. Scrap has no warehouse or stock of its own: one `scrap_in` row keys a scrap material, and that row reports inside the `material` group.
+* When sold: Accountant posts a stock adjustment (`adjustment`) clearing scrap balance, paired with a `PT` (`scrap_sale`) cash voucher. The sale path is not built yet.
 
 ---
 

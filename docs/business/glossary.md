@@ -652,7 +652,7 @@ The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`
 | `stock_move/adjustment` | Điều chỉnh | Manual count correction |
 | `stock_move/print_writeoff` | Hủy khi in | Print job write-off |
 
-Stock is tracked in a single workshop ledger (`stock_ledger_entry`), referencing either `material_id` or `product_id`. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run.
+Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them ([inventory-api.md](../tech/inventory-api.md)). Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run, keyed by a scrap material and therefore inside the material group, never a stock of its own.
 
 Stock groups:
 
@@ -664,7 +664,9 @@ Stock groups:
 | `stock_group/scrap` | Phế liệu |
 
 Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
-what it holds.
+what it holds. The `/inventory` reporting group is derived, not stored, and has three values: `material`,
+`pouch_ngcs` for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse.
+Scrap stays inside `material`.
 
 ## 15. Codes and change log
 
@@ -696,6 +698,7 @@ Document prefixes:
 | `PT` | `cash_voucher` kind `receive` |
 | `PC` | `cash_voucher` kind `pay` |
 | `TR` | `cash_transfer` (moving cash between two accounts) |
+| `KK` | `stock_adjustment` |
 
 Never parse a code to infer an attribute. Read the stored field.
 
