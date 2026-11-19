@@ -86,13 +86,14 @@ describe("merge gate", () => {
     expect(verdict(runs).allowed).toBe(true);
   });
 
-  it("derives the required list from the real check.yml", () => {
+  it("derives the required list from the real check.yml and pr-body.yml", () => {
     expect(requiredJobsFromDisk(root)).toEqual([
       "check",
       "browser (1, 3)",
       "browser (2, 3)",
       "browser (3, 3)",
       "merge-e2e",
+      "pr-body",
     ]);
   });
 

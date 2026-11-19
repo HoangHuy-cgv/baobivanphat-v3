@@ -4,18 +4,22 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
+  pull-requests: read
+  checks: read
 
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows, pc]
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -23,22 +27,24 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - name: Check the PR body
-        if: github.event_name == 'pull_request'
-        env:
-          PR_BODY: ${{ github.event.pull_request.body }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: node scripts/check-pr-body.mjs
       - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: pnpm
+          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
+      - name: Dry-run the production deploy
+        if: github.event_name == 'pull_request'
+        run: pnpm exec cf deploy --prebuilt --mode production --dry-run
 
   browser:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows, pc]
+    defaults:
+      run:
+        shell: bash
     strategy:
       fail-fast: false
       matrix:
@@ -47,47 +53,50 @@ jobs:
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
+      E2E_PORT: 51${{ matrix.shardIndex }}5
     steps:
+      - name: Refuse fork PRs on the self-hosted runner
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: pnpm
+          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
-      - name: Read the Playwright version
-        id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-shell-${{ runner.os }}-${{ steps.playwright.outputs.version }}
-      - run: pnpm exec playwright install --only-shell chromium
+      - name: Decide whether the browser suite runs
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "skip=$(node scripts/e2e-proven.mjs)" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=$(node scripts/e2e-changed.mjs --skip)" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install the Playwright browser
+        if: steps.scope.outputs.skip != 'true'
+        run: pnpm exec playwright install --only-shell chromium
       - name: Write the dev bindings
+        if: steps.scope.outputs.skip != 'true'
         run: |
           test -n "$BETTER_AUTH_SECRET" || { echo "missing repository secret BETTER_AUTH_SECRET"; exit 1; }
           test -n "$DEV_SEED_KEY" || { echo "missing repository secret DEV_SEED_KEY"; exit 1; }
           printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$BETTER_AUTH_SECRET" "$DEV_SEED_KEY" > .dev.vars
-      - name: Start the dev server
-        run: |
-          pnpm dev > dev.log 2>&1 &
-          for attempt in $(seq 1 90); do
-            if curl -fsS http://localhost:5173/ > /dev/null 2>&1; then exit 0; fi
-            sleep 2
-          done
-          echo "dev server did not answer on :5173 within 180s"
-          cat dev.log
-          exit 1
-      - name: Warm the local database
-        run: curl -fsS http://localhost:5173/api/auth/ok
-      - run: pnpm db:migrate
       - name: Scope the browser run
+        if: steps.scope.outputs.skip != 'true'
         run: node scripts/e2e-changed.mjs --scope-out .audit/evidence/e2e-scope.json
       - name: Run the browser shard
+        if: steps.scope.outputs.skip != 'true'
         run: pnpm test:e2e $(node scripts/e2e-changed.mjs --specs-only) -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-      - uses: actions/upload-artifact@v4
+      - name: Upload the shard results
+        if: steps.scope.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
         with:
           name: e2e-shard-${{ matrix.shardIndex }}
           path: |
@@ -95,18 +104,18 @@ jobs:
             .audit/evidence/e2e-scope.json
           if-no-files-found: error
       - name: Upload the screenshots of every browser test
-        if: always() && github.event_name == 'pull_request'
+        if: always() && github.event_name == 'pull_request' && steps.scope.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots-${{ matrix.shardIndex }}
           path: .audit/playwright/**/*.png
           if-no-files-found: warn
-      - name: Show the dev server log on failure
-        if: failure()
-        run: cat dev.log
+      - name: Remove the bindings
+        if: always()
+        run: rm -f .dev.vars
 
   merge-e2e:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, vps]
     needs: browser
     steps:
       - name: Refuse fork PRs on the self-hosted runner
@@ -118,18 +127,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
+      - name: Decide whether the browser suite ran
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "skip=$(node scripts/e2e-proven.mjs)" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=$(node scripts/e2e-changed.mjs --skip)" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/download-artifact@v4
+        if: steps.scope.outputs.skip != 'true'
         with:
           pattern: e2e-shard-*
           path: .audit/shards
       - name: Merge the shard results
+        if: steps.scope.outputs.skip != 'true'
         run: |
           node scripts/merge-e2e-results.mjs --out .audit/evidence/e2e-results.json .audit/shards/e2e-shard-*/e2e-results.json
           cp .audit/shards/e2e-shard-1/e2e-scope.json .audit/evidence/e2e-scope.json
       - name: Verify e2e results
+        if: steps.scope.outputs.skip != 'true'
         run: node scripts/check-e2e-results.mjs
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.scope.outputs.skip != 'true'
         with:
           name: e2e-results
           path: |
@@ -137,24 +159,9 @@ jobs:
             .audit/evidence/e2e-scope.json
           if-no-files-found: warn
 
-  preview:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec cf workers types
-      - run: pnpm exec cf build
-      - run: pnpm exec cf deploy --prebuilt --mode production --dry-run
-
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, vps]
     needs: [check, merge-e2e]
     environment: production
     env:
@@ -164,6 +171,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v4
         with:
           node-version: 26

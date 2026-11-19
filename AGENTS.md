@@ -8,7 +8,7 @@ sentences are guidance, and where one restates a row, the row wins.
 
 - `pnpm check` — fast local deterministic gate (docs, policy, comments, architecture, labels,
   English, features, dev port, binding types, typecheck, lint, build, unit tests).
-- `pnpm test:e2e [spec]` — the browser suite. CI runs it on every PR; agents do not run it locally
+- `pnpm test:e2e [spec]` — the browser suite. CI runs it on every PR that is not docs-only; agents do not run it locally
   before a PR. Run one spec locally only to reproduce a failure CI reported. How CI scopes, shards,
   and verifies the run is `docs/tech/gates.md`.
 - `pnpm db:migrate` — applies `drizzle/*.sql` in file order to the running dev database.
@@ -39,7 +39,7 @@ sentences are guidance, and where one restates a row, the row wins.
 ## Done
 
 - `pnpm check` passes locally with exit 0. It is the only local gate; CI runs the browser suite on
-  the head commit and is the merge record, and its `e2e-screenshots-<shard>` artifacts show the
+  the head commit (a docs-only PR skips it) and is the merge record, and its `e2e-screenshots-<shard>` artifacts show the
   screens.
 - A commit that exists on one disk is not the record.
 - A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).

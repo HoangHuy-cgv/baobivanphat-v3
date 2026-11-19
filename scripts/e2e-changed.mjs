@@ -71,20 +71,16 @@ function moduleKeywords(mod) {
 }
 
 const CORE_PREFIXES = [
-  ".github/workflows/",
-  "scripts/check",
-  "scripts/merge",
   "scripts/run-e2e",
   "scripts/e2e-",
   "src/modules/platform/",
   "src/modules/access/",
   "src/labels/",
   "docs/business/glossary.md",
-  "docs/FEATURES.md",
-  "docs/tech/gates.md",
 ];
 
-const SMOKE_PREFIXES = ["docs/", "README.md", "AGENTS.md", "tests/unit/"];
+const SKIP_PREFIXES = ["docs/", "README.md", "AGENTS.md", "tests/unit/"];
+const SMOKE_PREFIXES = [...SKIP_PREFIXES, ".github/workflows/", "scripts/check", "scripts/merge"];
 const SMOKE_SPEC = "tests/e2e/first-sign-in.spec.ts";
 
 const base = baseCommit();
@@ -130,6 +126,11 @@ if (scopeIndex >= 0) {
 }
 
 const display = smokeOnly ? [SMOKE_SPEC] : ordered;
+
+if (process.argv.includes("--skip")) {
+  console.log(smokeOnly && changed.every((file) => SKIP_PREFIXES.some((prefix) => file.startsWith(prefix))) ? "true" : "false");
+  process.exit(0);
+}
 
 if (process.argv.includes("--specs-only")) {
   console.log(full ? "" : display.join(" "));

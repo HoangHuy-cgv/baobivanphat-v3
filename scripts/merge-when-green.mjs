@@ -10,7 +10,7 @@ if (typeof process.loadEnvFile === "function") {
   } catch {}
 }
 
-const workflowFile = ".github/workflows/check.yml";
+const workflowFiles = [".github/workflows/check.yml", ".github/workflows/pr-body.yml"];
 const gateConfigFile = "scripts/merge-gate.json";
 const baseBranch = "main";
 const api = "https://api.github.com";
@@ -51,7 +51,7 @@ export function requiredJobs(workflow) {
 }
 
 export function requiredJobsFromDisk(root) {
-  return requiredJobs(readFileSync(path.join(root, workflowFile), "utf8"));
+  return workflowFiles.flatMap((file) => requiredJobs(readFileSync(path.join(root, file), "utf8")));
 }
 
 export function short(sha) {
@@ -243,7 +243,7 @@ async function main(argv) {
   const { pr, sha, dryRun } = parsed.args;
 
   const required = requiredJobsFromDisk(process.cwd());
-  if (required.length === 0) return fail(`${workflowFile} names no unconditional job, so nothing proves a commit`);
+  if (required.length === 0) return fail(`${workflowFiles.join(" and ")} name no unconditional job, so nothing proves a commit`);
 
   const token = process.env.GH_TOKEN;
   if (!token) return fail("GH_TOKEN is not set, so GitHub cannot be read");
