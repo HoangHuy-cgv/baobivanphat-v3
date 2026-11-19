@@ -30,8 +30,13 @@ sentences are guidance, and where one restates a row, the row wins.
 
 ## Loop
 
-- Every PR runs the `reviewer` subagent on its head sha. A PR merges when CI is green on that head and the reviewer finds nothing. There is no human verdict and no token.
-- When the reviewer finds a real problem, fix it once and push. When it escalates, stop and state the one decision needed.
+- A PR merges only through `scripts/merge-when-green.mjs`, which merges the PR head sha when every
+  unconditional job in `check.yml` and `pr-body.yml` is green on that head and the PR is still on it.
+  CI is the merge decision; there is no human verdict, approving review, or token.
+- The `reviewer` subagent, defined by Lead, runs on every PR head sha as advisory. Its verdict does not
+  gate a merge.
+- When the reviewer finds a real problem, fix it once and push. When it escalates, stop and state the
+  one decision needed.
 
 ## Done
 
