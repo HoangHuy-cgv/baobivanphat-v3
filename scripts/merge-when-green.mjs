@@ -106,7 +106,6 @@ export const GATE_PATHS = [
   /^scripts\/control-v3/,
   /^scripts\/check/,
   /^scripts\/merge/,
-  /^scripts\/judge/,
   /^scripts\/run-e2e/,
   /^scripts\/e2e-/,
   /^tests\/unit\/merge-gate\.test\.ts$/,
@@ -126,38 +125,40 @@ export function needsHuman(files) {
   });
 }
 
-export const JUDGE_CONTEXT = "judge";
+export const REVIEW_APPROVAL = "APPROVED";
 
-export function decideJudgeStatus({ statuses, judgeLogin, authorLogin, headSha }) {
+export function decideReviewApproval({ reviews, reviewLogin, authorLogin, headSha }) {
   const lines = [];
   const refuse = (reason) => ({ allowed: false, lines, reason });
-  if (judgeLogin.toLowerCase() === (authorLogin ?? "").toLowerCase()) {
-    return refuse(`judge login ${judgeLogin} is the pr author, so the verdict would be self-issued`);
+  const login = (reviewLogin ?? "").trim();
+  if (login === "") return refuse("no review login is configured");
+  if (login.toLowerCase() === (authorLogin ?? "").toLowerCase()) {
+    return refuse(`review login ${login} is the pr author, so the approval would be self-issued`);
   }
   const head = headSha.toLowerCase();
-  const judged = statuses
-    .filter((status) => status?.context === JUDGE_CONTEXT)
-    .filter((status) => (status.creator?.login ?? "").toLowerCase() === judgeLogin.toLowerCase())
-    .filter((status) => (status.url ?? "").toLowerCase().endsWith(`/statuses/${head}`))
+  const byLogin = reviews
+    .filter((review) => (review?.user?.login ?? "").toLowerCase() === login.toLowerCase())
     .sort((left, right) => Number(right.id) - Number(left.id));
-  const newest = judged[0];
-  if (newest === undefined) {
-    return refuse(`no ${JUDGE_CONTEXT} status by ${judgeLogin} on head ${short(headSha)}`);
+  const newest = byLogin[0];
+  if (newest === undefined) return refuse(`no review by ${login} on pr head ${short(headSha)}`);
+  const reviewed = (newest.commit_id ?? "").toLowerCase();
+  lines.push(`  review ${newest.state} by ${login} on ${short(reviewed)}`);
+  if (reviewed !== head) {
+    return refuse(`review by ${login} is on ${short(reviewed)}, not the head ${short(headSha)}`);
   }
-  lines.push(`  judge ${newest.state} by ${judgeLogin} on ${short(headSha)}`);
-  if (newest.state !== "success") {
-    return refuse(`${JUDGE_CONTEXT} status by ${judgeLogin} is ${newest.state} on head ${short(headSha)}`);
+  if (newest.state !== REVIEW_APPROVAL) {
+    return refuse(`review by ${login} is ${newest.state}, not APPROVED`);
   }
-  lines.push(`  ok    judge ACCEPT by ${judgeLogin} for head ${short(headSha)}`);
+  lines.push(`  ok    approval by ${login} for head ${short(headSha)}`);
   return { allowed: true, lines, reason: null };
 }
 
-export function resolveJudgeLogin({ configured }) {
+export function resolveReviewLogin({ configured }) {
   const login = (configured ?? "").trim();
   if (login === "") {
     return {
       login: null,
-      error: `no judge login is configured: set judgeLogin in ${gateConfigFile} on ${baseBranch} (docs/tech/gates.md, Judge identity)`,
+      error: `no review login is configured: set reviewLogin in ${gateConfigFile} on ${baseBranch} (docs/tech/gates.md, Review approval)`,
     };
   }
   return { login, error: null };
@@ -211,36 +212,36 @@ export async function call(token, method, route, body) {
 
 async function readGateConfig(token, repo) {
   const read = await call(token, "GET", `/repos/${repo}/contents/${gateConfigFile}?ref=${baseBranch}`);
-  if (read.status === 404) return { judgeLogin: "", error: null };
+  if (read.status === 404) return { reviewLogin: "", error: null };
   if (read.status !== 200 || typeof read.data?.content !== "string") {
-    return { judgeLogin: "", error: `${gateConfigFile} on ${baseBranch} could not be read (${read.status})` };
+    return { reviewLogin: "", error: `${gateConfigFile} on ${baseBranch} could not be read (${read.status})` };
   }
   try {
     const parsed = JSON.parse(Buffer.from(read.data.content, "base64").toString("utf8"));
-    return { judgeLogin: typeof parsed.judgeLogin === "string" ? parsed.judgeLogin : "", error: null };
+    return { reviewLogin: typeof parsed.reviewLogin === "string" ? parsed.reviewLogin : "", error: null };
   } catch {
-    return { judgeLogin: "", error: `${gateConfigFile} on ${baseBranch} is not valid JSON` };
+    return { reviewLogin: "", error: `${gateConfigFile} on ${baseBranch} is not valid JSON` };
   }
 }
 
-async function readJudge(token, repo, headSha, authorLogin) {
+async function readApproval(token, repo, pr, headSha, authorLogin) {
   const config = await readGateConfig(token, repo);
   if (config.error) return { error: config.error };
-  const resolved = resolveJudgeLogin({ configured: config.judgeLogin });
+  const resolved = resolveReviewLogin({ configured: config.reviewLogin });
   if (resolved.error) return { error: resolved.error };
-  const statuses = [];
+  const reviews = [];
   let page = 1;
   let more = true;
   while (more && page <= 10) {
-    const listed = await call(token, "GET", `/repos/${repo}/commits/${headSha}/statuses?per_page=100&page=${page}`);
+    const listed = await call(token, "GET", `/repos/${repo}/pulls/${pr}/reviews?per_page=100&page=${page}`);
     if (listed.status !== 200 || !Array.isArray(listed.data)) {
-      return { error: `statuses for ${short(headSha)} could not be read (${listed.status})` };
+      return { error: `reviews for pr #${pr} could not be read (${listed.status})` };
     }
-    statuses.push(...listed.data);
+    reviews.push(...listed.data);
     more = listed.data.length === 100;
     page += 1;
   }
-  return { verdict: decideJudgeStatus({ statuses, judgeLogin: resolved.login, authorLogin, headSha }) };
+  return { verdict: decideReviewApproval({ reviews, reviewLogin: resolved.login, authorLogin, headSha }) };
 }
 
 function fail(reason) {
@@ -301,18 +302,18 @@ async function main(argv) {
       filePage += 1;
     }
     if (moreFiles) {
-      return fail(`files for pr #${pr} exceed 1000 entries; split the PR so every file is judged`);
+      return fail(`files for pr #${pr} exceed 1000 entries; split the PR so every file gets a verdict`);
     }
     if (!needsHuman(files)) {
-      console.log("  sign-off skipped: no gate-class path changed, CI is the verdict");
+      console.log("  approval skipped: no gate-class path changed, CI is the verdict");
     } else {
-      const judge = await readJudge(token, repo, headSha, prState.user?.login ?? "");
-      if (judge.error) return fail(judge.error);
-      for (const line of judge.verdict.lines) console.log(line);
-      if (!judge.verdict.allowed) return fail(judge.verdict.reason);
+      const approval = await readApproval(token, repo, pr, headSha, prState.user?.login ?? "");
+      if (approval.error) return fail(approval.error);
+      for (const line of approval.verdict.lines) console.log(line);
+      if (!approval.verdict.allowed) return fail(approval.verdict.reason);
     }
   } else {
-    console.log("merge-gate: sign-off not checked without --pr");
+    console.log("merge-gate: approval not checked without --pr");
   }
 
   const checks = await call(token, "GET", `/repos/${repo}/commits/${headSha}/check-runs?per_page=100`);

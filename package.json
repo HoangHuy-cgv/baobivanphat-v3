@@ -16,8 +16,7 @@
     "clean": "node scripts/clean.mjs",
     "test": "vitest run",
     "test:e2e": "node scripts/run-e2e.mjs",
-    "merge": "node scripts/merge-when-green.mjs",
-    "judge:post": "node scripts/judge-post.mjs"
+    "merge": "node scripts/merge-when-green.mjs"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.15",

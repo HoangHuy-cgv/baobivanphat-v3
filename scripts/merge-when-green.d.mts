@@ -22,28 +22,27 @@ export declare function decide(input: {
   currentHeadSha: string;
 }): Verdict;
 
-export interface CommitStatus {
+export interface Review {
   id: number | string;
   state: string;
-  context: string;
-  url?: string;
-  creator?: { login?: string } | null;
+  commit_id?: string;
+  user?: { login?: string } | null;
 }
 
 export declare const NO_HUMAN_FILES: string[];
 
 export declare const GATE_PATHS: RegExp[];
 
-export declare const JUDGE_CONTEXT: string;
+export declare const REVIEW_APPROVAL: string;
 
-export declare function decideJudgeStatus(input: {
-  statuses: CommitStatus[];
-  judgeLogin: string;
+export declare function decideReviewApproval(input: {
+  reviews: Review[];
+  reviewLogin: string;
   authorLogin: string;
   headSha: string;
 }): Verdict;
 
-export declare function resolveJudgeLogin(input: {
+export declare function resolveReviewLogin(input: {
   configured: string | undefined;
 }): { login: string | null; error: string | null };
 
