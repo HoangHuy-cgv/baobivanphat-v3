@@ -1,7 +1,7 @@
 import { listSupplierAllocations, postedSupplierPaid } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
-import { readOrderCodes } from "../../sales/public.ts";
+import { readOrderCodes, readOrderCustomerIds } from "../../sales/public.ts";
 import {
   lineAmount,
   printOutstandingMicros,
@@ -17,18 +17,28 @@ type ViewContext = {
   partners: Map<string, CatalogPartner>;
   paid: Map<string, number>;
   orderCodes: Map<string, string>;
+  orderCustomers: Map<string, { id: string; name: string }>;
 };
 
 export async function loadViewContext(env: Env, salesOrderIds: readonly string[]): Promise<ViewContext> {
-  const [partners, allocations, orderCodes] = await Promise.all([
+  const [partners, allocations, orderCodes, customerIds] = await Promise.all([
     listPartners(env),
     listSupplierAllocations(env),
     readOrderCodes(env, [...new Set(salesOrderIds)]),
+    readOrderCustomerIds(env, [...new Set(salesOrderIds)]),
   ]);
+  const partnersMap = new Map(partners.map((partner) => [partner.id, partner]));
+  const orderCustomers = new Map(
+    [...customerIds.entries()].map(([orderId, customerId]) => {
+      const partner = partnersMap.get(customerId);
+      return [orderId, { id: customerId, name: partner?.name ?? "" }];
+    }),
+  );
   return {
-    partners: new Map(partners.map((partner) => [partner.id, partner])),
+    partners: partnersMap,
     paid: postedSupplierPaid(allocations),
     orderCodes,
+    orderCustomers,
   };
 }
 
@@ -75,6 +85,7 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
     state: record.state,
     salesOrderId: record.salesOrderId,
     salesOrderCode: record.salesOrderId === null ? null : (context.orderCodes.get(record.salesOrderId) ?? null),
+    customer: record.salesOrderId === null ? null : (context.orderCustomers.get(record.salesOrderId) ?? null),
     supplier: partyOf(context, record.supplierId),
     unit: record.unit,
     vatRate: record.vatRate,
@@ -132,6 +143,7 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
       id: line.id,
       salesOrderId: line.salesOrderId,
       salesOrderCode: context.orderCodes.get(line.salesOrderId) ?? null,
+      customer: context.orderCustomers.get(line.salesOrderId) ?? null,
       salesOrderLineId: line.salesOrderLineId,
       productId: line.productId,
       name: line.name,
