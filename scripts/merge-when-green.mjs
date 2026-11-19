@@ -26,16 +26,28 @@ export function requiredJobs(workflow) {
     if (/^\S/.test(line)) break;
     const head = /^ {2}([A-Za-z0-9_-]+):\s*$/.exec(line);
     if (head) {
-      job = { id: head[1], name: head[1], conditional: false };
+      job = { id: head[1], name: head[1], conditional: false, inMatrix: false, shardIndex: [], shardTotal: "" };
       jobs.push(job);
       continue;
     }
     if (job === null) continue;
     if (/^ {4}if:/.test(line)) job.conditional = true;
+    if (/^ {4,}matrix:\s*$/.test(line)) job.inMatrix = true;
+    const shardIndex = /^ {6,}shardIndex:\s*\[(.+)\]\s*$/.exec(line);
+    if (shardIndex && job.inMatrix) job.shardIndex = shardIndex[1].split(",").map((entry) => entry.trim()).filter(Boolean);
+    const shardTotal = /^ {6,}shardTotal:\s*\[(.+)\]\s*$/.exec(line);
+    if (shardTotal && job.inMatrix) job.shardTotal = shardTotal[1].split(",").map((entry) => entry.trim()).filter(Boolean)[0] ?? "";
     const display = /^ {4}name:\s*(.+?)\s*$/.exec(line);
     if (display) job.name = display[1].replace(/^["']|["']$/g, "");
   }
-  return jobs.filter((entry) => !entry.conditional).map((entry) => entry.name);
+  return jobs
+    .filter((entry) => !entry.conditional)
+    .flatMap((entry) => {
+      if (entry.shardIndex.length > 0 && entry.shardTotal !== "") {
+        return entry.shardIndex.map((shard) => `${entry.name} (${shard}, ${entry.shardTotal})`);
+      }
+      return [entry.name];
+    });
 }
 
 export function requiredJobsFromDisk(root) {

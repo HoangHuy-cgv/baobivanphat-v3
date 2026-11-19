@@ -81,8 +81,12 @@ describe("e2e scope helper", () => {
     write(root, "src/modules/sales/routes.ts", 'export const routes = [{ path: "/api/sales/orders" }, { path: "/api/sales/x" }];\n');
     expect(skip(root)).toBe("false");
     const core = buildFixture();
-    write(core, "docs/tech/gates.md", "# Gates\n");
+    write(core, "docs/business/glossary.md", "# Glossary\n");
     expect(skip(core)).toBe("false");
+    const workflow = buildFixture();
+    write(workflow, ".github/workflows/check.yml", "name: check\n");
+    expect(skip(workflow)).toBe("false");
+    expect(scopeFor(workflow).specs).toEqual(["tests/e2e/first-sign-in.spec.ts"]);
   });
 
   it("keeps production migration scripts on the full suite", () => {

@@ -99,4 +99,4 @@ Every screen handles all six explicitly:
 
 1. `pnpm check` exits 0 with zero lint, type, comment, label, or doc errors.
 2. Shipped flows proven by Playwright specs in `tests/e2e/`.
-3. The PR's CI `e2e-screenshots` artifact shows the screen at the shipping viewport with zero text truncation and zero English labels.
+3. The PR's CI `e2e-screenshots-<shard>` artifact shows the screen at the shipping viewport with zero text truncation and zero English labels.

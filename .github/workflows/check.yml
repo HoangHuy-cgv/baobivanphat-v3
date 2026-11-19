@@ -16,7 +16,10 @@ concurrency:
 
 jobs:
   check:
-    runs-on: [self-hosted, linux, vps]
+    runs-on: [self-hosted, windows, pc]
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -36,16 +39,23 @@ jobs:
         run: pnpm exec cf deploy --prebuilt --mode production --dry-run
 
   browser:
-    runs-on: [self-hosted, linux, vps]
+    runs-on: [self-hosted, windows, pc]
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3]
+        shardTotal: [3]
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
+      E2E_PORT: 51${{ matrix.shardIndex }}5
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
         run: echo "fork PRs do not run on self-hosted runners" && exit 1
-      - name: Stop servers a cancelled run left behind
-        run: pkill -u "$(id -u)" -f 'workerd|vite' || true
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
@@ -77,36 +87,78 @@ jobs:
       - name: Scope the browser run
         if: steps.scope.outputs.skip != 'true'
         run: node scripts/e2e-changed.mjs --scope-out .audit/evidence/e2e-scope.json
-      - name: Run the browser suite
+      - name: Run the browser shard
         if: steps.scope.outputs.skip != 'true'
-        run: pnpm test:e2e $(node scripts/e2e-changed.mjs --specs-only)
-      - name: Verify e2e results
+        run: pnpm test:e2e $(node scripts/e2e-changed.mjs --specs-only) -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+      - name: Upload the shard results
         if: steps.scope.outputs.skip != 'true'
-        run: node scripts/check-e2e-results.mjs
-      - name: Upload the e2e results
-        if: always() && steps.scope.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-results
+          name: e2e-shard-${{ matrix.shardIndex }}
           path: |
             .audit/evidence/e2e-results.json
             .audit/evidence/e2e-scope.json
-          if-no-files-found: warn
+          if-no-files-found: error
       - name: Upload the screenshots of every browser test
         if: always() && github.event_name == 'pull_request' && steps.scope.outputs.skip != 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: e2e-screenshots
+          name: e2e-screenshots-${{ matrix.shardIndex }}
           path: .audit/playwright/**/*.png
           if-no-files-found: warn
       - name: Remove the bindings
         if: always()
         run: rm -f .dev.vars
 
+  merge-e2e:
+    runs-on: [self-hosted, linux, vps]
+    needs: browser
+    steps:
+      - name: Refuse fork PRs on the self-hosted runner
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run on self-hosted runners" && exit 1
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Decide whether the browser suite ran
+        id: scope
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            echo "skip=$(node scripts/e2e-proven.mjs)" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=$(node scripts/e2e-changed.mjs --skip)" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.scope.outputs.skip != 'true'
+        with:
+          pattern: e2e-shard-*
+          path: .audit/shards
+      - name: Merge the shard results
+        if: steps.scope.outputs.skip != 'true'
+        run: |
+          node scripts/merge-e2e-results.mjs --out .audit/evidence/e2e-results.json .audit/shards/e2e-shard-*/e2e-results.json
+          cp .audit/shards/e2e-shard-1/e2e-scope.json .audit/evidence/e2e-scope.json
+      - name: Verify e2e results
+        if: steps.scope.outputs.skip != 'true'
+        run: node scripts/check-e2e-results.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.skip != 'true'
+        with:
+          name: e2e-results
+          path: |
+            .audit/evidence/e2e-results.json
+            .audit/evidence/e2e-scope.json
+          if-no-files-found: warn
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, vps]
-    needs: [check, browser]
+    needs: [check, merge-e2e]
     environment: production
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
