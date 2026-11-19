@@ -464,6 +464,7 @@ machine, not inside the report.
 | `money/order_paid` | Đã thu | Net money received strictly on **`state === 'posted'`** `PT` vouchers linked to this order (minus any posted `PC` customer refund linked to this order). Unapproved `draft` `PT`s never count. |
 | `money/order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for both `prepaid` and `postpaid` once confirmed (`sale`) until settled to `0`. |
 | `money/line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
+| `money/grand_total` | Tổng cộng | The document total including VAT (`subtotal + vat`). The row above it carries `money/goods_amount`. |
 | `money/goods_amount` | Tổng tiền | Sum of product `Thành tiền` plus tool row (`Trục in` / `Khuôn in`) before VAT. |
 | `money/vat_amount` | VAT 8% | Document VAT. The rate is the fixed rate from `v3-vat-fixed-8-2026-11-02`, currently 8%. The label shows that rate. It is not an input on the order. |
 | `money/order_total` | — | Booked goods (`ordered * unit_price`) plus tool (`Trục in` or `Khuôn in`), plus VAT. |

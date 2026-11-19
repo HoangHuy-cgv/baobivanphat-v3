@@ -229,7 +229,7 @@ export function PurchaseOrderViewDrawer({
 
             <div className="order-pay__rule" />
 
-            <span className="order-pay__label order-pay__total">{labelFor("money", "goods_amount")}</span>
+            <span className="order-pay__label order-pay__total">{labelFor("money", "grand_total")}</span>
             <span className="num order-pay__total" data-testid="po-amount">{formatMoney(order.amount)}</span>
 
             <span className="order-pay__label">{labelFor("money", "paid_amount")}</span>

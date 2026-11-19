@@ -394,6 +394,7 @@ export const LABELS = {
     amount_to_collect: "Tổng cần thanh toán",
     cashbook: "Sổ quỹ",
     goods_amount: "Tổng tiền",
+    grand_total: "Tổng cộng",
     invoiced: "Đã xuất hóa đơn",
     line_amount: "Thành tiền",
     order_paid: "Đã thu",
