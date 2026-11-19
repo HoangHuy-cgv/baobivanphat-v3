@@ -9,7 +9,7 @@ const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8"
 export const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
 export const NAMES = ["Bao Bì Vạn Phát", "Bao bì Vạn Phát", "Vạn Phát", "Thanh Tùng", "Tuệ Nhi", "Thông tư"];
 const UI_PLACES = /^(docs\/business\/|src\/labels\/|tests\/)|\/views\/|\.test\.tsx?$/;
-const TEXT = /\.(ts|tsx|mts|mjs|js|md|tsv|css|json|yml|yaml|html)$/;
+const TEXT = /\.(ts|tsx|mts|mjs|js|md|tsv|css|json|yml|yaml|html|sql|sh)$|^\.githooks\//;
 const CODE = /\.(ts|tsx|mts|mjs|js)$/;
 
 const labels = [...new Set(readLabelRows(path.join(root, "docs/business/glossary.md")).map((row) => row.text.normalize("NFC")))]

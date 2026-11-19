@@ -6,7 +6,7 @@ const body = process.argv[2] ? readFileSync(process.argv[2], "utf8") : (process.
 const sections = new Map();
 let current = null;
 for (const line of body.split(/\r?\n/)) {
-  const heading = /^##\s+(.+?)\s*$/.exec(line);
+  const heading = /^##\s+([A-Za-z]+)/.exec(line);
   if (heading) {
     current = heading[1];
     sections.set(current, "");
