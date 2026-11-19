@@ -119,7 +119,7 @@ const decodeTransferEnvelope = obj({ transfer: obj({ code: text }) });
 
 const decodeErrorBody = obj({ error: text });
 
-export function parseCommand(value: unknown): MoneyCommand {
+function parseCommand(value: unknown): MoneyCommand {
   const kind = oneOf(COMMAND_KINDS)(
     typeof value === "object" && value !== null && "kind" in value ? value.kind : undefined,
   );
@@ -223,7 +223,7 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>
   }
 }
 
-export async function submitCommand(
+async function submitCommand(
   command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>,
 ): Promise<
   | { status: "ack"; ack: CommandAck }

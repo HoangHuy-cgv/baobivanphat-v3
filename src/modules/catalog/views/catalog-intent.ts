@@ -1,4 +1,4 @@
-export type CatalogIntent = {
+type CatalogIntent = {
   method: "POST" | "PATCH";
   path: (id: string) => string;
   historyBase?: string;

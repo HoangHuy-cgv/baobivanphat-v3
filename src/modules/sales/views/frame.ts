@@ -19,7 +19,7 @@ import type { OptionProduct } from "./sales-decode.ts";
 
 export type SalesTab = "open" | "done" | "cancel";
 
-export type OrderFace =
+type OrderFace =
   | "pending_deposit"
   | "draft"
   | "sale"
@@ -27,7 +27,7 @@ export type OrderFace =
   | "done"
   | "cancel";
 
-export type Placement = { tab: SalesTab; face: OrderFace };
+type Placement = { tab: SalesTab; face: OrderFace };
 
 export const FACE_LABEL: Record<OrderFace, string> = {
   pending_deposit: labelFor("sales_order_state", "draft"),
@@ -44,15 +44,15 @@ export const SALES_TABS: readonly { id: SalesTab; label: string; testId: string 
   { id: "cancel", label: labelFor("sales_order_state", "cancel"), testId: "sales-tab-cancel" },
 ];
 
-export type ListLine = { name: string; quantityLabel: string };
+type ListLine = { name: string; quantityLabel: string };
 
-export type OrderRowView = {
+type OrderRowView = {
   id: string;
   code: string;
   tab: SalesTab;
   face: OrderFace;
   faceLabel: string;
-  dateLabel: string;
+  createdAt: string;
   customerName: string;
   brandDisplay: string;
   quantityLabel: string;
@@ -75,7 +75,7 @@ export type FrameAlert = {
   children?: NonNullable<SalesActionData["children"]>;
 };
 
-export type ViewActions = {
+type ViewActions = {
   edit: boolean;
   confirm: boolean;
   cancelDraft: boolean;
@@ -83,7 +83,7 @@ export type ViewActions = {
   design: boolean;
 };
 
-export type MoneyLine = {
+type MoneyLine = {
   label: string;
   value: string;
   strong: boolean;
@@ -112,7 +112,7 @@ export type CreateDraft = {
   lines: CreateLine[];
 };
 
-export type CreatePostFields = {
+type CreatePostFields = {
   customerId: string;
   brand: string;
   orderType: string;
@@ -148,25 +148,15 @@ export type EditDraft = {
   lines: EditLine[];
 };
 
-export type EditPostFields = CreatePostFields & {
+type EditPostFields = CreatePostFields & {
   orderId: string;
   reason: string;
 };
 
 const MONEY = new Intl.NumberFormat("vi-VN");
-const VN_DAY_MONTH = new Intl.DateTimeFormat("vi-VN", {
-  timeZone: "Asia/Ho_Chi_Minh",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
-
-function formatMoney(amount: number): string {
-  return `${MONEY.format(amount)} đ`;
-}
 
 export function formatAmount(amount: number): string {
-  return formatMoney(amount);
+  return `${MONEY.format(amount)} đ`;
 }
 
 function errorLabel(code: string): string {
@@ -197,7 +187,7 @@ export function quantityLabel(quantity: number, group: ProductGroup): string {
   return `${formatted} ${GROUP_UNIT[group]}`;
 }
 
-export function orderQuantityLabel(
+function orderQuantityLabel(
   order: Pick<OrderView, "productGroup" | "lines">,
 ): string {
   if (order.lines.length === 0 || order.productGroup === null) return "—";
@@ -205,17 +195,11 @@ export function orderQuantityLabel(
   return quantityLabel(microsToQuantity(totalMicros), order.productGroup);
 }
 
-export function listLines(lines: OrderView["lines"]): ListLine[] {
+function listLines(lines: OrderView["lines"]): ListLine[] {
   return lines.map((line) => ({
     name: line.productName,
     quantityLabel: quantityLabel(line.quantity, line.productGroup),
   }));
-}
-
-export function orderDateLabel(createdAt: string): string {
-  const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) return createdAt.slice(0, 10);
-  return VN_DAY_MONTH.format(date);
 }
 
 function fold(text: string): string {
@@ -244,13 +228,13 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       tab: placed.tab,
       face: placed.face,
       faceLabel: FACE_LABEL[placed.face],
-      dateLabel: orderDateLabel(order.createdAt),
+      createdAt: order.createdAt,
       customerName: order.customer.name,
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),
-      orderTotal: formatMoney(order.orderTotal),
-      paidLabel: formatMoney(order.orderPaid),
-      receivableLabel: formatMoney(order.orderReceivable),
+      orderTotal: formatAmount(order.orderTotal),
+      paidLabel: formatAmount(order.orderPaid),
+      receivableLabel: formatAmount(order.orderReceivable),
       lines: listLines(order.lines),
       searchText,
     });
@@ -320,28 +304,28 @@ export function drawerMoney(
 ): MoneyLine[] {
   const preVat = order.goods + order.toolAmount;
   const vat = order.orderTotal - preVat;
-  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatMoney(order.goods), strong: false }];
+  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(order.goods), strong: false }];
   if (order.toolAmount > 0) {
-    rows.push({ label: toolRowLabel(order.printType), value: formatMoney(order.toolAmount), strong: false });
+    rows.push({ label: toolRowLabel(order.printType), value: formatAmount(order.toolAmount), strong: false });
   }
   rows.push(
-    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
+    { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
     {
       label: labelFor("money", "amount_to_collect"),
-      value: formatMoney(order.orderTotal),
+      value: formatAmount(order.orderTotal),
       strong: true,
       testId: "sales-money-total",
     },
     {
       label: labelFor("money", "order_paid"),
-      value: formatMoney(order.orderPaid),
+      value: formatAmount(order.orderPaid),
       strong: false,
       underline: true,
       testId: "sales-money-paid",
     },
     {
       label: labelFor("money", "order_receivable"),
-      value: formatMoney(order.orderReceivable),
+      value: formatAmount(order.orderReceivable),
       strong: true,
       testId: "sales-money-receivable",
     },
@@ -349,7 +333,7 @@ export function drawerMoney(
   if (order.refundDue > 0) {
     rows.push({
       label: "Cần hoàn khách",
-      value: formatMoney(order.refundDue),
+      value: formatAmount(order.refundDue),
       strong: true,
       testId: "sales-money-refund",
     });
@@ -357,7 +341,7 @@ export function drawerMoney(
   return rows;
 }
 
-export function parseDraftQtyMicros(raw: string, group: ProductGroup): number | null {
+function parseDraftQtyMicros(raw: string, group: ProductGroup): number | null {
   try {
     return parseQuantityMicros(raw, group);
   } catch {
@@ -365,7 +349,7 @@ export function parseDraftQtyMicros(raw: string, group: ProductGroup): number | 
   }
 }
 
-export function linePreviewAmount(
+function linePreviewAmount(
   line: Pick<CreateLine, "quantity" | "unitPrice">,
   group: ProductGroup | null,
 ): number {
@@ -378,13 +362,6 @@ export function linePreviewAmount(
   const qty = Number(line.quantity);
   if (!Number.isFinite(qty) || qty <= 0) return 0;
   return Math.round(qty * price);
-}
-
-export function createLineAmount(
-  line: Pick<CreateLine, "quantity" | "unitPrice">,
-  group: ProductGroup | null = null,
-): string {
-  return formatMoney(linePreviewAmount(line, group));
 }
 
 export function draftToolAmount(
@@ -419,18 +396,18 @@ export function createPreview(
   const vat = total - (goods + toolAmount);
   const receivable = state === "sale" ? Math.max(0, total - paid) : 0;
   const refundDue = state === "sale" ? Math.max(0, paid - total) : 0;
-  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatMoney(goods), strong: false }];
+  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(goods), strong: false }];
   if (toolAmount > 0) {
-    rows.push({ label: toolRowLabel(printType), value: formatMoney(toolAmount), strong: false });
+    rows.push({ label: toolRowLabel(printType), value: formatAmount(toolAmount), strong: false });
   }
   rows.push(
-    { label: "VAT 8%", value: formatMoney(vat), strong: false, underline: true },
-    { label: labelFor("money", "amount_to_collect"), value: formatMoney(total), strong: true },
-    { label: labelFor("money", "order_paid"), value: formatMoney(paid), strong: false, underline: true },
-    { label: labelFor("money", "order_receivable"), value: formatMoney(receivable), strong: true },
+    { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
+    { label: labelFor("money", "amount_to_collect"), value: formatAmount(total), strong: true },
+    { label: labelFor("money", "order_paid"), value: formatAmount(paid), strong: false, underline: true },
+    { label: labelFor("money", "order_receivable"), value: formatAmount(receivable), strong: true },
   );
   if (refundDue > 0) {
-    rows.push({ label: "Cần hoàn khách", value: formatMoney(refundDue), strong: true });
+    rows.push({ label: "Cần hoàn khách", value: formatAmount(refundDue), strong: true });
   }
   return rows;
 }

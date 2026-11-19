@@ -7,7 +7,7 @@ import {
   type FinancialAccount,
 } from "./voucher.ts";
 
-export const TRANSFER_STATES = ["posted", "cancel"] as const;
+const TRANSFER_STATES = ["posted", "cancel"] as const;
 export type TransferState = (typeof TRANSFER_STATES)[number];
 
 export type TransferView = {

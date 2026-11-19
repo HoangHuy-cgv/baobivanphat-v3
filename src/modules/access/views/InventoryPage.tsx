@@ -8,9 +8,9 @@ import { screenIsOpen } from "./screen-access.ts";
 
 const CHECKED_ACTION: ActionCode = "post_receipt";
 
-export type InventoryData = { screen: "ok" } | { screen: "refused" };
+type InventoryData = { screen: "ok" } | { screen: "refused" };
 
-export type InventoryActionData = { status: number };
+type InventoryActionData = { status: number };
 
 export async function inventoryLoader(): Promise<InventoryData> {
   if (!(await screenIsOpen("inventory"))) return { screen: "refused" };

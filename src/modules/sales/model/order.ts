@@ -1,4 +1,4 @@
-export const VAT_RATE = 8;
+const VAT_RATE = 8;
 
 export const QUANTITY_MICROS_SCALE = 1_000_000;
 
@@ -24,6 +24,10 @@ export type Route = (typeof ROUTES)[number];
 
 export const STOCK_BULK_GROUPS: readonly ProductGroup[] = ["tui_ngcs", "single_film_pouch"];
 export const CUSTOM_OWNED_GROUPS: readonly ProductGroup[] = ["laminated_pouch", "laminated_roll"];
+
+export function isCustomOwnedGroup(group: ProductGroup): boolean {
+  return CUSTOM_OWNED_GROUPS.includes(group);
+}
 
 export type SalesErrorCode =
   | "invalid_customer"
@@ -65,15 +69,15 @@ export class SalesError extends Error {
   }
 }
 
-export type PricedLine = {
+type PricedLine = {
   quantity: number;
   quantityMicros?: number;
   unitPrice: number | null;
 };
 
-export type ToolCharge = { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
+type ToolCharge = { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
 
-export type RoutedLine = {
+type RoutedLine = {
   productGroup: ProductGroup;
   printType: PrintType;
   route: Route | null;
@@ -118,7 +122,7 @@ export function lineGoodsFromMicros(quantityMicros: number, unitPrice: number): 
   return Math.round((quantityMicros * unitPrice) / QUANTITY_MICROS_SCALE);
 }
 
-export function lineGoods(quantity: number, unitPrice: number): number {
+function lineGoods(quantity: number, unitPrice: number): number {
   return Math.round(quantity * unitPrice);
 }
 
@@ -195,13 +199,13 @@ export function gate2Refusal(paymentMode: PaymentMode, orderReceivable: number):
   return null;
 }
 
-export type CanDeliverInput = {
+type CanDeliverInput = {
   paymentMode: PaymentMode;
   paidMicros: number;
   totalMicros: number;
 };
 
-export type CanDeliverResult =
+type CanDeliverResult =
   | { ok: true }
   | { ok: false; code: "delivery_unpaid" };
 
@@ -277,14 +281,14 @@ export function validateToolCharge(
   return null;
 }
 
-export type ChildQuantities = {
+type ChildQuantities = {
   received: number[];
   produced: number[];
   delivered: number[];
   openWorkOrders?: number;
 };
 
-export type LineLedger = {
+type LineLedger = {
   ordered: number;
   received: number;
   produced: number;
@@ -322,7 +326,7 @@ export function isCompleted(allFull: boolean, receivable: number): boolean {
   return allFull && receivable <= 0;
 }
 
-export type SaleProduct = {
+type SaleProduct = {
   hasBom: boolean;
   active: boolean;
   hasTag: boolean;
@@ -354,7 +358,7 @@ export function validateOrderCohesion(
     const product = products.get(line.productId);
     if (!product || !product.active) return "product_not_saleable";
     if (
-      (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.productGroup) &&
+      isCustomOwnedGroup(line.productGroup) &&
       product.customerId !== null &&
       product.customerId !== customerId
     ) {
@@ -463,7 +467,7 @@ export const LIVE_CHILD_KINDS = [
   "receipt",
 ] as const;
 
-export type LiveChildKind = (typeof LIVE_CHILD_KINDS)[number];
+type LiveChildKind = (typeof LIVE_CHILD_KINDS)[number];
 
 export type LiveChild = { kind: LiveChildKind; id: string | null; code: string | null; at: number };
 

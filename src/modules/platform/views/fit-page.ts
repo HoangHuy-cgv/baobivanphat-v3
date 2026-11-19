@@ -15,7 +15,7 @@ export function computeFit(availH: number, theadH: number): { pageSize: number; 
   return { pageSize, padY: Math.max(0, (avail / pageSize - ROW_CONTENT - 1) / 2) };
 }
 
-export type FitRow = { content: number; detail: boolean };
+type FitRow = { content: number; detail: boolean };
 
 export function fitRows(
   availH: number,

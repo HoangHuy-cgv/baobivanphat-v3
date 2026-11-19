@@ -10,6 +10,7 @@ import {
   SearchField,
   getPageItems,
   readJson,
+  SmartDate,
   useFitPagination,
   type ChangeRecord,
 } from "../../platform/public.ts";
@@ -367,7 +368,7 @@ export function SalesFrame({
                     }}
                     style={{ ["--row-pad-y" as string]: `${tab === "open" ? 12 : padY}px` }}
                   >
-                    <td>{row.dateLabel}</td>
+                    <td><SmartDate at={row.createdAt} /></td>
                     <td>{row.customerName}</td>
                     <td>{row.brandDisplay}</td>
                     <td className="num">{row.quantityLabel}</td>

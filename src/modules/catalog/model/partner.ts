@@ -1,4 +1,5 @@
 import { displayName, legalName } from "./name.ts";
+import { optionalText } from "./text.ts";
 
 export const PAYMENT_MODES = ["prepaid", "postpaid", "credit"] as const;
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
@@ -6,7 +7,7 @@ export type PaymentMode = (typeof PAYMENT_MODES)[number];
 export const PARTNER_STATUSES = ["active", "inactive"] as const;
 export type PartnerStatus = (typeof PARTNER_STATUSES)[number];
 
-export const PARTNER_ROLES = ["customer", "supplier"] as const;
+const PARTNER_ROLES = ["customer", "supplier"] as const;
 export type PartnerRole = (typeof PARTNER_ROLES)[number];
 
 export const SUPPLIER_KINDS = ["material", "silk"] as const;
@@ -59,7 +60,7 @@ export type FieldChange = {
   after: string | null;
 };
 
-export type PartnerErrorCode =
+type PartnerErrorCode =
   | "invalid_name"
   | "invalid_full_name"
   | "invalid_tax_code"
@@ -82,7 +83,7 @@ export class PartnerError extends Error {
   }
 }
 
-export type FieldOwner = "customer" | "supplier" | "shared";
+type FieldOwner = "customer" | "supplier" | "shared";
 
 export type RoleActions = { customer: boolean; supplier: boolean };
 
@@ -92,7 +93,7 @@ export function isPaymentMode(value: unknown): value is PaymentMode {
   return value === "prepaid" || value === "postpaid" || value === "credit";
 }
 
-export function isSupplierKind(value: unknown): value is SupplierKind {
+function isSupplierKind(value: unknown): value is SupplierKind {
   return value === "material" || value === "silk";
 }
 
@@ -133,13 +134,6 @@ function parseTaxCode(value: unknown): string | null {
   return trimmed === "" ? null : trimmed;
 }
 
-function parseContactName(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
-}
-
 function parseContactPhone(value: unknown): string | null {
   if (value === null || value === undefined) return null;
   if (typeof value !== "string") {
@@ -155,13 +149,6 @@ function parseContactPhone(value: unknown): string | null {
     throw new PartnerError("invalid_contact_phone", "a contact phone has 8 to 15 digits");
   }
   return trimmed;
-}
-
-function parseShippingAddress(value: unknown): string | null {
-  if (value === null || value === undefined) return null;
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
 }
 
 function parseBrands(value: unknown): string[] {
@@ -226,10 +213,10 @@ export function parsePartnerInput(raw: unknown): PartnerInput {
   const taxCode = parseTaxCode(record.taxCode);
   const roles = parseRoles(record.roles);
   const brands = roles.includes("customer") ? parseBrands(record.brands) : [];
-  const contactName = parseContactName(record.contactName);
+  const contactName = optionalText(record.contactName);
   const contactPhone = parseContactPhone(record.contactPhone);
   const shippingAddress = roles.includes("customer")
-    ? parseShippingAddress(record.shippingAddress)
+    ? optionalText(record.shippingAddress)
     : null;
   let customer: CustomerRole | null = null;
   let supplier: SupplierRole | null = null;

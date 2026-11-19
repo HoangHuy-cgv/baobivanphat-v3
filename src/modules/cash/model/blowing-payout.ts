@@ -1,7 +1,7 @@
 import { MoneyError } from "./voucher.ts";
 
-export const BLOWING_OWNERS = ["van_phat", "tue_nhi"] as const;
-export type BlowingOwner = (typeof BLOWING_OWNERS)[number];
+const BLOWING_OWNERS = ["van_phat", "tue_nhi"] as const;
+type BlowingOwner = (typeof BLOWING_OWNERS)[number];
 
 export function parseOwner(value: unknown): BlowingOwner {
   if (value === "van_phat" || value === "tue_nhi") return value;
@@ -25,7 +25,7 @@ export type SettlementRow = {
   amount: number;
 };
 
-export type OwnerSettlement = {
+type OwnerSettlement = {
   owner: BlowingOwner;
   share: number;
   paid: number;
@@ -48,7 +48,7 @@ export function settlementOf(
   return { owner, share, paid, contributed, remaining: share - paid + contributed };
 }
 
-export type SettlementEvent = { kind: "pay" | "receive"; cap: number };
+type SettlementEvent = { kind: "pay" | "receive"; cap: number };
 
 export function settlementEvent(remaining: number): SettlementEvent | null {
   if (remaining > 0) return { kind: "pay", cap: remaining };

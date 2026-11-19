@@ -35,7 +35,7 @@ file. The sentences below are guidance, and where one restates a row, the row wi
   1. **Short-name only (`name`).** Every table cell, picker, header, and drawer line MUST display the short `name` only (never `full_name`, raw machine codes, or verbose concatenated specs that truncate with `...`). Legal `full_name` is strictly for printing and file exports.
   2. **Column header alignment parity.** Every table column header (`<th>`) MUST align directly with rendered column data (`<td>`): text columns left-aligned, numeric columns right-aligned, and badge/progress columns centered directly over their fixed data footprint.
   3. **Shared borderless Drawer print icon.** Every printable drawer MUST use the shared borderless transparent printer SVG icon button from `Drawer` (identical to `/sales` and `/quotations`), never a custom bordered text `[ In ]` button.
-  4. **Smart date formatting everywhere.** Same calendar year MUST display `dd/MM` (e.g. `18/11`); a different year MUST display `dd/MM/yyyy` (e.g. `18/11/2025`), applied identically across every list table and every drawer.
+  4. **Smart date formatting everywhere.** On screen, the same calendar year MUST display `dd/MM` (e.g. `18/11`) and a different year MUST display `dd/MM/yyyy` (e.g. `18/11/2025`), applied identically across every list table and every drawer. Printed documents (`window.print` or a print sheet) MUST always show the full year `dd/MM/yyyy`.
   5. **The 4 Drawer bans.** Zero external labels, zero secondary lines, zero nested boxes, zero explanatory titles.
 
 ## Loop

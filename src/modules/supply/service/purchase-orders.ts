@@ -39,7 +39,7 @@ export type PurchaseOrderInput = {
   lines: PurchaseLineInput[];
 };
 
-export type ReceiptLineRecord = { id: string; purchaseOrderLineId: string; quantityMicros: number };
+type ReceiptLineRecord = { id: string; purchaseOrderLineId: string; quantityMicros: number };
 
 export type ReceiptRecord = {
   id: string;
@@ -511,7 +511,7 @@ export async function setPurchaseOrderInvoiced(
 
 export type ReceiptLineInput = { purchaseOrderLineId: string; quantityMicros: number };
 
-export type ReturnInput = {
+type ReturnInput = {
   returnAgainst: string;
   reason: ReturnReason;
   proofPhotoKey: string;

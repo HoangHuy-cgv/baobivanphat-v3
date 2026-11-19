@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 
-import { Pagination, useTablePage } from "../../../platform/public.ts";
+import { Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import type { ReceivableLine, ReceivableOrder, ReceivablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { formatDong, formatMoneyDate, paymentModeLabel } from "../labels.ts";
+import { formatDong, paymentModeLabel } from "../labels.ts";
 
 type Group = { partner: ReceivablePartner; orders: ReceivableOrder[] };
 
@@ -130,7 +130,7 @@ export function ReceivableTable({
                       <span className="child-branch" aria-hidden="true">
                         ↳
                       </span>
-                      <span className="child-date">{formatMoneyDate(order.createdAt)}</span>
+                      <span className="child-date">{<SmartDate at={order.createdAt} />}</span>
                       {order.summary}
                     </td>
                     <td>

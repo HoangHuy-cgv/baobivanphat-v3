@@ -22,7 +22,7 @@ import {
 import { json, optionalText, readBody, withSession } from "./session.ts";
 import { loadViewContext, printJobView } from "./views.ts";
 
-export const SILK_GROUPS = ["tui_ngcs", "single_film_pouch"] as const;
+const SILK_GROUPS = ["tui_ngcs", "single_film_pouch"] as const;
 
 export function isSilkLine(line: Pick<OrderLineView, "productGroup" | "printType">): boolean {
   return line.printType === "silk_screen" && (SILK_GROUPS as readonly string[]).includes(line.productGroup);

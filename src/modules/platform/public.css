@@ -630,3 +630,21 @@ input[type="number"] {
     text-align: left;
   }
 }
+
+.smart-date {
+  font-variant-numeric: tabular-nums;
+}
+
+.smart-date__print {
+  display: none;
+}
+
+@media print {
+  .smart-date__screen {
+    display: none;
+  }
+
+  .smart-date__print {
+    display: inline;
+  }
+}

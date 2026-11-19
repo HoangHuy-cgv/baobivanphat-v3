@@ -79,7 +79,7 @@ export const decodeMaterialRow = obj<MaterialRow>({
   ply: nullable(count),
 });
 
-export const decodeBomLineRow = obj<BomLineRow>({
+const decodeBomLineRow = obj<BomLineRow>({
   materialId: text,
   quantityMicros: count,
   code: text,

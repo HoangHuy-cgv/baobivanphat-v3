@@ -1,6 +1,6 @@
 import { type Decoder } from "../model/decode.ts";
 
-export type ApiRequestInit = Omit<RequestInit, "body"> & {
+type ApiRequestInit = Omit<RequestInit, "body"> & {
   body?: BodyInit | null;
   json?: unknown;
 };

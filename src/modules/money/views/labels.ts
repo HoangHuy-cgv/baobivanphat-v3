@@ -25,8 +25,6 @@ export const MONEY_TABS = [
   { id: "accounts", label: labelFor("field", "account"), testId: "money-tab-accounts", tone: "accounts" },
 ] as const;
 
-export type MoneyTabId = (typeof MONEY_TABS)[number]["id"];
-
 export const TIME_SPAN_LABEL = labelMap("time_span") satisfies Record<TimeSpan, string>;
 
 const STATE_LABEL = labelMap("cash_voucher_state") satisfies Record<VoucherState, string>;
@@ -80,12 +78,6 @@ const ROLE_LABEL = {
   both: labelFor("partner_role", "both"),
 } as const satisfies Record<ReceivablePartner["role"], string>;
 
-const ORDER_STATE_LABEL: Record<string, string> = {
-  draft: labelFor("sales_order_state", "draft"),
-  sale: labelFor("sales_order_state", "sale"),
-  cancel: labelFor("sales_order_state", "cancel"),
-};
-
 type UiErrorCode = MoneyErrorCode | "no_permission" | "unauthorized";
 
 const ERROR_LABEL: Record<UiErrorCode, string> = {
@@ -128,12 +120,6 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
 const UNKNOWN_ERROR = labelFor("refusal", "unknown_error");
 
 const DONG = new Intl.NumberFormat("vi-VN");
-const MONEY_DAY = new Intl.DateTimeFormat("vi-VN", {
-  timeZone: "Asia/Ho_Chi_Minh",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 export type GridField = { label: string; value: string };
 
@@ -144,12 +130,6 @@ export function moneyErrorLabel(code: MoneyErrorCode | string): string {
 
 export function formatDong(amount: number): string {
   return `${DONG.format(amount)} đ`;
-}
-
-export function formatMoneyDate(iso: string): string {
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return iso;
-  return MONEY_DAY.format(at);
 }
 
 export function stateLabel(state: VoucherState): TextOf<"cash_voucher_state"> {
@@ -177,10 +157,6 @@ export function unitLabel(unit: AccountingUnit): string {
 
 export function roleLabel(role: ReceivablePartner["role"]): string {
   return ROLE_LABEL[role];
-}
-
-export function orderStateLabel(state: string): string {
-  return ORDER_STATE_LABEL[state] ?? state;
 }
 
 export function kindLabel(kind: LedgerRow["kind"]): TextOf<"cash_kind"> {

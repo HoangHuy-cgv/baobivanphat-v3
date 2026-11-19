@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { slug } from "./lib/markdown.mjs";
+import { anchorExists } from "./lib/markdown.mjs";
 
 const root = path.resolve(process.argv[2] ?? path.resolve(import.meta.dirname, ".."));
 
@@ -18,20 +18,6 @@ function walk(target) {
   }
   if (stat.isFile()) return [full];
   return readdirSync(full).flatMap((entry) => walk(path.join(target, entry)));
-}
-
-function headings(file) {
-  const text = readFileSync(file, "utf8");
-  return text
-    .split(/\r?\n/)
-    .filter((line) => /^#{1,6}\s/.test(line))
-    .map((line) => slug(line.replace(/^#{1,6}\s+/, "")));
-}
-
-const headingCache = new Map();
-function anchorsOf(file) {
-  if (!headingCache.has(file)) headingCache.set(file, new Set(headings(file)));
-  return headingCache.get(file);
 }
 
 const failures = [];
@@ -73,8 +59,7 @@ for (const file of scans.flatMap((entry) => walk(entry))) {
         continue;
       }
       if (anchor && resolved.endsWith(".md")) {
-        const need = decodeURIComponent(anchor).toLowerCase();
-        if (!anchorsOf(resolved).has(need)) {
+        if (!anchorExists(resolved, anchor)) {
           failures.push(`${relative}:${index + 1} missing anchor #${anchor} in ${rawPath}`);
         }
       }

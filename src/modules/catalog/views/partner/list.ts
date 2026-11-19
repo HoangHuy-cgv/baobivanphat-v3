@@ -2,7 +2,7 @@ import { PAYMENT_LABEL, LABEL } from "../labels.ts";
 import { matchesQuery } from "../../../platform/public.ts";
 import type { PartnerRow } from "../../model/partner.ts";
 
-export type PartnerListClass = "customer" | "supplier" | "partner" | "none";
+type PartnerListClass = "customer" | "supplier" | "partner" | "none";
 
 export const PARTNER_LIST_LABEL: Record<Exclude<PartnerListClass, "none">, string> = {
   customer: LABEL.customer,

@@ -1,7 +1,7 @@
 import { LABELS } from "./glossary.gen.ts";
 
-export type Namespace = keyof typeof LABELS;
-export type CodeOf<N extends Namespace> = keyof (typeof LABELS)[N] & string;
+type Namespace = keyof typeof LABELS;
+type CodeOf<N extends Namespace> = keyof (typeof LABELS)[N] & string;
 export type TextOf<N extends Namespace> = (typeof LABELS)[N][CodeOf<N>];
 
 export function labelFor<N extends Namespace>(ns: N, code: CodeOf<N>): string {

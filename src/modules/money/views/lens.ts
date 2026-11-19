@@ -34,7 +34,7 @@ export type CashKindFilter = "all" | "receive" | "pay";
 
 export type ComposeDocument = "receive" | "pay" | "refund" | "transfer";
 
-export type LedgerFocus =
+type LedgerFocus =
   | { mode: "shut" }
   | { mode: "view"; voucherId: string }
   | { mode: "compose"; document: ComposeDocument }
@@ -60,7 +60,7 @@ export type MoneyRoute =
       focus?: LedgerFocus;
     };
 
-export type MoneyLens =
+type MoneyLens =
   | {
       surface: "cashbook";
       kind: CashKindFilter;
@@ -251,7 +251,7 @@ export type ResolvedBlowingFocus =
     }
   | { mode: "compose"; document: ComposeDocument };
 
-export type ResolvedLens =
+type ResolvedLens =
   | { surface: "refused" }
   | {
       surface: "cashbook";
@@ -308,7 +308,7 @@ function resolveLedgerFocus(
   };
 }
 
-export function resolveBlowingFocus(
+function resolveBlowingFocus(
   rows: readonly BlowingLine[],
   focus: { mode: "shut" } | { mode: "view"; voucherId: string } | { mode: "compose"; document: ComposeDocument },
 ): ResolvedBlowingFocus {

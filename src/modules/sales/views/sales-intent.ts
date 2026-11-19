@@ -1,4 +1,4 @@
-export type SalesIntent = {
+type SalesIntent = {
   intent: string;
   method: string;
   path: (id: string) => string;
@@ -6,7 +6,7 @@ export type SalesIntent = {
   historyBase?: string;
 };
 
-export type SalesIntentTable = Record<string, SalesIntent>;
+type SalesIntentTable = Record<string, SalesIntent>;
 
 function jsonField(form: FormData, name: string, fallback: unknown): unknown {
   const raw = form.get(name);

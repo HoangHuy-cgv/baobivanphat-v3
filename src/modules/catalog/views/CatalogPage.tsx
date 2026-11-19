@@ -53,7 +53,7 @@ const decodeProductBody = obj({ products: listOf(decodeProductRow) });
 
 const decodePrintToolBody = obj({ printTools: listOf(decodePrintToolRow) });
 
-export type CatalogData =
+type CatalogData =
   | {
       screen: "ok";
       partners: PartnerRow[];

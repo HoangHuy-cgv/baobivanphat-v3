@@ -17,22 +17,22 @@ export const ORIGIN_LINE_KINDS: Record<PurchaseOrigin, readonly PurchaseLineKind
 export const STOCK_UNITS = ["meter", "kg", "piece", "roll"] as const;
 export type StockUnit = (typeof STOCK_UNITS)[number];
 
-export const PURCHASE_ORDER_STATES = ["ordered", "partial_receipt", "received", "cancel"] as const;
+const PURCHASE_ORDER_STATES = ["ordered", "partial_receipt", "received", "cancel"] as const;
 export type PurchaseOrderState = (typeof PURCHASE_ORDER_STATES)[number];
 
-export const RECEIPT_STATES = ["receipt_draft", "receipt_done", "cancel"] as const;
+const RECEIPT_STATES = ["receipt_draft", "receipt_done", "cancel"] as const;
 export type ReceiptState = (typeof RECEIPT_STATES)[number];
 
 export const RETURN_REASONS = ["wrong_spec", "damaged", "print_error"] as const;
 export type ReturnReason = (typeof RETURN_REASONS)[number];
 
-export const PRINT_JOB_STATES = ["job_draft", "sent", "partial", "closed", "cancel"] as const;
+const PRINT_JOB_STATES = ["job_draft", "sent", "partial", "closed", "cancel"] as const;
 export type PrintJobState = (typeof PRINT_JOB_STATES)[number];
 
-export const PRINT_UNITS = ["piece", "kg"] as const;
+const PRINT_UNITS = ["piece", "kg"] as const;
 export type PrintUnit = (typeof PRINT_UNITS)[number];
 
-export const STOCK_MOVES = [
+const STOCK_MOVES = [
   "receipt",
   "production_in",
   "issue",
@@ -45,7 +45,7 @@ export const STOCK_MOVES = [
 ] as const;
 export type StockMove = (typeof STOCK_MOVES)[number];
 
-export const SUPPLY_ERROR_CODES = [
+const SUPPLY_ERROR_CODES = [
   "purchase_order_not_found",
   "receipt_not_found",
   "print_job_not_found",
@@ -107,7 +107,7 @@ export function member<T extends string>(values: readonly T[], value: unknown): 
   return typeof value === "string" && (values as readonly string[]).includes(value);
 }
 
-export function wholeUnit(unit: StockUnit): boolean {
+function wholeUnit(unit: StockUnit): boolean {
   return unit === "piece" || unit === "roll";
 }
 
@@ -143,13 +143,13 @@ export function lineAmount(micros: number, unitPrice: number): number {
   return Math.round((micros * unitPrice) / MICROS);
 }
 
-export function withVatRate(exVat: number, vatRate: number): number {
+function withVatRate(exVat: number, vatRate: number): number {
   return Math.round((exVat * (100 + vatRate)) / 100);
 }
 
-export type PurchaseLineProgress = { orderedMicros: number; netReceivedMicros: number };
+type PurchaseLineProgress = { orderedMicros: number; netReceivedMicros: number };
 
-export type PurchaseOrderFlags = { closed: boolean; cancelled: boolean };
+type PurchaseOrderFlags = { closed: boolean; cancelled: boolean };
 
 export function purchaseOrderState(
   flags: PurchaseOrderFlags,
@@ -182,7 +182,7 @@ export function purchaseOrderAmount(
   return withVatRate(exVat, vatRate);
 }
 
-export type PrintLineProgress = { sentMicros: number; returnedMicros: number; damagedMicros: number };
+type PrintLineProgress = { sentMicros: number; returnedMicros: number; damagedMicros: number };
 
 export function printJobStateAfterReturns(lines: readonly PrintLineProgress[]): PrintJobState {
   const done = lines.every((line) => line.returnedMicros + line.damagedMicros >= line.sentMicros);

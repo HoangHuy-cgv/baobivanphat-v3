@@ -24,7 +24,7 @@ export const QUOTATION_PRODUCT_GROUPS: readonly ProductGroup[] = [
   "laminated_roll",
 ] as const;
 
-export const QUOTATION_VALIDITY_DAYS = 15;
+const QUOTATION_VALIDITY_DAYS = 15;
 
 export type QuotationErrorCode =
   | "quotation_not_found"

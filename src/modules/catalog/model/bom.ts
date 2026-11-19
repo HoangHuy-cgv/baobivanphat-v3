@@ -2,7 +2,7 @@ import type { ProductGroup } from "./product.ts";
 
 export type BomUnit = "kg" | "meter" | "piece";
 
-export const BOM_UNITS: Record<ProductGroup, { quantity: BomUnit; per: BomUnit }> = {
+const BOM_UNITS: Record<ProductGroup, { quantity: BomUnit; per: BomUnit }> = {
   laminated_pouch: { quantity: "meter", per: "piece" },
   laminated_roll: { quantity: "meter", per: "meter" },
   single_film_pouch: { quantity: "kg", per: "kg" },
@@ -13,10 +13,10 @@ export function bomUnits(group: ProductGroup): { quantity: BomUnit; per: BomUnit
   return BOM_UNITS[group];
 }
 
-export const BOM_QUANTITY_SCALE = 1_000_000;
-export const BOM_LINE_LIMIT = 100;
+const BOM_QUANTITY_SCALE = 1_000_000;
+const BOM_LINE_LIMIT = 100;
 
-export type BomLineInput = {
+type BomLineInput = {
   materialId: string;
   quantityMicros: number;
 };
@@ -44,11 +44,11 @@ export type BomLineChange =
     }
   | { kind: "remove"; id: string; materialId: string; beforeMicros: number };
 
-export type BomPlan =
+type BomPlan =
   | { kind: "unchanged" }
   | { kind: "changed"; changes: readonly BomLineChange[] };
 
-export type BomErrorCode =
+type BomErrorCode =
   | "invalid_bom_lines"
   | "invalid_bom_quantity"
   | "duplicate_bom_material"
