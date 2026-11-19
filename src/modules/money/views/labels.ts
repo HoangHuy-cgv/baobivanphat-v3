@@ -120,12 +120,6 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
 const UNKNOWN_ERROR = labelFor("refusal", "unknown_error");
 
 const DONG = new Intl.NumberFormat("vi-VN");
-const MONEY_DAY = new Intl.DateTimeFormat("vi-VN", {
-  timeZone: "Asia/Ho_Chi_Minh",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 export type GridField = { label: string; value: string };
 
@@ -136,12 +130,6 @@ export function moneyErrorLabel(code: MoneyErrorCode | string): string {
 
 export function formatDong(amount: number): string {
   return `${DONG.format(amount)} đ`;
-}
-
-export function formatMoneyDate(iso: string): string {
-  const at = new Date(iso);
-  if (Number.isNaN(at.getTime())) return iso;
-  return MONEY_DAY.format(at);
 }
 
 export function stateLabel(state: VoucherState): TextOf<"cash_voucher_state"> {

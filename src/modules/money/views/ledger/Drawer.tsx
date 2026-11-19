@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer } from "../../../platform/public.ts";
+import { Drawer, SmartDate } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerAction } from "../../../cash/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedLedgerFocus } from "../lens.ts";
-import { categoryLabel, formatMoneyDate, moneyErrorLabel, stateLabel } from "../labels.ts";
+import { categoryLabel, moneyErrorLabel, stateLabel } from "../labels.ts";
 import { AmountBox, CancelBar, Picker } from "../compose/choices.tsx";
 
 const AMOUNT_LABEL = labelFor("field", "amount");
@@ -48,7 +48,7 @@ export function LedgerDrawer({
           <dl className="money-spec-grid">
             <div className="money-spec-item">
               <dt>Ngày</dt>
-              <dd className="num-tabular">{formatMoneyDate(focus.row.createdAt)}</dd>
+              <dd className="num-tabular">{<SmartDate at={focus.row.createdAt} />}</dd>
             </div>
             {focus.grid.map((field) => {
               const isMainAmount = field.label === AMOUNT_LABEL;

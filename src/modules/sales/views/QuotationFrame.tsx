@@ -9,6 +9,7 @@ import {
   SearchField,
   getPageItems,
   readJson,
+  SmartDate,
   useFitPagination,
   type ChangeRecord,
 } from "../../platform/public.ts";
@@ -318,12 +319,12 @@ export function QuotationFrame({
                       ["--row-pad-y" as string]: `${tab === "pending_price" ? 12 : padY}px`,
                     }}
                   >
-                    <td>{row.dateLabel}</td>
+                    <td><SmartDate at={row.createdAt} /></td>
                     <td>{row.customerName}</td>
                     <td>{row.groupLabel}</td>
                     <td>{row.printLabel}</td>
                     <td>{row.lineCountLabel}</td>
-                    <td>{row.expiresLabel}</td>
+                    <td>{row.expiresAt ? <SmartDate at={row.expiresAt} /> : "—"}</td>
                     <td>
                       <span className={`order-pill order-pill--quote-${row.state}`}>
                         {row.stateLabel}

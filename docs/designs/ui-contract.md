@@ -29,8 +29,9 @@ Every agent, reviewer, and judge enforces these laws without exception. Any viol
 * **MUST NOT:** Never center a header over left-aligned data or leave a header drifting away from the visual weight of its column.
 
 ### Law 3: Smart date formatting everywhere
-* **MUST:** Dates in the current calendar year MUST render as `dd/MM` (e.g. `18/11`); dates in any other year MUST render as `dd/MM/yyyy` (e.g. `18/11/2025`). This rule applies across EVERY list table, order row, and drawer via `formatSmartDate()`.
-* **MUST NOT:** Never render redundant timestamps, seconds, or full 4-digit years for the current calendar year.
+* **MUST:** On screen, dates in the current calendar year MUST render as `dd/MM` (e.g. `18/11`); dates in any other year MUST render as `dd/MM/yyyy` (e.g. `18/11/2025`). This rule applies across EVERY list table, order row, and drawer via `SmartDate` / `formatSmartDate()`.
+* **MUST:** Printed documents (quotations, orders, cash vouchers, and any paper produced by `window.print` or a print sheet) MUST always render the full year as `dd/MM/yyyy`, including dates in the current calendar year. `SmartDate` is the single render path: it shows the on-screen form and reveals the full-year form under `@media print`.
+* **MUST NOT:** Never render redundant timestamps or seconds. Never render a full 4-digit year for the current calendar year on screen. Never omit the year on printed paper.
 
 ### Law 4: Shared borderless drawer printer icon
 * **MUST:** Printable drawers MUST use the shared borderless transparent 40×40px printer SVG icon button (`Drawer.tsx`, `.sales-print`, `color: var(--text-muted)`, hover `color: var(--text)`).

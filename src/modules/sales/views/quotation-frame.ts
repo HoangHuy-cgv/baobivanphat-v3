@@ -10,7 +10,6 @@ import {
   parseQuoteQuantityMicros,
   type QuotationView,
 } from "../model/quotation.ts";
-import { orderDateLabel } from "./frame.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL, QUOTATION_STATE_LABEL } from "./labels.ts";
 
@@ -190,12 +189,12 @@ type QuotationRowView = {
   id: string;
   code: string;
   tab: QuotationTab;
-  dateLabel: string;
+  createdAt: string;
   customerName: string;
   groupLabel: string;
   printLabel: string;
   lineCountLabel: string;
-  expiresLabel: string;
+  expiresAt: string | null;
   state: QuotationView["effectiveState"];
   stateLabel: string;
   searchText: string;
@@ -226,7 +225,7 @@ export function projectQuotations(quotations: QuotationView[], query: string): Q
       id: quote.id,
       code: quote.code,
       tab: placeQuotation(quote),
-      dateLabel: orderDateLabel(quote.createdAt),
+      createdAt: quote.createdAt,
       customerName: quote.customer.name,
       groupLabel: GROUP_LABEL[quote.productGroup],
       printLabel: PRINT_TYPE_LABEL[quote.printType],
@@ -234,7 +233,7 @@ export function projectQuotations(quotations: QuotationView[], query: string): Q
         quote.lines.length === 1
           ? quote.lines[0]!.productName
           : `${quote.lines[0]?.productName ?? "—"} (+${quote.lines.length - 1})`,
-      expiresLabel: quote.expiresAt ? orderDateLabel(quote.expiresAt) : "—",
+      expiresAt: quote.expiresAt,
       state: quote.effectiveState,
       stateLabel: QUOTATION_STATE_LABEL[quote.effectiveState],
       searchText,
