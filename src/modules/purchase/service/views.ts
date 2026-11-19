@@ -88,7 +88,6 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
     customer: record.salesOrderId === null ? null : (context.orderCustomers.get(record.salesOrderId) ?? null),
     supplier: partyOf(context, record.supplierId),
     unit: record.unit,
-    vatRate: record.vatRate,
     subtotal,
     vat: withVatRate(subtotal, record.vatRate) - subtotal,
     invoiced: record.invoiced,

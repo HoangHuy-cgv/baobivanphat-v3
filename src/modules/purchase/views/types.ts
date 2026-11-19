@@ -110,7 +110,6 @@ export type PurchaseOrderView = {
   customer: { id: string; name: string } | null;
   supplier: { id: string; code: string; name: string };
   unit: "van_phat" | "blowing_machine";
-  vatRate: number;
   invoiced: boolean;
   note: string | null;
   createdAt: string;
