@@ -1,5 +1,6 @@
 import { labelFor } from "../../../labels/index.ts";
-import { formatMoney, formatNumber, formatSmartDate } from "./format.ts";
+import { SmartDate } from "../../platform/public.ts";
+import { formatMoney, formatNumber } from "./format.ts";
 import type { OrderQueueItem, OrderQueueNeed, PurchaseOrderView } from "./types.ts";
 
 function statusTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
@@ -74,7 +75,7 @@ export function OrderPurchaseTab({
                       className="catalog-table__row purchase-row--need"
                       data-testid={`need-row-${item.salesOrder.id}`}
                     >
-                      <td>{formatSmartDate(item.createdAt)}</td>
+                      <td><SmartDate at={item.createdAt} /></td>
                       <td>{item.salesOrder.customer.name}</td>
                       <td>{item.lines.map((l) => l.name).join(", ")}</td>
                       <td className="num">
@@ -116,7 +117,7 @@ export function OrderPurchaseTab({
                     data-testid={`po-row-${order.id}`}
                     onClick={() => onSelectOrder(order.id)}
                   >
-                    <td>{formatSmartDate(order.createdAt)}</td>
+                    <td><SmartDate at={order.createdAt} /></td>
                     <td>{order.customer?.name ?? "—"}</td>
                     <td>{order.lines.map((l) => l.name).join(", ")}</td>
                     <td className="num">

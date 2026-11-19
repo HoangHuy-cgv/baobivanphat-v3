@@ -18,6 +18,8 @@ resolving or has no `#needle`.
 | Design tokens live in `src/modules/platform/public.css`; no other stylesheet declares a custom property | `scripts/check-architecture.mjs#design-tokens` |
 | Drawer shell, close, footer, and button tiers live in `src/modules/platform/public.css`; no other module stylesheet styles `.drawer-backdrop`, `.drawer-panel`, `.drawer-header`, `.drawer-header__close`, `.drawer-footer`, or `.button--*` | `scripts/check-architecture.mjs#drawer-chrome` |
 | Drawer views never render `"Hủy bỏ"`, dead `.drawer-footer--right`, or `action/close` (`Đóng`) inside `.drawer-footer` | `scripts/check-architecture.mjs#drawer-footer-hygiene` |
+| A view renders the short name: it never renders `product.full_name` or `partner.full_name` as text, except in a print/export path or a read-only `<details>` toggle | `scripts/check-architecture.mjs#short-name-view` |
+| A view renders dates through `SmartDate` or `formatSmartDate` and never builds a date format itself | `scripts/check-architecture.mjs#smart-date-view` |
 | Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs#tests-public-surface` |
 | A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js#drizzle-orm` |
 | Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js#Dune 1-way` |
@@ -47,7 +49,7 @@ resolving or has no `#needle`.
 | Code, commits, and documents are English: Vietnamese appears only as a glossary label, inside a quoted or code span, as a business name in `NAMES`, or in a UI place (`docs/business/`, `src/labels/`, `views/`, tests); every tracked text file and every commit message since the merge base with `origin/main` is checked | `scripts/check-english.mjs#UI_PLACES`, `scripts/lib/english.mjs#NAMES`, `scripts/check-english.mjs#merge-base`, `scripts/check.mjs#check-english` |
 | Every pull request's browser shards upload the final screenshot of each test as the `e2e-screenshots-<shard>` artifact, so a screen change carries its pictures without an agent capturing them | `playwright.config.ts#screenshot: process.env.CI`, `.github/workflows/check.yml#e2e-screenshots-` |
 | Every documented view shape in `docs/tech/*-api.md` lists every top-level field its `*View` function returns, including a shorthand field; a view with no documented shape, or one that spreads another object into its return, fails the gate | `scripts/check-api-docs.mjs#api-docs` |
-| Every correction row names a symptom and a class, and a closed row names a gate that still resolves in the file it cites | `scripts/check-corrections.mjs#corrections` |
+| Every correction row names a symptom and a class from the closed set (architecture, observer, routine, local, flake, security, docs); a closed row names a gate that still resolves in the file it cites; an open row names `-`, an existing gate file whose needle resolves there, or a planned gate file listed in `docs/tech/.missing-gates`, which fails once a listed file starts existing or no open row cites it; an accepted-risk row names no gate and states why | `scripts/check-corrections.mjs#corrections`, `scripts/check-corrections.mjs#missing-gates` |
 | The deploy job migrates production D1 before `cf deploy`, and a read-only preflight refuses a missing bookkeeping table on a populated database, an out-of-order pending file, or a failed data precondition | `.github/workflows/check.yml#d1-migrate-production.mjs`, `scripts/lib/d1-migrations.mjs#PRECONDITIONS` |
 
 ## Unchecked

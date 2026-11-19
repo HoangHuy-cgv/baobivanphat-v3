@@ -354,6 +354,61 @@ for (const file of walkFiles(modulesDir, (entry) => /\.tsx$/.test(entry))) {
   }
 }
 
+// #short-name-view
+const viewSource = (entry) => /\.(ts|tsx)$/.test(entry);
+const printOrExportPath = (rel) => {
+  const segments = rel.split("/");
+  const marker = /^(?:[Pp]rint|[Ee]xport)(?:$|[-_.]|[A-Z])/;
+  const stem = (segments.at(-1) ?? "").replace(/\.(?:ts|tsx)$/, "");
+  return marker.test(stem) || marker.test(segments.at(-2) ?? "");
+};
+const fullNameChain = String.raw`[A-Za-z_$][\w$]*\s*!?\s*(?:\??\.\s*[A-Za-z_$][\w$]*\s*!?\s*)*`;
+const fullNameChildRe = new RegExp(
+  String.raw`\{\s*\(*\s*(${fullNameChain})\s*\)*\s*(?:\?\?\s*(?:"[^"]*"|'[^']*')\s*)?\}`,
+  "g",
+);
+for (const file of walkFiles(modulesDir, viewSource)) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (!rel.includes("/views/") || rel.includes(".test.")) continue;
+  if (printOrExportPath(rel)) continue;
+  const src = readFileSync(file, "utf8");
+  for (const match of src.matchAll(fullNameChildRe)) {
+    const before = src.slice(0, match.index);
+    if (/=\s*$/.test(before)) continue;
+    const segments = match[1]
+      .replaceAll("?.", ".")
+      .replaceAll("!", "")
+      .split(".")
+      .map((part) => part.trim());
+    if (segments.at(-1) !== "fullName") continue;
+    if (!segments.slice(0, -1).some((part) => part === "product" || part === "partner")) continue;
+    if (before.lastIndexOf("<details") > before.lastIndexOf("</details>")) continue;
+    const expression = match[0].slice(1, -1).trim();
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: renders "${expression}". A view renders the short name; full_name is legal only in a print/export path or a read-only <details> toggle.`,
+    );
+  }
+}
+
+// #smart-date-view
+const smartDateOwners = new Set([
+  "src/modules/platform/views/date.ts",
+  "src/modules/platform/views/SmartDate.tsx",
+]);
+const handFormattedDateRe =
+  /\bnew Intl\.DateTimeFormat\b|\btoLocaleDateString\s*\(|\btoLocaleTimeString\s*\(|\bgetFullYear\s*\(|\bgetMonth\s*\(|\bgetDate\s*\(/g;
+for (const file of walkFiles(modulesDir, viewSource)) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (!rel.includes("/views/") || rel.includes(".test.")) continue;
+  if (smartDateOwners.has(rel)) continue;
+  const src = readFileSync(file, "utf8");
+  for (const match of src.matchAll(handFormattedDateRe)) {
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: formats a date itself with "${match[0].trim()}". Render dates through SmartDate or formatSmartDate from src/modules/platform/public.ts.`,
+    );
+  }
+}
+
 // #tests-public-surface
 const testsDir = path.join(root, "tests");
 if (statSync(testsDir, { throwIfNoEntry: false })) {

@@ -30,8 +30,15 @@ sentences are guidance, and where one restates a row, the row wins.
 
 ## Loop
 
-- Every PR runs the `reviewer` subagent on its head sha. A PR merges when CI is green on that head and the reviewer finds nothing. There is no human verdict and no token.
-- When the reviewer finds a real problem, fix it once and push. When it escalates, stop and state the one decision needed.
+- A PR merges only through `scripts/merge-when-green.mjs`, which merges the PR head sha when every
+  unconditional job in `check.yml` and `pr-body.yml` is green on that head and the PR is still on it.
+  CI is the merge decision; there is no human verdict, approving review, or token.
+- The `reviewer` subagent, defined by Lead, runs on every PR head sha as advisory. It reads the
+  residual rubric below plus the verification artifacts (the `e2e-screenshots-<shard>` images and the
+  `.audit/evidence/` result files); it never re-reads what a gate already decides. Its verdict does not
+  gate a merge.
+- When the reviewer finds a real problem, fix it once and push. When it escalates, stop and state the
+  one decision needed.
 
 ## Done
 
@@ -43,19 +50,22 @@ sentences are guidance, and where one restates a row, the row wins.
 
 ## Review rubric
 
-The reviewer rejects a PR that breaks one of these. No script can decide them, so this list is their
-only home.
+The reviewer files a finding on a PR head that breaks one of these. No script can decide them, so this
+list is their only home; a finding cites the bullet it breaks (R1, R2, and so on).
 
-- A user-visible behavior or contract change updates its owning business, design, or feature map
+- **R1.** A user-visible behavior or contract change updates its owning business, design, or feature map
   doc (`docs/business/`, `docs/designs/`, `docs/FEATURES.md`, `docs/features/`).
-- A fix follows a reproduced failure: its artifact (`.audit/playwright/`, logs) or the CI run on
+- **R2.** A fix follows a reproduced failure: its artifact (`.audit/playwright/`, logs) or the CI run on
   the same commit. A failure CI does not reproduce on that commit is reported with its evidence, not
   fixed.
-- Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
+- **R3.** Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
   never invented in code; a missing field or a divergence from a signed frame is escalated as a
   business question.
-- Unaccented Vietnamese in code, docs, or commit messages (for example `sua loi`) is flagged when
+- **R4.** Unaccented Vietnamese in code, docs, or commit messages (for example `sua loi`) is flagged when
   seen.
-- No assertion is weakened to turn a run green: no loosened `expect(`, deleted check, or widened
+- **R5.** No assertion is weakened to turn a run green: no loosened `expect(`, deleted check, or widened
   tolerance.
-- The Mandatory UI Laws above hold.
+- **R6.** The Mandatory UI Laws above hold.
+
+A finding that recurs becomes a deterministic gate in `docs/tech/gates.md`, not another bullet here
+(DERIVED from the Lauren Tan correction ladder; no numeric threshold).
