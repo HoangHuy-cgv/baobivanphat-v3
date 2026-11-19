@@ -1,5 +1,7 @@
 # Handoff Document: Xây dựng & Hoàn thiện Module Mua hàng (`/purchase`)
 
+> **Brief bàn giao đang chạy:** tài liệu này là brief cho nhánh `feat/purchase-frontend` chưa merge. Mục "Trạng thái hiện tại của Repo" bên dưới là ảnh chụp tại commit ngày 19/11/2026. Sự thật hiện tại do `docs/FEATURES.md` và `docs/tech/purchase-api.md` giữ.
+
 > **Mục đích tài liệu:** Bàn giao toàn diện bối cảnh, phân tích lỗi, chuẩn thiết kế đối chiếu `/sales`, kiến trúc nghiệp vụ ERPNext và hướng dẫn thực thi cho session mới sạch sẽ, không bị phân tán bởi context cũ.
 
 ---
