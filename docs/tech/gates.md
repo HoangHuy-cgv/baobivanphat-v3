@@ -49,7 +49,7 @@ resolving or has no `#needle`.
 
 ## Unchecked, and why
 
-Eleven rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
+Twelve rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
 
 - A PR body states its target, how it was verified, and its evidence.
 - One commit holds one intent, staged by path.
@@ -61,6 +61,7 @@ Eleven rules need judgment, so no script enforces them. They stay prose, and thi
 - Technical choices are the agent's, and the complex branch wins when the behavior needs it, with the reason stated.
 - A plan, a document, or a green unit test is not proof that a screen works.
 - A screen change carries a `control-v3 snapshot` under `.audit/evidence/`, shown in the reply as one Vietnamese line per screen.
+- Only the judge runs `bbvp-judge-post` (Judge identity); the sudoers rule and the syslog audit make a breach visible, not impossible.
 - Nothing bypasses the commit hook or weakens an assertion. `.skip`, `.only`, and an invented label are separate checked rows.
 
 ## Not covered
@@ -73,12 +74,18 @@ Every coding bot posts to GitHub as the repository owner, so an owner comment pr
 who judged. The judge signs with its own GitHub account instead, the `judgeLogin` in
 `scripts/merge-gate.json`, and posts its own verdict:
 
-- The judge runs on the operator VPS under a dedicated Linux user with no sudo. Only that user holds
+- The judge signs on the operator VPS as a dedicated Linux user with no sudo. Only that user holds
   `JUDGE_GH_TOKEN`, a classic `repo` token with an expiry from the judge account, which is a
   collaborator on the repository.
-- When its verdict is ready, the judge posts it with `pnpm judge:post --pr <n> --verdict ACCEPT` (or
-  `--verdict REJECT`) on the PR head commit. No human relays the verdict.
-- Coding agents, on the PC or the VPS, never hold `JUDGE_GH_TOKEN`, never receive it as `GH_TOKEN`,
-  and cannot run as the judge user, so they cannot post a verdict.
+- When its verdict is ready, the judge posts it from the PC with
+  `ssh vps sudo -u judge /usr/local/bin/bbvp-judge-post --pr <n> --verdict ACCEPT|REJECT --sha <head sha> --reason "<text>"`.
+  It posts the same `judge` status as `pnpm judge:post`, refuses when `--sha` is not the current PR
+  head, and logs each call to syslog (`journalctl -t bbvp-judge-post`). No human relays the verdict.
+- The token lives only on the VPS in `/home/judge/.config/judge/env` (mode 600), owned by the
+  non-sudo user `judge`. A sudoers rule lets `ubuntu` run only `bbvp-judge-post` as `judge`.
+- Because `ubuntu` has sudo and the PC ssh key reaches it, this boundary is policy plus the audit
+  log, not isolation.
+- Coding agents never hold `JUDGE_GH_TOKEN`, never receive it as `GH_TOKEN`, and never run
+  `bbvp-judge-post`; posting a verdict is the judge's step alone.
 - A lost or rotated judge account is replaced by an owner push to main that sets `judgeLogin`,
   because `scripts/merge-*` is never judge-exempt.
