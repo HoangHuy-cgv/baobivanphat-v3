@@ -1,6 +1,6 @@
 # Tài chính & Máy thổi
 
-`Tài chính` (`/money`) is the cash and accounts hub for `Giám đốc` and `Kế toán`. It presents 4 single-label + single-value KPI cards as tab switchers: `Sổ quỹ`, `Phải thu`, `Phải trả`, and `Tài khoản`. Standalone `Máy thổi` (`/blowing`) is a dedicated hub for blowing machine monthly P&L and fund tracking. `Kinh doanh` and `Thủ kho` are turned away from both.
+`Tài chính` (`/money`) is the cash and accounts hub for `Giám đốc` and `Kế toán`. It presents 4 single-label + single-value KPI cards as tab switchers: `Sổ quỹ`, `Phải thu`, `Còn phải trả`, and `Tài khoản`. Standalone `Máy thổi` (`/blowing`) is a dedicated hub for blowing machine monthly P&L and fund tracking. `Kinh doanh` and `Thủ kho` are turned away from both.
 
 ## Sub-features
 
@@ -15,7 +15,7 @@
 ## How to get to it (user POV)
 
 - Open `Tài chính` (`/money`) from the sidebar or home page. The screen opens on `Sổ quỹ` (`money-tab-cashbook`).
-- Switch between the 4 KPI cards: `Sổ quỹ`, `Phải thu`, `Phải trả`, and `Tài khoản`.
+- Switch between the 4 KPI cards: `Sổ quỹ`, `Phải thu`, `Còn phải trả`, and `Tài khoản`.
 - On `Sổ quỹ`, filter by direction (`Tất cả`, `Thu`, `Chi`) or status (`Tất cả`, `Nháp`, `Chờ duyệt`, `Đã ghi sổ`, `Đã hủy`). A link to `/money?status=draft` lands on `Sổ quỹ` with `Nháp` pressed.
 - On `Phải thu`, click an aligned expand caret to view orders for a partner and toggle invoice status.
 - On `Tài khoản`, expand an account to see its transaction and transfer history.
@@ -24,7 +24,7 @@
 
 ## Driving it with Playwright & control-v3
 
-- **Open the four tabs.** Sign in as Director and open `/money`. Confirm the 4 KPI cards (`Sổ quỹ`, `Phải thu`, `Phải trả`, `Tài khoản`), strictly 1 label + 1 value per card, and the single CTA `Lập phiếu`. Switch through each tab and verify headers. Expand a partner on `Phải thu`, verify child order has summary and NO `DH-` code, toggle invoice status and verify persistence. Expand `Tài khoản` to inspect child transactions. Run `pnpm test:e2e tests/e2e/money.spec.ts`.
+- **Open the four tabs.** Sign in as Director and open `/money`. Confirm the 4 KPI cards (`Sổ quỹ`, `Phải thu`, `Còn phải trả`, `Tài khoản`), strictly 1 label + 1 value per card, and the single CTA `Lập phiếu`. Switch through each tab and verify headers. Expand a partner on `Phải thu`, verify child order has summary and NO `DH-` code, toggle invoice status and verify persistence. Expand `Tài khoản` to inspect child transactions. Run `pnpm test:e2e tests/e2e/money.spec.ts`.
 - **Standalone `/blowing`.** Open `/blowing` via sidebar or URL. Confirm the 4 static KPI cards (`Doanh thu`, `Chi phí`, `Kết quả tháng`, `Quỹ Máy thổi`) and table headers. Verify `Máy thổi` appears on the home page card strip.
 - **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Sổ quỹ` is selected and `Nháp` is pressed. Click `Lập phiếu`, verify drawer opens, switch to `NCC hoàn tiền` (`331`), verify required supplier picker, submit and confirm receipt opens in detail drawer.
 - **Role gate.** Open `/money` and `/blowing` as Sales or Warehouse and confirm refusal. Open as Accountant and confirm all tabs and routes are accessible.
@@ -32,7 +32,7 @@
 
 ## Gotchas
 
-- `Phải trả` shows `"—"` on the KPI card and a clean empty state in the table until purchase documents are introduced.
+- `Còn phải trả` shows `"—"` on the KPI card and a clean empty state in the table until purchase documents are introduced.
 - Expanding a partner on `Phải thu` or an account on `Tài khoản` uses direct child `<tr>` rows marked `data-detail="true"` so `fit-page.ts` measures them as reserved detail height rather than counting them as parent paginable rows.
 - Toggling the invoice checkbox uses in-place revalidation via action `{ kind: "toggle-invoiced" }` without collapsing the expanded partner.
 - `Chuyển quỹ` transfers are visible inside the expanded `Tài khoản` rows and update account balances live.

@@ -471,8 +471,8 @@ machine, not inside the report.
 | `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `money/invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 | `money/receivable` | Phải thu | The money screen tab and drawer title for open customer debt. |
-| `money/payable` | Còn phải trả | The money screen card for what Vạn Phát owes suppliers: one row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md), [money-api.md](../tech/money-api.md)). |
-| `money/paid_amount` | Đã trả | Supplier-side paid amount on a purchase order or a print job. |
+| `money/payable` | Còn phải trả | What Vạn Phát owes suppliers: the `/money` KPI card, the payable table column, and the payable row in the `PO` and `IN` drawers. One row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md), [money-api.md](../tech/money-api.md)). |
+| `money/paid_amount` | Đã trả | Supplier-side paid amount: the payable table column and the paid row in the `PO` and `IN` drawers. |
 | `money/cashbook` | Sổ quỹ | The money screen card that lists `PT` and `PC` together. |
 
 Collection labels, read from the three amounts and never stored:
@@ -524,9 +524,9 @@ Invoice status, read from the invoice flag and never stored. A sales order says 
 | `invoice/issued` | Đã xuất | The order's `invoiced` flag is set. |
 | `invoice/not_issued` | Chưa xuất | The order's `invoiced` flag is clear. |
 | `invoice/all_issued` | Đã xuất đủ | Every open order of the partner is invoiced. |
-| `invoice/received` | Đã có | The supplier invoice for the document is in hand. Planned with `Phải trả`. |
-| `invoice/not_received` | Chưa có | The supplier invoice for the document is not in hand yet. Planned with `Phải trả`. |
-| `invoice/all_received` | Đã có đủ | Every open document of the supplier has its invoice in hand. Planned with `Phải trả`. |
+| `invoice/received` | Đã có | The supplier invoice for the document is in hand. Planned with `Còn phải trả`. |
+| `invoice/not_received` | Chưa có | The supplier invoice for the document is not in hand yet. Planned with `Còn phải trả`. |
+| `invoice/all_received` | Đã có đủ | Every open document of the supplier has its invoice in hand. Planned with `Còn phải trả`. |
 
 Ledger time filters:
 
@@ -1114,5 +1114,5 @@ The employee's legal name reuses `field/full_name` in §20, so one concept keeps
 | `action/close` | Đóng | The button that closes a drawer, a zoom frame, or an inline panel without changing anything. |
 | `refusal/inactive_employee` | Tài khoản đã ngưng hoạt động | Shown at sign-in for an employee who has left. |
 | `refusal/empty_employee_list` | Không có dữ liệu nhân viên | Shown when the employee list has no row. |
-| `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | Shown when a refusal code has no `error/*` row. |
+| `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | A failed request that carried no `error/*` code, and a refusal code that has no `error/*` row. |
 
