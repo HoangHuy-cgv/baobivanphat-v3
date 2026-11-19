@@ -18,6 +18,7 @@ const labels = [...new Set(readLabelRows(path.join(root, "docs/business/glossary
   .sort((left, right) => right.length - left.length);
 
 export function stray(line, code = false) {
+  if (!VIETNAMESE.test(line)) return null;
   let rest = line.normalize("NFC").replace(/`[^`]*`/g, "").replace(/"(?:[^"\\]|\\.)*"/g, "").replace(/'(?:[^'\\]|\\.)*'/g, "");
   if (code) rest = rest.replace(/\/(?:[^/\\\n]|\\.)+\/[a-z]*/g, "");
   for (const label of labels) rest = rest.split(label).join("");
