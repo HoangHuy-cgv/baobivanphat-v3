@@ -5,6 +5,8 @@ const root = path.resolve(import.meta.dirname, "..");
 
 const steps = [
   { name: "docs", command: "node scripts/check-docs.mjs" },
+  { name: "api docs", command: "node scripts/check-api-docs.mjs" },
+  { name: "corrections", command: "node scripts/check-corrections.mjs" },
   { name: "policy", command: "node scripts/check-policy.mjs" },
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
