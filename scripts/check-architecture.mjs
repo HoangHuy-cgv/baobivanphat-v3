@@ -354,6 +354,28 @@ for (const file of walkFiles(modulesDir, (entry) => /\.tsx$/.test(entry))) {
   }
 }
 
+// #drawer-print-icon
+const sharedDrawerView = path.join(modulesDir, "platform", "views", "Drawer.tsx");
+const customPrintControl = [
+  /window\.print/,
+  /aria-label=\{?\s*["']In["']\s*\}?/,
+  />\s*\[\s*In\s*\]\s*</,
+];
+for (const file of walkFiles(modulesDir, (entry) => /\.tsx$/.test(entry))) {
+  if (path.resolve(file) === path.resolve(sharedDrawerView)) continue;
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  const src = readFileSync(file, "utf8");
+  for (const match of src.matchAll(/<button\b/g)) {
+    const end = src.indexOf("</button>", match.index);
+    if (end < 0) continue;
+    const block = src.slice(match.index, end);
+    if (!customPrintControl.some((pattern) => pattern.test(block))) continue;
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: renders its own print button. Pass onPrint to Drawer so the shared borderless printer icon is the only print control.`,
+    );
+  }
+}
+
 // #short-name-view
 const viewSource = (entry) => /\.(ts|tsx)$/.test(entry);
 const printOrExportPath = (rel) => {
