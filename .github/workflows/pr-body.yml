@@ -1,0 +1,29 @@
+name: pr-body
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-body-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-body:
+    runs-on: [self-hosted, linux, vps]
+    steps:
+      - name: Refuse fork PRs on the self-hosted runner
+        if: github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run on self-hosted runners" && exit 1
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Check the PR title and body
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/check-pr-body.mjs

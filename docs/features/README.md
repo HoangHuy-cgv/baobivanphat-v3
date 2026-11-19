@@ -21,7 +21,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 ## Proof and skip reporting
 
 - Capture the user action and the saved state it produced. A final frame alone is not proof.
-- CI uploads the final screen of every browser test as the `e2e-screenshots-<shard>` artifact on each PR; read it there instead of capturing your own.
+- CI uploads the final screen of every browser test as the `e2e-screenshots` artifact on each PR; read it there instead of capturing your own.
 - A create or edit needs a second read-only view of the stored value: the reopened drawer, the list row, and `Lịch sử sửa`.
 - Name the exact entry point you drove. A green spec proves what that spec covers, never a sibling entry point.
 - Report a skipped or unreachable path with the exact blocker and the missing prerequisite.

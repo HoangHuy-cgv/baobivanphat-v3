@@ -73,6 +73,15 @@ describe("e2e scope helper", () => {
     expect(scope.specs).toEqual(["tests/e2e/first-sign-in.spec.ts"]);
   });
 
+  it("skips the browser suite in CI for a docs-only change only", () => {
+    const root = buildFixture();
+    write(root, "docs/note.md", "note\n");
+    const skip = (dir: string) => spawnSync(process.execPath, [helper, "--root", dir, "--skip"], { encoding: "utf8" }).stdout.trim();
+    expect(skip(root)).toBe("true");
+    write(root, "src/modules/sales/routes.ts", 'export const routes = [{ path: "/api/sales/orders" }, { path: "/api/sales/x" }];\n');
+    expect(skip(root)).toBe("false");
+  });
+
   it("keeps production migration scripts on the full suite", () => {
     const root = buildFixture();
     write(root, "scripts/lib/d1-migrations.mjs", "migration\n");

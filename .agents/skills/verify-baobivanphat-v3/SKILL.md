@@ -129,7 +129,7 @@ What counts as proof:
 - the command, its exit code, and the artifact path in the handover;
 - every entry point the feature map lists. One convenient entry point is not coverage when the map names others.
 
-The handover to the operator is visual. CI uploads the final screen of every browser test as the `e2e-screenshots-<shard>` artifact on the PR (`AGENTS.md` `## Done`); point the operator at it. Use `snapshot` only to inspect a screen while you work or to show one no spec reaches. The operator reads the picture, not the diff.
+The handover to the operator is visual. CI uploads the final screen of every browser test as the `e2e-screenshots` artifact on the PR (`AGENTS.md` `## Done`); point the operator at it. Use `snapshot` only to inspect a screen while you work or to show one no spec reaches. The operator reads the picture, not the diff.
 
 `pnpm check` proves types, lint and unit tests only. Playwright covers only the specs that exist. `control-v3` renders at 1920x1080 desktop by default or 390x844 mobile with `--viewport mobile` (or custom `WxH`). Nothing here drives a physical phone, a printer, or a Cloudflare deploy.
 

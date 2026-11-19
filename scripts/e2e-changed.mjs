@@ -131,6 +131,11 @@ if (scopeIndex >= 0) {
 
 const display = smokeOnly ? [SMOKE_SPEC] : ordered;
 
+if (process.argv.includes("--skip")) {
+  console.log(smokeOnly ? "true" : "false");
+  process.exit(0);
+}
+
 if (process.argv.includes("--specs-only")) {
   console.log(full ? "" : display.join(" "));
   process.exit(0);
