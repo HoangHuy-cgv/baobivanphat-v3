@@ -48,6 +48,7 @@ Keep implementation internals out of every feature file. That means no database 
 | Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
 | Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
 | Tài chính | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
+| Mua hàng | `/purchase` | [purchase.md](./purchase.md) | `purchase.spec.ts` | `pnpm test:e2e tests/e2e/purchase.spec.ts`; `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003` |
 | Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `quotations.spec.ts`, `sales.spec.ts`, `money.spec.ts`, `product-bom.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
 
 The Specs column is derived from [FEATURES.md](../FEATURES.md); a new spec lands in FEATURES first and then in this row.

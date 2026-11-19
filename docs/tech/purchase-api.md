@@ -108,7 +108,7 @@ PurchaseOrderView = {
   id: string; code: string;           // PO-YYMM-NNN
   origin: "order" | "stock";
   state: "ordered" | "partial_receipt" | "received" | "cancel";
-  salesOrderId: string | null; salesOrderCode: string | null;
+  salesOrderId: string | null; salesOrderCode: string | null; customer: { id: string; name: string } | null;
   supplier: { id: string; code: string; name: string };
   unit: "van_phat" | "blowing_machine"; vatRate: 8; invoiced: boolean;
   note: string | null; createdAt: string;

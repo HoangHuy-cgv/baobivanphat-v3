@@ -446,36 +446,12 @@ export function SalesFrame({
         title={activeOrder ? activeOrder.customer.name : ""}
         status={
           activeOrder && placedActive ? (
-            <div className="sales-drawer-status-bar">
-              <span className={`order-pill order-pill--${placedActive.face}`} data-testid="sales-view-pill">
-                {FACE_LABEL[placedActive.face]}
-              </span>
-              <button
-                type="button"
-                className="sales-print"
-                aria-label="In đơn hàng"
-                title="In đơn hàng"
-                onClick={() => window.print()}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <polyline points="6 9 6 2 18 2 18 9" />
-                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-                  <rect x="6" y="14" width="12" height="8" />
-                </svg>
-              </button>
-            </div>
+            <span className={`order-pill order-pill--${placedActive.face}`} data-testid="sales-view-pill">
+              {FACE_LABEL[placedActive.face]}
+            </span>
           ) : undefined
         }
+        onPrint={activeOrder && placedActive ? () => window.print() : undefined}
         onClose={() => {
           setDrawer({ kind: "closed" });
           setSubView(null);
@@ -581,7 +557,9 @@ export function SalesFrame({
                         className={
                           canCollectActive && line.testId === "sales-money-receivable"
                             ? "order-pay__label sales-due-label"
-                            : "order-pay__label"
+                            : line.strong
+                              ? "order-pay__label order-pay__total"
+                              : "order-pay__label"
                         }
                       >
                         {line.label}

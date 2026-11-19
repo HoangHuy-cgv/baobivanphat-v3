@@ -426,6 +426,14 @@ input[type="number"] {
   color: var(--text);
 }
 
+.drawer-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.drawer-header__print,
 .drawer-header__close {
   width: 32px;
   height: 32px;
@@ -436,17 +444,24 @@ input[type="number"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 50%;
+  border-radius: var(--radius-sm);
   line-height: 1;
   flex-shrink: 0;
+  padding: 0;
   transition: background var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing);
 }
 
+.drawer-header__close {
+  border-radius: 50%;
+}
+
+.drawer-header__print:hover,
 .drawer-header__close:hover {
   background: var(--hover);
   color: var(--text);
 }
 
+.drawer-header__print svg,
 .drawer-header__close svg {
   display: block;
 }

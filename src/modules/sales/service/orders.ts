@@ -508,6 +508,22 @@ export async function readOrderCodes(
   return out;
 }
 
+export async function readOrderCustomerIds(
+  env: Env,
+  orderIds: readonly string[],
+): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  const unique = [...new Set(orderIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return out;
+  const rows = await dbFor(env)
+    .select({ id: salesOrder.id, customerId: salesOrder.customerId })
+    .from(salesOrder)
+    .where(inArray(salesOrder.id, unique))
+    .all();
+  for (const row of rows) out.set(row.id, row.customerId);
+  return out;
+}
+
 async function persistOrder(env: Env, input: CreateInput): Promise<string> {
   const created = await persistOrderRecord(env, {
     quotationId: null,

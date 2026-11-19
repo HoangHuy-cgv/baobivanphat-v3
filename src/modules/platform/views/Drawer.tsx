@@ -6,12 +6,14 @@ export function Drawer({
   isOpen,
   title,
   status,
+  onPrint,
   onClose,
   children,
 }: {
   isOpen: boolean;
   title: string;
   status?: ReactNode;
+  onPrint?: () => void;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -48,28 +50,55 @@ export function Drawer({
             </h3>
             {status}
           </div>
-          <button
-            type="button"
-            className="drawer-header__close"
-            onClick={onClose}
-            aria-label={labelFor("action", "close")}
-            title={`${labelFor("action", "close")} (Esc)`}
-          >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
+          <div className="drawer-header__actions">
+            {onPrint ? (
+              <button
+                type="button"
+                className="drawer-header__print sales-print"
+                onClick={onPrint}
+                aria-label="In"
+                title="In (Ctrl+P)"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <polyline points="6 9 6 2 18 2 18 9" />
+                  <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" />
+                </svg>
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="drawer-header__close"
+              onClick={onClose}
+              aria-label={labelFor("action", "close")}
+              title={`${labelFor("action", "close")} (Esc)`}
             >
-              <path
-                d="M4 4l8 8M12 4L4 12"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-            </svg>
-          </button>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 4l8 8M12 4L4 12"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                />
+              </svg>
+            </button>
+          </div>
         </div>
         {children}
       </div>

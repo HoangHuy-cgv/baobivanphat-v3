@@ -391,26 +391,20 @@ export function QuotationFrame({
         title={viewTitle}
         status={
           activeQuote && !convertOpen ? (
-            <div className="sales-drawer-status-bar">
-              <span
-                className={`order-pill order-pill--quote-${activeQuote.effectiveState}`}
-                data-testid="quote-view-pill"
-              >
-                {QUOTATION_STATE_LABEL[activeQuote.effectiveState]}
-              </span>
-              {activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted" ? (
-                <button
-                  type="button"
-                  className="sales-print"
-                  aria-label="In phiếu xin giá"
-                  title="In phiếu xin giá"
-                  onClick={() => window.print()}
-                >
-                  In
-                </button>
-              ) : null}
-            </div>
+            <span
+              className={`order-pill order-pill--quote-${activeQuote.effectiveState}`}
+              data-testid="quote-view-pill"
+            >
+              {QUOTATION_STATE_LABEL[activeQuote.effectiveState]}
+            </span>
           ) : undefined
+        }
+        onPrint={
+          activeQuote &&
+          !convertOpen &&
+          (activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted")
+            ? () => window.print()
+            : undefined
         }
         onClose={() => {
           setDrawer({ kind: "closed" });
