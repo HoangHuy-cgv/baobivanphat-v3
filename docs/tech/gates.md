@@ -57,7 +57,7 @@ None. A rule that needs judgment is the reviewer's, listed once in `AGENTS.md` (
 
 ## CI runner
 
-The PC runners are four instances, `pc-1` to `pc-4` under `C:\actions-runner\`, running as the operator's Windows account and started at sign-in by `C:\actions-runner\start-all.ps1` from the Startup folder; that script puts Git for Windows `bash` first on `PATH`. Each PC job keeps pnpm in `runner.temp` and its store on the PC's disk, with no GitHub cache. The VPS runner is the `ghrunner` user, a non-sudo account a non-sudo account, run by the `actions.runner.HoangHuy-cgv-baobivanphat-v3.vps-1` systemd service. To fall back to GitHub-hosted runners, replace every `runs-on: [self-hosted, ...]` in `.github/workflows/` with `runs-on: ubuntu-latest` and drop the `shell: bash` defaults.
+The PC runners are four instances, `pc-1` to `pc-4` under `C:\actions-runner\`, running as the operator's Windows account and started at sign-in by `C:\actions-runner\start-all.ps1` from the Startup folder; that script puts Git for Windows `bash` first on `PATH`. Each PC job keeps pnpm in `runner.temp` and its store on the PC's disk, with no GitHub cache. The VPS runner is the `ghrunner` user, a non-sudo account, run by the `actions.runner.HoangHuy-cgv-baobivanphat-v3.vps-1` systemd service. To fall back to GitHub-hosted runners, replace every `runs-on: [self-hosted, ...]` in `.github/workflows/` with `runs-on: ubuntu-latest` and drop the `shell: bash` defaults.
 
 ## Not covered
 
