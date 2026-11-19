@@ -110,7 +110,7 @@ PurchaseOrderView = {
   state: "ordered" | "partial_receipt" | "received" | "cancel";
   salesOrderId: string | null; salesOrderCode: string | null; customer: { id: string; name: string } | null;
   supplier: { id: string; code: string; name: string };
-  unit: "van_phat" | "blowing_machine"; vatRate: 8; invoiced: boolean;
+  unit: "van_phat" | "blowing_machine"; invoiced: boolean;
   note: string | null; createdAt: string;
   subtotal: number; vat: number; amount: number; paid: number; payable: number; // subtotal is ex-VAT, amount = subtotal + vat includes VAT, payable is 0 when state is cancel
   lines: {
