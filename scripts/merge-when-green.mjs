@@ -141,17 +141,12 @@ export function decideJudgeStatus({ statuses, judgeLogin, authorLogin, headSha }
   return { allowed: true, lines, reason: null };
 }
 
-export function resolveJudgeLogin({ configured, env }) {
-  const fromConfig = (configured ?? "").trim();
-  const fromEnv = (env ?? "").trim();
-  if (fromConfig !== "" && fromEnv !== "" && fromConfig.toLowerCase() !== fromEnv.toLowerCase()) {
-    return { login: null, error: `JUDGE_LOGIN ${fromEnv} differs from ${gateConfigFile} judgeLogin ${fromConfig} on ${baseBranch}` };
-  }
-  const login = fromConfig || fromEnv;
+export function resolveJudgeLogin({ configured }) {
+  const login = (configured ?? "").trim();
   if (login === "") {
     return {
       login: null,
-      error: `no judge login is configured: set judgeLogin in ${gateConfigFile} on ${baseBranch}, or JUDGE_LOGIN for one run (docs/tech/gates.md, Judge identity)`,
+      error: `no judge login is configured: set judgeLogin in ${gateConfigFile} on ${baseBranch} (docs/tech/gates.md, Judge identity)`,
     };
   }
   return { login, error: null };
@@ -220,7 +215,7 @@ async function readGateConfig(token, repo) {
 async function readJudge(token, repo, headSha, authorLogin) {
   const config = await readGateConfig(token, repo);
   if (config.error) return { error: config.error };
-  const resolved = resolveJudgeLogin({ configured: config.judgeLogin, env: process.env.JUDGE_LOGIN });
+  const resolved = resolveJudgeLogin({ configured: config.judgeLogin });
   if (resolved.error) return { error: resolved.error };
   const statuses = [];
   let page = 1;

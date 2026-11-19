@@ -211,16 +211,11 @@ describe("merge gate", () => {
     expect(result.reason).toContain("is the pr author");
   });
 
-  it("an env judge login cannot override the configured one", () => {
-    expect(resolveJudgeLogin({ configured: judgeLogin, env: owner }).error).toContain("differs");
-    expect(resolveJudgeLogin({ configured: judgeLogin, env: undefined }).login).toBe(judgeLogin);
-    expect(resolveJudgeLogin({ configured: "", env: judgeLogin }).login).toBe(judgeLogin);
-    expect(resolveJudgeLogin({ configured: "", env: "" }).login).toBeNull();
-  });
-
   it("refuses when no judge login is configured", () => {
-    expect(resolveJudgeLogin({ configured: "", env: "" }).error).toContain("no judge login is configured");
-    expect(resolveJudgeLogin({ configured: "  ", env: "" }).error).toContain("no judge login is configured");
+    expect(resolveJudgeLogin({ configured: judgeLogin }).login).toBe(judgeLogin);
+    expect(resolveJudgeLogin({ configured: "" }).error).toContain("no judge login is configured");
+    expect(resolveJudgeLogin({ configured: "  " }).error).toContain("no judge login is configured");
+    expect(resolveJudgeLogin({ configured: undefined }).login).toBeNull();
   });
 
   it("judge:post maps ACCEPT to success and REJECT to failure on the judge context", () => {

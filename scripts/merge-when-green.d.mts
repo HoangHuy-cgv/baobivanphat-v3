@@ -45,7 +45,6 @@ export declare function decideJudgeStatus(input: {
 
 export declare function resolveJudgeLogin(input: {
   configured: string | undefined;
-  env: string | undefined;
 }): { login: string | null; error: string | null };
 
 export declare function repoSlug(): string | null;
