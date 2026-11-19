@@ -301,6 +301,17 @@ describe("order-driven purchase orders", () => {
     expect(closed.amount).toBe(5_292_000);
   });
 
+  it("cancels a fresh order and zeroes the money in the view", async () => {
+    const order = await orderPurchase();
+    expect(order.amount).toBeGreaterThan(0);
+    const cancelled = po(await answered(await cancelPurchaseOrder(env, req({ reason: "supplier stopped" }), order.id)));
+    expect(cancelled.state).toBe("cancel");
+    expect(cancelled.subtotal).toBe(0);
+    expect(cancelled.vat).toBe(0);
+    expect(cancelled.amount).toBe(0);
+    expect(cancelled.payable).toBe(0);
+  });
+
   it("cancels draft receipts and refuses a PO cancel after payment", async () => {
     const order = await orderPurchase();
     const drafted = await receive(order, 10, true);

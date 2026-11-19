@@ -112,7 +112,7 @@ PurchaseOrderView = {
   supplier: { id: string; code: string; name: string };
   unit: "van_phat" | "blowing_machine"; vatRate: 8; invoiced: boolean;
   note: string | null; createdAt: string;
-  amount: number; paid: number; payable: number; // amount includes VAT
+  subtotal: number; vat: number; amount: number; paid: number; payable: number; // subtotal is ex-VAT, amount = subtotal + vat includes VAT, payable is 0 when state is cancel
   lines: {
     id: string; kind: string; materialId: string | null; productId: string | null;
     salesOrderLineId: string | null; name: string; fullName: string | null; unit: string;
