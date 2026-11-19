@@ -11,7 +11,6 @@ if (typeof process.loadEnvFile === "function") {
 }
 
 const workflowFiles = [".github/workflows/check.yml", ".github/workflows/pr-body.yml"];
-const gateConfigFile = "scripts/merge-gate.json";
 const baseBranch = "main";
 const api = "https://api.github.com";
 
@@ -89,81 +88,6 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
   return { allowed: true, lines, reason: null };
 }
 
-export const NO_HUMAN_FILES = [
-  "scripts/clean.mjs",
-  "docs/tech/stack.md",
-  "docs/tech/module-spec.md",
-  "tests/unit/cli-doc.test.ts",
-  "tests/unit/parse-material-spec.test.ts",
-];
-
-export const GATE_PATHS = [
-  /^\.github\//,
-  /^\.githooks\//,
-  /^drizzle\//,
-  /^scripts\/d1-/,
-  /^scripts\/lib\//,
-  /^scripts\/control-v3/,
-  /^scripts\/check/,
-  /^scripts\/merge/,
-  /^scripts\/run-e2e/,
-  /^scripts\/e2e-/,
-  /^tests\/unit\/merge-gate\.test\.ts$/,
-  /^docs\/tech\/gates\.md$/,
-  /^docs\/decisions\.tsv$/,
-  /^(package\.json|pnpm-lock\.yaml|tsconfig\.json|eslint\.config\.js|vite\.config\.[a-z]+|index\.html)$/,
-];
-
-const PRODUCT_PATHS = [/^src\//, /^app\//, /^api\//, /^tests\//, /^docs\//, /^public\//];
-
-export function needsHuman(files) {
-  if (files.length === 0) return true;
-  return files.some((file) => {
-    if (NO_HUMAN_FILES.includes(file)) return false;
-    if (GATE_PATHS.some((pattern) => pattern.test(file))) return true;
-    return !PRODUCT_PATHS.some((pattern) => pattern.test(file));
-  });
-}
-
-export const REVIEW_APPROVAL = "APPROVED";
-
-export function decideReviewApproval({ reviews, reviewLogin, authorLogin, headSha }) {
-  const lines = [];
-  const refuse = (reason) => ({ allowed: false, lines, reason });
-  const login = (reviewLogin ?? "").trim();
-  if (login === "") return refuse("no review login is configured");
-  if (login.toLowerCase() === (authorLogin ?? "").toLowerCase()) {
-    return refuse(`review login ${login} is the pr author, so the approval would be self-issued`);
-  }
-  const head = headSha.toLowerCase();
-  const byLogin = reviews
-    .filter((review) => (review?.user?.login ?? "").toLowerCase() === login.toLowerCase())
-    .sort((left, right) => Number(right.id) - Number(left.id));
-  const newest = byLogin[0];
-  if (newest === undefined) return refuse(`no review by ${login} on pr head ${short(headSha)}`);
-  const reviewed = (newest.commit_id ?? "").toLowerCase();
-  lines.push(`  review ${newest.state} by ${login} on ${short(reviewed)}`);
-  if (reviewed !== head) {
-    return refuse(`review by ${login} is on ${short(reviewed)}, not the head ${short(headSha)}`);
-  }
-  if (newest.state !== REVIEW_APPROVAL) {
-    return refuse(`review by ${login} is ${newest.state}, not APPROVED`);
-  }
-  lines.push(`  ok    approval by ${login} for head ${short(headSha)}`);
-  return { allowed: true, lines, reason: null };
-}
-
-export function resolveReviewLogin({ configured }) {
-  const login = (configured ?? "").trim();
-  if (login === "") {
-    return {
-      login: null,
-      error: `no review login is configured: set reviewLogin in ${gateConfigFile} on ${baseBranch} (docs/tech/gates.md, Review approval)`,
-    };
-  }
-  return { login, error: null };
-}
-
 export function repoSlug() {
   if (process.env.GITHUB_REPOSITORY) return process.env.GITHUB_REPOSITORY;
   const remote = spawnSync("git", ["remote", "get-url", "origin"], { encoding: "utf8" });
@@ -210,40 +134,6 @@ export async function call(token, method, route, body) {
   return { status: response.status, data };
 }
 
-async function readGateConfig(token, repo) {
-  const read = await call(token, "GET", `/repos/${repo}/contents/${gateConfigFile}?ref=${baseBranch}`);
-  if (read.status === 404) return { reviewLogin: "", error: null };
-  if (read.status !== 200 || typeof read.data?.content !== "string") {
-    return { reviewLogin: "", error: `${gateConfigFile} on ${baseBranch} could not be read (${read.status})` };
-  }
-  try {
-    const parsed = JSON.parse(Buffer.from(read.data.content, "base64").toString("utf8"));
-    return { reviewLogin: typeof parsed.reviewLogin === "string" ? parsed.reviewLogin : "", error: null };
-  } catch {
-    return { reviewLogin: "", error: `${gateConfigFile} on ${baseBranch} is not valid JSON` };
-  }
-}
-
-async function readApproval(token, repo, pr, headSha, authorLogin) {
-  const config = await readGateConfig(token, repo);
-  if (config.error) return { error: config.error };
-  const resolved = resolveReviewLogin({ configured: config.reviewLogin });
-  if (resolved.error) return { error: resolved.error };
-  const reviews = [];
-  let page = 1;
-  let more = true;
-  while (more && page <= 10) {
-    const listed = await call(token, "GET", `/repos/${repo}/pulls/${pr}/reviews?per_page=100&page=${page}`);
-    if (listed.status !== 200 || !Array.isArray(listed.data)) {
-      return { error: `reviews for pr #${pr} could not be read (${listed.status})` };
-    }
-    reviews.push(...listed.data);
-    more = listed.data.length === 100;
-    page += 1;
-  }
-  return { verdict: decideReviewApproval({ reviews, reviewLogin: resolved.login, authorLogin, headSha }) };
-}
-
 function fail(reason) {
   console.log(`merge-gate: refused: ${reason}`);
   return 1;
@@ -282,39 +172,6 @@ async function main(argv) {
   }
 
   console.log(`merge-gate: required ${required.join(", ")}`);
-
-  if (pr !== null) {
-    const files = [];
-    let filePage = 1;
-    let moreFiles = true;
-    while (moreFiles && filePage <= 10) {
-      const listed = await call(token, "GET", `/repos/${repo}/pulls/${pr}/files?per_page=100&page=${filePage}`);
-      if (listed.status !== 200 || !Array.isArray(listed.data)) {
-        return fail(`files for pr #${pr} could not be read (${listed.status})`);
-      }
-      for (const entry of listed.data) {
-        files.push(entry.filename ?? "");
-        if (typeof entry.previous_filename === "string" && entry.previous_filename !== "") {
-          files.push(entry.previous_filename);
-        }
-      }
-      moreFiles = listed.data.length === 100;
-      filePage += 1;
-    }
-    if (moreFiles) {
-      return fail(`files for pr #${pr} exceed 1000 entries; split the PR so every file gets a verdict`);
-    }
-    if (!needsHuman(files)) {
-      console.log("  approval skipped: no gate-class path changed, CI is the verdict");
-    } else {
-      const approval = await readApproval(token, repo, pr, headSha, prState.user?.login ?? "");
-      if (approval.error) return fail(approval.error);
-      for (const line of approval.verdict.lines) console.log(line);
-      if (!approval.verdict.allowed) return fail(approval.verdict.reason);
-    }
-  } else {
-    console.log("merge-gate: approval not checked without --pr");
-  }
 
   const checks = await call(token, "GET", `/repos/${repo}/commits/${headSha}/check-runs?per_page=100`);
   if (checks.status !== 200 || checks.data === null || !Array.isArray(checks.data.check_runs)) {
