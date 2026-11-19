@@ -1,5 +1,6 @@
 import { labelFor } from "../../../labels/index.ts";
-import { formatMoney, formatNumber, formatSmartDate } from "./format.ts";
+import { SmartDate } from "../../platform/public.ts";
+import { formatMoney, formatNumber } from "./format.ts";
 import type { PurchaseOrderView, StockUnitFilter } from "./types.ts";
 
 function statusTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
@@ -78,7 +79,7 @@ export function StockPurchaseTab({
                   data-testid={`stock-order-row-${order.id}`}
                   onClick={() => onSelectOrder(order.id)}
                 >
-                  <td>{formatSmartDate(order.createdAt)}</td>
+                  <td><SmartDate at={order.createdAt} /></td>
                   <td>{order.lines.map((l) => l.name).join(", ")}</td>
                   <td className="num">
                     <div>

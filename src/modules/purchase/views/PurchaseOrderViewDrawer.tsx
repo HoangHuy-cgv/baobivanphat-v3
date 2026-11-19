@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer } from "../../platform/public.ts";
-import { formatMoney, formatNumber, formatSmartDate } from "./format.ts";
+import { Drawer, SmartDate } from "../../platform/public.ts";
+import { formatMoney, formatNumber } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
 function statusTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
@@ -251,7 +251,7 @@ export function PurchaseOrderViewDrawer({
               return (
                 <div key={rcpt.id} className="purchase-receipt-row">
                   <span>
-                    <strong>{formatSmartDate(rcpt.createdAt)}</strong> —{" "}
+                    <strong><SmartDate at={rcpt.createdAt} /></strong> —{" "}
                     {rcpt.isReturn ? (
                       <span className="status-pill status-pill--danger">
                         {labelFor("entity", "receipt_return")}

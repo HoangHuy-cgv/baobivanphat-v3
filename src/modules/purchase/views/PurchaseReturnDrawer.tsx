@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, readJson, tryReadJson } from "../../platform/public.ts";
-import { formatNumber, formatSmartDate } from "./format.ts";
+import { apiFetch, Drawer, formatSmartDate, readJson, SmartDate, tryReadJson } from "../../platform/public.ts";
+import { formatNumber } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
 export function PurchaseReturnDrawer({
@@ -146,7 +146,7 @@ export function PurchaseReturnDrawer({
       <div className="purchase-drawer-body">
         {activeReceipt ? (
           <div className="purchase-return-context">
-            <span>Đợt nhận: {formatSmartDate(activeReceipt.createdAt)} ({formatNumber(totalReceiptQty)})</span>
+            <span>Đợt nhận: <SmartDate at={activeReceipt.createdAt} /> ({formatNumber(totalReceiptQty)})</span>
           </div>
         ) : null}
 

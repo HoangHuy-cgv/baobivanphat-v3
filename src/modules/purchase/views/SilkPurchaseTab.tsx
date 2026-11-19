@@ -1,5 +1,6 @@
 import { labelFor } from "../../../labels/index.ts";
-import { formatMoney, formatNumber, formatSmartDate } from "./format.ts";
+import { SmartDate } from "../../platform/public.ts";
+import { formatMoney, formatNumber } from "./format.ts";
 import type { PrintJobView, SilkQueueItem, SilkQueueOrderLine } from "./types.ts";
 
 function jobTone(state: PrintJobView["state"]): "warning" | "success" | "danger" | "muted" | "primary" {
@@ -89,7 +90,7 @@ export function SilkPurchaseTab({
                         aria-label={`Chọn ${item.productName}`}
                       />
                     </td>
-                    <td>{formatSmartDate(item.createdAt)}</td>
+                    <td><SmartDate at={item.createdAt} /></td>
                     <td>{item.salesOrder.customer.name}</td>
                     <td>{item.productName}</td>
                     <td className="num">
@@ -120,7 +121,7 @@ export function SilkPurchaseTab({
                   onClick={() => onSelectJob(job.id)}
                 >
                   <td className="center">—</td>
-                  <td>{formatSmartDate(job.createdAt)}</td>
+                  <td><SmartDate at={job.createdAt} /></td>
                   <td>{customerName}</td>
                   <td>{job.lines.map((l) => l.name).join(", ")}</td>
                   <td className="num">
