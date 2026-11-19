@@ -25,6 +25,7 @@ else {
       const row = Object.fromEntries(header.map((key, i) => [key, cells[i].trim()]));
       if (!STATUSES.has(row.status)) failures.push(`${where} status must be open or closed`);
       if (!row.symptom) failures.push(`${where} needs a symptom`);
+      if (!row.class) failures.push(`${where} needs a class`);
       if (row.status === "open") return;
       const [gateFile, needle] = row.gate.split("#");
       if (!gateFile || !needle) {
