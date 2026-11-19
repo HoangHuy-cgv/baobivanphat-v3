@@ -37,8 +37,9 @@ sentences are guidance, and where one restates a row, the row wins.
   residual rubric below plus the verification artifacts (the `e2e-screenshots-<shard>` images and the
   `.audit/evidence/` result files); it never re-reads what a gate already decides. Its verdict does not
   gate a merge.
-- When the reviewer finds a real problem, fix it once and push. When it escalates, stop and state the
-  one decision needed.
+- When the reviewer finds a real problem, fix it once and push. When the problem touches money or a
+  business rule, or the same problem recurs after one fix, stop, search the web for prior solutions,
+  then state the one decision needed with what the search found.
 
 ## Done
 
