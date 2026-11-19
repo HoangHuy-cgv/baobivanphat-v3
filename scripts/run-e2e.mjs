@@ -5,6 +5,7 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const begun = Date.now();
 const state = { port: 0, baseUrl: "", stateDir: "" };
+let server = null;
 const shell = process.platform === "win32";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const resultsFile = path.join(root, ".audit", "evidence", "e2e-results.json");
@@ -32,10 +33,17 @@ function probe(port) {
   });
 }
 async function resolve() {
+  const explicit = process.env.E2E_PORT !== undefined && process.env.E2E_PORT !== "";
   let port = Number(process.env.E2E_PORT ?? 5175);
   if (!Number.isInteger(port) || port <= 0) port = 5175;
   if (port === 5173) {
     console.error("e2e refuses port 5173: dev server port is reserved");
+    process.exit(2);
+  }
+  if (explicit && !(await probe(port))) {
+    console.error(
+      `e2e refuses port ${port}: a listener already holds it, so a previous run left a server behind. Kill that process and rerun.`,
+    );
     process.exit(2);
   }
   while (port === 5173 || !(await probe(port))) port += 1;
@@ -58,6 +66,7 @@ async function start() {
   const child = spawn("pnpm", ["exec", "vite", "--port", String(state.port), "--strictPort"], {
     cwd: root,
     shell,
+    detached: !shell,
     stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env,
@@ -77,13 +86,9 @@ async function start() {
     }
     if (Date.now() > deadline) {
       console.error(`e2e server did not answer at ${state.baseUrl} within 120s`);
-      if (process.platform === "win32") {
-        spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-      } else {
-        try { child.kill("SIGTERM"); } catch {}
-        await sleep(2000);
-        try { child.kill("SIGKILL"); } catch {}
-      }
+      killTree(child, "SIGTERM");
+      await sleep(2000);
+      killTree(child, "SIGKILL");
       process.exit(1);
     }
     try {
@@ -149,18 +154,31 @@ async function test(args) {
   }
   return r.status ?? 1;
 }
-async function stop(child) {
-  if (!child || child.exitCode !== null) return;
+// #e2e-port-release
+function killTree(child, signal) {
+  if (!child || child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === "win32") {
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     return;
   }
-  try { child.kill("SIGTERM"); } catch {}
+  try {
+    process.kill(-child.pid, signal);
+  } catch {
+    try { child.kill(signal); } catch {}
+  }
+}
+async function stop(child) {
+  if (!child || child.exitCode !== null) return;
+  killTree(child, "SIGTERM");
   const deadline = Date.now() + 8000;
   while (child.exitCode === null && Date.now() < deadline) await sleep(250);
-  if (child.exitCode === null) {
-    try { child.kill("SIGKILL"); } catch {}
-  }
+  if (child.exitCode === null) killTree(child, "SIGKILL");
+}
+process.once("exit", () => killTree(server, "SIGKILL"));
+for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143]]) {
+  process.once(signal, () => {
+    void stop(server).finally(() => process.exit(code));
+  });
 }
 const argv = process.argv.slice(2);
 const separator = argv.indexOf("--");
@@ -168,7 +186,7 @@ const head = separator >= 0 ? argv.slice(0, separator) : argv;
 const tail = separator >= 0 ? argv.slice(separator + 1) : [];
 const playwrightArgs = [...head, ...tail];
 await resolve();
-const server = await start();
+server = await start();
 let code = 1;
 try {
   migrate();
