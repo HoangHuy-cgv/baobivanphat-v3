@@ -13,8 +13,8 @@ sentences are guidance, and where one restates a row, the row wins.
   and verifies the run is `docs/tech/gates.md`.
 - `pnpm db:migrate` — applies `drizzle/*.sql` in file order to the running dev database.
 - `node scripts/control-v3.mjs doctor` — before driving any instance.
-- `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` — writes its own
-  `.json`, `.exit`, and `.stderr`.
+- `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` — reproduce a failure CI
+  reported; it is not a handover artifact. Writes its own `.json`, `.exit`, and `.stderr`.
 - Build data is disposable: wipe `.cloudflare/state` and drive `localhost:5173` to create what a
   screen needs.
 
@@ -50,8 +50,9 @@ sentences are guidance, and where one restates a row, the row wins.
 
 ## Review rubric
 
-The reviewer files a finding on a PR head that breaks one of these. No script can decide them, so this
-list is their only home; a finding cites the bullet it breaks (R1, R2, and so on).
+The reviewer files a finding on a PR head that breaks one of these. No script decides them today, so
+this list is their only home until a recurring finding graduates to a gate; a finding cites the
+bullet it breaks (R1, R2, and so on).
 
 - **R1.** A user-visible behavior or contract change updates its owning business, design, or feature map
   doc (`docs/business/`, `docs/designs/`, `docs/FEATURES.md`, `docs/features/`).
