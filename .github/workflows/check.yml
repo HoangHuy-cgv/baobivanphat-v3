@@ -33,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: pnpm
+          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Dry-run the production deploy
@@ -67,7 +67,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: pnpm
+          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
       - name: Decide whether the browser suite runs
         id: scope
