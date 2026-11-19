@@ -91,8 +91,6 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
 
 export const JUDGE_EXEMPT_FILES = [
   "scripts/clean.mjs",
-  "scripts/clean-targets.mjs",
-  "scripts/evidence-path.mjs",
   "docs/tech/stack.md",
   "docs/tech/module-spec.md",
   "tests/unit/cli-doc.test.ts",

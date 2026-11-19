@@ -17,13 +17,12 @@ import {
   unreachableMessage,
   withScreen,
 } from "./control-v3/browser.mjs";
-import { evidenceStem, record } from "./control-v3/evidence.mjs";
+import { DEFAULT_OUT, evidenceStem, record } from "./control-v3/evidence.mjs";
 import { schemaDrift } from "./control-v3/schema.mjs";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
-import { evidencePath } from "./evidence-path.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
-const runDir = path.join(root, evidencePath("control-v3"));
+const runDir = path.join(root, DEFAULT_OUT);
 
 function describe(error) {
   if (error instanceof ControlError) return error.message;
