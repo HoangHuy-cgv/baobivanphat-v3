@@ -1,29 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { readLabelRows } from "./lib/markdown.mjs";
+import { stray } from "./lib/english.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const git = (...args) => execFileSync("git", args, { cwd: root, encoding: "utf8" });
 
-export const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
-export const NAMES = ["Bao Bì Vạn Phát", "Bao bì Vạn Phát", "Vạn Phát", "Thanh Tùng", "Tuệ Nhi", "Thông tư"];
 const UI_PLACES = /^(docs\/business\/|src\/labels\/|tests\/)|\/views\/|\.test\.tsx?$/;
 const TEXT = /\.(ts|tsx|mts|mjs|js|md|tsv|css|json|yml|yaml|html|sql|sh)$|^\.githooks\//;
 const CODE = /\.(ts|tsx|mts|mjs|js)$/;
-
-const labels = [...new Set(readLabelRows(path.join(root, "docs/business/glossary.md")).map((row) => row.text.normalize("NFC")))]
-  .filter((text) => VIETNAMESE.test(text))
-  .concat(NAMES)
-  .sort((left, right) => right.length - left.length);
-
-export function stray(line, code = false) {
-  if (!VIETNAMESE.test(line)) return null;
-  let rest = line.normalize("NFC").replace(/`[^`]*`/g, "").replace(/"(?:[^"\\]|\\.)*"/g, "").replace(/'(?:[^'\\]|\\.)*'/g, "");
-  if (code) rest = rest.replace(/\/(?:[^/\\\n]|\\.)+\/[a-z]*/g, "");
-  for (const label of labels) rest = rest.split(label).join("");
-  return VIETNAMESE.test(rest) ? rest.trim() : null;
-}
 
 const failures = [];
 for (const file of git("ls-files").split("\n").filter((file) => TEXT.test(file) && !UI_PLACES.test(file))) {

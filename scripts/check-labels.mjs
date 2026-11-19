@@ -13,6 +13,7 @@ import {
   readTables,
 } from "./lib/markdown.mjs";
 import { renderGlossary } from "./gen-labels.mjs";
+import { VIETNAMESE } from "./lib/english.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const glossaryPath = path.join(root, "docs", "business", "glossary.md");
@@ -50,7 +51,6 @@ function blankComments(source) {
     .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
 }
 
-const VIETNAMESE = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴÈÉẸẺẼÊỀẾỆỂỄÌÍỊỈĨÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠÙÚỤỦŨƯỪỨỰỬỮỲÝỴỶỸĐ]/;
 
 const tables = readTables(glossaryPath);
 const indexNamespaces = readNamespaceIndex(glossaryPath);
