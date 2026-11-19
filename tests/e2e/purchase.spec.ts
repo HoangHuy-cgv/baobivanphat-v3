@@ -116,8 +116,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await expect(page.locator(".drawer-panel")).toBeVisible();
   const supplierSelect = page.getByTestId("po-supplier-select");
   await expect(supplierSelect).toBeVisible();
-  await page.waitForTimeout(200);
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_create_po_1920.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/purchase_drawer_create_po_1920.png", fullPage: true, animations: "disabled" });
   await supplierSelect.selectOption(supplier.id);
 
   await page.getByTestId("po-create-submit-btn").click();
@@ -165,13 +164,11 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await expect(page.getByTestId("po-vat")).toHaveText(money(po.vat));
   await expect(page.getByTestId("po-amount")).toHaveText(money(po.amount));
 
-  await page.waitForTimeout(200);
   await page.screenshot({ path: ".audit/evidence/purchase_drawer_view_po_1920.png", fullPage: true });
 
   await page.getByTestId("po-receive-open-btn").click();
   await expect(page.getByTestId("inline-receive-panel")).toBeVisible();
   await expect(page.getByTestId("receive-submit-btn")).toBeVisible();
-  await page.waitForTimeout(200);
   await page.screenshot({ path: ".audit/evidence/purchase_drawer_receive_1920.png", fullPage: true });
 
   const receiveInput = page.locator('input[data-testid^="receive-qty-input-"]').first();
@@ -192,7 +189,9 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
     buffer: TINY_PNG,
   });
   await expect(page.getByTestId("return-photo-preview")).toBeVisible();
-  await page.waitForTimeout(200);
+  const preview = page.getByTestId("return-photo-preview");
+  await expect(preview).toHaveJSProperty("complete", true);
+  await expect.poll(() => preview.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await page.screenshot({ path: ".audit/evidence/purchase_drawer_return_1920.png", fullPage: true });
 
   const returnInput = page.locator('input[data-testid^="return-qty-input-"]').first();
@@ -220,8 +219,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-dispatch-submit-btn")).toBeVisible();
-  await page.waitForTimeout(200);
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_silk_dispatch_1920.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/purchase_drawer_silk_dispatch_1920.png", fullPage: true, animations: "disabled" });
   await page.getByTestId("silk-dispatch-submit-btn").click();
 
   await expect(page.getByTestId("silk-purchase-table")).toBeVisible();
@@ -231,8 +229,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await silkJobRow.click();
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
-  await page.waitForTimeout(200);
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_silk_view_1920.png", fullPage: true });
+  await page.screenshot({ path: ".audit/evidence/purchase_drawer_silk_view_1920.png", fullPage: true, animations: "disabled" });
   await page.locator(".drawer-header__close").click();
 
   await page.getByTestId("purchase-tab-stock").click();
