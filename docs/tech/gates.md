@@ -47,6 +47,25 @@ resolving or has no `#needle`.
 | The judge verdict is a GitHub commit status with context `judge` on the PR head commit, posted by `pnpm judge:post --pr <n> --verdict ACCEPT` (or `--verdict REJECT`) with `JUDGE_GH_TOKEN` (ACCEPT is `success`, REJECT is `failure`). `pnpm merge` reads only statuses created by `judgeLogin` in `scripts/merge-gate.json` on main, or `JUDGE_LOGIN` while that is empty, refuses when no judge login is configured, ignores any status for another commit, refuses when that login is the PR author, and refuses unless the newest such status is `success`; an env login that differs from the configured one refuses | `scripts/merge-when-green.mjs#decideJudgeStatus`, `scripts/judge-post.mjs#judge-post`, `tests/unit/merge-gate.test.ts#a status by another login is ignored`, `tests/unit/merge-gate.test.ts#a status for another commit is ignored`, `tests/unit/merge-gate.test.ts#a REJECT status blocks`, `tests/unit/merge-gate.test.ts#refuses when no judge login is configured` |
 | The deploy job migrates production D1 before `cf deploy`, and a read-only preflight refuses a missing bookkeeping table on a populated database, an out-of-order pending file, or a failed data precondition | `.github/workflows/check.yml#d1-migrate-production.mjs`, `scripts/lib/d1-migrations.mjs#PRECONDITIONS` |
 
+## Unchecked, and why
+
+Ten rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
+
+- A PR body states its target, how it was verified, and its evidence.
+- One commit holds one intent, staged by path.
+- The reviewer runs before a merge, and its FINDINGS and the judge's verdict land as one PR comment. The judge status itself is the checked row above.
+- A user-visible change updates its owning business, design, or feature map doc.
+- A failure is reproduced before it is fixed, and a failure CI does not reproduce on that commit is reported, not fixed.
+- Business rules come from `docs/business/` and `docs/decisions.tsv`. A missing field or a divergence from a signed frame is a business question, not a code decision.
+- Code, commits, documents, and messages between agents are English, and only a UI label is Vietnamese, decided in the glossary. The label registry is the checked row above.
+- Technical choices are the agent's, and the complex branch wins when the behavior needs it, with the reason stated.
+- A plan, a document, or a green unit test is not proof that a screen works.
+- Nothing bypasses the commit hook or weakens an assertion. `.skip`, `.only`, and an invented label are separate checked rows.
+
+## Not covered
+
+Verification here is runtime only. A proof of invariants (TLA+) or of an algorithm (Lean) needs a flow whose invariants pay for a model, and none is named yet, so no formal layer exists.
+
 ## Judge identity
 
 Every bot posts to GitHub as the repository owner, so an owner comment proves nothing about who

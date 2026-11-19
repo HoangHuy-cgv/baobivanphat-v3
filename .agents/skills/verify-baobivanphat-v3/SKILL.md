@@ -131,7 +131,7 @@ What counts as proof:
 - the command, its exit code, and the artifact path in the handover;
 - every entry point the feature map lists. One convenient entry point is not coverage when the map names others.
 
-The handover to the operator is visual. Capture every screen the change touches with `snapshot`, keep the PNG under `.audit/evidence/<feature>/`, and attach it in the reply with one line per image, in Vietnamese: which screen this is, what it shows now, and what still does not work. The operator reads the picture, not the diff.
+The handover to the operator is visual, in the format `AGENTS.md` `## Done` owns. Capture every screen the change touches with `snapshot`, keep the PNG under `.audit/evidence/<feature>/`, and attach it in the reply. The operator reads the picture, not the diff.
 
 `pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`. It seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It writes to the instance it runs against, so run it only on one whose state you own.
 
