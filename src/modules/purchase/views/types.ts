@@ -114,6 +114,8 @@ export type PurchaseOrderView = {
   invoiced: boolean;
   note: string | null;
   createdAt: string;
+  subtotal: number;
+  vat: number;
   amount: number;
   paid: number;
   payable: number;

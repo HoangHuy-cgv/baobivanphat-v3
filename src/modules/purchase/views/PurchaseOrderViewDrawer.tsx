@@ -219,37 +219,31 @@ export function PurchaseOrderViewDrawer({
           </div>
         ) : null}
 
-        {(() => {
-          const preVat = Math.round(order.amount / 1.08);
-          const vat = order.amount - preVat;
-          return (
-            <div className="order-pay-sheet">
-              <div />
-              <div className="order-pay">
-                <span className="order-pay__label">Tiền hàng</span>
-                <span className="num">{formatMoney(preVat)}</span>
+        <div className="order-pay-sheet">
+          <div />
+          <div className="order-pay">
+            <span className="order-pay__label">Tiền hàng</span>
+            <span className="num">{formatMoney(order.subtotal)}</span>
 
-                <span className="order-pay__label">{labelFor("money", "vat_amount")}</span>
-                <span className="num">{formatMoney(vat)}</span>
+            <span className="order-pay__label">{labelFor("money", "vat_amount")}</span>
+            <span className="num">{formatMoney(order.vat)}</span>
 
-                <div className="order-pay__rule" />
+            <div className="order-pay__rule" />
 
-                <span className="order-pay__label order-pay__total">{labelFor("money", "goods_amount")}</span>
-                <span className="num order-pay__total">{formatMoney(order.amount)}</span>
+            <span className="order-pay__label order-pay__total">{labelFor("money", "goods_amount")}</span>
+            <span className="num order-pay__total">{formatMoney(order.amount)}</span>
 
-                <span className="order-pay__label">Đã thanh toán</span>
-                <span className="num">{formatMoney(order.paid)}</span>
+            <span className="order-pay__label">Đã thanh toán</span>
+            <span className="num">{formatMoney(order.paid)}</span>
 
-                <div className="order-pay__rule" />
+            <div className="order-pay__rule" />
 
-                <span className="order-pay__label order-pay__total--payable">Còn phải trả</span>
-                <span className="num order-pay__total--payable">
-                  {formatMoney(order.payable)}
-                </span>
-              </div>
-            </div>
-          );
-        })()}
+            <span className="order-pay__label order-pay__total--payable">Còn phải trả</span>
+            <span className="num order-pay__total--payable">
+              {formatMoney(order.payable)}
+            </span>
+          </div>
+        </div>
 
         {order.receipts.length > 0 ? (
           <div className="purchase-receipts-list">
