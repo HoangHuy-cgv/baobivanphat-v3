@@ -7,6 +7,7 @@ import {
   printOutstandingMicros,
   purchaseLineBasis,
   toQuantity,
+  withVatRate,
   type PrintJobRecord,
   type PurchaseOrderRecord,
   type ReceiptRecord,
@@ -63,6 +64,10 @@ export function receiptView(entry: ReceiptRecord) {
 export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewContext) {
   const paid = context.paid.get(`purchase_order:${record.id}`) ?? 0;
   const open = record.state === "ordered" || record.state === "partial_receipt";
+  const subtotal = record.lines.reduce(
+    (sum, line) => sum + lineAmount(purchaseLineBasis(record.state, line), line.unitPrice),
+    0,
+  );
   return {
     id: record.id,
     code: record.code,
@@ -73,6 +78,8 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
     supplier: partyOf(context, record.supplierId),
     unit: record.unit,
     vatRate: record.vatRate,
+    subtotal,
+    vat: withVatRate(subtotal, record.vatRate) - subtotal,
     invoiced: record.invoiced,
     note: record.note,
     createdAt: record.createdAt.toISOString(),

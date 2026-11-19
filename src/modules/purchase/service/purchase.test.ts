@@ -49,6 +49,8 @@ type Po = {
   id: string;
   code: string;
   state: string;
+  subtotal: number;
+  vat: number;
   amount: number;
   paid: number;
   payable: number;
@@ -234,6 +236,8 @@ describe("order-driven purchase orders", () => {
     signIn("accountant");
     const withDraft = await answered(await editPurchaseOrder(env, req({ reason: "price", lines: [{ id: order.lines[0]?.id, kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1000, unitPrice: 5500 }] }), order.id));
     expect(po(withDraft).amount).toBe(5_940_000);
+    expect(po(withDraft).subtotal).toBe(5_500_000);
+    expect(po(withDraft).vat).toBe(440_000);
     const draftId = (withDraft.order as Po).receipts[0]?.id ?? "";
     const dropDrafted = await answered(await editPurchaseOrder(env, req({ reason: "swap", lines: [{ kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1000, unitPrice: 5500 }] }), order.id));
     expect(dropDrafted.error).toBe("purchase_order_locked");
@@ -249,6 +253,8 @@ describe("order-driven purchase orders", () => {
     const closed = po(await answered(await closePurchaseOrder(env, req(), order.id)));
     expect(closed.state).toBe("received");
     expect(closed.amount).toBe(2_376_000);
+    expect(closed.subtotal).toBe(2_200_000);
+    expect(closed.vat).toBe(176_000);
   });
 
   it("returns goods only with an uploaded photo and within the source receipt", async () => {
