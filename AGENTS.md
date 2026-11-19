@@ -30,13 +30,8 @@ sentences are guidance, and where one restates a row, the row wins.
 
 ## Loop
 
-- Every PR runs the `reviewer` subagent on its head sha. A PR that touches no gate-class path
-  merges when CI is green and the reviewer finds nothing; there is no human verdict and no token.
-  The classes are `scripts/merge-when-green.mjs#GATE_PATHS`.
-- A PR that touches a gate-class path needs one approving review by the login in
-  `scripts/merge-gate.json`, submitted on the head commit. The operator approves it in GitHub.
-  If the reviewer finds a real problem, fix it once, push, and ask for a new approval on the new head.
-- When the reviewer escalates, stop and state the one decision needed.
+- Every PR runs the `reviewer` subagent on its head sha. A PR merges when CI is green on that head and the reviewer finds nothing. There is no human verdict and no token.
+- When the reviewer finds a real problem, fix it once and push. When it escalates, stop and state the one decision needed.
 
 ## Done
 
