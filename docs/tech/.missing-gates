@@ -1,0 +1,7 @@
+# Gate files a correction row names before the gate exists.
+#
+# One row per path: path | why it is missing | the row that closes it.
+# check-corrections.mjs accepts an open row whose gate file is listed here, and fails when one of them
+# starts existing, so a row cannot outlive its reason. A path that is not listed here fails the check.
+scripts/check-main.mjs | No tracked script refuses a direct commit to main yet; the gate is planned, so this row stays open until it lands. | Lead committed straight to master when the brief asked for a quick fix
+scripts/check-assignment.mjs | No tracked script reads the runtime assignment record yet; the gate is planned, so this row stays open until it lands. | A handoff was judged from message text and missed the runtime record

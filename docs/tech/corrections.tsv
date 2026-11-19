@@ -1,9 +1,9 @@
-date	symptom	class	gate	status
-2026-11-19	Lead committed straight to master when the brief asked for a quick fix	architecture	scripts/check-main.mjs#BASE_MOVED	open
-2026-11-19	A handoff was judged from message text and missed the runtime record	observer	scripts/check-assignment.mjs#NO_ASSIGNMENT	open
-2026-11-19	A routine with no stop condition hit the 400-request turn limit	routine	-	open
-2026-11-19	A partner e2e spec failed once and passed on rerun; never reproduced	local	-	open
-2026-11-19	The judge token sat in the operator PC user environment, so any agent there could post a verdict	security	scripts/merge-when-green.mjs#merge-gate	closed
-2026-11-19	catalog-screen-access A1 timed out once on CI browser shard 1, then passed on rerun with no code change	flake	-	open
-2026-11-19	API shape docs omitted subtotal and vat, which the view returns as shorthand fields	docs	scripts/check-api-docs.mjs#api-docs	closed
-2026-11-19	Lead ended its turn after promising to report when a CI run finished, so the report never came	routine	-	open
+date	symptom	class	gate	status	why
+2026-11-19	Lead committed straight to master when the brief asked for a quick fix	architecture	scripts/check-main.mjs#BASE_MOVED	open	
+2026-11-19	A handoff was judged from message text and missed the runtime record	observer	scripts/check-assignment.mjs#NO_ASSIGNMENT	open	
+2026-11-19	A routine with no stop condition hit the 400-request turn limit	routine	-	accepted-risk	The 400-request turn limit is enforced outside this repo, so no file here can fail when a routine loops.
+2026-11-19	A partner e2e spec failed once and passed on rerun; never reproduced	local	-	accepted-risk	It never reproduced, so there is no failing input to pin; the next occurrence is recorded as a fresh row.
+2026-11-19	The judge token sat in the operator PC user environment, so any agent there could post a verdict	security	scripts/merge-when-green.mjs#merge-gate	closed	
+2026-11-19	catalog-screen-access A1 timed out once on CI browser shard 1, then passed on rerun with no code change	flake	-	accepted-risk	A1 timed out once on shard 1 and passed on rerun with no code change, so there is no deterministic input to pin.
+2026-11-19	API shape docs omitted subtotal and vat, which the view returns as shorthand fields	docs	scripts/check-api-docs.mjs#api-docs	closed	
+2026-11-19	Lead ended its turn after promising to report when a CI run finished, so the report never came	routine	-	accepted-risk	An agent turn that ends early leaves no file, so the repo can ask for the artifact but cannot check for it.
