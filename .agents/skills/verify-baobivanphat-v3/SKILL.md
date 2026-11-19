@@ -32,7 +32,7 @@ pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-S8-S9"
 
 Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare/state-e2e`, then `db:migrate on DB-baobivanphat-v3: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
 
-For fast local feedback while iterating on a single screen, pass the specific spec path to `pnpm test:e2e tests/e2e/<spec>.spec.ts`. `pnpm test:e2e` without a flag runs the full suite and remains the CI release proof.
+CI runs the suite on every PR and is the record; agents do not run it locally before a PR. Run one spec locally only to reproduce a failure CI reported.
 
 ## Doctor
 

@@ -53,7 +53,7 @@ Ten rules need judgment, so no script enforces them. They stay prose, and this l
 
 - A PR body states its target, how it was verified, and its evidence.
 - One commit holds one intent, staged by path.
-- The reviewer runs before a merge, and its FINDINGS and the judge's verdict land as one PR comment. The judge status itself is the checked row above.
+- The reviewer and the judge run in parallel on the same head commit; a real finding from either is fixed once and only the judge re-runs. The reviewer's FINDINGS and the judge's verdict land as one PR comment. The judge status itself is the checked row above.
 - A user-visible change updates its owning business, design, or feature map doc.
 - A failure is reproduced before it is fixed, and a failure CI does not reproduce on that commit is reported, not fixed.
 - Business rules come from `docs/business/` and `docs/decisions.tsv`. A missing field or a divergence from a signed frame is a business question, not a code decision.
@@ -68,15 +68,16 @@ Verification here is runtime only. A proof of invariants (TLA+) or of an algorit
 
 ## Judge identity
 
-Every bot posts to GitHub as the repository owner, so an owner comment proves nothing about who
-judged. The gate becomes strict when the operator gives the judge its own GitHub account:
+Every coding bot posts to GitHub as the repository owner, so an owner comment proves nothing about
+who judged. The judge signs with its own GitHub account instead, the `judgeLogin` in
+`scripts/merge-gate.json`, and posts its own verdict:
 
-1. Create a GitHub account for the judge (for example `vanphat-judge`) with its own email and 2FA.
-2. As the repository owner, invite it under Settings, Collaborators. A personal private repository
-   has one collaborator level, which can write; the account is used only to post statuses.
-3. Signed in as the judge, create a classic personal access token with the `repo` scope and an
-   expiry. A fine-grained token cannot reach a repository where its owner is only a collaborator.
-4. Give that token as `JUDGE_GH_TOKEN` only to the process that runs the judge, never to a coding
-   agent, and never as `GH_TOKEN`.
-5. Land a judged PR that sets `judgeLogin` in `scripts/merge-gate.json` to the judge login. Run that one
-   merge with `JUDGE_LOGIN=<judge login>` so it reads the judge's status while main still has no login.
+- The judge runs on the operator VPS under a dedicated Linux user with no sudo. Only that user holds
+  `JUDGE_GH_TOKEN`, a classic `repo` token with an expiry from the judge account, which is a
+  collaborator on the repository.
+- When its verdict is ready, the judge posts it with `pnpm judge:post --pr <n> --verdict ACCEPT` (or
+  `--verdict REJECT`) on the PR head commit. No human relays the verdict.
+- Coding agents, on the PC or the VPS, never hold `JUDGE_GH_TOKEN`, never receive it as `GH_TOKEN`,
+  and cannot run as the judge user, so they cannot post a verdict.
+- A lost or rotated judge account is replaced by an owner push to main that sets `judgeLogin`,
+  because `scripts/merge-*` is never judge-exempt.
