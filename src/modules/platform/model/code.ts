@@ -41,7 +41,7 @@ export class CodeError extends Error {
   }
 }
 
-const CODE_TIME_ZONE = "Asia/Ho_Chi_Minh";
+export const CODE_TIME_ZONE = "Asia/Ho_Chi_Minh";
 export const MASTER_LIMIT = 99_999;
 export const DOCUMENT_LIMIT = 999;
 
