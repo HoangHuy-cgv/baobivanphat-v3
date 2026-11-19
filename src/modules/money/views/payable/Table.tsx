@@ -49,8 +49,8 @@ export function PayableTable({
               <th>Đối tượng / Đơn mua</th>
               <th>Loại NCC / Giao hàng</th>
               <th className="num">Tổng phát sinh</th>
-              <th className="num">Đã trả</th>
-              <th className="num">Còn phải trả</th>
+              <th className="num">{labelFor("money", "paid_amount")}</th>
+              <th className="num">{labelFor("money", "payable")}</th>
               <th className="center">Hóa đơn</th>
             </tr>
           </thead>

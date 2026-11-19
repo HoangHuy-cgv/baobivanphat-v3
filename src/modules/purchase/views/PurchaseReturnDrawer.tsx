@@ -81,7 +81,7 @@ export function PurchaseReturnDrawer({
 
       if (!response.ok) {
         const data = await tryReadJson<{ error?: string }>(response, (raw) => raw as { error?: string });
-        throw new Error(data?.error ?? "Tải ảnh thất bại");
+        throw new Error(data?.error ?? labelFor("error", "photo_upload_failed"));
       }
 
       const body = await readJson<{ key: string; url: string }>(
@@ -91,7 +91,7 @@ export function PurchaseReturnDrawer({
       setPhotoKey(body.key);
       setPhotoUrl(body.url);
     } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Tải ảnh thất bại");
+      setErrorMsg(err instanceof Error ? err.message : labelFor("error", "photo_upload_failed"));
     } finally {
       setUploading(false);
     }
@@ -100,7 +100,7 @@ export function PurchaseReturnDrawer({
   const handleSubmit = async () => {
     if (!activeReceipt) return;
     if (!photoKey) {
-      setErrorMsg("Vui lòng tải ảnh chụp bằng chứng lỗi");
+      setErrorMsg(labelFor("error", "photo_required"));
       return;
     }
 
@@ -116,7 +116,7 @@ export function PurchaseReturnDrawer({
         .filter((l) => l.quantity > 0);
 
       if (lines.length === 0) {
-        setErrorMsg("Số lượng trả phải lớn hơn 0");
+        setErrorMsg(labelFor("error", "quantity_required"));
         return;
       }
 

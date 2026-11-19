@@ -50,6 +50,7 @@ settled for an upcoming screen.
 | `collection` | collection labels | §10 | planned |
 | `colour` | stocked colours | §3 | shipped |
 | `delivery_state` | delivery states | §2.3 | planned |
+| `empty` | the empty state of a list screen | §13; one sentence serves every list screen | shipped |
 | `employee_status` | employee statuses | §28 | shipped |
 | `entity` | documents, masters, and their lines | A document label is `Đơn | Phiếu | Lệnh` plus its object (§2.4) | shipped |
 | `error` | system refusal codes | §25 | shipped |
@@ -182,7 +183,6 @@ The added-lines table shows one more status word before a line is priced:
 | `delivery_state/delivery_done` | Đã giao |
 | `delivery_state/cancel` | Đã hủy |
 | `print_job_state/job_draft` | Nháp phiếu in |
-| `print_job_state/pending_send` | Chờ gửi in |
 | `print_job_state/sent` | Đã gửi |
 | `print_job_state/partial` | Nhận một phần |
 | `print_job_state/closed` | Đã đóng |
@@ -418,6 +418,9 @@ A `rotogravure` `new_print` order (or `Chưa có trục` quotation) uses a `cyli
 | :--- | :--- | :--- |
 | `field/silk_print_price` | Giá in lụa | The Thanh Tùng silk-printing cost per piece on a `tui_ngcs` product (`product.silk_print_price`), edited beside `Giá bán`; a new `IN` line reads it ([supply.md §3.1](supply.md)). |
 | `field/return_reason` | Lý do trả | The reason chip on a `Phiếu trả hàng`, one of the three `return_reason` values (§2.5). |
+| `field/pending_qty` | Còn lại phải nhận | Remaining quantity to receive on a purchase order line. |
+| `field/received_qty` | Thực nhận | Quantity actually received on a receipt line. |
+| `field/returned_qty` | Nhận về | Quantity the silk supplier returned on a print job line. |
 | `action/create_purchase_order` | Tạo đơn mua | Opens the `PO` create drawer on `/purchase` and in the `/sales` order drawer. |
 | `action/close_purchase_order` | Chốt nhận đủ | Closes a `partial_receipt` `PO` short: the unreceived remainder ceases to exist and the `PO` reads `received` ([supply.md §1.1](supply.md)). |
 | `action/create_print_job` | Tạo phiếu gửi in | Creates one `IN` dispatch to Thanh Tùng from the selected silk-screen order lines ([supply.md §3.1](supply.md)). |
@@ -467,7 +470,8 @@ machine, not inside the report.
 | `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `money/invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 | `money/receivable` | Phải thu | The money screen tab and drawer title for open customer debt. |
-| `money/payable` | Phải trả | The money screen card for what Vạn Phát owes suppliers: one row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md), [money-api.md](../tech/money-api.md)). |
+| `money/payable` | Còn phải trả | The money screen card for what Vạn Phát owes suppliers: one row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md), [money-api.md](../tech/money-api.md)). |
+| `money/paid_amount` | Đã trả | Supplier-side paid amount on a purchase order or a print job. |
 | `money/cashbook` | Sổ quỹ | The money screen card that lists `PT` and `PC` together. |
 
 Collection labels, read from the three amounts and never stored:
@@ -627,6 +631,7 @@ A list screen's search box uses one placeholder, so neither list carries its own
 | :--- | :--- | :--- |
 | `field/search_hint` | Tìm khách hàng, thương hiệu, sản phẩm, mã | The placeholder of a list screen's search box; it names the four things a row carries. |
 | `field/date` | Ngày | The date column on a list screen, also used as a drawer date label. |
+| `empty/list` | Chưa có dữ liệu | The one sentence a list screen shows when it has no rows. |
 
 Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints).
 
@@ -1004,12 +1009,17 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/print_job_not_found` | Không tìm thấy phiếu gửi in | `IN` id does not exist |
 | `error/invalid_origin` | Nguồn đơn mua phải là theo đơn hoặc mua kho | `origin` is not `order` or `stock`, or the sales order link does not match it |
 | `error/invalid_purchase_line` | Dòng mua hàng không hợp lệ | Line kind not allowed for the origin, or its material, product, name, or unit is missing |
+| `error/supplier_required` | Vui lòng chọn nhà cung cấp | Purchase order submitted without a supplier |
+| `error/purchase_lines_required` | Đơn mua cần có ít nhất một dòng hàng | Purchase order submitted with no lines |
 | `error/purchase_order_locked` | Đơn mua đã có phiếu nhập, không thể sửa | `PO` edit attempted after a `receipt_done` `PN` posted |
 | `error/invalid_purchase_order_state` | Trạng thái đơn mua không cho phép thao tác này | Receipt, short close, edit, or cancel on a `PO` in the wrong state |
 | `error/po_has_payments` | Đơn mua đã có phiếu chi, cần gỡ phân bổ trước khi hủy | `PO` cannot cancel while posted `PC` allocations remain linked |
 | `error/invalid_receipt_state` | Trạng thái phiếu nhận không cho phép thao tác này | Post or cancel attempted on a `PN` that is not `receipt_draft` |
 | `error/invalid_return_reason` | Lý do trả không hợp lệ | Return reason is not `wrong_spec`, `damaged`, or `print_error` |
 | `error/missing_proof_photo` | Phiếu trả hàng cần ảnh chứng minh | `Phiếu trả hàng` carries no uploaded proof photo |
+| `error/quantity_required` | Số lượng phải lớn hơn 0 | Receive or return line quantity is zero or negative |
+| `error/photo_required` | Vui lòng tải ảnh chụp bằng chứng lỗi | Return submitted without the proof photo |
+| `error/photo_upload_failed` | Tải ảnh thất bại | The proof photo upload request failed |
 | `error/invalid_photo` | Ảnh phải là JPEG, PNG hoặc WebP | Upload is not a JPEG, PNG, or WebP image |
 | `error/photo_too_large` | Ảnh vượt quá 5 MiB | Upload is larger than 5 MiB |
 | `error/invalid_print_job_state` | Trạng thái phiếu gửi in không cho phép thao tác này | Send, return, or cancel on an `IN` in the wrong state |

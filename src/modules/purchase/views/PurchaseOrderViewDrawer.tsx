@@ -77,7 +77,7 @@ export function PurchaseOrderViewDrawer({
       .filter((l) => l.quantity > 0);
 
     if (parsed.length === 0) {
-      setErrorMsg("Số lượng nhận phải lớn hơn 0");
+      setErrorMsg(labelFor("error", "quantity_required"));
       return;
     }
 
@@ -185,8 +185,8 @@ export function PurchaseOrderViewDrawer({
               <thead>
                 <tr>
                   <th>{labelFor("entity", "material")}</th>
-                  <th className="num">Còn lại</th>
-                  <th className="num">Thực nhận</th>
+                  <th className="num">{labelFor("field", "pending_qty")}</th>
+                  <th className="num">{labelFor("field", "received_qty")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +221,7 @@ export function PurchaseOrderViewDrawer({
         <div className="order-pay-sheet">
           <div />
           <div className="order-pay">
-            <span className="order-pay__label">Tiền hàng</span>
+            <span className="order-pay__label">{labelFor("money", "goods_amount")}</span>
             <span className="num" data-testid="po-subtotal">{formatMoney(order.subtotal)}</span>
 
             <span className="order-pay__label">{labelFor("money", "vat_amount")}</span>
@@ -232,12 +232,12 @@ export function PurchaseOrderViewDrawer({
             <span className="order-pay__label order-pay__total">{labelFor("money", "goods_amount")}</span>
             <span className="num order-pay__total" data-testid="po-amount">{formatMoney(order.amount)}</span>
 
-            <span className="order-pay__label">Đã thanh toán</span>
+            <span className="order-pay__label">{labelFor("money", "paid_amount")}</span>
             <span className="num">{formatMoney(order.paid)}</span>
 
             <div className="order-pay__rule" />
 
-            <span className="order-pay__label order-pay__total--payable">Còn phải trả</span>
+            <span className="order-pay__label order-pay__total--payable">{labelFor("money", "payable")}</span>
             <span className="num order-pay__total--payable">
               {formatMoney(order.payable)}
             </span>

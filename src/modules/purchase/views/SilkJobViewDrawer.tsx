@@ -164,12 +164,12 @@ export function SilkJobViewDrawer({
             <span className="order-pay__label order-pay__total">{labelFor("money", "goods_amount")}</span>
             <span className="num order-pay__total">{formatMoney(job.amount)}</span>
 
-            <span className="order-pay__label">Đã thanh toán</span>
+            <span className="order-pay__label">{labelFor("money", "paid_amount")}</span>
             <span className="num">{formatMoney(job.paid)}</span>
 
             <div className="order-pay__rule" />
 
-            <span className="order-pay__label order-pay__total--payable">Còn phải trả</span>
+            <span className="order-pay__label order-pay__total--payable">{labelFor("money", "payable")}</span>
             <span className="num order-pay__total--payable">
               {formatMoney(job.payable)}
             </span>
@@ -182,8 +182,8 @@ export function SilkJobViewDrawer({
               <thead>
                 <tr>
                   <th>{labelFor("entity", "product")}</th>
-                  <th className="num">Nhận về</th>
-                  <th className="num">Hỏng</th>
+                  <th className="num">{labelFor("field", "returned_qty")}</th>
+                  <th className="num">{labelFor("return_reason", "damaged")}</th>
                 </tr>
               </thead>
               <tbody>

@@ -107,7 +107,7 @@ export function SilkDispatchDrawer({
             <tr>
               <th>{labelFor("entity", "product")}</th>
               <th className="num">{labelFor("field", "quantity")}</th>
-              <th className="num">Đơn giá in</th>
+              <th className="num">{labelFor("field", "silk_print_price")}</th>
             </tr>
           </thead>
           <tbody>
@@ -126,7 +126,7 @@ export function SilkDispatchDrawer({
                     <input
                       type="text"
                       className="purchase-table-input"
-                      placeholder="Giá in"
+                      placeholder={labelFor("field", "silk_print_price")}
                       value={prices[line.salesOrderLineId] ?? ""}
                       onChange={(e) =>
                         setPrices((prev) => ({

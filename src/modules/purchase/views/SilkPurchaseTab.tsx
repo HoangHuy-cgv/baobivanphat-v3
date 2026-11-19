@@ -67,7 +67,7 @@ export function SilkPurchaseTab({
           {filtered.length === 0 ? (
             <tr>
               <td colSpan={8} className="catalog-table__empty">
-                Chưa có đơn gia công in lụa
+                {labelFor("empty", "list")}
               </td>
             </tr>
           ) : (
@@ -101,9 +101,7 @@ export function SilkPurchaseTab({
                     <td className="num">
                       {item.lineAmount !== null ? formatMoney(item.lineAmount) : "—"}
                     </td>
-                    <td className="center">
-                      <span className="status-pill status-pill--warning">{labelFor("print_job_state", "pending_send")}</span>
-                    </td>
+                    <td className="center">—</td>
                   </tr>
                 );
               }
