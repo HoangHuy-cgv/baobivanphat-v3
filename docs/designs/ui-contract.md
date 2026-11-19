@@ -34,8 +34,8 @@ Every agent, reviewer, and judge enforces these laws without exception. Any viol
 * **MUST NOT:** Never render redundant timestamps or seconds. Never render a full 4-digit year for the current calendar year on screen. Never omit the year on printed paper.
 
 ### Law 4: Shared borderless drawer printer icon
-* **MUST:** Printable drawers MUST use the shared borderless transparent 40×40px printer SVG icon button (`Drawer.tsx`, `.sales-print`, `color: var(--text-muted)`, hover `color: var(--text)`).
-* **MUST NOT:** Never render a custom bordered button or text `[ In ]`.
+* **MUST:** Printable drawers MUST pass `onPrint` to `Drawer` (`Drawer.tsx`, `.drawer-header__print`, `32×32px`, `color: var(--text-muted)`, hover `color: var(--text)` alongside close button `×`).
+* **MUST NOT:** Never render custom print buttons inside `status` or use custom bordered text `[ In ]`.
 
 ### Law 5: The 4 strict drawer bans
 Every Drawer layout (`540px` slide-over) MUST obey these 4 bans:
@@ -43,6 +43,35 @@ Every Drawer layout (`540px` slide-over) MUST obey these 4 bans:
 2. **Zero secondary lines:** Strictly one line per entity, line item, or data row. No subtitles, secondary descriptions, or multi-line wraps.
 3. **Zero nested boxes:** Tables, chips, and summaries sit directly on the drawer canvas (`var(--card)`). Never wrap sections inside nested card borders or secondary backgrounds.
 4. **Zero explanatory titles:** No section headers like "NHÓM HÀNG", "KIỂU ĐƠN", "DÒNG SẢN PHẨM", or "THANH TOÁN". Context and placement convey meaning.
+
+### Law 6: 100% Peer layout parity & zero custom layout wrappers
+* **MUST:** Before writing any new screen, toolbar, table, or drawer, the agent MUST inspect existing peer implementations (`/sales`, `/quotations`, `/catalog`, `/money`) and reuse their exact layout patterns:
+  ```html
+  <div className="page page--<screen>">
+    <div className="catalog-toolbar">
+      <div className="tabs" role="tablist">...</div>
+      <div className="catalog-toolbar__actions">...</div>
+    </div>
+    <section className="catalog-section">
+      <div className="catalog-table-wrap table-wrap--scroll">
+        <table className="catalog-table">...</table>
+      </div>
+    </section>
+  </div>
+  ```
+* **MUST NOT:** Never invent custom screen headers (zero standalone `<h1>` screen titles above toolbars), never create custom table wrappers (e.g. `.purchase-table-wrap`), never add custom borders, border-radius, background fills, or card boxes around list tables, and never invent novel chrome that diverges from existing screens.
+
+### Law 7: Single action path (Zero competing duplicate CTAs)
+* **MUST:** A screen must offer exactly one clear action path per user intent.
+* **MUST NOT:** Never duplicate action buttons in both the toolbar and table rows. When rows initiate an action (e.g. creating a PO from an order need row), the top toolbar MUST NOT carry a duplicate general button.
+
+### Law 8: Drawer minimalism & single source of truth (ERP standard)
+* **MUST:** Centralize entity lifecycle inside the primary View Drawer. 1-step direct operations (such as receiving goods against a PO) MUST be executed inline inside the View Drawer rather than spawning separate redundant drawers. Reversal actions (such as returning goods) MUST be initiated from the specific received shipment with full contextual awareness (pre-filled items, maximum returnable quantities, and automatic background ledger adjustments).
+* **MUST NOT:** Never fragment an entity lifecycle into multiple disconnected, redundant popup drawers.
+
+### Law 9: Reliable visual evidence (Zero black/blank captures)
+* **MUST:** Every screenshot captured in E2E tests MUST explicitly await target component visibility (`expect(locator).toBeVisible()`) and DOM stability before calling `page.screenshot()`.
+* **MUST NOT:** Never capture or accept black/blank screens (`#110f0d`), untranslated drawer backdrops, or unrendered components as visual evidence.
 
 ---
 
@@ -72,7 +101,7 @@ Tokens live in [public.css](../../src/modules/platform/public.css) (VP Warm Dark
    * Dynamic fit pagination (`useFitPagination`) fits rows to screen height (`MIN_ROWS = 8`..`30`) with zero page vertical scroll. Active queues use `.table-wrap--scroll` with sticky headers.
 4. **Status Badges (`StatusPill`):** Text color alone communicates state (`--success`, `--warning`, `--danger`, `--text-muted`). No border stroke, no background pill container, no bullet dot.
 5. **Drawer Shell (`540px`):**
-   * Pinned header: Entity short-name + borderless `StatusPill` + shared printer SVG icon + circular hover close `×` (`.drawer-header__close`: `32×32px`).
+   * Pinned header: Entity short-name + borderless `StatusPill` + shared printer SVG icon + circular hover close `×` (`.drawer-header__actions`: both `32×32px`, pass `onPrint` to `Drawer`).
    * Body: Clean borderless blocks, semantic 4-column lines table (`Mẫu in / Sản phẩm | Số lượng | Đơn giá | Thành tiền`), artwork thumbnail spanning money summary, inline action strip.
    * Pinned footer (`.drawer-footer`, `padding: 12px 24px`, height `36px`):
      * Form drawers: `Hủy` (`.button--ghost`, left) │ Primary CTA (`.button--primary`, right).

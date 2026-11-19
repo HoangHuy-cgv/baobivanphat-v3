@@ -631,7 +631,9 @@ export function OrderFormBody({
           <div className="order-pay">
             {previewLines.map((line) => (
               <Fragment key={line.label}>
-                <span className="order-pay__label">{line.label}</span>
+                <span className={line.strong ? "order-pay__label order-pay__total" : "order-pay__label"}>
+                  {line.label}
+                </span>
                 <span className={line.strong ? "num order-pay__total" : "num"}>{line.value}</span>
                 {line.underline ? <div className="order-pay__rule" /> : null}
               </Fragment>
