@@ -28,6 +28,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Dry-run the production deploy
@@ -43,6 +44,8 @@ jobs:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
         run: echo "fork PRs do not run on self-hosted runners" && exit 1
+      - name: Stop servers a cancelled run left behind
+        run: pkill -u "$(id -u)" -f 'workerd|vite' || true
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
@@ -50,6 +53,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Decide whether the browser suite runs
         id: scope
@@ -70,24 +74,6 @@ jobs:
           test -n "$BETTER_AUTH_SECRET" || { echo "missing repository secret BETTER_AUTH_SECRET"; exit 1; }
           test -n "$DEV_SEED_KEY" || { echo "missing repository secret DEV_SEED_KEY"; exit 1; }
           printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$BETTER_AUTH_SECRET" "$DEV_SEED_KEY" > .dev.vars
-      - name: Start the dev server
-        if: steps.scope.outputs.skip != 'true'
-        run: |
-          setsid pnpm dev > dev.log 2>&1 &
-          echo $! > dev.pid
-          for attempt in $(seq 1 90); do
-            if curl -fsS http://localhost:5173/ > /dev/null 2>&1; then exit 0; fi
-            sleep 2
-          done
-          echo "dev server did not answer on :5173 within 180s"
-          cat dev.log
-          exit 1
-      - name: Warm the local database
-        if: steps.scope.outputs.skip != 'true'
-        run: curl -fsS http://localhost:5173/api/auth/ok
-      - name: Migrate the local database
-        if: steps.scope.outputs.skip != 'true'
-        run: pnpm db:migrate
       - name: Scope the browser run
         if: steps.scope.outputs.skip != 'true'
         run: node scripts/e2e-changed.mjs --scope-out .audit/evidence/e2e-scope.json
@@ -113,14 +99,9 @@ jobs:
           name: e2e-screenshots
           path: .audit/playwright/**/*.png
           if-no-files-found: warn
-      - name: Show the dev server log on failure
-        if: failure()
-        run: cat dev.log
-      - name: Stop the dev server and remove the bindings
+      - name: Remove the bindings
         if: always()
-        run: |
-          if [ -f dev.pid ]; then kill -- -"$(cat dev.pid)" 2>/dev/null || true; fi
-          rm -f .dev.vars
+        run: rm -f .dev.vars
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -137,6 +118,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec cf workers types
       - run: pnpm exec cf build
