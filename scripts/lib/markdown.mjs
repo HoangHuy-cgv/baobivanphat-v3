@@ -9,7 +9,7 @@ export function slug(heading) {
     .replace(/ /g, "-");
 }
 
-export function headingsOf(file) {
+function headingsOf(file) {
   const text = readFileSync(file, "utf8");
   return text
     .split(/\r?\n/)
