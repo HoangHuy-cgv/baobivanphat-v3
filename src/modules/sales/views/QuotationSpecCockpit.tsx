@@ -201,7 +201,7 @@ export function QuotationPriceBreakdown({ quote }: { quote: QuotationView }) {
             <span className="num">{formatAmount(vat)}</span>
           </div>
           <div className="quote-breakdown__total">
-            <span>Tổng cộng:</span>
+            <span>{labelFor("money", "grand_total")}:</span>
             <span className="num">{formatAmount(grandTotal)}</span>
           </div>
         </div>

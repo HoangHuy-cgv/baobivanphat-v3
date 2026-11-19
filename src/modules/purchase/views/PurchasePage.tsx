@@ -107,7 +107,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
   };
@@ -119,7 +119,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
   };
@@ -131,7 +131,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     const data = await tryReadJson<{ order?: PurchaseOrderView }>(
       res,
@@ -157,7 +157,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     const data = await tryReadJson<{ order?: PurchaseOrderView }>(
       res,
@@ -185,7 +185,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     const data = await tryReadJson<{ order?: PurchaseOrderView }>(
       res,
@@ -202,7 +202,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
   };
@@ -222,7 +222,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     setSelectedSilkLineIds(new Set());
     refresh();
@@ -235,7 +235,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
   };
@@ -250,7 +250,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
   };
@@ -262,7 +262,7 @@ export default function PurchasePage() {
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
-      throw new Error(body?.error ?? `Lỗi ${res.status}`);
+      throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
   };

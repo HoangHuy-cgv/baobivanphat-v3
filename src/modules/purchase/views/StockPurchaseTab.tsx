@@ -61,7 +61,7 @@ export function StockPurchaseTab({
           {filtered.length === 0 ? (
             <tr>
               <td colSpan={7} className="catalog-table__empty">
-                Chưa có đơn mua tồn kho
+                {labelFor("empty", "list")}
               </td>
             </tr>
           ) : (

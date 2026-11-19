@@ -60,7 +60,7 @@ export function OrderPurchaseTab({
             {filtered.length === 0 ? (
               <tr>
                 <td colSpan={7} className="catalog-table__empty">
-                  Chưa có đơn mua theo đơn hàng
+                  {labelFor("empty", "list")}
                 </td>
               </tr>
             ) : (

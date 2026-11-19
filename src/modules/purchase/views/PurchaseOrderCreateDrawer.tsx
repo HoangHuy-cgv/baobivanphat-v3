@@ -116,11 +116,11 @@ export function PurchaseOrderCreateDrawer({
 
   const handleSubmit = async () => {
     if (!supplierId) {
-      setErrorMsg("Vui lòng chọn nhà cung cấp");
+      setErrorMsg(labelFor("error", "supplier_required"));
       return;
     }
     if (lines.length === 0) {
-      setErrorMsg("Đơn mua cần có ít nhất một dòng hàng");
+      setErrorMsg(labelFor("error", "purchase_lines_required"));
       return;
     }
 
@@ -194,7 +194,7 @@ export function PurchaseOrderCreateDrawer({
     >
       <div className="purchase-drawer-body">
         {origin === "stock" ? (
-          <div className="purchase-chips" role="group" aria-label="Đơn vị hạch toán">
+          <div className="purchase-chips" role="group" aria-label={labelFor("accounting_unit", "unit")}>
             <button
               type="button"
               className={`purchase-chip${unit === "van_phat" ? " purchase-chip--active" : ""}`}
@@ -321,7 +321,7 @@ export function PurchaseOrderCreateDrawer({
         <div className="order-pay-sheet">
           <div />
           <div className="order-pay">
-            <span className="order-pay__label">Tiền hàng</span>
+            <span className="order-pay__label">{labelFor("money", "goods_amount")}</span>
             <span className="num">{formatMoney(goodsTotal)}</span>
 
             <span className="order-pay__label">{labelFor("money", "vat_amount")}</span>
@@ -329,7 +329,7 @@ export function PurchaseOrderCreateDrawer({
 
             <div className="order-pay__rule" />
 
-            <span className="order-pay__label order-pay__total">{labelFor("money", "goods_amount")}</span>
+            <span className="order-pay__label order-pay__total">{labelFor("money", "grand_total")}</span>
             <span className="num order-pay__total">{formatMoney(grandTotal)}</span>
           </div>
         </div>
