@@ -232,7 +232,7 @@ export function PurchaseOrderCreateDrawer({
             <tr>
               <th>{labelFor("entity", "material")}</th>
               <th className="num">{labelFor("field", "quantity")}</th>
-              <th className="num">Đơn giá</th>
+              <th className="num">{labelFor("field", "unit_price")}</th>
               <th className="num">{labelFor("money", "line_amount")}</th>
               {origin === "stock" && lines.length > 1 ? <th></th> : null}
             </tr>
@@ -282,8 +282,8 @@ export function PurchaseOrderCreateDrawer({
                     <input
                       type="text"
                       className="purchase-table-input num"
-                      placeholder="Đơn giá"
-                      aria-label="Đơn giá"
+                      placeholder={labelFor("field", "unit_price")}
+                      aria-label={labelFor("field", "unit_price")}
                       value={line.unitPrice}
                       onChange={(e) => handleLineChange(idx, "unitPrice", e.target.value)}
                       data-testid={`po-line-price-${idx}`}

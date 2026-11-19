@@ -154,7 +154,7 @@ export function PurchaseOrderViewDrawer({
             <tr>
               <th>{labelFor("entity", "material")}</th>
               <th className="num">{labelFor("field", "quantity")}</th>
-              <th className="num">Đơn giá</th>
+              <th className="num">{labelFor("field", "unit_price")}</th>
               <th className="num">{labelFor("money", "line_amount")}</th>
             </tr>
           </thead>
@@ -173,7 +173,6 @@ export function PurchaseOrderViewDrawer({
         {receiving ? (
           <div className="purchase-inline-receive-panel" data-testid="inline-receive-panel">
             <div className="purchase-inline-receive-header">
-              <span className="purchase-inline-receive-title">Nhập kho thực tế</span>
               <button
                 type="button"
                 className="button button--ghost button--sm"
@@ -299,7 +298,7 @@ export function PurchaseOrderViewDrawer({
               checked={order.invoiced}
               onChange={(e) => onToggleInvoiced(order.id, e.target.checked)}
             />
-            {order.invoiced ? labelFor("money", "invoiced") : "Chưa xuất hóa đơn"}
+            {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
           </label>
         ) : null}
 
@@ -361,7 +360,7 @@ export function PurchaseOrderViewDrawer({
               onClick={() => handleSubmitReceive(true)}
               disabled={pending}
             >
-              Nhận & Chốt đủ
+              {labelFor("action", "close_purchase_order")}
             </button>
             <button
               type="button"

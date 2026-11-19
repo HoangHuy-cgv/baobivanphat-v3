@@ -358,7 +358,7 @@ export function OrderWorkspacePanel({
           <div className="sales-doc-row" data-testid="sales-invoiced-row">
             <span>
               Hóa đơn GTGT:{" "}
-              <strong>{order.invoiced ? labelFor("money", "invoiced") : "Chưa xuất hóa đơn"}</strong>
+              <strong>{order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}</strong>
             </span>
             {permissions.canToggleInvoiced ? (
               <Form method="post">

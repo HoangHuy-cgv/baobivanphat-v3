@@ -47,7 +47,7 @@ export function OrderPurchaseTab({
         <table className="catalog-table" data-testid="order-purchase-table">
           <thead>
             <tr>
-              <th>Ngày</th>
+              <th>{labelFor("field", "date")}</th>
               <th>{labelFor("entity", "customer")}</th>
               <th>{labelFor("entity", "product")}</th>
               <th className="num">{labelFor("field", "quantity")}</th>

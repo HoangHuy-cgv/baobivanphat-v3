@@ -340,7 +340,7 @@ export function SalesFrame({
           <table className="catalog-table" data-testid="sales-table">
             <thead>
               <tr>
-                <th>Ngày</th>
+                <th>{labelFor("field", "date")}</th>
                 <th>{labelFor("entity", "customer")}</th>
                 <th>{labelFor("entity", "brand")}</th>
                 <th className="num">{labelFor("field", "quantity")}</th>
@@ -468,7 +468,7 @@ export function SalesFrame({
                   <tr>
                     <th>{labelFor("field", "product_name")}</th>
                     <th className="num">{labelFor("field", "quantity")}</th>
-                    <th className="num">Đơn giá</th>
+                    <th className="num">{labelFor("field", "unit_price")}</th>
                     <th className="num">{labelFor("money", "line_amount")}</th>
                   </tr>
                 </thead>
