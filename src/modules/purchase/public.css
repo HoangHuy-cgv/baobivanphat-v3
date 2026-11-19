@@ -496,22 +496,12 @@
   justify-content: space-between;
 }
 
-.purchase-inline-receive-title {
-  font-size: var(--text-base);
-  font-weight: var(--weight-semibold);
-  color: var(--text);
-}
-
 .purchase-return-context {
   display: flex;
   flex-direction: column;
   gap: 4px;
   font-size: var(--text-compact);
   color: var(--text-muted);
-}
-
-.purchase-return-hint {
-  color: var(--warning);
 }
 
 .purchase-cell--input {

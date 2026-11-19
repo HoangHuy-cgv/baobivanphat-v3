@@ -41,7 +41,7 @@ export function BlowingDrawer({
         <div className="drawer-view__body">
           <dl className="money-spec-grid">
             <div className="money-spec-item">
-              <dt>Ngày</dt>
+              <dt>{labelFor("field", "date")}</dt>
               <dd className="num-tabular">{<SmartDate at={focus.row.createdAt} />}</dd>
             </div>
             {focus.grid.map((field) => {

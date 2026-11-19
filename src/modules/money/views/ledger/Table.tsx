@@ -35,7 +35,7 @@ export function LedgerTable({
           </colgroup>
           <thead>
             <tr>
-              <th>Ngày</th>
+              <th>{labelFor("field", "date")}</th>
               <th>Đối tượng / Nội dung</th>
               <th>{labelFor("field", "cash_category")}</th>
               <th className="num">{labelFor("cash_kind", "receive")}</th>

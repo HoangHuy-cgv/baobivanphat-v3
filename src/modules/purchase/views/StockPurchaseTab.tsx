@@ -48,7 +48,7 @@ export function StockPurchaseTab({
         <table className="catalog-table" data-testid="stock-purchase-table">
         <thead>
           <tr>
-            <th>Ngày</th>
+            <th>{labelFor("field", "date")}</th>
             <th>{labelFor("entity", "material")}</th>
             <th className="num">{labelFor("field", "quantity")}</th>
             <th>{labelFor("entity", "supplier")}</th>

@@ -290,7 +290,7 @@ export function QuotationFrame({
           <table className="catalog-table" data-testid="quotations-table">
             <thead>
               <tr>
-                <th>Ngày</th>
+                <th>{labelFor("field", "date")}</th>
                 <th>{labelFor("entity", "customer")}</th>
                 <th>Nhóm hàng</th>
                 <th>{labelFor("field", "print_type")}</th>
@@ -458,7 +458,7 @@ export function QuotationFrame({
                     </div>
                     {activeQuote.lines[0]?.unitPrice ? (
                       <div className="quote-cockpit__row">
-                        <span className="quote-cockpit__label">Đơn giá:</span>
+                        <span className="quote-cockpit__label">{labelFor("field", "unit_price")}:</span>
                         <span className="quote-cockpit__value num">
                           {formatAmount(activeQuote.lines[0].unitPrice)}
                         </span>

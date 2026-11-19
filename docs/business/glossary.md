@@ -182,6 +182,7 @@ The added-lines table shows one more status word before a line is priced:
 | `delivery_state/delivery_done` | Đã giao |
 | `delivery_state/cancel` | Đã hủy |
 | `print_job_state/job_draft` | Nháp phiếu in |
+| `print_job_state/pending_send` | Chờ gửi in |
 | `print_job_state/sent` | Đã gửi |
 | `print_job_state/partial` | Nhận một phần |
 | `print_job_state/closed` | Đã đóng |
@@ -402,6 +403,7 @@ offset fee is the only other tool:
 | `work_tool/plate` | Khuôn in | The lump-sum offset fee charged once on the first `offset` order converted from `Xin giá -> Đơn hàng` (`0` on subsequent direct reorders). Not a `print_tool` and not a stored location. |
 | `field/print_tool_price` | Đơn giá trục | The cylinder's unit price on a tool row: `Số trục × Đơn giá trục` (`entity/print_tool`). |
 | `field/plate_fee` | Phí khuôn in | The lump-sum offset fee entered on the first converted `offset` order (`work_tool/plate`). |
+| `field/unit_price` | Đơn giá | The unit price on a purchase line, shown as a column and an input. |
 
 A `rotogravure` `new_print` order (or `Chưa có trục` quotation) uses a `cylinder`. A first converted `offset` order carries a `plate` fee and no `print_tool`. The choice follows the print type automatically and is never made manually. `silk_screen` and `no_print` hide and skip both.
 
@@ -624,6 +626,7 @@ A list screen's search box uses one placeholder, so neither list carries its own
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
 | `field/search_hint` | Tìm khách hàng, thương hiệu, sản phẩm, mã | The placeholder of a list screen's search box; it names the four things a row carries. |
+| `field/date` | Ngày | The date column on a list screen. |
 
 Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints).
 

@@ -147,7 +147,6 @@ export function PurchaseReturnDrawer({
         {activeReceipt ? (
           <div className="purchase-return-context">
             <span>Đợt nhận: {formatSmartDate(activeReceipt.createdAt)} ({formatNumber(totalReceiptQty)})</span>
-            <span className="purchase-return-hint">Tự động giảm công nợ NCC và trừ tồn kho</span>
           </div>
         ) : null}
 

@@ -287,6 +287,7 @@ export const LABELS = {
     counter_account: "Tài khoản nhận",
     current_password: "Mật khẩu hiện tại",
     cut_pitch_mm: "Bước cắt (mm)",
+    date: "Ngày",
     design_file_empty: "Chưa có tệp thiết kế",
     employee_name: "Tên ngắn",
     features: "Tính năng",
@@ -343,6 +344,7 @@ export const LABELS = {
     thickness_um: "Độ dày (µm)",
     unallocated_amount: "Còn chưa phân bổ",
     unit: "Đơn vị tính",
+    unit_price: "Đơn giá",
     web_width_mm: "Khổ nguyên liệu (mm)",
     width_mm: "Chiều rộng (mm)",
   },
@@ -435,6 +437,7 @@ export const LABELS = {
     closed: "Đã đóng",
     job_draft: "Nháp phiếu in",
     partial: "Nhận một phần",
+    pending_send: "Chờ gửi in",
     sent: "Đã gửi",
   },
   print_type: {

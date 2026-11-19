@@ -44,7 +44,7 @@ export function BlowingTable({
           </colgroup>
           <thead>
             <tr>
-              <th>Ngày</th>
+              <th>{labelFor("field", "date")}</th>
               <th>Nội dung</th>
               <th>{labelFor("field", "cash_category")}</th>
               <th className="num">{labelFor("cash_kind", "receive")}</th>

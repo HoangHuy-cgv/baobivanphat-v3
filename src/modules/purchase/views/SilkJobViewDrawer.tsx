@@ -138,7 +138,7 @@ export function SilkJobViewDrawer({
               <th className="num">{labelFor("print_job_state", "sent")}</th>
               <th className="num">{labelFor("receipt_state", "receipt_done")}</th>
               <th className="num">{labelFor("return_reason", "print_error")}</th>
-              <th className="num">Đơn giá</th>
+              <th className="num">{labelFor("field", "unit_price")}</th>
               <th className="num">{labelFor("money", "line_amount")}</th>
             </tr>
           </thead>

@@ -54,11 +54,11 @@ export function SilkPurchaseTab({
             <th className="center" style={{ width: 44 }}>
               <span className="sr-only">Chọn</span>
             </th>
-            <th>Ngày</th>
+            <th>{labelFor("field", "date")}</th>
             <th>{labelFor("entity", "customer")}</th>
             <th>{labelFor("entity", "product")}</th>
             <th className="num">{labelFor("field", "quantity")}</th>
-            <th className="num">Đơn giá</th>
+            <th className="num">{labelFor("field", "unit_price")}</th>
             <th className="num">{labelFor("money", "line_amount")}</th>
             <th className="center">{labelFor("field", "status")}</th>
           </tr>
@@ -102,7 +102,7 @@ export function SilkPurchaseTab({
                       {item.lineAmount !== null ? formatMoney(item.lineAmount) : "—"}
                     </td>
                     <td className="center">
-                      <span className="status-pill status-pill--warning">Chờ gửi in</span>
+                      <span className="status-pill status-pill--warning">{labelFor("print_job_state", "pending_send")}</span>
                     </td>
                   </tr>
                 );

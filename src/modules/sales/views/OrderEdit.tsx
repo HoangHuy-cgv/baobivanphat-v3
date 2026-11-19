@@ -461,7 +461,7 @@ export function OrderFormBody({
             <div className="order-line-head">
               <span>{labelFor("field", "product_name")}</span>
               <span className="num">{labelFor("field", "quantity")}</span>
-              <span className="num">Đơn giá</span>
+              <span className="num">{labelFor("field", "unit_price")}</span>
             </div>
           ) : null}
 
@@ -526,7 +526,7 @@ export function OrderFormBody({
                   <input
                     type="text"
                     inputMode="numeric"
-                    aria-label="Đơn giá"
+                    aria-label={labelFor("field", "unit_price")}
                     data-testid={`sales-line-price-${index}`}
                     className="unit-box__input num"
                     value={formatFormattedNumber(line.unitPrice, false)}

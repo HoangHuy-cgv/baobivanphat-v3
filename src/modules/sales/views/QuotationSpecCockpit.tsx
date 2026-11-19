@@ -110,7 +110,7 @@ export function QuotationSpecCockpit({
               <th>{isCustom ? "Mẫu in / Sản phẩm" : "Sản phẩm / Quy cách"}</th>
               <th className="num">SL dự kiến</th>
               <th className="num">MOQ</th>
-              <th className="num">Đơn giá</th>
+              <th className="num">{labelFor("field", "unit_price")}</th>
             </tr>
           </thead>
           <tbody>
@@ -270,7 +270,7 @@ export function QuotationPricingPanel({
             <th>{isCustom ? "Mẫu in / Sản phẩm" : "Sản phẩm / Quy cách"}</th>
             <th className="num">SL dự kiến</th>
             <th className="num">MOQ</th>
-            <th className="num">Đơn giá</th>
+            <th className="num">{labelFor("field", "unit_price")}</th>
           </tr>
         </thead>
         <tbody>
