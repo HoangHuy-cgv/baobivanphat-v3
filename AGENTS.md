@@ -1,13 +1,13 @@
 # Bao Bì Vạn Phát v3
 
 Every enforced rule is a row in `docs/tech/gates.md`; `scripts/check-policy.mjs` fails when a
-citation there stops resolving. Rules a script cannot check are listed under Unchecked in that
-file. The sentences below are guidance, and where one restates a row, the row wins.
+citation there stops resolving. Rules that need judgment are the Judge rubric below. The other
+sentences are guidance, and where one restates a row, the row wins.
 
 ## Commands
 
 - `pnpm check` — fast local deterministic gate (docs, policy, comments, architecture, labels,
-  features, dev port, binding types, typecheck, lint, build, unit tests).
+  English, features, dev port, binding types, typecheck, lint, build, unit tests).
 - `pnpm test:e2e [spec]` — the browser suite. CI runs it on every PR; agents do not run it locally
   before a PR. Run one spec locally only to reproduce a failure CI reported. How CI scopes, shards,
   and verifies the run is `docs/tech/gates.md`.
@@ -20,16 +20,6 @@ file. The sentences below are guidance, and where one restates a row, the row wi
 
 ## Boundaries
 
-- Update the owning business, design, or feature map doc (`docs/FEATURES.md`, `docs/features/`)
-  when user-visible behavior or a contract changes.
-- Code, commits, documents, and messages between agents are English. A UI label is Vietnamese,
-  decided only in `docs/business/glossary.md` and read through `src/labels/index.ts` (`docs/tech/gates.md`).
-- Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
-  never invented in code; a missing field or a divergence from a signed frame is a business
-  question.
-- Everything technical is the agent's call, against those documents. Take the complex branch when
-  the behaviour needs it, and say why.
-- Never commit `--no-verify`, `.skip`, `.only`, a weakened `expect(`, or an invented label (`docs/tech/gates.md`).
 - `../baobivanphat-v1-audit/` is layout reference; no code is reused.
 - **Mandatory UI Laws (automatic FAIL in review & judge if violated — never optional; full contract in `docs/designs/ui-contract.md`):**
   1. **Short-name only (`name`).** Every table cell, picker, header, and drawer line MUST display the short `name` only (never `full_name`, raw machine codes, or verbose concatenated specs that truncate with `...`). Legal `full_name` is strictly for printing and file exports.
@@ -40,24 +30,33 @@ file. The sentences below are guidance, and where one restates a row, the row wi
 
 ## Loop
 
-- Before you fix a failure, reproduce it. Read its artifact (`.audit/playwright/`, logs) and the CI
-  run on the same commit. A failure that CI does not reproduce on that commit is triaged and reported
-  with its evidence, not fixed.
-- A PR body gives the target, how it was verified, and the evidence.
 - Before merge, run the `reviewer` and `judge` subagents in parallel on the same PR number and head
   sha; skip the judge only when every file is on the judge-exempt list. If either finds a real
-  problem, fix it once, push, and re-run only the judge on the new head. Post the reviewer's
-  FINDINGS and the judge's verdict as one PR comment. How the judge records a verdict that
-  `pnpm merge` accepts is defined in `docs/tech/gates.md`.
+  problem, fix it once, push, and re-run only the judge on the new head. How the judge records a
+  verdict that `pnpm merge` accepts is defined in `docs/tech/gates.md`.
 - When the judge escalates, stop and state the one decision needed.
 
 ## Done
 
 - `pnpm check` passes locally with exit 0. It is the only local gate; CI runs the browser suite on
-  the head commit and is the merge record. For a screen change, keep a `control-v3 snapshot` under
-  `.audit/evidence/` and show it in the reply as one line per screen in Vietnamese: which screen,
-  what it shows, and what still fails.
-- One intent per commit, staged by path. Run `pnpm check` before pushing. A commit that exists on
-  one disk is not the record.
+  the head commit and is the merge record, and its `e2e-screenshots-<shard>` artifacts show the
+  screens.
+- A commit that exists on one disk is not the record.
 - A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).
-- A plan, a document, or a green unit test is never proof that a screen works.
+
+## Judge rubric
+
+The judge rejects a PR that breaks one of these. No script can decide them, so this list is their
+only home.
+
+- A user-visible behavior or contract change updates its owning business, design, or feature map
+  doc (`docs/business/`, `docs/designs/`, `docs/FEATURES.md`, `docs/features/`).
+- A fix follows a reproduced failure: its artifact (`.audit/playwright/`, logs) or the CI run on
+  the same commit. A failure CI does not reproduce on that commit is reported with its evidence, not
+  fixed.
+- Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
+  never invented in code; a missing field or a divergence from a signed frame is escalated as a
+  business question.
+- No assertion is weakened to turn a run green: no loosened `expect(`, deleted check, or widened
+  tolerance.
+- The Mandatory UI Laws above hold.

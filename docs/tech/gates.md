@@ -1,7 +1,7 @@
 # Gates
 
-Every enforced rule, with the file and `#needle` that proves it. This file is the rulebook; `AGENTS.md`
-states the few things a gate cannot see. `scripts/check-policy.mjs` fails when a citation stops
+Every enforced rule, with the file and `#needle` that proves it. This file is the rulebook; the `AGENTS.md`
+Judge rubric holds the few rules a gate cannot see. `scripts/check-policy.mjs` fails when a citation stops
 resolving or has no `#needle`.
 
 | Rule | Checked at |
@@ -43,24 +43,14 @@ resolving or has no `#needle`.
 | Self-hosted jobs refuse fork pull requests before checkout, so untrusted code never runs on the operator VPS | `.github/workflows/check.yml#Refuse fork PRs` |
 | A merge into main happens only through `scripts/merge-when-green.mjs`, which refuses unless every unconditional CI job is green on the PR head commit and the PR is still on that head commit. A PR whose every file is on the exact `JUDGE_EXEMPT_FILES` list lands with no judge; a path matching `JUDGE_NEVER_EXEMPT` (`.github/`, `scripts/d1-*`, `scripts/lib/`, `scripts/control-v3*`, `scripts/check*`, `scripts/merge*`, `scripts/judge*`, `scripts/run-e2e*`, `scripts/e2e-*`) can never join that list, and only a judged PR changes it. Every other PR needs a judge ACCEPT for its head commit (Judge identity below); a missing verdict, a verdict for another commit, or a REJECT refuses the merge | `scripts/merge-when-green.mjs#merge-gate`, `scripts/merge-when-green.mjs#JUDGE_EXEMPT_FILES`, `scripts/merge-when-green.mjs#JUDGE_NEVER_EXEMPT`, `tests/unit/merge-gate.test.ts#no exempt file matches a never-exempt pattern` |
 | The judge verdict is a GitHub commit status with context `judge` on the PR head commit, posted by `pnpm judge:post --pr <n> --verdict ACCEPT` (or `--verdict REJECT`) with `JUDGE_GH_TOKEN` (ACCEPT is `success`, REJECT is `failure`). `pnpm merge` reads only statuses created by `judgeLogin` in `scripts/merge-gate.json` on main (no environment override), refuses when no judge login is configured, ignores any status for another commit, refuses when that login is the PR author, and refuses unless the newest such status is `success` | `scripts/merge-when-green.mjs#decideJudgeStatus`, `scripts/judge-post.mjs#judge-post`, `tests/unit/merge-gate.test.ts#a status by another login is ignored`, `tests/unit/merge-gate.test.ts#a status for another commit is ignored`, `tests/unit/merge-gate.test.ts#a REJECT status blocks`, `tests/unit/merge-gate.test.ts#refuses when no judge login is configured` |
+| A pull request run fails unless its body has a non-empty `## Target`, `## Verification`, and `## Evidence` section (`.github/pull_request_template.md`); editing the body re-runs the check | `scripts/check-pr-body.mjs#HEADINGS`, `.github/workflows/check.yml#check-pr-body.mjs`, `.github/workflows/check.yml#edited` |
+| Code, commits, and documents are English: Vietnamese appears only as a glossary label, inside a quoted or code span, as a business name in `NAMES`, or in a UI place (`docs/business/`, `src/labels/`, `views/`, tests); every tracked text file and every commit message since the merge base with `origin/main` is checked | `scripts/check-english.mjs#UI_PLACES`, `scripts/check-english.mjs#NAMES`, `scripts/check-english.mjs#merge-base`, `scripts/check.mjs#check-english` |
+| Every pull request's browser shards upload the final screenshot of each test as the `e2e-screenshots-<shard>` artifact, so a screen change carries its pictures without an agent capturing them | `playwright.config.ts#screenshot: process.env.CI`, `.github/workflows/check.yml#e2e-screenshots-` |
 | The deploy job migrates production D1 before `cf deploy`, and a read-only preflight refuses a missing bookkeeping table on a populated database, an out-of-order pending file, or a failed data precondition | `.github/workflows/check.yml#d1-migrate-production.mjs`, `scripts/lib/d1-migrations.mjs#PRECONDITIONS` |
 
-## Unchecked, and why
+## Unchecked
 
-Twelve rules need judgment, so no script enforces them. They stay prose, and this list keeps them counted rather than hidden.
-
-- A PR body states its target, how it was verified, and its evidence.
-- One commit holds one intent, staged by path.
-- The reviewer and the judge run in parallel on the same head commit; a real finding from either is fixed once and only the judge re-runs. The reviewer's FINDINGS and the judge's verdict land as one PR comment. The judge status itself is the checked row above.
-- A user-visible change updates its owning business, design, or feature map doc.
-- A failure is reproduced before it is fixed, and a failure CI does not reproduce on that commit is reported, not fixed.
-- Business rules come from `docs/business/` and `docs/decisions.tsv`. A missing field or a divergence from a signed frame is a business question, not a code decision.
-- Code, commits, documents, and messages between agents are English, and only a UI label is Vietnamese, decided in the glossary. The label registry is the checked row above.
-- Technical choices are the agent's, and the complex branch wins when the behavior needs it, with the reason stated.
-- A plan, a document, or a green unit test is not proof that a screen works.
-- A screen change carries a `control-v3 snapshot` under `.audit/evidence/`, shown in the reply as one Vietnamese line per screen.
-- Only the judge runs `bbvp-judge-post` (Judge identity); the sudoers rule and the syslog audit make a breach visible, not impossible.
-- Nothing bypasses the commit hook or weakens an assertion. `.skip`, `.only`, and an invented label are separate checked rows.
+None. A rule that needs judgment is the judge's, listed once in `AGENTS.md` (Judge rubric); a rule nothing checks and no judge reads is deleted, not kept as prose.
 
 ## Not covered
 

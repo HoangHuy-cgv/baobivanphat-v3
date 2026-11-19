@@ -9,8 +9,8 @@ that file — this page does not repeat them.
 | `0901000001` | `warehouse` | Kho |
 | `0901000002` | `accountant` | Kế toán |
 | `0901000003` | `director` | Giám đốc |
-| `0901000004` | `sales` | Bán hàng |
-| `0901000005` | `workshop_manager` | Quản lý sản xuất |
+| `0901000004` | `sales` | `Bán hàng` |
+| `0901000005` | `workshop_manager` | `Quản lý sản xuất` |
 
 Temporary password `VanPhat!2026` until changed.
 
