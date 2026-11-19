@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
@@ -22,6 +23,11 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
+      - name: Check the PR body
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/check-pr-body.mjs
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v4
         with:
@@ -87,6 +93,13 @@ jobs:
             .audit/evidence/e2e-results.json
             .audit/evidence/e2e-scope.json
           if-no-files-found: error
+      - name: Upload the screenshots of every browser test
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots-${{ matrix.shardIndex }}
+          path: .audit/playwright/**/*.png
+          if-no-files-found: warn
       - name: Show the dev server log on failure
         if: failure()
         run: cat dev.log

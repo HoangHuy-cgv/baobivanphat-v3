@@ -9,6 +9,7 @@ const steps = [
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "labels", command: "node scripts/check-labels.mjs" },
+  { name: "english", command: "node scripts/check-english.mjs" },
   { name: "features", command: "node scripts/check-features.mjs" },
   { name: "dev port", command: "node scripts/check-dev-port.mjs" },
   { name: "binding types", command: "pnpm exec cf workers types" },

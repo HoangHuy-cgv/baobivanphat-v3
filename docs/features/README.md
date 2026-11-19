@@ -5,7 +5,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 ## Baseline preconditions
 
 - Start the app and wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true` (the command and the operator port are in [AGENTS.md](../../AGENTS.md)). A non-empty `schema.pending` means the running database needs migration (`node scripts/db-migrate.mjs`) before driving, or screens will fail on missing columns.
-- Never drive or seed an instance you have not health-checked. `pnpm test:e2e` is an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
+- Never drive or seed an instance you have not health-checked. `pnpm test:e2e` is an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` `Kế toán`, `0901000003` `Giám đốc`, `0901000004` `Bán hàng`, `0901000005` `Quản lý sản xuất`) and three baseline print tools.
 - The build database is test data. Create the customers, orders, receipts, and payments a flow needs
   in order to be driven, through the browser. `pnpm test:e2e` still owns its own state
   directory so a spec run never depends on what a previous drive left behind.
@@ -21,7 +21,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 ## Proof and skip reporting
 
 - Capture the user action and the saved state it produced. A final frame alone is not proof.
-- Pair PNG screenshots with ARIA snapshots under `.audit/evidence/`. Both must show screen identity and values.
+- CI uploads the final screen of every browser test as the `e2e-screenshots-<shard>` artifact on each PR; read it there instead of capturing your own.
 - A create or edit needs a second read-only view of the stored value: the reopened drawer, the list row, and `Lịch sử sửa`.
 - Name the exact entry point you drove. A green spec proves what that spec covers, never a sibling entry point.
 - Report a skipped or unreachable path with the exact blocker and the missing prerequisite.
