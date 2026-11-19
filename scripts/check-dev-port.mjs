@@ -16,9 +16,6 @@ function fail(message) {
 if (!text("scripts/run-e2e.mjs").includes("e2e refuses port 5173")) {
   fail("scripts/run-e2e.mjs no longer refuses port 5173");
 }
-if (!text("scripts/verify-acceptance.mjs").includes("verify refuses port 5173")) {
-  fail("scripts/verify-acceptance.mjs no longer refuses port 5173");
-}
 
 function walk(rel) {
   const full = path.join(root, rel);
@@ -42,4 +39,4 @@ if (hits.length > 0) {
   fail(`side ports are not instructions\n${hits.join("\n")}`);
 }
 
-console.log("dev port: app is 5173; e2e and verify refuse it");
+console.log("dev port: app is 5173; e2e refuses it");

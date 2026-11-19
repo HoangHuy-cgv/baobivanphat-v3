@@ -1,17 +1,17 @@
 # Bao Bì Vạn Phát v3
 
 Every enforced rule is a row in `docs/tech/gates.md`; `scripts/check-policy.mjs` fails when a
-citation there stops resolving. A rule that is not in that table is not enforced, including the
-sentences below.
+citation there stops resolving. Rules a script cannot check are listed under Unchecked in that
+file. The sentences below are guidance, and where one restates a row, the row wins.
 
 ## Commands
 
 - `pnpm check` — fast local deterministic gate (docs, policy, comments, architecture, labels,
   features, dev port, binding types, typecheck, lint, build, unit tests).
-- `pnpm test:e2e` — the browser suite, for anything a user touches (run `pnpm test:e2e:changed` to print the scoped `tests/e2e/<spec>.spec.ts` list from `scripts/e2e-changed.mjs`, or pass spec paths directly; CI scopes PR runs by diff and runs the full suite on main, sharded across 3 runners and merged before verification).
+- `pnpm test:e2e [spec]` — the browser suite. CI runs it on every PR; agents do not run it locally
+  before a PR. Run one spec locally only to reproduce a failure CI reported. How CI scopes, shards,
+  and verifies the run is `docs/tech/gates.md`.
 - `pnpm db:migrate` — applies `drizzle/*.sql` in file order to the running dev database.
-- `pnpm verify` — the API acceptance smoke, for changes under `src/modules/access/` or `api/`
-  (refuses port 5173; point `VERIFY_BASE_URL` at a scoped server).
 - `node scripts/control-v3.mjs doctor` — before driving any instance.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` — writes its own
   `.json`, `.exit`, and `.stderr`.
@@ -44,20 +44,19 @@ sentences below.
   run on the same commit. A failure that CI does not reproduce on that commit is triaged and reported
   with its evidence, not fixed.
 - A PR body gives the target, how it was verified, and the evidence.
-- Before merge, run the `reviewer` subagent with the PR number and head sha, then the `judge`
-  subagent unless every file is on the judge-exempt list. Post the reviewer's FINDINGS and the
-  judge's verdict as one PR comment. How the judge records a verdict that `pnpm merge` accepts is
-  defined in `docs/tech/gates.md`.
+- Before merge, run the `reviewer` and `judge` subagents in parallel on the same PR number and head
+  sha; skip the judge only when every file is on the judge-exempt list. If either finds a real
+  problem, fix it once, push, and re-run only the judge on the new head. Post the reviewer's
+  FINDINGS and the judge's verdict as one PR comment. How the judge records a verdict that
+  `pnpm merge` accepts is defined in `docs/tech/gates.md`.
 - When the judge escalates, stop and state the one decision needed.
 
 ## Done
 
-- `pnpm check` passes locally with exit 0. For anything a user touches, run the relevant
-  `pnpm test:e2e` specs (the known Windows S4 failure in `tests/e2e/sales.spec.ts` test
-  "S4 Mobile 390 create drawer line row and Chốt đơn stay legible and tappable" is green on Linux CI
-  and does not block) and keep visual `.audit/evidence/` proof, shown as one line per screen: what
-  it shows and what still fails. Local checks are fast feedback; the merge record is CI on the head
-  commit.
+- `pnpm check` passes locally with exit 0. It is the only local gate; CI runs the browser suite on
+  the head commit and is the merge record. For a screen change, keep a `control-v3 snapshot` under
+  `.audit/evidence/` and show it in the reply as one line per screen in Vietnamese: which screen,
+  what it shows, and what still fails.
 - One intent per commit, staged by path. Run `pnpm check` before pushing. A commit that exists on
   one disk is not the record.
 - A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).

@@ -110,7 +110,7 @@ read 2026-11-17. Re-read the limits page before promising a capacity.
 ## 4. Vendor skills
 
 No vendor skill is installed. `skills-lock.json` is empty; that is the vendoring record
-(`v3-skills-owner-call-2026-11-17`). The table lists official skills that were considered.
+(`v3-drop-vendored-skill-2026-11-18`). The table lists official skills that were considered.
 
 | Layer | Official skill | Installed | Use when |
 | :--- | :--- | :--- | :--- |
@@ -128,9 +128,8 @@ Drizzle v1 is stable.
 better-auth phone login: no dedicated skill; use the official page
 <https://better-auth.com/docs/plugins/phone-number> read 2026-11-03.
 
-The repo-local skills live in `.agents/skills/` (`ci-cd-and-automation` and `verify-baobivanphat-v3`).
-`skills-lock.json` lists the skills the skills tool installed. A skill vendored by hand keeps its
-provenance file beside it.
+The repo-local skill is `.agents/skills/verify-baobivanphat-v3/`. `skills-lock.json` lists the
+skills the skills tool installed, and it is empty.
 
 ## 5. Official documentation
 

@@ -11,12 +11,6 @@ export interface Verdict {
   reason: string | null;
 }
 
-export interface IssueComment {
-  id: number | string;
-  body?: string;
-  user?: { login?: string; type?: string } | null;
-}
-
 export declare function requiredJobs(workflow: string): string[];
 
 export declare function requiredJobsFromDisk(root: string): string[];
@@ -26,12 +20,6 @@ export declare function decide(input: {
   runs: CheckRun[];
   headSha: string;
   currentHeadSha: string;
-}): Verdict;
-
-export declare function decideVerdict(input: {
-  comments: IssueComment[];
-  owner: string;
-  headSha: string;
 }): Verdict;
 
 export interface CommitStatus {
@@ -48,8 +36,6 @@ export declare const JUDGE_NEVER_EXEMPT: RegExp[];
 
 export declare const JUDGE_CONTEXT: string;
 
-export declare const FORGEABLE_WARNING: string[];
-
 export declare function decideJudgeStatus(input: {
   statuses: CommitStatus[];
   judgeLogin: string;
@@ -59,7 +45,6 @@ export declare function decideJudgeStatus(input: {
 
 export declare function resolveJudgeLogin(input: {
   configured: string | undefined;
-  env: string | undefined;
 }): { login: string | null; error: string | null };
 
 export declare function repoSlug(): string | null;

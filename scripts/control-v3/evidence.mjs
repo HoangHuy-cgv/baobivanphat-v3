@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import { EVIDENCE_DIR } from "../evidence-path.mjs";
+const EVIDENCE_DIR = ".audit/evidence";
 
 export const DEFAULT_OUT = `${EVIDENCE_DIR}/control-v3`;
 
