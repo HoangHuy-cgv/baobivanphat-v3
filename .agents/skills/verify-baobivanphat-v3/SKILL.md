@@ -34,8 +34,6 @@ Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare
 
 For fast local feedback while iterating on a single screen, pass the specific spec path to `pnpm test:e2e tests/e2e/<spec>.spec.ts`. `pnpm test:e2e` without a flag runs the full suite and remains the CI release proof.
 
-`pnpm verify` seeds and changes passwords; it is not how you look at the app.
-
 ## Doctor
 
 ```powershell
@@ -133,9 +131,7 @@ What counts as proof:
 
 The handover to the operator is visual, in the format `AGENTS.md` `## Done` owns. Capture every screen the change touches with `snapshot`, keep the PNG under `.audit/evidence/<feature>/`, and attach it in the reply. The operator reads the picture, not the diff.
 
-`pnpm verify` (`scripts/verify-acceptance.mjs`) is an HTTP-level acceptance pass against `VERIFY_BASE_URL`. It seeds, signs three roles in, changes their passwords, locks an account, unlocks it, and restores. It writes to the instance it runs against, so run it only on one whose state you own.
-
-What none of this sees: `pnpm check` proves types, lint and unit tests only. Playwright covers only the specs that exist. `control-v3` renders at 1920x1080 desktop by default or 390x844 mobile with `--viewport mobile` (or custom `WxH`). Nothing here drives a physical phone, a printer, or a Cloudflare deploy.
+`pnpm check` proves types, lint and unit tests only. Playwright covers only the specs that exist. `control-v3` renders at 1920x1080 desktop by default or 390x844 mobile with `--viewport mobile` (or custom `WxH`). Nothing here drives a physical phone, a printer, or a Cloudflare deploy.
 
 ## Cleanup
 
