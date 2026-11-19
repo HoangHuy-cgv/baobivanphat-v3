@@ -1,0 +1,9 @@
+date	symptom	class	gate	status
+2026-11-19	Lead committed straight to master when the brief asked for a quick fix	architecture	scripts/check-main.mjs#BASE_MOVED	open
+2026-11-19	A handoff was judged from message text and missed the runtime record	observer	scripts/check-assignment.mjs#NO_ASSIGNMENT	open
+2026-11-19	A routine with no stop condition hit the 400-request turn limit	routine	-	open
+2026-11-19	A partner e2e spec failed once and passed on rerun; never reproduced	local	-	open
+2026-11-19	The judge token sat in the operator PC user environment, so any agent there could post a verdict	security	docs/tech/gates.md#Judge identity	closed
+2026-11-19	catalog-screen-access A1 timed out once on CI browser shard 1, then passed on rerun with no code change	flake	-	open
+2026-11-19	API shape docs drifted from the view functions (customer, subtotal, vat)	docs	scripts/check-api-docs.mjs#api-docs	closed
+2026-11-19	Lead ended its turn after promising to report when a CI run finished, so the report never came	routine	-	open
