@@ -1,4 +1,3 @@
-import { formatSmartDate } from "../../platform/public.ts";
 import {
   formatMicrosQuantity,
   lineGoodsFromMicros,
@@ -53,7 +52,7 @@ export type OrderRowView = {
   tab: SalesTab;
   face: OrderFace;
   faceLabel: string;
-  dateLabel: string;
+  createdAt: string;
   customerName: string;
   brandDisplay: string;
   quantityLabel: string;
@@ -233,7 +232,7 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       tab: placed.tab,
       face: placed.face,
       faceLabel: FACE_LABEL[placed.face],
-      dateLabel: formatSmartDate(order.createdAt),
+      createdAt: order.createdAt,
       customerName: order.customer.name,
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),

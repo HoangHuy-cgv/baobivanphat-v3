@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { Pagination, formatSmartDate, useTablePage } from "../../../platform/public.ts";
+import { Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import type { BlowingLine } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, formatDong } from "../labels.ts";
@@ -67,7 +67,7 @@ export function BlowingTable({
                   data-testid="blowing-row"
                   onClick={() => onOpen(row.id)}
                 >
-                  <td>{formatSmartDate(row.createdAt)}</td>
+                  <td>{<SmartDate at={row.createdAt} />}</td>
                   <td>{row.note ?? "—"}</td>
                   <td>{categoryLabel(row.category, row.kind)}</td>
                   <td className="num">

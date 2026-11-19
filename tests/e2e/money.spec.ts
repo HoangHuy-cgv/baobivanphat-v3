@@ -92,6 +92,16 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", async ({
   await expect(page.getByTestId("money-ledger-table")).toContainText(customerName);
   await expect(page.getByTestId("money-ledger-table")).toContainText("3.000.000 đ");
 
+  const printedDate = page.getByTestId("money-ledger-row").first().locator(".smart-date");
+  await expect(printedDate.locator(".smart-date__screen")).toBeVisible();
+  await expect(printedDate.locator(".smart-date__screen")).toHaveText(/^\d{2}\/\d{2}$/);
+  await expect(printedDate.locator(".smart-date__print")).toBeHidden();
+  await expect(printedDate.locator(".smart-date__print")).toHaveText(/^\d{2}\/\d{2}\/\d{4}$/);
+  await page.emulateMedia({ media: "print" });
+  await expect(printedDate.locator(".smart-date__screen")).toBeHidden();
+  await expect(printedDate.locator(".smart-date__print")).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+
   for (const name of CASHBOOK_COLUMNS) {
     await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }

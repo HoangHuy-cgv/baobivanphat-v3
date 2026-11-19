@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { Pagination, formatSmartDate, useTablePage } from "../../../platform/public.ts";
+import { Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerRow } from "../../../cash/public.ts";
 import { accountLabel, categoryLabel, formatDong, ledgerSubject, stateLabel } from "../labels.ts";
@@ -59,7 +59,7 @@ export function LedgerTable({
                   data-testid="money-ledger-row"
                   onClick={() => onOpen(row.id)}
                 >
-                  <td>{formatSmartDate(row.createdAt)}</td>
+                  <td>{<SmartDate at={row.createdAt} />}</td>
                   <td>{ledgerSubject(row) || "—"}</td>
                   <td>{categoryLabel(row.category, row.kind)}</td>
                   <td className="num">

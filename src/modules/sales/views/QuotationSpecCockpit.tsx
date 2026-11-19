@@ -1,6 +1,6 @@
 import { Form } from "react-router";
 
-import { formatSmartDate } from "../../platform/public.ts";
+import { SmartDate } from "../../platform/public.ts";
 import { withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import type { QuotationView } from "../model/quotation.ts";
@@ -52,9 +52,17 @@ export function QuotationSpecCockpit({
         })`
       : PRINT_TYPE_LABEL[quote.printType];
   const customerValue = quote.customer.name + (quote.brand ? ` (${quote.brand})` : "");
-  const creatorValue =
-    `${quote.salesperson ?? "—"} (${formatSmartDate(quote.createdAt)})` +
-    (quote.expiresAt ? ` · Hạn ${formatSmartDate(quote.expiresAt)}` : "");
+  const creatorValue = (
+    <>
+      {quote.salesperson ?? "—"} (<SmartDate at={quote.createdAt} />)
+      {quote.expiresAt ? (
+        <>
+          {" · Hạn "}
+          <SmartDate at={quote.expiresAt} />
+        </>
+      ) : null}
+    </>
+  );
 
   return (
     <div className="quote-cockpit" data-testid="quote-spec-cockpit">

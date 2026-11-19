@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-import { Pagination, formatSmartDate, useTablePage } from "../../../platform/public.ts";
+import { Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { formatDong, supplierKindLabel } from "../labels.ts";
@@ -106,7 +106,7 @@ export function PayableTable({
                       <span className="child-branch" aria-hidden="true">
                         ↳
                       </span>
-                      <span className="child-date">{formatSmartDate(doc.createdAt)}</span>
+                      <span className="child-date">{<SmartDate at={doc.createdAt} />}</span>
                       {doc.summary}
                     </td>
                     <td>

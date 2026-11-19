@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { Drawer, formatSmartDate } from "../../../platform/public.ts";
+import { Drawer, SmartDate } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { ResolvedBlowingFocus } from "../lens.ts";
 import { categoryLabel, moneyErrorLabel } from "../labels.ts";
@@ -42,7 +42,7 @@ export function BlowingDrawer({
           <dl className="money-spec-grid">
             <div className="money-spec-item">
               <dt>Ngày</dt>
-              <dd className="num-tabular">{formatSmartDate(focus.row.createdAt)}</dd>
+              <dd className="num-tabular">{<SmartDate at={focus.row.createdAt} />}</dd>
             </div>
             {focus.grid.map((field) => {
               const isMainAmount = field.label === AMOUNT_LABEL;

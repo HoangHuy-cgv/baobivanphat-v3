@@ -1,13 +1,12 @@
 import type { CSSProperties } from "react";
 
-import { Pagination, formatSmartDate, useTablePage } from "../../../platform/public.ts";
+import { Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import type { AccountBalance, FinancialAccount, LedgerRow, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, formatDong, ledgerSubject } from "../labels.ts";
 
 type AccountTxn = {
   id: string;
-  date: string;
   rawDate: string;
   subject: string;
   category: string;
@@ -26,7 +25,6 @@ function txnsForAccount(
     if (v.account !== account) continue;
     result.push({
       id: v.id,
-      date: formatSmartDate(v.createdAt),
       rawDate: v.createdAt,
       subject: ledgerSubject(v) || "—",
       category: categoryLabel(v.category, v.kind),
@@ -40,7 +38,6 @@ function txnsForAccount(
     const isIncoming = t.toAccount === account;
     result.push({
       id: t.id,
-      date: formatSmartDate(t.createdAt),
       rawDate: t.createdAt,
       subject: isIncoming
         ? `Chuyển từ ${accountLabel(t.fromAccount)}`
@@ -150,7 +147,7 @@ export function AccountsTable({
                       <span className="child-branch" aria-hidden="true">
                         ↳
                       </span>
-                      <span className="child-date">{txn.date}</span>
+                      <span className="child-date"><SmartDate at={txn.rawDate} /></span>
                       {txn.subject}
                     </td>
                     <td>{txn.category}</td>
