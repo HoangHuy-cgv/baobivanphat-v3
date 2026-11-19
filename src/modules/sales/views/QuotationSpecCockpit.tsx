@@ -1,10 +1,11 @@
 import { Form } from "react-router";
 
+import { formatSmartDate } from "../../platform/public.ts";
 import { withVat } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import type { QuotationView } from "../model/quotation.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
-import { formatAmount, orderDateLabel } from "./frame.ts";
+import { formatAmount } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
 import {
   formatQuoteMaterial,
@@ -52,8 +53,8 @@ export function QuotationSpecCockpit({
       : PRINT_TYPE_LABEL[quote.printType];
   const customerValue = quote.customer.name + (quote.brand ? ` (${quote.brand})` : "");
   const creatorValue =
-    `${quote.salesperson ?? "—"} (${orderDateLabel(quote.createdAt)})` +
-    (quote.expiresAt ? ` · Hạn ${orderDateLabel(quote.expiresAt)}` : "");
+    `${quote.salesperson ?? "—"} (${formatSmartDate(quote.createdAt)})` +
+    (quote.expiresAt ? ` · Hạn ${formatSmartDate(quote.expiresAt)}` : "");
 
   return (
     <div className="quote-cockpit" data-testid="quote-spec-cockpit">

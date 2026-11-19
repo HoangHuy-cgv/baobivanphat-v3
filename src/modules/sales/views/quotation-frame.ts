@@ -1,3 +1,4 @@
+import { formatSmartDate } from "../../platform/public.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   allowsDecimalQuantity,
@@ -10,7 +11,6 @@ import {
   parseQuoteQuantityMicros,
   type QuotationView,
 } from "../model/quotation.ts";
-import { orderDateLabel } from "./frame.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL, QUOTATION_STATE_LABEL } from "./labels.ts";
 
@@ -226,7 +226,7 @@ export function projectQuotations(quotations: QuotationView[], query: string): Q
       id: quote.id,
       code: quote.code,
       tab: placeQuotation(quote),
-      dateLabel: orderDateLabel(quote.createdAt),
+      dateLabel: formatSmartDate(quote.createdAt),
       customerName: quote.customer.name,
       groupLabel: GROUP_LABEL[quote.productGroup],
       printLabel: PRINT_TYPE_LABEL[quote.printType],
@@ -234,7 +234,7 @@ export function projectQuotations(quotations: QuotationView[], query: string): Q
         quote.lines.length === 1
           ? quote.lines[0]!.productName
           : `${quote.lines[0]?.productName ?? "—"} (+${quote.lines.length - 1})`,
-      expiresLabel: quote.expiresAt ? orderDateLabel(quote.expiresAt) : "—",
+      expiresLabel: quote.expiresAt ? formatSmartDate(quote.expiresAt) : "—",
       state: quote.effectiveState,
       stateLabel: QUOTATION_STATE_LABEL[quote.effectiveState],
       searchText,

@@ -1,3 +1,4 @@
+import { formatSmartDate } from "../../platform/public.ts";
 import {
   formatMicrosQuantity,
   lineGoodsFromMicros,
@@ -154,12 +155,6 @@ export type EditPostFields = CreatePostFields & {
 };
 
 const MONEY = new Intl.NumberFormat("vi-VN");
-const VN_DAY_MONTH = new Intl.DateTimeFormat("vi-VN", {
-  timeZone: "Asia/Ho_Chi_Minh",
-  day: "2-digit",
-  month: "2-digit",
-  year: "numeric",
-});
 
 function formatMoney(amount: number): string {
   return `${MONEY.format(amount)} đ`;
@@ -212,12 +207,6 @@ export function listLines(lines: OrderView["lines"]): ListLine[] {
   }));
 }
 
-export function orderDateLabel(createdAt: string): string {
-  const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) return createdAt.slice(0, 10);
-  return VN_DAY_MONTH.format(date);
-}
-
 function fold(text: string): string {
   return text.normalize("NFC").trim().toLowerCase();
 }
@@ -244,7 +233,7 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       tab: placed.tab,
       face: placed.face,
       faceLabel: FACE_LABEL[placed.face],
-      dateLabel: orderDateLabel(order.createdAt),
+      dateLabel: formatSmartDate(order.createdAt),
       customerName: order.customer.name,
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),

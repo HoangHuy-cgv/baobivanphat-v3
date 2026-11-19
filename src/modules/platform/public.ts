@@ -12,6 +12,7 @@ export { ChangeLog } from "./views/ChangeLog.tsx";
 export { Drawer } from "./views/Drawer.tsx";
 export { Pagination, getPageItems } from "./views/Pagination.tsx";
 export { SearchField } from "./views/SearchField.tsx";
+export { formatSmartDate } from "./views/date.ts";
 export { useFitPagination } from "./views/fit-page.ts";
 export { matchesQuery, useTablePage } from "./views/table-page.ts";
 export type { Decoder } from "./model/decode.ts";

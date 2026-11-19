@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 
-import { Pagination, useTablePage } from "../../../platform/public.ts";
+import { Pagination, formatSmartDate, useTablePage } from "../../../platform/public.ts";
 import type { AccountBalance, FinancialAccount, LedgerRow, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { accountLabel, categoryLabel, formatDong, formatMoneyDate, ledgerSubject } from "../labels.ts";
+import { accountLabel, categoryLabel, formatDong, ledgerSubject } from "../labels.ts";
 
 type AccountTxn = {
   id: string;
@@ -26,7 +26,7 @@ function txnsForAccount(
     if (v.account !== account) continue;
     result.push({
       id: v.id,
-      date: formatMoneyDate(v.createdAt),
+      date: formatSmartDate(v.createdAt),
       rawDate: v.createdAt,
       subject: ledgerSubject(v) || "—",
       category: categoryLabel(v.category, v.kind),
@@ -40,7 +40,7 @@ function txnsForAccount(
     const isIncoming = t.toAccount === account;
     result.push({
       id: t.id,
-      date: formatMoneyDate(t.createdAt),
+      date: formatSmartDate(t.createdAt),
       rawDate: t.createdAt,
       subject: isIncoming
         ? `Chuyển từ ${accountLabel(t.fromAccount)}`

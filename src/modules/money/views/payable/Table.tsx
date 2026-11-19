@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 
-import { Pagination, useTablePage } from "../../../platform/public.ts";
+import { Pagination, formatSmartDate, useTablePage } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { formatDong, formatMoneyDate, supplierKindLabel } from "../labels.ts";
+import { formatDong, supplierKindLabel } from "../labels.ts";
 
 function partnerInvoiceSummary(docs: readonly PayableDocument[]): { label: string; tone: "success" | "muted" | "none" } {
   if (docs.length === 0) return { label: "—", tone: "none" };
@@ -106,7 +106,7 @@ export function PayableTable({
                       <span className="child-branch" aria-hidden="true">
                         ↳
                       </span>
-                      <span className="child-date">{formatMoneyDate(doc.createdAt)}</span>
+                      <span className="child-date">{formatSmartDate(doc.createdAt)}</span>
                       {doc.summary}
                     </td>
                     <td>

@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-import { Drawer } from "../../../platform/public.ts";
+import { Drawer, formatSmartDate } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { ResolvedBlowingFocus } from "../lens.ts";
-import { categoryLabel, formatMoneyDate, moneyErrorLabel } from "../labels.ts";
+import { categoryLabel, moneyErrorLabel } from "../labels.ts";
 import { CancelBar } from "../compose/choices.tsx";
 
 const AMOUNT_LABEL = labelFor("field", "amount");
@@ -42,7 +42,7 @@ export function BlowingDrawer({
           <dl className="money-spec-grid">
             <div className="money-spec-item">
               <dt>Ngày</dt>
-              <dd className="num-tabular">{formatMoneyDate(focus.row.createdAt)}</dd>
+              <dd className="num-tabular">{formatSmartDate(focus.row.createdAt)}</dd>
             </div>
             {focus.grid.map((field) => {
               const isMainAmount = field.label === AMOUNT_LABEL;
