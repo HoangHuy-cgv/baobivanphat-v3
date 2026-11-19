@@ -57,6 +57,7 @@ only home.
 - Business rules come from `docs/business/` and `docs/decisions.tsv`. A rule no document owns is
   never invented in code; a missing field or a divergence from a signed frame is escalated as a
   business question.
+- Unaccented Vietnamese in code, docs, or commit messages (for example `sua loi`) is flagged when seen; the English check reads only accented letters.
 - No assertion is weakened to turn a run green: no loosened `expect(`, deleted check, or widened
   tolerance.
 - The Mandatory UI Laws above hold.
