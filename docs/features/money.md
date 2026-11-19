@@ -28,7 +28,7 @@
 - **Standalone `/blowing`.** Open `/blowing` via sidebar or URL. Confirm the 4 static KPI cards (`Doanh thu`, `Chi phí`, `Kết quả tháng`, `Quỹ Máy thổi`) and table headers. Verify `Máy thổi` appears on the home page card strip.
 - **Draft deep link and create drawer.** Open `/money?status=draft`. Confirm `Sổ quỹ` is selected and `Nháp` is pressed. Click `Lập phiếu`, verify drawer opens, switch to `NCC hoàn tiền` (`331`), verify required supplier picker, submit and confirm receipt opens in detail drawer.
 - **Role gate.** Open `/money` and `/blowing` as Sales or Warehouse and confirm refusal. Open as Accountant and confirm all tabs and routes are accessible.
-- **Proof.** Inspect the PNG captures under `.audit/evidence/money-fe2/` and confirm every test in `pnpm test:e2e tests/e2e/money.spec.ts` passes cleanly.
+- **Proof.** Inspect the PNG captures under `.audit/evidence/money-fe2/` and confirm every test in `tests/e2e/money.spec.ts` passed in the CI run on the head commit.
 
 ## Gotchas
 

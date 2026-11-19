@@ -5,7 +5,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 ## Baseline preconditions
 
 - Start the app and wait until `node scripts/control-v3.mjs doctor` reports `reachable: true`, `browser.available: true`, an empty `schema.pending`, and `usable: true` (the command and the operator port are in [AGENTS.md](../../AGENTS.md)). A non-empty `schema.pending` means the running database needs migration (`node scripts/db-migrate.mjs`) before driving, or screens will fail on missing columns.
-- Never drive or seed an instance you have not health-checked. Use `pnpm test:e2e` for an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
+- Never drive or seed an instance you have not health-checked. `pnpm test:e2e` is an isolated clean run against the five seeded employees (`0901000001` Kho, `0901000002` Kế toán, `0901000003` Giám đốc, `0901000004` Bán hàng, `0901000005` Quản lý sản xuất) and three baseline print tools.
 - The build database is test data. Create the customers, orders, receipts, and payments a flow needs
   in order to be driven, through the browser. `pnpm test:e2e` still owns its own state
   directory so a spec run never depends on what a previous drive left behind.
@@ -14,7 +14,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 
 - Start every recipe from its stated preconditions. Navigate through real menus, tabs, buttons, and inputs.
 - Address screens by accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles. Never use visual coordinates or CSS classes.
-- Run scripted journeys with `pnpm test:e2e <spec-file>`. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`.
+- The `pnpm test:e2e` commands in this map and in every recipe name the spec CI runs for that flow. Agents do not run them locally before a PR ([AGENTS.md](../../AGENTS.md)); run one locally only to reproduce a failure CI reported. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`.
 - Pass `--phone <phone>` whenever behavior depends on the role. Pass `--phone none` on public screens.
 - Keep every proof artifact after cleanup.
 
