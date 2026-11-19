@@ -223,15 +223,15 @@ export function PurchaseOrderViewDrawer({
           <div />
           <div className="order-pay">
             <span className="order-pay__label">Tiền hàng</span>
-            <span className="num">{formatMoney(order.subtotal)}</span>
+            <span className="num" data-testid="po-subtotal">{formatMoney(order.subtotal)}</span>
 
             <span className="order-pay__label">{labelFor("money", "vat_amount")}</span>
-            <span className="num">{formatMoney(order.vat)}</span>
+            <span className="num" data-testid="po-vat">{formatMoney(order.vat)}</span>
 
             <div className="order-pay__rule" />
 
             <span className="order-pay__label order-pay__total">{labelFor("money", "goods_amount")}</span>
-            <span className="num order-pay__total">{formatMoney(order.amount)}</span>
+            <span className="num order-pay__total" data-testid="po-amount">{formatMoney(order.amount)}</span>
 
             <span className="order-pay__label">Đã thanh toán</span>
             <span className="num">{formatMoney(order.paid)}</span>

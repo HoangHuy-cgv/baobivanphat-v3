@@ -133,6 +133,38 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   const printBtn = page.locator(".sales-print");
   await expect(printBtn).toBeVisible();
   await expect(page.getByTestId("po-view-status")).toBeVisible();
+
+  const poId = (await poRow.getAttribute("data-testid"))?.replace(/^po-row-/, "") ?? "";
+  expect(poId).not.toBe("");
+  const poRes = await page.request.get(`/api/purchase/orders/${poId}`);
+  expect(poRes.status()).toBe(200);
+  const { order: po } = (await poRes.json()) as {
+    order: {
+      subtotal: number;
+      vat: number;
+      amount: number;
+      lines: Array<{ quantity: number; unitPrice: number; lineAmount: number }>;
+    };
+  };
+
+  expect(po.lines).toHaveLength(1);
+  const firstLine = po.lines[0];
+  if (firstLine === undefined) throw new Error("the purchase order must have one line");
+  expect(firstLine.quantity).toBe(500);
+  expect(firstLine.unitPrice).toBe(50_000);
+  expect(firstLine.lineAmount).toBe(25_000_000);
+  expect(po.subtotal).toBe(25_000_000);
+  expect(po.vat).toBe(2_000_000);
+  expect(po.amount).toBe(27_000_000);
+  expect(po.subtotal).toBe(po.lines.reduce((sum, line) => sum + line.lineAmount, 0));
+  expect(po.vat).toBe(po.amount - po.subtotal);
+  expect(po.amount).toBe(po.subtotal + po.vat);
+
+  const money = (value: number) => `${new Intl.NumberFormat("vi-VN").format(value)} đ`;
+  await expect(page.getByTestId("po-subtotal")).toHaveText(money(po.subtotal));
+  await expect(page.getByTestId("po-vat")).toHaveText(money(po.vat));
+  await expect(page.getByTestId("po-amount")).toHaveText(money(po.amount));
+
   await page.waitForTimeout(200);
   await page.screenshot({ path: ".audit/evidence/purchase_drawer_view_po_1920.png", fullPage: true });
 
