@@ -18,6 +18,8 @@ resolving or has no `#needle`.
 | Design tokens live in `src/modules/platform/public.css`; no other stylesheet declares a custom property | `scripts/check-architecture.mjs#design-tokens` |
 | Drawer shell, close, footer, and button tiers live in `src/modules/platform/public.css`; no other module stylesheet styles `.drawer-backdrop`, `.drawer-panel`, `.drawer-header`, `.drawer-header__close`, `.drawer-footer`, or `.button--*` | `scripts/check-architecture.mjs#drawer-chrome` |
 | Drawer views never render `"Hủy bỏ"`, dead `.drawer-footer--right`, or `action/close` (`Đóng`) inside `.drawer-footer` | `scripts/check-architecture.mjs#drawer-footer-hygiene` |
+| A view renders the short name: it never renders `product.full_name` or `partner.full_name` as text, except in a print/export path or a read-only `<details>` toggle | `scripts/check-architecture.mjs#short-name-view` |
+| A view renders dates through `SmartDate` or `formatSmartDate` and never builds a date format itself | `scripts/check-architecture.mjs#smart-date-view` |
 | Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs#tests-public-surface` |
 | A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js#drizzle-orm` |
 | Pure `model/` never imports views, `.tsx`, or a `public.ts` barrel | `eslint.config.js#Dune 1-way` |
