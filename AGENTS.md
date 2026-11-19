@@ -30,10 +30,13 @@ sentences are guidance, and where one restates a row, the row wins.
 
 ## Loop
 
-- Before merge, run the `reviewer` and `judge` subagents in parallel on the same PR number and head
-  sha; skip the judge only when every file is on the judge-exempt list. If either finds a real
-  problem, fix it once, push, and re-run only the judge on the new head. How the judge records a
-  verdict that `pnpm merge` accepts is defined in `docs/tech/gates.md`.
+- Every PR runs the `reviewer` subagent on its head sha. A PR that touches no gate-class path
+  merges when CI is green and the reviewer finds nothing; there is no human verdict and no token.
+  The classes are `scripts/merge-when-green.mjs#GATE_PATHS`.
+- A PR that touches a gate-class path also runs the `judge` subagent, and one human ACCEPT for the
+  head commit is required. If either finds a real problem, fix it once, push, and re-run only the
+  judge on the new head. How the judge records a verdict that `pnpm merge` accepts is defined in
+  `docs/tech/gates.md`.
 - When the judge escalates, stop and state the one decision needed.
 
 ## Done

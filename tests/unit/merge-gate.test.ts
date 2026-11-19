@@ -8,9 +8,9 @@ import { judgeStatus, parseJudgeArgs } from "../../scripts/judge-post.mjs";
 import {
   decide,
   decideJudgeStatus,
-  JUDGE_EXEMPT_FILES,
-  JUDGE_NEVER_EXEMPT,
-  needsJudge,
+  GATE_PATHS,
+  needsHuman,
+  NO_HUMAN_FILES,
   requiredJobs,
   requiredJobsFromDisk,
   resolveJudgeLogin,
@@ -115,17 +115,17 @@ describe("merge gate", () => {
     expect(requiredJobs(workflow)).toEqual(["browser"]);
   });
 
-  it("needs no judge when every file is on the exempt list", () => {
-    expect(needsJudge(["scripts/clean.mjs", "docs/tech/stack.md", "tests/unit/cli-doc.test.ts"])).toBe(false);
+  it("needs no human when every file is on the no-human list", () => {
+    expect(needsHuman(["scripts/clean.mjs", "docs/tech/stack.md", "tests/unit/cli-doc.test.ts"])).toBe(false);
   });
 
-  it("needs a judge for a file next to an exempt one but not on the list", () => {
-    expect(needsJudge(["scripts/db-migrate.mjs"])).toBe(true);
-    expect(needsJudge(["docs/tech/gates.md"])).toBe(true);
-    expect(needsJudge(["tests/unit/merge-gate.test.ts"])).toBe(true);
+  it("needs a human for a gate file next to an ordinary one", () => {
+    expect(needsHuman(["scripts/db-migrate.mjs"])).toBe(true);
+    expect(needsHuman(["docs/tech/gates.md"])).toBe(true);
+    expect(needsHuman(["tests/unit/merge-gate.test.ts"])).toBe(true);
   });
 
-  it("needs a judge for gate-enforcement and production scripts", () => {
+  it("needs a human for gate-enforcement and production scripts", () => {
     for (const file of [
       "scripts/check-policy.mjs",
       "scripts/merge-when-green.mjs",
@@ -139,38 +139,49 @@ describe("merge gate", () => {
       "scripts/control-v3/cli.mjs",
       ".github/workflows/check.yml",
     ]) {
-      expect(needsJudge([file])).toBe(true);
+      expect(needsHuman([file])).toBe(true);
     }
   });
 
-  it("no exempt file matches a never-exempt pattern", () => {
-    const clashes = JUDGE_EXEMPT_FILES.filter((file) => JUDGE_NEVER_EXEMPT.some((pattern) => pattern.test(file)));
+  it("no no-human file matches a gate path", () => {
+    const clashes = NO_HUMAN_FILES.filter((file) => GATE_PATHS.some((pattern) => pattern.test(file)));
     expect(clashes).toEqual([]);
   });
 
-  it("every exempt file exists on disk", () => {
-    const missing = JUDGE_EXEMPT_FILES.filter((file) => !existsSync(path.join(root, file)));
+  it("every no-human file exists on disk", () => {
+    const missing = NO_HUMAN_FILES.filter((file) => !existsSync(path.join(root, file)));
     expect(missing).toEqual([]);
   });
 
-  it("needs a judge for a rename out of product code", () => {
-    expect(needsJudge(["scripts/foo.ts", "src/modules/sales/orders.ts"])).toBe(true);
+  it("needs a human for a rename out of product code", () => {
+    expect(needsHuman(["scripts/foo.ts", "src/modules/sales/orders.ts"])).toBe(true);
   });
 
-  it("needs a judge when product code changes", () => {
-    expect(needsJudge(["scripts/e2e-changed.mjs", "src/modules/sales/service/orders.ts"])).toBe(true);
+  it("needs no human for product code with its unit test", () => {
+    expect(
+      needsHuman([
+        "src/modules/sales/service/orders.ts",
+        "tests/unit/orders.test.ts",
+        "docs/business/money.md",
+      ]),
+    ).toBe(false);
   });
 
-  it("needs a judge when business docs change", () => {
-    expect(needsJudge(["scripts/check-docs.mjs", "docs/business/money.md"])).toBe(true);
+  it("needs no human when only e2e specs change", () => {
+    expect(needsHuman(["tests/e2e/sales.spec.ts"])).toBe(false);
   });
 
-  it("needs a judge when e2e specs change", () => {
-    expect(needsJudge(["tests/e2e/sales.spec.ts"])).toBe(true);
+  it("needs a human when a gate script changes beside product code", () => {
+    expect(needsHuman(["scripts/e2e-changed.mjs", "src/modules/sales/service/orders.ts"])).toBe(true);
   });
 
-  it("needs a judge when the file list is empty", () => {
-    expect(needsJudge([])).toBe(true);
+  it("needs a human for a migration or a root build config", () => {
+    expect(needsHuman(["drizzle/0019_purchase.sql"])).toBe(true);
+    expect(needsHuman(["package.json"])).toBe(true);
+  });
+
+  it("needs a human when the file list is empty", () => {
+    expect(needsHuman([])).toBe(true);
   });
 
   it("allows a success status by the judge login on the head", () => {

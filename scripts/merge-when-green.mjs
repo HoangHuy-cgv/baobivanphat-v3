@@ -89,7 +89,7 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
   return { allowed: true, lines, reason: null };
 }
 
-export const JUDGE_EXEMPT_FILES = [
+export const NO_HUMAN_FILES = [
   "scripts/clean.mjs",
   "docs/tech/stack.md",
   "docs/tech/module-spec.md",
@@ -97,8 +97,10 @@ export const JUDGE_EXEMPT_FILES = [
   "tests/unit/parse-material-spec.test.ts",
 ];
 
-export const JUDGE_NEVER_EXEMPT = [
+export const GATE_PATHS = [
   /^\.github\//,
+  /^\.githooks\//,
+  /^drizzle\//,
   /^scripts\/d1-/,
   /^scripts\/lib\//,
   /^scripts\/control-v3/,
@@ -107,12 +109,21 @@ export const JUDGE_NEVER_EXEMPT = [
   /^scripts\/judge/,
   /^scripts\/run-e2e/,
   /^scripts\/e2e-/,
+  /^tests\/unit\/merge-gate\.test\.ts$/,
+  /^docs\/tech\/gates\.md$/,
+  /^docs\/decisions\.tsv$/,
+  /^(package\.json|pnpm-lock\.yaml|tsconfig\.json|eslint\.config\.js|vite\.config\.[a-z]+|index\.html)$/,
 ];
 
-export function needsJudge(files) {
+const PRODUCT_PATHS = [/^src\//, /^app\//, /^api\//, /^tests\//, /^docs\//, /^public\//];
+
+export function needsHuman(files) {
   if (files.length === 0) return true;
-  if (files.some((file) => JUDGE_NEVER_EXEMPT.some((pattern) => pattern.test(file)))) return true;
-  return files.some((file) => !JUDGE_EXEMPT_FILES.includes(file));
+  return files.some((file) => {
+    if (NO_HUMAN_FILES.includes(file)) return false;
+    if (GATE_PATHS.some((pattern) => pattern.test(file))) return true;
+    return !PRODUCT_PATHS.some((pattern) => pattern.test(file));
+  });
 }
 
 export const JUDGE_CONTEXT = "judge";
@@ -292,8 +303,8 @@ async function main(argv) {
     if (moreFiles) {
       return fail(`files for pr #${pr} exceed 1000 entries; split the PR so every file is judged`);
     }
-    if (!needsJudge(files)) {
-      console.log("  judge skipped: every file is on JUDGE_EXEMPT_FILES");
+    if (!needsHuman(files)) {
+      console.log("  sign-off skipped: no gate-class path changed, CI is the verdict");
     } else {
       const judge = await readJudge(token, repo, headSha, prState.user?.login ?? "");
       if (judge.error) return fail(judge.error);
@@ -301,7 +312,7 @@ async function main(argv) {
       if (!judge.verdict.allowed) return fail(judge.verdict.reason);
     }
   } else {
-    console.log("merge-gate: judge not checked without --pr");
+    console.log("merge-gate: sign-off not checked without --pr");
   }
 
   const checks = await call(token, "GET", `/repos/${repo}/commits/${headSha}/check-runs?per_page=100`);
