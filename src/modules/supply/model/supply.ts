@@ -143,7 +143,7 @@ export function lineAmount(micros: number, unitPrice: number): number {
   return Math.round((micros * unitPrice) / MICROS);
 }
 
-function withVatRate(exVat: number, vatRate: number): number {
+export function withVatRate(exVat: number, vatRate: number): number {
   return Math.round((exVat * (100 + vatRate)) / 100);
 }
 

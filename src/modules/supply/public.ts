@@ -16,6 +16,7 @@ export {
   STOCK_UNITS,
   SupplyError,
   toQuantity,
+  withVatRate,
   type PrintJobState,
   type PrintUnit,
   type PurchaseLineKind,
