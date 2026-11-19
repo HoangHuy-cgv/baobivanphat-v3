@@ -101,11 +101,15 @@ export const material = sqliteTable(
     lengthMm: integer("length_mm"),
     heightMm: integer("height_mm"),
     ply: integer("ply"),
+    minStock: integer("min_stock"),
     status: text("status").$type<PartnerStatus>().notNull().default("active"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
-  (table) => [uniqueIndex("material_name_key_unique").on(table.nameKey)],
+  (table) => [
+    uniqueIndex("material_name_key_unique").on(table.nameKey),
+    check("material_min_stock", sql`${table.minStock} is null or ${table.minStock} >= 0`),
+  ],
 );
 
 export const productComponent = sqliteTable(
@@ -152,6 +156,7 @@ export const product = sqliteTable(
     silkPrintPrice: integer("silk_print_price"),
     customerId: text("customer_id"),
     pendingPlateFee: integer("pending_plate_fee").notNull().default(0),
+    minStock: integer("min_stock"),
     status: text("status").$type<PartnerStatus>().notNull().default("active"),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
@@ -255,6 +260,7 @@ export const product = sqliteTable(
       "product_pending_plate_fee",
       sql`${table.pendingPlateFee} >= 0`,
     ),
+    check("product_min_stock", sql`${table.minStock} is null or ${table.minStock} >= 0`),
   ],
 );
 

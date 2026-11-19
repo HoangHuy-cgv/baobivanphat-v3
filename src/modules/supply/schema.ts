@@ -184,6 +184,7 @@ export const stockLedgerEntry = sqliteTable(
     move: text("move").notNull(),
     materialId: text("material_id"),
     productId: text("product_id"),
+    warehouse: text("warehouse").notNull().default("van_phat"),
     unit: text("unit").notNull(),
     quantityMicros: integer("quantity_micros").notNull(),
     referenceType: text("reference_type").notNull(),
@@ -194,13 +195,21 @@ export const stockLedgerEntry = sqliteTable(
   },
   (table) => [
     index("stock_ledger_entry_item").on(table.materialId, table.productId),
+    index("stock_ledger_entry_warehouse").on(table.warehouse, table.materialId, table.productId),
     check(
       "stock_ledger_entry_move_allowed",
       sql`${table.move} in ('receipt', 'production_in', 'issue', 'issue_return', 'scrap_in', 'delivery', 'supplier_return', 'adjustment', 'print_writeoff')`,
     ),
     check("stock_ledger_entry_item", sql`${table.materialId} is not null or ${table.productId} is not null`),
+    check(
+      "stock_ledger_entry_warehouse_allowed",
+      sql`${table.warehouse} in ('van_phat', 'blowing_machine')`,
+    ),
     check("stock_ledger_entry_unit_allowed", sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`),
     check("stock_ledger_entry_quantity_nonzero", sql`${table.quantityMicros} <> 0`),
-    check("stock_ledger_entry_reference_allowed", sql`${table.referenceType} in ('receipt', 'print_job')`),
+    check(
+      "stock_ledger_entry_reference_allowed",
+      sql`${table.referenceType} in ('receipt', 'print_job', 'adjustment')`,
+    ),
   ],
 );

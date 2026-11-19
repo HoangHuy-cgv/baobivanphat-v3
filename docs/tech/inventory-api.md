@@ -11,7 +11,7 @@ Every handler answers JSON. A refusal is `{ "error": "<code>" }`; the code is on
 | `401` | `unauthorized` |
 | `403` | `no_permission` |
 | `404` | `item_not_found` |
-| `400` | `invalid_warehouse`, `invalid_quantity`, `no_change`, `item_unit_missing` |
+| `400` | `invalid_warehouse`, `invalid_quantity`, `invalid_window`, `no_change`, `item_unit_missing` |
 
 Quantities on the wire are plain numbers in the row unit (`meter`, `kg`, `piece`, `roll`); the database stores micros, and `piece` and `roll` take whole numbers. Money is whole VND. A quantity that a stored row cannot express is refused with `invalid_quantity` before any write.
 
@@ -77,7 +77,7 @@ StockBalanceRow = {
 
 * `warehouse` is required; a missing or unknown value is `invalid_warehouse`.
 * `itemId` is a material id, a product id, or `<materialId>:<productId>` for a printed-film pair. An id that names no material and no product is `item_not_found`.
-* The card is the read-only immutable ledger, newest first. `from` and `to` are optional ISO bounds; the window includes `from` and excludes `to`.
+* The card is the read-only immutable ledger, newest first. `from` and `to` are optional ISO bounds; the window includes `from` and excludes `to`, and an unparsable instant is `invalid_window`.
 * `quantity` is signed, positive for a movement into the warehouse and negative for a movement out.
 * `runningBalance` is the chronological balance after that movement for that item x warehouse, counting history before `from`.
 * `move` is the full ledger enum and no real movement is hidden: `receipt`, `issue`, `issue_return`, `scrap_in`, `delivery`, `supplier_return`, `adjustment`, `production_in`, `print_writeoff`.
@@ -110,7 +110,7 @@ StockCardRow = {
 
 `POST /api/inventory/adjust`
 
-`itemId` names one material or one product; a printed-film pair is not adjustable in this slice and refuses with `item_not_found`. `delta = actualQuantity - closingQuantity` for that item x warehouse at the moment of the call, and `actualQuantity` may be `0`. A zero delta is refused with `no_change` because the ledger forbids a zero-quantity row. The unit is the material's `material_unit`, `piece` for a product, or the latest ledger unit when a material carries no unit; an item with none of the three refuses with `item_unit_missing`.
+`itemId` names one material or one product; a printed-film pair is not adjustable in this slice and refuses with `item_not_found`. `delta = actualQuantity - closingQuantity` for that item x warehouse at the moment of the call, and `actualQuantity` may be `0`. A zero delta is refused with `no_change` because the ledger forbids a zero-quantity row. The unit is the material's `material_unit`, else the latest ledger unit for that item, else `piece` for a product; an item with none of the three refuses with `item_unit_missing`.
 
 ```ts
 StockAdjustmentInput = {

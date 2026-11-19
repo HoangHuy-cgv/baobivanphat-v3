@@ -54,6 +54,7 @@ export type CatalogProduct = {
   silkPrintPrice: number | null;
   customerId: string | null;
   pendingPlateFee: number;
+  minStock: number | null;
   hasBom: boolean;
   hasTag: boolean;
   spec: ProductSpec;
@@ -101,6 +102,7 @@ type ProductRow = {
   silk_print_price: number | null;
   customer_id: string | null;
   pending_plate_fee: number | null;
+  min_stock: number | null;
   status: string | null;
 };
 
@@ -112,7 +114,7 @@ const PRODUCT_COLUMNS =
   "id, code, name, product_group, print_type, pouch_style, seal_type, closure, " +
   "features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, " +
   "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, material_spec, " +
-  "selling_price, silk_print_price, customer_id, pending_plate_fee, status";
+  "selling_price, silk_print_price, customer_id, pending_plate_fee, min_stock, status";
 
 const decodePartnerRow = obj<PartnerRow>({
   id: text,
@@ -155,6 +157,7 @@ const decodeProductRow = obj<ProductRow>({
   silk_print_price: nullable(count),
   customer_id: nullable(text),
   pending_plate_fee: nullable(count),
+  min_stock: nullable(count),
   status: nullable(oneOf(PARTNER_STATUSES)),
 });
 
@@ -228,6 +231,7 @@ function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduc
     silkPrintPrice: row.silk_print_price,
     customerId: row.customer_id,
     pendingPlateFee: row.pending_plate_fee ?? 0,
+    minStock: row.min_stock,
     hasBom: withBom.has(row.id),
     hasTag: features.includes("tag"),
     spec,
@@ -314,6 +318,7 @@ export type CatalogMaterial = {
   fullName: string | null;
   group: MaterialGroup | null;
   unit: MaterialUnit | null;
+  minStock: number | null;
   active: boolean;
 };
 
@@ -324,6 +329,7 @@ const decodeMaterialRow = obj<{
   full_name: string | null;
   material_group: MaterialGroup | null;
   material_unit: MaterialUnit | null;
+  min_stock: number | null;
   status: string;
 }>({
   id: text,
@@ -332,12 +338,13 @@ const decodeMaterialRow = obj<{
   full_name: nullable(text),
   material_group: nullable(oneOf(MATERIAL_GROUPS)),
   material_unit: nullable(oneOf(MATERIAL_UNITS)),
+  min_stock: nullable(count),
   status: oneOf(PARTNER_STATUSES),
 });
 
 export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
   const result = await env.DB.prepare(
-    "select id, code, name, full_name, material_group, material_unit, status from material order by code",
+    "select id, code, name, full_name, material_group, material_unit, min_stock, status from material order by code",
   ).all<Record<string, unknown>>();
   return (result.results ?? []).map((raw) => {
     const row = decodeMaterialRow(raw);
@@ -348,6 +355,7 @@ export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
       fullName: row.full_name,
       group: row.material_group,
       unit: row.material_unit,
+      minStock: row.min_stock,
       active: row.status === "active",
     };
   });

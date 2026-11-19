@@ -1,0 +1,110 @@
+import { allocateCode } from "../../platform/public.ts";
+import type { Env } from "../../platform/public.ts";
+import {
+  STOCK_WAREHOUSES,
+  appendStockMovements,
+  member,
+  parseMicros,
+  readStockLatestUnit,
+  stockBalanceMicros,
+  toQuantity,
+  type StockWarehouse,
+} from "../../supply/public.ts";
+import { InventoryError } from "../model/inventory.ts";
+import { stockAdjustment } from "../schema.ts";
+import { dbFor } from "./db.ts";
+import { identityOf, loadItemCatalog, resolveItem } from "./items.ts";
+import { json, optionalText, readBody, withSession } from "./session.ts";
+
+function parseWarehouse(value: string | null): StockWarehouse {
+  if (!member(STOCK_WAREHOUSES, value)) {
+    throw new InventoryError("invalid_warehouse", `${String(value)} is not a stock warehouse`);
+  }
+  return value;
+}
+
+export async function adjustStock(env: Env, request: Request, now: Date = new Date()): Promise<Response> {
+  return withSession(
+    env,
+    request,
+    { screen: true, action: "record_stock_adjustment" },
+    async (session) => {
+      const body = await readBody(request);
+      const itemId = optionalText(body.itemId);
+      if (itemId === null) throw new InventoryError("item_not_found", "an adjustment names one item");
+      const warehouse = parseWarehouse(optionalText(body.warehouse));
+
+      const catalog = await loadItemCatalog(env);
+      const item = resolveItem(catalog, itemId, { allowPair: false });
+      const latest = await readStockLatestUnit(env, item.materialId, item.productId);
+      const identity = identityOf(catalog, item.materialId, item.productId, warehouse, latest);
+
+      const actualMicros = parseMicros(body.actualQuantity, identity.unit, true);
+      const bookMicros = await stockBalanceMicros(env, warehouse, item.materialId, item.productId);
+      const deltaMicros = actualMicros - bookMicros;
+      if (deltaMicros === 0) {
+        throw new InventoryError("no_change", "the counted quantity matches the ledger balance");
+      }
+
+      const id = crypto.randomUUID();
+      const allocated = await allocateCode(env, {
+        request: { kind: "document", prefix: "KK" },
+        requestId: id,
+        at: now,
+      });
+      const note = optionalText(body.note);
+
+      await dbFor(env).insert(stockAdjustment).values({
+        id,
+        code: allocated.code,
+        materialId: item.materialId,
+        productId: item.productId,
+        warehouse,
+        unit: identity.unit,
+        bookQuantityMicros: bookMicros,
+        actualQuantityMicros: actualMicros,
+        deltaMicros,
+        note,
+        createdBy: session.employeeId,
+        createdAt: now,
+      });
+
+      await appendStockMovements(
+        env,
+        session.employeeId,
+        [
+          {
+            move: "adjustment",
+            materialId: item.materialId,
+            productId: item.productId,
+            warehouse,
+            unit: identity.unit,
+            quantityMicros: deltaMicros,
+            referenceType: "adjustment",
+            referenceId: id,
+            referenceLineId: null,
+          },
+        ],
+        now,
+      );
+
+      return json(
+        {
+          adjustment: {
+            id,
+            code: allocated.code,
+            itemId: identity.id,
+            warehouse,
+            unit: identity.unit,
+            bookQuantity: toQuantity(bookMicros),
+            actualQuantity: toQuantity(actualMicros),
+            delta: toQuantity(deltaMicros),
+            note,
+            createdAt: now.toISOString(),
+          },
+        },
+        201,
+      );
+    },
+  );
+}
