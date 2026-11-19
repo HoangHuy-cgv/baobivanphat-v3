@@ -24,7 +24,7 @@ Status 2026-11-19: `/catalog` and `/purchase` (including the `Gia công in lụa
 5. `docs/business/money.md` - cash vouchers, the two prepaid gates, refunds, accounting readiness.
 6. `docs/business/roles.md` - seven roles, one role per person who uses the app.
 7. `docs/business/catalog.md` - partners, products and materials, tooling, and the pouch matrix in section 4.
-8. `docs/designs/ui-contract.md` - UI layout contract, design system tokens, drawer modes, the six screen states, and the Definition of Done for a screen.
+8. `docs/designs/ui-contract.md` - the operating model and viewport, the mandatory UI laws, design tokens, shared UI primitives, the six screen states, and the Definition of Done for a screen.
 9. `docs/FEATURES.md` - what gets built, in what order, with what proof.
 10. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
 11. `docs/decisions.tsv` - why each rule exists, dated.

@@ -14,7 +14,7 @@ Domain terms follow [glossary.md](../business/glossary.md), [roles.md](../busine
 
 ## 2. Mandatory UI laws (MUST & MUST NOT)
 
-Every agent and reviewer enforces these laws without exception. Any violation is an automatic review FAIL.
+A law that has a gate row in [gates.md](../tech/gates.md) is enforced by that gate. Every other law here fails in review.
 
 ### Law 1: Short-name only (`name`)
 * **MUST:** Every table cell, picker, header, drawer row, and chip MUST display `name` (short-name) only (e.g. `Màng PET in 888 Phấn Thơm`, `Hạt nhựa PE`, `Vòi 16`, `Hương Việt`).
