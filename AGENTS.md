@@ -30,9 +30,9 @@ sentences are guidance, and where one restates a row, the row wins.
 
 ## Loop
 
-- A PR merges only through `scripts/merge-when-green.mjs`, which merges the PR head sha when every
-  unconditional job in `check.yml` and `pr-body.yml` is green on that head and the PR is still on it.
-  CI is the merge decision; there is no human verdict, approving review, or token.
+- A PR merges only through `scripts/merge-when-green.mjs`. The `merge` job runs it on every green PR,
+  with the same rule: every unconditional job in `check.yml` and `pr-body.yml` green on that head, and
+  the PR still on it. CI is the merge decision; there is no human verdict, approving review, or token.
 - The `reviewer` subagent, defined by Lead, runs on every PR head sha as advisory. It reads the
   residual rubric below plus the verification artifacts (the `e2e-screenshots-<shard>` images and the
   `.audit/evidence/` result files); it never re-reads what a gate already decides. Its verdict does not
@@ -46,7 +46,7 @@ sentences are guidance, and where one restates a row, the row wins.
   the head commit (a docs-only PR skips it) and is the merge record, and its `e2e-screenshots-<shard>` artifacts show the
   screens.
 - A commit that exists on one disk is not the record.
-- A merge into main happens only through `pnpm merge --pr <n>` (`docs/tech/gates.md`).
+- A merge into main happens only through `scripts/merge-when-green.mjs`, run by the `merge` job or by hand with `pnpm merge --pr <n>` (`docs/tech/gates.md`).
 
 ## Review rubric
 
