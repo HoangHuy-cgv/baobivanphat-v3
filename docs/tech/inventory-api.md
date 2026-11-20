@@ -11,9 +11,9 @@ Every handler answers JSON. A refusal is `{ "error": "<code>" }`; the code is on
 | `401` | `unauthorized` |
 | `403` | `no_permission` |
 | `404` | `item_not_found` |
-| `400` | `invalid_warehouse`, `invalid_quantity`, `invalid_window`, `no_change`, `item_unit_missing` |
+| `400` | `invalid_warehouse`, `invalid_quantity`, `invalid_window`, `no_change`, `item_unit_missing`, `negative_book_balance` |
 
-Quantities on the wire are plain numbers in the row unit (`meter`, `kg`, `piece`, `roll`); the database stores micros, and `piece` and `roll` take whole numbers. Money is whole VND. A quantity that a stored row cannot express is refused with `invalid_quantity` before any write.
+Quantities on the wire are plain numbers in the row unit (`meter`, `kg`, `piece`, `roll`); the database stores micros, and `piece` and `roll` take whole numbers. Money is whole VND. A quantity that a stored row cannot express is refused with `invalid_quantity` before any write. A count that meets a ledger balance below zero is refused with `negative_book_balance`.
 
 The ledger is item x warehouse: one row carries one item (a material, a product, or a material and product pair for printed film) and one warehouse, `van_phat` or `blowing_machine`. The two warehouses hold independent stock, a balance never mixes them, and no move transfers stock from one warehouse to the other. The blowing machine produces film from resin and additives, books that film as `production_in` in its own warehouse, and sells it from there; it never buys film. A future physical move between the two units is a new decision, not a ledger move.
 
