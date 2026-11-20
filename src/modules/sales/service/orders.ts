@@ -1,9 +1,11 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, ne } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { listSalespeople } from "../../access/public.ts";
 import {
   listCustomers,
+  loyaltyDiscountBps,
+  loyaltyTierForRevenue,
   physicalSpecsEqual,
   readCustomer,
   readProducts,
@@ -17,6 +19,8 @@ import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.
 import {
   CUSTOM_OWNED_GROUPS,
   SalesError,
+  lineGoodsFromMicros,
+  loyaltyYearWindow,
   microsToQuantity,
   needsBrand,
   orderPrintType,
@@ -27,6 +31,7 @@ import {
   parseProductGroup,
   parseQuantityMicros,
   parseUnitPrice,
+  toolTotal,
   validateOrderCohesion,
   validateToolCharge,
   type OrderType,
@@ -54,6 +59,65 @@ export function dbFor(env: Env) {
   return drizzle(env.DB, {
     schema: { quotation, quotationLine, salesOrder, salesOrderLine },
   });
+}
+
+type PricedLineRow = { quantityMicros: number; unitPrice: number | null };
+
+type ToolRow = { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
+
+function goodsOf(lines: readonly PricedLineRow[]): number {
+  return lines.reduce(
+    (sum, line) =>
+      sum + (line.unitPrice === null ? 0 : lineGoodsFromMicros(line.quantityMicros, line.unitPrice)),
+    0,
+  );
+}
+
+function preVatOf(order: ToolRow, lines: readonly PricedLineRow[]): number {
+  return goodsOf(lines) + toolTotal(order);
+}
+
+export async function customerTrailingRevenue(
+  env: Env,
+  customerId: string,
+  at: Date,
+): Promise<number> {
+  const { start, end } = loyaltyYearWindow(at);
+  const db = dbFor(env);
+  const rows = await db
+    .select()
+    .from(salesOrder)
+    .where(
+      and(
+        eq(salesOrder.customerId, customerId),
+        ne(salesOrder.state, "cancel"),
+        gte(salesOrder.createdAt, start),
+        lte(salesOrder.createdAt, end),
+      ),
+    )
+    .all();
+  if (rows.length === 0) return 0;
+  const linesByOrder = new Map<string, PricedLineRow[]>();
+  const lineRows = await db
+    .select({
+      orderId: salesOrderLine.orderId,
+      quantityMicros: salesOrderLine.quantityMicros,
+      unitPrice: salesOrderLine.unitPrice,
+    })
+    .from(salesOrderLine)
+    .where(
+      inArray(
+        salesOrderLine.orderId,
+        rows.map((row) => row.id),
+      ),
+    )
+    .all();
+  for (const line of lineRows) {
+    const list = linesByOrder.get(line.orderId) ?? [];
+    list.push(line);
+    linesByOrder.set(line.orderId, list);
+  }
+  return rows.reduce((sum, row) => sum + preVatOf(row, linesByOrder.get(row.id) ?? []), 0);
 }
 
 export function fail(error: SalesError): Response {
@@ -89,6 +153,7 @@ function asOrder(row: typeof salesOrder.$inferSelect, liveChildren: LiveChild[])
     cylinderQuantity: row.cylinderQuantity,
     cylinderUnitPrice: row.cylinderUnitPrice,
     plateFee: row.plateFee,
+    discountRateBps: row.discountRateBps,
     updatedAt: row.updatedAt,
   };
 }
@@ -428,6 +493,9 @@ export async function persistOrderRecord(
     requestId: `sales-order:${id}`,
   });
   const db = dbFor(env);
+  const rateBps = loyaltyDiscountBps(
+    loyaltyTierForRevenue(await customerTrailingRevenue(env, input.customerId, now)),
+  );
   await db.insert(salesOrder).values({
     id,
     code: allocated.code,
@@ -445,6 +513,7 @@ export async function persistOrderRecord(
     cylinderQuantity: input.tool.cylinderQuantity,
     cylinderUnitPrice: input.tool.cylinderUnitPrice,
     plateFee: input.tool.plateFee,
+    discountRateBps: rateBps,
     createdAt: now,
     updatedAt: now,
   });

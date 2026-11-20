@@ -93,6 +93,7 @@ export const salesOrder = sqliteTable(
     cylinderQuantity: integer("cylinder_quantity").notNull().default(0),
     cylinderUnitPrice: integer("cylinder_unit_price").notNull().default(0),
     plateFee: integer("plate_fee").notNull().default(0),
+    discountRateBps: integer("discount_rate_bps").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
     updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
   },
@@ -115,6 +116,7 @@ export const salesOrder = sqliteTable(
       "sales_order_tool_amounts",
       sql`${table.cylinderQuantity} >= 0 and ${table.cylinderUnitPrice} >= 0 and ${table.plateFee} >= 0`,
     ),
+    check("sales_order_discount_rate_bps", sql`${table.discountRateBps} in (0, 300, 500)`),
   ],
 );
 

@@ -1,4 +1,11 @@
-export { partnerLegalName } from "./model/partner.ts";
+export {
+  LOYALTY_DISCOUNT_BPS,
+  LOYALTY_TIERS,
+  loyaltyDiscountBps,
+  loyaltyTierForRevenue,
+  partnerLegalName,
+} from "./model/partner.ts";
+export type { LoyaltyTier } from "./model/partner.ts";
 export type { MaterialRow } from "./model/material.ts";
 export type { ProductInput, ProductRow, ProductSpec } from "./model/product.ts";
 export {

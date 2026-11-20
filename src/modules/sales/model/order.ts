@@ -138,6 +138,30 @@ export function orderTotal(goods: number, tool: number): number {
   return withVat(goods + tool);
 }
 
+const LOYALTY_YEAR_OFFSET_MS = 7 * 3_600_000;
+
+export function loyaltyYearWindow(at: Date): { start: Date; end: Date } {
+  const shifted = new Date(at.getTime() + LOYALTY_YEAR_OFFSET_MS);
+  const start = Date.UTC(
+    shifted.getUTCFullYear() - 1,
+    shifted.getUTCMonth(),
+    shifted.getUTCDate(),
+    shifted.getUTCHours(),
+    shifted.getUTCMinutes(),
+    shifted.getUTCSeconds(),
+    shifted.getUTCMilliseconds(),
+  );
+  return { start: new Date(start - LOYALTY_YEAR_OFFSET_MS), end: at };
+}
+
+export function discountAmountForGoods(goods: number, rateBps: number): number {
+  return Math.floor((goods * rateBps) / 10_000);
+}
+
+export function discountedOrderTotal(goods: number, tool: number, discountAmount: number): number {
+  return withVat(goods - discountAmount + tool);
+}
+
 export function linesGoodsTotal(
   lines: readonly { quantity: number; quantityMicros?: number; unitPrice: number }[],
 ): number {
@@ -154,8 +178,10 @@ export function linesGoodsTotal(
 export function settlementTotal(
   lines: readonly { quantity: number; quantityMicros?: number; unitPrice: number }[],
   tool: number,
+  discountRateBps = 0,
 ): number {
-  return orderTotal(linesGoodsTotal(lines), tool);
+  const goods = linesGoodsTotal(lines);
+  return discountedOrderTotal(goods, tool, discountAmountForGoods(goods, discountRateBps));
 }
 
 export function requiredDeposit(
@@ -521,6 +547,10 @@ export type OrderView = {
   tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };
   lines: OrderLineView[];
   goods: number;
+  subtotal?: number;
+  discountRate?: number;
+  discountRateBps?: number;
+  discountAmount?: number;
   toolAmount: number;
   orderTotal: number;
   settlementTotal: number;

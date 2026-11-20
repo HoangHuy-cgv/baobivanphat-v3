@@ -1,4 +1,4 @@
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -31,7 +31,7 @@ import {
   selectOrderRoute,
   toggleOrderInvoiced,
 } from "./extras.ts";
-import { createOrder, getOrder, listOrders } from "./orders.ts";
+import { createOrder, getOrder, listOrders, loadOrderView } from "./orders.ts";
 import { updateOrder } from "./update.ts";
 
 const SELLER = "employee-sales";
@@ -181,6 +181,8 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const created = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
     expect(created.code).toMatch(/^DH-\d{4}-\d{3}$/);
     expect(created.state).toBe("draft");
+    expect(created.discountRateBps).toBe(0);
+    expect(created.discountAmount).toBe(0);
     expect(created.orderTotal).toBe(10_152_000);
     expect(created.requiredDeposit).toBe(5_076_000);
     expect(created.orderReceivable).toBe(0);
@@ -586,5 +588,155 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     const refused = await answered(await updateOrder(env, request({ note: "recheck" }), draft.id));
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("line_missing_price");
+  });
+});
+
+function vatTotal(exVat: number): number {
+  return Math.round(exVat * 1.08);
+}
+
+async function rotoDraft(goods: number, extra: Record<string, unknown> = {}): Promise<OrderView> {
+  signIn("director");
+  const response = await answered(
+    await createOrder(
+      env,
+      request({
+        customerId: CUSTOMER_PREPAID,
+        orderType: "new_print",
+        designFileKey: "design/discount.png",
+        lines: [{ productId: POUCH_ROTO, quantity: goods, unitPrice: 1 }],
+        ...extra,
+      }),
+    ),
+  );
+  expect(response.status).toBe(201);
+  return must(response.order, "order");
+}
+
+describe("Giảm giá khách quen theo doanh thu 12 tháng", () => {
+  it("chốt bậc Bạc, Vàng, Kim cương tại 100 triệu và 500 triệu", async () => {
+    const silver = await rotoDraft(99_999_999);
+    expect(silver.discountRateBps).toBe(0);
+    expect(silver.discountAmount).toBe(0);
+    expect(silver.orderTotal).toBe(vatTotal(99_999_999));
+
+    const stillSilver = await rotoDraft(1);
+    expect(stillSilver.discountRateBps).toBe(0);
+
+    const gold = await rotoDraft(10_000_000);
+    expect(gold.discountRateBps).toBe(300);
+    expect(gold.discountAmount).toBe(300_000);
+    expect(gold.orderTotal).toBe(vatTotal(9_700_000));
+
+    const toBoundary = await rotoDraft(390_000_000);
+    expect(toBoundary.discountRateBps).toBe(300);
+
+    const atBoundary = await rotoDraft(1);
+    expect(atBoundary.discountRateBps).toBe(300);
+
+    const diamond = await rotoDraft(1_000_000);
+    expect(diamond.discountRateBps).toBe(500);
+    expect(diamond.discountAmount).toBe(50_000);
+    expect(diamond.orderTotal).toBe(vatTotal(950_000));
+  });
+
+  it("giảm giá chỉ trên tiền hàng, không trên phụ phí công cụ", async () => {
+    await rotoDraft(300_000_000);
+    await rotoDraft(200_000_001);
+    const order = await rotoDraft(1_000_000, { cylinderQuantity: 2, cylinderUnitPrice: 2_500_000 });
+    expect(order.toolAmount).toBe(5_000_000);
+    expect(order.discountRateBps).toBe(500);
+    expect(order.discountAmount).toBe(50_000);
+    expect(order.orderTotal).toBe(6_426_000);
+  });
+
+  it("chốt bậc lúc tạo đơn, khách lên bậc sau đó không sửa lại đơn cũ", async () => {
+    const silver = await rotoDraft(1_000_000);
+    await rotoDraft(99_000_000);
+    const gold = await rotoDraft(1_000_000);
+    expect(gold.discountRateBps).toBe(300);
+    const later = await rotoDraft(400_000_000);
+    expect(later.discountRateBps).toBe(300);
+
+    const reloadedSilver = must((await loadOrderView(env, silver.id)) ?? undefined, "silver");
+    expect(reloadedSilver.discountRateBps).toBe(0);
+    expect(reloadedSilver.discountAmount).toBe(0);
+    expect(reloadedSilver.orderTotal).toBe(vatTotal(1_000_000));
+
+    const reloadedGold = must((await loadOrderView(env, gold.id)) ?? undefined, "gold");
+    expect(reloadedGold.discountRateBps).toBe(300);
+    expect(reloadedGold.discountAmount).toBe(30_000);
+    expect(reloadedGold.orderTotal).toBe(vatTotal(970_000));
+  });
+
+  it("bỏ đơn đã hủy và đơn cũ hơn 12 tháng khỏi doanh thu", async () => {
+    const cancelled = await rotoDraft(99_999_999);
+    const stale = await rotoDraft(50_000_000);
+    db.exec(
+      `update sales_order set created_at = ${Math.floor(Date.now() / 1000) - 400 * 86_400} where id = '${stale.id}'`,
+    );
+    signIn("director");
+    expect((await answered(await cancelDraft(env, request(undefined), cancelled.id))).status).toBe(200);
+
+    const fresh = await rotoDraft(1);
+    expect(fresh.discountRateBps).toBe(0);
+  });
+
+  it("không cộng doanh thu của khách khác", async () => {
+    await rotoDraft(99_999_999);
+    signIn("director");
+    const other = await answered(
+      await createOrder(
+        env,
+        request({
+          customerId: CUSTOMER_POSTPAID,
+          lines: [{ productId: ROLL_NO_PRINT, quantity: 2500 }],
+        }),
+      ),
+    );
+    expect(other.status).toBe(201);
+    expect(must(other.order, "order").discountRateBps).toBe(0);
+  });
+
+  it("đơn cũ trước migration giữ bậc 0 và tổng không đổi", async () => {
+    const legacy = new DatabaseSync(":memory:");
+    const directory = path.resolve(import.meta.dirname, "../../../../drizzle");
+    const names = readdirSync(directory)
+      .filter((name) => name.endsWith(".sql"))
+      .sort();
+    const apply = (name: string): void => {
+      const source = readFileSync(path.join(directory, name), "utf8");
+      for (const statement of source.split("--> statement-breakpoint")) {
+        const sql = statement.trim();
+        if (sql !== "") legacy.exec(sql);
+      }
+    };
+    for (const name of names) {
+      if (Number(name.slice(0, 4)) <= 41) apply(name);
+    }
+    legacy.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, invoiced, cylinder_quantity, cylinder_unit_price, plate_fee, created_at, updated_at) values ` +
+        `('legacy-order', 'DH-2610-001', '${CUSTOMER_PREPAID}', 'prepaid', 8, 'sale', 0, 0, 0, 0, 1, 1)`,
+    );
+    legacy.exec(
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+        `('legacy-line', 'legacy-order', '${POUCH_ROTO}', 'Tui ghep An Nhien', 'laminated_pouch', 'rotogravure', 1200, 1200000000, 10000, '{}', 1, 1)`,
+    );
+    apply("0042_sales_order_discount.sql");
+
+    const stored = legacy
+      .prepare("select discount_rate_bps as bps from sales_order where id = 'legacy-order'")
+      .get() as { bps: number } | undefined;
+    expect(stored?.bps).toBe(0);
+    const view = await loadOrderView(envFor(legacy), "legacy-order");
+    const order = must(view ?? undefined, "order");
+    expect(order.discountRateBps).toBe(0);
+    expect(order.discountAmount).toBe(0);
+    expect(order.orderTotal).toBe(12_960_000);
+  });
+
+  it("chặn điểm cơ bản ngoài 0/300/500 ở tầng lưu trữ", async () => {
+    const order = await rotoDraft(1_000_000);
+    expect(() => db.exec(`update sales_order set discount_rate_bps = 150 where id = '${order.id}'`)).toThrow();
   });
 });

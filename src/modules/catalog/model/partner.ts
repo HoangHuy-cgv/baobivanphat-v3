@@ -16,7 +16,28 @@ export type SupplierKind = (typeof SUPPLIER_KINDS)[number];
 export type CustomerRole = {
   paymentMode: PaymentMode;
   salespersonId: string | null;
+  trailingRevenue?: number;
+  loyaltyTier?: LoyaltyTier;
 };
+
+export const LOYALTY_TIERS = ["silver", "gold", "diamond"] as const;
+export type LoyaltyTier = (typeof LOYALTY_TIERS)[number];
+
+export const LOYALTY_DISCOUNT_BPS: Record<LoyaltyTier, number> = {
+  silver: 0,
+  gold: 300,
+  diamond: 500,
+};
+
+export function loyaltyTierForRevenue(revenue: number): LoyaltyTier {
+  if (revenue < 100_000_000) return "silver";
+  if (revenue <= 500_000_000) return "gold";
+  return "diamond";
+}
+
+export function loyaltyDiscountBps(tier: LoyaltyTier): number {
+  return LOYALTY_DISCOUNT_BPS[tier];
+}
 
 export type SupplierRole = {
   paymentMode: PaymentMode;

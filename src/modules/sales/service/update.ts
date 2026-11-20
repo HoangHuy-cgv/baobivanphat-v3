@@ -8,7 +8,10 @@ import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
   SalesError,
+  discountAmountForGoods,
+  discountedOrderTotal,
   isPrinted,
+  lineGoodsFromMicros,
   lineLedger,
   microsToQuantity,
   needsBrand,
@@ -16,7 +19,6 @@ import {
   parseOrderType,
   parseQuantityMicros,
   parseUnitPrice,
-  settlementTotal,
   toolTotal,
   validateOrderCohesion,
   validateToolCharge,
@@ -440,14 +442,12 @@ async function editSaleOrDraft(
     if (toolErr) throw new SalesError(toolErr, toolErr);
   }
 
-  const nextTotal = settlementTotal(
-    resolvedLines.map((line) => ({
-      quantity: microsToQuantity(line.quantityMicros),
-      quantityMicros: line.quantityMicros,
-      unitPrice: line.unitPrice,
-    })),
-    toolTotal(nextTool),
+  const nextGoods = resolvedLines.reduce(
+    (sum, line) => sum + lineGoodsFromMicros(line.quantityMicros, line.unitPrice),
+    0,
   );
+  const nextDiscount = discountAmountForGoods(nextGoods, bundle.order.discountRateBps);
+  const nextTotal = discountedOrderTotal(nextGoods, toolTotal(nextTool), nextDiscount);
   if (orderPaid > 0 && nextTotal < orderPaid) {
     throw new SalesError("amount_below_paid", labelFor("error", "amount_below_paid"));
   }

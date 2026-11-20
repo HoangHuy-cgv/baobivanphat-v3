@@ -1,4 +1,6 @@
 import {
+  discountAmountForGoods,
+  discountedOrderTotal,
   isCompleted,
   isLineFull,
   isPrinted,
@@ -10,7 +12,6 @@ import {
   needsBrand,
   orderPrintType,
   orderProductGroup,
-  orderTotal,
   requiredDeposit,
   toolTotal,
   type OrderLineView,
@@ -42,6 +43,7 @@ export type StoredOrder = {
   cylinderQuantity: number;
   cylinderUnitPrice: number;
   plateFee: number;
+  discountRateBps: number;
   updatedAt: Date;
 };
 
@@ -120,7 +122,8 @@ export function buildOrderView(
       unitPrice: line.unitPrice,
     })),
   );
-  const total = orderTotal(goods, toolAmount);
+  const discountAmount = discountAmountForGoods(goods, order.discountRateBps);
+  const total = discountedOrderTotal(goods, toolAmount, discountAmount);
   const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
   const amountToCollect = total;
   const orderPaid = options.orderPaid ?? 0;
@@ -158,6 +161,10 @@ export function buildOrderView(
     tool,
     lines: views,
     goods,
+    subtotal: goods,
+    discountRate: order.discountRateBps / 100,
+    discountRateBps: order.discountRateBps,
+    discountAmount,
     toolAmount,
     orderTotal: total,
     settlementTotal: total,
