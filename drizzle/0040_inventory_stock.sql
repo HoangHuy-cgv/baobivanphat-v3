@@ -35,6 +35,12 @@ CREATE INDEX `stock_ledger_entry_item` ON `stock_ledger_entry` (`material_id`, `
 --> statement-breakpoint
 CREATE INDEX `stock_ledger_entry_warehouse` ON `stock_ledger_entry` (`warehouse`, `material_id`, `product_id`);
 --> statement-breakpoint
+-- The rebuild drops the table, and a dropped table takes its triggers with it. Recreate both so the
+-- ledger stays append-only after the rename.
+CREATE TRIGGER `stock_ledger_entry_no_update` BEFORE UPDATE ON `stock_ledger_entry` BEGIN SELECT RAISE(ABORT, 'stock_ledger_entry is append only'); END;
+--> statement-breakpoint
+CREATE TRIGGER `stock_ledger_entry_no_delete` BEFORE DELETE ON `stock_ledger_entry` BEGIN SELECT RAISE(ABORT, 'stock_ledger_entry is append only'); END;
+--> statement-breakpoint
 ALTER TABLE `material` ADD COLUMN `min_stock` integer;
 --> statement-breakpoint
 ALTER TABLE `product` ADD COLUMN `min_stock` integer;

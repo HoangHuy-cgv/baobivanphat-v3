@@ -8,10 +8,10 @@ CREATE TABLE `stock_min_stock` (
 	CONSTRAINT "stock_min_stock_value" CHECK("min_stock" >= 0)
 );
 --> statement-breakpoint
--- Thresholds move off the item row and onto item x warehouse. A resin material was
+-- Thresholds move off the item row and onto item x warehouse. A resin or an additive material was
 -- always bought for the blowing machine; every other material and every product sat at Van Phat.
 INSERT INTO `stock_min_stock` (`item_id`, `warehouse`, `min_stock`)
-SELECT `id`, CASE WHEN `kind` = 'resin' THEN 'blowing_machine' ELSE 'van_phat' END, `min_stock`
+SELECT `id`, CASE WHEN `kind` in ('resin', 'additive') THEN 'blowing_machine' ELSE 'van_phat' END, `min_stock`
 FROM `material` WHERE `min_stock` IS NOT NULL;
 --> statement-breakpoint
 INSERT INTO `stock_min_stock` (`item_id`, `warehouse`, `min_stock`)

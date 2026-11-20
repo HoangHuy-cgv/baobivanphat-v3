@@ -74,6 +74,21 @@ describe("inventory migration", () => {
     ).toThrow();
   });
 
+  it("keeps the ledger append-only after the rebuild", () => {
+    const db = new DatabaseSync(":memory:");
+    through(db, 39);
+    applyFile(db, "0040_inventory_stock.sql");
+    applyFile(db, "0041_inventory_units.sql");
+    db.exec(
+      "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values ('ledger-keep', 'receipt', 'material-1', null, 'van_phat', 'meter', 1000000, 'receipt', 'receipt-1', null, 'employee-accountant', 10)",
+    );
+    expect(() => db.exec("update stock_ledger_entry set quantity_micros = 2000000 where id = 'ledger-keep'")).toThrow();
+    expect(() => db.exec("delete from stock_ledger_entry where id = 'ledger-keep'")).toThrow();
+    expect(db.prepare("select quantity_micros from stock_ledger_entry where id = 'ledger-keep'").get()).toEqual({
+      quantity_micros: 1000000,
+    });
+  });
+
   it("moves min stock onto item x warehouse and makes a pair adjustable", () => {
     const db = new DatabaseSync(":memory:");
     through(db, 39);
@@ -81,6 +96,7 @@ describe("inventory migration", () => {
     db.exec(
       "insert into material (id, code, name, material_group, material_unit, kind, min_stock, status, created_at, updated_at) values " +
         "('m-resin', 'NVL-00001', 'Hat nhua', 'chemical', 'kg', 'resin', 25, 'active', 1, 1), " +
+        "('m-additive', 'NVL-00003', 'Phu gia', 'chemical', 'kg', 'additive', 3, 'active', 1, 1), " +
         "('m-film', 'NVL-00002', 'Mang PE', 'film', 'meter', null, 8, 'active', 1, 1)",
     );
     db.exec(
@@ -94,6 +110,7 @@ describe("inventory migration", () => {
       .prepare("select item_id, warehouse, min_stock from stock_min_stock order by item_id")
       .all();
     expect(thresholds).toEqual([
+      { item_id: "m-additive", warehouse: "blowing_machine", min_stock: 3 },
       { item_id: "m-film", warehouse: "van_phat", min_stock: 8 },
       { item_id: "m-resin", warehouse: "blowing_machine", min_stock: 25 },
       { item_id: "p-1", warehouse: "van_phat", min_stock: 4 },

@@ -2,17 +2,15 @@ import { allocateCode } from "../../platform/public.ts";
 import type { Env } from "../../platform/public.ts";
 import {
   STOCK_WAREHOUSES,
-  appendStockMovements,
   member,
   parseMicros,
   readStockLatestUnit,
   stockBalanceMicros,
+  stockLedgerStatement,
   toQuantity,
   type StockWarehouse,
 } from "../../supply/public.ts";
 import { InventoryError } from "../model/inventory.ts";
-import { stockAdjustment } from "../schema.ts";
-import { dbFor } from "./db.ts";
 import { identityOf, loadItemCatalog, resolveItem } from "./items.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
 
@@ -41,6 +39,9 @@ export async function adjustStock(env: Env, request: Request, now: Date = new Da
 
       const actualMicros = parseMicros(body.actualQuantity, identity.unit, true);
       const bookMicros = await stockBalanceMicros(env, warehouse, item.materialId, item.productId);
+      if (bookMicros < 0) {
+        throw new InventoryError("negative_book_balance", "the ledger balance is negative; correct it before a count");
+      }
       const deltaMicros = actualMicros - bookMicros;
       if (deltaMicros === 0) {
         throw new InventoryError("no_change", "the counted quantity matches the ledger balance");
@@ -54,39 +55,40 @@ export async function adjustStock(env: Env, request: Request, now: Date = new Da
       });
       const note = optionalText(body.note);
 
-      await dbFor(env).insert(stockAdjustment).values({
+      const at = Math.floor(now.getTime() / 1000);
+      const writeAdjustment = env.DB.prepare(
+        "insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(
         id,
-        code: allocated.code,
-        materialId: item.materialId,
-        productId: item.productId,
+        allocated.code,
+        item.materialId,
+        item.productId,
         warehouse,
-        unit: identity.unit,
-        bookQuantityMicros: bookMicros,
-        actualQuantityMicros: actualMicros,
+        identity.unit,
+        bookMicros,
+        actualMicros,
         deltaMicros,
         note,
-        createdBy: session.employeeId,
-        createdAt: now,
-      });
-
-      await appendStockMovements(
+        session.employeeId,
+        at,
+      );
+      const writeLedger = stockLedgerStatement(
         env,
         session.employeeId,
-        [
-          {
-            move: "adjustment",
-            materialId: item.materialId,
-            productId: item.productId,
-            warehouse,
-            unit: identity.unit,
-            quantityMicros: deltaMicros,
-            referenceType: "adjustment",
-            referenceId: id,
-            referenceLineId: null,
-          },
-        ],
+        {
+          move: "adjustment",
+          materialId: item.materialId,
+          productId: item.productId,
+          warehouse,
+          unit: identity.unit,
+          quantityMicros: deltaMicros,
+          referenceType: "adjustment",
+          referenceId: id,
+          referenceLineId: null,
+        },
         now,
       );
+      await env.DB.batch([writeAdjustment, writeLedger]);
 
       return json(
         {

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { applyMigrations, envFor } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
-import type { Env } from "../../platform/public.ts";
+import type { Actor, Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
   session: null as { actor: { userId: string; phone: null; name: string }; role: string; employeeId: string } | null,
@@ -18,6 +18,7 @@ vi.mock("../../access/public.ts", async () => {
   return { ...actual, resolveEmployeeSession: async () => holders.session };
 });
 
+import { createPurchaseOrderRecord, receiveGoods } from "../../supply/public.ts";
 import { adjustStock } from "./adjust.ts";
 import { stockBalance } from "./balances.ts";
 import { stockCard } from "./stock-card.ts";
@@ -48,6 +49,7 @@ let env: Env;
 
 const NOW = new Date();
 const T = Math.floor(NOW.getTime() / 1000) - 3600;
+const ACTOR: Actor = { userId: "user-accountant", phone: null, name: "accountant" };
 
 function signIn(role: Role): void {
   holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
@@ -124,6 +126,18 @@ function purchaseOrder(input: {
       `('${input.lineId}', '${input.id}', 1, '${input.kind}', ${input.materialId === undefined || input.materialId === null ? "null" : `'${input.materialId}'`}, ` +
       `${input.productId === undefined || input.productId === null ? "null" : `'${input.productId}'`}, 'Line', 'meter', ${input.orderedMicros}, ${input.unitPrice}, 1, 1)`,
   );
+}
+
+function receiptLine(id: string, purchaseOrderId: string, purchaseOrderLineId: string): string {
+  db.exec(
+    `insert into receipt (id, code, purchase_order_id, state, posted_by, posted_at, created_by, created_at, updated_at) values ` +
+      `('${id}', 'PN-${id}', '${purchaseOrderId}', 'receipt_done', 'employee-accountant', 3, 'employee-accountant', 3, 3)`,
+  );
+  db.exec(
+    `insert into receipt_line (id, receipt_id, purchase_order_line_id, quantity_micros, created_at) values ` +
+      `('${id}', '${id}', '${purchaseOrderLineId}', 1000000, 3)`,
+  );
+  return id;
 }
 
 function receipt(input: { id: string; purchaseOrderId: string; lineId: string; micros: number }): void {
@@ -232,8 +246,8 @@ describe("stock balance", () => {
     material("m-unpriced", "Mang trong", "meter");
     purchaseOrder({ id: "po-a", unit: "van_phat", lineId: "pol-a", materialId: "m-priced", kind: "plain_film", orderedMicros: 10_000_000, unitPrice: 5000 });
     purchaseOrder({ id: "po-b", unit: "van_phat", lineId: "pol-b", materialId: "m-priced", kind: "plain_film", orderedMicros: 30_000_000, unitPrice: 7000 });
-    ledger({ materialId: "m-priced", unit: "meter", micros: 10_000_000, referenceLineId: "pol-a" });
-    ledger({ materialId: "m-priced", unit: "meter", micros: 30_000_000, referenceLineId: "pol-b" });
+    ledger({ materialId: "m-priced", unit: "meter", micros: 10_000_000, referenceLineId: receiptLine("rl-a", "po-a", "pol-a") });
+    ledger({ materialId: "m-priced", unit: "meter", micros: 30_000_000, referenceLineId: receiptLine("rl-b", "po-b", "pol-b") });
     ledger({ materialId: "m-unpriced", unit: "meter", micros: 8_000_000, referenceType: "print_job", referenceId: "job-1" });
 
     const rows = await balance();
@@ -241,6 +255,68 @@ describe("stock balance", () => {
     expect(rowOf(rows, "m-priced").closingValue).toBe(260_000);
     expect(rowOf(rows, "m-unpriced").unitPrice).toBeNull();
     expect(rowOf(rows, "m-unpriced").closingValue).toBeNull();
+  });
+
+  it("reads a weighted cost from a receipt posted through the goods receipt service", async () => {
+    material("m-1", "Mang PET", "meter");
+    const record = await createPurchaseOrderRecord(
+      env,
+      ACTOR,
+      "employee-accountant",
+      {
+        origin: "stock",
+        salesOrderId: null,
+        supplierId: "supplier-1",
+        unit: "van_phat",
+        note: null,
+        lines: [
+          {
+            id: null,
+            kind: "plain_film",
+            materialId: "m-1",
+            productId: null,
+            salesOrderLineId: null,
+            name: "Mang PET",
+            fullName: null,
+            unit: "meter",
+            quantityMicros: 100_000_000,
+            unitPrice: 5000,
+          },
+        ],
+      },
+      NOW,
+    );
+    const line = record.lines[0];
+    if (line === undefined) throw new Error("the purchase order holds no line");
+    await receiveGoods(
+      env,
+      ACTOR,
+      "employee-accountant",
+      record,
+      { lines: [{ purchaseOrderLineId: line.id, quantityMicros: 40_000_000 }], note: null, post: true },
+      NOW,
+    );
+
+    const rows = await balance();
+    expect(rowOf(rows, "m-1").closingQuantity).toBe(40);
+    expect(rowOf(rows, "m-1").unitPrice).toBe(5000);
+    expect(rowOf(rows, "m-1").closingValue).toBe(200_000);
+  });
+
+  it("shows a zero row for an item that only has an active purchase order", async () => {
+    material("m-stock", "A stock", "meter");
+    material("m-incoming", "B incoming", "meter");
+    ledger({ materialId: "m-stock", unit: "meter", micros: 5_000_000 });
+    purchaseOrder({ id: "po-1", unit: "van_phat", lineId: "pol-1", materialId: "m-incoming", kind: "plain_film", orderedMicros: 60_000_000, unitPrice: 5000 });
+
+    const rows = await balance();
+    expect(rows.map((row) => row.name)).toEqual(["A stock", "B incoming"]);
+    const incoming = rowOf(rows, "m-incoming");
+    expect(incoming.closingQuantity).toBe(0);
+    expect(incoming.openingQuantity).toBe(0);
+    expect(incoming.incomingQuantity).toBe(60);
+    expect(incoming.unitPrice).toBeNull();
+    expect(incoming.status).toBe("out_of_stock");
   });
 
   it("counts only active purchase orders as incoming", async () => {
@@ -374,6 +450,16 @@ describe("direct adjustment", () => {
     expect(((await answered(await adjustStock(env, request("", { body: third }), december))).adjustment as Adjustment).code).toBe("KK-2612-001");
   });
 
+  it("refuses a count on a negative ledger balance", async () => {
+    material("m-1", "Mang PET", "meter");
+    ledger({ materialId: "m-1", unit: "meter", micros: -5_000_000, move: "issue" });
+    signIn("accountant");
+    const answer = await answered(
+      await adjustStock(env, request("", { body: { itemId: "m-1", warehouse: "van_phat", actualQuantity: 0 } })),
+    );
+    expect(answer.error).toBe("negative_book_balance");
+  });
+
   it("adjusts a printed-film pair", async () => {
     material("m-1", "Mang in", "meter");
     product("p-1", "Tui NGCS lon");
@@ -416,7 +502,7 @@ describe("direct adjustment", () => {
   it("adjusts one warehouse without moving the other and leaves the cost alone", async () => {
     material("m-1", "Mang PET", "meter");
     purchaseOrder({ id: "po-a", unit: "van_phat", lineId: "pol-a", materialId: "m-1", kind: "plain_film", orderedMicros: 10_000_000, unitPrice: 5000 });
-    ledger({ materialId: "m-1", unit: "meter", micros: 10_000_000, referenceLineId: "pol-a" });
+    ledger({ materialId: "m-1", unit: "meter", micros: 10_000_000, referenceLineId: receiptLine("rl-a", "po-a", "pol-a") });
     ledger({ materialId: "m-1", warehouse: "blowing_machine", unit: "meter", micros: 4_000_000 });
     signIn("director");
     await adjustStock(env, request("", { body: { itemId: "m-1", warehouse: "van_phat", actualQuantity: 6 } }));

@@ -73,6 +73,7 @@ export {
   readStockPeriodTotals,
   readSupplyCodes,
   stockBalanceMicros,
+  stockLedgerStatement,
   type StockAverageCost,
   type StockLedgerRecord,
   type StockMovement,

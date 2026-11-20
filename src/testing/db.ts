@@ -24,6 +24,18 @@ export function applyMigrations(db: DatabaseSync): void {
 export function envFor(db: DatabaseSync): Env {
   return {
     DB: {
+      async batch(statements: { run(): Promise<unknown> }[]) {
+        db.exec("begin");
+        try {
+          const results: unknown[] = [];
+          for (const statement of statements) results.push(await statement.run());
+          db.exec("commit");
+          return results;
+        } catch (error) {
+          db.exec("rollback");
+          throw error;
+        }
+      },
       prepare(sql: string) {
         const statement = db.prepare(sql);
         const columns = statement.columns().map((column) => column.name);

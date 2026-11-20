@@ -70,7 +70,7 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
 
     const window = periodWindow(period, new Date());
     const fromSeconds = window.from === null ? 0 : Math.floor(window.from.getTime() / 1000);
-    const toSeconds = Math.floor(window.to.getTime() / 1000);
+    const toSeconds = Math.floor(window.to.getTime() / 1000) + 1;
 
     const [totals, costs, orders, catalog, thresholds] = await Promise.all([
       readStockPeriodTotals(env, fromSeconds, toSeconds),
@@ -90,6 +90,8 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
       const minStock = thresholds.get(`${formatItemId(total.materialId, total.productId)}|${total.warehouse}`) ?? null;
       return {
         id: formatItemId(total.materialId, total.productId),
+        materialId: total.materialId,
+        productId: total.productId,
         warehouse: total.warehouse,
         name: identity.name === "" ? formatItemId(total.materialId, total.productId) : identity.name,
         code: identity.code,
@@ -107,7 +109,40 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
       };
     });
 
-    const filtered = rows
+    const known = new Set(rows.map((row) => stockKey(row.materialId, row.productId, row.warehouse)));
+    const pending = [...incoming.entries()]
+      .filter(([key, micros]) => micros !== 0 && !known.has(key))
+      .map(([key, micros]) => {
+        const [materialPart = "", productPart = "", warehouse] = key.split("|");
+        const materialId = materialPart === "" ? null : materialPart;
+        const productId = productPart === "" ? null : productPart;
+        if (warehouse === undefined) return null;
+        const identity = identityOf(catalog, materialId, productId, warehouse, null);
+        const id = formatItemId(materialId, productId);
+        const minStock = thresholds.get(`${id}|${warehouse}`) ?? null;
+        return {
+          id,
+          materialId,
+          productId,
+          warehouse,
+          name: identity.name === "" ? id : identity.name,
+          code: identity.code,
+          group: identity.group,
+          unit: identity.unit,
+          openingQuantity: 0,
+          inQuantity: 0,
+          outQuantity: 0,
+          closingQuantity: 0,
+          incomingQuantity: toQuantity(micros),
+          unitPrice: null,
+          closingValue: null,
+          status: "out_of_stock" as const,
+          minStock,
+        };
+      })
+      .filter((row) => row !== null);
+
+    const filtered = [...rows, ...pending]
       .filter((row) => group === null || row.group === group)
       .filter(
         (row) =>
@@ -115,7 +150,7 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
           row.name.toLocaleLowerCase("vi").includes(search) ||
           row.code.toLocaleLowerCase("vi").includes(search),
       );
-    const ordered = sortStockRows(filtered).map(({ code: _code, ...row }) => row);
+    const ordered = sortStockRows(filtered).map(({ code: _code, materialId: _material, productId: _product, ...row }) => row);
 
     return json(
       {

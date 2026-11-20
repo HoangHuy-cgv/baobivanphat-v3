@@ -92,6 +92,25 @@ export async function assertStockCovers(env: Env, movements: readonly StockMovem
   }
 }
 
+export function stockLedgerStatement(env: Env, createdBy: string, movement: StockMovement, now: Date) {
+  return env.DB.prepare(
+    "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(
+    crypto.randomUUID(),
+    movement.move,
+    movement.materialId,
+    movement.productId,
+    movement.warehouse,
+    movement.unit,
+    movement.quantityMicros,
+    movement.referenceType,
+    movement.referenceId,
+    movement.referenceLineId,
+    createdBy,
+    Math.floor(now.getTime() / 1000),
+  );
+}
+
 export async function appendStockMovements(
   env: Env,
   createdBy: string,
@@ -126,8 +145,8 @@ export async function readStockPeriodTotals(
   const result = await env.DB.prepare(
     "select material_id, product_id, warehouse, max(unit) as unit, " +
       "coalesce(sum(case when created_at < ? then quantity_micros else 0 end), 0) as opening, " +
-      "coalesce(sum(case when created_at >= ? and created_at <= ? and quantity_micros > 0 then quantity_micros else 0 end), 0) as in_qty, " +
-      "coalesce(sum(case when created_at >= ? and created_at <= ? and quantity_micros < 0 then -quantity_micros else 0 end), 0) as out_qty " +
+      "coalesce(sum(case when created_at >= ? and created_at < ? and quantity_micros > 0 then quantity_micros else 0 end), 0) as in_qty, " +
+      "coalesce(sum(case when created_at >= ? and created_at < ? and quantity_micros < 0 then -quantity_micros else 0 end), 0) as out_qty " +
       "from stock_ledger_entry group by material_id, product_id, warehouse",
   )
     .bind(fromSeconds, fromSeconds, toSeconds, fromSeconds, toSeconds)
@@ -208,7 +227,9 @@ export async function readStockAverageCosts(env: Env): Promise<StockAverageCost[
   const result = await env.DB.prepare(
     "select e.material_id, e.product_id, e.warehouse, " +
       "sum(e.quantity_micros * l.unit_price) as cost, sum(e.quantity_micros) as qty " +
-      "from stock_ledger_entry e join purchase_order_line l on l.id = e.reference_line_id " +
+      "from stock_ledger_entry e " +
+      "join receipt_line rl on rl.id = e.reference_line_id " +
+      "join purchase_order_line l on l.id = rl.purchase_order_line_id " +
       "where e.move = 'receipt' and e.quantity_micros > 0 group by e.material_id, e.product_id, e.warehouse",
   ).all<{
     material_id: string | null;
