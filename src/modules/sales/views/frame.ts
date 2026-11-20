@@ -1,9 +1,10 @@
 import {
+  discountAmountForGoods,
+  discountedOrderTotal,
   formatMicrosQuantity,
   lineGoodsFromMicros,
   microsToQuantity,
   orderSummary,
-  orderTotal,
   parseQuantityMicros,
   toolTotal,
   type OrderType,
@@ -134,6 +135,7 @@ export type EditDraft = {
   orderId: string;
   state: OrderState;
   customerId: string;
+  discountRateBps: number;
   lockCustomer: boolean;
   brand: string;
   orderType: OrderType | "";
@@ -407,15 +409,24 @@ export function createPreview(
   printType: PrintType | null = null,
   paid = 0,
   state: OrderState = "draft",
+  discountRateBps = 0,
 ): MoneyLine[] {
   const goods = lines.reduce((sum, line) => sum + linePreviewAmount(line, group), 0);
-  const total = orderTotal(goods, toolAmount);
-  const vat = total - (goods + toolAmount);
+  const discount = discountAmountForGoods(goods, discountRateBps);
+  const total = discountedOrderTotal(goods, toolAmount, discount);
+  const vat = total - (goods - discount + toolAmount);
   const receivable = state === "sale" ? Math.max(0, total - paid) : 0;
   const refundDue = state === "sale" ? Math.max(0, paid - total) : 0;
   const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(goods), strong: false }];
   if (toolAmount > 0) {
     rows.push({ label: toolRowLabel(printType), value: formatAmount(toolAmount), strong: false });
+  }
+  if (discount > 0) {
+    rows.push({
+      label: `${labelFor("money", "discount_amount")} ${discountRateBps / 100}%`,
+      value: `-${formatAmount(discount)}`,
+      strong: false,
+    });
   }
   rows.push(
     { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
@@ -507,6 +518,7 @@ export function draftFromOrder(order: OrderView): EditDraft {
     reason: "",
     needsReason: order.state === "sale",
     orderPaid: order.orderPaid,
+    discountRateBps: order.discountRateBps ?? 0,
     lines: order.lines.map((line) => ({
       key: line.id,
       id: line.id,

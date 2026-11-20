@@ -118,6 +118,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
         brand: bundle.order.brand,
         designFileKey: bundle.order.designFileKey,
         orderType: bundle.order.orderType,
+        discountRateBps: bundle.order.discountRateBps,
         lockFileKey,
         tool: {
           cylinderQuantity: bundle.order.cylinderQuantity,

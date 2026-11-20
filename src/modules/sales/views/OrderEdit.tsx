@@ -268,6 +268,7 @@ export function OrderFormBody({
     activePrint,
     orderPaid,
     mode === "edit" ? (editDraft?.state ?? "draft") : "draft",
+    mode === "edit" ? (editDraft?.discountRateBps ?? 0) : (selectedCustomer?.discountRateBps ?? 0),
   );
 
   return (

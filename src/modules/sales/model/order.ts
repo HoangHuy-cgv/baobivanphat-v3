@@ -367,6 +367,7 @@ export type ConfirmContext = {
   designFileKey: string | null;
   orderType: OrderType | null;
   lockFileKey: string | null;
+  discountRateBps?: number;
   tool: ToolCharge;
   orderPaid: number;
   products: Map<string, SaleProduct>;
@@ -427,7 +428,8 @@ export function confirmGate(
     0,
   );
   const tool = toolTotal(context.tool);
-  return gate1Refusal(context.paymentMode, printType, goods, tool, context.orderPaid);
+  const discount = discountAmountForGoods(goods, context.discountRateBps ?? 0);
+  return gate1Refusal(context.paymentMode, printType, goods - discount, tool, context.orderPaid);
 }
 
 export function parseUnitPrice(value: unknown): number | null {

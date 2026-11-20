@@ -275,6 +275,31 @@ describe("sales frame projection and role gates", () => {
     expect(lines.find((line) => line.testId === "sales-money-total")?.value).toBe("10.476.000 đ");
   });
 
+  it("renders the same discount, VAT and receivable in the create preview for a Gold customer", () => {
+    const preview = createPreview(
+      [{ quantity: "10000", unitPrice: "1000" }],
+      "tui_ngcs",
+      0,
+      "silk_screen",
+      0,
+      "sale",
+      300,
+    );
+    expect(preview.map((line) => line.label)).toEqual([
+      "Tiền hàng",
+      "Chiết khấu khách quen 3%",
+      "VAT 8%",
+      "Tổng cần thanh toán",
+      "Đã thu",
+      "Còn phải thu",
+    ]);
+    expect(preview[0]).toMatchObject({ value: "10.000.000 đ" });
+    expect(preview[1]).toMatchObject({ value: "-300.000 đ" });
+    expect(preview[2]).toMatchObject({ value: "776.000 đ" });
+    expect(preview[3]).toMatchObject({ value: "10.476.000 đ" });
+    expect(preview[5]).toMatchObject({ value: "10.476.000 đ" });
+  });
+
   it("keeps a Silver order on today's rows with no discount line", () => {
     const silver = makeOrder({
       goods: 10_000_000,

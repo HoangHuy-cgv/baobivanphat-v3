@@ -1,12 +1,27 @@
 import { eq } from "drizzle-orm";
 
 import { can } from "../../access/public.ts";
-import { listCustomers, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
+import {
+  listCustomers,
+  listProducts,
+  loyaltyDiscountBps,
+  loyaltyTierForRevenue,
+  readCustomer,
+  readProducts,
+} from "../../catalog/public.ts";
 import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/public.ts";
 import { listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
-import { dbFor, fail, loadBundle, ownOrder, reloadOrder, viewOf } from "./orders.ts";
+import {
+  dbFor,
+  fail,
+  loadBundle,
+  ownOrder,
+  reloadOrder,
+  trailingRevenueByCustomer,
+  viewOf,
+} from "./orders.ts";
 import {
   allowed,
   forbidden,
@@ -259,16 +274,22 @@ export async function salesOptions(env: Env, request: Request): Promise<Response
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
   if (!mayOpen(session.role) && !mayOpenQuotations(session.role)) return forbidden();
-  const customers = (await listCustomers(env))
+  const visible = (await listCustomers(env))
     .filter((entry) => entry.active)
-    .filter((entry) => ownOrder(session.role, session.employeeId, entry.salespersonId))
-    .map((entry) => ({
-      id: entry.id,
-      code: entry.code,
-      name: entry.name,
-      paymentMode: entry.paymentMode,
-      brands: entry.brands,
-    }));
+    .filter((entry) => ownOrder(session.role, session.employeeId, entry.salespersonId));
+  const revenue = await trailingRevenueByCustomer(
+    env,
+    visible.map((entry) => entry.id),
+    new Date(),
+  );
+  const customers = visible.map((entry) => ({
+    id: entry.id,
+    code: entry.code,
+    name: entry.name,
+    paymentMode: entry.paymentMode,
+    brands: entry.brands,
+    discountRateBps: loyaltyDiscountBps(loyaltyTierForRevenue(revenue.get(entry.id) ?? 0)),
+  }));
   const products = (await listProducts(env))
     .filter((entry) => entry.active)
     .map((entry) => ({

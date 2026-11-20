@@ -627,6 +627,7 @@ describe("Giảm giá khách quen theo doanh thu 12 tháng", () => {
     expect(gold.discountRateBps).toBe(300);
     expect(gold.discountAmount).toBe(300_000);
     expect(gold.orderTotal).toBe(vatTotal(9_700_000));
+    expect(gold.requiredDeposit).toBe(5_238_000);
 
     const toBoundary = await rotoDraft(390_000_000);
     expect(toBoundary.discountRateBps).toBe(300);
@@ -738,5 +739,24 @@ describe("Giảm giá khách quen theo doanh thu 12 tháng", () => {
   it("chặn điểm cơ bản ngoài 0/300/500 ở tầng lưu trữ", async () => {
     const order = await rotoDraft(1_000_000);
     expect(() => db.exec(`update sales_order set discount_rate_bps = 150 where id = '${order.id}'`)).toThrow();
+  });
+});
+
+describe("Cọc 50% của đơn có giảm giá", () => {
+  it("tính cọc trên tiền hàng sau giảm giá và cho phép chốt đơn khi thu đúng mức đó", async () => {
+    await rotoDraft(100_000_000);
+    const gold = await rotoDraft(10_000_000);
+    expect(gold.discountRateBps).toBe(300);
+    expect(gold.discountAmount).toBe(300_000);
+    expect(gold.orderTotal).toBe(10_476_000);
+    expect(gold.requiredDeposit).toBe(5_238_000);
+
+    seedPostedReceipt(gold.id, CUSTOMER_PREPAID, 5_238_000, 11);
+    signIn("director");
+    const confirmed = await answered(await confirmOrder(env, request(undefined), gold.id));
+    expect(confirmed.status).toBe(200);
+    const after = must(confirmed.order, "order");
+    expect(after.state).toBe("sale");
+    expect(after.orderReceivable).toBe(5_238_000);
   });
 });

@@ -77,11 +77,15 @@ function preVatOf(order: ToolRow, lines: readonly PricedLineRow[]): number {
   return goodsOf(lines) + toolTotal(order);
 }
 
-export async function customerTrailingRevenue(
+export async function trailingRevenueByCustomer(
   env: Env,
-  customerId: string,
+  customerIds: readonly string[],
   at: Date,
-): Promise<number> {
+): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  const ids = [...new Set(customerIds)];
+  for (const id of ids) out.set(id, 0);
+  if (ids.length === 0) return out;
   const { start, end } = loyaltyYearWindow(at);
   const db = dbFor(env);
   const rows = await db
@@ -89,14 +93,14 @@ export async function customerTrailingRevenue(
     .from(salesOrder)
     .where(
       and(
-        eq(salesOrder.customerId, customerId),
+        inArray(salesOrder.customerId, ids),
         ne(salesOrder.state, "cancel"),
         gte(salesOrder.createdAt, start),
         lte(salesOrder.createdAt, end),
       ),
     )
     .all();
-  if (rows.length === 0) return 0;
+  if (rows.length === 0) return out;
   const linesByOrder = new Map<string, PricedLineRow[]>();
   const lineRows = await db
     .select({
@@ -117,7 +121,19 @@ export async function customerTrailingRevenue(
     list.push(line);
     linesByOrder.set(line.orderId, list);
   }
-  return rows.reduce((sum, row) => sum + preVatOf(row, linesByOrder.get(row.id) ?? []), 0);
+  for (const row of rows) {
+    out.set(row.customerId, (out.get(row.customerId) ?? 0) + preVatOf(row, linesByOrder.get(row.id) ?? []));
+  }
+  return out;
+}
+
+export async function customerTrailingRevenue(
+  env: Env,
+  customerId: string,
+  at: Date,
+): Promise<number> {
+  const revenue = await trailingRevenueByCustomer(env, [customerId], at);
+  return revenue.get(customerId) ?? 0;
 }
 
 export function fail(error: SalesError): Response {

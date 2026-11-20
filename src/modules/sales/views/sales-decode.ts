@@ -35,6 +35,7 @@ export type OptionCustomer = {
   name: string;
   paymentMode: PaymentMode;
   brands: string[];
+  discountRateBps: number;
 };
 
 export type OptionProduct = {
@@ -152,6 +153,7 @@ export const decodeOptionsBody = obj<{ customers: OptionCustomer[]; products: Op
       name: text,
       paymentMode: oneOf(PAYMENT_MODES),
       brands: listOf(text),
+      discountRateBps: count,
     }),
   ),
   products: listOf(

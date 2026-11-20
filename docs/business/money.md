@@ -170,7 +170,7 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
 
 * `prepaid` Customer: Order remains in `draft` (blocked from `Submit` / `PO` / `IN` / `SX`) until `posted` `PT` allocations satisfy:
   $$\text{order\_paid} \ge \begin{cases} \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) + \text{cylVat} & \text{if } \text{print\_type} = \text{rotogravure} \\ \text{round}\big(\text{round}((\text{goods} + \text{plate}) \times 1.08) \times 0.5\big) & \text{if } \text{print\_type} = \text{offset} \\ \text{round}\big(\text{round}(\text{goods} \times 1.08) \times 0.5\big) & \text{if } \text{silk\_screen} \lor \text{no\_print} \end{cases}$$
-  where $\text{cylVat} = \text{round}(\text{cylinder} \times 1.08)$.
+  where $\text{cylVat} = \text{round}(\text{cylinder} \times 1.08)$ and $\text{goods}$ is the post-discount goods total (§3.4).
   **Refusal Precedence**: If `print_type === 'rotogravure' && cylVat > 0 && order_paid < cylVat`, refuse with `400 print_tool_unpaid`; otherwise if `order_paid < requiredDeposit`, refuse with `400 gate1_prepaid_unpaid`.
 * `postpaid` and `credit` Customer: Bypass Gate 1 unconditionally at `Submit` (`Chốt đơn`), and open `order_receivable = amount_to_collect` upon entering `sale`.
 
@@ -180,6 +180,23 @@ With Y11, every `PC` an accountant records leaves the safe and lands `unapproved
   $$\text{order\_receivable} == 0$$
   *(Evaluated against original `ordered_qty` ceiling during mid-run accessory steps so `+2%` manufacturing overruns settle cleanly at final delivery `PX` without freezing floor `Bước làm` cards).* Failure refuses with `400 gate2_receivable_unpaid`. The gate governs accessory steps only. Delivery payment is owned by [flow.md §4.1](flow.md): `prepaid` and `postpaid` must be fully paid before `PX`; `credit` delivers first. A `prepaid` or `postpaid` order reaches `Hoàn thành` only once fully collected.
 * `credit` Customer: Bypasses Gate 2 unconditionally (`v3-postpaid-passes-gate2-2026-11-18`). A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
+
+### 3.4 Loyalty discount (khách quen)
+
+The tier is snapshotted on the order at creation in `sales_order.discount_rate_bps` and never recomputed, so a later tier change leaves an existing order untouched. The tier reads the customer's non-cancelled revenue over the 12 months before creation, summing each order's goods plus tool before any discount, drafts included:
+
+| Tier | Trailing 12-month revenue | Discount |
+| :--- | :--- | :--- |
+| Silver (Bạc) | under 100,000,000 VND | 0% |
+| Gold (Vàng) | 100,000,000 to 500,000,000 VND, both ends inclusive | 3% (300 bps) |
+| Diamond (Kim cương) | above 500,000,000 VND | 5% (500 bps) |
+
+* The discount applies once to the goods subtotal after every line is summed, rounds down to the whole đồng, and never touches a tool charge:
+  $$\text{chiết khấu} = \left\lfloor \frac{\text{Tổng tiền hàng} \times \text{bps}}{10000} \right\rfloor$$
+* VAT stays 8% and is computed after the discount:
+  $$\text{Tổng cần thanh toán} = \text{round}\big((\text{goods} - \text{chiết khấu} + \text{Tổng tiền trục/khuôn}) \times 1.08\big)$$
+* The `Cọc 50%` quick fill and the Gate 1 threshold in §3.2 use the post-discount goods, so a Gold customer is asked for half of the discounted total.
+* The order drawer shows one row, `Chiết khấu khách quen <rate>%` ([glossary.md §10](glossary.md)), between the tool row and the VAT row, only while the discount is above zero.
 
 ---
 

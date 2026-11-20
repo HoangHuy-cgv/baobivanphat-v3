@@ -172,7 +172,7 @@ export function buildOrderView(
     orderPaid,
     orderReceivable: receivable,
     refundDue,
-    requiredDeposit: requiredDeposit(printType, goods, toolAmount),
+    requiredDeposit: requiredDeposit(printType, goods - discountAmount, toolAmount),
     missingPrice: lines.some((line) => line.unitPrice === null),
     singleRoute: lines.length === 0 || isSingleRoute(routed),
     needsBrand: needsBrand(routed),
