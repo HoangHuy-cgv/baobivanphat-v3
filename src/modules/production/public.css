@@ -146,6 +146,7 @@
 .production-table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: var(--text-compact);
 }
 
@@ -156,6 +157,8 @@
   font-weight: var(--weight-medium);
   text-align: left;
   vertical-align: bottom;
+  white-space: normal;
+  overflow: hidden;
 }
 
 .production-table th + th,
@@ -168,6 +171,9 @@
   border-top: 1px solid var(--border-hairline);
   color: var(--text);
   vertical-align: middle;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .production-table .num {
@@ -194,27 +200,36 @@
 .production-form {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 8px;
   padding-top: 8px;
 }
 
-.production-field {
+.production-form select,
+.production-form input {
+  flex: 1 1 110px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.production-form .button {
+  flex: 0 0 auto;
+}
+
+.production-stack {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1 1 120px;
+  gap: 8px;
 }
 
-.production-field > span {
-  color: var(--text-muted);
-  font-size: var(--text-xs);
-}
-
-.production-field input,
-.production-field select,
-.production-field textarea {
+.production-stack select,
+.production-stack input,
+.production-stack textarea {
   width: 100%;
   height: 32px;
   padding: 0 8px;
@@ -224,7 +239,7 @@
   color: var(--text);
 }
 
-.production-field textarea {
+.production-stack textarea {
   height: auto;
   padding: 6px 8px;
   resize: vertical;
@@ -275,19 +290,22 @@
 }
 
 .production-table th:first-child {
-  width: 22%;
+  width: 19%;
 }
 
 .production-table th:nth-child(2) {
-  width: 15%;
+  width: 14%;
 }
 
 .production-table th:nth-child(3),
 .production-table th:nth-child(4) {
-  width: 14%;
+  width: 15%;
 }
 
-.production-table th:nth-child(5),
+.production-table th:nth-child(5) {
+  width: 18%;
+}
+
 .production-table th:nth-child(6) {
-  width: 17%;
+  width: 19%;
 }

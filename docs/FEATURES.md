@@ -133,7 +133,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) | shipped | tests/e2e/first-sign-in.spec.ts, tests/e2e/sign-in-lockout.spec.ts |
 | A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer `allowed()` (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`). The service exists; no browser spec covers the whole matrix, so Status stays planned | [roles.md §2](business/roles.md) | planned | - |
-| A3 | Screen access | A role opens only its screens | Every mounted screen opens only for the roles in [roles.md §3](business/roles.md); `/production` has no route yet | [roles.md §3](business/roles.md) | shipped | tests/e2e/catalog-screen-access.spec.ts |
+| A3 | Screen access | A role opens only its screens | Every mounted screen opens only for the roles in [roles.md §3](business/roles.md); `Sản xuất` (`/production`) is mounted for `director` and `workshop_manager` and refuses the other five roles | [roles.md §3](business/roles.md) | shipped | tests/e2e/catalog-screen-access.spec.ts, tests/e2e/production-board.spec.ts |
 | A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | [roles.md §2](business/roles.md) | planned | - |
 
 ## Platform
@@ -146,7 +146,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Build order
 
-Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`). Catalog, quotations, sales, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; purchase, production, and the `/floor/*` pages are planned and not mounted:
+Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`). Catalog, quotations, sales, purchase, production, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; the `/floor/*` pages are planned and not mounted:
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
 2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping

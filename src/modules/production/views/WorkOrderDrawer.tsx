@@ -95,7 +95,6 @@ export function WorkOrderDrawer({
           </section>
 
           <section className="drawer-section">
-            <h4 className="drawer-section__title">{labelFor("entity", "material")}</h4>
             <table className="production-table" data-testid="production-materials">
               <thead>
                 <tr>
@@ -114,6 +113,8 @@ export function WorkOrderDrawer({
                         <input
                           className="production-num-input"
                           data-testid={`production-material-qty-${line.materialId}`}
+                          aria-label={labelFor("field", "planned_quantity")}
+                          placeholder={labelFor("field", "planned_quantity")}
                           defaultValue={String(line.plannedQuantity)}
                           inputMode="decimal"
                           name={`qty-${line.materialId}`}
@@ -159,7 +160,6 @@ export function WorkOrderDrawer({
           </section>
 
           <section className="drawer-section">
-            <h4 className="drawer-section__title">{labelFor("entity", "job_card")}</h4>
             <table className="production-table" data-testid="production-steps">
               <thead>
                 <tr>
@@ -179,7 +179,7 @@ export function WorkOrderDrawer({
                       <td>{labelFor("work_step", step.step as "cut")}</td>
                       <td>{step.machine ?? "—"}</td>
                       <td className="num">{step.state === "done" ? String(step.goodQuantity) : "—"}</td>
-                      <td className="num">{step.scrapRecorded ? `${String(scrap)} kg` : "—"}</td>
+                      <td className="num">{step.scrapRecorded ? `${String(scrap)} ${unitText("kg")}` : "—"}</td>
                       <td className="center" data-testid="production-step-warning">
                         {step.wasteWarning ? labelFor("field", "waste_warning") : "—"}
                       </td>
@@ -210,34 +210,40 @@ export function WorkOrderDrawer({
                   });
                 }}
               >
-                <label className="production-field">
-                  <span>{labelFor("entity", "job_card")}</span>
-                  <select name="step" data-testid="production-report-step" defaultValue={openSteps[0]?.id ?? ""}>
-                    {openSteps.map((step) => (
-                      <option key={step.id} value={step.id}>
-                        {labelFor("work_step", step.step as "cut")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="production-field">
-                  <span>{labelFor("field", "machine")}</span>
-                  <input name="machine" data-testid="production-report-machine" />
-                </label>
-                <label className="production-field">
-                  <span>{labelFor("field", "good_quantity")}</span>
-                  <input name="good" data-testid="production-report-good" inputMode="decimal" defaultValue="0" />
-                </label>
+                <select
+                  name="step"
+                  data-testid="production-report-step"
+                  aria-label={labelFor("entity", "job_card")}
+                  defaultValue={openSteps[0]?.id ?? ""}
+                >
+                  {openSteps.map((step) => (
+                    <option key={step.id} value={step.id}>
+                      {labelFor("work_step", step.step as "cut")}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  name="machine"
+                  data-testid="production-report-machine"
+                  aria-label={labelFor("field", "machine")}
+                  placeholder={labelFor("field", "machine")}
+                />
+                <input
+                  name="good"
+                  data-testid="production-report-good"
+                  aria-label={labelFor("field", "good_quantity")}
+                  placeholder={labelFor("field", "good_quantity")}
+                  inputMode="decimal"
+                />
                 {SCRAP_KINDS.map((kind) => (
-                  <label className="production-field" key={kind}>
-                    <span>{labelFor("scrap_kind", kind)}</span>
-                    <input
-                      name={`scrap-${kind}`}
-                      data-testid={`production-scrap-${kind}`}
-                      inputMode="decimal"
-                      defaultValue="0"
-                    />
-                  </label>
+                  <input
+                    key={kind}
+                    name={`scrap-${kind}`}
+                    data-testid={`production-scrap-${kind}`}
+                    aria-label={`${labelFor("scrap_kind", kind)} (${unitText("kg")})`}
+                    placeholder={`${labelFor("scrap_kind", kind)} (${unitText("kg")})`}
+                    inputMode="decimal"
+                  />
                 ))}
                 <button type="submit" className="button button--secondary" data-testid="production-report-submit">
                   {labelFor("action", "report_step")}
@@ -254,20 +260,25 @@ export function WorkOrderDrawer({
                   onCorrectStep(String(data.get("step") ?? ""), Number(data.get("good") ?? 0));
                 }}
               >
-                <label className="production-field">
-                  <span>{labelFor("entity", "job_card")}</span>
-                  <select name="step" data-testid="production-correct-step" defaultValue={doneSteps[0]?.id ?? ""}>
-                    {doneSteps.map((step) => (
-                      <option key={step.id} value={step.id}>
-                        {labelFor("work_step", step.step as "cut")}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="production-field">
-                  <span>{labelFor("field", "good_quantity")}</span>
-                  <input name="good" data-testid="production-correct-good" inputMode="decimal" defaultValue="0" />
-                </label>
+                <select
+                  name="step"
+                  data-testid="production-correct-step"
+                  aria-label={labelFor("entity", "job_card")}
+                  defaultValue={doneSteps[0]?.id ?? ""}
+                >
+                  {doneSteps.map((step) => (
+                    <option key={step.id} value={step.id}>
+                      {labelFor("work_step", step.step as "cut")}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  name="good"
+                  data-testid="production-correct-good"
+                  aria-label={labelFor("field", "good_quantity")}
+                  placeholder={labelFor("field", "good_quantity")}
+                  inputMode="decimal"
+                />
                 <button type="submit" className="button button--secondary" data-testid="production-correct-submit">
                   {labelFor("action", "correct_step")}
                 </button>
@@ -277,7 +288,6 @@ export function WorkOrderDrawer({
 
           {order.state === "ready" || order.state === "in_progress" ? (
             <section className="drawer-section">
-              <h4 className="drawer-section__title">{labelFor("action", "issue_material")}</h4>
               <form
                 className="production-form"
                 data-testid="production-issue-form"
@@ -290,21 +300,26 @@ export function WorkOrderDrawer({
                   });
                 }}
               >
-                <label className="production-field">
-                  <span>{labelFor("entity", "material")}</span>
-                  <select name="materialId" data-testid="production-issue-material" defaultValue="">
-                    <option value="">—</option>
-                    {materials.map((material) => (
-                      <option key={material.id} value={material.id}>
-                        {`${material.name} (${material.unit})`}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="production-field">
-                  <span>{labelFor("field", "quantity")}</span>
-                  <input name="quantity" data-testid="production-issue-qty" inputMode="decimal" defaultValue="0" />
-                </label>
+                <select
+                  name="materialId"
+                  data-testid="production-issue-material"
+                  aria-label={labelFor("entity", "material")}
+                  defaultValue=""
+                >
+                  <option value="">{labelFor("action", "pick_material")}</option>
+                  {materials.map((material) => (
+                    <option key={material.id} value={material.id}>
+                      {`${material.name} (${material.unit})`}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  name="quantity"
+                  data-testid="production-issue-qty"
+                  aria-label={labelFor("field", "quantity")}
+                  placeholder={labelFor("field", "quantity")}
+                  inputMode="decimal"
+                />
                 <button type="submit" className="button button--secondary" data-testid="production-issue-submit">
                   {labelFor("action", "issue_material")}
                 </button>
@@ -313,7 +328,6 @@ export function WorkOrderDrawer({
           ) : null}
 
           <section className="drawer-section">
-            <h4 className="drawer-section__title">{labelFor("field", "issued_quantity")}</h4>
             <table className="production-table" data-testid="production-issues">
               <thead>
                 <tr>

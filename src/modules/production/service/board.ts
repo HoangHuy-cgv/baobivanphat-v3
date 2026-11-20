@@ -1,10 +1,5 @@
 import type { Env } from "../../platform/public.ts";
-import {
-  listMaterials,
-  readBomLines,
-  readProducts,
-  type CatalogProduct,
-} from "../../catalog/public.ts";
+import { listMaterials, listProducts, readBomLines, type CatalogProduct } from "../../catalog/public.ts";
 import { listOrderViews, type OrderView } from "../../sales/public.ts";
 import { toQuantity } from "../../supply/public.ts";
 import { productUnit, stepPlan, type WorkOrderOrigin } from "../model/production.ts";
@@ -81,16 +76,16 @@ export async function productionBoard(env: Env, request: Request): Promise<Respo
 
 export async function productionOptions(env: Env, request: Request): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
-    const [sales, materials] = await Promise.all([readSalesIndex(env), listMaterials(env)]);
-    const productIds = new Set<string>();
-    for (const order of sales.orders) {
-      if (order.state !== "sale") continue;
-      for (const line of order.lines) productIds.add(line.productId);
-    }
-    const [catalog, bom] = await Promise.all([
-      readProducts(env, [...productIds]),
-      readBomLines(env, [...productIds]),
+    const [sales, materials, catalogList] = await Promise.all([
+      readSalesIndex(env),
+      listMaterials(env),
+      listProducts(env),
     ]);
+    const catalog = new Map(catalogList.map((product) => [product.id, product]));
+    const bom = await readBomLines(
+      env,
+      catalogList.map((product) => product.id),
+    );
     const materialNames = new Map(materials.map((material) => [material.id, material]));
 
     const salesOrders: SalesOrderOption[] = [];

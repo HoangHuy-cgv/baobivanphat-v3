@@ -46,10 +46,9 @@ export function CreateWorkOrderDrawer({
   const lines = options.salesOrders.flatMap((order) =>
     order.lines.map((line) => ({ order, line })),
   );
-  const chosenLine = lines.find((entry) => entry.line.id === lineId);
-  const chosenProduct = options.stockProducts.find((product) => product.id === productId);
   const isRework = rework !== null;
   const reasonMissing = isRework && note.trim() === "";
+  const noteLabel = labelFor("field", isRework ? "rework_reason" : "work_order_note");
 
   const pickLine = (value: string) => {
     setLineId(value);
@@ -63,7 +62,7 @@ export function CreateWorkOrderDrawer({
       setError(labelFor("error", "quantity_required"));
       return;
     }
-    if (isRework && reasonMissing) {
+    if (reasonMissing) {
       setError(labelFor("error", "missing_reason"));
       return;
     }
@@ -136,65 +135,53 @@ export function CreateWorkOrderDrawer({
             </section>
           )}
           <section className="drawer-section">
-            {isRework ? null : origin === "sales" ? (
-              <label className="production-field">
-                <span>{labelFor("entity", "sales_order_line")}</span>
+            <div className="production-stack">
+              {isRework ? null : origin === "sales" ? (
                 <select
                   data-testid="production-line-select"
+                  aria-label={labelFor("entity", "sales_order_line")}
                   value={lineId}
                   onChange={(event) => pickLine(event.target.value)}
                 >
-                  <option value="">—</option>
+                  <option value="">{labelFor("action", "pick_sales_line")}</option>
                   {lines.map((entry) => (
                     <option key={entry.line.id} value={entry.line.id}>
-                      {`${entry.order.code} · ${entry.order.customerName} · ${entry.line.productName}`}
+                      {`${entry.order.code} · ${entry.order.customerName} · ${entry.line.productName} · ${formatQuantity(entry.line.quantity, entry.line.unit)}`}
                     </option>
                   ))}
                 </select>
-              </label>
-            ) : (
-              <label className="production-field">
-                <span>{labelFor("entity", "product")}</span>
+              ) : (
                 <select
                   data-testid="production-product-select"
+                  aria-label={labelFor("entity", "product")}
                   value={productId}
                   onChange={(event) => setProductId(event.target.value)}
                 >
-                  <option value="">—</option>
+                  <option value="">{labelFor("action", "pick_product")}</option>
                   {options.stockProducts.map((product) => (
                     <option key={product.id} value={product.id}>
                       {product.name}
                     </option>
                   ))}
                 </select>
-              </label>
-            )}
-            {chosenLine === undefined || isRework ? null : (
-              <p className="production-strong">
-                {`${chosenLine.line.productName} · ${formatQuantity(chosenLine.line.quantity, chosenLine.line.unit)}`}
-              </p>
-            )}
-            {!isRework && chosenLine === undefined && chosenProduct !== undefined ? (
-              <p className="production-strong">{chosenProduct.name}</p>
-            ) : null}
-            <label className="production-field">
-              <span>{labelFor("field", "quantity")}</span>
+              )}
               <input
                 data-testid="production-quantity"
+                aria-label={labelFor("field", "quantity")}
+                placeholder={labelFor("field", "quantity")}
                 inputMode="decimal"
                 value={quantity}
                 onChange={(event) => setQuantity(event.target.value)}
               />
-            </label>
-            <label className="production-field">
-              <span>{labelFor("field", isRework ? "rework_reason" : "work_order_note")}</span>
               <textarea
                 data-testid="production-note"
+                aria-label={noteLabel}
+                placeholder={noteLabel}
                 rows={2}
                 value={note}
                 onChange={(event) => setNote(event.target.value)}
               />
-            </label>
+            </div>
             {error === "" ? null : (
               <p role="alert" className="production-alert" data-testid="production-alert">
                 {error}

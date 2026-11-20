@@ -1128,6 +1128,10 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
+| `action/pick_sales_line` | Chọn dòng đơn… | The empty first option of the sales line select on the create drawer. |
+| `action/pick_product` | Chọn sản phẩm… | The empty first option of the product select for a stock work order. |
+| `action/pick_step` | Chọn bước làm… | The empty first option of a step select. |
+| `action/pick_material` | Chọn vật tư xuất… | The empty first option of the supplementary material select. |
 | `action/rework` | Lên bù | The button on a done work order that opens a rework order on the same sales line. |
 | `action/create_work_order` | Tạo lệnh | The button that opens the create drawer for one work order. |
 | `action/approve_work_order` | Duyệt / Xuất vật tư | The button that moves a draft work order to `ready` and posts its material issue. |
