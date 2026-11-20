@@ -8,7 +8,7 @@
 - `purchase-silk-tab` provides a unified newest-first queue of silk print orders and subcontracting jobs (`IN`) with multi-select checkboxes for batch dispatch, line total column, and single CTA `Tạo phiếu gửi in`.
 - `purchase-stock-tab` lists shared factory stock purchases with segmented unit filters (`Tất cả`, `Vạn Phát`, `Máy thổi`), inline 3px progress bars, and single CTA `Tạo đơn mua`.
 - `purchase-create-po` opens the 540px slide-over form drawer to create purchase orders from an order need or for shared factory stock.
-- `purchase-view-po` displays purchase order details with lines table, 8% VAT summary, inline 1-step goods receipt, receipts history with per-receipt `Trả hàng` triggers, and pinned action buttons (`Hủy đơn`, `Chốt nhận đủ`).
+- `purchase-view-po` displays purchase order details with lines table, 8% VAT summary, inline 1-step goods receipt, receipts history with per-receipt `Trả hàng` triggers, and pinned action buttons (`Hủy đơn`, `Chốt nhận đủ`). The money sheet prints `Tổng tiền hàng`, `VAT` and `Tổng cộng` from the stored purchase order, and it never divides the total to recover one of the other two.
 - `purchase-receive-po` records physical goods receipts directly inline inside the purchase order view drawer with 1-step posting and optional short close (zero separate drawer).
 - `purchase-return-po` provides a contextualized 540px return drawer launched directly from a specific posted receipt, with return reason chips, mandatory proof photo upload to Cloudflare R2, and automatic payable reduction in the background.
 - `purchase-silk-dispatch` creates subcontracting print jobs combining mixed order lines with shared borderless printer SVG for printable A5 dispatch slips.
@@ -30,6 +30,7 @@
 - **Silk subcontracting.** Select silk lines, click `Tạo phiếu gửi in`, submit dispatch slip, open print job view drawer, verify borderless printer SVG, and record returns.
 - **Stock purchase.** Open `Mua tồn kho`, toggle unit filters, click `Tạo đơn mua`, select material, quantity, and unit price, submit PO, and verify row appears with 3px progress bar.
 - **Role gate.** Open `/purchase` as Warehouse or Sales and confirm refusal. Open as Accountant and confirm full access.
+- **Stored money in the view drawer.** Create a stock purchase order, open `Mua tồn kho`, click its row, and confirm `Tổng tiền hàng`, `VAT` and `Tổng cộng` show that order's own three amounts. `pnpm test:e2e tests/e2e/purchase-drawer-money.spec.ts` serves a synthetic order whose VAT is not 8% of its total and writes `.audit/evidence/purchase-drawer-money-synthetic.png`.
 - **Proof.** Run `pnpm test:e2e tests/e2e/purchase.spec.ts` and inspect evidence under `.audit/evidence/purchase-desktop.png`.
 
 ## Gotchas
@@ -39,3 +40,4 @@
 - All table cells and drawers display short `name` only, never legal `full_name` or machine codes (`PO-`, `PN-`, `IN-`, `DH-`).
 - Return drawer requires a valid JPEG/PNG/WebP image `<= 5 MiB` stored in Cloudflare R2.
 - Closing short (`Chốt nhận đủ`) settles payables strictly to actual net received quantity.
+- Every sample purchase order carries 8% VAT, so a drawer that divides the total by 1.08 still matches those samples. Only an order whose VAT is not 8% of its total proves the drawer reads the stored money.
