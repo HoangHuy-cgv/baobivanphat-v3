@@ -54,6 +54,7 @@ A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-op
 
 ### Factory scrap (`scrap`)
 * Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms, in the warehouse of the unit that produced them: one `scrap_in` row keys a scrap material and one warehouse. Scrap has no group of its own and reports in the group of its warehouse, so a `van_phat` scrap row reads in `material` and a `blowing_machine` scrap row reads in `blowing_machine`.
+* A work order weighs scrap at the end of each `Bước làm` card, on that card's machine, one row per scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). A card with no scrap records an explicit zero, which posts no row because the ledger forbids a zero quantity. The weigh never blocks the card and creates no movement for computed waste ([flow.md §3.4](flow.md)).
 * When sold: Accountant posts a stock adjustment (`adjustment`) clearing scrap balance, paired with a `PT` (`scrap_sale`) cash voucher. The sale path is not built yet.
 
 ---
@@ -115,7 +116,8 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
   $$\text{theoretical\_bags} = \frac{\text{finished\_meter} \times 1000}{\text{cut\_pitch\_mm}}$$
 * **Production Waste**:
   $$\text{waste\_bags} = \text{theoretical\_bags} - \text{good\_bags}$$
-* **Waste Allowance**: 2% across the total work order. Exceeding 2% flags a warning (`waste_warning`) but does not block recording actual machine output.
+* **Waste Allowance**: 2% across the total work order. Exceeding 2% flags a warning (`waste_warning`) but does not block recording actual machine output, and the computed difference creates no ledger movement.
+* **Terminal output**: only the terminal converting step (`cut` on `in_house`, `tui_ngcs`, and a `stock` run; `laminate` on `laminated_roll`) posts the good output as `production_in`; an accessory step posts none ([flow.md §3.4](flow.md)).
 
 ---
 
