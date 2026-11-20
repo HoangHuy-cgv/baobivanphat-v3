@@ -4,7 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -164,10 +163,6 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: [self-hosted, linux, vps]
     needs: [check, browser, merge-e2e]
-    permissions:
-      contents: read
-      pull-requests: write
-      actions: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
@@ -175,20 +170,11 @@ jobs:
           node-version: 26
       - name: Merge the PR when every gate is green
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
         run: node scripts/merge-when-green.mjs --pr "${{ github.event.pull_request.number }}"
-      - name: Dispatch the main run that deploys
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          curl -fsS -X POST \
-            -H "authorization: Bearer $GH_TOKEN" \
-            -H "accept: application/vnd.github+json" \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/check.yml/dispatches" \
-            -d '{"ref":"main"}'
 
   deploy:
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, vps]
     needs: [check, merge-e2e]
     environment: production
