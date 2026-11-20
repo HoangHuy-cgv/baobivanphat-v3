@@ -54,7 +54,6 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no | no | no |
 | Create / edit purchase order (`PO`) & close short (`Chốt nhận đủ`) | yes | no | yes | no | no | no | no |
 | Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) on phone | no | no | no | no | yes | no | no |
-| Record a stock count draft on planned `/floor/inventory` (`count_draft`, not built) | no | no | no | no | yes | no | no |
 | Record a direct stock adjustment on `/inventory` (`record_stock_adjustment`) | yes | no | yes | no | no | no | no |
 | Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve phone draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no | no | no |
@@ -73,7 +72,7 @@ Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved
 
 ## 3. Screen access & mobile floor constraints
 
-Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API is mounted and the screen is not), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock-card, and direct-adjustment endpoints of `/api/inventory` are mounted and the screen is a Stage 1 stub; `PX`, scrap sale, and a phone count draft are not built), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
+Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API is mounted and the screen is not), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock-card, and direct-adjustment endpoints of `/api/inventory` are mounted and the screen is a Stage 1 stub; `PX` and scrap sale are not built), planned `Sản xuất` (`/production`: `director`, `workshop_manager`; no route yet), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 7 roles).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
@@ -82,7 +81,7 @@ Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `direct
 
 ### 3.2 Mobile floor constraints
 * Floor roles (`warehouse`, `technician`, `worker`) will route to dedicated standalone phone views (`390×844`, no desktop sidebar). `/floor/inventory`, `/floor/job`, and Desktop `/production` are planned and not mounted:
-  * `warehouse` (planned `/floor/inventory`): Physical inventory scan/count and proof photo drafts (`receipt_draft`, `Phiếu trả hàng` draft) awaiting Accountant/Director approval, and completing a delivery with the signed-slip photo. Zero `IN` actions, zero prices.
+  * `warehouse` (planned `/floor/inventory`): Physical receipt and supplier-return drafts (`receipt_draft`, `Phiếu trả hàng` draft) awaiting Accountant/Director approval, and completing a delivery with the signed-slip photo. The phone page holds no stock count; a count is entered directly on Desktop `/inventory` by the accountant or the director. Zero `IN` actions, zero prices.
   * `technician` (planned `/floor/job`, `/floor/job/:id`): Assigned `Bước làm` cards, good output & end-of-run scrap reporting. Zero prices (`workshop_manager` and `director` will manage cards either on planned Desktop `/production` or when opening a Telegram `/floor/job/:id` link).
   * `worker` (`/me`): Personal `Công và lương` payout list.
 * If the warehouse phone is lost or broken, the accountant drafts a receipt, a supplier return, or a delivery note on a desktop, as rows §2 grant; the draft-and-post rules do not change. A direct stock adjustment is one of them: the accountant or the director records it on `/inventory` ([supply.md §2](supply.md)).

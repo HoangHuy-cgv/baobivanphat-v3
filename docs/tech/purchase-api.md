@@ -55,7 +55,7 @@ PurchaseOrderInput = {
   origin: "order" | "stock";
   salesOrderId?: string;              // required for order, absent for stock
   supplierId: string;                 // active material supplier
-  unit?: "van_phat" | "blowing_machine"; // order is always van_phat
+  unit?: "van_phat" | "blowing_machine"; // derived from the lines; a conflicting value is refused
   note?: string;
   lines: PurchaseLineInput[];
 }
@@ -92,6 +92,7 @@ PrintReturnInput = {
 
 * Order lines follow the sales line: `laminated_roll` and `laminated_pouch` `in_house` take `printed_film` in `meter`; `laminated_pouch` `combine` / `trading` take `pouch` in `piece`; `single_film_pouch` takes `pouch` in `kg`. A `laminated_pouch` line with no route refuses the whole order with `missing_route`.
 * Stock lines take `printed_film`, `plain_film`, or `accessory`, each naming an active material.
+* The server derives `unit` from the lines and never trusts the caller. An `order` purchase is always `van_phat`. A `stock` purchase is `van_phat` unless a line names a `resin` material, which makes it `blowing_machine`; a stock purchase that mixes resin with another material refuses with `invalid_unit`, because one document belongs to one unit ([supply.md §1.1](../business/supply.md)).
 * A `PATCH` replaces the line set and writes `change_log` rows with the reason. It refuses with `purchase_order_locked` once any receipt is `receipt_done`, or when it would remove a line that a draft receipt still counts.
 * `lineAmount` uses the same basis as `amount`: ordered quantity while the `PO` is open (or net received when that is larger), net received once it is `received`.
 * `quantity` on a receipt is what arrived; it may exceed the ordered quantity ([supply.md §1.2](../business/supply.md)). `closeShort: true` posts the receipt and then runs `Chốt nhận đủ` when the `PO` is still `partial_receipt`; it needs the origin action and refuses on a draft. A return may not exceed what the receipt `:id` brought in (`invalid_return_qty`), and `:id` must be a `receipt_done` goods receipt (`invalid_receipt_state`).

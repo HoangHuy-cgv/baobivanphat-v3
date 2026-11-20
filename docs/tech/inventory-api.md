@@ -15,7 +15,7 @@ Every handler answers JSON. A refusal is `{ "error": "<code>" }`; the code is on
 
 Quantities on the wire are plain numbers in the row unit (`meter`, `kg`, `piece`, `roll`); the database stores micros, and `piece` and `roll` take whole numbers. Money is whole VND. A quantity that a stored row cannot express is refused with `invalid_quantity` before any write.
 
-The ledger is item x warehouse: one row carries one item (a material, a product, or a material and product pair for printed film) and one warehouse, `van_phat` or `blowing_machine`. The two warehouses hold independent stock, and a balance never mixes them.
+The ledger is item x warehouse: one row carries one item (a material, a product, or a material and product pair for printed film) and one warehouse, `van_phat` or `blowing_machine`. The two warehouses hold independent stock, a balance never mixes them, and no move transfers stock from one warehouse to the other. The blowing machine produces film from resin and additives, books that film as `production_in` in its own warehouse, and sells it from there; it never buys film. A future physical move between the two units is a new decision, not a ledger move.
 
 ## 2. Endpoints
 
@@ -37,12 +37,12 @@ The ledger is item x warehouse: one row carries one item (a material, a product,
 
 * `period` defaults to `month`. Boundaries are computed in `Asia/Ho_Chi_Minh`: `today` starts at local midnight, `week` starts on Monday, `month` starts on day 1, and `all` has no opening window. `from` and `to` echo the computed ISO instants; `all` reports `from` as `null` and `to` as the call instant.
 * The reporting grain is item x warehouse. `warehouse` is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`.
-* `group` is **DERIVED**, never stored: warehouse `blowing_machine` is `blowing_machine`; otherwise a product with `productGroup = 'tui_ngcs'` is `pouch_ngcs`; everything else is `material`. Scrap stays inside `material`, because scrap is a `scrap_in` movement of a scrap material and not its own stock.
+* `group` is **DERIVED**, never stored: warehouse `blowing_machine` is `blowing_machine`; otherwise a product with `productGroup = 'tui_ngcs'` is `pouch_ngcs`; everything else is `material`. The tabs read that way: `material` is Vạn Phát stock, `blowing_machine` is everything sitting in the blowing machine warehouse (resin, additives, and the film that unit blows for sale), and `pouch_ngcs` is the `tui_ngcs` stock held at `van_phat`. Resin and additives never sit at `van_phat`, so `material` is Vạn Phát stock by construction. Scrap has no group of its own: a `scrap_in` row reports in the group of the warehouse that produced it.
 * `id` is the ledger item key: `materialId` for a material, `productId` for a product, and `<materialId>:<productId>` for a printed-film pair. `name` is the short name, never `full_name`; a printed-film pair reads `"<product.name> · <material.name>"`.
 * `openingQuantity` is the balance before the period start and `closingQuantity = opening + in - out`.
 * `incomingQuantity` counts only active purchase orders (`state` `ordered` or `partial_receipt`), as the sum of `orderedMicros - netReceivedMicros` per line, mapped to the ledger item and to the order's `unit` warehouse. A cancelled or a `received` order contributes `0`.
 * `unitPrice` is the quantity-weighted average of `purchase_order_line.unit_price` over priced `receipt` ledger rows for that item x warehouse across all history. An item with no priced history reports `unitPrice` and `closingValue` as `null`, never `0`.
-* `status` is `out_of_stock` when `closingQuantity <= 0`, `low_stock` when `minStock` is set and `closingQuantity <= minStock`, and `in_stock` otherwise. `minStock` is the nullable per-item threshold on `material.min_stock` or `product.min_stock`.
+* `status` is `out_of_stock` when `closingQuantity <= 0`, `low_stock` when `minStock` is set and `closingQuantity <= minStock`, and `in_stock` otherwise. `minStock` is the threshold stored for that item x warehouse in `stock_min_stock` ([supply.md §2](../business/supply.md)); one item can carry a different threshold in each warehouse, and no stored row means no low-stock warning.
 * Rows with `closingQuantity > 0` come first and both tiers sort by `name` ascending in locale `vi`. Zero and negative rows sort below the stocked rows and are never hidden. `search` matches `name` or `code` inside both tiers.
 
 ```ts
@@ -67,7 +67,7 @@ StockBalanceRow = {
   unitPrice: number | null;           // weighted average cost; null when no priced receipt exists
   closingValue: number | null;        // closingQuantity x unitPrice; null with unitPrice
   status: "in_stock" | "low_stock" | "out_of_stock";
-  minStock: number | null;            // material.min_stock or product.min_stock, in the row unit
+  minStock: number | null;            // stock_min_stock for this item x warehouse, in the row unit
 }
 ```
 
@@ -110,7 +110,7 @@ StockCardRow = {
 
 `POST /api/inventory/adjust`
 
-`itemId` names one material or one product; a printed-film pair is not adjustable in this slice and refuses with `item_not_found`. `delta = actualQuantity - closingQuantity` for that item x warehouse at the moment of the call, and `actualQuantity` may be `0`. A zero delta is refused with `no_change` because the ledger forbids a zero-quantity row. The unit is the material's `material_unit`, else the latest ledger unit for that item, else `piece` for a product; an item with none of the three refuses with `item_unit_missing`.
+`itemId` names one material, one product, or one printed-film pair (`<materialId>:<productId>`). `delta = actualQuantity - closingQuantity` for that item x warehouse at the moment of the call, and `actualQuantity` may be `0`. A zero delta is refused with `no_change` because the ledger forbids a zero-quantity row. The unit is the material's `material_unit`, else the latest ledger unit for that item, else `piece` for a product; an item with none of the three refuses with `item_unit_missing`.
 
 ```ts
 StockAdjustmentInput = {
@@ -140,4 +140,4 @@ StockAdjustmentView = {
 * An adjustment never moves a price. `purchase_order_line.unit_price` is untouched, and the weighted average of the next balance read still comes from the receipt history.
 * A code is `KK-YYMM-NNN`, allocated from the month of the call in `Asia/Ho_Chi_Minh`, three digits, up to `999` per month ([glossary.md §15](../business/glossary.md#15-codes-and-change-log)).
 * The ledger refuses a zero-quantity row, so `actualQuantity === bookQuantity` is refused with `no_change` before anything is written.
-* Stock is tracked per item x warehouse. A movement in `van_phat` never changes a `blowing_machine` balance, and the card reads one warehouse at a time.
+* Stock is tracked per item x warehouse. A movement in `van_phat` never changes a `blowing_machine` balance, and the card reads one warehouse at a time. No `adjustment` can move quantity between the two warehouses; a count sets one warehouse's balance.

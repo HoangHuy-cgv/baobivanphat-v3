@@ -35,7 +35,7 @@ Tuân thủ nghiêm ngặt Luật 6 (100% Peer layout parity với `/sales`, `/c
 
 ### Dữ liệu tồn kho
 
-Hợp đồng API là `docs/tech/inventory-api.md`. Tồn kho được ghi theo **mặt hàng × kho** (`van_phat` hoặc `blowing_machine`); hai kho độc lập và không bao giờ cộng gộp.
+Hợp đồng API là `docs/tech/inventory-api.md`. Tồn kho được ghi theo **mặt hàng × kho** (`van_phat` hoặc `blowing_machine`); hai đơn vị độc lập hoàn toàn, không bao giờ cộng gộp, và không có bút toán chuyển kho giữa hai đơn vị. Máy thổi nhập hạt nhựa và phụ gia, thổi ra màng và bán màng đó; máy thổi không bao giờ mua màng. Túi NGCS luôn bán từ kho Vạn Phát.
 
 ### 4 Tab chức năng trên Desktop
 
@@ -48,11 +48,11 @@ Hợp đồng API là `docs/tech/inventory-api.md`. Tồn kho được ghi theo 
    - Click dòng mở **Drawer Thẻ kho (`StockCardDrawer`)**: gọi `GET /api/inventory/stock-card/:itemId?warehouse=...` và liệt kê biến động của đúng mặt hàng trong đúng kho, mới nhất trước (Ngày giờ, Loại biến động, Số chứng từ gốc, Biến động `+`/`-`, Số dư cuối). `move` là enum đầy đủ của sổ kho, không ẩn loại biến động nào.
 
 2. **Tab 2: Giao hàng & Xuất kho (`Giao hàng`)**
-   - Chưa dựng. Khi dựng: quản lý các phiếu xuất kho giao hàng (`delivery`: `PX`), cột `Khách hàng`, `Đơn hàng`, `Ngày tạo`, `Số lượng giao`, `Trạng thái` (`delivery_draft`, `delivery_done`, `cancel`), `Ảnh chứng từ`; drawer chi tiết có nút in qua `onPrint` của `Drawer.tsx`.
-   - Chưa có bảng `delivery`/`delivery_line` và chưa có endpoint nào cho `PX`.
+   - Lát cắt kế tiếp của module. Chưa dựng. Khi dựng: quản lý các phiếu xuất kho giao hàng (`delivery`: `PX`), cột `Khách hàng`, `Đơn hàng`, `Ngày tạo`, `Số lượng giao`, `Trạng thái` (`delivery_draft`, `delivery_done`, `cancel`), `Ảnh chứng từ`; drawer chi tiết có nút in qua `onPrint` của `Drawer.tsx`.
+   - Chưa có bảng `delivery`/`delivery_line` và chưa có endpoint nào cho `PX`. Đây là lát cắt kế tiếp, xem `docs/BACKLOG.md`; luật khoá giao hàng khi còn `IN` chưa xong trong `supply.md` §3 không đổi.
 
 3. **Tab 3: Kiểm kê (`Kiểm kê`)**
-   - Trong lát cắt này không có bước `count_draft` trên điện thoại. Kế toán hoặc Giám đốc nhập số lượng thực kiểm trực tiếp trên `/inventory` và gọi `POST /api/inventory/adjust` (`record_stock_adjustment`).
+   - Kế toán hoặc Giám đốc nhập số lượng thực kiểm trực tiếp trên `/inventory` và gọi `POST /api/inventory/adjust` (`record_stock_adjustment`). Không có bước nháp kiểm kê trên điện thoại và không có bước chờ duyệt.
    - Mỗi lần điều chỉnh ghi đúng một dòng `adjustment` vào `stock_ledger_entry` với chênh lệch có dấu, kèm mã `KK-YYMM-NNN`; giá không đổi.
    - Lệch bằng 0 bị từ chối (`400 no_change`); số lượng thực kiểm âm bị từ chối (`400 invalid_quantity`). Kiểm kê vẫn là tuỳ chọn, không theo lịch, và không chặn ngày nào.
 
@@ -100,7 +100,7 @@ Hợp đồng đầy đủ ở `docs/tech/inventory-api.md`. Ba endpoint đã ch
 Chưa dựng (không có endpoint, không có bảng):
 - Phiếu xuất kho giao hàng `PX` (`delivery`, `delivery_line`) và guard thanh toán trước khi giao (`400 delivery_unpaid`).
 - Xuất bán phế liệu (`POST /api/inventory/scrap/sell`): điều chỉnh giảm tồn + phiếu thu `PT` `scrap_sale`.
-- Nháp kiểm kê từ điện thoại (`count_draft`) và endpoint duyệt kiểm kê (`POST /api/inventory/counts/approve`).
+- Phiếu giao hàng `PX` là lát cắt kế tiếp, xem `docs/BACKLOG.md`; luật khoá giao hàng khi còn `IN` chưa xong trong `supply.md` §3 không đổi.
 
 ---
 

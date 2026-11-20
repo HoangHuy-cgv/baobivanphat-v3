@@ -8,7 +8,7 @@ Defines the supply chain domain model, purchase orders (`purchase_order`: `PO`),
 
 ### 1.1 Purchase orders (`purchase_order`: `PO`)
 
-Accountant or Director creates multi-line purchase orders (`PO-YYMM-NNN`, child table `purchase_order_line`) on Desktop (`/purchase`, or via the `Tạo đơn mua` shortcut inside the `/sales` order drawer). Every `PO` carries accounting unit `unit` (`van_phat` default, or `blowing_machine` when buying resin and additives exclusively for the blowing machine) and the fixed statutory VAT rate (`8%`, matching `Đơn hàng`, changing only on a scheduled statutory effective date). Origins:
+Accountant or Director creates multi-line purchase orders (`PO-YYMM-NNN`, child table `purchase_order_line`) on Desktop (`/purchase`, or via the `Tạo đơn mua` shortcut inside the `/sales` order drawer). Every `PO` carries accounting unit `unit`, and the server derives it from the lines rather than trusting the caller. A `PO` for PE film, printed film, pouches, accessories or packaging always books to `van_phat`; a `PO` for resin (and, once the master carries the kind, an additive) always books to `blowing_machine`. A stock `PO` that mixes resin with another warehouse is refused (`400 invalid_unit`), because one document belongs to one unit. Every `PO` also carries the fixed statutory VAT rate (`8%`, matching `Đơn hàng`, changing only on a scheduled statutory effective date). Origins:
 1. `order`: Links strictly to **one** confirmed sales order (`sales_order_id`, lines linking `sales_order_line_id`). Enforces `Gate 1` and `missing_route`; pre-fills suggested quantities from BOM (+2% waste) on `printed_film` (`laminated_pouch` `in_house` and `laminated_roll`) and exact ordered qty on `pouch` (`laminated_pouch` `combine`/`trading` and `single_film_pouch`). Accountant may adjust quantities to match supplier roll increments or MOQ.
    * **Printed film isolation (`printed_film`).** Custom printed film is unique to one product and is never pooled with plain shared film. Rather than minting a catalog `material` row per artwork, a `printed_film` `PO` line selects the base film `material_id` from BOM, stores the owning `product_id` (and `sales_order_line_id`) with a concise UI short-name (for example `PET 888 Phấn Thơm`) plus full print spec for A4 PO documents (for example `Màng PET in 888 phấn thơm K620 12mic`), and isolates its stock balance by `(material_id, product_id)` so it can only issue to work orders for that product.
 2. `stock`: Sourced for shared factory inventory (`plain_film` base rolls, resin pellets, additives, spouts, handles, packaging) with no `sales_order_id` and no Gate 1 check.
@@ -33,11 +33,12 @@ Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director po
 
 Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each row is **one item × one warehouse**:
 * The item is `material_id` (raw film, chemicals, accessories, packaging, scrap), `product_id` (semi-finished pouches, finished pouches), or both for printed film.
-* The warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`. The two warehouses are independent: a balance reads one warehouse, and a movement in one never changes the other.
+* The warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`. The two units are fully independent: a balance reads one warehouse, a movement in one never changes the other, and no ledger move transfers stock between them. A future physical move between the two units is a new decision, not a ledger move.
+* The blowing machine takes resin and additives in and blows film out (`production_in` in the `blowing_machine` warehouse), then sells that film. It never buys film, and `Túi NGCS` pouches always sell from `van_phat`.
 * Finished converting output from `SX` (`laminate` on `laminated_roll`, terminal `cut` on `laminated_pouch` `in_house` or `tui_ngcs` `stock` run) posts positive `product_id` stock via `production_in` (`Nhập từ sản xuất`). Accessory-only `SX` (`combine`, `trading` with tag, `tui_ngcs` `sales`) never increments `product_id` stock (`combine` already enters via `PN` `receipt`).
 * Quantity precision follows the unit table in [glossary.md §3](glossary.md): whole `piece` multiples, decimals on `meter` and `kg`.
 * A zero balance stays visible. The `Kho` balance list never hides a row because its quantity reached zero, and zero rows sort below the stocked rows ([inventory-api.md](../tech/inventory-api.md)).
-* `min_stock` is a nullable threshold per `material` and per `product`. A balance is `low_stock` only when the threshold is set and the closing quantity is at or below it; no threshold means no low-stock warning, never an invented one.
+* `min_stock` is a nullable threshold per item × warehouse in `stock_min_stock`, ERPNext reorder style. A balance is `low_stock` only when that item × warehouse has a threshold and its closing quantity is at or below it; no threshold means no low-stock warning, never an invented one. The same item can carry a different threshold in each warehouse.
 * A manual adjustment is one signed `adjustment` row carrying the `KK-YYMM-NNN` code, and it never moves a price.
 * **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
@@ -47,12 +48,12 @@ Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each r
 
 A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-optional-2026-11-16`). Nothing asks for a count, blocks a day, or refuses a document for want of one.
 
-* In this slice the director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). There is no phone `count_draft` step in front of an adjustment.
-* One adjustment stores one `stock_adjustment` row and appends exactly one signed `adjustment` ledger row per item × warehouse carrying the ledger balance, the counted balance, the signed difference, the approver, and a note.
+* The director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). A count stays optional and untimed; there is no count-draft step on the phone and nothing waits for approval.
+* One adjustment stores one `stock_adjustment` row and appends exactly one signed `adjustment` ledger row per item × warehouse carrying the ledger balance, the counted balance, the signed difference, the approver, and a note. A printed-film pair `(material_id, product_id)` is countable like any other item.
 * A difference never posts itself. A zero difference is refused (`400 no_change`) because the ledger forbids a zero-quantity row, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
 
 ### Factory scrap (`scrap`)
-* Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms. Scrap has no warehouse or stock of its own: one `scrap_in` row keys a scrap material, and that row reports inside the `material` group.
+* Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms, in the warehouse of the unit that produced them: one `scrap_in` row keys a scrap material and one warehouse. Scrap has no group of its own and reports in the group of its warehouse, so a `van_phat` scrap row reads in `material` and a `blowing_machine` scrap row reads in `blowing_machine`.
 * When sold: Accountant posts a stock adjustment (`adjustment`) clearing scrap balance, paired with a `PT` (`scrap_sale`) cash voucher. The sale path is not built yet.
 
 ---

@@ -666,7 +666,7 @@ Stock groups:
 Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
 what it holds. The `/inventory` reporting group is derived, not stored, and has three values: `material`,
 `pouch_ngcs` for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse.
-Scrap stays inside `material`.
+Scrap has no group of its own: a `scrap_in` row reports in the group of the warehouse that produced it.
 
 ## 15. Codes and change log
 
@@ -857,7 +857,7 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
-| `accounting_unit/unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
+| `accounting_unit/unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. The two units are fully independent for stock: resin and additive purchases book to `blowing_machine`, film, pouch, accessory and packaging purchases book to `van_phat`, the blowing machine turns resin into film with `production_in` and sells that film, and no ledger move transfers stock between the units. | settled |
 | `accounting_unit/van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the bank and cash accounts. The split is in [money.md §6](money.md). | settled |
 | `accounting_unit/blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
 | `accounting_unit/unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs, locked by a close row. Cash collected or paid does not change it and closing creates no voucher. [money.md §6](money.md) owns the split. | settled |
