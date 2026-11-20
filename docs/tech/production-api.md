@@ -214,6 +214,7 @@ WorkOrderView = {
   origin: "sales" | "stock";
   productId: string;
   productName: string;
+  salesOrderLineId: string | null;
   productGroup: string;
   printType: string;
   route: string | null;

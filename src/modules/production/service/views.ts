@@ -164,6 +164,7 @@ export function workOrderView(
     origin: order.origin,
     productId: order.productId,
     productName: order.productName,
+    salesOrderLineId: order.salesOrderLineId,
     productGroup: order.productGroup,
     printType: order.printType,
     route: order.route,

@@ -176,6 +176,9 @@ test("production board drives one work order from a confirmed sales line to a cl
   await expect(page.getByTestId("production-create-open")).toBeVisible();
 
   let workOrderId = "";
+  let workOrderCode = "";
+  let reworkId = "";
+  let priorStepId = "";
   await test.step("create the work order from the confirmed sales line", async () => {
     await page.getByTestId("production-create-open").click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
@@ -192,6 +195,7 @@ test("production board drives one work order from a confirmed sales line to a cl
     expect(created.status()).toBe(201);
     const body = (await created.json()) as { order: { id: string; code: string } };
     workOrderId = body.order.id;
+    workOrderCode = body.order.code;
     expect(body.order.code).toMatch(/^SX-\d{4}-\d{3}$/);
     await expect(page.getByTestId("production-view-pill")).toHaveText("Nháp lệnh");
   });
@@ -229,6 +233,7 @@ test("production board drives one work order from a confirmed sales line to a cl
 
   await test.step("report the cut step with its good output and scrap weigh", async () => {
     const stepId = await stepIdOf(page, workOrderId);
+    priorStepId = stepId;
     await page.getByTestId("production-report-machine").fill("Máy cắt 1");
     await page.getByTestId("production-report-good").fill("900");
     await page.getByTestId("production-scrap-laminated_film").fill("1.5");
@@ -266,7 +271,107 @@ test("production board drives one work order from a confirmed sales line to a cl
     await expect(page.getByTestId("production-column-done")).toContainText("SX-");
   });
 
-  await test.step("capture the board with the drawer open on the closed order", async () => {
+  await test.step("open the done order and start a rework on the same sales line", async () => {
+    await expect(page.getByTestId("production-rework")).toBeVisible();
+    await page.getByTestId("production-rework").click();
+    await expect(page.getByTestId("production-prior")).toHaveText(workOrderCode);
+    await expect(page.getByTestId("production-create-save")).toBeDisabled();
+    await page.getByTestId("production-quantity").fill("100");
+    await page.getByTestId("production-note").fill("Hàng lỗi màng, chạy bù");
+    await expect(page.getByTestId("production-create-save")).toBeEnabled();
+    const [created] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/production/orders" &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-create-save").click(),
+    ]);
+    expect(created.status()).toBe(201);
+    const body = (await created.json()) as {
+      order: { id: string; code: string; salesOrderLineId: string; reworkOfCode: string };
+    };
+    reworkId = body.order.id;
+    expect(body.order.code).toMatch(/^SX-\d{4}-\d{3}$/);
+    expect(body.order.salesOrderLineId).toBe(lineId);
+    expect(body.order.reworkOfCode).toBe(workOrderCode);
+    await expect(page.getByTestId("production-view-pill")).toHaveText("Nháp lệnh");
+  });
+
+  await test.step("correct the prior cut step down by the defective quantity", async () => {
+    await page.locator(".drawer-header__close").click();
+    await page.getByTestId(`production-card-${workOrderId}`).click();
+    await expect(page.getByTestId("production-view-produced")).toHaveText("900 cái");
+    await page.getByTestId("production-correct-good").fill("800");
+    const [corrected] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith(`/orders/${workOrderId}/steps/${priorStepId}/correct`) &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-correct-submit").click(),
+    ]);
+    expect(corrected.status()).toBe(200);
+    await expect(page.getByTestId("production-view-produced")).toHaveText("800 cái");
+  });
+
+  await test.step("run the rework: approve, report the defective quantity, close", async () => {
+    await page.locator(".drawer-header__close").click();
+    await page.getByTestId(`production-card-${reworkId}`).click();
+    const [approved] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/production/orders/${reworkId}/approve` &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-approve").click(),
+    ]);
+    expect(approved.status()).toBe(200);
+    const reworkStepId = await stepIdOf(page, reworkId);
+    await page.getByTestId("production-report-machine").fill("Máy cắt 1");
+    await page.getByTestId("production-report-good").fill("100");
+    const [reported] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname ===
+            `/api/production/orders/${reworkId}/steps/${reworkStepId}/report` &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-report-submit").click(),
+    ]);
+    expect(reported.status()).toBe(200);
+    const [closed] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/production/orders/${reworkId}/close` &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-close").click(),
+    ]);
+    expect(closed.status()).toBe(200);
+    await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
+  });
+
+  await test.step("summed produced output and finished stock equal the original good output", async () => {
+    const prior = await api(page, "GET", `/api/production/orders/${workOrderId}`);
+    const rework = await api(page, "GET", `/api/production/orders/${reworkId}`);
+    expect(prior.status).toBe(200);
+    expect(rework.status).toBe(200);
+    const priorView = prior.order as { producedQuantity: number };
+    const reworkView = rework.order as { producedQuantity: number; salesOrderLineId: string };
+    expect(priorView.producedQuantity).toBe(800);
+    expect(reworkView.producedQuantity).toBe(100);
+    expect(priorView.producedQuantity + reworkView.producedQuantity).toBe(900);
+    expect(reworkView.salesOrderLineId).toBe(lineId);
+    const after = await stockRows(page);
+    expect(closingOf(after, productId)).toBe(900);
+    expect(closingOf(after, filmId)).toBe(800);
+    expect(closingOf(after, scrapId)).toBe(scrapBefore + 1.5);
+  });
+
+  await test.step("capture the done rework with the warning column and the rework action", async () => {
+    await expect(page.getByTestId("production-step-warning")).toContainText("Hao hụt");
+    await expect(page.getByTestId("production-rework")).toBeVisible();
     await expect(page.locator(".drawer-panel")).toBeVisible();
     await page.screenshot({ path: path.join(RUN_DIR, "production-board.png"), fullPage: false });
   });

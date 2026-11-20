@@ -23,6 +23,7 @@ export function WorkOrderDrawer({
   onIssue,
   onCloseOrder,
   onCancelOrder,
+  onRework,
   error,
   pending,
 }: {
@@ -36,6 +37,7 @@ export function WorkOrderDrawer({
   onIssue: (payload: { materialId: string; quantity: number; note?: string }) => void;
   onCloseOrder: () => void;
   onCancelOrder: () => void;
+  onRework: () => void;
   error: string;
   pending: boolean;
 }) {
@@ -165,6 +167,7 @@ export function WorkOrderDrawer({
                   <th>{labelFor("field", "machine")}</th>
                   <th className="num">{labelFor("field", "good_quantity")}</th>
                   <th className="num">{labelFor("field", "scrap_kg")}</th>
+                  <th className="center">{labelFor("field", "waste_warning")}</th>
                   <th className="center">{labelFor("field", "status")}</th>
                 </tr>
               </thead>
@@ -175,11 +178,11 @@ export function WorkOrderDrawer({
                     <tr key={step.id} data-testid={`production-step-${step.step}`}>
                       <td>{labelFor("work_step", step.step as "cut")}</td>
                       <td>{step.machine ?? "—"}</td>
-                      <td className="num">
-                        {step.state === "done" ? String(step.goodQuantity) : "—"}
-                        {step.wasteWarning ? <span className="production-flag">{labelFor("field", "waste_warning")}</span> : null}
-                      </td>
+                      <td className="num">{step.state === "done" ? String(step.goodQuantity) : "—"}</td>
                       <td className="num">{step.scrapRecorded ? `${String(scrap)} kg` : "—"}</td>
+                      <td className="center" data-testid="production-step-warning">
+                        {step.wasteWarning ? labelFor("field", "waste_warning") : "—"}
+                      </td>
                       <td className="center">
                         <span className={`production-pill ${step.state === "done" ? "is-success" : "is-muted"}`}>
                           {labelFor("job_card_state", step.state === "done" ? "finished" : "open")}
@@ -380,6 +383,17 @@ export function WorkOrderDrawer({
                 onClick={onCloseOrder}
               >
                 {labelFor("action", "close_work_order")}
+              </button>
+            ) : null}
+            {order.state === "done" && order.salesOrderLineId !== null ? (
+              <button
+                type="button"
+                className="button button--secondary"
+                data-testid="production-rework"
+                disabled={pending}
+                onClick={onRework}
+              >
+                {labelFor("action", "rework")}
               </button>
             ) : null}
           </div>

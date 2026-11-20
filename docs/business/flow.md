@@ -174,7 +174,7 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 | `done` | `Xong`; every card reported and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material. |
 | `cancel` | `Đã hủy`; allowed from `draft`, or from `ready` before any card reports output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise). |
 
-Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
+Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
 
 ### 3.3 Phone claim and notification
 

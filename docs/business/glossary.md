@@ -1128,6 +1128,7 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
+| `action/rework` | Lên bù | The button on a done work order that opens a rework order on the same sales line. |
 | `action/create_work_order` | Tạo lệnh | The button that opens the create drawer for one work order. |
 | `action/approve_work_order` | Duyệt / Xuất vật tư | The button that moves a draft work order to `ready` and posts its material issue. |
 | `action/close_work_order` | Đóng lệnh | The button that closes a work order whose every step reported, returns the unused material, and moves it to `done`. |
@@ -1146,6 +1147,7 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `field/scrap_kg` | Phế liệu (kg) | The scrap weight recorded at the end of one step. |
 | `field/waste_warning` | Hao hụt | The flag a terminal cut step carries when its computed waste is above the 2% allowance. |
 | `field/machine` | Máy | The machine a step ran on. |
+| `field/rework_reason` | Lý do lên bù | The required reason note of a rework order. |
 | `field/work_order_note` | Ghi chú lệnh | The free note of a work order, and the required reason of a rework order. |
 | `field/created_date` | Ngày tạo | The creation date column of a list screen. |
 | `error/invalid_work_order_state` | Lệnh sản xuất không cho phép thao tác này | The action does not fit the work order's state. |

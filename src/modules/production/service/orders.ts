@@ -136,6 +136,18 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
     }
     const sales = await readSalesIndex(env);
     const creation = await creationOf(env, body, sales);
+    if (reworkOfId !== null) {
+      const prior = await readWorkOrderRow(env, reworkOfId);
+      if (prior === null) {
+        throw new ProductionError("work_order_not_found", `${reworkOfId} names no prior work order`);
+      }
+      if (prior.state !== "done") {
+        throw new ProductionError("invalid_work_order_state", "a rework order follows a done work order");
+      }
+      if (prior.salesOrderLineId !== creation.salesOrderLineId) {
+        throw new ProductionError("invalid_work_order_state", "a rework order runs on the prior sales line");
+      }
+    }
     if (!creation.product.hasBom) {
       throw new ProductionError("product_not_saleable", `${creation.product.name} carries no active BOM`);
     }

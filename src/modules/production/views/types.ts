@@ -85,6 +85,7 @@ export type WorkOrderView = {
   origin: string;
   productId: string;
   productName: string;
+  salesOrderLineId: string | null;
   productGroup: string;
   printType: string;
   route: string | null;

@@ -3,7 +3,7 @@ import { useLoaderData, useRevalidator } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
 import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
-import { CreateWorkOrderDrawer, type CreatePayload } from "./CreateWorkOrderDrawer.tsx";
+import { CreateWorkOrderDrawer, type CreatePayload, type ReworkTarget } from "./CreateWorkOrderDrawer.tsx";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
 import { errorText, formatQuantity } from "./format.ts";
 import type { ProductionBoardData, ProductionOptionsData, WorkOrderCard, WorkOrderView } from "./types.ts";
@@ -50,6 +50,8 @@ export default function ProductionPage() {
   const revalidator = useRevalidator();
   const [drawer, setDrawer] = useState<DrawerState>({ kind: "none" });
   const [selected, setSelected] = useState<WorkOrderView | null>(null);
+  const [rework, setRework] = useState<ReworkTarget | null>(null);
+  const [createKey, setCreateKey] = useState(0);
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -106,8 +108,22 @@ export default function ProductionPage() {
     if (!response.ok) throw new Error(await failureOf(response));
     const body = await readJson(response, (raw) => raw as { order: WorkOrderView });
     setSelected(body.order);
+    setRework(null);
     setDrawer({ kind: "order" });
     refresh();
+  };
+
+  const startRework = (order: WorkOrderView) => {
+    if (order.salesOrderLineId === null) return;
+    setRework({
+      orderId: order.id,
+      code: order.code,
+      salesOrderLineId: order.salesOrderLineId,
+      productName: order.productName,
+    });
+    setCreateKey((value) => value + 1);
+    setError("");
+    setDrawer({ kind: "create" });
   };
 
   const stateLabel = (state: WorkOrderCard["state"]): string => labelFor("work_order_state", state);
@@ -130,6 +146,8 @@ export default function ProductionPage() {
             data-testid="production-create-open"
             onClick={() => {
               setError("");
+              setRework(null);
+              setCreateKey((value) => value + 1);
               setDrawer({ kind: "create" });
             }}
           >
@@ -179,8 +197,10 @@ export default function ProductionPage() {
         </p>
       ) : null}
       <CreateWorkOrderDrawer
+        key={createKey}
         isOpen={drawer.kind === "create"}
         options={options}
+        rework={rework}
         onClose={() => setDrawer({ kind: "none" })}
         onCreate={create}
       />
@@ -250,6 +270,7 @@ export default function ProductionPage() {
               () => undefined,
             )
           }
+          onRework={() => startRework(selected)}
           onCancelOrder={() =>
             void run(
               () => apiFetch(`/api/production/orders/${selected.id}/cancel`, { method: "POST", json: {} }),

@@ -10,21 +10,31 @@ export type CreatePayload = {
   productId?: string;
   quantity: number;
   note?: string;
+  reworkOfId?: string;
+};
+
+export type ReworkTarget = {
+  orderId: string;
+  code: string;
+  salesOrderLineId: string;
+  productName: string;
 };
 
 export function CreateWorkOrderDrawer({
   isOpen,
   options,
+  rework,
   onClose,
   onCreate,
 }: {
   isOpen: boolean;
   options: ProductionOptionsData;
+  rework: ReworkTarget | null;
   onClose: () => void;
   onCreate: (payload: CreatePayload) => Promise<void>;
 }) {
   const [origin, setOrigin] = useState<"sales" | "stock">("sales");
-  const [lineId, setLineId] = useState("");
+  const [lineId, setLineId] = useState(rework?.salesOrderLineId ?? "");
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [note, setNote] = useState("");
@@ -38,15 +48,13 @@ export function CreateWorkOrderDrawer({
   );
   const chosenLine = lines.find((entry) => entry.line.id === lineId);
   const chosenProduct = options.stockProducts.find((product) => product.id === productId);
+  const isRework = rework !== null;
+  const reasonMissing = isRework && note.trim() === "";
 
   const pickLine = (value: string) => {
     setLineId(value);
     const found = lines.find((entry) => entry.line.id === value);
     setQuantity(found === undefined ? "" : String(found.line.quantity));
-  };
-
-  const pickProduct = (value: string) => {
-    setProductId(value);
   };
 
   const submit = async () => {
@@ -55,11 +63,15 @@ export function CreateWorkOrderDrawer({
       setError(labelFor("error", "quantity_required"));
       return;
     }
-    if (origin === "sales" && lineId === "") {
+    if (isRework && reasonMissing) {
+      setError(labelFor("error", "missing_reason"));
+      return;
+    }
+    if (!isRework && origin === "sales" && lineId === "") {
       setError(labelFor("error", "line_not_found"));
       return;
     }
-    if (origin === "stock" && productId === "") {
+    if (!isRework && origin === "stock" && productId === "") {
       setError(labelFor("error", "product_not_found"));
       return;
     }
@@ -71,6 +83,7 @@ export function CreateWorkOrderDrawer({
         ...(origin === "sales" ? { salesOrderLineId: lineId } : { productId }),
         quantity: amount,
         ...(note.trim() === "" ? {} : { note: note.trim() }),
+        ...(rework === null ? {} : { reworkOfId: rework.orderId }),
       });
     } catch (failure) {
       setError(errorText(failure instanceof Error ? failure.message : ""));
@@ -80,31 +93,50 @@ export function CreateWorkOrderDrawer({
   };
 
   return (
-    <Drawer isOpen={isOpen} title={labelFor("action", "create_work_order")} onClose={onClose}>
+    <Drawer
+      isOpen={isOpen}
+      title={isRework ? labelFor("action", "rework") : labelFor("action", "create_work_order")}
+      onClose={onClose}
+    >
       <div className="drawer-view">
         <div className="drawer-view__body">
+          {isRework ? (
+            <section className="drawer-section">
+              <dl className="property-list">
+                <div className="property-item">
+                  <dt>{labelFor("entity", "work_order")}</dt>
+                  <dd data-testid="production-prior">{rework.code}</dd>
+                </div>
+                <div className="property-item">
+                  <dt>{labelFor("entity", "product")}</dt>
+                  <dd>{rework.productName}</dd>
+                </div>
+              </dl>
+            </section>
+          ) : (
+            <section className="drawer-section">
+              <div className="production-chip-row">
+                <button
+                  type="button"
+                  className={`production-chip${origin === "sales" ? " is-on" : ""}`}
+                  data-testid="production-create-origin-sales"
+                  onClick={() => setOrigin("sales")}
+                >
+                  {labelFor("work_order_origin", "sales")}
+                </button>
+                <button
+                  type="button"
+                  className={`production-chip${origin === "stock" ? " is-on" : ""}`}
+                  data-testid="production-create-origin-stock"
+                  onClick={() => setOrigin("stock")}
+                >
+                  {labelFor("work_order_origin", "stock")}
+                </button>
+              </div>
+            </section>
+          )}
           <section className="drawer-section">
-            <div className="production-chip-row">
-              <button
-                type="button"
-                className={`production-chip${origin === "sales" ? " is-on" : ""}`}
-                data-testid="production-create-origin-sales"
-                onClick={() => setOrigin("sales")}
-              >
-                {labelFor("work_order_origin", "sales")}
-              </button>
-              <button
-                type="button"
-                className={`production-chip${origin === "stock" ? " is-on" : ""}`}
-                data-testid="production-create-origin-stock"
-                onClick={() => setOrigin("stock")}
-              >
-                {labelFor("work_order_origin", "stock")}
-              </button>
-            </div>
-          </section>
-          <section className="drawer-section">
-            {origin === "sales" ? (
+            {isRework ? null : origin === "sales" ? (
               <label className="production-field">
                 <span>{labelFor("entity", "sales_order_line")}</span>
                 <select
@@ -126,7 +158,7 @@ export function CreateWorkOrderDrawer({
                 <select
                   data-testid="production-product-select"
                   value={productId}
-                  onChange={(event) => pickProduct(event.target.value)}
+                  onChange={(event) => setProductId(event.target.value)}
                 >
                   <option value="">—</option>
                   {options.stockProducts.map((product) => (
@@ -137,13 +169,14 @@ export function CreateWorkOrderDrawer({
                 </select>
               </label>
             )}
-            {chosenLine === undefined && chosenProduct === undefined ? null : (
+            {chosenLine === undefined || isRework ? null : (
               <p className="production-strong">
-                {chosenLine === undefined
-                  ? chosenProduct?.name
-                  : `${chosenLine.line.productName} · ${formatQuantity(chosenLine.line.quantity, chosenLine.line.unit)}`}
+                {`${chosenLine.line.productName} · ${formatQuantity(chosenLine.line.quantity, chosenLine.line.unit)}`}
               </p>
             )}
+            {!isRework && chosenLine === undefined && chosenProduct !== undefined ? (
+              <p className="production-strong">{chosenProduct.name}</p>
+            ) : null}
             <label className="production-field">
               <span>{labelFor("field", "quantity")}</span>
               <input
@@ -154,7 +187,7 @@ export function CreateWorkOrderDrawer({
               />
             </label>
             <label className="production-field">
-              <span>{labelFor("field", "work_order_note")}</span>
+              <span>{labelFor("field", isRework ? "rework_reason" : "work_order_note")}</span>
               <textarea
                 data-testid="production-note"
                 rows={2}
@@ -177,7 +210,7 @@ export function CreateWorkOrderDrawer({
             type="button"
             className="button button--primary"
             data-testid="production-create-save"
-            disabled={pending}
+            disabled={pending || reasonMissing}
             onClick={submit}
           >
             {labelFor("action", "save")}

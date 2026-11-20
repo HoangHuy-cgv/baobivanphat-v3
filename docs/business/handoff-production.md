@@ -107,7 +107,7 @@ lời của người vận hành:
 - Xuất vật tư khi duyệt, xuất bổ sung, trả vật tư dư khi đóng; không giữ chỗ.
 - Cân phế liệu cuối mỗi bước, mỗi loại một dòng, số 0 ghi rõ; hao hụt tính toán không tạo bút toán.
 - Thành phẩm chỉ vào kho ở bước chuyển đổi cuối; bước phụ kiện không nhập thêm sản phẩm.
-- Làm lại là một lệnh `SX` mới trên cùng dòng đơn, có lý do, và `correct_step_report` sửa bước cũ.
+- Làm lại là một lệnh `SX` mới trên cùng dòng đơn, có lý do, và `correct_step_report` sửa bước cũ. Nút `Lên bù` trong drawer của lệnh đã `Xong` mở form tạo lệnh với mã lệnh cũ và đúng dòng đơn; lý do bắt buộc trước khi lưu.
 
 Điểm còn mở:
 

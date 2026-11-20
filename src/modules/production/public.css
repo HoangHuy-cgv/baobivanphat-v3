@@ -155,7 +155,12 @@
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
   text-align: left;
-  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.production-table th + th,
+.production-table td + td {
+  padding-left: 8px;
 }
 
 .production-table td {
@@ -253,12 +258,6 @@
   font-weight: var(--weight-semibold);
 }
 
-.production-flag {
-  margin-left: 6px;
-  color: var(--warning);
-  font-size: var(--text-xs);
-}
-
 .production-alert {
   margin: 0;
   padding: 8px 10px;
@@ -276,5 +275,19 @@
 }
 
 .production-table th:first-child {
-  width: 34%;
+  width: 22%;
+}
+
+.production-table th:nth-child(2) {
+  width: 15%;
+}
+
+.production-table th:nth-child(3),
+.production-table th:nth-child(4) {
+  width: 14%;
+}
+
+.production-table th:nth-child(5),
+.production-table th:nth-child(6) {
+  width: 17%;
 }
