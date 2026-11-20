@@ -16,8 +16,6 @@ export type SupplierKind = (typeof SUPPLIER_KINDS)[number];
 export type CustomerRole = {
   paymentMode: PaymentMode;
   salespersonId: string | null;
-  trailingRevenue?: number;
-  loyaltyTier?: LoyaltyTier;
 };
 
 export const LOYALTY_TIERS = ["silver", "gold", "diamond"] as const;

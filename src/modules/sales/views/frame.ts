@@ -299,14 +299,31 @@ function toolRowLabel(printType: PrintType | null): string {
 export function drawerMoney(
   order: Pick<
     OrderView,
-    "goods" | "toolAmount" | "printType" | "orderTotal" | "orderPaid" | "orderReceivable" | "refundDue"
+    | "goods"
+    | "toolAmount"
+    | "printType"
+    | "orderTotal"
+    | "orderPaid"
+    | "orderReceivable"
+    | "refundDue"
+    | "discountAmount"
+    | "discountRate"
   >,
 ): MoneyLine[] {
-  const preVat = order.goods + order.toolAmount;
+  const discount = order.discountAmount ?? 0;
+  const preVat = order.goods - discount + order.toolAmount;
   const vat = order.orderTotal - preVat;
   const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(order.goods), strong: false }];
   if (order.toolAmount > 0) {
     rows.push({ label: toolRowLabel(order.printType), value: formatAmount(order.toolAmount), strong: false });
+  }
+  if (discount > 0) {
+    rows.push({
+      label: `${labelFor("money", "discount_amount")} ${order.discountRate ?? 0}%`,
+      value: `-${formatAmount(discount)}`,
+      strong: false,
+      testId: "sales-money-discount",
+    });
   }
   rows.push(
     { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },

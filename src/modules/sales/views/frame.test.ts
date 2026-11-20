@@ -252,6 +252,50 @@ describe("sales frame projection and role gates", () => {
     expect(preview[3]).toMatchObject({ label: "Tổng cần thanh toán", value: "2.295.000 đ" });
   });
 
+  it("renders the loyalty discount row and VAT on the discounted base for a Gold order", () => {
+    const gold = makeOrder({
+      goods: 10_000_000,
+      discountRate: 3,
+      discountRateBps: 300,
+      discountAmount: 300_000,
+      orderTotal: 10_476_000,
+      orderReceivable: 10_476_000,
+    });
+    const lines = drawerMoney(gold);
+    expect(lines.map((line) => line.label)).toEqual([
+      "Tiền hàng",
+      "Chiết khấu khách quen 3%",
+      "VAT 8%",
+      "Tổng cần thanh toán",
+      "Đã thu",
+      "Còn phải thu",
+    ]);
+    expect(lines.find((line) => line.testId === "sales-money-discount")?.value).toBe("-300.000 đ");
+    expect(lines.find((line) => line.label === "VAT 8%")?.value).toBe("776.000 đ");
+    expect(lines.find((line) => line.testId === "sales-money-total")?.value).toBe("10.476.000 đ");
+  });
+
+  it("keeps a Silver order on today's rows with no discount line", () => {
+    const silver = makeOrder({
+      goods: 10_000_000,
+      discountRate: 0,
+      discountRateBps: 0,
+      discountAmount: 0,
+      orderTotal: 10_800_000,
+    });
+    const lines = drawerMoney(silver);
+    expect(lines.some((line) => line.testId === "sales-money-discount")).toBe(false);
+    expect(lines.map((line) => line.label)).toEqual([
+      "Tiền hàng",
+      "VAT 8%",
+      "Tổng cần thanh toán",
+      "Đã thu",
+      "Còn phải thu",
+    ]);
+    expect(lines.find((line) => line.label === "VAT 8%")?.value).toBe("800.000 đ");
+    expect(lines.find((line) => line.testId === "sales-money-total")?.value).toBe("10.800.000 đ");
+  });
+
   it("gates createPreview receivable on sale so draft edit matches the view drawer", () => {
     const draftPreview = createPreview(
       [{ quantity: "1000", unitPrice: "9400" }],

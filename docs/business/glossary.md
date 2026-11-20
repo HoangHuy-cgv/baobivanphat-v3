@@ -466,6 +466,7 @@ machine, not inside the report.
 | `money/line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
 | `money/grand_total` | Tổng cộng | The document total including VAT (`subtotal + vat`). The row above it carries `money/goods_amount`. |
 | `money/goods_amount` | Tổng tiền | Sum of product `Thành tiền` plus tool row (`Trục in` / `Khuôn in`) before VAT. |
+| `money/discount_amount` | Chiết khấu khách quen | Loyalty discount on the goods subtotal only, never on the tool row. The rate comes from the customer's trailing 12-month revenue (Silver under 100 million = 0%, Gold 100 to 500 million = 3%, Diamond above 500 million = 5%) and is snapshotted on the order at creation. Rounded down to the whole đồng. |
 | `money/vat_amount` | VAT 8% | Document VAT. The rate is the fixed rate from `v3-vat-fixed-8-2026-11-02`, currently 8%. The label shows that rate. It is not an input on the order. |
 | `money/order_total` | — | Booked goods (`ordered * unit_price`) plus tool (`Trục in` or `Khuôn in`), plus VAT. |
 | `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
