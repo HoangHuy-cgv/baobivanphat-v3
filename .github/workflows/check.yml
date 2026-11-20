@@ -165,6 +165,8 @@ jobs:
     needs: [check, browser, merge-e2e]
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 26
