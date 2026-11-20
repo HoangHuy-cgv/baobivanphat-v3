@@ -206,7 +206,7 @@ function purchaseUnitFor(
   let other = false;
   for (const line of lines) {
     const material = line.materialId === null ? undefined : materials.get(line.materialId);
-    if (material?.kind === "resin") resin = true;
+    if (material?.kind === "resin" || material?.kind === "additive") resin = true;
     else other = true;
   }
   if (resin && other) {
