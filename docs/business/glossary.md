@@ -908,6 +908,7 @@ roll-length phrase such as `6000m/roll`). Legacy `material_spec` stays in the da
 | `chemical_kind/hardener` | Chất đóng rắn | Chemical kind. |
 | `chemical_kind/solvent` | Dung môi | Chemical kind. |
 | `chemical_kind/resin` | Hạt nhựa | Chemical kind. |
+| `chemical_kind/additive` | Phụ gia | Chemical kind. The plastics industry term for a compounding additive, including masterbatch and filler. |
 | `accessory_kind/spout` | Vòi | Accessory kind. |
 | `accessory_kind/zipper` | Zipper | Accessory kind. |
 | `accessory_kind/fit_handle` | Quai nhựa | Accessory kind. |
