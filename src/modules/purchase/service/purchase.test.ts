@@ -330,6 +330,71 @@ describe("order-driven purchase orders", () => {
   });
 });
 
+describe("stock purchase unit", () => {
+  it("derives the warehouse from the lines and refuses a mixed document", async () => {
+    db.exec(
+      `insert into material (id, code, name, name_key, material_group, material_unit, kind, status, created_at, updated_at) values ` +
+        `('resin-1', 'NVL-00009', 'Hat nhua', 'hat nhua', 'chemical', 'kg', 'resin', 'active', 1, 1)`,
+    );
+    signIn("accountant");
+    const resin = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "stock",
+          supplierId: SUPPLIER,
+          lines: [{ kind: "accessory", materialId: "resin-1", quantity: 10, unit: "kg", unitPrice: 1000 }],
+        }),
+      ),
+    );
+    expect(po(resin).state).toBe("ordered");
+    const stored = db.prepare("select unit from purchase_order where id = ?").get((resin.order as { id: string }).id);
+    expect(stored).toEqual({ unit: "blowing_machine" });
+
+    const declared = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "stock",
+          supplierId: SUPPLIER,
+          unit: "van_phat",
+          lines: [{ kind: "accessory", materialId: "resin-1", quantity: 10, unit: "kg", unitPrice: 1000 }],
+        }),
+      ),
+    );
+    expect(declared.error).toBe("invalid_unit");
+
+    const mixed = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "stock",
+          supplierId: SUPPLIER,
+          lines: [
+            { kind: "accessory", materialId: "resin-1", quantity: 10, unit: "kg", unitPrice: 1000 },
+            { kind: "plain_film", materialId: FILM, quantity: 10, unit: "meter", unitPrice: 1000 },
+          ],
+        }),
+      ),
+    );
+    expect(mixed.error).toBe("invalid_unit");
+
+    const film = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "stock",
+          supplierId: SUPPLIER,
+          lines: [{ kind: "plain_film", materialId: FILM, quantity: 10, unit: "meter", unitPrice: 1000 }],
+        }),
+      ),
+    );
+    expect(film.status).toBe(201);
+    const filmStored = db.prepare("select unit from purchase_order where id = ?").get((film.order as { id: string }).id);
+    expect(filmStored).toEqual({ unit: "van_phat" });
+  });
+});
+
 describe("silk print jobs", () => {
   it("sends, returns, writes off damage, and refuses over-sending", async () => {
     signIn("accountant");

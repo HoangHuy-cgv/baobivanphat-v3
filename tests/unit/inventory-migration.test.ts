@@ -74,17 +74,39 @@ describe("inventory migration", () => {
     ).toThrow();
   });
 
-  it("adds the nullable min stock and the adjustment table", () => {
+  it("moves min stock onto item x warehouse and makes a pair adjustable", () => {
     const db = new DatabaseSync(":memory:");
     through(db, 39);
     applyFile(db, "0040_inventory_stock.sql");
     db.exec(
-      "insert into material (id, code, name, status, created_at, updated_at) values ('material-1', 'NVL-00001', 'Mang PET', 'active', 1, 1)",
+      "insert into material (id, code, name, material_group, material_unit, kind, min_stock, status, created_at, updated_at) values " +
+        "('m-resin', 'NVL-00001', 'Hat nhua', 'chemical', 'kg', 'resin', 25, 'active', 1, 1), " +
+        "('m-film', 'NVL-00002', 'Mang PE', 'film', 'meter', null, 8, 'active', 1, 1)",
     );
-    expect(db.prepare("select min_stock from material where id = 'material-1'").get()).toEqual({ min_stock: null });
-    const columns = db
-      .prepare("select name from pragma_table_info('stock_adjustment')")
-      .all() as { name: string }[];
-    expect(columns.map((column) => column.name)).toContain("delta_micros");
+    db.exec(
+      "insert into product (id, code, name, product_group, print_type, pouch_style, closure, features, handle_type, size_class, colour, min_stock, status, created_at, updated_at) values " +
+        "('p-1', 'SP-00001', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'spout', '[]', 'none', 'large', 'red', 4, 'active', 1, 1)",
+    );
+
+    applyFile(db, "0041_inventory_units.sql");
+
+    const thresholds = db
+      .prepare("select item_id, warehouse, min_stock from stock_min_stock order by item_id")
+      .all();
+    expect(thresholds).toEqual([
+      { item_id: "m-film", warehouse: "van_phat", min_stock: 8 },
+      { item_id: "m-resin", warehouse: "blowing_machine", min_stock: 25 },
+      { item_id: "p-1", warehouse: "van_phat", min_stock: 4 },
+    ]);
+    const materialColumns = db.prepare("select name from pragma_table_info('material')").all() as { name: string }[];
+    const productColumns = db.prepare("select name from pragma_table_info('product')").all() as { name: string }[];
+    expect(materialColumns.map((column) => column.name)).not.toContain("min_stock");
+    expect(productColumns.map((column) => column.name)).not.toContain("min_stock");
+
+    db.exec(
+      "insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) values " +
+        "('a-1', 'KK-2611-001', 'm-film', 'p-1', 'van_phat', 'meter', 1000000, 2000000, 1000000, null, 'employee-accountant', 10)",
+    );
+    expect(db.prepare("select count(*) as n from stock_adjustment").get()).toEqual({ n: 1 });
   });
 });

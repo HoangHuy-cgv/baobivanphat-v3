@@ -29,6 +29,7 @@ import {
   type PurchaseLineInput,
   type PurchaseOrderRecord,
   type PurchaseOrigin,
+  type PurchaseUnit,
   type StockUnit,
 } from "../../supply/public.ts";
 import { filmMaterials, needOf, suggestLines } from "./suggest.ts";
@@ -195,6 +196,25 @@ function rawLinesOf(body: Record<string, unknown>): unknown[] {
   return body.lines;
 }
 
+function purchaseUnitFor(
+  origin: PurchaseOrigin,
+  lines: readonly PurchaseLineInput[],
+  materials: Map<string, CatalogMaterial>,
+): PurchaseUnit {
+  if (origin === "order") return "van_phat";
+  let resin = false;
+  let other = false;
+  for (const line of lines) {
+    const material = line.materialId === null ? undefined : materials.get(line.materialId);
+    if (material?.kind === "resin") resin = true;
+    else other = true;
+  }
+  if (resin && other) {
+    throw new SupplyError("invalid_unit", "a stock purchase mixes resin with another warehouse");
+  }
+  return resin ? "blowing_machine" : "van_phat";
+}
+
 export function createPurchaseOrder(env: Env, request: Request): Promise<Response> {
   return withSession(env, request, { screen: true }, async (session) => {
     const body = await readBody(request);
@@ -205,15 +225,20 @@ export function createPurchaseOrder(env: Env, request: Request): Promise<Respons
     if ((origin === "order") !== (salesOrderId !== null)) {
       throw new SupplyError("invalid_origin", "an order purchase links one sales order and a stock purchase none");
     }
-    const unit = body.unit ?? "van_phat";
-    if (!member(PURCHASE_UNITS, unit) || (origin === "order" && unit !== "van_phat")) {
-      throw new SupplyError("invalid_unit", "an order purchase books to van_phat; stock may book to blowing_machine");
+    const requestedUnit = body.unit ?? null;
+    if (requestedUnit !== null && !member(PURCHASE_UNITS, requestedUnit)) {
+      throw new SupplyError("invalid_unit", "unit is van_phat or blowing_machine");
     }
     const supplierId = await assertMaterialSupplier(env, body.supplierId);
     const order = await linkedOrder(env, salesOrderId);
     const rawLines = rawLinesOf(body);
     const context = await lineContext(env, origin, order, rawLines);
     const lines = rawLines.map((raw) => ({ ...parseLine(raw, context), id: null }));
+    const unit = purchaseUnitFor(origin, lines, context.materials);
+    if (requestedUnit !== null && requestedUnit !== unit) {
+      const which = origin === "order" ? "an order purchase" : "a stock purchase";
+      throw new SupplyError("invalid_unit", `${which} with these lines books to ${unit}`);
+    }
     const record = await createPurchaseOrderRecord(env, session.actor, session.employeeId, {
       origin,
       salesOrderId,
@@ -253,6 +278,10 @@ export function editPurchaseOrder(env: Env, request: Request, id: string): Promi
     const rawLines = rawLinesOf(body);
     const context = await lineContext(env, record.origin, order, rawLines);
     const lines = rawLines.map((raw) => parseLine(raw, context));
+    const unit = purchaseUnitFor(record.origin, lines, context.materials);
+    if (unit !== record.unit) {
+      throw new SupplyError("invalid_unit", `${record.code} books to ${record.unit}`);
+    }
     const note = Object.hasOwn(body, "note") ? optionalText(body.note) : record.note;
     await editPurchaseOrderRecord(env, session.actor, record, { note, lines }, reason);
   });

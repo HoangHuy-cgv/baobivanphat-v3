@@ -16,7 +16,6 @@ export type ItemIdentity = {
   code: string;
   unit: StockUnit;
   group: StockGroup;
-  minStock: number | null;
 };
 
 export async function loadItemCatalog(env: Env): Promise<ItemCatalog> {
@@ -38,15 +37,6 @@ export function itemCode(material: CatalogMaterial | undefined, product: Catalog
   if (product !== undefined) return product.code;
   if (material !== undefined) return material.code;
   return "";
-}
-
-export function itemMinStock(
-  material: CatalogMaterial | undefined,
-  product: CatalogProduct | undefined,
-): number | null {
-  if (material !== undefined && material.minStock !== null) return material.minStock;
-  if (product !== undefined) return product.minStock;
-  return null;
 }
 
 export function resolveItem(
@@ -97,6 +87,5 @@ export function identityOf(
     code: itemCode(material, product),
     unit,
     group: stockGroupOf(warehouse, product?.productGroup ?? null),
-    minStock: itemMinStock(material, product),
   };
 }

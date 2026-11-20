@@ -24,6 +24,7 @@ import {
 } from "../model/inventory.ts";
 import { identityOf, loadItemCatalog } from "./items.ts";
 import { json, withSession } from "./session.ts";
+import { readMinStocks } from "./thresholds.ts";
 
 type IncomingKey = string;
 
@@ -71,11 +72,12 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
     const fromSeconds = window.from === null ? 0 : Math.floor(window.from.getTime() / 1000);
     const toSeconds = Math.floor(window.to.getTime() / 1000);
 
-    const [totals, costs, orders, catalog] = await Promise.all([
+    const [totals, costs, orders, catalog, thresholds] = await Promise.all([
       readStockPeriodTotals(env, fromSeconds, toSeconds),
       readStockAverageCosts(env),
       listPurchaseOrderRecords(env),
       loadItemCatalog(env),
+      readMinStocks(env),
     ]);
     const incoming = incomingOf(orders);
     const prices = costOf(costs);
@@ -85,7 +87,7 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
       const identity = identityOf(catalog, total.materialId, total.productId, total.warehouse, total.unit);
       const closingMicros = total.openingMicros + total.inMicros - total.outMicros;
       const unitPrice = prices.get(key) ?? null;
-      const minStock = identity.minStock;
+      const minStock = thresholds.get(`${formatItemId(total.materialId, total.productId)}|${total.warehouse}`) ?? null;
       return {
         id: formatItemId(total.materialId, total.productId),
         warehouse: total.warehouse,

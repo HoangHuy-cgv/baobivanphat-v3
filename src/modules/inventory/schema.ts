@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { check, index, integer, primaryKey, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const stockAdjustment = sqliteTable(
   "stock_adjustment",
@@ -22,7 +22,7 @@ export const stockAdjustment = sqliteTable(
     index("stock_adjustment_item").on(table.materialId, table.productId, table.warehouse),
     check("stock_adjustment_warehouse_allowed", sql`${table.warehouse} in ('van_phat', 'blowing_machine')`),
     check("stock_adjustment_unit_allowed", sql`${table.unit} in ('meter', 'kg', 'piece', 'roll')`),
-    check("stock_adjustment_item", sql`(${table.materialId} is not null) <> (${table.productId} is not null)`),
+    check("stock_adjustment_item", sql`${table.materialId} is not null or ${table.productId} is not null`),
     check("stock_adjustment_book", sql`${table.bookQuantityMicros} >= 0`),
     check("stock_adjustment_actual", sql`${table.actualQuantityMicros} >= 0`),
     check(
@@ -30,5 +30,20 @@ export const stockAdjustment = sqliteTable(
       sql`${table.deltaMicros} = ${table.actualQuantityMicros} - ${table.bookQuantityMicros}`,
     ),
     check("stock_adjustment_delta_nonzero", sql`${table.deltaMicros} <> 0`),
+  ],
+);
+
+export const stockMinStock = sqliteTable(
+  "stock_min_stock",
+  {
+    itemId: text("item_id").notNull(),
+    warehouse: text("warehouse").notNull(),
+    minStock: integer("min_stock").notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.itemId, table.warehouse] }),
+    check("stock_min_stock_warehouse_allowed", sql`${table.warehouse} in ('van_phat', 'blowing_machine')`),
+    check("stock_min_stock_item", sql`length(${table.itemId}) > 0`),
+    check("stock_min_stock_value", sql`${table.minStock} >= 0`),
   ],
 );

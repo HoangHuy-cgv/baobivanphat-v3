@@ -35,7 +35,7 @@ export async function adjustStock(env: Env, request: Request, now: Date = new Da
       const warehouse = parseWarehouse(optionalText(body.warehouse));
 
       const catalog = await loadItemCatalog(env);
-      const item = resolveItem(catalog, itemId, { allowPair: false });
+      const item = resolveItem(catalog, itemId, { allowPair: true });
       const latest = await readStockLatestUnit(env, item.materialId, item.productId);
       const identity = identityOf(catalog, item.materialId, item.productId, warehouse, latest);
 

@@ -41,7 +41,7 @@ type BalanceRow = {
 
 type CardRow = { move: string; referenceCode: string; quantity: number; runningBalance: number };
 
-type Adjustment = { code: string; delta: number; bookQuantity: number; actualQuantity: number };
+type Adjustment = { code: string; itemId: string; delta: number; bookQuantity: number; actualQuantity: number };
 
 let db: DatabaseSync;
 let env: Env;
@@ -66,18 +66,22 @@ async function answered(response: Response): Promise<Record<string, unknown>> {
   return (await response.json()) as Record<string, unknown>;
 }
 
-function material(id: string, name: string, unit: string, minStock: number | null = null): void {
+function material(id: string, name: string, unit: string): void {
   db.exec(
-    `insert into material (id, code, name, name_key, material_group, material_unit, min_stock, status, created_at, updated_at) values ` +
-      `('${id}', 'NVL-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', 'film', '${unit}', ${minStock === null ? "null" : minStock}, 'active', 1, 1)`,
+    `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+      `('${id}', 'NVL-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', 'film', '${unit}', 'active', 1, 1)`,
   );
 }
 
-function product(id: string, name: string, minStock: number | null = null): void {
+function product(id: string, name: string): void {
   db.exec(
-    `insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, size_class, colour, min_stock, status, created_at, updated_at) values ` +
-      `('${id}', 'SP-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 'large', 'red', ${minStock === null ? "null" : minStock}, 'active', 1, 1)`,
+    `insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, size_class, colour, status, created_at, updated_at) values ` +
+      `('${id}', 'SP-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 'large', 'red', 'active', 1, 1)`,
   );
+}
+
+function minStock(itemId: string, warehouse: string, value: number): void {
+  db.exec(`insert into stock_min_stock (item_id, warehouse, min_stock) values ('${itemId}', '${warehouse}', ${value})`);
 }
 
 function ledger(input: {
@@ -251,12 +255,13 @@ describe("stock balance", () => {
     expect(rowOf(rows, "m-1").incomingQuantity).toBe(60);
   });
 
-  it("applies the min stock thresholds, with out of stock winning", async () => {
-    material("m-out-null", "A out", "meter", null);
-    material("m-in-null", "B in", "meter", null);
-    material("m-low", "C low", "meter", 10);
-    material("m-in-min", "D in min", "meter", 10);
-    material("m-out-min", "E out min", "meter", 10);
+  it("applies the min stock thresholds per item x warehouse, with out of stock winning", async () => {
+    material("m-out-null", "A out", "meter");
+    material("m-in-null", "B in", "meter");
+    material("m-low", "C low", "meter");
+    material("m-in-min", "D in min", "meter");
+    material("m-out-min", "E out min", "meter");
+    material("m-split", "F split", "meter");
     ledger({ materialId: "m-out-null", unit: "meter", micros: 5_000_000 });
     ledger({ materialId: "m-out-null", unit: "meter", micros: -5_000_000, move: "issue" });
     ledger({ materialId: "m-in-null", unit: "meter", micros: 5_000_000 });
@@ -264,6 +269,13 @@ describe("stock balance", () => {
     ledger({ materialId: "m-in-min", unit: "meter", micros: 11_000_000 });
     ledger({ materialId: "m-out-min", unit: "meter", micros: 20_000_000 });
     ledger({ materialId: "m-out-min", unit: "meter", micros: -20_000_000, move: "issue" });
+    ledger({ materialId: "m-split", unit: "meter", micros: 5_000_000 });
+    ledger({ materialId: "m-split", warehouse: "blowing_machine", unit: "meter", micros: 5_000_000 });
+    minStock("m-low", "van_phat", 10);
+    minStock("m-in-min", "van_phat", 10);
+    minStock("m-out-min", "van_phat", 10);
+    minStock("m-split", "van_phat", 10);
+    minStock("m-split", "blowing_machine", 3);
 
     const rows = await balance();
     expect(rowOf(rows, "m-out-null").status).toBe("out_of_stock");
@@ -272,6 +284,20 @@ describe("stock balance", () => {
     expect(rowOf(rows, "m-in-min").status).toBe("in_stock");
     expect(rowOf(rows, "m-out-min").status).toBe("out_of_stock");
     expect(rowOf(rows, "m-low").minStock).toBe(10);
+    expect(rowOf(rows, "m-split").status).toBe("low_stock");
+    expect(rowOf(rows, "m-split").minStock).toBe(10);
+    expect(rowOf(rows, "m-split", "blowing_machine").status).toBe("in_stock");
+    expect(rowOf(rows, "m-split", "blowing_machine").minStock).toBe(3);
+  });
+
+  it("reports scrap in the group of the warehouse that produced it", async () => {
+    material("m-scrap", "Phe lieu", "kg");
+    ledger({ materialId: "m-scrap", unit: "kg", micros: 4_000_000, move: "scrap_in" });
+    ledger({ materialId: "m-scrap", warehouse: "blowing_machine", unit: "kg", micros: 2_000_000, move: "scrap_in" });
+    const vanPhat = await balance("?group=material");
+    const blowing = await balance("?group=blowing_machine");
+    expect(vanPhat.map((row) => row.id)).toContain("m-scrap");
+    expect(blowing.map((row) => row.id)).toContain("m-scrap");
   });
 
   it("reports a ready-made pouch as the pouch group and a blowing stock as its own group", async () => {
@@ -346,6 +372,23 @@ describe("direct adjustment", () => {
     expect(((await answered(await adjustStock(env, request("", { body: second }), laterNovember))).adjustment as Adjustment).code).toBe("KK-2611-002");
     const third = { itemId: "m-1", warehouse: "van_phat", actualQuantity: 9 };
     expect(((await answered(await adjustStock(env, request("", { body: third }), december))).adjustment as Adjustment).code).toBe("KK-2612-001");
+  });
+
+  it("adjusts a printed-film pair", async () => {
+    material("m-1", "Mang in", "meter");
+    product("p-1", "Tui NGCS lon");
+    ledger({ materialId: "m-1", productId: "p-1", unit: "meter", micros: 10_000_000 });
+    signIn("accountant");
+    const answer = await answered(
+      await adjustStock(env, request("", { body: { itemId: "m-1:p-1", warehouse: "van_phat", actualQuantity: 7 } })),
+    );
+    const adjustment = answer.adjustment as Adjustment;
+    expect(adjustment.itemId).toBe("m-1:p-1");
+    expect(adjustment.delta).toBe(-3);
+    const row = db
+      .prepare("select material_id, product_id, quantity_micros, reference_type from stock_ledger_entry order by rowid desc limit 1")
+      .get();
+    expect(row).toEqual({ material_id: "m-1", product_id: "p-1", quantity_micros: -3_000_000, reference_type: "adjustment" });
   });
 
   it("refuses an unchanged count, a negative count, and an unknown item", async () => {
