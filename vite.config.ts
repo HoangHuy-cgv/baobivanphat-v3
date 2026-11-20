@@ -9,6 +9,7 @@ export default defineConfig({
     react(),
     buildStylesheets(),
     cloudflare({
+      inspectorPort: false,
       persistState:
         process.env.CF_STATE_DIR !== undefined && process.env.CF_STATE_DIR !== ""
           ? { path: process.env.CF_STATE_DIR }

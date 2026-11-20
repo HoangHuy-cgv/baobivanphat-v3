@@ -2,6 +2,7 @@
 set -e
 
 # #pre-commit: fast static gate before every commit; full check + e2e runs via pnpm check and CI.
+pnpm exec cf workers types
 pnpm lint
 pnpm exec tsc --noEmit
 node scripts/check-docs.mjs
