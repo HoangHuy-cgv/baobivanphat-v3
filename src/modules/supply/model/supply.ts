@@ -17,6 +17,9 @@ export const ORIGIN_LINE_KINDS: Record<PurchaseOrigin, readonly PurchaseLineKind
 export const STOCK_UNITS = ["meter", "kg", "piece", "roll"] as const;
 export type StockUnit = (typeof STOCK_UNITS)[number];
 
+export const STOCK_WAREHOUSES = ["van_phat", "blowing_machine"] as const;
+export type StockWarehouse = (typeof STOCK_WAREHOUSES)[number];
+
 const PURCHASE_ORDER_STATES = ["ordered", "partial_receipt", "received", "cancel"] as const;
 export type PurchaseOrderState = (typeof PURCHASE_ORDER_STATES)[number];
 

@@ -14,6 +14,7 @@ export {
   PURCHASE_UNITS,
   RETURN_REASONS,
   STOCK_UNITS,
+  STOCK_WAREHOUSES,
   SupplyError,
   toQuantity,
   withVatRate,
@@ -24,7 +25,9 @@ export {
   type PurchaseOrigin,
   type PurchaseUnit,
   type ReturnReason,
+  type StockMove,
   type StockUnit,
+  type StockWarehouse,
   type SupplyErrorCode,
 } from "./model/supply.ts";
 export { liveSupplyChildren, type SupplyChild } from "./service/children.ts";
@@ -62,4 +65,18 @@ export {
   type ReceiptLineInput,
   type ReceiptRecord,
 } from "./service/purchase-orders.ts";
-export { stockBalanceMicros } from "./service/stock.ts";
+export {
+  appendStockMovements,
+  readStockAverageCosts,
+  readStockLatestUnit,
+  readStockLedgerRows,
+  readStockPeriodTotals,
+  readSupplyCodes,
+  stockBalanceMicros,
+  stockLedgerStatement,
+  type StockAverageCost,
+  type StockLedgerRecord,
+  type StockMovement,
+  type StockPeriodTotal,
+  type StockReferenceType,
+} from "./service/stock.ts";

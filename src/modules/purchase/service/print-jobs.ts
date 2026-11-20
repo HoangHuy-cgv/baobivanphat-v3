@@ -70,7 +70,7 @@ async function assertFreeStock(
       .flatMap((job) => job.lines)
       .filter((line) => line.productId === productId)
       .reduce((sum, line) => sum + printOutstandingMicros(line), 0);
-    const free = (await stockBalanceMicros(env, null, productId)) - atShop;
+    const free = (await stockBalanceMicros(env, "van_phat", null, productId)) - atShop;
     if (micros > free) {
       throw new SupplyError("negative_stock", `only ${toQuantity(Math.max(free, 0))} free pieces of ${productId}`);
     }

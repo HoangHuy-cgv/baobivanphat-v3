@@ -16,7 +16,7 @@ export const MATERIAL_UNITS = ["meter", "kg", "piece", "roll"] as const;
 
 export type MaterialUnit = (typeof MATERIAL_UNITS)[number];
 
-const CHEMICAL_KINDS = ["adhesive", "hardener", "solvent", "resin"] as const;
+const CHEMICAL_KINDS = ["adhesive", "hardener", "solvent", "resin", "additive"] as const;
 const ACCESSORY_KINDS = ["spout", "zipper", "fit_handle", "tape", "valve", "label"] as const;
 const PACKAGING_KINDS = ["carton", "core", "pp_sack", "carton_tape"] as const;
 const SCRAP_KINDS = ["laminated_film", "mono_film", "blown_plastic"] as const;

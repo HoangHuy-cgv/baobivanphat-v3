@@ -78,6 +78,9 @@ describe("parseMaterialInput detail fields", () => {
       }),
     ).toMatchObject({ kind: "adhesive", packKg: 20, mixNote: "1:1" });
     expect(
+      parseMaterialInput({ name: "Phu gia", group: "chemical", kind: "additive" }),
+    ).toMatchObject({ kind: "additive" });
+    expect(
       parseMaterialInput({
         name: "Vòi",
         group: "accessory",

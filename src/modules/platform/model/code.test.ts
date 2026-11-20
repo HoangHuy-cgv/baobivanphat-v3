@@ -19,7 +19,7 @@ const document = (prefix: "DH" | "PC", at: Date) =>
 describe("code series", () => {
   it("keeps the prefixes listed in glossary section 15", () => {
     expect(MASTER_PREFIXES).toEqual(["SP", "DT", "NV", "NVL"]);
-    expect(DOCUMENT_PREFIXES).toEqual(["BG", "DH", "PO", "PN", "PX", "SX", "IN", "PT", "PC", "TR"]);
+    expect(DOCUMENT_PREFIXES).toEqual(["BG", "DH", "PO", "PN", "PX", "SX", "IN", "PT", "PC", "TR", "KK"]);
   });
 
   it("refuses the retired CTI master prefix", () => {

@@ -227,6 +227,7 @@ export async function recordPrintReturns(
         move: "print_writeoff",
         materialId: null,
         productId: line.productId,
+        warehouse: "van_phat",
         unit: line.unit,
         quantityMicros: -entry.damagedMicros,
         referenceType: "print_job",

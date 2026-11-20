@@ -7,12 +7,12 @@ Tài liệu bàn giao kiến trúc, nghiệp vụ và kế hoạch triển khai 
 ## 1. Mục tiêu và phạm vi
 
 Module Kho phục vụ hai giao diện chính:
-1. **Desktop `/inventory`**: Dành cho Kế toán (`accountant`) và Giám đốc (`director`) để theo dõi tổng thể tồn kho, lịch sử thẻ kho, tạo và xác nhận phiếu xuất kho giao hàng (`PX`), duyệt phiếu kiểm kê điều chỉnh, và quản lý phế liệu.
-2. **Mobile `/floor/inventory`**: Màn hình di động tinh gọn cho Thủ kho (`warehouse`) trên điện thoại để quét mã/nhập số lượng kiểm kê, lập nháp nhận hàng/trả hàng, và chụp ảnh chứng từ giao hàng đã ký gửi lên Cloudflare R2.
+1. **Desktop `/inventory`** (chưa dựng, hiện là stub Stage 1): Dành cho Kế toán (`accountant`) và Giám đốc (`director`) để theo dõi tồn kho theo từng kho, xem thẻ kho và điều chỉnh tồn trực tiếp. Phiếu xuất kho giao hàng (`PX`) và xuất bán phế liệu chưa dựng.
+2. **Mobile `/floor/inventory`** (chưa dựng): Màn hình di động tinh gọn cho Thủ kho (`warehouse`) trên điện thoại để quét mã/nhập số lượng kiểm kê, lập nháp nhận hàng/trả hàng, và chụp ảnh chứng từ giao hàng đã ký gửi lên Cloudflare R2.
 
 Quyền truy cập (`docs/business/roles.md`):
-- `director`, `accountant`: Toàn quyền Desktop `/inventory` (duyệt kiểm kê, xác nhận phiếu giao hàng, xem thẻ kho).
-- `warehouse`: Toàn quyền Mobile `/floor/inventory` (lập `count_draft`, `receipt_draft`, `delivery_draft` kèm ảnh). Không truy cập Desktop.
+- `director`, `accountant`: Toàn quyền Desktop `/inventory` (xem tồn kho, xem thẻ kho, điều chỉnh tồn).
+- `warehouse`: Mobile `/floor/inventory` khi màn hình này được dựng. Không truy cập Desktop.
 - `sales`, `workshop_manager`: Bị từ chối truy cập (`403` screen refusal).
 
 ---
@@ -33,40 +33,42 @@ Tuân thủ nghiêm ngặt Luật 6 (100% Peer layout parity với `/sales`, `/c
   ```
 - Tuyệt đối không dùng custom card bọc ngoài, không custom table wrap riêng, không padding/border thừa.
 
+### Dữ liệu tồn kho
+
+Hợp đồng API là `docs/tech/inventory-api.md`. Tồn kho được ghi theo **mặt hàng × kho** (`van_phat` hoặc `blowing_machine`); hai đơn vị độc lập hoàn toàn, không bao giờ cộng gộp, và không có bút toán chuyển kho giữa hai đơn vị. Máy thổi nhập hạt nhựa và phụ gia, thổi ra màng và bán màng đó; máy thổi không bao giờ mua màng. Túi NGCS luôn bán từ kho Vạn Phát.
+
 ### 4 Tab chức năng trên Desktop
 
 1. **Tab 1: Tồn kho (`Tồn kho`)**
-   - Danh sách tồn kho gom nhóm theo Nguyên vật liệu (`material`) và Túi thành phẩm (`product`).
-   - Các cột: `Tên vật tư / Sản phẩm`, `Nhóm`, `Đơn vị tính`, `Tồn hiện tại` (`.num`), `Số lượng khả dụng` (`.num`), `Trạng thái`.
-   - Click dòng mở **Drawer Thẻ kho (`StockCardDrawer`)**: Liệt kê toàn bộ biến động `stock_ledger_entry` của mặt hàng theo thời gian mới nhất (Ngày giờ, Loại biến động `receipt`/`issue`/`production_in`/`adjustment`, Số chứng từ gốc, Biến động `+`/`-`, Số dư cuối).
+   - Mỗi dòng là một mặt hàng trong một kho. Nhóm (`group`) là giá trị suy ra, không lưu: kho `blowing_machine` → `blowing_machine`; ngược lại sản phẩm có `productGroup = 'tui_ngcs'` → `pouch_ngcs`; còn lại → `material`. Phế liệu nằm trong nhóm `material`, không có nhóm hay kho phế liệu riêng.
+   - Các cột: `Tên vật tư / Sản phẩm`, `Nhóm`, `Đơn vị tính`, `Tồn đầu kỳ` (`.num`), `Nhập trong kỳ` (`.num`), `Xuất trong kỳ` (`.num`), `Tồn hiện tại` (`.num`), `Hàng đang về` (`.num`), `Đơn giá vốn` (`.num`), `Giá trị tồn` (`.num`), `Định mức tối thiểu` (`.num`), `Trạng thái`.
+   - Sắp xếp hai tầng: dòng còn tồn (`closingQuantity > 0`) lên trước, mỗi tầng sắp theo `name`; dòng tồn bằng 0 hoặc âm xuống dưới và không bao giờ bị ẩn. Ô tìm kiếm lọc theo `name` hoặc `code` trong cả hai tầng.
+   - Trạng thái: `out_of_stock` khi tồn `<= 0`; `low_stock` khi mặt hàng có `minStock` và tồn `<= minStock`; còn lại `in_stock`. `minStock` lấy từ `material.min_stock` hoặc `product.min_stock`, có thể trống.
+   - `unitPrice` và `closingValue` để trống (`null`) khi mặt hàng chưa có lần nhập nào có đơn giá; không hiển thị số 0 giả.
+   - Click dòng mở **Drawer Thẻ kho (`StockCardDrawer`)**: gọi `GET /api/inventory/stock-card/:itemId?warehouse=...` và liệt kê biến động của đúng mặt hàng trong đúng kho, mới nhất trước (Ngày giờ, Loại biến động, Số chứng từ gốc, Biến động `+`/`-`, Số dư cuối). `move` là enum đầy đủ của sổ kho, không ẩn loại biến động nào.
 
 2. **Tab 2: Giao hàng & Xuất kho (`Giao hàng`)**
-   - Quản lý các phiếu xuất kho giao hàng (`delivery`: `PX`).
-   - Cột: `Khách hàng`, `Đơn hàng`, `Ngày tạo`, `Số lượng giao`, `Trạng thái` (`delivery_draft`, `delivery_done`, `cancel`), `Ảnh chứng từ`.
-   - Click dòng mở **Drawer Phiếu giao hàng (`DeliveryViewDrawer`)**:
-     + Hiển thị chi tiết các dòng giao, số lượng đã giao, người lập.
-     + Xem trước ảnh chứng từ giao hàng ký nhận từ R2.
-     + Nút in phiếu giao hàng tích hợp qua `onPrint` trên `Drawer.tsx`.
-   - Action tạo phiếu giao hàng từ đơn hàng sẵn sàng giao (`Chờ giao` thoả mãn `Gate 2` và thanh toán).
+   - Lát cắt kế tiếp của module. Chưa dựng. Khi dựng: quản lý các phiếu xuất kho giao hàng (`delivery`: `PX`), cột `Khách hàng`, `Đơn hàng`, `Ngày tạo`, `Số lượng giao`, `Trạng thái` (`delivery_draft`, `delivery_done`, `cancel`), `Ảnh chứng từ`; drawer chi tiết có nút in qua `onPrint` của `Drawer.tsx`.
+   - Chưa có bảng `delivery`/`delivery_line` và chưa có endpoint nào cho `PX`. Đây là lát cắt kế tiếp, xem `docs/BACKLOG.md`; luật khoá giao hàng khi còn `IN` chưa xong trong `supply.md` §3 không đổi.
 
 3. **Tab 3: Kiểm kê (`Kiểm kê`)**
-   - Danh sách các đợt kiểm kê nháp (`count_draft`) do Thủ kho gửi lên từ điện thoại.
-   - Cột: `Mặt hàng`, `Tồn sổ sách`, `Thực kiểm`, `Chênh lệch` (`+`/`-`), `Thủ kho kiểm`, `Ngày kiểm`.
-   - Kế toán / Giám đốc click duyệt (`Duyệt điều chỉnh`): Tự động ghi nhận một dòng `adjustment` vào `stock_ledger_entry` với số lượng chênh lệch có ký tự âm/dương và lưu lý do điều chỉnh.
+   - Kế toán hoặc Giám đốc nhập số lượng thực kiểm trực tiếp trên `/inventory` và gọi `POST /api/inventory/adjust` (`record_stock_adjustment`). Không có bước nháp kiểm kê trên điện thoại và không có bước chờ duyệt.
+   - Mỗi lần điều chỉnh ghi đúng một dòng `adjustment` vào `stock_ledger_entry` với chênh lệch có dấu, kèm mã `KK-YYMM-NNN`; giá không đổi.
+   - Lệch bằng 0 bị từ chối (`400 no_change`); số lượng thực kiểm âm bị từ chối (`400 invalid_quantity`). Kiểm kê vẫn là tuỳ chọn, không theo lịch, và không chặn ngày nào.
 
 4. **Tab 4: Phế liệu (`Phế liệu`)**
-   - Theo dõi khối lượng phế liệu màng nhựa / biên túi thu hồi (`scrap`) tính bằng `kg`.
-   - Nút hành động `[ Xuất bán phế liệu ]`: Tạo phiếu điều chỉnh giảm tồn phế liệu đồng thời liên kết tạo phiếu thu tiền mặt `PT` (`scrap_sale`) vào sổ quỹ.
+   - Phế liệu không phải một kho hay một nhóm tồn riêng. Một lần cân phế liệu ghi dòng `scrap_in` bằng kg cho một vật tư phế liệu, và dòng đó nằm trong nhóm `material`.
+   - Chức năng xuất bán phế liệu (điều chỉnh giảm tồn + phiếu thu `PT` `scrap_sale`) chưa dựng.
 
 ---
 
-## 3. Cấu trúc Mobile Micro-page (`/floor/inventory`)
+## 3. Cấu trúc Mobile Micro-page (`/floor/inventory`, chưa dựng)
 
 Giao diện tối ưu hóa cho màn hình cảm ứng điện thoại (viewport width 390px - 430px):
 - Thao tác nhanh với các nút bấm to, thân thiện với găng tay bảo hộ.
-- Các tác vụ chính:
+- Các tác vụ dự kiến:
   1. **Chụp ảnh chứng từ giao hàng**: Cho phép chọn file / mở camera chụp phiếu giao hàng có chữ ký khách hàng, nén kiểm tra dung lượng `<= 5 MiB` và upload lên `/api/inventory/photos`.
-  2. **Kiểm kê nhanh**: Chọn vị trí kệ / mặt hàng, nhập số lượng đếm thực tế, bấm gửi lưu `count_draft`.
+  2. **Kiểm kê nhanh**: Chọn vị trí kệ / mặt hàng, nhập số lượng đếm thực tế, gửi lưu nháp chờ duyệt. Chưa dựng, và chưa phải điều kiện trước của `POST /api/inventory/adjust`.
   3. **Nháp nhận hàng / Trả hàng**: Dành cho thủ kho ghi nhận số lượng cuộn thực nhận từ nhà xe để Kế toán duyệt chính thức trên Desktop.
 
 ---
@@ -84,25 +86,26 @@ Bất kỳ vi phạm nào đều bị đánh trượt tự động (FAIL) theo `
 
 ---
 
-## 5. Danh sách việc cần phối hợp với Backend Dev Agent
+## 5. Backend đã có cho `/api/inventory`
 
-Frontend agent sẽ lập giao diện và gọi các API sau. Nhờ user chuyển yêu cầu cho Backend Dev Agent xây dựng hoặc hoàn thiện:
-1. **Schema & Models**:
-   - Hoàn thiện bảng `delivery` (`PX`) và `delivery_line` (lưu trữ mã phiếu, `sales_order_id`, `state`, `proof_photo_key`, `signed_by`).
-   - Guard điều kiện giao hàng: `prepaid` và `postpaid` yêu cầu thanh toán đủ (`400 delivery_unpaid`), `credit` cho giao trước.
-   - Guard không âm kho: Mọi giao dịch xuất kho hoặc điều chỉnh không được để tồn kho âm (`400 negative_stock`).
-2. **API Endpoints**:
-   - `GET /api/inventory/stock`: Danh sách tồn kho hiện tại (kèm khả dụng và phân loại).
-   - `GET /api/inventory/stock/:id/ledger`: Lịch sử thẻ kho của một mặt hàng.
-   - `GET /api/inventory/deliveries`: Danh sách phiếu xuất kho giao hàng.
-   - `POST /api/inventory/deliveries`: Tạo phiếu xuất kho mới (kèm upload ảnh chứng từ R2).
-   - `POST /api/inventory/counts/approve`: Duyệt phiếu kiểm kê nháp tạo dòng `adjustment`.
-   - `POST /api/inventory/scrap/sell`: Xuất bán phế liệu kết hợp phiếu thu.
+Hợp đồng đầy đủ ở `docs/tech/inventory-api.md`. Ba endpoint đã chạy:
+
+1. `GET /api/inventory/stock-balance?period=month|week|today|all&group=material|pouch_ngcs|blowing_machine&search=`
+   — tồn đầu kỳ, nhập, xuất, tồn hiện tại, hàng đang về, đơn giá vốn bình quân, giá trị tồn, trạng thái, định mức tối thiểu; một dòng cho mỗi mặt hàng × kho.
+2. `GET /api/inventory/stock-card/:itemId?from&to&warehouse`
+   — sổ kho bất biến của một mặt hàng trong một kho, mới nhất trước, kèm số dư chạy.
+3. `POST /api/inventory/adjust`
+   — điều chỉnh trực tiếp: `{ itemId, warehouse, actualQuantity, note? }`, cấp mã `KK-YYMM-NNN`, ghi đúng một dòng `adjustment`.
+
+Chưa dựng (không có endpoint, không có bảng):
+- Phiếu xuất kho giao hàng `PX` (`delivery`, `delivery_line`) và guard thanh toán trước khi giao (`400 delivery_unpaid`).
+- Xuất bán phế liệu (`POST /api/inventory/scrap/sell`): điều chỉnh giảm tồn + phiếu thu `PT` `scrap_sale`.
+- Phiếu giao hàng `PX` là lát cắt kế tiếp, xem `docs/BACKLOG.md`; luật khoá giao hàng khi còn `IN` chưa xong trong `supply.md` §3 không đổi.
 
 ---
 
 ## 6. Tiêu chí nghiệm thu hoàn thành (Done Criteria)
 
-- `pnpm check` chạy cục bộ đạt Exit 0 (vượt qua tất cả 12 gate).
-- File kiểm thử E2E (dành cho inventory) kiểm tra đầy đủ quyền truy cập, các tab chức năng, mở thẻ kho, lập phiếu xuất kho và duyệt kiểm kê đạt Exit 0.
-- Bằng chứng hình ảnh (.png) được chụp rõ nét dưới `.audit/evidence/` ở độ phân giải 1920×1080 và 390×844 cho mobile.
+- `pnpm check` chạy cục bộ đạt Exit 0.
+- Hợp đồng `docs/tech/inventory-api.md` khớp với code đã ghi.
+- Chưa có màn hình nào được mount, nên lát cắt này không có bằng chứng E2E: không tuyên bố E2E cho `/inventory`. Bằng chứng là service test của module và log `pnpm check`.

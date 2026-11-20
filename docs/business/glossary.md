@@ -652,7 +652,7 @@ The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`
 | `stock_move/adjustment` | Điều chỉnh | Manual count correction |
 | `stock_move/print_writeoff` | Hủy khi in | Print job write-off |
 
-Stock is tracked in a single workshop ledger (`stock_ledger_entry`), referencing either `material_id` or `product_id`. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run.
+Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them ([inventory-api.md](../tech/inventory-api.md)). Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run, keyed by a scrap material and therefore inside the material group, never a stock of its own.
 
 Stock groups:
 
@@ -664,7 +664,9 @@ Stock groups:
 | `stock_group/scrap` | Phế liệu |
 
 Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
-what it holds.
+what it holds. The `/inventory` reporting group is derived, not stored, and has three values: `material`,
+`pouch_ngcs` for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse.
+Scrap has no group of its own: a `scrap_in` row reports in the group of the warehouse that produced it.
 
 ## 15. Codes and change log
 
@@ -696,6 +698,7 @@ Document prefixes:
 | `PT` | `cash_voucher` kind `receive` |
 | `PC` | `cash_voucher` kind `pay` |
 | `TR` | `cash_transfer` (moving cash between two accounts) |
+| `KK` | `stock_adjustment` |
 
 Never parse a code to infer an attribute. Read the stored field.
 
@@ -854,7 +857,7 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 
 | Code | Label | Meaning | Status |
 | :--- | :--- | :--- | :--- |
-| `accounting_unit/unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. | settled |
+| `accounting_unit/unit` | Đơn vị | The accounting unit dimension (ERPNext Accounting Dimension). Every `stock_ledger_entry`, every `cash_voucher`, and every document carries exactly one. Two values: `van_phat` and `blowing_machine`. The two units are fully independent for stock: resin and additive purchases book to `blowing_machine`, film, pouch, accessory and packaging purchases book to `van_phat`, the blowing machine turns resin into film with `production_in` and sells that film, and no ledger move transfers stock between the units. | settled |
 | `accounting_unit/van_phat` | Vạn Phát | Vạn Phát as a unit value: the host. Holds the bank and cash accounts. The split is in [money.md §6](money.md). | settled |
 | `accounting_unit/blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
 | `accounting_unit/unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs, locked by a close row. Cash collected or paid does not change it and closing creates no voucher. [money.md §6](money.md) owns the split. | settled |
@@ -905,6 +908,7 @@ roll-length phrase such as `6000m/roll`). Legacy `material_spec` stays in the da
 | `chemical_kind/hardener` | Chất đóng rắn | Chemical kind. |
 | `chemical_kind/solvent` | Dung môi | Chemical kind. |
 | `chemical_kind/resin` | Hạt nhựa | Chemical kind. |
+| `chemical_kind/additive` | Phụ gia | Chemical kind. The plastics industry term for a compounding additive, including masterbatch and filler. |
 | `accessory_kind/spout` | Vòi | Accessory kind. |
 | `accessory_kind/zipper` | Zipper | Accessory kind. |
 | `accessory_kind/fit_handle` | Quai nhựa | Accessory kind. |

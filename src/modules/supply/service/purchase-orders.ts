@@ -531,6 +531,7 @@ function movementsFor(record: PurchaseOrderRecord, entry: Pick<ReceiptRecord, "i
     return {
       move: entry.isReturn ? "supplier_return" : "receipt",
       ...stockKey(line),
+      warehouse: record.unit,
       unit: line.unit,
       quantityMicros: entry.isReturn ? -item.quantityMicros : item.quantityMicros,
       referenceType: "receipt",

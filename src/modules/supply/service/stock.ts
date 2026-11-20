@@ -1,51 +1,114 @@
 import type { Env } from "../../platform/public.ts";
-import { SupplyError, type StockMove, type StockUnit } from "../model/supply.ts";
+import { SupplyError, type StockMove, type StockUnit, type StockWarehouse } from "../model/supply.ts";
 import { stockLedgerEntry } from "../schema.ts";
 import { dbFor } from "./db.ts";
+
+export type StockReferenceType = "receipt" | "print_job" | "adjustment";
 
 export type StockMovement = {
   move: StockMove;
   materialId: string | null;
   productId: string | null;
+  warehouse: StockWarehouse;
   unit: StockUnit;
   quantityMicros: number;
-  referenceType: "receipt" | "print_job";
+  referenceType: StockReferenceType;
   referenceId: string;
   referenceLineId: string | null;
 };
 
+export type StockPeriodTotal = {
+  materialId: string | null;
+  productId: string | null;
+  warehouse: StockWarehouse;
+  unit: StockUnit;
+  openingMicros: number;
+  inMicros: number;
+  outMicros: number;
+};
+
+export type StockLedgerRecord = {
+  id: string;
+  move: StockMove;
+  materialId: string | null;
+  productId: string | null;
+  warehouse: StockWarehouse;
+  unit: StockUnit;
+  quantityMicros: number;
+  referenceType: StockReferenceType;
+  referenceId: string;
+  referenceLineId: string | null;
+  createdAt: Date;
+};
+
+export type StockAverageCost = {
+  materialId: string | null;
+  productId: string | null;
+  warehouse: StockWarehouse;
+  costMicros: number;
+  quantityMicros: number;
+};
+
 export async function stockBalanceMicros(
   env: Env,
+  warehouse: StockWarehouse,
   materialId: string | null,
   productId: string | null,
 ): Promise<number> {
   const row = await env.DB.prepare(
-    "select coalesce(sum(quantity_micros), 0) as total from stock_ledger_entry where material_id is ? and product_id is ?",
+    "select coalesce(sum(quantity_micros), 0) as total from stock_ledger_entry where warehouse = ? and material_id is ? and product_id is ?",
   )
-    .bind(materialId, productId)
+    .bind(warehouse, materialId, productId)
     .first<{ total: number }>();
   return Number(row?.total ?? 0);
 }
 
-function keyOf(movement: Pick<StockMovement, "materialId" | "productId">): string {
-  return `${movement.materialId ?? ""}|${movement.productId ?? ""}`;
+function keyOf(movement: Pick<StockMovement, "materialId" | "productId" | "warehouse">): string {
+  return `${movement.materialId ?? ""}|${movement.productId ?? ""}|${movement.warehouse}`;
 }
 
 export async function assertStockCovers(env: Env, movements: readonly StockMovement[]): Promise<void> {
-  const deltas = new Map<string, { materialId: string | null; productId: string | null; delta: number }>();
+  const deltas = new Map<
+    string,
+    { materialId: string | null; productId: string | null; warehouse: StockWarehouse; delta: number }
+  >();
   for (const movement of movements) {
     const key = keyOf(movement);
-    const entry = deltas.get(key) ?? { materialId: movement.materialId, productId: movement.productId, delta: 0 };
+    const entry = deltas.get(key) ?? {
+      materialId: movement.materialId,
+      productId: movement.productId,
+      warehouse: movement.warehouse,
+      delta: 0,
+    };
     entry.delta += movement.quantityMicros;
     deltas.set(key, entry);
   }
   for (const entry of deltas.values()) {
     if (entry.delta >= 0) continue;
-    const balance = await stockBalanceMicros(env, entry.materialId, entry.productId);
+    const balance = await stockBalanceMicros(env, entry.warehouse, entry.materialId, entry.productId);
     if (balance + entry.delta < 0) {
       throw new SupplyError("negative_stock", "the movement would drive the stock balance below zero");
     }
   }
+}
+
+export function stockLedgerStatement(env: Env, createdBy: string, movement: StockMovement, now: Date) {
+  return env.DB.prepare(
+    "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+  ).bind(
+    crypto.randomUUID(),
+    movement.move,
+    movement.materialId,
+    movement.productId,
+    movement.warehouse,
+    movement.unit,
+    movement.quantityMicros,
+    movement.referenceType,
+    movement.referenceId,
+    movement.referenceLineId,
+    createdBy,
+    Math.floor(now.getTime() / 1000),
+  );
 }
 
 export async function appendStockMovements(
@@ -62,6 +125,7 @@ export async function appendStockMovements(
       move: movement.move,
       materialId: movement.materialId,
       productId: movement.productId,
+      warehouse: movement.warehouse,
       unit: movement.unit,
       quantityMicros: movement.quantityMicros,
       referenceType: movement.referenceType,
@@ -71,4 +135,150 @@ export async function appendStockMovements(
       createdAt: now,
     });
   }
+}
+
+export async function readStockPeriodTotals(
+  env: Env,
+  fromSeconds: number,
+  toSeconds: number,
+): Promise<StockPeriodTotal[]> {
+  const result = await env.DB.prepare(
+    "select material_id, product_id, warehouse, max(unit) as unit, " +
+      "coalesce(sum(case when created_at < ? then quantity_micros else 0 end), 0) as opening, " +
+      "coalesce(sum(case when created_at >= ? and created_at < ? and quantity_micros > 0 then quantity_micros else 0 end), 0) as in_qty, " +
+      "coalesce(sum(case when created_at >= ? and created_at < ? and quantity_micros < 0 then -quantity_micros else 0 end), 0) as out_qty " +
+      "from stock_ledger_entry group by material_id, product_id, warehouse",
+  )
+    .bind(fromSeconds, fromSeconds, toSeconds, fromSeconds, toSeconds)
+    .all<{
+      material_id: string | null;
+      product_id: string | null;
+      warehouse: string;
+      unit: string;
+      opening: number;
+      in_qty: number;
+      out_qty: number;
+    }>();
+  return (result.results ?? []).map((row) => ({
+    materialId: row.material_id,
+    productId: row.product_id,
+    warehouse: row.warehouse as StockWarehouse,
+    unit: row.unit as StockUnit,
+    openingMicros: Number(row.opening),
+    inMicros: Number(row.in_qty),
+    outMicros: Number(row.out_qty),
+  }));
+}
+
+export async function readStockLedgerRows(
+  env: Env,
+  filter: {
+    materialId: string | null;
+    productId: string | null;
+    warehouse: StockWarehouse;
+    from?: Date | null;
+    to?: Date | null;
+  },
+): Promise<StockLedgerRecord[]> {
+  const clauses = ["material_id is ?", "product_id is ?", "warehouse = ?"];
+  const params: (string | number | null)[] = [filter.materialId, filter.productId, filter.warehouse];
+  if (filter.from !== undefined && filter.from !== null) {
+    clauses.push("created_at >= ?");
+    params.push(Math.floor(filter.from.getTime() / 1000));
+  }
+  if (filter.to !== undefined && filter.to !== null) {
+    clauses.push("created_at < ?");
+    params.push(Math.floor(filter.to.getTime() / 1000));
+  }
+  const result = await env.DB.prepare(
+    "select id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_at " +
+      `from stock_ledger_entry where ${clauses.join(" and ")} order by created_at, id`,
+  )
+    .bind(...params)
+    .all<{
+      id: string;
+      move: string;
+      material_id: string | null;
+      product_id: string | null;
+      warehouse: string;
+      unit: string;
+      quantity_micros: number;
+      reference_type: string;
+      reference_id: string;
+      reference_line_id: string | null;
+      created_at: number;
+    }>();
+  return (result.results ?? []).map((row) => ({
+    id: row.id,
+    move: row.move as StockMove,
+    materialId: row.material_id,
+    productId: row.product_id,
+    warehouse: row.warehouse as StockWarehouse,
+    unit: row.unit as StockUnit,
+    quantityMicros: Number(row.quantity_micros),
+    referenceType: row.reference_type as StockReferenceType,
+    referenceId: row.reference_id,
+    referenceLineId: row.reference_line_id,
+    createdAt: new Date(Number(row.created_at) * 1000),
+  }));
+}
+
+export async function readStockAverageCosts(env: Env): Promise<StockAverageCost[]> {
+  const result = await env.DB.prepare(
+    "select e.material_id, e.product_id, e.warehouse, " +
+      "sum(e.quantity_micros * l.unit_price) as cost, sum(e.quantity_micros) as qty " +
+      "from stock_ledger_entry e " +
+      "join receipt_line rl on rl.id = e.reference_line_id " +
+      "join purchase_order_line l on l.id = rl.purchase_order_line_id " +
+      "where e.move = 'receipt' and e.quantity_micros > 0 group by e.material_id, e.product_id, e.warehouse",
+  ).all<{
+    material_id: string | null;
+    product_id: string | null;
+    warehouse: string;
+    cost: number;
+    qty: number;
+  }>();
+  return (result.results ?? []).map((row) => ({
+    materialId: row.material_id,
+    productId: row.product_id,
+    warehouse: row.warehouse as StockWarehouse,
+    costMicros: Number(row.cost),
+    quantityMicros: Number(row.qty),
+  }));
+}
+
+export async function readSupplyCodes(
+  env: Env,
+  receiptIds: readonly string[],
+  printJobIds: readonly string[],
+): Promise<Map<string, string>> {
+  const codes = new Map<string, string>();
+  if (receiptIds.length > 0) {
+    const marks = receiptIds.map(() => "?").join(",");
+    const result = await env.DB.prepare(`select id, code from receipt where id in (${marks})`)
+      .bind(...receiptIds)
+      .all<{ id: string; code: string }>();
+    for (const row of result.results ?? []) codes.set(`receipt:${row.id}`, row.code);
+  }
+  if (printJobIds.length > 0) {
+    const marks = printJobIds.map(() => "?").join(",");
+    const result = await env.DB.prepare(`select id, code from print_job where id in (${marks})`)
+      .bind(...printJobIds)
+      .all<{ id: string; code: string }>();
+    for (const row of result.results ?? []) codes.set(`print_job:${row.id}`, row.code);
+  }
+  return codes;
+}
+
+export async function readStockLatestUnit(
+  env: Env,
+  materialId: string | null,
+  productId: string | null,
+): Promise<StockUnit | null> {
+  const row = await env.DB.prepare(
+    "select unit from stock_ledger_entry where material_id is ? and product_id is ? order by created_at desc, id desc limit 1",
+  )
+    .bind(materialId, productId)
+    .first<{ unit: string }>();
+  return row === null ? null : (row.unit as StockUnit);
 }

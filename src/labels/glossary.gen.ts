@@ -89,6 +89,7 @@ export const LABELS = {
     unapproved: "Chờ duyệt",
   },
   chemical_kind: {
+    additive: "Phụ gia",
     adhesive: "Keo ghép",
     hardener: "Chất đóng rắn",
     resin: "Hạt nhựa",

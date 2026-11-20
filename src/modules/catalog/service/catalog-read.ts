@@ -314,6 +314,7 @@ export type CatalogMaterial = {
   fullName: string | null;
   group: MaterialGroup | null;
   unit: MaterialUnit | null;
+  kind: string | null;
   active: boolean;
 };
 
@@ -324,6 +325,7 @@ const decodeMaterialRow = obj<{
   full_name: string | null;
   material_group: MaterialGroup | null;
   material_unit: MaterialUnit | null;
+  kind: string | null;
   status: string;
 }>({
   id: text,
@@ -332,12 +334,13 @@ const decodeMaterialRow = obj<{
   full_name: nullable(text),
   material_group: nullable(oneOf(MATERIAL_GROUPS)),
   material_unit: nullable(oneOf(MATERIAL_UNITS)),
+  kind: nullable(text),
   status: oneOf(PARTNER_STATUSES),
 });
 
 export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
   const result = await env.DB.prepare(
-    "select id, code, name, full_name, material_group, material_unit, status from material order by code",
+    "select id, code, name, full_name, material_group, material_unit, kind, status from material order by code",
   ).all<Record<string, unknown>>();
   return (result.results ?? []).map((raw) => {
     const row = decodeMaterialRow(raw);
@@ -348,6 +351,7 @@ export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
       fullName: row.full_name,
       group: row.material_group,
       unit: row.material_unit,
+      kind: row.kind,
       active: row.status === "active",
     };
   });
