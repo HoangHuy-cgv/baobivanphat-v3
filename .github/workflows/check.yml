@@ -159,6 +159,22 @@ jobs:
             .audit/evidence/e2e-scope.json
           if-no-files-found: warn
 
+  merge:
+    if: github.event_name == 'pull_request'
+    runs-on: [self-hosted, linux, vps]
+    needs: [check, browser, merge-e2e]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - name: Merge the PR when every gate is green
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
+        run: node scripts/merge-when-green.mjs --pr "${{ github.event.pull_request.number }}"
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, vps]
