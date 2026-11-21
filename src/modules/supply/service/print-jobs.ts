@@ -273,6 +273,7 @@ export async function cancelPrintJobRecord(
   actor: Actor,
   record: PrintJobRecord,
   reason: string | null,
+  paidAmount = 0,
   now: Date = new Date(),
 ): Promise<void> {
   if (record.state !== "job_draft" && record.state !== "sent" && record.state !== "partial") {
@@ -280,6 +281,9 @@ export async function cancelPrintJobRecord(
   }
   if (record.lines.some((line) => line.returnedMicros > 0 || line.damagedMicros > 0)) {
     throw new SupplyError("print_job_has_returns", `${record.code} already recorded returns or write-offs`);
+  }
+  if (paidAmount > 0) {
+    throw new SupplyError("po_has_payments", `${record.code} carries posted supplier payments`);
   }
   await dbFor(env).update(printJob).set({ state: "cancel", updatedAt: now }).where(eq(printJob.id, record.id));
   await recordChange(env, actor, {

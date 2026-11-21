@@ -157,7 +157,7 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
     actions: {
       send: record.state === "job_draft",
       return: record.state === "sent" || record.state === "partial",
-      cancel: (record.state === "job_draft" || record.state === "sent") && untouched,
+      cancel: (record.state === "job_draft" || record.state === "sent") && untouched && paid <= 0,
     },
   };
 }

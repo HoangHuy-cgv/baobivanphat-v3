@@ -168,7 +168,13 @@ type SupplyService = {
     record: PrintJobRecord,
     entries: { lineId: string; returnedMicros: number; damagedMicros: number; unitPrice?: number | null }[],
   ) => Promise<void>;
-  cancelPrintJobRecord: (env: Env, actor: Actor, record: PrintJobRecord, reason: string | null) => Promise<void>;
+  cancelPrintJobRecord: (
+    env: Env,
+    actor: Actor,
+    record: PrintJobRecord,
+    reason: string | null,
+    paidAmount?: number,
+  ) => Promise<void>;
   readPrintJobRecord: (env: Env, id: string) => Promise<PrintJobRecord | null>;
 };
 
@@ -355,6 +361,28 @@ describe("TLA+ artifacts and state drift", () => {
         expect(tla).toContain(`${operator} ==`);
         expect(cfg).toContain(operator);
       }
+    }
+  });
+
+  it("keeps every cancel path guarded by posted money and live children", () => {
+    const orderTla = readFileSync(path.join(tlaDir, "OrderAndFulfillment.tla"), "utf8");
+    const cashTla = readFileSync(path.join(tlaDir, "CashAndAllocation.tla"), "utf8");
+    expect(orderTla).toContain("NoCancelWithLiveChildrenOrPostedMoney ==");
+    expect(orderTla).toContain("poPaid[p] = 0");
+    expect(orderTla).toContain("liveChildren[o] = 0");
+    expect(cashTla).toContain("NoEffectiveAllocationToCancelled ==");
+    expect(cashTla).toContain("orderState[allocTarget[v]] /= \"cancel\"");
+
+    const salesCancel = source("src/modules/sales/service/cancel.ts");
+    expect(salesCancel).toContain("orderPaid > 0");
+    expect(salesCancel).toContain("amount_below_paid");
+    expect(salesCancel).toContain("unlinkDraftOrderAllocations");
+    for (const guard of [
+      source("src/modules/supply/service/print-jobs.ts"),
+      source("src/modules/supply/service/purchase-orders.ts"),
+    ]) {
+      expect(guard).toContain("paidAmount > 0");
+      expect(guard).toContain("po_has_payments");
     }
   });
 
@@ -559,6 +587,35 @@ describe("order and fulfillment model and service", () => {
     expect(cleared.order?.state).toBe("cancel");
   });
 
+  it("refuses to cancel a confirmed order that holds posted money and unlinks draft allocations", async () => {
+    seedOrder("order-sale-paid", "DH-00003", "sale");
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, posted_by, posted_at, created_at, updated_at) values ` +
+        `('receipt-sale-1', 'PT-00003', 'receive', 'customer_receipt', 'customer-1', 'cash', 'van_phat', 1000, 'posted', 'director', 'director', 1, 1, 1);` +
+        `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) values ` +
+        `('receipt-sale-line-1', 'receipt-sale-1', 'sales_order', 'order-sale-paid', 1000, 1, 1)`,
+    );
+    const cancel = await load<CancelService>("src/modules/sales/service/cancel.ts");
+    const blocked = await reply(await cancel.cancelConfirmed(env, request(), "order-sale-paid"));
+    expect(blocked.status).toBe(400);
+    expect(blocked.error).toBe("amount_below_paid");
+    const stillSale = db.prepare("select state from sales_order where id = 'order-sale-paid'").get();
+    expect(stillSale).toEqual({ state: "sale" });
+
+    seedOrder("order-sale-draft-alloc", "DH-00004", "sale");
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, posted_by, posted_at, created_at, updated_at) values ` +
+        `('receipt-sale-2', 'PT-00004', 'receive', 'customer_receipt', 'customer-1', 'cash', 'van_phat', 1000, 'draft', 'director', null, null, 1, 1);` +
+        `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) values ` +
+        `('receipt-sale-line-2', 'receipt-sale-2', 'sales_order', 'order-sale-draft-alloc', 1000, 1, 1)`,
+    );
+    const cleared = await reply(await cancel.cancelConfirmed(env, request(), "order-sale-draft-alloc"));
+    expect(cleared.status).toBe(200);
+    expect(cleared.order?.state).toBe("cancel");
+    const left = db.prepare("select count(*) as n from cash_voucher_line where reference_id = 'order-sale-draft-alloc'").get();
+    expect(left).toEqual({ n: 0 });
+  });
+
   it("treats close-short as valid only from partial receipt and refuses it from ordered", async () => {
     const supply = await load<SupplyService>("src/modules/supply/service/purchase-orders.ts");
     const ordered = await supply.createPurchaseOrderRecord(env, actor, "accountant", {
@@ -692,6 +749,9 @@ describe("order and fulfillment model and service", () => {
       lines: [printLine(5_000_000)],
     });
     await jobs.sendPrintJobRecord(env, actor, fresh);
+    await expect(jobs.cancelPrintJobRecord(env, actor, fresh, null, 100)).rejects.toMatchObject({
+      code: "po_has_payments",
+    });
     await jobs.cancelPrintJobRecord(env, actor, fresh, null);
     const cancelled = await jobs.readPrintJobRecord(env, fresh.id);
     expect(cancelled?.state).toBe("cancel");

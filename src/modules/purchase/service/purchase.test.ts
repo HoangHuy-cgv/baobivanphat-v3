@@ -27,7 +27,7 @@ import {
   getPurchaseOrder,
   suggestForSalesOrder,
 } from "./orders.ts";
-import { createPrintJob, returnPrintJob } from "./print-jobs.ts";
+import { cancelPrintJob, createPrintJob, getPrintJob, returnPrintJob } from "./print-jobs.ts";
 import { cancelReceipt, createReceipt, createSupplierReturn, postReceipt } from "./receipts.ts";
 import { readReturnPhoto, uploadReturnPhoto } from "./uploads.ts";
 
@@ -442,5 +442,28 @@ describe("silk print jobs", () => {
     const done = await answered(await returnPrintJob(env, req({ lines: [{ lineId: job.lines[0]?.id, returned: 190 }] }), job.id));
     expect((done.printJob as { state: string }).state).toBe("closed");
     expect(ledger().find((row) => row.move === "print_writeoff")?.quantity_micros).toBe(-10_000_000);
+  });
+
+  it("refuses to cancel a print job that carries a posted supplier payment", async () => {
+    signIn("accountant");
+    db.exec(`insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`);
+    const created = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 100 }] })));
+    expect(created.status).toBe(201);
+    const job = created.printJob as { id: string; paid: number; actions: { cancel: boolean } };
+    expect(job.actions.cancel).toBe(true);
+
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, partner_id, account, unit, amount, state, created_by, posted_by, posted_at, created_at, updated_at) values ('pc-print-1', 'PC-2611-002', 'pay', 'supplier_payment', '${SILK}', 'cash', 'van_phat', 500000, 'posted', 'director', 'director', 1, 1, 1);` +
+        `insert into cash_voucher_line (id, cash_voucher_id, reference_type, reference_id, allocated_amount, created_at, updated_at) values ('cvl-print-1', 'pc-print-1', 'print_job', '${job.id}', 500000, 1, 1)`,
+    );
+    const paidJob = (await answered(await getPrintJob(env, req(), job.id))).printJob as {
+      paid: number;
+      actions: { cancel: boolean };
+    };
+    expect(paidJob.paid).toBe(500_000);
+    expect(paidJob.actions.cancel).toBe(false);
+    expect((await answered(await cancelPrintJob(env, req({ reason: "supplier stopped" }), job.id))).error).toBe("po_has_payments");
+    const stored = db.prepare("select state from print_job where id = ?").get(job.id);
+    expect(stored).toEqual({ state: "sent" });
   });
 });

@@ -74,6 +74,17 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
     if (children.length > 0) {
       return json({ error: "live_children", children }, 409);
     }
+    const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
+    const orderPaid = paidMap.get(bundle.order.id) ?? 0;
+    if (orderPaid > 0) {
+      return fail(new SalesError("amount_below_paid", labelFor("error", "amount_below_paid")));
+    }
+    await unlinkDraftOrderAllocations(
+      env,
+      session.actor,
+      bundle.order.id,
+      bundle.order.code,
+    );
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     const reason =
       raw !== null && typeof raw === "object" && typeof raw.reason === "string" && raw.reason.trim() !== ""

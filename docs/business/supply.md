@@ -102,6 +102,8 @@ Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`, matc
    * Thanh Tung is not back-charged for raw pouch costs.
 3. **Delivery Lock & Finished Output**:
    * Delivery note (`PX`) is refused while any silk print job line for that sales order remains unreturned ($\text{sent\_qty} - \text{returned\_qty} - \text{damaged\_qty} > 0$), AND `Chờ giao` requires actual good output returned (`in_returned_good_qty > delivered_qty`) so delivery never bypasses an unstarted `IN` job.
+4. **Cancel Guard**:
+   * An `IN` in `job_draft`, `sent`, or `partial` cancels only with zero returns and zero write-offs and no posted `PC` supplier payment linked to it (`400 po_has_payments`). The print job view hides the cancel action while `paid > 0`, matching the purchase order view.
 
 ---
 
@@ -132,7 +134,7 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | `400` | `insufficient_raw_material` | Material issue attempted with insufficient stock. |
 | `400` | `po_has_posted_receipts` | Attempting to cancel `PO` while `receipt_done` `PN` exists. |
 | `400` | `print_job_has_returns` | Attempting to cancel `sent` `IN` after returns or write-offs were recorded. |
-| `400` | `po_has_payments` | Attempting to cancel `PO` while posted `PC` allocations remain linked. |
+| `400` | `po_has_payments` | Attempting to cancel a `PO` or `IN` while posted `PC` allocations remain linked. |
 | `400` | `purchase_order_locked` | Editing `PO` lines after a `receipt_done` `PN` posted. |
 | `400` | `invalid_purchase_order_state` | Closing a `PO` that is not `partial_receipt`, or acting on a cancelled or received `PO`. |
 | `400` | `invalid_receipt_state` | Posting or cancelling a `PN` that is not `receipt_draft`. |

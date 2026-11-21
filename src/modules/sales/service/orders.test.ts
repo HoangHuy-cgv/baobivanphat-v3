@@ -567,6 +567,13 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     signIn("sales", SELLER);
     expect((await answered(await confirmOrder(env, request(undefined), clean.id))).status).toBe(200);
     signIn("director");
+    const paidRefusal = await answered(await cancelConfirmed(env, request(undefined), clean.id));
+    expect(paidRefusal.status).toBe(400);
+    expect(paidRefusal.error).toBe("amount_below_paid");
+    db.exec(
+      `delete from cash_voucher_line where cash_voucher_id = 'pt-${clean.id}-2';` +
+        `delete from cash_voucher where id = 'pt-${clean.id}-2'`,
+    );
     const cancelled = await answered(await cancelConfirmed(env, request(undefined), clean.id));
     expect(cancelled.status).toBe(200);
     expect(cancelled.order?.state).toBe("cancel");

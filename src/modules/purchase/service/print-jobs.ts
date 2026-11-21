@@ -1,3 +1,4 @@
+import { listSupplierAllocations } from "../../cash/public.ts";
 import { listPartners, readProducts } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listOrderViews, type OrderLineView, type OrderView } from "../../sales/public.ts";
@@ -199,7 +200,14 @@ export function cancelPrintJob(env: Env, request: Request, id: string): Promise<
   return withSession(env, request, { screen: true, action: "dispatch_to_silk_shop" }, async (session) => {
     const record = await loadJob(env, id);
     const body = await readBody(request);
-    await cancelPrintJobRecord(env, session.actor, record, optionalText(body.reason));
+    const allocations = await listSupplierAllocations(env);
+    const paid = allocations
+      .filter(
+        (line) =>
+          line.state === "posted" && line.referenceType === "print_job" && line.referenceId === record.id,
+      )
+      .reduce((sum, line) => sum + line.allocatedAmount, 0);
+    await cancelPrintJobRecord(env, session.actor, record, optionalText(body.reason), paid);
     return respondWithJob(env, record.id);
   });
 }

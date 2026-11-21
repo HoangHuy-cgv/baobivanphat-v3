@@ -71,7 +71,7 @@ stateDiagram-v2
     so_draft --> so_cancel : cancelDraft<br/>guard: orderPaid = 0<br/>action: unlink draft allocations
     so_sale --> so_sale : record production, delivery, or supply child
     so_sale --> so_completed : completion<br/>guard: every line is delivered<br/>guard: no live child remains<br/>guard: Gate 2 receivable is 0, or payment mode is credit
-    so_sale --> so_cancel : cancelConfirmed<br/>guard: no live child
+    so_sale --> so_cancel : cancelConfirmed<br/>guard: no live child and orderPaid = 0<br/>action: unlink draft allocations
     so_completed --> [*]
     so_cancel --> [*]
 
@@ -87,13 +87,13 @@ stateDiagram-v2
 
     [*] --> pj_job_draft : createPrintJob without send
     pj_job_draft --> pj_sent : sendPrintJob
-    pj_job_draft --> pj_cancel : cancelPrintJob<br/>guard: no return and no write-off
+    pj_job_draft --> pj_cancel : cancelPrintJob<br/>guard: no return, no write-off, and no supplier payment
     pj_sent --> pj_partial : recordPrintReturns<br/>guard: some sent quantity is still open
     pj_sent --> pj_closed : recordPrintReturns<br/>guard: returned plus damaged covers sent
     pj_partial --> pj_partial : recordPrintReturns<br/>guard: some sent quantity is still open
     pj_partial --> pj_closed : recordPrintReturns<br/>guard: returned plus damaged covers sent
-    pj_sent --> pj_cancel : cancelPrintJob<br/>guard: no return and no write-off
-    pj_partial --> pj_cancel : cancelPrintJob<br/>guard: no return and no write-off
+    pj_sent --> pj_cancel : cancelPrintJob<br/>guard: no return, no write-off, and no supplier payment
+    pj_partial --> pj_cancel : cancelPrintJob<br/>guard: no return, no write-off, and no supplier payment
     pj_closed --> [*]
     pj_cancel --> [*]
 ```
@@ -103,10 +103,12 @@ print tool fee are paid; `gate1Refusal` returns `gate1_prepaid_unpaid` or `print
 `CompletionGate2` says completion needs every line delivered, no live child, and a zero receivable
 unless the order is credit; `gate2Refusal` and `isCompleted` own it. `CloseShortOnlyFromPartialReceipt`
 says close-short is accepted only from `partial_receipt`; `closePurchaseOrderRecord` refuses any other
-state. `NoCancelWithLiveChildrenOrPostedMoney` says a cancelled order has no live child and a cancelled
-draft order has no posted payment, a cancelled purchase order has no posted receipt and no supplier
-payment, and a cancelled print job has no return or write-off. The matching guards are in
-`cancelDraft`, `cancelConfirmed`, `cancelPurchaseOrderRecord`, and `cancelPrintJobRecord`.
+state. `NoCancelWithLiveChildrenOrPostedMoney` says a cancelled order has no live child (a draft-origin
+cancellation also carries no receivable), a cancelled purchase order has no posted receipt and no supplier
+payment, and a cancelled print job has no return or write-off. The service guards add the posted-money arm
+to every cancel path. `cancelDraft` and `cancelConfirmed` both refuse `amount_below_paid` and unlink draft
+allocations, so a posted customer receipt never survives its order. `cancelPurchaseOrderRecord` and
+`cancelPrintJobRecord` both refuse `po_has_payments` when a posted supplier payment is still allocated.
 
 Liveness. `OrderTermination`, `PurchaseTermination`, and `PrintTermination` say every open order,
 purchase order, and print job eventually reaches a terminal state. The only event that can block a
@@ -164,7 +166,7 @@ and `cancelVoucher` provide the two steps, and weak fairness makes one of them e
 | `CloseShortOnlyFromPartialReceipt` | invariant | `closePurchaseOrderRecord` in `src/modules/supply/service/purchase-orders.ts` | purchase order lifecycle |
 | `PRINT_JOB_STATES` | state constant | `src/modules/supply/model/supply.ts` | state constant drift |
 | `SendJob` and `RecordReturn` | transition | `sendPrintJobRecord` and `recordPrintReturns` in `src/modules/supply/service/print-jobs.ts` | print job lifecycle |
-| `CancelPrintJob` | transition | `cancelPrintJobRecord` in `src/modules/supply/service/print-jobs.ts` | print job lifecycle |
+| `CancelPrintJob` | transition | `cancelPrintJobRecord` in `src/modules/supply/service/print-jobs.ts` | print job cancel guards |
 | `OrderTermination`, `PurchaseTermination`, `PrintTermination` | liveness | the terminal states above | lifecycle drift |
 | `VOUCHER_STATES` | state constant | `src/modules/cash/model/voucher.ts` | state constant drift |
 | `Post` | transition | `approveVoucher` and `initialVoucherState` in `src/modules/money/service/vouchers.ts` | voucher state model |
@@ -174,7 +176,7 @@ and `cancelVoucher` provide the two steps, and weak fairness makes one of them e
 | `RefundReceipt` | transition | `createCashRefund` in `src/modules/money/service/refunds.ts` | receipt conservation |
 | `AllocatePurchasePayment` | transition | `assertSupplierTargetsValid` in `src/modules/money/service/payables.ts` | supplier payable guard |
 | `ReceiptConservation` | invariant | `computeUnallocatedAmount` and `assertAllocationsWithinAmount` in `src/modules/cash/model/voucher.ts` | receipt conservation |
-| `NoEffectiveAllocationToCancelled` | invariant | `assertSupplierTargetsValid` in `src/modules/money/service/payables.ts` and voucher state transitions | supplier payable guard |
+| `NoEffectiveAllocationToCancelled` | invariant | `assertSupplierTargetsValid` in `src/modules/money/service/payables.ts`, `unlinkDraftOrderAllocations` in `cancelDraft` and `cancelConfirmed`, and voucher state transitions | supplier payable guard and sales order cancel guards |
 | `NonNegativeReceivableAndPayable` | invariant | `groupReceivables` in `src/modules/money/service/receivables.ts` and `payablesByPartner` in `src/modules/money/service/payables.ts` | receivable and payable bounds |
 | `VoucherProgress` | liveness | `approveVoucher` and `cancelVoucher` in `src/modules/money/service/vouchers.ts` | voucher state model |
 
