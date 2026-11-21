@@ -88,8 +88,9 @@ test("production board drives one work order from a confirmed sales line to a cl
   expect(customer.status).toBe(201);
   const customerId = must(customer.partner as { id: string } | undefined, "customer").id;
 
+  const productName = `Túi SX ${stamp}`;
   const product = await api(page, "POST", "/api/catalog/products", {
-    name: `Túi SX ${stamp}`,
+    name: productName,
     productGroup: "laminated_pouch",
     printType: "rotogravure",
     pouchStyle: "stand_up_pouch",
@@ -285,13 +286,13 @@ test("production board drives one work order from a confirmed sales line to a cl
     expect(closingOf(after, filmId)).toBe(920);
     expect(closingOf(after, scrapId)).toBe(scrapBefore + 1.5);
     expect(closingOf(after, productId)).toBe(900);
-    await expect(page.getByTestId("production-column-done")).toContainText("SX-");
+    await expect(page.getByTestId("production-column-done")).toContainText(productName);
   });
 
   await test.step("open the done order and start a rework on the same sales line", async () => {
     await expect(page.getByTestId("production-rework")).toBeVisible();
     await page.getByTestId("production-rework").click();
-    await expect(page.getByTestId("production-prior")).toHaveText(workOrderCode);
+    await expect(page.getByTestId("production-prior")).toHaveText(/^\d{2}\/\d{2} · 1\.000 cái$/);
     await expect(page.getByTestId("production-create-save")).toBeDisabled();
     await page.getByTestId("production-quantity").fill("100");
     await page.getByTestId("production-note").fill("Hàng lỗi màng, chạy bù");
@@ -447,8 +448,9 @@ test("stock work order runs a stocked Túi NGCS product into stock with no sales
   const filmId = must(film.material as { id: string } | undefined, "film").id;
   const scrapId = await ensureScrapMaterial(page, stamp);
 
+  const productName = `Túi NGCS kho ${stamp}`;
   const product = await api(page, "POST", "/api/catalog/products", {
-    name: `Túi NGCS kho ${stamp}`,
+    name: productName,
     productGroup: "tui_ngcs",
     printType: "silk_screen",
     pouchStyle: "stand_up_pouch",
@@ -591,7 +593,7 @@ test("stock work order runs a stocked Túi NGCS product into stock with no sales
   expect(closingOf(after, productId)).toBe(100);
   expect(closingOf(after, filmId)).toBe(880);
   expect(closingOf(after, scrapId)).toBe(scrapBeforeStock + 0.5);
-  await expect(page.getByTestId("production-column-done")).toContainText("SX-");
+  await expect(page.getByTestId("production-column-done")).toContainText(productName);
 
   await page.context().close();
 });

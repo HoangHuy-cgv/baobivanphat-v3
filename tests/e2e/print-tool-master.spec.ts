@@ -101,7 +101,7 @@ test("print tool: four fields, the three refusals, an editable code, and a carri
   const row = page.locator(`[data-testid="print-tool-row"][data-print-tool-code="${toolCode}"]`);
   await expect(row).toBeVisible();
   await expect(row).toHaveAttribute("data-location", "vanphat");
-  await expect(row.locator("td").nth(2)).toHaveText(productName);
+  await expect(row.locator("td").nth(1)).toHaveText(productName);
   await expect(row.getByTestId("print-tool-customer")).toHaveText(customerName);
 
   await row.click();

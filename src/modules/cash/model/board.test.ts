@@ -179,7 +179,15 @@ describe("money actions", () => {
       type: "allocate",
       voucherId: "p",
       remaining: 40,
-      orders: [{ id: "o1", code: "DH-1", receivable: 80 }],
+      orders: [
+        {
+          id: "o1",
+          code: "DH-1",
+          createdAt: "2026-10-01T00:00:00.000Z",
+          summary: "Tui An",
+          receivable: 80,
+        },
+      ],
     });
   });
 

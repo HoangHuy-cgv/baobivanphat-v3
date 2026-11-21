@@ -9,7 +9,6 @@ export function PrintToolTable({
   printTools,
   total,
   partners,
-  start,
   wrapRef,
   padY,
   onSelect,
@@ -17,7 +16,6 @@ export function PrintToolTable({
   printTools: PrintToolRow[];
   total: number;
   partners: PartnerRow[];
-  start: number;
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
   onSelect: (tool: PrintToolRow) => void;
@@ -39,7 +37,7 @@ export function PrintToolTable({
         </th>,
       ]}
     >
-      {printTools.map((tool, index) => {
+      {printTools.map((tool) => {
         const customer = partners.find((partner) => partner.id === tool.partnerId);
         return (
           <tr
@@ -51,9 +49,6 @@ export function PrintToolTable({
             data-location={tool.location}
             onClick={() => onSelect(tool)}
           >
-            <td style={{ textAlign: "center", color: "var(--text-muted)" }}>
-              {start + index + 1}
-            </td>
             <td>
               <code className="code">{tool.code}</code>
             </td>

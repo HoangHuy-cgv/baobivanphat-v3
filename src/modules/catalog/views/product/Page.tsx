@@ -42,7 +42,6 @@ export function ProductPage({
         <ProductTable
           products={visible.slice(start, start + pageSize)}
           total={visible.length}
-          start={start}
           wrapRef={wrapRef}
           padY={padY}
           onSelect={(product) => setDrawer({ mode: "view", product })}

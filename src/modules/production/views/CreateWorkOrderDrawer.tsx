@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer } from "../../platform/public.ts";
+import { Drawer, formatSmartDate } from "../../platform/public.ts";
 import { errorText, formatQuantity } from "./format.ts";
 import type { ProductionOptionsData } from "./types.ts";
 
@@ -15,9 +15,11 @@ export type CreatePayload = {
 
 export type ReworkTarget = {
   orderId: string;
-  code: string;
   salesOrderLineId: string;
   productName: string;
+  quantity: number;
+  unit: string;
+  createdAt: string;
 };
 
 export function CreateWorkOrderDrawer({
@@ -100,20 +102,22 @@ export function CreateWorkOrderDrawer({
       <div className="drawer-view">
         <div className="drawer-view__body">
           {isRework ? (
-            <section className="drawer-section">
+            <div className="production-group">
               <dl className="property-list">
                 <div className="property-item">
                   <dt>{labelFor("entity", "work_order")}</dt>
-                  <dd data-testid="production-prior">{rework.code}</dd>
+                  <dd data-testid="production-prior">
+                    {`${formatSmartDate(rework.createdAt)} · ${formatQuantity(rework.quantity, rework.unit)}`}
+                  </dd>
                 </div>
                 <div className="property-item">
                   <dt>{labelFor("entity", "product")}</dt>
                   <dd>{rework.productName}</dd>
                 </div>
               </dl>
-            </section>
+            </div>
           ) : (
-            <section className="drawer-section">
+            <div className="production-group">
               <div className="production-chip-row">
                 <button
                   type="button"
@@ -132,9 +136,9 @@ export function CreateWorkOrderDrawer({
                   {labelFor("work_order_origin", "stock")}
                 </button>
               </div>
-            </section>
+            </div>
           )}
-          <section className="drawer-section">
+          <div className="production-group">
             <div className="production-stack">
               {isRework ? null : origin === "sales" ? (
                 <select
@@ -146,7 +150,7 @@ export function CreateWorkOrderDrawer({
                   <option value="">{labelFor("action", "pick_sales_line")}</option>
                   {lines.map((entry) => (
                     <option key={entry.line.id} value={entry.line.id}>
-                      {`${entry.order.code} · ${entry.order.customerName} · ${entry.line.productName} · ${formatQuantity(entry.line.quantity, entry.line.unit)}`}
+                      {`${entry.order.customerName} · ${entry.line.productName} · ${formatQuantity(entry.line.quantity, entry.line.unit)}`}
                     </option>
                   ))}
                 </select>
@@ -187,7 +191,7 @@ export function CreateWorkOrderDrawer({
                 {error}
               </p>
             )}
-          </section>
+          </div>
         </div>
         <div className="drawer-footer">
           <button type="button" className="button button--secondary" onClick={onClose}>

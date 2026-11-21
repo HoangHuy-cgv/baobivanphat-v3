@@ -139,6 +139,29 @@ const noTestSkip = {
   },
 };
 
+const baseRestrictedSyntax = [
+  {
+    // #no-explicit-any
+    selector: "TSAnyKeyword",
+    message: "Do not use 'any'. Model explicit types or decode 'unknown' with platform/decode.ts.",
+  },
+  {
+    selector: "CallExpression[callee.name='useEffect']",
+    message:
+      "useEffect is banned here. Load data in a React Router loader, write in an action, derive state during render or in pure calculators, and run side effects in event handlers. (Lauren Tan, Talk 21/09/2026)",
+  },
+  {
+    selector: "ImportDeclaration[source.value=/baobivanphat-v1|^@\\/app\\//]",
+    message:
+      "Never import or copy baobivanphat-v1 code or '@/app/*' aliases. Reference v1 strictly for UI layout; organize architecture after ERPNext.",
+  },
+  {
+    selector: "ImportExpression[source.value=/baobivanphat-v1|^@\\/app\\//]",
+    message:
+      "Never dynamically import baobivanphat-v1 code or '@/app/*' aliases. Reference v1 strictly for UI layout; organize architecture after ERPNext.",
+  },
+];
+
 export default [
   {
     ignores: ["node_modules/**", ".cloudflare/**", "drizzle/**", "test-results/**", "public/**"],
@@ -174,29 +197,7 @@ export default [
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "error",
-      "no-restricted-syntax": [
-        "error",
-        {
-          // #no-explicit-any
-          selector: "TSAnyKeyword",
-          message: "Do not use 'any'. Model explicit types or decode 'unknown' with platform/decode.ts.",
-        },
-        {
-          selector: "CallExpression[callee.name='useEffect']",
-          message:
-            "useEffect is banned here. Load data in a React Router loader, write in an action, derive state during render or in pure calculators, and run side effects in event handlers. (Lauren Tan, Talk 21/09/2026)",
-        },
-        {
-          selector: "ImportDeclaration[source.value=/baobivanphat-v1|^@\\/app\\//]",
-          message:
-            "Never import or copy baobivanphat-v1 code or '@/app/*' aliases. Reference v1 strictly for UI layout; organize architecture after ERPNext.",
-        },
-        {
-          selector: "ImportExpression[source.value=/baobivanphat-v1|^@\\/app\\//]",
-          message:
-            "Never dynamically import baobivanphat-v1 code or '@/app/*' aliases. Reference v1 strictly for UI layout; organize architecture after ERPNext.",
-        },
-      ],
+      "no-restricted-syntax": ["error", ...baseRestrictedSyntax],
       "no-restricted-properties": [
         "error",
         {
@@ -222,6 +223,27 @@ export default [
       "no-debugger": "error",
       "no-constant-binary-expression": "error",
       "no-self-compare": "error",
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+    ignores: [
+      "src/modules/platform/views/fit-page.ts",
+      "**/*.test.{ts,tsx}",
+    ],
+    languageOptions,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...baseRestrictedSyntax,
+        {
+          // #no-imperative-timers
+          selector:
+            "CallExpression[callee.name=/^(useLayoutEffect|setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)$/], CallExpression[callee.property.name=/^(useLayoutEffect|setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)$/]",
+          message:
+            "Imperative timer and layout hooks (useLayoutEffect, setTimeout, setInterval, requestAnimationFrame, requestIdleCallback) are banned in browser modules. Derive during render, act in handlers, or size SVG text via platform fit-page.ts.",
+        },
+      ],
     },
   },
   {

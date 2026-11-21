@@ -479,6 +479,554 @@ for (const mod of moduleDirs) {
   }
 }
 
+// #no-machine-code-view
+const machineCodeExprRe =
+  /(\?\.)\s*(?:code|quotationCode|convertedOrderCode)\b|\.(?:code|quotationCode|convertedOrderCode)\b|\b(?:quotationCode|convertedOrderCode)\b/;
+const visibleJsxAttrs = new Set([
+  "label",
+  "title",
+  "placeholder",
+  "aria-label",
+  "options",
+  "summary",
+  "caption",
+  "description",
+  "subtitle",
+  "heading",
+]);
+const jsxPrevTokens = new Set([
+  "",
+  "(",
+  "[",
+  "{",
+  ",",
+  ";",
+  ":",
+  "?",
+  "=",
+  "=>",
+  "&&",
+  "||",
+  "??",
+  "+",
+  "-",
+  "return",
+  "yield",
+  "await",
+  "else",
+  "case",
+  "default",
+]);
+const machineCodeExemptFiles = new Set([
+  "src/modules/catalog/views/ActionStrip.tsx",
+  "src/modules/catalog/views/product/BomPanel.tsx",
+]);
+
+function blankQuotedAndTemplateLiterals(exprText) {
+  let out = "";
+  let i = 0;
+  const templateBraceDepths = [];
+  let braceDepth = 0;
+  while (i < exprText.length) {
+    const ch = exprText[i];
+    if (ch === "'" || ch === '"') {
+      const quote = ch;
+      out += " ";
+      i += 1;
+      while (i < exprText.length) {
+        if (exprText[i] === "\\") {
+          out += "  ";
+          i += 2;
+          continue;
+        }
+        if (exprText[i] === quote) {
+          out += " ";
+          i += 1;
+          break;
+        }
+        out += exprText[i] === "\n" ? "\n" : " ";
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "`") {
+      out += " ";
+      i += 1;
+      while (i < exprText.length) {
+        if (exprText[i] === "\\") {
+          out += "  ";
+          i += 2;
+          continue;
+        }
+        if (exprText[i] === "`") {
+          out += " ";
+          i += 1;
+          break;
+        }
+        if (exprText[i] === "$" && exprText[i + 1] === "{") {
+          out += "${";
+          i += 2;
+          templateBraceDepths.push(braceDepth);
+          braceDepth += 1;
+          break;
+        }
+        out += exprText[i] === "\n" ? "\n" : " ";
+        i += 1;
+      }
+      continue;
+    }
+    if (ch === "{") {
+      braceDepth += 1;
+      out += ch;
+      i += 1;
+      continue;
+    }
+    if (ch === "}") {
+      braceDepth = Math.max(0, braceDepth - 1);
+      if (
+        templateBraceDepths.length > 0 &&
+        templateBraceDepths[templateBraceDepths.length - 1] === braceDepth
+      ) {
+        templateBraceDepths.pop();
+        out += "}";
+        i += 1;
+        while (i < exprText.length) {
+          if (exprText[i] === "\\") {
+            out += "  ";
+            i += 2;
+            continue;
+          }
+          if (exprText[i] === "`") {
+            out += " ";
+            i += 1;
+            break;
+          }
+          if (exprText[i] === "$" && exprText[i + 1] === "{") {
+            out += "${";
+            i += 2;
+            templateBraceDepths.push(braceDepth);
+            braceDepth += 1;
+            break;
+          }
+          out += exprText[i] === "\n" ? "\n" : " ";
+          i += 1;
+        }
+        continue;
+      }
+      out += ch;
+      i += 1;
+      continue;
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+function maskNestedRanges(src, start, end, ranges) {
+  const sorted = [...ranges].sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+  let out = "";
+  let cursor = start;
+  for (const [rStart, rEnd] of sorted) {
+    if (rEnd <= cursor) continue;
+    if (rStart > cursor) out += src.slice(cursor, Math.min(rStart, end));
+    const sliceStart = Math.max(cursor, rStart);
+    const sliceEnd = Math.min(rEnd, end);
+    if (sliceEnd > sliceStart) {
+      out += src.slice(sliceStart, sliceEnd).replace(/[^\n]/g, " ");
+      cursor = sliceEnd;
+    }
+  }
+  if (cursor < end) out += src.slice(cursor, end);
+  return out;
+}
+
+function extractRenderedJsxExpressions(src) {
+  const expressions = [];
+  const stack = [{ kind: "js", braces: 0, prevTok: "" }];
+  const len = src.length;
+  let i = 0;
+
+  function activeExprAncestor() {
+    for (let k = stack.length - 1; k >= 0; k -= 1) {
+      if (stack[k].kind === "expr") return stack[k];
+    }
+    return null;
+  }
+
+  function skipString(quote) {
+    i += 1;
+    while (i < len) {
+      if (src[i] === "\\") {
+        i += 2;
+        continue;
+      }
+      if (src[i] === quote) {
+        i += 1;
+        break;
+      }
+      i += 1;
+    }
+  }
+
+  function isJsxOpeningTag(pos, prevTok, inChildren) {
+    if (!inChildren && !jsxPrevTokens.has(prevTok)) return false;
+    if (src[pos + 1] === ">") return true;
+    if (!/[A-Za-z_]/.test(src[pos + 1] ?? "")) return false;
+    let p = pos + 2;
+    while (p < len && /[A-Za-z0-9_.]/.test(src[p])) p += 1;
+    while (p < len && /\s/.test(src[p])) p += 1;
+    if (src[p] === ",") return false;
+    if (src.slice(p, p + 7) === "extends" && !/[A-Za-z0-9_$]/.test(src[p + 7] ?? "")) {
+      return false;
+    }
+    return true;
+  }
+
+  while (i < len) {
+    const top = stack[stack.length - 1];
+    const ch = src[i];
+
+    if (top.kind === "template") {
+      if (ch === "\\") {
+        i += 2;
+        continue;
+      }
+      if (ch === "`") {
+        stack.pop();
+        const nextTop = stack[stack.length - 1];
+        if (nextTop && nextTop.kind === "js") nextTop.prevTok = "`";
+        i += 1;
+        continue;
+      }
+      if (ch === "$" && src[i + 1] === "{") {
+        stack.push({ kind: "js", braces: 0, prevTok: "{", fromTemplate: true });
+        i += 2;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
+    if (top.kind === "jsx-tag") {
+      if (/\s/.test(ch)) {
+        i += 1;
+        continue;
+      }
+      if (ch === "'" || ch === '"') {
+        skipString(ch);
+        top.expectValue = false;
+        continue;
+      }
+      if (ch === "/" && src[i + 1] === ">") {
+        const tagStart = top.tagStart;
+        stack.pop();
+        const ancestor = activeExprAncestor();
+        if (ancestor) ancestor.maskRanges.push([tagStart, i + 2]);
+        const nextTop = stack[stack.length - 1];
+        if (nextTop && (nextTop.kind === "js" || nextTop.kind === "expr")) nextTop.prevTok = ">";
+        i += 2;
+        continue;
+      }
+      if (ch === ">") {
+        top.kind = "jsx-children";
+        i += 1;
+        continue;
+      }
+      if (ch === "{") {
+        const attrName = top.expectValue ? top.lastAttr : null;
+        top.expectValue = false;
+        stack.push({
+          kind: "expr",
+          exprKind: attrName ? "attr" : "spread",
+          attrName,
+          start: i,
+          braces: 0,
+          prevTok: "",
+          maskRanges: [],
+        });
+        i += 1;
+        continue;
+      }
+      if (ch === "=") {
+        top.expectValue = true;
+        i += 1;
+        continue;
+      }
+      if (/[A-Za-z_:]/.test(ch)) {
+        const start = i;
+        i += 1;
+        while (i < len && /[A-Za-z0-9_.:-]/.test(src[i])) i += 1;
+        top.lastAttr = src.slice(start, i);
+        top.expectValue = false;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
+    if (top.kind === "jsx-children") {
+      if (ch === "<") {
+        if (src[i + 1] === "/") {
+          const closeEnd = src.indexOf(">", i + 2);
+          const endPos = closeEnd === -1 ? len : closeEnd + 1;
+          const tagStart = top.tagStart;
+          stack.pop();
+          const ancestor = activeExprAncestor();
+          if (ancestor) ancestor.maskRanges.push([tagStart, endPos]);
+          const nextTop = stack[stack.length - 1];
+          if (nextTop && (nextTop.kind === "js" || nextTop.kind === "expr")) nextTop.prevTok = ">";
+          i = endPos;
+          continue;
+        }
+        if (src[i + 1] === ">") {
+          stack.push({ kind: "jsx-children", tagStart: i });
+          i += 2;
+          continue;
+        }
+        if (isJsxOpeningTag(i, "", true)) {
+          stack.push({ kind: "jsx-tag", tagStart: i, lastAttr: null, expectValue: false });
+          i += 1;
+          continue;
+        }
+      }
+      if (ch === "{") {
+        stack.push({
+          kind: "expr",
+          exprKind: "child",
+          attrName: null,
+          start: i,
+          braces: 0,
+          prevTok: "",
+          maskRanges: [],
+        });
+        i += 1;
+        continue;
+      }
+      i += 1;
+      continue;
+    }
+
+    if (ch === "'" || ch === '"') {
+      skipString(ch);
+      top.prevTok = '"';
+      continue;
+    }
+    if (ch === "`") {
+      stack.push({ kind: "template" });
+      i += 1;
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "/") {
+      const nl = src.indexOf("\n", i + 2);
+      i = nl === -1 ? len : nl + 1;
+      continue;
+    }
+    if (ch === "/" && src[i + 1] === "*") {
+      const end = src.indexOf("*/", i + 2);
+      i = end === -1 ? len : end + 2;
+      continue;
+    }
+    if (/\s/.test(ch)) {
+      i += 1;
+      continue;
+    }
+    if (ch === "{") {
+      top.braces += 1;
+      top.prevTok = "{";
+      i += 1;
+      continue;
+    }
+    if (ch === "}") {
+      if (top.braces > 0) {
+        top.braces -= 1;
+        top.prevTok = "}";
+        i += 1;
+        continue;
+      }
+      if (top.kind === "js" && top.fromTemplate) {
+        stack.pop();
+        i += 1;
+        continue;
+      }
+      if (top.kind === "expr") {
+        const closed = stack.pop();
+        if (closed.exprKind === "child" || (closed.exprKind === "attr" && visibleJsxAttrs.has(closed.attrName))) {
+          expressions.push({
+            start: closed.start,
+            text: maskNestedRanges(src, closed.start, i + 1, closed.maskRanges),
+          });
+        }
+        i += 1;
+        continue;
+      }
+      top.prevTok = "}";
+      i += 1;
+      continue;
+    }
+    if (ch === "<") {
+      if (src[i + 1] === ">" && isJsxOpeningTag(i, top.prevTok, false)) {
+        stack.push({ kind: "jsx-children", tagStart: i });
+        i += 2;
+        continue;
+      }
+      if (isJsxOpeningTag(i, top.prevTok, false)) {
+        stack.push({ kind: "jsx-tag", tagStart: i, lastAttr: null, expectValue: false });
+        i += 1;
+        continue;
+      }
+      top.prevTok = "<";
+      i += 1;
+      continue;
+    }
+    if (ch === "=" && src[i + 1] === ">") {
+      top.prevTok = "=>";
+      i += 2;
+      continue;
+    }
+    if ((ch === "&" && src[i + 1] === "&") || (ch === "|" && src[i + 1] === "|") || (ch === "?" && src[i + 1] === "?")) {
+      top.prevTok = ch + ch;
+      i += 2;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(ch)) {
+      const start = i;
+      i += 1;
+      while (i < len && /[A-Za-z0-9_$]/.test(src[i])) i += 1;
+      top.prevTok = src.slice(start, i);
+      continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      while (i < len && /[0-9._eExXa-fA-F]/.test(src[i])) i += 1;
+      top.prevTok = "0";
+      continue;
+    }
+    top.prevTok = ch;
+    i += 1;
+  }
+
+  return expressions;
+}
+
+for (const file of walkFiles(modulesDir, (entry) => entry.endsWith(".tsx"))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (!rel.includes("/views/") || rel.includes(".test.")) continue;
+  if (printOrExportPath(rel)) continue;
+  if (rel.startsWith("src/modules/catalog/views/print-tool/")) continue;
+  if (machineCodeExemptFiles.has(rel)) continue;
+  const src = readFileSync(file, "utf8");
+  for (const expr of extractRenderedJsxExpressions(src)) {
+    const cleaned = blankQuotedAndTemplateLiterals(expr.text);
+    const hit = machineCodeExprRe.exec(cleaned);
+    if (!hit) continue;
+    const hitOffset = expr.start + hit.index;
+    failures.push(
+      `${rel}:${lineAt(src, hitOffset)}: renders machine code "${hit[0]}" in JSX. Render human names, dates, and amounts instead of .code, quotationCode, or convertedOrderCode.`,
+    );
+  }
+}
+
+// #no-stt-column
+const sttHeaderRe = />\s*STT\s*</g;
+const sttRoots = [modulesDir];
+const appDir = path.join(root, "app");
+if (statSync(appDir, { throwIfNoEntry: false })?.isDirectory()) {
+  sttRoots.push(appDir);
+}
+for (const scanRoot of sttRoots) {
+  for (const file of walkFiles(scanRoot, viewSource)) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    if (rel.includes(".test.")) continue;
+    const src = readFileSync(file, "utf8");
+    for (const match of src.matchAll(sttHeaderRe)) {
+      failures.push(
+        `${rel}:${lineAt(src, match.index)}: renders an STT ordinal column header. Drop STT columns and derive row identity from natural fields.`,
+      );
+    }
+  }
+}
+
+// #drawer-bans
+const drawerFileRe = /(?:Drawer[^/]*|OrderWorkspacePanel|OrderEdit|QuotationSpecCockpit)\.tsx$/;
+const drawerTagOpenRe = /<Drawer\b[^>]*>/g;
+const drawerBlockRe = /<\/?Drawer\b[^>]*>/g;
+const drawerForbiddenTsxRe = /<h4\b|<section\b|\bdrawer-section\b/g;
+const boxedClassTsxRe = /\b(?:sales-readonly-box|quote-boxed-row|quote-pricing-thumb-card)\b/g;
+const bannedCssBoxRe = /\.(?:sales-readonly-box|quote-boxed-row|quote-pricing-thumb-card)(?![\w-])/g;
+const cssRuleRe = /([^{}]+)\{([^{}]*)\}/g;
+const allowedScrollShellRe = /^\s*\.(?:drawer-view__body|drawer-form__body|purchase-drawer-body)\s*$/;
+const drawerScopedSelectorRe = /\b(?:drawer|sales-actions|quote-|order-)/;
+
+for (const file of walkFiles(modulesDir, (entry) => entry.endsWith(".tsx"))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (!rel.includes("/views/") || rel.includes(".test.")) continue;
+  const src = readFileSync(file, "utf8");
+  for (const match of src.matchAll(boxedClassTsxRe)) {
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: uses banned boxed class "${match[0]}". Flatten drawer inputs to hairline borders.`,
+    );
+  }
+  if (drawerFileRe.test(rel)) {
+    for (const match of src.matchAll(drawerForbiddenTsxRe)) {
+      failures.push(
+        `${rel}:${lineAt(src, match.index)}: uses banned drawer markup "${match[0]}". Drawers cannot contain <h4>, <section>, or drawer-section.`,
+      );
+    }
+    continue;
+  }
+  for (const match of src.matchAll(/\bdrawer-section\b/g)) {
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: uses banned class "drawer-section". Drawers cannot contain drawer-section.`,
+    );
+  }
+  for (const match of src.matchAll(drawerTagOpenRe)) {
+    if (match[0].endsWith("/>")) continue;
+    const start = match.index;
+    let depth = 0;
+    let end = src.length;
+    drawerBlockRe.lastIndex = start;
+    for (let tag = drawerBlockRe.exec(src); tag !== null; tag = drawerBlockRe.exec(src)) {
+      if (tag[0].startsWith("</")) {
+        depth -= 1;
+        if (depth === 0) {
+          end = tag.index + tag[0].length;
+          break;
+        }
+      } else if (!tag[0].endsWith("/>")) {
+        depth += 1;
+      }
+    }
+    const block = src.slice(start, end);
+    for (const inner of block.matchAll(drawerForbiddenTsxRe)) {
+      failures.push(
+        `${rel}:${lineAt(src, start + inner.index)}: uses banned drawer markup "${inner[0]}" inside <Drawer>.`,
+      );
+    }
+  }
+}
+
+for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(entry))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  const src = stripCssComments(readFileSync(file, "utf8"));
+  for (const match of src.matchAll(bannedCssBoxRe)) {
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: declares banned boxed selector "${match[0]}". Flatten drawer inputs to hairline borders.`,
+    );
+  }
+  for (const rule of src.matchAll(cssRuleRe)) {
+    const selector = rule[1];
+    const body = rule[2];
+    const scrollHit = /\boverflow-y\s*:\s*auto\b/.exec(body);
+    if (!scrollHit) continue;
+    if (selector.split(",").every((part) => allowedScrollShellRe.test(part))) continue;
+    if (drawerScopedSelectorRe.test(selector)) {
+      failures.push(
+        `${rel}:${lineAt(src, rule.index)}: adds nested drawer "overflow-y: auto" on "${selector.trim()}". Only outer drawer shell bodies scroll.`,
+      );
+    }
+  }
+}
+
 if (failures.length > 0) {
   console.error("Architecture check failed:\n" + failures.map((f) => `- ${f}`).join("\n"));
   process.exit(1);

@@ -41,7 +41,7 @@ export function LedgerTable({
               <th className="num">{labelFor("cash_kind", "receive")}</th>
               <th className="num">{labelFor("cash_kind", "pay")}</th>
               <th>{labelFor("field", "account")}</th>
-              <th>{labelFor("field", "status")}</th>
+              <th className="center">{labelFor("field", "status")}</th>
             </tr>
           </thead>
           <tbody>
@@ -77,7 +77,7 @@ export function LedgerTable({
                     )}
                   </td>
                   <td>{accountLabel(row.account)}</td>
-                  <td>
+                  <td className="center">
                     <span className={`money-status money-status--${row.state}`}>
                       {stateLabel(row.state)}
                     </span>

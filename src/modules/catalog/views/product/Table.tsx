@@ -1,20 +1,19 @@
 import type { RefObject } from "react";
 
 import type { ProductRow } from "../../model/product.ts";
+import { labelFor } from "../../../../labels/index.ts";
 import { CatalogTable } from "../../../platform/public.ts";
 import { ACCESSORY_STEP_LABEL, LABEL, PRODUCT_GROUP_LABEL, TERM } from "../labels.ts";
 
 export function ProductTable({
   products,
   total,
-  start,
   wrapRef,
   padY,
   onSelect,
 }: {
   products: ProductRow[];
   total: number;
-  start: number;
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
   onSelect: (product: ProductRow) => void;
@@ -29,14 +28,14 @@ export function ProductTable({
         <th key="product">{LABEL.product}</th>,
         <th key="product-group">{TERM.product_group}</th>,
         <th key="lanes" style={{ width: "100px", textAlign: "center" }}>
-          Lanes
+          {labelFor("field", "lanes")}
         </th>,
         <th key="accessory-step" style={{ width: "220px" }}>
           Bước phụ kiện
         </th>,
       ]}
     >
-      {products.map((product, index) => (
+      {products.map((product) => (
         <tr
           key={product.id}
           className="catalog-table__row"
@@ -48,9 +47,6 @@ export function ProductTable({
           data-accessory-steps={product.accessorySteps.join(",")}
           onClick={() => onSelect(product)}
         >
-          <td style={{ textAlign: "center", color: "var(--text-muted)" }}>
-            {start + index + 1}
-          </td>
           <td>
             <span className="partner-table__name">{product.name}</span>
           </td>

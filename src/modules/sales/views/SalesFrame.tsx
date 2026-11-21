@@ -63,7 +63,6 @@ function AlertBox({ alert }: { alert: FrameAlert }) {
           {alert.children.map((child, index) => (
             <li key={`${child.kind}-${child.id ?? index}`}>
               {CHILD_LABEL[child.kind] ?? child.kind}
-              {child.code ? ` ${child.code}` : ""}
             </li>
           ))}
         </ul>
@@ -344,7 +343,7 @@ export function SalesFrame({
                 <th>{labelFor("entity", "customer")}</th>
                 <th>{labelFor("entity", "brand")}</th>
                 <th className="num">{labelFor("field", "quantity")}</th>
-                <th>{labelFor("field", "status")}</th>
+                <th className="center">{labelFor("field", "status")}</th>
                 <th className="num">{labelFor("money", "amount_to_collect")}</th>
                 <th className="num">{labelFor("money", "order_paid")}</th>
                 <th className="num">{labelFor("money", "order_receivable")}</th>
@@ -372,7 +371,7 @@ export function SalesFrame({
                     <td>{row.customerName}</td>
                     <td>{row.brandDisplay}</td>
                     <td className="num">{row.quantityLabel}</td>
-                    <td>
+                    <td className="center">
                       <span className={`order-pill order-pill--${row.face}`}>
                         {row.faceLabel}
                       </span>
@@ -619,8 +618,8 @@ export function SalesFrame({
                 onSubView={setSubView}
               />
 
-              <details className="drawer-section">
-                <summary className="drawer-section__title">Trục in & Quy cách</summary>
+              <details className="sales-details">
+                <summary className="sales-details__title">Trục in & Quy cách</summary>
                 <dl className="order-tool">
                   <div>
                     <dt>Nhóm hàng</dt>
@@ -659,8 +658,8 @@ export function SalesFrame({
                 </dl>
               </details>
 
-              <details className="drawer-section">
-                <summary className="drawer-section__title">
+              <details className="sales-details">
+                <summary className="sales-details__title">
                   Lịch sử sửa ({activeHistory.length})
                 </summary>
                 <ChangeLog history={activeHistory} />

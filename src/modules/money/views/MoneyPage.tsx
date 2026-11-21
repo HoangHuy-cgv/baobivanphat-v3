@@ -235,7 +235,7 @@ export default function MoneyPage() {
         </p>
       ) : null}
       {resolved.focus.mode === "moved" ? (
-        <p className="strip" data-testid="money-moved">{`Chuyển quỹ ${resolved.focus.code}`}</p>
+        <p className="strip" data-testid="money-moved">{labelFor("action", "transfer_voucher")}</p>
       ) : null}
       {resolved.surface === "cashbook" ? (
         <LedgerTable

@@ -28,7 +28,7 @@ finished output is in stock and the unused material goes back.
 6. In the drawer's step table, choose the step, its machine, the good output, and the three scrap weights, then `Báo bước`.
 7. `Xuất bổ sung` posts one more material issue when a shortage appears.
 8. When every step is done, `Đóng lệnh` returns the unused material and moves the card to `Xong`.
-9. On a finished order, `Lên bù` opens the create drawer with the prior code, the same sales line, and a required reason. Set the defective quantity, save, and the new card lands on the same line.
+9. On a finished order, `Lên bù` opens the create drawer with the prior order's date and quantity, the same sales line, and a required reason. Set the defective quantity, save, and the new card lands on the same line.
 
 ## Money follows the produced quantity
 
@@ -58,7 +58,7 @@ at zero, so it stays on the ordered quantity until a real production close exist
 - Stock drop: the spec compares the stock card before and after the approve and asserts the decrease.
 - Step report: the spec reports the `Cắt túi` card with its good output and one scrap weight.
 - Close: the spec closes the order and asserts the finished output in the stock card and the `Xong` column.
-- Rework: the spec starts `Lên bù` from the done order, asserts the prior code and the disabled save until the reason is typed, corrects the prior cut step down, reports the rework quantity, and closes it.
+- Rework: the spec starts `Lên bù` from the done order, asserts the prior date and quantity and the disabled save until the reason is typed, corrects the prior cut step down, reports the rework quantity, and closes it.
 - Sum: the spec asserts the two produced quantities add up to the original good output and the finished stock is unchanged by the rework.
 - Gate 2 and settlement: the spec confirms a spouted `postpaid` order at 1,000, reports 900 good at `cut`, refuses `fit_spout` with `400 gate2_receivable_unpaid` at 1920x1080, collects exactly the amount for 900, reports `fit_spout`, and reads `4.860.000` as `Tổng cần thanh toán` in the order drawer. A second run reports 1,050 and reads `5.670.000`. A `credit` order reports `fit_spout` with no payment.
 - Proof: `.audit/evidence/production/round-3/production-board.png`, `.audit/evidence/production/round-3/gate2-refusal.png`, `.audit/evidence/production/round-3/settled-order.png`, and the `pnpm test:e2e` log.

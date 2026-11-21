@@ -8,14 +8,12 @@ import { MATERIAL_GROUP_LABEL, MATERIAL_UNIT_LABEL } from "../labels.ts";
 export function MaterialTable({
   materials,
   total,
-  start,
   wrapRef,
   padY,
   onSelect,
 }: {
   materials: MaterialRow[];
   total: number;
-  start: number;
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
   onSelect: (material: MaterialRow) => void;
@@ -33,7 +31,7 @@ export function MaterialTable({
         <th key="unit">{labelFor("field", "unit")}</th>,
       ]}
     >
-      {materials.map((material, index) => (
+      {materials.map((material) => (
         <tr
           key={material.id}
           className="catalog-table__row"
@@ -43,9 +41,6 @@ export function MaterialTable({
           data-item-id={material.id}
           onClick={() => onSelect(material)}
         >
-          <td style={{ textAlign: "center", color: "var(--text-muted)" }}>
-            {start + index + 1}
-          </td>
           <td>{material.name}</td>
           <td>{material.group === null ? "—" : MATERIAL_GROUP_LABEL[material.group]}</td>
           <td>{material.spec ?? "—"}</td>
