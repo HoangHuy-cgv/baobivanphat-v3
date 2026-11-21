@@ -714,7 +714,7 @@ export function QuotationFormDrawer({
                 <th>Mẫu in / Sản phẩm</th>
                 <th className="num">{labelFor("field", "quantity")}</th>
                 <th className="num">{labelFor("field", "unit_price")}</th>
-                <th style={{ width: 32 }}></th>
+                <th className="num" style={{ width: 32 }}></th>
               </tr>
             </thead>
             <tbody>
@@ -739,7 +739,7 @@ export function QuotationFormDrawer({
                         {labelFor("quotation_state", "line_awaits_price")}
                       </span>
                     </td>
-                    <td style={{ textAlign: "right" }}>
+                    <td className="num">
                       <button
                         type="button"
                         className="order-line-remove"

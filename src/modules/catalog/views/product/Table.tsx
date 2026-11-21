@@ -27,7 +27,7 @@ export function ProductTable({
       headers={[
         <th key="product">{LABEL.product}</th>,
         <th key="product-group">{TERM.product_group}</th>,
-        <th key="lanes" style={{ width: "100px", textAlign: "center" }}>
+        <th key="lanes" className="center" style={{ width: "100px" }}>
           {labelFor("field", "lanes")}
         </th>,
         <th key="accessory-step" style={{ width: "220px" }}>
@@ -51,7 +51,7 @@ export function ProductTable({
             <span className="partner-table__name">{product.name}</span>
           </td>
           <td>{PRODUCT_GROUP_LABEL[product.productGroup]}</td>
-          <td style={{ textAlign: "center" }}>
+          <td className="center">
             <span data-testid="product-lanes">{product.lanes ?? "—"}</span>
           </td>
           <td>

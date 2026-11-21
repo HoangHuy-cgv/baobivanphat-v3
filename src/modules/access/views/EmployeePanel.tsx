@@ -35,7 +35,7 @@ export function EmployeePanel({
               <th>{EMPLOYEE_LABEL.phone_number}</th>
               <th>{EMPLOYEE_LABEL.role}</th>
               <th className="center" style={{ width: "140px" }}>{EMPLOYEE_LABEL.status}</th>
-              <th style={{ width: "120px", textAlign: "center" }}>{EMPLOYEE_LABEL.action}</th>
+              <th className="center" style={{ width: "120px" }}>{EMPLOYEE_LABEL.action}</th>
             </tr>
           </thead>
           <tbody>
@@ -70,7 +70,7 @@ export function EmployeePanel({
                           : EMPLOYEE_LABEL.active}
                     </span>
                   </td>
-                  <td style={{ textAlign: "center" }}>
+                  <td className="center">
                     {employee.isLocked && canUnlock ? (
                       <Form
                         method="post"

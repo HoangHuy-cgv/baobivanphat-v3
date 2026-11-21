@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -428,6 +429,33 @@ if (statSync(testsDir, { throwIfNoEntry: false })) {
         `${rel}:${lineAt(src, index)}: imports "${relToModules}"; tests import another module only as "src/modules/${targetMod}/public.ts".`,
       );
     }
+  }
+}
+
+// #root-module-discovery
+const rootEntryFiles = ["api/index.ts", "app/main.tsx"];
+const rootModulePublicSurface = new Set([
+  "src/modules/platform/public.ts",
+  "src/modules/platform/public.css",
+]);
+for (const rel of rootEntryFiles) {
+  const file = path.join(root, rel);
+  if (!statSync(file, { throwIfNoEntry: false })) continue;
+  const src = readFileSync(file, "utf8");
+  if (!src.includes("import.meta.glob")) {
+    failures.push(
+      `${rel}: does not discover modules with import.meta.glob. A root file globs the module entries instead of listing them.`,
+    );
+  }
+  for (const { spec, index } of extractRelativeImportSites(src)) {
+    if (!spec.startsWith(".")) continue;
+    const target = path.resolve(path.dirname(file), spec);
+    const relToRoot = path.relative(root, target).replaceAll("\\", "/");
+    if (!relToRoot.startsWith("src/modules/")) continue;
+    if (rootModulePublicSurface.has(relToRoot)) continue;
+    failures.push(
+      `${rel}:${lineAt(src, index)}: registers module "${relToRoot}" from a root file. Discover modules with import.meta.glob and reach another module only through its public.ts.`,
+    );
   }
 }
 
@@ -1024,6 +1052,227 @@ for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(en
         `${rel}:${lineAt(src, rule.index)}: adds nested drawer "overflow-y: auto" on "${selector.trim()}". Only outer drawer shell bodies scroll.`,
       );
     }
+  }
+}
+
+// #column-alignment-parity
+function cellAlignment(tag) {
+  const classMatch = /\bclassName\s*=\s*(?:["'`]?([^"'`{}]+)["'`]?|\{[`'"]?([^"'`{}]+)[`'"]?\})/.exec(tag);
+  if (classMatch) {
+    const cls = classMatch[1] ?? classMatch[2] ?? "";
+    if (/\bnum\b/.test(cls)) return "num";
+    if (/\bcenter\b/.test(cls)) return "center";
+  }
+  return "left";
+}
+
+for (const file of walkFiles(modulesDir, (entry) => entry.endsWith(".tsx"))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (!rel.includes("/views/") || rel.includes(".test.")) continue;
+  if (rel === "src/modules/platform/views/CatalogTable.tsx") continue;
+  const src = readFileSync(file, "utf8");
+
+  for (const match of src.matchAll(/<(?:th|td)\b/g)) {
+    const end = jsxTagEnd(src, match.index);
+    if (end === null) continue;
+    const tag = src.slice(match.index, end);
+    if (/\btextAlign\b|\btext-align\b/.test(tag)) {
+      failures.push(
+        `${rel}:${lineAt(src, match.index)}: uses inline textAlign on a table cell. Use shared column alignment classes .num or .center instead.`,
+      );
+    }
+  }
+
+  for (const match of src.matchAll(/<CatalogTable\b[\s\S]*?<\/CatalogTable>/g)) {
+    const block = match[0];
+    const headersMatch = /headers=\s*\{\[\s*([\s\S]*?)\s*\]\}/.exec(block);
+    if (!headersMatch) continue;
+    const thMatches = [...headersMatch[1].matchAll(/<th\b/g)];
+    const thAligns = thMatches.map((m) => {
+      const end = jsxTagEnd(headersMatch[1], m.index);
+      return cellAlignment(end !== null ? headersMatch[1].slice(m.index, end) : m[0]);
+    });
+
+    const afterHeaders = block.slice(headersMatch.index + headersMatch[0].length);
+    for (const trMatch of afterHeaders.matchAll(/<tr\b[\s\S]*?<\/tr>/g)) {
+      const tr = trMatch[0];
+      if (/colSpan|colspan/i.test(tr)) continue;
+      const tdMatches = [...tr.matchAll(/<td\b/g)];
+      if (tdMatches.length === 0) continue;
+      const tdAligns = tdMatches.map((m) => {
+        const end = jsxTagEnd(tr, m.index);
+        return cellAlignment(end !== null ? tr.slice(m.index, end) : m[0]);
+      });
+      for (let i = 0; i < Math.min(thAligns.length, tdAligns.length); i++) {
+        if (thAligns[i] !== tdAligns[i]) {
+          const at = match.index + headersMatch.index + headersMatch[0].length + trMatch.index;
+          failures.push(
+            `${rel}:${lineAt(src, at)}: column ${i + 1} cell alignment "${tdAligns[i]}" does not match header alignment "${thAligns[i]}". Use shared column alignment classes .num or .center.`,
+          );
+        }
+      }
+    }
+  }
+
+  for (const match of src.matchAll(/<table\b[\s\S]*?<\/table>/g)) {
+    const block = match[0];
+    const theadMatch = /<thead\b[\s\S]*?<\/thead>/.exec(block);
+    if (!theadMatch) continue;
+    const thMatches = [...theadMatch[0].matchAll(/<th\b/g)];
+    const thAligns = thMatches.map((m) => {
+      const end = jsxTagEnd(theadMatch[0], m.index);
+      return cellAlignment(end !== null ? theadMatch[0].slice(m.index, end) : m[0]);
+    });
+
+    const tbodyMatch = /<tbody\b[\s\S]*?<\/tbody>/.exec(block);
+    const bodyStr = tbodyMatch ? tbodyMatch[0] : block.slice(theadMatch.index + theadMatch[0].length);
+    const bodyOffset = tbodyMatch ? tbodyMatch.index : theadMatch.index + theadMatch[0].length;
+
+    for (const trMatch of bodyStr.matchAll(/<tr\b[\s\S]*?<\/tr>/g)) {
+      const tr = trMatch[0];
+      if (/colSpan|colspan/i.test(tr)) continue;
+      const tdMatches = [...tr.matchAll(/<td\b/g)];
+      if (tdMatches.length === 0) continue;
+      const tdAligns = tdMatches.map((m) => {
+        const end = jsxTagEnd(tr, m.index);
+        return cellAlignment(end !== null ? tr.slice(m.index, end) : m[0]);
+      });
+      for (let i = 0; i < Math.min(thAligns.length, tdAligns.length); i++) {
+        if (thAligns[i] !== tdAligns[i]) {
+          const at = match.index + bodyOffset + trMatch.index;
+          failures.push(
+            `${rel}:${lineAt(src, at)}: column ${i + 1} cell alignment "${tdAligns[i]}" does not match header alignment "${thAligns[i]}". Use shared column alignment classes .num or .center.`,
+          );
+        }
+      }
+    }
+  }
+}
+
+// #shared-drawer-print
+const printDrawerOwner = "src/modules/platform/views/Drawer.tsx";
+const customPrintSignalRe =
+  /\b(?:sales-print|drawer-header__print)\b|aria-label\s*=\s*["']In["']|labelFor\(\s*["']action["']\s*,\s*["']print["']\s*\)/;
+
+function jsxTagEnd(src, start) {
+  let index = start + 1;
+  let braces = 0;
+  let quote = null;
+  while (index < src.length) {
+    const ch = src[index];
+    if (quote !== null) {
+      if (ch === "\\") {
+        index += 2;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      index += 1;
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === "`") {
+      quote = ch;
+      index += 1;
+      continue;
+    }
+    if (ch === "{") {
+      braces += 1;
+      index += 1;
+      continue;
+    }
+    if (ch === "}") {
+      braces -= 1;
+      index += 1;
+      continue;
+    }
+    if (ch === ">" && braces === 0) return index + 1;
+    index += 1;
+  }
+  return null;
+}
+
+function withoutDrawerOnPrint(src) {
+  const chars = [...src];
+  for (const match of src.matchAll(/<Drawer\b/g)) {
+    const tagEnd = jsxTagEnd(src, match.index);
+    if (tagEnd === null) continue;
+    const tag = src.slice(match.index, tagEnd);
+    const attr = /\bonPrint\s*=/.exec(tag);
+    if (!attr) continue;
+    let at = match.index + attr.index + attr[0].length;
+    while (at < tagEnd && /\s/.test(src[at])) at += 1;
+    let end = at;
+    if (src[at] === "{") {
+      let depth = 0;
+      let quote = null;
+      for (let index = at; index < tagEnd; index += 1) {
+        const ch = src[index];
+        if (quote !== null) {
+          if (ch === "\\") {
+            index += 1;
+            continue;
+          }
+          if (ch === quote) quote = null;
+          continue;
+        }
+        if (ch === '"' || ch === "'" || ch === "`") {
+          quote = ch;
+          continue;
+        }
+        if (ch === "{") depth += 1;
+        else if (ch === "}") {
+          depth -= 1;
+          if (depth === 0) {
+            end = index + 1;
+            break;
+          }
+        }
+      }
+    }
+    for (let index = at; index < end; index += 1) chars[index] = " ";
+  }
+  return chars.join("");
+}
+
+for (const file of walkFiles(modulesDir, (entry) => entry.endsWith(".tsx"))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (!rel.includes("/views/") || rel.includes(".test.")) continue;
+  if (rel === printDrawerOwner || printOrExportPath(rel)) continue;
+  const src = readFileSync(file, "utf8");
+  const outside = withoutDrawerOnPrint(src);
+  for (const match of outside.matchAll(/\bwindow\.print\b/g)) {
+    failures.push(
+      `${rel}:${lineAt(outside, match.index)}: calls window.print outside a <Drawer onPrint> prop. Pass onPrint to the shared Drawer so one print icon renders.`,
+    );
+  }
+  for (const match of src.matchAll(/<button\b/g)) {
+    const tagEnd = jsxTagEnd(src, match.index);
+    if (tagEnd === null) continue;
+    const open = src.slice(match.index, tagEnd);
+    const after = src.slice(tagEnd, tagEnd + 40);
+    if (!customPrintSignalRe.test(open) && !/>\s*In\s*</.test(after)) continue;
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: renders a custom print button. Pass onPrint to <Drawer> so the shared header icon is the only print control.`,
+    );
+  }
+}
+
+// #cloudflare-checkout-state
+const gitignorePath = path.join(root, ".gitignore");
+if (statSync(gitignorePath, { throwIfNoEntry: false })) {
+  const gitignore = readFileSync(gitignorePath, "utf8");
+  const ignoresCloudflare = gitignore
+    .split(/\r?\n/)
+    .some((line) => /^\.cloudflare\/?$/.test(line.trim()));
+  if (!ignoresCloudflare) {
+    failures.push(
+      ".gitignore: does not ignore .cloudflare/. The Miniflare state, e2e state, and generated types inside the checkout stay untracked.",
+    );
+  }
+  const tracked = spawnSync("git", ["ls-files", "--", ".cloudflare"], { cwd: root, encoding: "utf8" });
+  if (tracked.status === 0 && tracked.stdout.trim() !== "") {
+    failures.push(
+      `.cloudflare/: tracks "${tracked.stdout.trim().split("\n")[0]}". Host and toolchain state inside the checkout stays untracked.`,
+    );
   }
 }
 
