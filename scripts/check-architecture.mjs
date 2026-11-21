@@ -955,7 +955,8 @@ for (const file of walkFiles(modulesDir, (entry) => entry.endsWith(".tsx"))) {
 }
 
 // #no-stt-column
-const sttHeaderRe = />\s*STT\s*</g;
+const sttHeaderRe = />\s*stt\s*</gi;
+const sttLiteralRe = /(?:^|\s|\{|\[|,|:|\()\s*["'`]\s*stt\s*["'`]/i;
 const sttRoots = [modulesDir];
 const appDir = path.join(root, "app");
 if (statSync(appDir, { throwIfNoEntry: false })?.isDirectory()) {
@@ -970,6 +971,17 @@ for (const scanRoot of sttRoots) {
       failures.push(
         `${rel}:${lineAt(src, match.index)}: renders an STT ordinal column header. Drop STT columns and derive row identity from natural fields.`,
       );
+    }
+    for (const match of src.matchAll(/<th\b[\s\S]*?<\/th>/g)) {
+      const th = match[0];
+      const closeTagIndex = th.indexOf(">");
+      if (closeTagIndex < 0) continue;
+      const inner = th.slice(closeTagIndex + 1, -5).trim();
+      if (sttLiteralRe.test(inner)) {
+        failures.push(
+          `${rel}:${lineAt(src, match.index)}: renders an STT ordinal column header. Drop STT columns and derive row identity from natural fields.`,
+        );
+      }
     }
   }
 }

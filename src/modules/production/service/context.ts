@@ -1,7 +1,6 @@
 import type { Env } from "../../platform/public.ts";
 import {
   listMaterials,
-  readBomLines,
   readProducts,
   type CatalogMaterial,
   type CatalogProduct,
@@ -59,11 +58,6 @@ export async function loadContext(env: Env, id: string): Promise<ProductionConte
     product: products.get(order.productId),
     catalogMaterials: new Map(catalog.map((material) => [material.id, material])),
   };
-}
-
-export async function readBomFor(env: Env, productId: string): Promise<{ materialId: string; quantityMicros: number }[]> {
-  const lines = await readBomLines(env, [productId]);
-  return lines.get(productId) ?? [];
 }
 
 export async function assertIssueCovered(

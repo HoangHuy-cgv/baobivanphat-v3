@@ -317,6 +317,18 @@ describe("architecture gate no-stt-column", () => {
     expect(result.stderr).toContain("src/modules/alpha/views/SttTable.tsx:1");
     expect(result.stderr).toContain("STT ordinal column");
   });
+
+  it("rejects STT ordinal headers written as expression or mixed case", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/SttExprTable.tsx": `export function SttExprTable() { return <table><thead><tr><th>{"STT"}</th></tr></thead></table>; }\n`,
+      "src/modules/alpha/views/SttMixedTable.tsx": `export function SttMixedTable() { return <table><thead><tr><th>Stt</th></tr></thead></table>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/SttExprTable.tsx:1");
+    expect(result.stderr).toContain("src/modules/alpha/views/SttMixedTable.tsx:1");
+    expect(result.stderr).toContain("STT ordinal column");
+  });
 });
 
 describe("architecture gate drawer-bans", () => {

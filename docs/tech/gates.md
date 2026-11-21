@@ -78,3 +78,4 @@ sales order, sales order with purchase order and print job fulfillment, and cash
 Each model is checked by TLC for safety invariants and liveness, and the drift test binds every state
 and guard to the real domain and service functions. Lean algorithm proofs remain not covered: a proof
 of an algorithm needs a flow whose invariants pay for a model, and none is named yet.
+View static gates (#short-name-view, #no-machine-code-view, #smart-date-view, #no-stt-column) inspect direct JSX expressions and templates in views/; indirect data-flow aliases through local variables or cross-layer helpers are covered by code review.
