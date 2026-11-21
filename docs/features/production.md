@@ -70,4 +70,4 @@ at zero, so it stays on the ordered quantity until a real production close exist
 - Scrap is weighed in `kg`, one line per kind, and never blocks a report. Computed waste above 2% only sets the flag on the cut card.
 - A work order keeps `Đang làm` until every step reports; `Đóng lệnh` is the separate action that returns the unused material and reaches `Xong`.
 - `Lên bù` appears only on a done sales order, never on a stock run, because a stock run has no sales line to rework.
-- The phone surface `/floor/job` is not part of this slice.
+- The phone surface `/floor/job` is dropped by v3-production-desktop-only-2026-11-21.

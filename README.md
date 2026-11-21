@@ -3,14 +3,14 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-17: `/money` shipped; `/inventory` and `/me` are shells; `/production` and `/floor/*` are not built. See `docs/FEATURES.md`. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+Status 2026-11-21: catalog, quotations (three of four rows), sales, purchase, production, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; `/floor/inventory` and the sales report are not built. See `docs/FEATURES.md`. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 
 | | |
 | :--- | :--- |
 | Business | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
-| Devices | office on desktop web; warehouse and technician on a phone |
+| Devices | office on desktop web; warehouse on a phone for the delivery photo |
 | Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only |
 | Policy | Dune: one directory per feature, rules enforced by checks, not by review |
 | Accounting | statutory books stay outside; the data is shaped so they can be produced later |

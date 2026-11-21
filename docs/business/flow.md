@@ -152,6 +152,17 @@ The guard covers every kind in that list, not only the kinds that have storage t
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
   * `completed = true`: When `full === true` **AND** `order_receivable === 0`. A delivered `postpaid` or `credit` order with `order_receivable > 0` remains in `Đang xử lý` until paid in full.
 
+### 2.5 Sales report (`Báo cáo bán hàng`)
+
+The sales report answers what each customer bought in one month. It opens from `/sales` through a `Báo cáo` action on the toolbar; it is not a ninth Desktop nav hub. The route is `/sales/report` and the screen renders inside the sales module (`v3-sales-report-delivered-2026-11-21`).
+
+* **Period.** One calendar month, chosen by the reader.
+* **Rows.** One row per customer. A dual-role partner is never netted against its supplier side, so its customer row stands alone.
+* **Columns.** Delivered quantity, revenue before VAT, VAT, and total. Revenue is before VAT with VAT in its own column.
+* **Source.** Every quantity and amount reads `delivery_done` `PX` only, never the confirmed order. A `delivery_draft` or a cancelled delivery contributes nothing.
+* **Empty months.** A customer with no delivery in the period has no row.
+* **Scope.** `sales` sees only its own customers; the director and the accountant see all ([roles.md §1](roles.md)).
+
 ---
 
 ## 3. Work order (`work_order`: `SX`)
@@ -176,11 +187,11 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 
 Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
 
-### 3.3 Phone claim and notification
+### 3.3 Desktop step entry
 
-* A claim message is sent on Telegram only. One group carries one forum topic per work step; the Director creates the group and the topics in advance, and staff only use them.
-* The message link is one-way into a card: the technician opens `/floor/job/:id` and claims, pauses, resumes, reports, or completes it there. The phone shows no kanban board.
-* A paused card stays with its holder when that holder signs out. Nothing releases it on a timer.
+* Every step's good output and its end-of-run scrap are typed on Desktop `/production` (`v3-production-desktop-only-2026-11-21`). The workshop manager, the director, and the accountant may record them; the accountant joined the two when this rule replaced the phone claim.
+* Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
+* No claim, pause, or resume exists: `/floor/job` and its Telegram claim link are dropped, and the technician role holds no reachable production action ([roles.md §2](roles.md)).
 
 ### 3.4 Material issue, scrap, and finished output
 
@@ -200,6 +211,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 * **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
 * **Payment before delivery (`v3-delivery-payment-modes-2026-11-18`)**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The pure guard lives in the sales model until the `PX` route is built. Gate 2 accessory rules stay in [money.md §3.3](money.md).
 * **Delivery source split (`v3-delivery-source-split-2026-11-21`)**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
+* **One or several `PX` per source (`v3-px-per-source-2026-11-21`)**: A stock `Túi NGCS` order and a supplier-purchase order carry exactly one `PX`, because the goods are already there in full. A production order may carry several `PX`, whose delivered quantity sums to its produced quantity.
 * **Delivery readiness (`v3-delivery-readiness-2026-11-21`)**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity. Building `PX` is a later slice; [FEATURES.md](../FEATURES.md) D2 carries it as planned.
 
 | State (`state`) | Semantic Meaning |

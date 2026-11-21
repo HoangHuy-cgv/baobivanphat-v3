@@ -55,7 +55,7 @@ A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-op
 ### Factory scrap (`scrap`)
 * Machine edge trims and damaged pouches are weighed and stocked as `scrap` in kilograms, in the warehouse of the unit that produced them: one `scrap_in` row keys a scrap material and one warehouse. Scrap has no group of its own and reports in the group of its warehouse, so a `van_phat` scrap row reads in `material` and a `blowing_machine` scrap row reads in `blowing_machine`.
 * A work order weighs scrap at the end of each `Bước làm` card, on that card's machine, one row per scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). A card with no scrap records an explicit zero, which posts no row because the ledger forbids a zero quantity. The weigh never blocks the card and creates no movement for computed waste ([flow.md §3.4](flow.md)).
-* When sold: Accountant posts a stock adjustment (`adjustment`) clearing scrap balance, paired with a `PT` (`scrap_sale`) cash voucher. The sale path is not built yet.
+* When sold: the accountant records the kilograms sold and the cash received, deducts exactly those kilograms through one `adjustment` row, and pairs one `PT` (`scrap_sale`); the unsold kilograms stay in that warehouse. The sale path is not built yet.
 
 ---
 

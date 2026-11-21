@@ -62,6 +62,12 @@ describe("screens by role", () => {
   it("gives every role the personal screen", () => {
     for (const role of ROLE_CODES) expect(canOpenScreen(role, "me")).toBe(true);
   });
+
+  it("opens the production screen to the accountant who types step output", () => {
+    expect(canOpenScreen("accountant", "production")).toBe(true);
+    expect(canOpenScreen("sales", "production")).toBe(false);
+    expect(canOpenScreen("technician", "production")).toBe(false);
+  });
 });
 
 describe("actions by role", () => {
@@ -94,6 +100,12 @@ describe("actions by role", () => {
     for (const role of ["workshop_manager", "sales", "warehouse", "technician", "worker"] as const) {
       expect(can(role, "approve_payment_voucher")).toBe("deny");
     }
+  });
+
+  it("lets the accountant report a work step on Desktop production", () => {
+    expect(can("accountant", "report_work_step")).toBe("allow");
+    expect(can("accountant", "correct_step_report")).toBe("deny");
+    expect(can("technician", "report_work_step")).toBe("allow");
   });
 
   it("puts the three phone roles on the last rung", () => {
