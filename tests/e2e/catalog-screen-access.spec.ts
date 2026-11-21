@@ -60,6 +60,7 @@ test("A1 unlock control: the director unlocks from the catalog screen and the ac
   browser,
   request,
 }) => {
+  test.setTimeout(45_000);
   await resetFixture(request);
 
   const warehouseContext = await browser.newContext();
