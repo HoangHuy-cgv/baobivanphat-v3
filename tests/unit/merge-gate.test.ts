@@ -74,6 +74,7 @@ describe("merge gate", () => {
       "browser (2, 3)",
       "browser (3, 3)",
       "merge-e2e",
+      "tla",
       "pr-body",
     ]);
   });
