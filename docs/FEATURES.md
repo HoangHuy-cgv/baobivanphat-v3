@@ -146,7 +146,9 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Build order
 
+
 Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), footer `/me` (`Công và lương`), and one standalone phone micro-page (`/floor/inventory`). Catalog, quotations, sales, purchase, production, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; `/floor/inventory` and the sales report are not built:
+
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
 2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping

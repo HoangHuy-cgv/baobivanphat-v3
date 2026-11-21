@@ -32,8 +32,8 @@
 
 ## Gotchas
 
-- `Còn phải trả` shows `"—"` on the KPI card and a clean empty state in the table until purchase documents are introduced.
-- Expanding a partner on `Phải thu` or an account on `Tài khoản` uses direct child `<tr>` rows marked `data-detail="true"` so `fit-page.ts` measures them as reserved detail height rather than counting them as parent paginable rows.
-- Toggling the invoice checkbox uses in-place revalidation via action `{ kind: "toggle-invoiced" }` without collapsing the expanded partner.
+- `Còn phải trả` sums unpaid `Đơn mua hàng` and `Phiếu gửi in` balances per supplier, and shows `"—"` on the KPI card with an empty-state message only when no open payables exist.
+- Expanding a partner on `Phải thu`, a supplier on `Còn phải trả`, or an account on `Tài khoản` keeps the current table page intact and reserves space for the expanded detail rows.
+- Toggling the `Đã xuất hóa đơn` checkbox on an expanded `Phải thu` order updates the row in place without collapsing the partner.
 - `Chuyển quỹ` transfers are visible inside the expanded `Tài khoản` rows and update account balances live.
 - `Ngày` is the date the voucher was created, in Vietnam time.

@@ -6,7 +6,10 @@ import { fileURLToPath } from "node:url";
 
 import { afterAll, describe, expect, it } from "vitest";
 
+import { resolveE2EScope } from "../../scripts/e2e-changed.mjs";
+
 const helper = fileURLToPath(new URL("../../scripts/e2e-changed.mjs", import.meta.url));
+const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 const fixtures: string[] = [];
 
 function write(root: string, relative: string, contents: string) {
@@ -103,5 +106,59 @@ describe("e2e scope helper", () => {
     const scope = scopeFor(root);
     expect(scope.full).toBe(false);
     expect(scope.specs).toEqual(["tests/e2e/alpha.spec.ts"]);
+  });
+
+  it("expands changed modules transitively through manifest depends in synthetic fixtures", () => {
+    const root = buildFixture();
+    write(root, "src/modules/shared/manifest.ts", 'export const manifest = { name: "shared", depends: [], ownedTables: [] } as const;\n');
+    write(root, "src/modules/mid/manifest.ts", 'export const manifest = { name: "mid", depends: ["shared"], ownedTables: [] } as const;\n');
+    write(root, "src/modules/sales/manifest.ts", 'export const manifest = { name: "sales", depends: ["mid"], ownedTables: [] } as const;\n');
+    write(root, "src/modules/unrelated/manifest.ts", 'export const manifest = { name: "unrelated", depends: [], ownedTables: [] } as const;\n');
+    write(root, "src/modules/unrelated/routes.ts", 'export const routes = [{ path: "/api/unrelated/items" }];\n');
+    write(root, "tests/e2e/unrelated.spec.ts", 'import { test } from "./fixture.ts";\ntest("u", async () => {});\n// /api/unrelated/items\n');
+    git(root, ["add", "-A"]);
+    git(root, [
+      "-c",
+      "user.name=scope",
+      "-c",
+      "user.email=scope@example.test",
+      "-c",
+      "commit.gpgsign=false",
+      "commit",
+      "-q",
+      "-m",
+      "manifests",
+    ]);
+
+    const direct = resolveE2EScope(["src/modules/shared/model.ts"], root);
+    expect(direct.full).toBe(false);
+    expect(direct.modules).toEqual(["mid", "sales", "shared"]);
+    expect(direct.specs).toEqual(["tests/e2e/alpha.spec.ts"]);
+
+    write(root, "src/modules/shared/model.ts", "export const shared = 1;\n");
+    const cli = scopeFor(root);
+    expect(cli.full).toBe(false);
+    expect(cli.specs).toEqual(["tests/e2e/alpha.spec.ts"]);
+  });
+
+  it("handles fixtures without src/modules gracefully", () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), "e2e-scope-empty-"));
+    fixtures.push(root);
+    const scope = resolveE2EScope(["docs/note.md"], root);
+    expect(scope.full).toBe(false);
+    expect(scope.skip).toBe(true);
+    expect(scope.specs).toEqual(["tests/e2e/first-sign-in.spec.ts"]);
+  });
+
+  it("expands real repo modules like cash through manifest depends to dependent E2E specs", () => {
+    const scope = resolveE2EScope(["src/modules/cash/service/vouchers.ts"], repoRoot);
+    expect(scope.full).toBe(false);
+    expect(scope.modules).toEqual(["cash", "money", "purchase", "sales"]);
+    expect(scope.specs).toEqual([
+      "tests/e2e/money.spec.ts",
+      "tests/e2e/purchase.spec.ts",
+      "tests/e2e/quotations.spec.ts",
+      "tests/e2e/sales.spec.ts",
+    ]);
   });
 });

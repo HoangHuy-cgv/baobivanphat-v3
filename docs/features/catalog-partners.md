@@ -4,10 +4,10 @@ Partner master lets authorized users create and edit customers, suppliers, or du
 
 ## Sub-features
 
-- `partner-create` adds a customer, supplier, or dual-role partner. Customers default to `Trả trước`, and silk-screen suppliers to `Trả sau`.
+- `partner-create` adds a customer, supplier, or dual-role partner. Customers default to `Trả trước`, and silk-screen suppliers to `Công nợ`.
 - `partner-filter` switches the list between `Tất cả`, `Khách hàng`, and `Nhà cung cấp`.
 - `partner-edit-history` updates partner identity, suggested `Thương hiệu`, and role settings. Each changed field writes one entry in `Lịch sử sửa`.
-- `partner-payment-mode` lets only the Director switch a customer between `Trả trước` and `Trả sau`.
+- `partner-payment-mode` lets only the Director switch a customer between `Trả trước`, `Trả sau`, and `Công nợ`.
 - `partner-role-authority` limits Sales (`Bán hàng`) to their own `Đối tác` (`Khách hàng`) view and hides supplier details. Accountant (`Kế toán`) can add and edit supplier fields without touching customer fields. Dual-role creation and `Ngưng dùng` stay with the Director.
 
 ## How to get to it (user POV)
@@ -27,5 +27,5 @@ Partner master lets authorized users create and edit customers, suppliers, or du
 ## Gotchas
 
 - Partner names ignore extra spaces and letter casing. Entering a duplicate name shows a refusal and saves no second partner.
-- A silk-screen supplier (`Cơ sở in lụa`) is always `Trả sau` and refuses saving as `Trả trước`.
+- A silk-screen supplier (`Cơ sở in lụa`) is always `Công nợ` and refuses saving as `Trả trước`.
 - Sales users open `Danh mục` and see only the `Đối tác` tab, with `Khách hàng` assigned to themselves. Saving a shared partner owned by both Sales and Accountant keeps the hidden supplier settings.

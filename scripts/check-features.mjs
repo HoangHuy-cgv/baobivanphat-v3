@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { readLabelRows } from "./lib/markdown.mjs";
 
-const root = path.resolve(import.meta.dirname, "..");
+const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const file = path.join(root, "docs/FEATURES.md");
 const specsDir = path.join(root, "tests/e2e");
 
@@ -73,6 +74,135 @@ const specsOnDisk = readdirSync(specsDir)
 for (const name of specsOnDisk) {
   if (!shippedSpecs.has(`tests/e2e/${name}`)) {
     failures.push(`tests/e2e/${name} is not named by any shipped row in docs/FEATURES.md`);
+  }
+}
+
+// #mounted-modules
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function splitClauses(line) {
+  return line.split(/;\s+|\.\s+|\s*\|\s*|\bwhile\b/i);
+}
+
+const modulesDir = path.join(root, "src/modules");
+const glossaryPath = path.join(root, "docs/business/glossary.md");
+const screenLabels = existsSync(glossaryPath)
+  ? new Map(
+      readLabelRows(glossaryPath)
+        .filter((row) => row.namespace === "screen")
+        .map((row) => [row.code, row.text]),
+    )
+  : new Map();
+const allScreenTexts = [...screenLabels.values()];
+
+const statusDocs = ["docs/FEATURES.md", "docs/BACKLOG.md", "docs/features/README.md"]
+  .filter((rel) => existsSync(path.join(root, rel)))
+  .map((rel) => ({
+    rel,
+    lines: readFileSync(path.join(root, rel), "utf8").split(/\r?\n/),
+  }));
+
+function isDocumentedStage1Stub(term) {
+  const pattern = new RegExp(`(?<![a-z0-9_/-])/?${escapeRegExp(term)}(?![a-z0-9_/-])`, "i");
+  return statusDocs.some((doc) =>
+    doc.lines.some((line) =>
+      splitClauses(line).some(
+        (clause) => /\bStage 1 (?:stub|placeholder)\b/i.test(clause) && pattern.test(clause),
+      ),
+    ),
+  );
+}
+
+const mountedTerms = [];
+if (existsSync(modulesDir)) {
+  for (const entry of readdirSync(modulesDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const mod = entry.name;
+    const entryFile = path.join(modulesDir, mod, "entry.tsx");
+    if (!existsSync(entryFile)) continue;
+    const entrySrc = readFileSync(entryFile, "utf8");
+    const routes = [...entrySrc.matchAll(/path:\s*"([^"]+)"/g)]
+      .map((match) => match[1].replace(/^\/+/, ""))
+      .filter(Boolean);
+    const terms = new Set();
+    if (mod !== "access" && !isDocumentedStage1Stub(mod)) {
+      terms.add(mod);
+      const modLabel = screenLabels.get(mod);
+      if (modLabel) terms.add(modLabel);
+    }
+    for (const route of routes) {
+      const hasOwnEntry = existsSync(path.join(modulesDir, route, "entry.tsx"));
+      if (((mod === "access" && !hasOwnEntry) || route === mod) && isDocumentedStage1Stub(route)) {
+        continue;
+      }
+      terms.add(route);
+      terms.add(`/${route}`);
+      const routeLabel = screenLabels.get(route);
+      if (routeLabel) terms.add(routeLabel);
+    }
+    if (terms.size > 0) mountedTerms.push({ mod, terms: [...terms] });
+  }
+}
+
+const UNMOUNTED_CLAIM = /\b(?:not mounted|no route)\b|\bno module\s+`?entry\.tsx`?/i;
+
+function clauseMentionsTerm(clause, term) {
+  if (/^[a-z0-9_/-]+$/i.test(term)) {
+    const pattern = new RegExp(`(?<![a-z0-9_/-])${escapeRegExp(term)}(?![a-z0-9_/-])`, "i");
+    return pattern.test(clause);
+  }
+  const longer = allScreenTexts
+    .filter((other) => other !== term && other.startsWith(term))
+    .map((other) => escapeRegExp(other.slice(term.length)));
+  const suffixGuard = longer.length > 0 ? `(?!${longer.join("|")})` : "";
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}_])${escapeRegExp(term)}${suffixGuard}(?![\\p{L}\\p{N}_])`,
+    "u",
+  );
+  return pattern.test(clause);
+}
+
+for (const doc of statusDocs) {
+  for (const [index, line] of doc.lines.entries()) {
+    for (const clause of splitClauses(line)) {
+      const claim = UNMOUNTED_CLAIM.exec(clause);
+      if (!claim) continue;
+      for (const { mod, terms } of mountedTerms) {
+        const hit = terms.find((term) => clauseMentionsTerm(clause, term));
+        if (hit) {
+          failures.push(
+            `${doc.rel}:${index + 1} claims "${hit}" is "${claim[0]}", but src/modules/${mod}/entry.tsx exists`,
+          );
+          break;
+        }
+      }
+    }
+  }
+}
+
+const FORBIDDEN_FEATURE_TOKENS = [
+  "fit-page.ts",
+  "data-detail=",
+  ".tsx",
+  "drizzle-orm",
+  "sqliteTable",
+];
+const featuresDocsDir = path.join(root, "docs/features");
+if (existsSync(featuresDocsDir)) {
+  for (const name of readdirSync(featuresDocsDir).filter((entry) => entry.endsWith(".md")).sort()) {
+    const rel = `docs/features/${name}`;
+    const docLines = readFileSync(path.join(featuresDocsDir, name), "utf8").split(/\r?\n/);
+    for (const [index, line] of docLines.entries()) {
+      for (const token of FORBIDDEN_FEATURE_TOKENS) {
+        if (line.includes(token)) {
+          failures.push(
+            `${rel}:${index + 1} mentions forbidden internal implementation token "${token}"`,
+          );
+        }
+      }
+    }
   }
 }
 
