@@ -60,4 +60,4 @@ Two kinds of gap, kept apart on purpose.
 
 Shipped, no recipe yet: none. Every screen that opens for a role has a recipe in the table above.
 
-Planned, no business module yet: `Kho` (`/inventory`) and `Công và lương` (`/me`) still expose Stage 1 placeholder shells, while `Kho điện thoại` (`/floor/inventory`) and `Việc máy điện thoại` (`/floor/job`) have no route or screen yet. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop/phone evidence.
+Planned, no business module yet: `Kho` (`/inventory`) and `Công và lương` (`/me`) still expose Stage 1 placeholder shells, while `Kho điện thoại` (`/floor/inventory`) has no route or screen yet. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop/phone evidence.
