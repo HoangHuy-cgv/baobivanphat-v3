@@ -317,6 +317,18 @@ describe("architecture gate no-stt-column", () => {
     expect(result.stderr).toContain("src/modules/alpha/views/SttTable.tsx:1");
     expect(result.stderr).toContain("STT ordinal column");
   });
+
+  it("rejects STT ordinal headers written as expression or mixed case", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/SttExprTable.tsx": `export function SttExprTable() { return <table><thead><tr><th>{"STT"}</th></tr></thead></table>; }\n`,
+      "src/modules/alpha/views/SttMixedTable.tsx": `export function SttMixedTable() { return <table><thead><tr><th>Stt</th></tr></thead></table>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/SttExprTable.tsx:1");
+    expect(result.stderr).toContain("src/modules/alpha/views/SttMixedTable.tsx:1");
+    expect(result.stderr).toContain("STT ordinal column");
+  });
 });
 
 describe("architecture gate drawer-bans", () => {
@@ -370,6 +382,174 @@ describe("architecture gate drawer-bans", () => {
         ].join("\n"),
       },
     );
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});
+
+describe("architecture gate root-module-discovery", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+  const DISCOVERY = `const modules = import.meta.glob("../src/modules/*/routes.ts", { eager: true });\nexport default modules;\n`;
+
+  it("rejects a manual module import in api/index.ts", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "api/index.ts": `${DISCOVERY}import { x } from "../src/modules/beta/model/x.ts";\nexport const probe = x;\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("api/index.ts");
+    expect(result.stderr).toContain('registers module "src/modules/beta/model/x.ts"');
+  });
+
+  it("rejects a manual module import in app/main.tsx", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "app/main.tsx": `${DISCOVERY}export { x } from "../src/modules/beta/model/x.ts";\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("app/main.tsx");
+    expect(result.stderr).toContain('registers module "src/modules/beta/model/x.ts"');
+  });
+
+  it("rejects a root file with no import.meta.glob", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "api/index.ts": `import { beta } from "../src/modules/platform/public.ts";\nexport default beta;\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("does not discover modules with import.meta.glob");
+  });
+
+  it("accepts a root file that discovers modules with import.meta.glob", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "api/index.ts": `${DISCOVERY}import { beta } from "../src/modules/platform/public.ts";\nexport const probe = beta;\n`,
+      "app/main.tsx": `${DISCOVERY}import { beta } from "../src/modules/platform/public.ts";\nimport "../src/modules/platform/public.css";\nexport const probe = beta;\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});
+
+describe("architecture gate shared-drawer-print", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects a custom print button in a drawer view", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/CustomPrint.tsx": `export function CustomPrint() { return <Drawer onClose={() => {}}><button className="sales-print">In</button></Drawer>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/CustomPrint.tsx:1");
+    expect(result.stderr).toContain("renders a custom print button");
+  });
+
+  it("rejects a direct window.print button in a drawer", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/DirectPrint.tsx": `export function DirectPrint() { return <Drawer onClose={() => {}}><button onClick={() => window.print()}>In</button></Drawer>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("calls window.print outside a <Drawer onPrint> prop");
+  });
+
+  it("accepts onPrint passed to the shared Drawer", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/SharedPrint.tsx": `export function SharedPrint() { return <Drawer onPrint={() => window.print()} onClose={() => {}}><div>Body</div></Drawer>; }\n`,
+      "src/modules/alpha/views/ConditionalPrint.tsx": `export function ConditionalPrint({ ready }: { ready: boolean }) { return <Drawer onPrint={ready ? () => window.print() : undefined} onClose={() => {}}><div>Body</div></Drawer>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});
+
+describe("architecture gate cloudflare-checkout-state", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects a .gitignore that does not ignore .cloudflare/", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      ".gitignore": "node_modules/\n",
+      ".cloudflare/state/miniflare/x.sqlite": "x",
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("does not ignore .cloudflare/");
+  });
+
+  it("rejects a tracked file under .cloudflare/", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      ".gitignore": ".cloudflare/\n",
+      ".cloudflare/state/miniflare/x.sqlite": "x",
+    });
+    spawnSync("git", ["init", "-q"], { cwd: root });
+    spawnSync("git", ["add", "-f", ".cloudflare/state/miniflare/x.sqlite"], { cwd: root });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain(".cloudflare/");
+    expect(result.stderr).toContain("stays untracked");
+  });
+
+  it("accepts an ignored, untracked .cloudflare/", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      ".gitignore": ".cloudflare/\n",
+      ".cloudflare/state/miniflare/x.sqlite": "x",
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});
+
+describe("architecture gate column-alignment-parity", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects inline textAlign on a table header", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/InlineTh.tsx": `export function InlineTh() { return <table><thead><tr><th style={{ textAlign: "center" }}>Name</th></tr></thead><tbody><tr><td>A</td></tr></tbody></table>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/InlineTh.tsx:1");
+    expect(result.stderr).toContain("uses inline textAlign on a table cell");
+  });
+
+  it("rejects inline textAlign on a table cell", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/InlineTd.tsx": `export function InlineTd() { return <table><thead><tr><th>Name</th></tr></thead><tbody><tr><td style={{ textAlign: "right" }}>A</td></tr></tbody></table>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/InlineTd.tsx:1");
+    expect(result.stderr).toContain("uses inline textAlign on a table cell");
+  });
+
+  it("rejects a column alignment mismatch in CatalogTable", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/MismatchCatalog.tsx": `export function MismatchCatalog() { return <CatalogTable testId="mismatch" headers={[<th>Name</th>, <th className="num">Price</th>]}><tr><td>Item</td><td className="center">100</td></tr></CatalogTable>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/MismatchCatalog.tsx:1");
+    expect(result.stderr).toContain("column 2 cell alignment");
+  });
+
+  it("rejects a column alignment mismatch in a standard table", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/MismatchTable.tsx": `export function MismatchTable() { return <table><thead><tr><th>Name</th><th className="num">Price</th></tr></thead><tbody><tr><td>Item</td><td>100</td></tr></tbody></table>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/MismatchTable.tsx:1");
+    expect(result.stderr).toContain("column 2 cell alignment");
+  });
+
+  it("accepts aligned tables with matching column classes and skips colspan rows", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/AlignedTable.tsx": `export function AlignedTable() { return <table><thead><tr><th>Name</th><th className="num">Price</th><th className="center">Status</th></tr></thead><tbody><tr><td>Item</td><td className="num">100</td><td className="center">OK</td></tr><tr><td colSpan={3}>Empty</td></tr></tbody></table>; }\n`,
+      "src/modules/alpha/views/AlignedCatalog.tsx": `export function AlignedCatalog() { return <CatalogTable testId="aligned" headers={[<th>Name</th>, <th className="num">Price</th>, <th className="center">Status</th>]}><tr><td>Item</td><td className="num">100</td><td className="center">OK</td></tr></CatalogTable>; }\n`,
+    });
     const result = runGate(root);
     expect(result.status).toBe(0);
     expect(result.stderr).toBe("");

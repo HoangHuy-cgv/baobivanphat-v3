@@ -23,6 +23,9 @@ resolving or has no `#needle`.
 | A view renders the short name: it never renders `product.full_name` or `partner.full_name` as text, except in a print/export path or a read-only `<details>` toggle | `scripts/check-architecture.mjs#short-name-view` |
 | A view never renders machine codes (`.code`, `quotationCode`, `convertedOrderCode`) as visible text or visible props, except non-rendered `data-*`/handler attributes, `print-tool/` engraving codes, `BomPanel.tsx` material SKUs, `ActionStrip.tsx`, and print/export paths | `scripts/check-architecture.mjs#no-machine-code-view`, `tests/unit/check-architecture-stale-edge.test.ts#no-machine-code-view` |
 | Views never render an `STT` ordinal table column header; derive row identity from natural fields | `scripts/check-architecture.mjs#no-stt-column`, `tests/unit/check-architecture-stale-edge.test.ts#no-stt-column` |
+| Table column alignment classes match between headers and non-colspan data cells without inline textAlign; CatalogTable and public.css own column alignment | `scripts/check-architecture.mjs#column-alignment-parity`, `tests/unit/check-architecture-stale-edge.test.ts#column-alignment-parity` |
+| Views never call window.print outside the shared Drawer onPrint prop and never render a custom print button | `scripts/check-architecture.mjs#shared-drawer-print`, `tests/unit/check-architecture-stale-edge.test.ts#shared-drawer-print` |
+| Host and toolchain state inside the checkout stays untracked; .gitignore ignores .cloudflare/ and git tracks no file under .cloudflare/ | `scripts/check-architecture.mjs#cloudflare-checkout-state`, `tests/unit/check-architecture-stale-edge.test.ts#cloudflare-checkout-state` |
 | A view renders dates through `SmartDate` or `formatSmartDate` and never builds a date format itself | `scripts/check-architecture.mjs#smart-date-view` |
 | Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs#tests-public-surface` |
 | A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js#drizzle-orm` |
@@ -75,3 +78,4 @@ sales order, sales order with purchase order and print job fulfillment, and cash
 Each model is checked by TLC for safety invariants and liveness, and the drift test binds every state
 and guard to the real domain and service functions. Lean algorithm proofs remain not covered: a proof
 of an algorithm needs a flow whose invariants pay for a model, and none is named yet.
+View static gates (#short-name-view, #no-machine-code-view, #smart-date-view, #no-stt-column) inspect direct JSX expressions and templates in views/; indirect data-flow aliases through local variables or cross-layer helpers are covered by code review.

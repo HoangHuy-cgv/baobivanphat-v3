@@ -261,8 +261,3 @@ export async function listScrapRows(env: Env, stepIds: readonly string[]): Promi
   }));
 }
 
-export function producedOf(steps: readonly StepRow[], terminal: WorkStep | null): number {
-  if (terminal === null) return 0;
-  const row = steps.find((step) => step.step === terminal);
-  return row === undefined ? 0 : row.goodMicros;
-}

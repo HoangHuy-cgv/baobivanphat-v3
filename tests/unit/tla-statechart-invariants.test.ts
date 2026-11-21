@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { can, canOpenScreen, type ActionCode, type Role } from "../../src/modules/access/public.ts";
 import type { Actor, Env } from "../../src/modules/platform/public.ts";
 import { applyMigrations, envFor } from "../../src/testing/db.ts";
 
@@ -16,10 +17,27 @@ const holders = vi.hoisted(() => ({
 
 vi.mock("../../src/modules/sales/service/session.ts", () => ({
   sessionFor: async () => holders.session,
-  mayOpen: () => true,
-  mayOpenQuotations: () => true,
-  allowed: () => true,
-  allowedOnQuotations: () => true,
+  mayOpen: (role: Role) => canOpenScreen(role, "sales"),
+  mayOpenQuotations: (role: Role) => canOpenScreen(role, "quotations"),
+  allowed: (session: { role: Role }, action: ActionCode) =>
+    canOpenScreen(session.role, "sales") && can(session.role, action) === "allow",
+  allowedOnQuotations: (session: { role: Role }, action: ActionCode) =>
+    canOpenScreen(session.role, "quotations") && can(session.role, action) === "allow",
+  forbidden: () => new Response(JSON.stringify({ error: "forbidden" }), { status: 403 }),
+  unauthorized: () => new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }),
+  json: (body: unknown, status = 200) => new Response(JSON.stringify(body), { status }),
+  readJson: async (request: Request) => {
+    try {
+      return await request.json();
+    } catch {
+      return null;
+    }
+  },
+}));
+
+vi.mock("../../src/modules/money/service/session.ts", () => ({
+  sessionFor: async () => holders.session,
+  permissionLevel: (session: { role: Role }, action: ActionCode) => can(session.role, action),
   forbidden: () => new Response(JSON.stringify({ error: "forbidden" }), { status: 403 }),
   unauthorized: () => new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }),
   json: (body: unknown, status = 200) => new Response(JSON.stringify(body), { status }),
@@ -259,6 +277,9 @@ type VoucherView = {
 
 type MoneyService = {
   buildVoucherView: (env: Env, row: VoucherRow) => Promise<VoucherView>;
+  postCashVoucher?: (env: Env, request: Request, voucherId: string) => Promise<Response>;
+  postVoucher?: (env: Env, request: Request, voucherId: string) => Promise<Response>;
+  approveVoucher?: (env: Env, request: Request, voucherId: string) => Promise<Response>;
   assertSupplierTargetsValid: (
     env: Env,
     partnerId: string,
@@ -460,6 +481,57 @@ describe("quotation to order model and service", () => {
       total: number;
     };
     expect(Number(row.total)).toBe(1);
+  });
+
+  it("refuses quotation convert and voucher post with 403 for a forbidden role", async () => {
+    const sales = await load<QuotationService>("src/modules/sales/service/quotations.ts");
+    const created = await reply(
+      await sales.createQuotation(
+        env,
+        request({
+          customerId: "customer-1",
+          brand: "Brand One",
+          productGroup: "single_film_pouch",
+          printType: "silk_screen",
+          designFileKey: "design/one.png",
+          lines: [{ productId: "product-quote", quantity: 5000 }],
+        }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    const quotationId = created.quotation!.id;
+    await sales.priceQuotation(env, request({ unitPrice: 9000, moq: 3000 }), quotationId);
+
+    const cash = await load<CashService>("src/modules/cash/service/vouchers.ts");
+    const money = await load<MoneyService>("src/modules/money/service/vouchers.ts");
+    const draftVoucher = await cash.createVoucherRecord(env, actor, {
+      kind: "receive",
+      category: "customer_receipt",
+      partnerId: "customer-1",
+      employeeId: null,
+      account: "cash",
+      unit: "van_phat",
+      amount: 10_000,
+      state: "draft",
+      note: null,
+      createdBy: "employee-sales",
+      postedBy: null,
+      postedAt: null,
+      settlementMonth: null,
+      allocations: [{ referenceType: "sales_order", referenceId: "order-x", allocatedAmount: 10_000 }],
+    });
+
+    holders.session = {
+      actor: { userId: "user-warehouse", phone: null, name: "Warehouse" },
+      role: "warehouse",
+      employeeId: "employee-warehouse",
+    };
+
+    const quoteResponse = await sales.convertQuotation(env, request({}), quotationId);
+    expect(quoteResponse.status).toBe(403);
+
+    const voucherResponse = await money.postCashVoucher!(env, request({}), draftVoucher.id);
+    expect(voucherResponse.status).toBe(403);
   });
 
   it("refuses conversion when a line lost its price or the requested quantity is below MOQ", async () => {

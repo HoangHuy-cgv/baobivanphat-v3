@@ -269,13 +269,17 @@ input[type="number"] {
   text-align: left;
 }
 
-.catalog-table .num {
+.catalog-table .num,
+th.num,
+td.num {
   text-align: right;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.catalog-table .center {
+.catalog-table .center,
+th.center,
+td.center {
   text-align: center;
 }
 
