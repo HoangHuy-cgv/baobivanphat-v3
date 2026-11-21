@@ -2,7 +2,8 @@ import { useState, type ReactNode } from "react";
 
 import type { AccountingUnit } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { formatDong, kindLabel } from "../labels.ts";
+import { formatSmartDate } from "../../../platform/public.ts";
+import { accountLabel, formatDong, kindLabel } from "../labels.ts";
 import type { ComposeContext, MoneyFields, RefundDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
 import { AccountUnit, ComposeShell, Picker } from "./choices.tsx";
@@ -58,7 +59,7 @@ export function RefundFields({
         value={selected}
         options={receipts.map((receipt) => ({
           id: receipt.id,
-          label: `${receipt.code} · ${formatDong(receipt.unallocatedAmount)}`,
+          label: `${formatSmartDate(receipt.createdAt)} · ${accountLabel(receipt.account)} · ${formatDong(receipt.unallocatedAmount)}`,
         }))}
         onChange={setVoucherId}
       />

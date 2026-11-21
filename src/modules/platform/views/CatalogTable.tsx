@@ -24,14 +24,13 @@ export function CatalogTable({
       <table className="catalog-table" data-testid={testId}>
         <thead>
           <tr>
-            <th style={{ width: "56px", textAlign: "center" }}>STT</th>
             {headers}
           </tr>
         </thead>
         <tbody>
           {total === 0 ? (
             <tr>
-              <td colSpan={headers.length + 1} className="catalog-table__empty">
+              <td colSpan={headers.length} className="catalog-table__empty">
                 Không có dữ liệu phù hợp
               </td>
             </tr>

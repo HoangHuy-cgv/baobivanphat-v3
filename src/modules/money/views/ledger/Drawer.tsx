@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
-import { Drawer, SmartDate } from "../../../platform/public.ts";
+import { Drawer, SmartDate, formatSmartDate } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerAction } from "../../../cash/public.ts";
 import type { MoneyCommand } from "../commands.ts";
@@ -173,7 +173,10 @@ function AllocateStrip({
         label={labelFor("entity", "sales_order")}
         testId="money-allocate-order"
         value={selectedOrderId}
-        options={action.orders.map((order) => ({ id: order.id, label: order.code }))}
+        options={action.orders.map((order) => ({
+          id: order.id,
+          label: `${formatSmartDate(order.createdAt)} · ${order.summary}`,
+        }))}
         onChange={setOrderId}
       />
       <AmountBox

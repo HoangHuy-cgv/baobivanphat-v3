@@ -11,7 +11,6 @@ export function PartnerTable({
   total,
   salespeople,
   redactSupplier = false,
-  start,
   wrapRef,
   padY,
   onSelect,
@@ -20,7 +19,6 @@ export function PartnerTable({
   total: number;
   salespeople: { id: string; name: string }[];
   redactSupplier?: boolean;
-  start: number;
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
   onSelect: (partner: PartnerRow) => void;
@@ -42,7 +40,7 @@ export function PartnerTable({
         </th>,
       ]}
     >
-      {partners.map((partner, index) => {
+      {partners.map((partner) => {
         const roles = rolesOf(partner);
         const salesperson = salespeople.find(
           (person) => person.id === partner.customer?.salespersonId,
@@ -59,9 +57,6 @@ export function PartnerTable({
             data-partner-status={partner.status}
             onClick={() => onSelect(partner)}
           >
-            <td style={{ textAlign: "center", color: "var(--text-muted)" }}>
-              {start + index + 1}
-            </td>
             <td>
               <span className="partner-table__name">{partner.name}</span>
             </td>

@@ -35,7 +35,6 @@ export function PrintToolPage({
           printTools={visible.slice(start, start + pageSize)}
           total={visible.length}
           partners={partners}
-          start={start}
           wrapRef={wrapRef}
           padY={padY}
           onSelect={(tool) => setDrawer({ mode: "view", tool })}

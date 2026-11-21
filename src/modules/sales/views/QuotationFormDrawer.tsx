@@ -110,18 +110,19 @@ function DimCell({
   unit?: string;
 }) {
   return (
-    <label className="quote-dim-cell">
-      <span>{label}</span>
+    <div className="quote-dim-cell">
       <input
         type="number"
         min={1}
+        aria-label={label}
+        placeholder={label}
         data-testid={testId}
         className="num"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
       {unit ? <span className="sales-hint">{unit}</span> : null}
-    </label>
+    </div>
   );
 }
 
@@ -378,12 +379,12 @@ export function QuotationFormDrawer({
             ))}
           </select>
 
-          <div className="quote-boxed-row">
+          <div className="quote-brand-cell">
             <input
               type="text"
               aria-label="Thương hiệu xin giá"
               data-testid="quote-brand-input"
-              className="quote-boxed-row__input"
+              className="field__input"
               list={customerBrands.length > 0 ? brandListId : undefined}
               placeholder={isCustomGroup ? "Thương hiệu (bắt buộc)..." : `${labelFor("entity", "brand")}...`}
               value={draft.brand}
@@ -471,20 +472,19 @@ export function QuotationFormDrawer({
               </QuoteChipButton>
             </div>
             {!draft.hasCylinder ? (
-              <div className="quote-boxed-row quote-color-count-row">
-                <span className="quote-boxed-row__label">Số màu:</span>
+              <div className="quote-inline-unit quote-color-count-row">
                 <input
                   type="number"
                   min={1}
                   step={1}
                   aria-label="Số màu"
                   data-testid="quote-color-count"
-                  className="quote-boxed-row__input num"
-                  placeholder="3"
+                  className="quote-inline-unit__input num"
+                  placeholder="Số màu"
                   value={draft.colorCount}
                   onChange={(event) => onDraft({ ...draft, colorCount: event.target.value })}
                 />
-                <span className="quote-boxed-row__unit">{labelFor("field", "colour_count_suffix")}</span>
+                <span className="quote-inline-unit__unit">{labelFor("field", "colour_count_suffix")}</span>
               </div>
             ) : null}
           </div>
@@ -628,20 +628,19 @@ export function QuotationFormDrawer({
               onChange={(event) => onDraft({ ...draft, primaryName: event.target.value })}
             />
 
-            <div className="quote-boxed-row quote-new-qty-box">
-              <span className="quote-boxed-row__label">SL dự kiến:</span>
+            <div className="quote-inline-unit quote-new-qty-box">
               <input
                 type="number"
                 min={qtyMin}
                 step={qtyStep}
                 aria-label="Số lượng dự kiến"
                 data-testid="quote-new-qty"
-                className="quote-boxed-row__input num"
+                className="quote-inline-unit__input num"
                 placeholder={defaultQtyFor(draft.productGroup)}
                 value={draft.primaryQty}
                 onChange={(event) => onDraft({ ...draft, primaryQty: event.target.value })}
               />
-              <span className="quote-boxed-row__unit">{GROUP_UNIT[draft.productGroup]}</span>
+              <span className="quote-inline-unit__unit">{GROUP_UNIT[draft.productGroup]}</span>
             </div>
 
             <button

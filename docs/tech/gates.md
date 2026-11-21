@@ -7,6 +7,7 @@ resolving or has no `#needle`.
 | Rule | Checked at |
 | :--- | :--- |
 | `useEffect` is banned for state sync and derived state; derive in render, act in event handlers | `eslint.config.js#useEffect` |
+| Browser modules never call imperative timer or layout-measurement hooks (`useLayoutEffect`, `setTimeout`, `setInterval`, `requestAnimationFrame`, `requestIdleCallback`); derive in render, act in handlers, or size SVG text via `fit-page.ts` | `eslint.config.js#no-imperative-timers` |
 | Code and tests never import `baobivanphat-v1` or copy v1 `@/app/*` aliases | `eslint.config.js#baobivanphat-v1` |
 | Browser code never reads `process.env` | `eslint.config.js#process` |
 | App and module code never call raw `fetch()`; use `apiFetch` from `src/modules/platform/public.ts` | `eslint.config.js#apiFetch` |
@@ -18,7 +19,10 @@ resolving or has no `#needle`.
 | Design tokens live in `src/modules/platform/public.css`; no other stylesheet declares a custom property | `scripts/check-architecture.mjs#design-tokens` |
 | Drawer shell, close, footer, and button tiers live in `src/modules/platform/public.css`; no other module stylesheet styles `.drawer-backdrop`, `.drawer-panel`, `.drawer-header`, `.drawer-header__close`, `.drawer-footer`, or `.button--*` | `scripts/check-architecture.mjs#drawer-chrome` |
 | Drawer views never render `"Hủy bỏ"`, dead `.drawer-footer--right`, or `action/close` (`Đóng`) inside `.drawer-footer` | `scripts/check-architecture.mjs#drawer-footer-hygiene` |
+| Drawers never contain `<h4>`, `<section>`, `.drawer-section`, removed boxed classes (`.sales-readonly-box`, `.quote-boxed-row`, `.quote-pricing-thumb-card`), or nested drawer `overflow-y: auto` regions | `scripts/check-architecture.mjs#drawer-bans`, `tests/unit/check-architecture-stale-edge.test.ts#drawer-bans` |
 | A view renders the short name: it never renders `product.full_name` or `partner.full_name` as text, except in a print/export path or a read-only `<details>` toggle | `scripts/check-architecture.mjs#short-name-view` |
+| A view never renders machine codes (`.code`, `quotationCode`, `convertedOrderCode`) as visible text or visible props, except non-rendered `data-*`/handler attributes, `print-tool/` engraving codes, `BomPanel.tsx` material SKUs, `ActionStrip.tsx`, and print/export paths | `scripts/check-architecture.mjs#no-machine-code-view`, `tests/unit/check-architecture-stale-edge.test.ts#no-machine-code-view` |
+| Views never render an `STT` ordinal table column header; derive row identity from natural fields | `scripts/check-architecture.mjs#no-stt-column`, `tests/unit/check-architecture-stale-edge.test.ts#no-stt-column` |
 | A view renders dates through `SmartDate` or `formatSmartDate` and never builds a date format itself | `scripts/check-architecture.mjs#smart-date-view` |
 | Tests reach another module only through `src/modules/<module>/public.ts` | `scripts/check-architecture.mjs#tests-public-surface` |
 | A view never imports `drizzle-orm`, `schema.ts`, or `service/` | `eslint.config.js#drizzle-orm` |

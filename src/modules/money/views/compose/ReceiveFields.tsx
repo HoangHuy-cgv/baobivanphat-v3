@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
+import { SmartDate, formatSmartDate } from "../../../platform/public.ts";
 import { categorySpec, type AccountingUnit, type ReceiveCategory } from "../../../cash/public.ts";
 import type { ComposeContext, MoneyFields, ReceiveDraft } from "../commands.ts";
 import { commandFromDraft } from "../commands.ts";
@@ -139,7 +140,9 @@ export function ReceiveFields({
           <div className="money-alloc-list">
             {orders.map((order) => (
               <div key={order.id} className="money-alloc-row">
-                <span className="money-alloc-row__code">{order.code}</span>
+                <span className="money-alloc-row__code">
+                  <SmartDate at={order.createdAt} /> · {order.summary}
+                </span>
                 <button
                   type="button"
                   className="money-alloc-row__due"
@@ -149,7 +152,7 @@ export function ReceiveFields({
                   {formatDong(order.receivable)}
                 </button>
                 <AmountBox
-                  label={`${order.code} · ${labelFor("money", "order_receivable")}`}
+                  label={`${formatSmartDate(order.createdAt)} · ${order.summary} · ${labelFor("money", "order_receivable")}`}
                   value={amounts[order.id] ?? ""}
                   testId={`money-allocate-${order.id}`}
                   onChange={(digits) => setAllocation(order.id, digits)}

@@ -143,8 +143,20 @@ export type MoneyCommand =
 export type ComposeContext = {
   parties: readonly PartyOption[];
   people: readonly PersonOption[];
-  orders: readonly { id: string; code: string; partnerId: string; receivable: number }[];
-  receipts: readonly { id: string; code: string; partnerId: string; unallocatedAmount: number }[];
+  orders: readonly {
+    id: string;
+    createdAt: string;
+    summary: string;
+    partnerId: string;
+    receivable: number;
+  }[];
+  receipts: readonly {
+    id: string;
+    createdAt: string;
+    account: FinancialAccount;
+    partnerId: string;
+    unallocatedAmount: number;
+  }[];
 };
 
 type ComposeResult = { ok: true; command: MoneyCommand } | { ok: false };
@@ -367,7 +379,8 @@ export function composeContext(desk: Extract<MoneyDesk, { screen: "open" }>): Co
     orders: desk.board.receivables.partners.flatMap((partner) =>
       ordersForPartner(desk.board.receivables.partners, partner.partnerId).map((order) => ({
         id: order.id,
-        code: order.code,
+        createdAt: order.createdAt,
+        summary: order.summary,
         partnerId: partner.partnerId,
         receivable: order.receivable,
       })),
@@ -377,7 +390,8 @@ export function composeContext(desk: Extract<MoneyDesk, { screen: "open" }>): Co
       const match = refundReceipts([row], row.partnerId);
       return match.map((receipt) => ({
         id: receipt.id,
-        code: receipt.code,
+        createdAt: receipt.createdAt,
+        account: receipt.account,
         partnerId: row.partnerId ?? receipt.partnerId ?? "",
         unallocatedAmount: receipt.unallocatedAmount,
       }));

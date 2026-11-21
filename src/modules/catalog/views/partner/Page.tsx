@@ -40,7 +40,6 @@ export function PartnerPage({
           total={visible.length}
           salespeople={salespeople}
           redactSupplier={isSales}
-          start={start}
           wrapRef={wrapRef}
           padY={padY}
           onSelect={(partner) => setDrawer({ mode: "view", id: partner.id })}

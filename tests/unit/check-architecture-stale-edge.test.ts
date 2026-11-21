@@ -257,3 +257,121 @@ describe("architecture gate drawer chrome and footer hygiene", () => {
     expect(okResult.stderr).toBe("");
   });
 });
+
+describe("architecture gate no-machine-code-view", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects machine code renders in view JSX and visible props", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/BadOrder.tsx": [
+        `export function BadOrder({ order, quote }: { order: { code: string; quotationCode: string }; quote: { convertedOrderCode: string } }) {`,
+        `  return (`,
+        `    <div title={order.code}>`,
+        `      <span>{order.code}</span>`,
+        `      <span>{\`Doc \${order.quotationCode}\`}</span>`,
+        `      <input placeholder={quote.convertedOrderCode} />`,
+        `    </div>`,
+        `  );`,
+        `}`,
+      ].join("\n"),
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/BadOrder.tsx:3");
+    expect(result.stderr).toContain("src/modules/alpha/views/BadOrder.tsx:4");
+    expect(result.stderr).toContain("src/modules/alpha/views/BadOrder.tsx:5");
+    expect(result.stderr).toContain("src/modules/alpha/views/BadOrder.tsx:6");
+  });
+
+  it("allows data-testid, query helpers, and print paths with .code", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/GoodOrder.tsx": [
+        `export function GoodOrder({ rows }: { rows: { id: string; code: string; name: string }[] }) {`,
+        `  const filtered = rows.filter((r) => [r.name, r.code].join("").includes("a"));`,
+        `  return (`,
+        `    <ul>`,
+        `      {filtered.map((row) => (`,
+        `        <li key={row.code} data-testid={\`row-\${row.code}\`}>{row.name}</li>`,
+        `      ))}`,
+        `    </ul>`,
+        `  );`,
+        `}`,
+      ].join("\n"),
+      "src/modules/alpha/views/PrintOrderPage.tsx": `export function Print({ order }: { order: { code: string } }) { return <div>{order.code}</div>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});
+
+describe("architecture gate no-stt-column", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects STT ordinal headers in views", () => {
+    const root = buildFixture(PUBLISHED, "", {
+      "src/modules/alpha/views/SttTable.tsx": `export function SttTable() { return <table><thead><tr><th>STT</th></tr></thead></table>; }\n`,
+    });
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/SttTable.tsx:1");
+    expect(result.stderr).toContain("STT ordinal column");
+  });
+});
+
+describe("architecture gate drawer-bans", () => {
+  const PUBLISHED = `import { beta } from "../beta/public.ts";\nexport const alpha = beta;\n`;
+
+  it("rejects h4, section, drawer-section, boxed classes, and nested drawer overflow-y", () => {
+    const root = buildFixture(
+      PUBLISHED,
+      [
+        `.quote-boxed-row { border: 1px solid #ccc; }`,
+        `.quote-scroll { overflow-y: auto; }`,
+      ].join("\n"),
+      {
+        "src/modules/alpha/views/BadDrawer.tsx": [
+          `export function BadDrawer() {`,
+          `  return (`,
+          `    <section className="drawer-section">`,
+          `      <h4>Title</h4>`,
+          `      <div className="sales-readonly-box">Locked</div>`,
+          `    </section>`,
+          `  );`,
+          `}`,
+        ].join("\n"),
+      },
+    );
+    const result = runGate(root);
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain("src/modules/alpha/views/BadDrawer.tsx:3");
+    expect(result.stderr).toContain("src/modules/alpha/views/BadDrawer.tsx:4");
+    expect(result.stderr).toContain("src/modules/alpha/views/BadDrawer.tsx:5");
+    expect(result.stderr).toContain('declares banned boxed selector ".quote-boxed-row"');
+    expect(result.stderr).toContain('adds nested drawer "overflow-y: auto"');
+  });
+
+  it("allows flat drawer divs, page-level catalog sections, and table scroll wrappers", () => {
+    const root = buildFixture(
+      PUBLISHED,
+      [
+        `.page--sales .catalog-section .table-wrap--scroll { overflow-y: auto; }`,
+        `.drawer-view__body { overflow-y: auto; }`,
+      ].join("\n"),
+      {
+        "src/modules/alpha/views/PageFrame.tsx": [
+          `export function PageFrame({ Drawer }: { Drawer: (p: { children: unknown }) => unknown }) {`,
+          `  return (`,
+          `    <section className="catalog-section">`,
+          `      <Drawer><div className="sales-details">Clean</div></Drawer>`,
+          `    </section>`,
+          `  );`,
+          `}`,
+        ].join("\n"),
+      },
+    );
+    const result = runGate(root);
+    expect(result.status).toBe(0);
+    expect(result.stderr).toBe("");
+  });
+});

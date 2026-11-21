@@ -9,8 +9,12 @@ const ctx: ComposeContext = {
     { id: "s1", code: "DT-2", name: "NCC", stands: ["supplier"] },
   ],
   people: [{ id: "e1", name: "Lan" }],
-  orders: [{ id: "o1", code: "DH-1", partnerId: "c1", receivable: 50 }],
-  receipts: [{ id: "v1", code: "PT-1", partnerId: "c1", unallocatedAmount: 40 }],
+  orders: [
+    { id: "o1", createdAt: "2026-10-01T00:00:00.000Z", summary: "Tui An", partnerId: "c1", receivable: 50 },
+  ],
+  receipts: [
+    { id: "v1", createdAt: "2026-10-01T00:00:00.000Z", account: "cash", partnerId: "c1", unallocatedAmount: 40 },
+  ],
 };
 
 const fields = { account: "cash" as const, unit: "van_phat" as const, amount: "100", note: "" };

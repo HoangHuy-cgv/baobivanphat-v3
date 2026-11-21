@@ -3,6 +3,7 @@ import { Form, Link } from "react-router";
 
 import { ROUTES, type OrderView, type Route } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
+import { SmartDate, formatSmartDate } from "../../platform/public.ts";
 import { formatAmount } from "./frame.ts";
 import { ACCOUNT_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
 import type { OrderVoucherRow, OrderWorkspaceBody } from "./sales-decode.ts";
@@ -87,7 +88,7 @@ export function OrderWorkspacePanel({
     const currentAmount = allocAmount === "" ? String(suggested) : allocAmount;
 
     return (
-      <section className="drawer-section" data-testid="sales-subview-allocate-pt">
+      <div className="sales-actions-minimal" data-testid="sales-subview-allocate-pt">
         <div className="sales-subview-head">
           <button
             type="button"
@@ -97,7 +98,6 @@ export function OrderWorkspacePanel({
           >
             ← Quay lại
           </button>
-          <h4>Phân bổ tiền ứng trước</h4>
         </div>
         {selected === null ? (
           <p className="sales-hint">Khách hàng chưa có phiếu thu đã ghi sổ còn dư.</p>
@@ -118,7 +118,7 @@ export function OrderWorkspacePanel({
             >
               {unallocatedReceipts.map((receipt) => (
                 <option key={receipt.id} value={receipt.id}>
-                  {receipt.code} — Dư {formatAmount(receipt.unallocatedAmount)}
+                  {formatSmartDate(receipt.createdAt)} · {accountLabel(receipt.account)} — Dư {formatAmount(receipt.unallocatedAmount)}
                 </option>
               ))}
             </select>
@@ -150,14 +150,14 @@ export function OrderWorkspacePanel({
             </div>
           </Form>
         )}
-      </section>
+      </div>
     );
   }
 
   if (subView?.kind === "voucher-view") {
     const voucher = subView.voucher;
     return (
-      <section className="drawer-section" data-testid="sales-subview-voucher-view">
+      <div className="sales-actions-minimal" data-testid="sales-subview-voucher-view">
         <div className="sales-subview-head">
           <button
             type="button"
@@ -167,9 +167,12 @@ export function OrderWorkspacePanel({
           >
             ← Quay lại
           </button>
-          <h4>Phiếu thu {voucher.code}</h4>
         </div>
         <dl className="property-list">
+          <div className="property-item">
+            <dt>{labelFor("field", "date")}</dt>
+            <dd><SmartDate at={voucher.createdAt} /></dd>
+          </div>
           <div className="property-item">
             <dt>{labelFor("field", "status")}</dt>
             <dd>{VOUCHER_STATE_LABEL[voucher.state]}</dd>
@@ -193,7 +196,7 @@ export function OrderWorkspacePanel({
             </div>
           ) : null}
         </dl>
-      </section>
+      </div>
     );
   }
 
@@ -223,7 +226,7 @@ export function OrderWorkspacePanel({
   return (
     <>
       {showReceiptInline || canShowAllocate || showRouteCard ? (
-        <section className="drawer-section sales-actions-minimal" data-testid="sales-next-step">
+        <div className="sales-actions-minimal" data-testid="sales-next-step">
           {showRouteCard ? (
             <div className="sales-route-block" data-testid="sales-route-block">
               <div className="order-choices" role="group" aria-label="Chọn tuyến">
@@ -331,25 +334,23 @@ export function OrderWorkspacePanel({
               </button>
             </div>
           ) : null}
-        </section>
+        </div>
       ) : null}
 
       <details
-        className="drawer-section"
-        open={pendingDraftVouchers.length > 0 || order.quotationCode !== null}
+        className="sales-details"
+        open={pendingDraftVouchers.length > 0 || order.quotationId !== null}
         data-testid="sales-linked-docs"
       >
-        <summary className="drawer-section__title">
-          Chứng từ liên quan ({vouchers.length + (order.quotationCode ? 1 : 0)})
+        <summary className="sales-details__title">
+          Chứng từ liên quan ({vouchers.length + (order.quotationId ? 1 : 0)})
         </summary>
 
-        {order.quotationCode ? (
+        {order.quotationId ? (
           <div className="sales-doc-row">
-            <span>
-              Xin giá nguồn: <strong>{order.quotationCode}</strong>
-            </span>
+            <span>{labelFor("entity", "quotation")} nguồn</span>
             <Link to="/quotations" className="sales-inline-link">
-              Mở Xin giá
+              Mở {labelFor("screen", "quotations")}
             </Link>
           </div>
         ) : null}
@@ -403,7 +404,7 @@ export function OrderWorkspacePanel({
                       className="sales-voucher-link"
                       onClick={() => onSubView({ kind: "voucher-view", voucher })}
                     >
-                      {voucher.code}
+                      {accountLabel(voucher.account)} · <SmartDate at={voucher.createdAt} />
                     </button>
                     <span className={`order-pill order-pill--pt-${voucher.state}`}>
                       {VOUCHER_STATE_LABEL[voucher.state]}

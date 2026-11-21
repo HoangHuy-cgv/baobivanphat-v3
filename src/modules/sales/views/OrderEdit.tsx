@@ -1,5 +1,5 @@
 import { Fragment, useId, useState } from "react";
-import { Form, Link } from "react-router";
+import { Form } from "react-router";
 
 import type { Role } from "../../access/public.ts";
 import { labelFor } from "../../../labels/index.ts";
@@ -302,11 +302,8 @@ export function OrderFormBody({
 
         <div className="order-pair">
           {lockCustomer ? (
-            <div className="sales-readonly-box" data-testid="sales-customer-locked">
+            <div className="sales-customer-locked" data-testid="sales-customer-locked">
               {selectedCustomer ? selectedCustomer.name : draft.customerId}
-              <span className="sales-hint">
-                {orderPaid > 0 ? " (đã thu tiền)" : " (đơn đã chốt)"}
-              </span>
             </div>
           ) : (
             <select
@@ -450,12 +447,6 @@ export function OrderFormBody({
               + Thêm dòng
             </button>
           </div>
-          <p className="sales-hint">
-            Sản phẩm chưa có giá hoặc quy cách mới:{" "}
-            <Link to="/quotations" className="sales-inline-link">
-              Tạo phiếu Xin giá →
-            </Link>
-          </p>
 
           {draft.lines.length > 0 || toolAmount > 0 ? (
             <div className="order-line-head">

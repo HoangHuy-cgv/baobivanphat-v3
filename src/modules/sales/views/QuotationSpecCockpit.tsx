@@ -126,12 +126,6 @@ export function QuotationSpecCockpit({
                       <strong>{shortName}</strong>
                       <span className="quote-line-brand-hidden">{line.productName}</span>
                     </div>
-                    {!isCustom ? (
-                      <div className="sales-hint">
-                        {formatQuotePouchSummary(line.spec, quote.productGroup)} ·{" "}
-                        {formatQuoteSizeSummary(line.spec, quote.productGroup)}
-                      </div>
-                    ) : null}
                   </td>
                   <td className="num">{quoteQtyLabel(line.quantity, quote.productGroup)}</td>
                   <td className="num">
@@ -299,12 +293,6 @@ export function QuotationPricingPanel({
                     <strong>{shortName}</strong>
                     <span className="quote-line-brand-hidden">{line.productName}</span>
                   </div>
-                  {!isCustom ? (
-                    <div className="sales-hint">
-                      {formatQuotePouchSummary(line.spec, quote.productGroup)} ·{" "}
-                      {formatQuoteSizeSummary(line.spec, quote.productGroup)}
-                    </div>
-                  ) : null}
                 </td>
                 <td className="num">
                   {line.quantity > 0 ? quoteQtyLabel(line.quantity, quote.productGroup) : "—"}
@@ -356,77 +344,72 @@ export function QuotationPricingPanel({
       </table>
 
       {quote.designFileKey ? (
-        <div className="quote-pricing-thumb-card">
-          <div className="quote-pricing-thumb-card__preview">
-            <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
-          </div>
-          <div className="quote-pricing-thumb-card__info">
-            <span className="quote-boxed-row__label">Mẫu thiết kế đính kèm</span>
-            <span className="sales-hint">{quote.designFileKey}</span>
-          </div>
+        <div className="quote-pricing-thumb">
+          <MediaThumb printType={quote.printType} designFileKey={quote.designFileKey} />
+          <span className="sales-hint">{quote.designFileKey}</span>
         </div>
       ) : null}
 
       {quote.printType === "rotogravure" && quote.hasCylinder === false ? (
         <div className="quote-pricing-tool-row">
-          <div className="quote-boxed-row">
-            <span className="quote-boxed-row__label">Trục chưa VAT:</span>
+          <div className="quote-inline-unit">
             <input
               type="text"
               inputMode="numeric"
               aria-label={labelFor("field", "print_tool_price")}
               data-testid="quote-price-cyl-unit"
-              className="quote-boxed-row__input num"
+              className="quote-inline-unit__input num"
+              placeholder="Trục chưa VAT"
               value={formatThousands(cylPriceInput)}
               onChange={(event) => onCylPriceChange(formatThousands(event.target.value))}
             />
+            <span className="quote-inline-unit__unit">đ</span>
           </div>
-          <div className="quote-boxed-row">
-            <span className="quote-boxed-row__label">SL trục:</span>
+          <div className="quote-inline-unit">
             <input
               type="number"
               min={1}
               step={1}
               aria-label="Số lượng trục"
               data-testid="quote-price-cyl-qty"
-              className="quote-boxed-row__input num"
+              className="quote-inline-unit__input num"
+              placeholder="SL trục"
               value={cylQtyInput || String(quote.colorCount ?? 1)}
               onChange={(event) => onCylQtyChange(event.target.value)}
             />
+            <span className="quote-inline-unit__unit">trục</span>
           </div>
         </div>
       ) : null}
 
       {quote.printType === "offset" ? (
         <div className="quote-pricing-tool-row">
-          <div className="quote-boxed-row">
-            <span className="quote-boxed-row__label">{labelFor("field", "plate_fee")}:</span>
+          <div className="quote-inline-unit">
             <input
               type="text"
               inputMode="numeric"
               aria-label={labelFor("field", "plate_fee")}
               data-testid="quote-price-plate-fee"
-              className="quote-boxed-row__input num"
+              className="quote-inline-unit__input num"
+              placeholder={labelFor("field", "plate_fee")}
               value={formatThousands(plateFeeInput)}
               onChange={(event) => onPlateFeeChange(formatThousands(event.target.value))}
             />
+            <span className="quote-inline-unit__unit">đ</span>
           </div>
         </div>
       ) : null}
 
       {rejectOpen ? (
-        <div className="quote-boxed-row quote-boxed-row--danger">
-          <span className="quote-boxed-row__label">{labelFor("field", "rejection_reason")}:</span>
-          <input
-            type="text"
-            aria-label={labelFor("field", "rejection_reason")}
-            data-testid="quote-reject-reason"
-            className="quote-boxed-row__input"
-            placeholder="Nhập lý do từ chối..."
-            value={rejectReason}
-            onChange={(event) => onRejectReasonChange(event.target.value)}
-          />
-        </div>
+        <input
+          type="text"
+          aria-label={labelFor("field", "rejection_reason")}
+          data-testid="quote-reject-reason"
+          className="field__input quote-danger-input"
+          placeholder="Nhập lý do từ chối..."
+          value={rejectReason}
+          onChange={(event) => onRejectReasonChange(event.target.value)}
+        />
       ) : null}
     </Form>
   );

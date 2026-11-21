@@ -296,7 +296,7 @@ export function QuotationFrame({
                 <th>{labelFor("field", "print_type")}</th>
                 <th>{labelFor("entity", "product")}</th>
                 <th>Hạn xin giá</th>
-                <th>{labelFor("field", "status")}</th>
+                <th className="center">{labelFor("field", "status")}</th>
               </tr>
             </thead>
             <tbody>
@@ -325,7 +325,7 @@ export function QuotationFrame({
                     <td>{row.printLabel}</td>
                     <td>{row.lineCountLabel}</td>
                     <td>{row.expiresAt ? <SmartDate at={row.expiresAt} /> : "—"}</td>
-                    <td>
+                    <td className="center">
                       <span className={`order-pill order-pill--quote-${row.state}`}>
                         {row.stateLabel}
                       </span>
@@ -421,15 +421,15 @@ export function QuotationFrame({
                 </div>
               ) : null}
 
-              {activeQuote.convertedOrderId && activeQuote.convertedOrderCode ? (
+              {activeQuote.convertedOrderId ? (
                 <div className="sales-alert sales-alert--ok" data-testid="quote-converted-banner">
-                  Đã tạo đơn hàng {activeQuote.convertedOrderCode} ·{" "}
+                  {labelFor("quotation_state", "converted")} ·{" "}
                   <Link
                     to={`/sales?open=${activeQuote.convertedOrderId}`}
                     className="sales-inline-link"
                     data-testid="quote-open-converted-order"
                   >
-                    Mở {activeQuote.convertedOrderCode} →
+                    Mở {labelFor("entity", "sales_order").toLowerCase()} →
                   </Link>
                 </div>
               ) : null}
@@ -467,13 +467,13 @@ export function QuotationFrame({
                   </div>
 
                   {isBulkQuote ? (
-                    <div className="quote-boxed-row">
-                      <span className="quote-boxed-row__label">{labelFor("entity", "brand")}:</span>
+                    <div className="quote-line-input-row">
                       <input
                         type="text"
                         aria-label="Thương hiệu đơn hàng"
                         data-testid="quote-convert-brand"
-                        className="quote-boxed-row__input"
+                        className="field__input"
+                        placeholder={labelFor("entity", "brand")}
                         list={activeCustomer && activeCustomer.brands.length > 0 ? brandListId : undefined}
                         value={convertBrand}
                         onChange={(event) => setConvertBrand(event.target.value)}
@@ -489,26 +489,28 @@ export function QuotationFrame({
                   ) : null}
 
                   {activeQuote.lines.map((line, index) => (
-                    <div key={line.id} className="quote-boxed-row">
-                      <span className="quote-boxed-row__label">
-                        {activeQuote.lines.length > 1 ? line.productName : "Số lượng đặt:"}
-                      </span>
-                      <input
-                        type="number"
-                        min={allowsDecimalQuantity(activeQuote.productGroup) ? "0.000001" : "1"}
-                        step={allowsDecimalQuantity(activeQuote.productGroup) ? "any" : "1"}
-                        aria-label={`Số lượng đặt ${line.productName}`}
-                        data-testid={`quote-convert-qty-${index}`}
-                        className="quote-boxed-row__input num"
-                        placeholder={`MOQ ${line.moq ?? line.quantity}`}
-                        value={convertQty[line.id] ?? String(line.moq ?? line.quantity)}
-                        onChange={(event) =>
-                          setConvertQty({ ...convertQty, [line.id]: event.target.value })
-                        }
-                      />
-                      <span className="quote-boxed-row__unit">
-                        {GROUP_UNIT[activeQuote.productGroup]}
-                      </span>
+                    <div key={line.id} className="quote-line-input-row">
+                      {activeQuote.lines.length > 1 ? (
+                        <span className="quote-line-input-row__name">{line.productName}</span>
+                      ) : null}
+                      <div className="quote-inline-unit quote-inline-unit--flex">
+                        <input
+                          type="number"
+                          min={allowsDecimalQuantity(activeQuote.productGroup) ? "0.000001" : "1"}
+                          step={allowsDecimalQuantity(activeQuote.productGroup) ? "any" : "1"}
+                          aria-label={`Số lượng đặt ${line.productName}`}
+                          data-testid={`quote-convert-qty-${index}`}
+                          className="quote-inline-unit__input num"
+                          placeholder={`MOQ ${line.moq ?? line.quantity}`}
+                          value={convertQty[line.id] ?? String(line.moq ?? line.quantity)}
+                          onChange={(event) =>
+                            setConvertQty({ ...convertQty, [line.id]: event.target.value })
+                          }
+                        />
+                        <span className="quote-inline-unit__unit">
+                          {GROUP_UNIT[activeQuote.productGroup]}
+                        </span>
+                      </div>
                     </div>
                   ))}
                 </Form>
@@ -556,22 +558,19 @@ export function QuotationFrame({
                   ) : null}
 
                   {rejectOpen && activeQuote.effectiveState === "priced" ? (
-                    <div className="quote-boxed-row quote-boxed-row--danger">
-                      <span className="quote-boxed-row__label">{labelFor("field", "rejection_reason")}:</span>
-                      <input
-                        type="text"
-                        aria-label={labelFor("field", "rejection_reason")}
-                        data-testid="quote-reject-reason"
-                        className="quote-boxed-row__input"
-                        placeholder="Nhập lý do khách từ chối..."
-                        value={rejectReason}
-                        onChange={(event) => setRejectReason(event.target.value)}
-                      />
-                    </div>
+                    <input
+                      type="text"
+                      aria-label={labelFor("field", "rejection_reason")}
+                      data-testid="quote-reject-reason"
+                      className="field__input quote-danger-input"
+                      placeholder="Nhập lý do khách từ chối..."
+                      value={rejectReason}
+                      onChange={(event) => setRejectReason(event.target.value)}
+                    />
                   ) : null}
 
-                  <details className="drawer-section">
-                    <summary className="drawer-section__title">
+                  <details className="sales-details">
+                    <summary className="sales-details__title">
                       Lịch sử sửa ({activeHistory.length})
                     </summary>
                     <ChangeLog history={activeHistory} />

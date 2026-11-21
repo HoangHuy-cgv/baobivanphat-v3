@@ -134,7 +134,13 @@ export type LedgerAction =
       type: "allocate";
       voucherId: string;
       remaining: number;
-      orders: readonly { id: string; code: string; receivable: number }[];
+      orders: readonly {
+        id: string;
+        code: string;
+        createdAt: string;
+        summary: string;
+        receivable: number;
+      }[];
     };
 
 export type BlowingAction = { type: "cancel"; voucherId: string; reason: "required" };
@@ -366,6 +372,8 @@ export function ledgerActions(
       orders: orders.map((order) => ({
         id: order.id,
         code: order.code,
+        createdAt: order.createdAt,
+        summary: order.summary,
         receivable: order.receivable,
       })),
     });

@@ -53,7 +53,6 @@ export function MaterialPage({
         <MaterialTable
           materials={visible.slice(start, start + pageSize)}
           total={visible.length}
-          start={start}
           wrapRef={wrapRef}
           padY={padY}
           onSelect={(material) => setDrawer({ mode: "view", id: material.id })}
