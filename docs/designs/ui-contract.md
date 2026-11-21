@@ -8,7 +8,7 @@ Domain terms follow [glossary.md](../business/glossary.md), [roles.md](../busine
 ## 1. Operating model & viewport mandate
 
 * **Primary Viewport:** `1920×1080` desktop (scales down to `1024px`). Office roles (`director`, `accountant`, `sales`, `workshop_manager`) operate desktop screens (`/catalog`, `/quotations`, `/sales`, `/purchase`, `/inventory`, `/production`, `/money`, `/blowing`).
-* **Mobile Policy (Delay Mobile Desktop-First):** Mobile viewport testing for office desktop hubs is deferred. Standalone floor micro-pages (`/floor/inventory`, `/floor/job`) and personal pay check (`/me`) ship strictly for `390×844` phones without desktop sidebar.
+* **Mobile Policy (Delay Mobile Desktop-First):** Mobile viewport testing for office desktop hubs is deferred. Standalone floor micro-page (`/floor/inventory`) and personal pay check (`/me`) ship strictly for `390×844` phones without desktop sidebar.
 
 ---
 

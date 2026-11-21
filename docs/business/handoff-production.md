@@ -1,5 +1,7 @@
 # Handoff: Module Sản xuất (`/production`)
 
+> The phone phase of this handoff is dropped by `v3-production-desktop-only-2026-11-21`. `FEATURES.md` holds the truth; this file is history.
+
 Tài liệu bàn giao cho module Sản xuất (`production`) sau lát cắt Desktop Phase 1. Phase 2 là màn hình
 điện thoại `/floor/job` cho kỹ thuật, dựng trên cùng branch và cùng schema.
 

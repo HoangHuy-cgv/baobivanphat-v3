@@ -624,7 +624,7 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 | `screen/floor_inventory` | Kho điện thoại |
 | `screen/floor_job` | Việc máy điện thoại |
 
-The two phone screens route at `/floor/inventory` and `/floor/job`. The `blowing` screen carries the name of the accounting unit it shows, `Máy thổi` ([§22](#22-accounting-unit)), so the screen and the unit read one word.
+The `floor_inventory` screen routes at `/floor/inventory`, and `floor_job` is dropped by v3-production-desktop-only-2026-11-21. The `blowing` screen carries the name of the accounting unit it shows, `Máy thổi` ([§22](#22-accounting-unit)), so the screen and the unit read one word.
 
 A list screen's search box uses one placeholder, so neither list carries its own copy:
 

@@ -216,6 +216,38 @@ test("production board drives one work order from a confirmed sales line to a cl
 
   const scrapBefore = closingOf(await stockRows(page), scrapId);
 
+  await test.step("post a supplementary issue and refuse one beyond stock", async () => {
+    const issuesBefore = await page.getByTestId("production-issues").locator("tbody tr").count();
+    await page.getByTestId("production-issue-material").selectOption(filmId);
+    await page.getByTestId("production-issue-qty").fill("100");
+    const [issued] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/production/orders/${workOrderId}/issues` &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-issue-submit").click(),
+    ]);
+    expect(issued.status()).toBe(201);
+    expect(closingOf(await stockRows(page), filmId)).toBe(700);
+    const issueRows = page.getByTestId("production-issues").locator("tbody tr");
+    await expect(issueRows).toHaveCount(issuesBefore + 1);
+    await expect(issueRows.filter({ hasText: "100 m" })).toHaveCount(1);
+
+    await page.getByTestId("production-issue-qty").fill("5000");
+    const [refused] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/production/orders/${workOrderId}/issues` &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-issue-submit").click(),
+    ]);
+    expect(refused.status()).toBe(400);
+    expect(((await refused.json()) as { error?: string }).error).toBe("negative_stock");
+    expect(closingOf(await stockRows(page), filmId)).toBe(700);
+  });
+
   await test.step("report the cut step with its good output and scrap weigh", async () => {
     const stepId = await stepIdOf(page, workOrderId);
     priorStepId = stepId;

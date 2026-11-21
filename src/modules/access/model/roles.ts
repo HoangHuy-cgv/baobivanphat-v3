@@ -64,7 +64,7 @@ export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
   sales: ["director", "workshop_manager", "sales", "accountant"],
   purchase: ["director", "accountant"],
   inventory: ["director", "accountant"],
-  production: ["director", "workshop_manager"],
+  production: ["director", "workshop_manager", "accountant"],
   money: ["director", "accountant"],
   blowing: ["director", "accountant"],
   floor_inventory: ["warehouse"],

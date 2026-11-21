@@ -2,13 +2,9 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
-  MOBILE_390,
   establishSession,
   expect,
-  expectNoHorizontalOverflow,
-  expectTapTarget,
   expectViewportFit,
-  newMobilePage,
   resetFixture,
   test,
   type Browser,
@@ -447,73 +443,4 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     await warehouse.context().close();
   });
 
-});
-
-test("S4 Mobile 390 create drawer line row and Chốt đơn stay legible and tappable", async ({
-  browser,
-  request,
-}) => {
-  test.setTimeout(180_000);
-  await resetFixture(request);
-  const stamp = Date.now();
-
-  const director = await newMobilePage(browser, DIRECTOR_PHONE);
-  const sellerId = await salesIdOf(director, SALES_PHONE);
-  const ngcsId = await seedPricedNgcs(director, stamp, "red", "Túi NGCS mobile");
-  const customerId = await seedCustomer(director, stamp, sellerId, "prepaid", "Mobile 390");
-  await director.context().close();
-
-  const sales = await newMobilePage(browser, SALES_PHONE);
-  await sales.goto("/sales");
-  await expectTapTarget(sales.getByTestId("sales-create-open"), MOBILE_390);
-  await sales.getByTestId("sales-create-open").click();
-  await expect(sales.locator(".drawer-panel")).toHaveCSS("width", "390px");
-
-  await sales.getByTestId("sales-customer-select").selectOption(customerId);
-  await sales.getByTestId("sales-group-tui_ngcs").click();
-  await sales.getByTestId("sales-brand-input").fill("Mobile 390");
-  await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
-  await sales.getByTestId("sales-add-qty").fill("1000");
-  await sales.getByTestId("sales-add-line").click();
-
-  const widths = await sales.getByTestId("sales-line-row-0").evaluate((row) => {
-    const widthOf = (selector: string): number => {
-      const element = row.querySelector(selector);
-      return element ? element.getBoundingClientRect().width : 0;
-    };
-    return {
-      name: widthOf(".order-line-title"),
-      qty: widthOf('[data-testid="sales-line-qty-0"]'),
-      price: widthOf('[data-testid="sales-line-price-0"]'),
-    };
-  });
-  expect(widths.name, "product name column").toBeGreaterThanOrEqual(300);
-  expect(widths.qty, "quantity input").toBeGreaterThanOrEqual(120);
-  expect(widths.price, "unit price input").toBeGreaterThanOrEqual(120);
-  const pickerWidth = await sales
-    .getByTestId("sales-product-picker")
-    .evaluate((element) => element.getBoundingClientRect().width);
-  expect(pickerWidth, "product picker width").toBeGreaterThanOrEqual(320);
-
-  await expect(sales.getByTestId("sales-create-save")).toBeEnabled();
-  await expectTapTarget(sales.getByTestId("sales-create-save"), MOBILE_390);
-  await expectNoHorizontalOverflow(sales, ".drawer-panel");
-  await captureEvidence(sales, "s4-mobile-390-create-drawer");
-
-  const [createRes] = await Promise.all([
-    sales.waitForResponse(
-      (res) => new URL(res.url()).pathname === "/api/sales/orders" && res.request().method() === "POST",
-    ),
-    sales.getByTestId("sales-create-save").click(),
-  ]);
-  expect(createRes.status()).toBe(201);
-  const draftOrder = ((await createRes.json()) as { order: { code: string } }).order;
-  expect(draftOrder.code).toMatch(/^DH-\d{4}-\d{3}$/);
-
-  await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
-  await expectTapTarget(sales.getByTestId("sales-confirm"), MOBILE_390);
-  await expectNoHorizontalOverflow(sales, ".drawer-panel");
-  await captureEvidence(sales, "s4-mobile-390-detail-drawer");
-
-  await sales.context().close();
 });

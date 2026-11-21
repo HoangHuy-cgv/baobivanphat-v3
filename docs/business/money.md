@@ -111,6 +111,10 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 * A `draft` or `unapproved` voucher and a cancelled voucher or transfer move nothing. The unit does not matter: a `blowing_machine` voucher still moves money through a `Vạn Phát` account (§6).
 * v3 stores no opening balance, so `balance` is the net of what v3 recorded since go-live, not the bank statement balance, and it can be negative. Whether to record an opening balance per account is an open operator question.
 
+### 1.6 Receivable debts (`Phải thu`)
+
+`Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`. A dual-role partner is never netted: its customer debt and its supplier payable stay two separate rows. Each open debt shows the number of days owed, counted from the order date, and the oldest debt sorts first. No aging buckets are built (`v3-receivable-days-owed-2026-11-21`).
+
 ---
 
 ## 2. State machine & posting workflow

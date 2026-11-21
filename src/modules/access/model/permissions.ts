@@ -158,7 +158,7 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   report_work_step: {
-    allow: ["director", "workshop_manager", "technician"],
+    allow: ["director", "workshop_manager", "accountant", "technician"],
     scoped: [],
   },
   correct_step_report: {
