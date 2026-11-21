@@ -49,6 +49,7 @@ Keep implementation internals out of every feature file. That means no database 
 | Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
 | Tài chính | `/money` | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
 | Mua hàng | `/purchase` | [purchase.md](./purchase.md) | `purchase.spec.ts`, `purchase-drawer-money.spec.ts` | `pnpm test:e2e tests/e2e/purchase.spec.ts`; `pnpm test:e2e tests/e2e/purchase-drawer-money.spec.ts`; `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003` |
+| Sản xuất | `/production` | [production.md](./production.md) | `production-board.spec.ts` | `pnpm test:e2e tests/e2e/production-board.spec.ts`; `node scripts/control-v3.mjs snapshot /production --phone 0901000005` |
 | Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `quotations.spec.ts`, `sales.spec.ts`, `money.spec.ts`, `product-bom.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
 
 The Specs column is derived from [FEATURES.md](../FEATURES.md); a new spec lands in FEATURES first and then in this row.
@@ -59,4 +60,4 @@ Two kinds of gap, kept apart on purpose.
 
 Shipped, no recipe yet: none. Every screen that opens for a role has a recipe in the table above.
 
-Planned, no business module yet: `Kho` (`/inventory`) and `Công và lương` (`/me`) currently expose early Stage 1 placeholder shells in navigation, while `Mua hàng` (`/purchase`), `Sản xuất` (`/production`), `Kho điện thoại` (`/floor/inventory`), and `Việc máy điện thoại` (`/floor/job`) have no route or screen yet. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop/phone evidence.
+Planned, no business module yet: `Kho` (`/inventory`) and `Công và lương` (`/me`) still expose Stage 1 placeholder shells, while `Kho điện thoại` (`/floor/inventory`) and `Việc máy điện thoại` (`/floor/job`) have no route or screen yet. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop/phone evidence.

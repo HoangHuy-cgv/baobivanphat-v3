@@ -93,8 +93,8 @@ settled for an upcoming screen.
 | `supplier_kind` | material and silk suppliers | §11 | shipped |
 | `time_span` | ledger time filters | §10 | shipped |
 | `unit` | measurement units | §3, shared by BOM and material | shipped |
-| `work_order_origin` | work order origins | §4 | planned |
-| `work_order_state` | work order states | §2.3 | planned |
+| `work_order_origin` | work order origins | §4 | shipped |
+| `work_order_state` | work order states | §2.3 | shipped |
 | `work_step` | workshop steps | §9 | shipped |
 | `work_tool` | cylinder and plate fees | §7 | shipped |
 
@@ -1120,3 +1120,44 @@ The employee's legal name reuses `field/full_name` in §20, so one concept keeps
 | `refusal/empty_employee_list` | Không có dữ liệu nhân viên | Shown when the employee list has no row. |
 | `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | A failed request that carried no `error/*` code, and a refusal code that has no `error/*` row. |
 
+
+## 29. Production labels
+
+The `/production` board and its drawer. Work-order states, origins, steps, and stock moves keep the
+rows of §2.3, §4, §9, and §14; this table adds only what the board and the drawer need.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `action/pick_sales_line` | Chọn dòng đơn… | The empty first option of the sales line select on the create drawer. |
+| `action/pick_product` | Chọn sản phẩm… | The empty first option of the product select for a stock work order. |
+| `action/pick_step` | Chọn bước làm… | The empty first option of a step select. |
+| `action/pick_material` | Chọn vật tư xuất… | The empty first option of the supplementary material select. |
+| `action/rework` | Lên bù | The button on a done work order that opens a rework order on the same sales line. |
+| `action/create_work_order` | Tạo lệnh | The button that opens the create drawer for one work order. |
+| `action/approve_work_order` | Duyệt / Xuất vật tư | The button that moves a draft work order to `ready` and posts its material issue. |
+| `action/close_work_order` | Đóng lệnh | The button that closes a work order whose every step reported, returns the unused material, and moves it to `done`. |
+| `action/cancel_work_order` | Hủy lệnh | The button that cancels a draft work order, or a ready one before any step reports output. |
+| `action/correct_step` | Sửa báo cáo | The button that lowers a reported step's good output. |
+| `action/report_step` | Báo bước | The button that records one step's good output and scrap weigh. |
+| `action/save_materials` | Lưu vật tư | The button that stores the edited BOM issue quantities of a draft work order. |
+| `action/issue_material` | Xuất bổ sung | The button that posts one supplementary material issue on a ready or running work order. |
+| `field/work_order_search` | Tìm lệnh, sản phẩm, khách hàng | The search placeholder on the `/production` board. |
+| `field/progress` | Tiến độ | The steps-done column on a work-order card. |
+| `field/planned_quantity` | Định mức | The BOM issue quantity of one material line. |
+| `field/issued_quantity` | Đã xuất vật tư | The quantity a work order has issued to date. |
+| `field/returned_quantity` | Đã trả lại | The unused quantity returned at close or cancel. |
+| `field/produced_quantity` | Đã sản xuất | The terminal step's good output. |
+| `field/good_quantity` | Sản lượng tốt | The good output a step reports. |
+| `field/scrap_kg` | Phế liệu (kg) | The scrap weight recorded at the end of one step. |
+| `field/waste_warning` | Hao hụt | The flag a terminal cut step carries when its computed waste is above the 2% allowance. |
+| `field/machine` | Máy | The machine a step ran on. |
+| `field/rework_reason` | Lý do lên bù | The required reason note of a rework order. |
+| `field/work_order_note` | Ghi chú lệnh | The free note of a work order, and the required reason of a rework order. |
+| `field/created_date` | Ngày tạo | The creation date column of a list screen. |
+| `error/invalid_work_order_state` | Lệnh sản xuất không cho phép thao tác này | The action does not fit the work order's state. |
+| `error/missing_scrap_weigh` | Chưa cân phế liệu cho bước làm | A step reports without its scrap weigh, including an explicit zero. |
+| `error/no_work_steps` | Sản phẩm này không có bước làm | The product and route produce no workshop step. |
+| `error/scrap_item_missing` | Chưa có vật tư phế liệu cho loại này | No active `scrap` material carries the weighed kind. |
+| `error/invalid_material` | Vật tư không hợp lệ | The named material does not exist or is inactive. |
+| `error/invalid_step` | Bước làm không hợp lệ | The named step does not belong to the work order. |
+| `empty/work_orders` | Chưa có lệnh sản xuất | The sentence the board column shows when it holds no card. |

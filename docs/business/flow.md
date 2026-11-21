@@ -162,18 +162,19 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 
 * `sales`: Driven by a `sales_order_line_id`. Issues BOM & dispatches machine steps -> Terminal converting output (`laminate` on `laminated_roll`; `cut` on `in_house`) posts `production_in` -> Delivers finished output.
 * `stock`: Driven by stock replenishment (exclusive to `tui_ngcs`). Plain printed film laminated/cut into blank pouches posting `production_in` back into warehouse stock.
+* A work order copies its product, product group, print type, route, and quantity at creation. The step plan and the BOM issue plan freeze at creation; the customer price never moves with a work order.
 
 ### 3.2 State machine
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `draft` | `Nháp lệnh` created by Workshop Manager / Director; editable BOM issue quantities. |
-| `ready` | `Sẵn sàng` (`Duyệt / Xuất vật tư` immediately issues BOM materials). |
-| `in_progress` | `Đang làm`; technician claimed `Bước làm` card; machine actively running. |
-| `done` | `Xong`; terminal `Bước làm` actual good output (`produced_qty`) verified. |
-| `cancel` | `Đã hủy`; allowed from `draft` or from `ready` before any `Bước làm` output is recorded (executing atomic `issue_return`). |
+| `draft` | `Nháp lệnh` created by Workshop Manager / Director; BOM issue quantities are editable, and nothing has left the warehouse. |
+| `ready` | `Sẵn sàng`; `Duyệt / Xuất vật tư` moved the order here and issued every BOM line at once (`stock_ledger_entry.move = 'issue'`, no reservation). Insufficient stock refuses the whole approve (`400 insufficient_raw_material`) and the order stays `draft`. |
+| `in_progress` | `Đang làm`; at least one `Bước làm` card reported its good output. A supplementary `issue` may post here or in `ready` as soon as a shortage appears. |
+| `done` | `Xong`; every card reported and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material. |
+| `cancel` | `Đã hủy`; allowed from `draft`, or from `ready` before any card reports output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise). |
 
-Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
+Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
 
 ### 3.3 Phone claim and notification
 
@@ -181,7 +182,14 @@ Rework uses a standard new `SX` (reason in `Ghi chú`, editable draft BOM issues
 * The message link is one-way into a card: the technician opens `/floor/job/:id` and claims, pauses, resumes, reports, or completes it there. The phone shows no kanban board.
 * A paused card stays with its holder when that holder signs out. Nothing releases it on a timer.
 
----
+### 3.4 Material issue, scrap, and finished output
+
+* **Issue.** Each `issue` is its own `stock_ledger_entry` row on its own date, keyed by the work order. Approving issues the whole BOM plan in one action; a supplementary issue posts one more row in the material's own unit. Issuing is refused whole when stock cannot cover it, and no reservation row exists.
+* **Unused return.** At `Đóng lệnh`, the unused quantity of a material is `issued - required(produced, BOM quantity)`, never below zero, and each material with an unused quantity posts one `issue_return` row. A cancel from `ready` returns every issued quantity instead.
+* **Scrap.** Scrap is weighed per `Bước làm` at the end of that card, on that card's machine, in kilograms, one `scrap_in` row per scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). A card cannot close before its weigh is recorded, and a card with no scrap records an explicit zero, which posts no ledger row because the ledger forbids a zero quantity. Scrap lands in `van_phat` and reports in the group of that warehouse.
+* **Finished output.** The terminal converting step posts exactly one `production_in` for its good output: `cut` for `laminated_pouch` `in_house`, `tui_ngcs`, and a `stock` run; `laminate` for `laminated_roll`. Accessory steps after `cut` consume their accessory material and post no further product quantity. `produced_qty` is the terminal step's reported good output, and an accessory-only order (`combine`, `trading` with tag) produces `0` because its pouch entered through `PN`.
+* **Waste.** `theoretical_bags = finished_meter x 1000 / cut_pitch_mm` and `waste_bags = theoretical_bags - good_bags`. More than `2%` waste sets the card's warning and never blocks the report. Computed waste creates no ledger movement.
+* **Correction.** `correct_step_report` lowers a reported step's good output; a terminal-step correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed reported output.
 
 ## 4. Delivery note (`delivery`: `PX`)
 

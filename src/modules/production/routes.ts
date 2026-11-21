@@ -1,0 +1,75 @@
+import { passwordGuard } from "../access/public.ts";
+import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
+import { routeParam } from "../platform/public.ts";
+import { productionBoard, productionOptions } from "./service/board.ts";
+import {
+  approveWorkOrder,
+  cancelWorkOrder,
+  closeWorkOrder,
+  createWorkOrder,
+  editWorkOrder,
+  getWorkOrder,
+  issueMaterial,
+} from "./service/orders.ts";
+import { correctStep, reportStep } from "./service/steps.ts";
+
+export const gates: ApiGateEntry[] = [{ path: "/api/production/*", handler: passwordGuard }];
+
+export const routes: ApiRoute[] = [
+  { method: "GET", path: "/api/production/board", access: "employee", handler: (c) => productionBoard(c.env, c.req.raw) },
+  { method: "GET", path: "/api/production/options", access: "employee", handler: (c) => productionOptions(c.env, c.req.raw) },
+  {
+    method: "POST",
+    path: "/api/production/orders",
+    access: "employee",
+    handler: (c) => createWorkOrder(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/production/orders/:id",
+    access: "employee",
+    handler: (c) => getWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "PATCH",
+    path: "/api/production/orders/:id",
+    access: "employee",
+    handler: (c) => editWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/approve",
+    access: "employee",
+    handler: (c) => approveWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/issues",
+    access: "employee",
+    handler: (c) => issueMaterial(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/close",
+    access: "employee",
+    handler: (c) => closeWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/cancel",
+    access: "employee",
+    handler: (c) => cancelWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/steps/:stepId/report",
+    access: "employee",
+    handler: (c) => reportStep(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stepId")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/steps/:stepId/correct",
+    access: "employee",
+    handler: (c) => correctStep(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stepId")),
+  },
+];

@@ -74,16 +74,18 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| M1 | Sales work order | One line, run size chosen by QLSX | Skip set frozen at creation; several work orders per line is normal | [flow.md §3](business/flow.md), [supply.md §4](business/supply.md) | planned | - |
-| M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` carries no sales order and no accessory step; output posts `production_in` to stock | [glossary.md §4](business/glossary.md), [flow.md §3.1](business/flow.md) | planned | - |
-| M3 | Issue on submit | No negative stock | Submitting checks and issues BOM materials (film and accessories); if stock cannot cover it the submit is refused and the order stays `draft` | [flow.md §3.2](business/flow.md) | planned | - |
-| M4 | Report step | The technician reports output, not waste | Good quantity entered, waste computed against theoretical target | [supply.md §4.2](business/supply.md) | planned | - |
+| M1 | Sales work order | One line, run size chosen by QLSX | A confirmed sales line opens one work order (`SX-YYMM-NNN`) with its product, route, and print type; several work orders on the same line is normal; the step plan freezes at creation | [flow.md §3](business/flow.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
+| M2 | Stock work order | Rebuild inventory without a customer order | `origin=stock` names a stocked `Túi NGCS` product, carries no sales order, and its terminal `cut` posts `production_in` back into stock | [flow.md §3.1](business/flow.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
+| M3 | Issue on approve | No negative stock | `Duyệt / Xuất vật tư` moves `draft` to `ready` and posts every BOM issue at once with no reservation; insufficient stock refuses the whole approve and the order stays `draft` | [flow.md §3.2](business/flow.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
+| M4 | Report step | The workshop reports output and weighed scrap | One step reports its good output, its machine, and one scrap line per kind including an explicit zero; a missing weigh refuses the report | [supply.md §4.2](business/supply.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
 | M5 | Step chaining | Accessory steps consume up to what the previous step reported | Accessory step capped by previous reported quantity | [flow.md §3](business/flow.md) | planned | - |
 | M6 | Cut conversion | Metres become bags | `theoretical_bags = finished_meter*1000/cut_pitch_mm` displays target and computes `% waste` (flags > 2%) | [supply.md §4.2](business/supply.md) | planned | - |
 | M7 | Accessory steps | Spout, handle, tag enforce Gate 2 (`order_receivable = 0`) | Order spout → handle → tag; `tui_ngcs` requires spout; all accessory step actions blocked until Gate 2 clears | [flow.md §2.4](business/flow.md) | planned | - |
-| M8 | Kanban | The floor sees work, not money | One card per unskipped step; drag does not change quantity | [ui-contract.md](designs/ui-contract.md) | planned | - |
-| M9 | Rework | A finished step is never reopened | Rework is a standard new work order (`SX`) with reason in `Ghi chú`, trimmed BOM issues, and `correct_step_report` on overstated steps so summed `produced_qty` never double-bills | [flow.md §3.2](business/flow.md) | planned | - |
+| M8 | Kanban | The floor sees work, not money | One board with five state columns and one card per work order; the drawer carries the steps, and no drag changes a quantity | [ui-contract.md](designs/ui-contract.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
+| M9 | Rework | A finished step is never reopened | `Lên bù` on a done order opens a new `SX` on the same sales line with a required reason and its own BOM issue; the prior cut step is corrected down with `correct_step_report`, so summed `produced_qty` and finished stock never double-bill | [flow.md §3.2](business/flow.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
 | M10 | Claim and notify | Technicians pick up work on a phone | Technician opens Telegram link `/floor/job/:id`, claims/pauses/resumes/reports/completes card; QLSX or Director can edit/complete any card | [flow.md §3.2](business/flow.md), [roles.md §2](business/roles.md) | planned | - |
+| M11 | Supplementary issue | A shortage never stops the run | While `ready` or `in_progress`, `Xuất bổ sung` posts one more `issue` row in the material's own unit and refuses it when stock cannot cover it | [flow.md §3.2](business/flow.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
+| M12 | Close and unused return | Nothing stays out of the warehouse | `Đóng lệnh` runs once every step reported, posts one `issue_return` for the unused quantity of each material, and moves the order to `done` | [flow.md §3.2](business/flow.md), [production-api.md](tech/production-api.md) | shipped | tests/e2e/production-board.spec.ts |
 
 ## Delivery
 
@@ -132,7 +134,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) | shipped | tests/e2e/first-sign-in.spec.ts, tests/e2e/sign-in-lockout.spec.ts |
 | A2 | Permission matrix | One table decides every action | Matrix from [roles.md §2](business/roles.md) enforced in service layer `allowed()` (`workshop_manager` prices `Xin giá`, excluded from `Đơn hàng` edits; `sales` excluded from `PX`; `warehouse` excluded from `IN`). The service exists; no browser spec covers the whole matrix, so Status stays planned | [roles.md §2](business/roles.md) | planned | - |
-| A3 | Screen access | A role opens only its screens | Every mounted screen opens only for the roles in [roles.md §3](business/roles.md); `/production` has no route yet | [roles.md §3](business/roles.md) | shipped | tests/e2e/catalog-screen-access.spec.ts |
+| A3 | Screen access | A role opens only its screens | Every mounted screen opens only for the roles in [roles.md §3](business/roles.md); `Sản xuất` (`/production`) is mounted for `director` and `workshop_manager` and refuses the other five roles | [roles.md §3](business/roles.md) | shipped | tests/e2e/catalog-screen-access.spec.ts, tests/e2e/production-board.spec.ts |
 | A4 | Own versus all | Sales sees only its own book | Sales sees only `salesperson_id === me.id` on `Đối tác`, `Xin giá` & `Đơn hàng` | [roles.md §2](business/roles.md) | planned | - |
 
 ## Platform
@@ -145,7 +147,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Build order
 
-Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`). Catalog, quotations, sales, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; purchase, production, and the `/floor/*` pages are planned and not mounted:
+Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), footer `/me` (`Công và lương`), and 2 standalone Telegram-linked phone micro-pages (`/floor/inventory`, `/floor/job`). Catalog, quotations, sales, purchase, production, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; the `/floor/*` pages are planned and not mounted:
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
 2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping
