@@ -59,6 +59,8 @@ resolving or has no `#needle`.
 | Every correction row names a symptom and a class from the closed set (architecture, observer, routine, local, flake, security, docs); a closed row names a gate that still resolves in the file it cites; an open row names `-`, an existing gate file whose needle resolves there, or a planned gate file listed in `docs/tech/.missing-gates`, which fails once a listed file starts existing or no open row cites it; an accepted-risk row names no gate and states why | `scripts/check-corrections.mjs#corrections`, `scripts/check-corrections.mjs#missing-gates` |
 | The deploy job migrates production D1 before `cf deploy`, and a read-only preflight refuses a missing bookkeeping table on a populated database, an out-of-order pending file, or a failed data precondition | `.github/workflows/check.yml#d1-migrate-production.mjs`, `scripts/lib/d1-migrations.mjs#PRECONDITIONS` |
 
+| The three core business lifecycles hold their formal model: the quotation to order, order and fulfillment, and cash and allocation TLA+ specs pass TLC with their safety invariants and liveness properties, `docs/tech/statecharts.md` draws the user-POV statecharts, and the state strings, transitions, guards, and conservation rules stay aligned with the real domain and service functions | `tests/unit/tla-statechart-invariants.test.ts#tla-statechart-invariants` |
+
 ## Unchecked
 
 None. A rule that needs judgment is the reviewer's, listed once in `AGENTS.md` (Review rubric); a rule nothing checks and no reviewer reads is deleted, not kept as prose.
@@ -69,4 +71,8 @@ The PC runners are four instances, `pc-1` to `pc-4` under `C:\actions-runner\`, 
 
 ## Not covered
 
-Verification here is runtime only. A proof of invariants (TLA+) or of an algorithm (Lean) needs a flow whose invariants pay for a model, and none is named yet, so no formal layer exists.
+TLA+ formal models and user-POV statecharts cover the three core business lifecycles: quotation to
+sales order, sales order with purchase order and print job fulfillment, and cash voucher allocation.
+Each model is checked by TLC for safety invariants and liveness, and the drift test binds every state
+and guard to the real domain and service functions. Lean algorithm proofs remain not covered: a proof
+of an algorithm needs a flow whose invariants pay for a model, and none is named yet.
