@@ -144,11 +144,26 @@ jobs:
             .audit/evidence/e2e-results.json
             .audit/evidence/e2e-scope.json
           if-no-files-found: warn
+  tla:
+    runs-on: [self-hosted, linux, vps]
+    steps:
+      - name: Refuse fork PRs on the self-hosted runner
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run on self-hosted runners" && exit 1
+      - uses: actions/checkout@v5
+      - name: Check the three TLA+ specs
+        run: |
+          cp -r docs/tech/tla "$RUNNER_TEMP/tla"
+          cd "$RUNNER_TEMP/tla"
+          for spec in QuotationToOrder OrderAndFulfillment CashAndAllocation; do
+            echo "== $spec"
+            java -jar /opt/tla/tla2tools.jar -config "$spec.cfg" "$spec.tla"
+          done
 
   merge:
     if: github.event_name == 'pull_request'
     runs-on: [self-hosted, linux, vps]
-    needs: [check, browser, merge-e2e]
+    needs: [check, browser, merge-e2e, tla]
     steps:
       - uses: actions/checkout@v5
         with:
