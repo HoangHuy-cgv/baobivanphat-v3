@@ -153,11 +153,14 @@ describe("e2e scope helper", () => {
   it("expands real repo modules like cash through manifest depends to dependent E2E specs", () => {
     const scope = resolveE2EScope(["src/modules/cash/service/vouchers.ts"], repoRoot);
     expect(scope.full).toBe(false);
-    expect(scope.modules).toEqual(["cash", "money", "purchase", "sales"]);
+    expect(scope.modules).toEqual(["cash", "money", "production", "purchase", "sales"]);
     expect(scope.specs).toEqual([
       "tests/e2e/money.spec.ts",
+      "tests/e2e/production-board.spec.ts",
+      "tests/e2e/purchase-drawer-money.spec.ts",
       "tests/e2e/purchase.spec.ts",
       "tests/e2e/quotations.spec.ts",
+      "tests/e2e/sales-edit-history.spec.ts",
       "tests/e2e/sales.spec.ts",
     ]);
   });

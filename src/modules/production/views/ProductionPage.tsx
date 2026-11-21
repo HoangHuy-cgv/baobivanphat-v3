@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, readJson, tryReadJson, SmartDate } from "../../platform/public.ts";
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
 import { CreateWorkOrderDrawer, type CreatePayload, type ReworkTarget } from "./CreateWorkOrderDrawer.tsx";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
@@ -117,9 +117,11 @@ export default function ProductionPage() {
     if (order.salesOrderLineId === null) return;
     setRework({
       orderId: order.id,
-      code: order.code,
       salesOrderLineId: order.salesOrderLineId,
       productName: order.productName,
+      quantity: order.quantity,
+      unit: order.unit,
+      createdAt: order.createdAt,
     });
     setCreateKey((value) => value + 1);
     setError("");
@@ -175,7 +177,9 @@ export default function ProductionPage() {
                     data-testid={`production-card-${order.id}`}
                     onClick={() => openOrder(order.id)}
                   >
-                    <span className="production-card__code">{order.code}</span>
+                    <span className="production-card__code">
+                      <SmartDate at={order.createdAt} />
+                    </span>
                     <span className="production-card__name">{order.productName}</span>
                     <span className="production-card__meta">
                       {order.customerName ?? labelFor("work_order_origin", "stock")}

@@ -47,7 +47,7 @@ export function WorkOrderDrawer({
   return (
     <Drawer
       isOpen
-      title={order.code}
+      title={order.productName}
       status={
         <span className={`production-pill ${stateTone(order.state)}`} data-testid="production-view-pill">
           {labelFor("work_order_state", order.state)}
@@ -57,7 +57,7 @@ export function WorkOrderDrawer({
     >
       <div className="drawer-view">
         <div className="drawer-view__body">
-          <section className="drawer-section">
+          <div className="production-group">
             <dl className="property-list">
               <div className="property-item">
                 <dt>{labelFor("entity", "product")}</dt>
@@ -92,9 +92,9 @@ export function WorkOrderDrawer({
                 </div>
               )}
             </dl>
-          </section>
+          </div>
 
-          <section className="drawer-section">
+          <div className="production-group">
             <table className="production-table" data-testid="production-materials">
               <thead>
                 <tr>
@@ -157,9 +157,9 @@ export function WorkOrderDrawer({
                 </button>
               </form>
             ) : null}
-          </section>
+          </div>
 
-          <section className="drawer-section">
+          <div className="production-group">
             <table className="production-table" data-testid="production-steps">
               <thead>
                 <tr>
@@ -284,10 +284,10 @@ export function WorkOrderDrawer({
                 </button>
               </form>
             ) : null}
-          </section>
+          </div>
 
           {order.state === "ready" || order.state === "in_progress" ? (
-            <section className="drawer-section">
+            <div className="production-group">
               <form
                 className="production-form"
                 data-testid="production-issue-form"
@@ -324,10 +324,10 @@ export function WorkOrderDrawer({
                   {labelFor("action", "issue_material")}
                 </button>
               </form>
-            </section>
+            </div>
           ) : null}
 
-          <section className="drawer-section">
+          <div className="production-group">
             <table className="production-table" data-testid="production-issues">
               <thead>
                 <tr>
@@ -356,7 +356,7 @@ export function WorkOrderDrawer({
                 )}
               </tbody>
             </table>
-          </section>
+          </div>
 
           {error === "" ? null : (
             <p role="alert" className="production-alert" data-testid="production-alert">

@@ -221,6 +221,12 @@
   flex: 0 0 auto;
 }
 
+.production-group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 .production-stack {
   display: flex;
   flex-direction: column;
