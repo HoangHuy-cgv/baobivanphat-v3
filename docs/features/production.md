@@ -40,9 +40,11 @@ for a roll) summed across every work order on the line.
 
 The bill follows the quantity to be delivered. A line with no terminal output yet bills its ordered
 quantity. As soon as a terminal step reports output, the line bills the produced quantity, whether
-that is below, equal to, or above the ordered quantity. Gate 2 then reads that same receivable, so an
-accessory card is refused while any money remains on the produced quantity and passes once it is
-collected. Closing a work order is never refused because the bill fell short of what was ordered.
+that is below, equal to, or above the ordered quantity. The order drawer's line row uses the same
+settled quantity for its quantity and amount, so the row, `Tiền hàng`, and the total agree. Gate 2
+then reads that same receivable, so an accessory card is refused while any money remains on the
+produced quantity and passes once it is collected. Closing a work order is never refused because the
+bill fell short of what was ordered.
 
 A `combine` or `trading` line whose work order plan has no converting step keeps its produced quantity
 at zero, so it stays on the ordered quantity until a real production close exists.

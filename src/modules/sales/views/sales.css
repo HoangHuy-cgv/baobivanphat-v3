@@ -44,7 +44,28 @@
 .order-lines {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
   font-size: var(--text-compact);
+}
+
+.order-lines th:nth-child(1),
+.order-lines td:nth-child(1) {
+  width: 44%;
+}
+
+.order-lines th:nth-child(2),
+.order-lines td:nth-child(2) {
+  width: 16%;
+}
+
+.order-lines th:nth-child(3),
+.order-lines td:nth-child(3) {
+  width: 18%;
+}
+
+.order-lines th:nth-child(4),
+.order-lines td:nth-child(4) {
+  width: 22%;
 }
 
 .order-lines th {
@@ -67,7 +88,6 @@
 }
 
 .order-line__name {
-  display: block;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -109,7 +129,7 @@
 
 .order-summary {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) max-content max-content;
+  grid-template-columns: 96px minmax(0, 1fr);
   column-gap: 16px;
   align-items: start;
 }
@@ -126,8 +146,9 @@
 }
 
 .order-pay {
-  grid-column: 3 / -1;
+  grid-column: 2;
   justify-self: end;
+  max-width: 100%;
   display: grid;
   grid-template-columns: max-content max-content;
   justify-content: end;
@@ -1522,30 +1543,6 @@
 
   .order-pay-sheet > .order-pay {
     grid-column: 1;
-  }
-
-  .order-lines {
-    table-layout: fixed;
-  }
-
-  .order-lines th:nth-child(1),
-  .order-lines td:nth-child(1) {
-    width: 40%;
-  }
-
-  .order-lines th:nth-child(2),
-  .order-lines td:nth-child(2) {
-    width: 18%;
-  }
-
-  .order-lines th:nth-child(3),
-  .order-lines td:nth-child(3) {
-    width: 20%;
-  }
-
-  .order-lines th:nth-child(4),
-  .order-lines td:nth-child(4) {
-    width: 22%;
   }
 
   .order-line__name > div {

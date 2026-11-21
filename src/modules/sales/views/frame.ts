@@ -304,7 +304,9 @@ export function drawerMoney(
 ): MoneyLine[] {
   const preVat = order.goods + order.toolAmount;
   const vat = order.orderTotal - preVat;
-  const rows: MoneyLine[] = [{ label: "Tiền hàng", value: formatAmount(order.goods), strong: false }];
+  const rows: MoneyLine[] = [
+    { label: "Tiền hàng", value: formatAmount(order.goods), strong: false, testId: "sales-money-goods" },
+  ];
   if (order.toolAmount > 0) {
     rows.push({ label: toolRowLabel(order.printType), value: formatAmount(order.toolAmount), strong: false });
   }

@@ -809,11 +809,62 @@ test("gate 2 follows the delivered quantity and the bill settles at the produced
     expect(order.orderReceivable).toBe(0);
   });
 
-  await test.step("the order drawer shows the settled bill", async () => {
+  await test.step("the order drawer shows the settled bill on settled line amounts", async () => {
     await page.goto("/sales");
     await page.getByTestId(`sales-row-${short.code}`).click();
+    await expect(page.getByTestId(`sales-line-qty-${short.lineId}`)).toHaveText("900 túi");
+    await expect(page.getByTestId(`sales-line-amount-${short.lineId}`)).toHaveText("4.500.000 đ");
+    await expect(page.getByTestId("sales-money-goods")).toHaveText("4.500.000 đ");
     await expect(page.getByTestId("sales-money-total")).toHaveText("4.860.000 đ");
     await expect(page.getByTestId("sales-money-receivable")).toHaveText("0 đ");
+
+    const toNumber = (text: string | null): number =>
+      Number((text ?? "").replace(/[^\d]/g, ""));
+    const lineAmounts = await page
+      .locator('[data-testid^="sales-line-amount-"]')
+      .allTextContents();
+    const toolRow = page.getByTestId("sales-view-tool-row");
+    const toolAmount =
+      (await toolRow.count()) === 0
+        ? 0
+        : toNumber(await toolRow.locator("td").last().textContent());
+    const goods = toNumber(await page.getByTestId("sales-money-goods").textContent());
+    expect(lineAmounts.reduce((total, value) => total + toNumber(value), 0) + toolAmount).toBe(goods);
+
+    const fit = await page.evaluate(() => {
+      const measure = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (element === null) return null;
+        const rect = element.getBoundingClientRect();
+        return {
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+          right: rect.right,
+        };
+      };
+      const panel = document.querySelector<HTMLElement>(".drawer-panel");
+      return {
+        panelRight: panel === null ? null : panel.getBoundingClientRect().right,
+        head: measure('[data-testid="sales-view-lines"] th:last-child'),
+        line: measure('[data-testid^="sales-line-amount-"]'),
+        receivable: measure('[data-testid="sales-money-receivable"]'),
+        total: measure('[data-testid="sales-money-total"]'),
+      };
+    });
+    expect(fit.panelRight, "drawer panel").not.toBeNull();
+    for (const [name, cell] of [
+      ["amount header", fit.head],
+      ["line amount", fit.line],
+      ["amount to collect", fit.total],
+      ["receivable", fit.receivable],
+    ] as const) {
+      expect(cell, `${name} cell`).not.toBeNull();
+      expect(cell?.scrollWidth, `${name} content`).toBeLessThanOrEqual(cell?.clientWidth ?? 0);
+      expect(cell?.right, `${name} right edge`).toBeLessThanOrEqual(fit.panelRight ?? 0);
+    }
+    expect(fit.line, "line amount cell").not.toBeNull();
+    expect(fit.receivable, "receivable cell").not.toBeNull();
+
     await page.screenshot({ path: path.join(RUN_DIR, "settled-order.png"), fullPage: false });
   });
 

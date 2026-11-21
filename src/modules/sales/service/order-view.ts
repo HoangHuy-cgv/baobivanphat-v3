@@ -74,8 +74,9 @@ function viewLine(
     produced: [microsToQuantity(production.producedMicros)],
     delivered: [],
   });
+  const settledMicros = settledQuantityMicros(line.quantityMicros, production.producedMicros);
   const lineAmount =
-    line.unitPrice === null ? 0 : lineGoodsFromMicros(line.quantityMicros, line.unitPrice);
+    line.unitPrice === null ? 0 : lineGoodsFromMicros(settledMicros, line.unitPrice);
   return {
     id: line.id,
     productId: line.productId,

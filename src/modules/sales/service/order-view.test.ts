@@ -69,6 +69,8 @@ describe("production settlement on the order view", () => {
     expect(reported.amountToCollect).toBe(4_860_000);
     expect(reported.orderReceivable).toBe(4_860_000);
     expect(reported.lines[0]?.ledger.settled).toBe(900);
+    expect(reported.lines[0]?.lineAmount).toBe(4_500_000);
+    expect(reported.goods).toBe(4_500_000);
   });
 
   it("settles a short run at the produced quantity and an overrun above the ordered quantity", () => {
