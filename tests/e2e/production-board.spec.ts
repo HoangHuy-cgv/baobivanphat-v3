@@ -8,7 +8,7 @@ const WORKSHOP = "0901000005";
 
 const RUN_DIR = process.env.PRODUCTION_EVIDENCE_DIR
   ? path.resolve(process.env.PRODUCTION_EVIDENCE_DIR)
-  : path.resolve(import.meta.dirname, "../../.audit/evidence/production/round-1");
+  : path.resolve(import.meta.dirname, "../../.audit/evidence/production/round-3");
 
 type Reply = Record<string, unknown> & { status: number; error?: string };
 
@@ -562,6 +562,326 @@ test("stock work order runs a stocked Túi NGCS product into stock with no sales
   await expect(page.getByTestId("production-column-done")).toContainText("SX-");
 
   await page.context().close();
+});
+
+test("gate 2 follows the delivered quantity and the bill settles at the produced output", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(300_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  await newPage(page, DIRECTOR);
+
+  const supplier = await api(page, "POST", "/api/catalog/partners", {
+    name: `NCC tiền ${stamp}`,
+    roles: ["supplier"],
+    supplierKind: "material",
+    supplierPaymentMode: "credit",
+  });
+  expect(supplier.status).toBe(201);
+  const supplierId = must(supplier.partner as { id: string } | undefined, "supplier").id;
+
+  const film = await api(page, "POST", "/api/catalog/materials", {
+    name: `Màng tiền ${stamp}`,
+    group: "film",
+    unit: "meter",
+  });
+  expect(film.status).toBe(201);
+  const filmId = must(film.material as { id: string } | undefined, "film").id;
+  await ensureScrapMaterial(page, stamp);
+
+  const postpaid = await api(page, "POST", "/api/catalog/partners", {
+    name: `Khách trả sau ${stamp}`,
+    roles: ["customer"],
+    customerPaymentMode: "postpaid",
+  });
+  expect(postpaid.status).toBe(201);
+  const postpaidId = must(postpaid.partner as { id: string } | undefined, "postpaid").id;
+
+  const credit = await api(page, "POST", "/api/catalog/partners", {
+    name: `Khách công nợ ${stamp}`,
+    roles: ["customer"],
+    customerPaymentMode: "credit",
+  });
+  expect(credit.status).toBe(201);
+  const creditId = must(credit.partner as { id: string } | undefined, "credit").id;
+
+  const product = await api(page, "POST", "/api/catalog/products", {
+    name: `Túi vòi ${stamp}`,
+    productGroup: "laminated_pouch",
+    printType: "rotogravure",
+    pouchStyle: "stand_up_pouch",
+    sealType: "none",
+    closure: "spout",
+    features: [],
+    handleType: "none",
+    lengthMm: "240",
+    widthMm: "160",
+    thicknessMic: "80",
+    bottomGussetMm: "40",
+    cutPitchMm: "100",
+    sellingPrice: "5000",
+  });
+  expect(product.status).toBe(201);
+  const productId = must(product.product as { id: string } | undefined, "product").id;
+
+  const bom = await api(page, "POST", `/api/catalog/products/${productId}/bom`, {
+    lines: [{ materialId: filmId, quantity: "1.2" }],
+  });
+  expect(bom.status).toBe(200);
+
+  const purchase = await api(page, "POST", "/api/purchase/orders", {
+    origin: "stock",
+    supplierId,
+    lines: [{ kind: "plain_film", materialId: filmId, quantity: 6000, unitPrice: 50_000 }],
+  });
+  expect(purchase.status).toBe(201);
+  const purchaseId = must(purchase.order as { id: string } | undefined, "purchase").id;
+  const purchaseDetail = await api(page, "GET", `/api/purchase/orders/${purchaseId}`);
+  expect(purchaseDetail.status).toBe(200);
+  const purchaseLineId = must(
+    (purchaseDetail.order as { lines: { id: string }[] }).lines[0]?.id,
+    "purchase line",
+  );
+  const receipt = await api(page, "POST", `/api/purchase/orders/${purchaseId}/receipts`, {
+    lines: [{ lineId: purchaseLineId, quantity: 6000 }],
+  });
+  expect(receipt.status).toBe(201);
+
+  const creditProduct = await api(page, "POST", "/api/catalog/products", {
+    name: `Túi vòi công nợ ${stamp}`,
+    productGroup: "laminated_pouch",
+    printType: "rotogravure",
+    pouchStyle: "stand_up_pouch",
+    sealType: "none",
+    closure: "spout",
+    features: [],
+    handleType: "none",
+    lengthMm: "240",
+    widthMm: "160",
+    thicknessMic: "80",
+    bottomGussetMm: "40",
+    cutPitchMm: "100",
+    sellingPrice: "5000",
+    customerId: creditId,
+  });
+  expect(creditProduct.status).toBe(201);
+  const creditProductId = must(creditProduct.product as { id: string } | undefined, "credit product").id;
+  const creditBom = await api(page, "POST", `/api/catalog/products/${creditProductId}/bom`, {
+    lines: [{ materialId: filmId, quantity: "1.2" }],
+  });
+  expect(creditBom.status).toBe(200);
+
+  async function confirmedOrder(customerId: string, quantity: number, lineProductId: string = productId) {
+    const created = await api(page, "POST", "/api/sales/orders", {
+      customerId,
+      orderType: "new_print",
+      designFileKey: `design/gate2-${stamp}.png`,
+      lines: [{ productId: lineProductId, quantity, unitPrice: 5000 }],
+    });
+    expect(created.status).toBe(201);
+    const order = created.order as { id: string; code: string; amountToCollect: number };
+    const confirmed = await api(page, "POST", `/api/sales/orders/${order.id}/confirm`);
+    expect(confirmed.status).toBe(200);
+    const routed = await api(page, "POST", `/api/sales/orders/${order.id}/route`, { route: "in_house" });
+    expect(routed.status).toBe(200);
+    const detail = await api(page, "GET", `/api/sales/orders/${order.id}`);
+    expect(detail.status).toBe(200);
+    const line = must(
+      (detail.order as { lines: { id: string }[] }).lines[0]?.id,
+      "sales line",
+    );
+    const workOrder = await api(page, "POST", "/api/production/orders", { origin: "sales", salesOrderLineId: line });
+    expect(workOrder.status).toBe(201);
+    const workOrderId = must(workOrder.order as { id: string } | undefined, "work order").id;
+    const approved = await api(page, "POST", `/api/production/orders/${workOrderId}/approve`);
+    expect(approved.status).toBe(200);
+    return { orderId: order.id, code: order.code, lineId: line, workOrderId, ordered: order.amountToCollect };
+  }
+
+  async function report(workOrderId: string, step: string, good: number) {
+    const stepId = await stepIdOf(page, workOrderId, step);
+    return api(page, "POST", `/api/production/orders/${workOrderId}/steps/${stepId}/report`, {
+      goodQuantity: good,
+      machine: "Máy vòi",
+      scrap: [
+        { kind: "blown_plastic", quantity: 0 },
+        { kind: "laminated_film", quantity: 0 },
+        { kind: "mono_film", quantity: 0 },
+      ],
+    });
+  }
+
+  const short = await confirmedOrder(postpaidId, 1000);
+  expect(short.ordered).toBe(5_400_000);
+
+  await test.step("a 900 output bills 4.860.000 and refuses the accessory card", async () => {
+    expect((await report(short.workOrderId, "cut", 900)).status).toBe(200);
+    const detail = await api(page, "GET", `/api/sales/orders/${short.orderId}`);
+    const order = detail.order as { amountToCollect: number; orderReceivable: number };
+    expect(order.amountToCollect).toBe(4_860_000);
+    expect(order.orderReceivable).toBe(4_860_000);
+
+    const refused = await report(short.workOrderId, "fit_spout", 900);
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("gate2_receivable_unpaid");
+
+    await page.goto("/production");
+    await page.getByTestId(`production-card-${short.workOrderId}`).click();
+    await expect(page.getByTestId("production-report-form")).toBeVisible();
+    const spoutStep = await stepIdOf(page, short.workOrderId, "fit_spout");
+    await page.getByTestId("production-report-step").selectOption(spoutStep);
+    await page.getByTestId("production-report-machine").fill("Máy dập vòi");
+    await page.getByTestId("production-report-good").fill("900");
+    for (const kind of ["blown_plastic", "laminated_film", "mono_film"]) {
+      await page.getByTestId(`production-scrap-${kind}`).fill("0");
+    }
+    const [refusedInUi] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().includes(`/api/production/orders/${short.workOrderId}/steps/${spoutStep}/report`) &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-report-submit").click(),
+    ]);
+    expect(refusedInUi.status()).toBe(400);
+    await expect(page.getByTestId("production-alert")).toContainText("công nợ");
+    await page.screenshot({ path: path.join(RUN_DIR, "gate2-refusal.png"), fullPage: false });
+  });
+
+  await test.step("a partial collection still refuses, and the amount for 900 clears it", async () => {
+    const partial = await api(page, "POST", "/api/money/vouchers", {
+      category: "customer_receipt",
+      partnerId: postpaidId,
+      account: "sacom",
+      unit: "van_phat",
+      amount: 4_000_000,
+      note: `Thu một phần ${short.code}`,
+      allocations: [{ referenceType: "sales_order", referenceId: short.orderId, allocatedAmount: 4_000_000 }],
+    });
+    expect(partial.status).toBe(201);
+    const stillRefused = await report(short.workOrderId, "fit_spout", 900);
+    expect(stillRefused.status).toBe(400);
+    expect(stillRefused.error).toBe("gate2_receivable_unpaid");
+
+    const rest = await api(page, "POST", "/api/money/vouchers", {
+      category: "customer_receipt",
+      partnerId: postpaidId,
+      account: "sacom",
+      unit: "van_phat",
+      amount: 860_000,
+      note: `Thu đủ ${short.code}`,
+      allocations: [{ referenceType: "sales_order", referenceId: short.orderId, allocatedAmount: 860_000 }],
+    });
+    expect(rest.status).toBe(201);
+
+    const [reported] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().includes(`/api/production/orders/${short.workOrderId}/steps/`) &&
+          response.url().endsWith("/report") &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-report-submit").click(),
+    ]);
+    expect(reported.status()).toBe(200);
+
+    const [closed] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/production/orders/${short.workOrderId}/close`) &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-close").click(),
+    ]);
+    expect(closed.status()).toBe(200);
+
+    const detail = await api(page, "GET", `/api/sales/orders/${short.orderId}`);
+    const order = detail.order as {
+      amountToCollect: number;
+      orderReceivable: number;
+      orderPaid: number;
+    };
+    expect(order.amountToCollect).toBe(4_860_000);
+    expect(order.orderPaid).toBe(4_860_000);
+    expect(order.orderReceivable).toBe(0);
+  });
+
+  await test.step("the order drawer shows the settled bill on settled line amounts", async () => {
+    await page.goto("/sales");
+    await page.getByTestId(`sales-row-${short.code}`).click();
+    await expect(page.getByTestId(`sales-line-qty-${short.lineId}`)).toHaveText("900 túi");
+    await expect(page.getByTestId(`sales-line-amount-${short.lineId}`)).toHaveText("4.500.000 đ");
+    await expect(page.getByTestId("sales-money-goods")).toHaveText("4.500.000 đ");
+    await expect(page.getByTestId("sales-money-total")).toHaveText("4.860.000 đ");
+    await expect(page.getByTestId("sales-money-receivable")).toHaveText("0 đ");
+
+    const toNumber = (text: string | null): number =>
+      Number((text ?? "").replace(/[^\d]/g, ""));
+    const lineAmounts = await page
+      .locator('[data-testid^="sales-line-amount-"]')
+      .allTextContents();
+    const toolRow = page.getByTestId("sales-view-tool-row");
+    const toolAmount =
+      (await toolRow.count()) === 0
+        ? 0
+        : toNumber(await toolRow.locator("td").last().textContent());
+    const goods = toNumber(await page.getByTestId("sales-money-goods").textContent());
+    expect(lineAmounts.reduce((total, value) => total + toNumber(value), 0) + toolAmount).toBe(goods);
+
+    const fit = await page.evaluate(() => {
+      const measure = (selector: string) => {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (element === null) return null;
+        const rect = element.getBoundingClientRect();
+        return {
+          scrollWidth: element.scrollWidth,
+          clientWidth: element.clientWidth,
+          right: rect.right,
+        };
+      };
+      const panel = document.querySelector<HTMLElement>(".drawer-panel");
+      return {
+        panelRight: panel === null ? null : panel.getBoundingClientRect().right,
+        head: measure('[data-testid="sales-view-lines"] th:last-child'),
+        line: measure('[data-testid^="sales-line-amount-"]'),
+        receivable: measure('[data-testid="sales-money-receivable"]'),
+        total: measure('[data-testid="sales-money-total"]'),
+      };
+    });
+    expect(fit.panelRight, "drawer panel").not.toBeNull();
+    for (const [name, cell] of [
+      ["amount header", fit.head],
+      ["line amount", fit.line],
+      ["amount to collect", fit.total],
+      ["receivable", fit.receivable],
+    ] as const) {
+      expect(cell, `${name} cell`).not.toBeNull();
+      expect(cell?.scrollWidth, `${name} content`).toBeLessThanOrEqual(cell?.clientWidth ?? 0);
+      expect(cell?.right, `${name} right edge`).toBeLessThanOrEqual(fit.panelRight ?? 0);
+    }
+    expect(fit.line, "line amount cell").not.toBeNull();
+    expect(fit.receivable, "receivable cell").not.toBeNull();
+
+    await page.screenshot({ path: path.join(RUN_DIR, "settled-order.png"), fullPage: false });
+  });
+
+  await test.step("a 1.050 output settles above the ordered quantity", async () => {
+    const over = await confirmedOrder(postpaidId, 1000);
+    expect((await report(over.workOrderId, "cut", 1050)).status).toBe(200);
+    const detail = await api(page, "GET", `/api/sales/orders/${over.orderId}`);
+    const order = detail.order as { amountToCollect: number };
+    expect(order.amountToCollect).toBe(5_670_000);
+  });
+
+  await test.step("a credit order skips the gate", async () => {
+    const creditOrder = await confirmedOrder(creditId, 1000, creditProductId);
+    expect((await report(creditOrder.workOrderId, "cut", 900)).status).toBe(200);
+    const spout = await report(creditOrder.workOrderId, "fit_spout", 900);
+    expect(spout.status).toBe(200);
+  });
 });
 
 test("workshop manager opens the board and warehouse is refused", async ({ browser, request }) => {

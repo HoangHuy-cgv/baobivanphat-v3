@@ -495,13 +495,15 @@ export function SalesFrame({
                             </button>
                           ) : null}
                         </td>
-                        <td className="num">
+                        <td className="num" data-testid={`sales-line-qty-${line.id}`}>
                           {quantityLabel(line.ledger.settled, line.productGroup)}
                         </td>
                         <td className="num">
                           {line.unitPrice !== null ? formatAmount(line.unitPrice) : "—"}
                         </td>
-                        <td className="num">{formatAmount(line.lineAmount)}</td>
+                        <td className="num" data-testid={`sales-line-amount-${line.id}`}>
+                          {formatAmount(line.lineAmount)}
+                        </td>
                       </tr>
                       <ProgressBars line={line} />
                     </Fragment>

@@ -138,15 +138,15 @@ The guard covers every kind in that list, not only the kinds that have storage t
 
 * **Line Amount (`line_amount`)**: Rounded per line so displayed line amounts equal `Tổng tiền` reliably:
   $$\text{line\_amount} = \text{round}(\text{qty} \times \text{unit\_price})$$
-* **Settled Quantity (`settled_qty`)**: Prevents premature Gate 2 unlocks on partial reports / multi-`SX`, and handles `+2%` / short `IN` / short `PO` cleanly:
-  * While any `SX` on the line is still open (`draft`/`ready`/`in_progress`) OR no finished `SX`/`IN` closes the commitment, `settled_qty` stays at `max(ordered_qty, produced_qty)` (`ordered_qty` baseline; `+2%` overrun updates collectible settlement total at final `PX` while mid-run Gate 2 accessory checks compare against the original `ordered_qty` payment ceiling so floor cards never freeze!).
-  * Once all planned `SX` for the line reach `done` (with `open_sx === 0 && produced_qty > 0`), `settled_qty = produced_qty`.
-  * For non-`SX` lines (`single_film_pouch`, `laminated_pouch` `trading` without `tag`), `settled_qty` tracks `ordered_qty` until final `IN` close (`in_returned_good_qty`) or intentionally closed short `PO` (`received_qty`).
+* **Settled Quantity (`settled_qty`)**: The bill follows the quantity that will physically leave the factory, never the ordered quantity once output exists.
+  * A production line's quantity to be delivered is the good output on the terminal converting step (`cut` for a pouch, `laminate` for a roll) summed across every `SX` on the line. `settled_qty = produced_qty` when `produced_qty > 0`, otherwise `ordered_qty`.
+  * A stock `Túi NGCS` line and a supplier-purchase line always deliver exactly `ordered_qty`, so their `settled_qty` is `ordered_qty`.
+  * The line's produced quantity and its open `SX` count live in one `sales_line_ledger` row, written for the line by production through the sales command in the same batch as the work order change.
 * **Amount to Collect (`amount_to_collect`)**:
   $$\text{amount\_to\_collect} = \text{round}\big((\sum \text{line\_amount}(\text{settled\_qty}, \text{unit\_price}) + \text{tool\_cost}) \times (1 + \text{VAT\_RATE}/100)\big)$$
 * **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
-  Opens for **`prepaid`, `postpaid`, and `credit`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`.
+  Opens for **`prepaid`, `postpaid`, and `credit`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`. A short production run is not an overpayment case, because the bill already follows the quantity to be delivered; an overpayment comes only from a cancellation or an explicit over-collection.
 * **Gate 2 (Accessory Steps)**: Owned by [money.md §3.3](money.md). Delivery payment is a separate rule in §4.1.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.
@@ -199,6 +199,8 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 * **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
 * **Payment before delivery (`v3-delivery-payment-modes-2026-11-18`)**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The pure guard lives in the sales model until the `PX` route is built. Gate 2 accessory rules stay in [money.md §3.3](money.md).
+* **Delivery source split (`v3-delivery-source-split-2026-11-21`)**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
+* **Delivery readiness (`v3-delivery-readiness-2026-11-21`)**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity. Building `PX` is a later slice; [FEATURES.md](../FEATURES.md) D2 carries it as planned.
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |

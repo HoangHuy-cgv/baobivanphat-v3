@@ -11,6 +11,12 @@ export type WorkOrderState = (typeof WORK_ORDER_STATES)[number];
 export const WORK_STEPS = ["laminate", "cut", "fit_spout", "fit_handle", "fit_tag"] as const;
 export type WorkStep = (typeof WORK_STEPS)[number];
 
+export const ACCESSORY_STEPS: readonly WorkStep[] = ["fit_spout", "fit_handle", "fit_tag"];
+
+export function isAccessoryStep(step: string): boolean {
+  return (ACCESSORY_STEPS as readonly string[]).includes(step);
+}
+
 export const SCRAP_KINDS = ["blown_plastic", "laminated_film", "mono_film"] as const;
 export type ScrapKind = (typeof SCRAP_KINDS)[number];
 
@@ -42,7 +48,8 @@ export type ProductionErrorCode =
   | "work_order_has_output"
   | "missing_scrap_weigh"
   | "no_work_steps"
-  | "scrap_item_missing";
+  | "scrap_item_missing"
+  | "gate2_receivable_unpaid";
 
 export class ProductionError extends Error {
   readonly code: ProductionErrorCode;
@@ -152,4 +159,42 @@ export function allStepsDone(steps: readonly { state: string }[]): boolean {
 
 export function anyStepReported(steps: readonly { state: string }[]): boolean {
   return steps.some((step) => step.state === "done");
+}
+
+export type LineOrderFacts = { state: WorkOrderState; producedMicros: number };
+
+export type LineCounts = { producedMicros: number; openWorkOrders: number };
+
+export type LineCountChange =
+  | { kind: "open" }
+  | { kind: "close" }
+  | { kind: "output"; deltaMicros: number };
+
+export function lineCounts(orders: readonly LineOrderFacts[]): LineCounts {
+  let producedMicros = 0;
+  let openWorkOrders = 0;
+  for (const order of orders) {
+    if (order.state === "cancel") continue;
+    producedMicros += order.producedMicros;
+    if (order.state === "draft" || order.state === "ready" || order.state === "in_progress") {
+      openWorkOrders += 1;
+    }
+  }
+  return { producedMicros, openWorkOrders };
+}
+
+export function applyLineChange(counts: LineCounts, change: LineCountChange): LineCounts {
+  if (change.kind === "open") {
+    return { producedMicros: counts.producedMicros, openWorkOrders: counts.openWorkOrders + 1 };
+  }
+  if (change.kind === "close") {
+    return {
+      producedMicros: counts.producedMicros,
+      openWorkOrders: Math.max(0, counts.openWorkOrders - 1),
+    };
+  }
+  return {
+    producedMicros: Math.max(0, counts.producedMicros + change.deltaMicros),
+    openWorkOrders: counts.openWorkOrders,
+  };
 }

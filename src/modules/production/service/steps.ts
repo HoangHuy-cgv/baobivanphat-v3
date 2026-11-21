@@ -1,7 +1,9 @@
 import type { Env } from "../../platform/public.ts";
 import { listMaterials } from "../../catalog/public.ts";
+import { gate2Refusal } from "../../sales/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
 import {
+  isAccessoryStep,
   parseQuantityMicros,
   productUnit,
   SCRAP_KINDS,
@@ -10,6 +12,7 @@ import {
   type ScrapKind,
 } from "../model/production.ts";
 import { loadContext, postMovements, workOrderMovement } from "./context.ts";
+import { lineLedgerStatements } from "./ledger.ts";
 import { viewOf } from "./orders.ts";
 import { readSalesIndex } from "./board.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
@@ -66,6 +69,19 @@ export function reportStep(env: Env, request: Request, id: string, stepId: strin
     if (step === undefined) throw new ProductionError("invalid_step", `${stepId} names no step`);
     if (step.state === "done") {
       throw new ProductionError("invalid_work_order_state", "a reported step is corrected, not reported again");
+    }
+    const sales = await readSalesIndex(env);
+    if (isAccessoryStep(step.step) && context.order.salesOrderId !== null) {
+      const salesOrder = sales.byOrderId.get(context.order.salesOrderId);
+      if (
+        salesOrder !== undefined &&
+        gate2Refusal(salesOrder.paymentMode, salesOrder.orderReceivable) === "gate2_receivable_unpaid"
+      ) {
+        throw new ProductionError(
+          "gate2_receivable_unpaid",
+          "an accessory step waits until the order carries no receivable",
+        );
+      }
     }
     const body = await readBody(request);
     const unit = productUnit(context.order.productGroup);
@@ -130,6 +146,11 @@ export function reportStep(env: Env, request: Request, id: string, stepId: strin
         ),
       now,
     );
+    const outputDelta = step.step === terminal ? goodMicros - step.goodMicros : 0;
+    const ledger =
+      outputDelta === 0
+        ? []
+        : await lineLedgerStatements(env, context.order, { kind: "output", deltaMicros: outputDelta }, seconds);
     await env.DB.batch([
       ...scrapRows.map((row) =>
         env.DB.prepare(
@@ -143,8 +164,9 @@ export function reportStep(env: Env, request: Request, id: string, stepId: strin
       env.DB.prepare(
         "update work_order set state = 'in_progress', updated_at = ? where id = ? and state = 'ready'",
       ).bind(seconds, id),
+      ...ledger,
     ]);
-    return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
+    return json({ order: await viewOf(env, await loadContext(env, id), sales) }, 200);
   });
 }
 
@@ -183,7 +205,15 @@ export function correctStep(env: Env, request: Request, id: string, stepId: stri
         new Date(),
       );
     }
-    await env.DB.prepare("update work_order_step set good_micros = ? where id = ?").bind(goodMicros, step.id).run();
+    const seconds = Math.floor(Date.now() / 1000);
+    const ledger =
+      delta === 0
+        ? []
+        : await lineLedgerStatements(env, context.order, { kind: "output", deltaMicros: delta }, seconds);
+    await env.DB.batch([
+      env.DB.prepare("update work_order_step set good_micros = ? where id = ?").bind(goodMicros, step.id),
+      ...ledger,
+    ]);
     return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
   });
 }

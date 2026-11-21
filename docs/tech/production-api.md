@@ -15,7 +15,7 @@ the write handlers check the action named in §2.
 | `401` | `unauthorized` |
 | `403` | `no_permission` |
 | `404` | `work_order_not_found`, `order_not_found`, `line_not_found`, `product_not_found` |
-| `400` | `invalid_origin`, `invalid_quantity`, `invalid_work_order_state`, `invalid_material`, `invalid_step`, `missing_route`, `product_not_saleable`, `insufficient_raw_material`, `negative_stock`, `missing_reason`, `work_order_has_output`, `missing_scrap_weigh`, `no_work_steps`, `scrap_item_missing` |
+| `400` | `invalid_origin`, `invalid_quantity`, `invalid_work_order_state`, `invalid_material`, `invalid_step`, `missing_route`, `product_not_saleable`, `insufficient_raw_material`, `negative_stock`, `missing_reason`, `work_order_has_output`, `missing_scrap_weigh`, `no_work_steps`, `scrap_item_missing`, `gate2_receivable_unpaid` |
 
 Quantities on the wire are plain numbers in the row's own unit (`meter`, `kg`, `piece`, `roll`); the
 database stores micros. `piece` and `roll` take whole numbers. A product quantity uses the unit of its
@@ -112,6 +112,13 @@ Reporting the terminal converting step (`cut` for `laminated_pouch` `in_house`, 
 `stock` run; `laminate` for `laminated_roll`) posts one `production_in` for `goodQuantity` into
 `van_phat`. Accessory steps post no product quantity. A cut step whose computed waste is above 2% sets
 `wasteWarning`, and the report still posts.
+
+An accessory report (`fit_spout`, `fit_handle`, `fit_tag`) on a work order that belongs to a sales
+line is checked against Gate 2 before anything is written. On a `prepaid` or `postpaid` order whose
+`orderReceivable` is above zero the whole request is refused `400 gate2_receivable_unpaid` and no
+row changes. `orderReceivable` is already computed on the delivered quantity: the produced terminal
+output when it is above zero, the ordered quantity otherwise. A `credit` order passes. A stock work
+order has no sales line and is never gated. `laminate` and `cut` are never gated.
 
 ### Step correction
 
@@ -288,5 +295,30 @@ WorkOrderIssueView = {
   `work_order_has_output`.
 * Every movement is one ledger row with `reference_type = 'work_order'` and the work order id as
   `reference_id`, stamped on its own date. The stock card reads them in the order they happened.
+
+## 5. Line settlement
+
+Sales owns one ledger row per sales line, `sales_line_ledger`, holding `produced_micros` and
+`open_work_orders`. Production never writes that table directly. It calls
+`recordLineProductionStatement` in `src/modules/sales/public.ts`, which returns a prepared statement
+that goes into the same `env.DB.batch` as the work order change, so the work order and the line row
+commit or roll back together.
+
+| Work order event | Line change |
+| :--- | :--- |
+| `POST /api/production/orders` on a sales line | `{ kind: "open" }`, one more open work order |
+| A terminal step report or correction | `{ kind: "output", deltaMicros }`, produced moves by the good-output difference |
+| `close` | `{ kind: "close" }`, one fewer open work order, produced keeps the reported output |
+| `cancel` | `{ kind: "close" }`, one fewer open work order, produced adds nothing |
+
+The counts are recomputed from the work orders on the line before the change, so the row heals itself
+if an older work order predates the ledger. `sales_line_ledger` is backfilled once from `work_order`
+in `drizzle/0043_sales_line_ledger.sql`.
+
+Sales bills `settled_qty = produced` whenever `produced > 0`, otherwise `ordered_qty`. A production
+line's produced quantity is the terminal converting output summed across every work order on the
+line, so a short run bills short and an overrun bills the overrun. Gate 2 reads `order_receivable`
+under that same bill. `amount_to_collect`, `order_receivable`, and `refundDue` then follow the
+existing money formulas with no manual action. A short run is not an overpayment case.
 * `computed waste` (`theoretical_bags - good_bags`) creates no movement. `closed_qty` is not stored;
   the production quantity is the terminal step's reported good output.

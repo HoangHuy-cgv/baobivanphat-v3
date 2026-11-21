@@ -136,6 +136,15 @@ export async function readWorkOrderRow(env: Env, id: string): Promise<WorkOrderR
   return row === null ? null : orderOf(row);
 }
 
+export async function listLineWorkOrders(env: Env, lineId: string): Promise<WorkOrderRow[]> {
+  const result = await env.DB.prepare(
+    `select ${ORDER_COLUMNS} from work_order where sales_order_line_id = ? order by created_at, code`,
+  )
+    .bind(lineId)
+    .all<OrderDbRow>();
+  return (result.results ?? []).map(orderOf);
+}
+
 export async function listMaterialRows(env: Env, workOrderIds: readonly string[]): Promise<MaterialLineRow[]> {
   if (workOrderIds.length === 0) return [];
   const marks = workOrderIds.map(() => "?").join(",");
