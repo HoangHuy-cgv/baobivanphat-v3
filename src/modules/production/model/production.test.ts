@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyLineChange,
+  isAccessoryStep,
+  lineCounts,
   parseQuantityMicros,
   proratedRequirement,
   productUnit,
@@ -73,8 +76,7 @@ describe("quantities", () => {
   });
 });
 
-describe("waste", () => {
-  it("computes theoretical bags from the cut pitch", () => {
+describe("waste", () => {  it("computes theoretical bags from the cut pitch", () => {
     expect(theoreticalBagsMicros(1_000_000_000, 100)).toBe(10_000_000_000);
   });
 
@@ -82,5 +84,43 @@ describe("waste", () => {
     expect(wasteWarning(10_000_000_000, 9_800_000_000)).toBe(false);
     expect(wasteWarning(10_000_000_000, 9_799_999_999)).toBe(true);
     expect(wasteWarning(0, 0)).toBe(false);
+  });
+});
+
+describe("line production report", () => {
+  it("treats spout, handle, and tag as the accessory steps and nothing else", () => {
+    expect(isAccessoryStep("fit_spout")).toBe(true);
+    expect(isAccessoryStep("fit_handle")).toBe(true);
+    expect(isAccessoryStep("fit_tag")).toBe(true);
+    expect(isAccessoryStep("cut")).toBe(false);
+    expect(isAccessoryStep("laminate")).toBe(false);
+  });
+
+  it("sums produced output over live work orders and counts only the open ones", () => {
+    expect(
+      lineCounts([
+        { state: "done", producedMicros: 800_000_000 },
+        { state: "in_progress", producedMicros: 100_000_000 },
+        { state: "draft", producedMicros: 0 },
+        { state: "cancel", producedMicros: 500_000_000 },
+      ]),
+    ).toEqual({ producedMicros: 900_000_000, openWorkOrders: 2 });
+  });
+
+  it("opens, closes, and corrects one line without losing the other count", () => {
+    const opened = applyLineChange({ producedMicros: 0, openWorkOrders: 0 }, { kind: "open" });
+    expect(opened).toEqual({ producedMicros: 0, openWorkOrders: 1 });
+    const reported = applyLineChange(opened, { kind: "output", deltaMicros: 900_000_000 });
+    expect(reported).toEqual({ producedMicros: 900_000_000, openWorkOrders: 1 });
+    const corrected = applyLineChange(reported, { kind: "output", deltaMicros: -100_000_000 });
+    expect(corrected).toEqual({ producedMicros: 800_000_000, openWorkOrders: 1 });
+    expect(applyLineChange(corrected, { kind: "close" })).toEqual({
+      producedMicros: 800_000_000,
+      openWorkOrders: 0,
+    });
+    expect(applyLineChange({ producedMicros: 0, openWorkOrders: 0 }, { kind: "close" })).toEqual({
+      producedMicros: 0,
+      openWorkOrders: 0,
+    });
   });
 });

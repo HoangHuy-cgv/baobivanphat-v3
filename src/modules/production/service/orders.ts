@@ -16,6 +16,7 @@ import {
 } from "../model/production.ts";
 import { planFor, producedMicrosOf, readSalesIndex, type SalesIndex } from "./board.ts";
 import { assertIssueCovered, loadContext, postMovements, workOrderMovement, type ProductionContext } from "./context.ts";
+import { lineLedgerStatements } from "./ledger.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
 import { readWorkOrderRow } from "./store.ts";
 import { workOrderView } from "./views.ts";
@@ -165,6 +166,12 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
       at: now,
     });
     const seconds = Math.floor(now.getTime() / 1000);
+    const ledger = await lineLedgerStatements(
+      env,
+      { salesOrderLineId: creation.salesOrderLineId },
+      { kind: "open" },
+      seconds,
+    );
     await env.DB.batch([
       env.DB.prepare(
         "insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, " +
@@ -200,6 +207,7 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
             "values (?, ?, ?, ?, 'open', 0, 0, 0)",
         ).bind(crypto.randomUUID(), id, step, index + 1),
       ),
+      ...ledger,
     ]);
     return json({ order: await viewOf(env, await loadContext(env, id), sales) }, 201);
   });
@@ -435,6 +443,7 @@ export function closeWorkOrder(env: Env, request: Request, id: string): Promise<
     const returns = returnLines(context, produced);
     const now = new Date();
     const seconds = Math.floor(now.getTime() / 1000);
+    const ledger = await lineLedgerStatements(env, context.order, { kind: "close" }, seconds);
     await postMovements(
       env,
       session.employeeId,
@@ -448,6 +457,7 @@ export function closeWorkOrder(env: Env, request: Request, id: string): Promise<
         seconds,
         id,
       ),
+      ...ledger,
     ]);
     return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
   });
@@ -466,6 +476,7 @@ export function cancelWorkOrder(env: Env, request: Request, id: string): Promise
     const returns = context.order.state === "draft" ? [] : returnLines(context, 0);
     const now = new Date();
     const seconds = Math.floor(now.getTime() / 1000);
+    const ledger = await lineLedgerStatements(env, context.order, { kind: "close" }, seconds);
     await postMovements(
       env,
       session.employeeId,
@@ -475,6 +486,7 @@ export function cancelWorkOrder(env: Env, request: Request, id: string): Promise
     await env.DB.batch([
       ...returns.map((line) => returnStatement(env, id, line, session.employeeId, seconds)),
       env.DB.prepare("update work_order set state = 'cancel', updated_at = ? where id = ?").bind(seconds, id),
+      ...ledger,
     ]);
     return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
   });

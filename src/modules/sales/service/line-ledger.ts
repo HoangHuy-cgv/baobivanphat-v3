@@ -1,0 +1,50 @@
+import type { Env } from "../../platform/public.ts";
+import type { LineProduction } from "../model/order.ts";
+
+export type { LineProduction } from "../model/order.ts";
+
+type LedgerDbRow = {
+  lineId: string;
+  producedMicros: number;
+  openWorkOrders: number;
+};
+
+export async function readLineProduction(
+  env: Env,
+  lineIds: readonly string[],
+): Promise<Map<string, LineProduction>> {
+  const rows = new Map<string, LineProduction>();
+  const unique = [...new Set(lineIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return rows;
+  const marks = unique.map(() => "?").join(",");
+  const result = await env.DB.prepare(
+    "select sales_order_line_id as lineId, produced_micros as producedMicros, open_work_orders as openWorkOrders " +
+      `from sales_line_ledger where sales_order_line_id in (${marks})`,
+  )
+    .bind(...unique)
+    .all<LedgerDbRow>();
+  for (const row of result.results ?? []) {
+    rows.set(row.lineId, {
+      producedMicros: Number(row.producedMicros),
+      openWorkOrders: Number(row.openWorkOrders),
+    });
+  }
+  return rows;
+}
+
+export function recordLineProductionStatement(
+  env: Env,
+  input: { lineId: string; counts: LineProduction; at: number },
+): D1PreparedStatement {
+  return env.DB.prepare(
+    "insert into sales_line_ledger (sales_order_line_id, produced_micros, open_work_orders, updated_at) " +
+      "values (?, ?, ?, ?) on conflict(sales_order_line_id) do update set " +
+      "produced_micros = excluded.produced_micros, open_work_orders = excluded.open_work_orders, " +
+      "updated_at = excluded.updated_at",
+  ).bind(
+    input.lineId,
+    Math.max(0, Math.round(input.counts.producedMicros)),
+    Math.max(0, Math.round(input.counts.openWorkOrders)),
+    input.at,
+  );
+}

@@ -118,6 +118,20 @@ export const salesOrder = sqliteTable(
   ],
 );
 
+export const salesLineLedger = sqliteTable(
+  "sales_line_ledger",
+  {
+    salesOrderLineId: text("sales_order_line_id").primaryKey(),
+    producedMicros: integer("produced_micros").notNull().default(0),
+    openWorkOrders: integer("open_work_orders").notNull().default(0),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    check("sales_line_ledger_produced", sql`${table.producedMicros} >= 0`),
+    check("sales_line_ledger_open", sql`${table.openWorkOrders} >= 0`),
+  ],
+);
+
 export const salesOrderLine = sqliteTable(
   "sales_order_line",
   {

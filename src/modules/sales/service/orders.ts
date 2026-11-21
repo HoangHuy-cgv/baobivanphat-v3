@@ -38,6 +38,7 @@ import {
   type SalesErrorCode,
 } from "../model/order.ts";
 import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
+import { readLineProduction } from "./line-ledger.ts";
 import {
   allowed,
   forbidden,
@@ -158,6 +159,10 @@ export async function viewOf(
     if (product.pendingPlateFee > 0) hasPendingPlateFee = true;
   }
   const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
+  const production = await readLineProduction(
+    env,
+    bundle.lines.map((line) => line.id),
+  );
   const quoteCodes = bundle.order.quotationId
     ? await quotationCodesFor(env, [bundle.order.quotationId])
     : new Map<string, string>();
@@ -175,6 +180,7 @@ export async function viewOf(
       orderPaid: paidMap.get(bundle.order.id) ?? 0,
       quotationCode: bundle.order.quotationId ? (quoteCodes.get(bundle.order.quotationId) ?? null) : null,
       hasPendingPlateFee,
+      production,
     },
   );
 }
@@ -577,6 +583,10 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
     env,
     [...new Set(allLineRows.map((line) => line.productId))],
   );
+  const production = await readLineProduction(
+    env,
+    allLineRows.map((line) => line.id),
+  );
   const linesByOrder = new Map<string, StoredLine[]>();
   for (const row of allLineRows) {
     const list = linesByOrder.get(row.orderId) ?? [];
@@ -608,6 +618,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
         orderPaid: paidByOrder.get(order.id) ?? 0,
         quotationCode: order.quotationId ? (quoteCodes.get(order.quotationId) ?? null) : null,
         hasPendingPlateFee,
+        production,
       },
     );
   });

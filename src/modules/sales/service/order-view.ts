@@ -5,14 +5,15 @@ import {
   isSingleRoute,
   lineGoodsFromMicros,
   lineLedger,
-  linesGoodsTotal,
   microsToQuantity,
   needsBrand,
   orderPrintType,
   orderProductGroup,
   orderTotal,
   requiredDeposit,
+  settledQuantityMicros,
   toolTotal,
+  type LineProduction,
   type OrderLineView,
   type PaymentMode,
   type OrderState,
@@ -62,9 +63,17 @@ export type StoredLine = {
   bomVersion: number | null;
 };
 
-function viewLine(line: StoredLine, products: Map<string, string>): OrderLineView {
+function viewLine(
+  line: StoredLine,
+  products: Map<string, string>,
+  production: LineProduction,
+): OrderLineView {
   const ordered = microsToQuantity(line.quantityMicros);
-  const ledger = lineLedger(ordered, { received: [], produced: [], delivered: [] });
+  const ledger = lineLedger(ordered, {
+    received: [],
+    produced: [microsToQuantity(production.producedMicros)],
+    delivered: [],
+  });
   const lineAmount =
     line.unitPrice === null ? 0 : lineGoodsFromMicros(line.quantityMicros, line.unitPrice);
   return {
@@ -97,6 +106,7 @@ export function buildOrderView(
     quotationCode?: string | null;
     orderPaid?: number;
     hasPendingPlateFee?: boolean;
+    production?: ReadonlyMap<string, LineProduction>;
   } = {},
 ): OrderView {
   const tool = {
@@ -110,18 +120,17 @@ export function buildOrderView(
     printType: line.printType,
     route: line.route,
   }));
-  const priced = lines.filter(
-    (line): line is StoredLine & { unitPrice: number } => line.unitPrice !== null,
-  );
-  const goods = linesGoodsTotal(
-    priced.map((line) => ({
-      quantity: microsToQuantity(line.quantityMicros),
-      quantityMicros: line.quantityMicros,
-      unitPrice: line.unitPrice,
-    })),
-  );
+  const productionOf = (lineId: string): LineProduction =>
+    options.production?.get(lineId) ?? { producedMicros: 0, openWorkOrders: 0 };
+  const goods = lines.reduce((total, line) => {
+    if (line.unitPrice === null) return total;
+    const settledMicros = settledQuantityMicros(line.quantityMicros, productionOf(line.id).producedMicros);
+    return total + lineGoodsFromMicros(settledMicros, line.unitPrice);
+  }, 0);
   const total = orderTotal(goods, toolAmount);
-  const views: OrderLineView[] = lines.map((line) => viewLine(line, products));
+  const views: OrderLineView[] = lines.map((line) =>
+    viewLine(line, products, productionOf(line.id)),
+  );
   const amountToCollect = total;
   const orderPaid = options.orderPaid ?? 0;
   const receivable = order.state === "sale" ? Math.max(0, amountToCollect - orderPaid) : 0;

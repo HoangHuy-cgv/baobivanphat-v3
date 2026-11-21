@@ -285,7 +285,6 @@ type ChildQuantities = {
   received: number[];
   produced: number[];
   delivered: number[];
-  openWorkOrders?: number;
 };
 
 type LineLedger = {
@@ -297,17 +296,28 @@ type LineLedger = {
   remaining: number;
 };
 
+export type LineProduction = {
+  producedMicros: number;
+  openWorkOrders: number;
+};
+
 function sum(values: number[]): number {
   return values.reduce((total, value) => total + value, 0);
+}
+
+export function settledQuantityMicros(orderedMicros: number, producedMicros: number): number {
+  return producedMicros > 0 ? producedMicros : orderedMicros;
 }
 
 export function lineLedger(ordered: number, children: ChildQuantities): LineLedger {
   const received = sum(children.received);
   const produced = sum(children.produced);
   const delivered = sum(children.delivered);
-  const openSx = children.openWorkOrders ?? 0;
   const settled =
-    openSx === 0 && produced > 0 ? produced : Math.max(ordered, produced);
+    settledQuantityMicros(
+      Math.round(ordered * QUANTITY_MICROS_SCALE),
+      Math.round(produced * QUANTITY_MICROS_SCALE),
+    ) / QUANTITY_MICROS_SCALE;
   return {
     ordered,
     received,
