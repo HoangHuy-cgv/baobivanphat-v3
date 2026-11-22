@@ -3,14 +3,14 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-21: catalog, quotations (three of four rows), sales, purchase, production, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; `/floor/inventory` and the sales report are not built. See `docs/FEATURES.md`. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+Status 2026-11-22: catalog, quotations (three of four rows), sales, purchase, production, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; the sales report is not built. See `docs/FEATURES.md`. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 
 | | |
 | :--- | :--- |
 | Business | Bao Bì Vạn Phát, flexible packaging: laminated pouches and rolls, single-film pouches, stocked laundry pouches |
-| Devices | office on desktop web; warehouse on a phone for the delivery photo |
+| Devices | desktop web for all five roles (`1920×1080` primary, scales down to `1024px`) |
 | Baseline studied | `frappe/erpnext` v16 + `frappe/frappe` v16, vocabulary and document shape only |
 | Policy | Dune: one directory per feature, rules enforced by checks, not by review |
 | Accounting | statutory books stay outside; the data is shaped so they can be produced later |
@@ -22,7 +22,7 @@ Status 2026-11-21: catalog, quotations (three of four rows), sales, purchase, pr
 3. `docs/business/flow.md` - the sales order is the root; everything hangs off it.
 4. `docs/business/supply.md` - buying, stock, printing, production.
 5. `docs/business/money.md` - cash vouchers, the two prepaid gates, refunds, accounting readiness.
-6. `docs/business/roles.md` - seven roles, one role per person who uses the app.
+6. `docs/business/roles.md` - five desktop roles, one role per person who uses the app.
 7. `docs/business/catalog.md` - partners, products and materials, tooling, and the pouch matrix in section 4.
 8. `docs/designs/ui-contract.md` - UI layout contract, design system tokens, drawer modes, the six screen states, and the Definition of Done for a screen.
 9. `docs/FEATURES.md` - what gets built, in what order, with what proof.

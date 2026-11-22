@@ -141,14 +141,6 @@ export const ACTION_MATRIX = {
     allow: ["director", "workshop_manager"],
     scoped: [],
   },
-  claim_card: {
-    allow: ["technician"],
-    scoped: [],
-  },
-  pause_or_resume_card: {
-    allow: ["technician"],
-    scoped: [],
-  },
   mark_card_priority: {
     allow: ["director", "workshop_manager"],
     scoped: [],
@@ -158,7 +150,7 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   report_work_step: {
-    allow: ["director", "workshop_manager", "accountant", "technician"],
+    allow: ["director", "workshop_manager", "accountant"],
     scoped: [],
   },
   correct_step_report: {
@@ -211,7 +203,7 @@ export const ACTION_MATRIX = {
   },
   see_operational_order_fields: {
     allow: ["director", "workshop_manager", "accountant", "sales", "warehouse"],
-    scoped: [{ role: "technician", note: "own cards" }],
+    scoped: [],
   },
   see_customer_prices: {
     allow: ["director", "workshop_manager", "accountant"],

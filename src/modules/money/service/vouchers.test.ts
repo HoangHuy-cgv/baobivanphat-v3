@@ -131,7 +131,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     db.exec(
       `insert into employee (id, code, name, phone, role, user_id, status, created_at) values ` +
         `('employee-accountant', 'NV-00003', 'Le Thi Ke Toan', '0901000002', 'accountant', 'user-accountant', 'active', 0), ` +
-        `('employee-payee', 'NV-00010', 'Tran Van Nhan Vien', '0901000010', 'worker', 'user-payee', 'active', 0)`,
+        `('employee-payee', 'NV-00010', 'Tran Van Nhan Vien', '0901000010', 'warehouse', 'user-payee', 'active', 0)`,
     );
   });
 

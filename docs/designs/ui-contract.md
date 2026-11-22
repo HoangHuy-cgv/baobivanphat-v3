@@ -7,8 +7,8 @@ Domain terms follow [glossary.md](../business/glossary.md), [roles.md](../busine
 
 ## 1. Operating model & viewport mandate
 
-* **Primary Viewport:** `1920×1080` desktop (scales down to `1024px`). Office roles (`director`, `accountant`, `sales`, `workshop_manager`) operate desktop screens (`/catalog`, `/quotations`, `/sales`, `/purchase`, `/inventory`, `/production`, `/money`, `/blowing`).
-* **Mobile Policy (Delay Mobile Desktop-First):** Mobile viewport testing for office desktop hubs is deferred. Standalone floor micro-page (`/floor/inventory`) and personal pay check (`/me`) ship strictly for `390×844` phones without desktop sidebar.
+* **Primary Viewport:** `1920×1080` desktop (scales down to `1024px`). All five roles (`director`, `workshop_manager`, `accountant`, `sales`, `warehouse`) operate desktop screens (`/catalog`, `/quotations`, `/sales`, `/purchase`, `/inventory`, `/production`, `/money`, `/blowing`, and `/me`).
+* **Mobile Policy (Desktop Five Roles Only):** Per `v3-desktop-five-roles-only-2026-11-22`, phone floor views (`/floor/inventory`, `/floor/job`) and the `technician` and `worker` roles are dropped; mobile viewport testing is deferred.
 
 ---
 
@@ -120,7 +120,7 @@ Every screen handles all six explicitly:
 3. **Pending:** Primary submit buttons lock while request is in flight.
 4. **Refusal:** HTTP `400`/`403`/`409`/`423` render mapped Vietnamese copy from [glossary.md §25](../business/glossary.md).
 5. **Role & Gate:** Unauthorized actions are hidden or refused cleanly; Gate validation runs silently until an invalid submission triggers refusal copy.
-6. **Viewport:** Zero horizontal overflow and zero page-level vertical scroll at `1920×1080` (desktop) and `390×844` (floor).
+6. **Viewport:** Zero horizontal overflow and zero page-level vertical scroll at `1920×1080` (desktop, down to `1024px`).
 
 ---
 
