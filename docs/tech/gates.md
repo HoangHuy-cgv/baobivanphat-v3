@@ -1,7 +1,7 @@
 # Gates
 
-Every enforced rule, with the file and `#needle` that proves it. This file is the rulebook; the `AGENTS.md`
-Review rubric holds the few rules a gate cannot see. `scripts/check-policy.mjs` fails when a citation stops
+Every enforced rule, with the file and `#needle` that proves it. This file is the rulebook; `AGENTS.md`
+holds only the repo index and uncheckable boundaries. `scripts/check-policy.mjs` fails when a citation stops
 resolving or has no `#needle`.
 
 | Rule | Checked at |
@@ -65,7 +65,7 @@ resolving or has no `#needle`.
 
 ## Unchecked
 
-None. A rule that needs judgment is the reviewer's, listed once in `AGENTS.md` (Review rubric); a rule nothing checks and no reviewer reads is deleted, not kept as prose.
+None. Uncheckable boundaries sit briefly in `AGENTS.md` until promoted to a gate or deleted; unverified prose is deleted.
 
 ## CI runner
 

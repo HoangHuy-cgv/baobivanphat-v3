@@ -1,6 +1,6 @@
 #!/bin/sh
 # Refuse a push to main. The feature branch and tags pass.
-# Reasons: AGENTS.md Loop, and the Builder SOUL forbids main. CI and the merge gate
+# CI and the merge gate handle checks and merges; this hook blocks direct pushes to main.
 # already cover red checks and merging; this hook covers the one boundary no other
 # tool checks, a direct push to the base branch.
 
