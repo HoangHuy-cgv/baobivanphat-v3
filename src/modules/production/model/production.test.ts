@@ -8,10 +8,7 @@ import {
   proratedRequirement,
   productUnit,
   stepPlan,
-  terminalStep,
-  theoreticalBagsMicros,
   unusedMicros,
-  wasteWarning,
   ProductionError,
 } from "./production.ts";
 
@@ -32,7 +29,6 @@ describe("work step plan", () => {
       "fit_handle",
       "fit_tag",
     ]);
-    expect(terminalStep(stepPlan(base))).toBe("cut");
   });
 
   it("runs one laminate step for a roll", () => {
@@ -73,17 +69,6 @@ describe("quantities", () => {
     expect(proratedRequirement(1_200_000_000, 0, 1_000_000_000)).toBe(0);
     expect(unusedMicros(1_200_000_000, 1_080_000_000)).toBe(120_000_000);
     expect(unusedMicros(1_000, 1_080)).toBe(0);
-  });
-});
-
-describe("waste", () => {  it("computes theoretical bags from the cut pitch", () => {
-    expect(theoreticalBagsMicros(1_000_000_000, 100)).toBe(10_000_000_000);
-  });
-
-  it("flags waste above two percent and never below", () => {
-    expect(wasteWarning(10_000_000_000, 9_800_000_000)).toBe(false);
-    expect(wasteWarning(10_000_000_000, 9_799_999_999)).toBe(true);
-    expect(wasteWarning(0, 0)).toBe(false);
   });
 });
 

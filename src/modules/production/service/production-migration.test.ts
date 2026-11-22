@@ -135,4 +135,107 @@ describe("production migration", () => {
     ).toThrow("append only");
     expect(() => db.exec("delete from stock_ledger_entry where id = 'ledger-1'")).toThrow("append only");
   });
+
+  it("folds the existing accessory step rows into one merged stage total", () => {
+    const db = new DatabaseSync(":memory:");
+    through(db, 43);
+    const first = order(db);
+    db.exec(
+      `insert into work_order_step (id, work_order_id, step, sequence, state, good_micros, scrap_recorded, waste_warning, reported_at) values ` +
+        `('s-cut', '${first}', 'cut', 1, 'done', 900000000, 1, 0, 20), ` +
+        `('s-spout', '${first}', 'fit_spout', 2, 'done', 900000000, 1, 0, 21), ` +
+        `('s-handle', '${first}', 'fit_handle', 3, 'done', 900000000, 1, 0, 22), ` +
+        `('s-tag', '${first}', 'fit_tag', 4, 'done', 880000000, 1, 0, 23)`,
+    );
+    db.exec(
+      `insert into work_order_step_scrap (id, step_id, kind, quantity_micros) values ` +
+        `('sc-1', 's-cut', 'laminated_film', 1500000), ` +
+        `('sc-2', 's-spout', 'laminated_film', 500000), ` +
+        `('sc-3', 's-handle', 'laminated_film', 250000)`,
+    );
+    const second = order(db, { id: "wo-2", code: "SX-2611-002", state: "ready" });
+    db.exec(
+      `insert into work_order_step (id, work_order_id, step, sequence, state, good_micros, scrap_recorded, waste_warning, reported_at) values ` +
+        `('s-tag-2', '${second}', 'fit_tag', 1, 'done', 500000000, 1, 0, 30)`,
+    );
+    applyFile(db, "0044_production_stage_board.sql");
+    const cut = db
+      .prepare("select output_micros, done_at, scrap_kind, scrap_micros from work_order_stage where work_order_id = ? and stage = 'cut'")
+      .get(first) as { output_micros: number; done_at: number; scrap_kind: string; scrap_micros: number };
+    expect(cut).toEqual({
+      output_micros: 900_000_000,
+      done_at: 20,
+      scrap_kind: "laminated_film",
+      scrap_micros: 1_500_000,
+    });
+    const accessories = db
+      .prepare("select output_micros, done_at, scrap_kind, scrap_micros from work_order_stage where work_order_id = ? and stage = 'accessories'")
+      .get(first) as { output_micros: number; done_at: number; scrap_kind: string; scrap_micros: number };
+    expect(accessories).toEqual({
+      output_micros: 900_000_000,
+      done_at: 23,
+      scrap_kind: "laminated_film",
+      scrap_micros: 750_000,
+    });
+    const zero = db
+      .prepare("select output_micros, done_at, scrap_kind, scrap_micros from work_order_stage where work_order_id = ? and stage = 'accessories'")
+      .get(second) as { output_micros: number; done_at: number; scrap_kind: string | null; scrap_micros: number };
+    expect(zero).toEqual({
+      output_micros: 500_000_000,
+      done_at: 30,
+      scrap_kind: null,
+      scrap_micros: 0,
+    });
+    expect((db.prepare("select count(*) as total from work_order_flag").get() as { total: number }).total).toBe(2);
+  });
+
+  it("refuses a stage row without a valid stage, output, tick, or scrap weigh", () => {
+    const db = new DatabaseSync(":memory:");
+    through(db, 44);
+    const id = order(db);
+    const insert = (suffix: string, values: string) =>
+      db.exec(
+        `insert into work_order_stage (id, work_order_id, stage, sequence, output_micros, done_at, scrap_kind, scrap_micros, reported_by, created_at, updated_at) ` +
+          `values ('stage-${suffix}', '${id}', ${values}, 10, 10)`,
+      );
+    insert("ok", "'cut', 2, 0, null, null, null, null");
+    expect(() => insert("negative", "'cut', 3, -1, null, null, null, null")).toThrow();
+    expect(() => insert("duplicate", "'cut', 4, 0, null, null, null, null")).toThrow();
+    expect(() => insert("blowing", "'blowing', 5, 0, null, null, null, null")).toThrow();
+    expect(() => insert("sequence", "'accessories', 0, 0, null, null, null, null")).toThrow();
+    expect(() => insert("tick", "'accessories', 5, 0, 10, null, null, 'employee-1'")).toThrow();
+    expect(() => insert("scrap", "'accessories', 5, 0, 10, 'laminated_film', null, 'employee-1'")).toThrow();
+    expect(() => insert("done", "'accessories', 5, 0, 10, null, null, 'employee-1'")).toThrow();
+    expect(() =>
+      insert("kind", "'accessories', 5, 0, 10, 'bogus', 5, 'employee-1'"),
+    ).toThrow();
+    expect(() => insert("zero", "'accessories', 5, 0, 10, null, 0, null")).not.toThrow();
+  });
+
+  it("refuses a flag row without a paired pause reason or a boolean priority", () => {
+    const db = new DatabaseSync(":memory:");
+    through(db, 43);
+    const id = order(db);
+    applyFile(db, "0044_production_stage_board.sql");
+    expect(
+      (db.prepare("select priority from work_order_flag where work_order_id = ?").get(id) as { priority: number })
+        .priority,
+    ).toBe(0);
+    const insert = (suffix: string, values: string) => {
+      db.exec(
+        `insert or ignore into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, print_type, route, quantity_micros, state, created_by, created_at, updated_at) ` +
+          `values ('wo-${suffix}', 'SX-2611-1${suffix.charCodeAt(0) % 10}${suffix.charCodeAt(0) % 7}', 'stock', null, null, 'product-1', 'Tui', 'tui_ngcs', 'no_print', null, 1000000, 'ready', 'employee-1', 10, 10)`,
+      );
+      db.exec(
+        `insert into work_order_flag (work_order_id, priority, paused_at, pause_reason, updated_at) values ('wo-${suffix}', ${values}, 10)`,
+      );
+    };
+    insert("a", "0, null, null");
+    expect(() => insert("a", "0, null, null")).toThrow();
+    expect(() => insert("c", "2, null, null")).toThrow();
+    expect(() => insert("d", "0, 10, null")).toThrow();
+    expect(() => insert("e", "0, null, 'Het mang'")).toThrow();
+    expect(() => insert("f", "0, 10, '   '")).toThrow();
+    expect(() => insert("g", "0, 10, 'Het mang'")).not.toThrow();
+  });
 });

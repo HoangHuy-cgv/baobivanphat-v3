@@ -181,26 +181,30 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 | :--- | :--- |
 | `draft` | `Nháp lệnh` created by Workshop Manager / Director; BOM issue quantities are editable, and nothing has left the warehouse. |
 | `ready` | `Sẵn sàng`; `Duyệt / Xuất vật tư` moved the order here and issued every BOM line at once (`stock_ledger_entry.move = 'issue'`, no reservation). Insufficient stock refuses the whole approve (`400 insufficient_raw_material`) and the order stays `draft`. |
-| `in_progress` | `Đang làm`; at least one `Bước làm` card reported its good output. A supplementary `issue` may post here or in `ready` as soon as a shortage appears. |
-| `done` | `Xong`; every card reported and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material. |
-| `cancel` | `Đã hủy`; allowed from `draft`, or from `ready` before any card reports output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise). |
+| `in_progress` | `Đang làm`; at least one stage carries output. A supplementary `issue` may post here or in `ready` as soon as a shortage appears. |
+| `done` | `Xong`; every stage took its completion tick and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material. |
+| `cancel` | `Đã hủy`; allowed from `draft`, or from `ready` before any stage carries output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise). |
 
-Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on any overstated prior step so summed `produced_qty` never double-bills).
+Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_stage_output` on the overstated prior terminal stage so summed `produced_qty` never double-bills). The done order's drawer, still open after `Đóng lệnh`, is the entry point.
 
-### 3.3 Desktop step entry
+### 3.3 Desktop stage entry
 
-* Every step's good output and its end-of-run scrap are typed on Desktop `/production` (`v3-production-desktop-only-2026-11-21`). The workshop manager, the director, and the accountant may record them; the accountant joined the two when this rule replaced the phone claim.
+* The board has three stage columns, `Ghép màng`, `Cắt túi`, and `Phụ kiện`, with a doing row above a waiting row (`v3-production-stage-board-2026-11-22`). One card exists per stage of the order's plan, every card repeats the `SX` code, and one order may sit in two columns at once. Drafts, done orders, and cancelled orders carry no card, and there is no done column.
+* Each stage holds one running output total. The accountant types the day's number at day end and the app adds it; no per-day row, time, machine, or operator is stored (`v3-production-stage-board-output-2026-11-22`).
+* Only an explicit completion tick closes a stage, and that tick records one scrap weigh (`v3-production-stage-board-completion-2026-11-22`). The card stays under its column with `Xong` until `Đóng lệnh`, which keeps the close action reachable.
+* The workshop manager, the director, and the accountant may enter a stage number; only the director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume, approve, or close (`v3-production-stage-board-accountant-access-2026-11-22`).
 * Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
-* No claim, pause, or resume exists in the current step flow (`v3-production-desktop-only-2026-11-21`, `v3-desktop-five-roles-only-2026-11-22`).
+* `Phụ kiện` is one merged stage, not three. Its target is the `cut` running total, `cut` is entered first, an accessory total above the cut total is refused, and a cut correction below the reported accessories is refused (`v3-production-stage-board-accessory-gate-2026-11-22`). A `prepaid` or `postpaid` order with any receivable cannot report accessories and waits under `Chờ tất toán`; a `credit` order passes.
+* The priority tag covers every card of its order and is written into the order history. Pause stops the whole order and drops every card to its waiting row under `Tạm dừng` with the reason (`v3-production-stage-board-order-flags-2026-11-22`).
 
 ### 3.4 Material issue, scrap, and finished output
 
 * **Issue.** Each `issue` is its own `stock_ledger_entry` row on its own date, keyed by the work order. Approving issues the whole BOM plan in one action; a supplementary issue posts one more row in the material's own unit. Issuing is refused whole when stock cannot cover it, and no reservation row exists.
 * **Unused return.** At `Đóng lệnh`, the unused quantity of a material is `issued - required(produced, BOM quantity)`, never below zero, and each material with an unused quantity posts one `issue_return` row. A cancel from `ready` returns every issued quantity instead.
-* **Scrap.** Scrap is weighed per `Bước làm` at the end of that card, on that card's machine, in kilograms, one `scrap_in` row per scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). A card cannot close before its weigh is recorded, and a card with no scrap records an explicit zero, which posts no ledger row because the ledger forbids a zero quantity. Scrap lands in `van_phat` and reports in the group of that warehouse.
-* **Finished output.** The terminal converting step posts exactly one `production_in` for its good output: `cut` for `laminated_pouch` `in_house`, `tui_ngcs`, and a `stock` run; `laminate` for `laminated_roll`. Accessory steps after `cut` consume their accessory material and post no further product quantity. `produced_qty` is the terminal step's reported good output, and an accessory-only order (`combine`, `trading` with tag) produces `0` because its pouch entered through `PN`.
-* **Waste.** `theoretical_bags = finished_meter x 1000 / cut_pitch_mm` and `waste_bags = theoretical_bags - good_bags`. More than `2%` waste sets the card's warning and never blocks the report. Computed waste creates no ledger movement.
-* **Correction.** `correct_step_report` lowers a reported step's good output; a terminal-step correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed reported output.
+* **Scrap.** Scrap is weighed once, at a stage's completion tick, in kilograms, against one scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). The tick stores the kind and the weight, including an explicit zero, which posts no ledger row because the ledger forbids a zero quantity. Scrap lands in `van_phat` and reports in the group of that warehouse.
+* **Finished output.** Every terminal stage number posts one `production_in` for that number: `cut` for `laminated_pouch`, `tui_ngcs`, and a `stock` run; `laminate` for `laminated_roll`. Accessory numbers post no product quantity. `produced_qty` is the terminal stage's running total, and an accessory-only order (`combine`, `trading` with tag) produces `0` because its pouch entered through `PN`.
+* **Correction.** `correct_stage_output` lowers a stage's running total, including a closed stage on a live or done order. A terminal-stage correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed stage total.
+* **Waste.** The board no longer computes a per-card waste warning, because the day-end total has no single run, machine, or theoretical count. The 2% allowance survives only in the purchase suggestion for printed film ([supply.md §1.1](supply.md)).
 
 ## 4. Delivery note (`delivery`: `PX`)
 
@@ -256,7 +260,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `400` | `amount_below_paid` | Edit drops `amount_to_collect` below collected `order_paid`. |
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | Accessory `Bước làm` attempted while receivable remains on a `prepaid` or `postpaid` order. |
+| `400` | `gate2_receivable_unpaid` | An accessory stage report attempted while receivable remains on a `prepaid` or `postpaid` order. |
 | `400` | `line_locked_by_child` | Attempting to edit line/design after live `PO`, `SX`, `IN`, or `PX` child exists. |
 | `400` | `price_locked_after_sale` | Attempting to edit a line `unit_price` or the tooling charge on a `sale` order, with or without a reason. |
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |

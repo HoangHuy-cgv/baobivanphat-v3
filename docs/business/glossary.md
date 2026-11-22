@@ -76,6 +76,7 @@ settled for an upcoming screen.
 | `print_type` | print types | §7 | shipped |
 | `product_group` | the four product groups | §3 | shipped |
 | `product_group_unit` | the counting unit of each product group | §3; the printed word differs per group | shipped |
+| `production_badge` | stage card badges and row titles | §29; the board's cards, not a document state | shipped |
 | `purchase_order_state` | purchase order states | §2.3 | planned |
 | `quotation_state` | quotation states | §2.1 | shipped |
 | `receipt_state` | receipt states | §2.3 | planned |
@@ -110,7 +111,7 @@ settled for an upcoming screen.
 | `entity/receipt` | Phiếu nhận hàng | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`. | settled |
 | `entity/delivery` | Phiếu giao hàng | Goods leaving to the customer. Needs a proof photo. | settled |
 | `entity/work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
-| `entity/job_card` | Bước làm | One work step on one work order, reported on Desktop `/production`. | settled |
+| `entity/job_card` | Bước làm | One stage card on one work order, reported on Desktop `/production`. | settled |
 | `entity/print_job_line` | Dòng in | One order line sent on one `print_job`. | settled |
 | `entity/print_job` | Phiếu gửi in | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order. | settled |
 | `entity/cash_voucher` | Phiếu thu / Phiếu chi | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`). | settled |
@@ -316,7 +317,7 @@ Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at
 
 `stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.
 
-A `sales`-origin work order carries accessory steps once Gate 2 (`order_receivable = 0` for `prepaid`/`postpaid`, or `credit` bypass) is satisfied. A `stock`-origin order never does; accessories belong to the customer's order.
+A `sales`-origin work order carries its `accessories` stage once Gate 2 (`order_receivable = 0` for `prepaid`/`postpaid`, or `credit` bypass) is satisfied. A `stock`-origin order carries its `accessories` stage with no money gate because it has no sales order.
 
 QLSX decides the quantity of a `stock` work order. v3 has no automatic reorder point and no suggested quantity: the warehouse reports a shortage, and QLSX sets the run size.
 
@@ -445,16 +446,16 @@ The type (`order_type`) is required on every printed order (`rotogravure`, `offs
 | `work_step/fit_spout` | Đóng vòi | piece | Cut bags |
 | `work_step/fit_handle` | Dập quai | piece | Cut bags |
 | `work_step/fit_tag` | Dán tem | piece | Cut bags |
+| `work_step/accessories` | Phụ kiện | piece | Cut bags |
 
 A plastic handle is `fit_handle`. There is no separate `quai_nhua` code and no `gan_quai_nhua` step.
 
-The last three are the accessory steps. The app groups them under one heading, **Phụ kiện**, while each keeps
-its own code and its own SKU. `tui_ngcs` takes a spout always, a handle only when the spec has one, and never
+The last four rows name the accessory work. `fit_spout`, `fit_handle`, and `fit_tag` keep their product meaning,
+but `/production` reports them as one merged `accessories` stage: one running total, one completion tick, and one
+scrap weigh, because the three run over the same cut bags. `tui_ngcs` takes a spout always, a handle only when the spec has one, and never
 a tag.
 
-Production staff enters good output on Desktop `/production`; the system computes waste from the finished metres and the cut pitch
-([supply.md §4.2](supply.md)). Scrap is weighed at the end of a run on that
-machine, not inside the report.
+On Desktop `/production` the four rows above become three stage columns: the three accessory steps are one merged `Phụ kiện` stage. The accountant enters each stage's day-end number into one running total, and the director or workshop manager takes the completion tick with its one scrap weigh ([flow.md §3.3](flow.md)).
 
 ## 10. Money
 
@@ -648,7 +649,7 @@ The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`
 | `stock_move/adjustment` | Điều chỉnh | Manual count correction |
 | `stock_move/print_writeoff` | Hủy khi in | Print job write-off |
 
-Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them ([inventory-api.md](../tech/inventory-api.md)). Waste creates no movement; scrap does: one `scrap_in` row in kilograms per run, keyed by a scrap material and therefore inside the material group, never a stock of its own.
+Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them ([inventory-api.md](../tech/inventory-api.md)). Waste creates no movement; scrap does: one `scrap_in` row in kilograms per stage completion, keyed by a scrap material and therefore inside the material group, never a stock of its own.
 
 Stock groups:
 
@@ -1126,15 +1127,19 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | :--- | :--- | :--- |
 | `action/pick_sales_line` | Chọn dòng đơn… | The empty first option of the sales line select on the create drawer. |
 | `action/pick_product` | Chọn sản phẩm… | The empty first option of the product select for a stock work order. |
-| `action/pick_step` | Chọn bước làm… | The empty first option of a step select. |
 | `action/pick_material` | Chọn vật tư xuất… | The empty first option of the supplementary material select. |
 | `action/rework` | Lên bù | The button on a done work order that opens a rework order on the same sales line. |
 | `action/create_work_order` | Tạo lệnh | The button that opens the create drawer for one work order. |
 | `action/approve_work_order` | Duyệt / Xuất vật tư | The button that moves a draft work order to `ready` and posts its material issue. |
 | `action/close_work_order` | Đóng lệnh | The button that closes a work order whose every step reported, returns the unused material, and moves it to `done`. |
 | `action/cancel_work_order` | Hủy lệnh | The button that cancels a draft work order, or a ready one before any step reports output. |
-| `action/correct_step` | Sửa báo cáo | The button that lowers a reported step's good output. |
-| `action/report_step` | Báo bước | The button that records one step's good output and scrap weigh. |
+| `action/correct_step` | Sửa báo cáo | The button that lowers a stage's running output. |
+| `action/record_stage_output` | Ghi sản lượng | The button that adds the accountant's day-end number to one stage's running total. |
+| `action/complete_stage` | Hoàn tất bước | The explicit completion tick that closes one stage and records its one scrap weigh. |
+| `action/mark_priority` | Đánh dấu ưu tiên | The button that puts every card of one order ahead in its waiting row. |
+| `action/clear_priority` | Bỏ ưu tiên | The button that removes the priority tag from every card of one order. |
+| `action/pause_work_order` | Tạm dừng lệnh | The button that pauses the whole order and drops every card to its waiting row with the reason. |
+| `action/resume_work_order` | Tiếp tục lệnh | The button that clears the pause and returns every card to its own row. |
 | `action/save_materials` | Lưu vật tư | The button that stores the edited BOM issue quantities of a draft work order. |
 | `action/issue_material` | Xuất bổ sung | The button that posts one supplementary material issue on a ready or running work order. |
 | `field/work_order_search` | Tìm lệnh, sản phẩm, khách hàng | The search placeholder on the `/production` board. |
@@ -1143,10 +1148,10 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `field/issued_quantity` | Đã xuất vật tư | The quantity a work order has issued to date. |
 | `field/returned_quantity` | Đã trả lại | The unused quantity returned at close or cancel. |
 | `field/produced_quantity` | Đã sản xuất | The terminal step's good output. |
-| `field/good_quantity` | Sản lượng tốt | The good output a step reports. |
-| `field/scrap_kg` | Phế liệu (kg) | The scrap weight recorded at the end of one step. |
-| `field/waste_warning` | Hao hụt | The flag a terminal cut step carries when its computed waste is above the 2% allowance. |
-| `field/machine` | Máy | The machine a step ran on. |
+| `field/stage_output` | Số cuối ngày | The day-end number the accountant adds to one stage's running total. |
+| `field/stage_total` | Lũy kế | The one running total a stage card and its drawer row show. |
+| `field/pause_reason` | Lý do tạm dừng | The required reason a paused order carries, shown on every card of the order. |
+| `field/scrap_kg` | Phế liệu (kg) | The one scrap weight a stage records at its completion tick. |
 | `field/rework_reason` | Lý do lên bù | The required reason note of a rework order. |
 | `field/work_order_note` | Ghi chú lệnh | The free note of a work order, and the required reason of a rework order. |
 | `field/created_date` | Ngày tạo | The creation date column of a list screen. |
@@ -1155,5 +1160,16 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `error/no_work_steps` | Sản phẩm này không có bước làm | The product and route produce no workshop step. |
 | `error/scrap_item_missing` | Chưa có vật tư phế liệu cho loại này | No active `scrap` material carries the weighed kind. |
 | `error/invalid_material` | Vật tư không hợp lệ | The named material does not exist or is inactive. |
-| `error/invalid_step` | Bước làm không hợp lệ | The named step does not belong to the work order. |
+| `error/stage_not_found` | Lệnh không có bước này | The named stage is not on this work order. |
+| `error/stage_done` | Bước này đã hoàn tất | A closed stage accepts no further output. |
+| `error/stage_has_no_output` | Bước chưa có sản lượng để hoàn tất | A stage with no running output cannot take the completion tick. |
+| `error/accessory_above_cut` | Số lượng phụ kiện vượt quá số lượng đã cắt | The accessory total never passes the cut total. |
+| `error/cut_below_accessories` | Số lượng cắt không được thấp hơn phụ kiện đã báo | A cut correction never drops below the reported accessories. |
+| `error/cut_not_entered` | Chưa nhập sản lượng cắt túi | Accessories report only after cut has output. |
+| `error/order_paused` | Lệnh đang tạm dừng | A paused order accepts no stage report or completion. |
+| `production_badge/priority` | Ưu tiên | The tag on every card of an order the workshop manager marked ahead. |
+| `production_badge/awaiting_settlement` | Chờ tất toán | The badge on an accessory card held by a `prepaid` or `postpaid` order with a receivable. |
+| `production_badge/waiting` | Chờ làm | The row title over the cards that carry no output, and the stage status before its first number. |
+| `production_badge/on` | Bật | The priority history value after the tag is attached. |
+| `production_badge/off` | Tắt | The priority history value after the tag is removed. |
 | `empty/work_orders` | Chưa có lệnh sản xuất | The sentence the board column shows when it holds no card. |

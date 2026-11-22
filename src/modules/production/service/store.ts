@@ -1,5 +1,5 @@
 import type { Env } from "../../platform/public.ts";
-import type { ScrapKind, WorkOrderOrigin, WorkOrderState, WorkStep } from "../model/production.ts";
+import type { ScrapKind, Stage, WorkOrderOrigin, WorkOrderState } from "../model/production.ts";
 
 export type WorkOrderRow = {
   id: string;
@@ -47,25 +47,26 @@ export type IssueRow = {
   createdAt: Date;
 };
 
-export type StepRow = {
+export type StageRow = {
   id: string;
   workOrderId: string;
-  step: WorkStep;
+  stage: Stage;
   sequence: number;
-  machine: string | null;
-  state: "open" | "done";
-  goodMicros: number;
-  scrapRecorded: boolean;
-  wasteWarning: boolean;
+  outputMicros: number;
+  doneAt: Date | null;
+  scrapKind: ScrapKind | null;
+  scrapMicros: number | null;
   reportedBy: string | null;
-  reportedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
 };
 
-export type ScrapRow = {
-  id: string;
-  stepId: string;
-  kind: ScrapKind;
-  quantityMicros: number;
+export type FlagRow = {
+  workOrderId: string;
+  priority: boolean;
+  pausedAt: Date | null;
+  pauseReason: string | null;
+  updatedAt: Date;
 };
 
 type OrderDbRow = {
@@ -209,55 +210,63 @@ export async function listIssueRows(env: Env, workOrderIds: readonly string[]): 
   }));
 }
 
-export async function listStepRows(env: Env, workOrderIds: readonly string[]): Promise<StepRow[]> {
+export async function listStageRows(env: Env, workOrderIds: readonly string[]): Promise<StageRow[]> {
   if (workOrderIds.length === 0) return [];
   const marks = workOrderIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
-    `select id, work_order_id, step, sequence, machine, state, good_micros, scrap_recorded, waste_warning, reported_by, reported_at ` +
-      `from work_order_step where work_order_id in (${marks}) order by work_order_id, sequence`,
+    `select id, work_order_id, stage, sequence, output_micros, done_at, scrap_kind, scrap_micros, ` +
+      `reported_by, created_at, updated_at from work_order_stage where work_order_id in (${marks}) ` +
+      `order by work_order_id, sequence`,
   )
     .bind(...workOrderIds)
     .all<{
       id: string;
       work_order_id: string;
-      step: string;
+      stage: string;
       sequence: number;
-      machine: string | null;
-      state: string;
-      good_micros: number;
-      scrap_recorded: number;
-      waste_warning: number;
+      output_micros: number;
+      done_at: number | null;
+      scrap_kind: string | null;
+      scrap_micros: number | null;
       reported_by: string | null;
-      reported_at: number | null;
+      created_at: number;
+      updated_at: number;
     }>();
   return (result.results ?? []).map((row) => ({
     id: row.id,
     workOrderId: row.work_order_id,
-    step: row.step as WorkStep,
+    stage: row.stage as Stage,
     sequence: Number(row.sequence),
-    machine: row.machine,
-    state: row.state as "open" | "done",
-    goodMicros: Number(row.good_micros),
-    scrapRecorded: Number(row.scrap_recorded) === 1,
-    wasteWarning: Number(row.waste_warning) === 1,
+    outputMicros: Number(row.output_micros),
+    doneAt: instant(row.done_at),
+    scrapKind: row.scrap_kind === null ? null : (row.scrap_kind as ScrapKind),
+    scrapMicros: row.scrap_micros === null ? null : Number(row.scrap_micros),
     reportedBy: row.reported_by,
-    reportedAt: instant(row.reported_at),
+    createdAt: new Date(Number(row.created_at) * 1000),
+    updatedAt: new Date(Number(row.updated_at) * 1000),
   }));
 }
 
-export async function listScrapRows(env: Env, stepIds: readonly string[]): Promise<ScrapRow[]> {
-  if (stepIds.length === 0) return [];
-  const marks = stepIds.map(() => "?").join(",");
+export async function listFlagRows(env: Env, workOrderIds: readonly string[]): Promise<FlagRow[]> {
+  if (workOrderIds.length === 0) return [];
+  const marks = workOrderIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
-    `select id, step_id, kind, quantity_micros from work_order_step_scrap where step_id in (${marks}) order by kind`,
+    `select work_order_id, priority, paused_at, pause_reason, updated_at from work_order_flag ` +
+      `where work_order_id in (${marks})`,
   )
-    .bind(...stepIds)
-    .all<{ id: string; step_id: string; kind: string; quantity_micros: number }>();
+    .bind(...workOrderIds)
+    .all<{
+      work_order_id: string;
+      priority: number;
+      paused_at: number | null;
+      pause_reason: string | null;
+      updated_at: number;
+    }>();
   return (result.results ?? []).map((row) => ({
-    id: row.id,
-    stepId: row.step_id,
-    kind: row.kind as ScrapKind,
-    quantityMicros: Number(row.quantity_micros),
+    workOrderId: row.work_order_id,
+    priority: Number(row.priority) === 1,
+    pausedAt: instant(row.paused_at),
+    pauseReason: row.pause_reason,
+    updatedAt: new Date(Number(row.updated_at) * 1000),
   }));
 }
-

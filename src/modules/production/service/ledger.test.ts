@@ -17,10 +17,10 @@ function orderRow(db: DatabaseSync, state: string): void {
   ).run(state);
 }
 
-function cutStep(db: DatabaseSync, good: number): void {
+function cutStage(db: DatabaseSync, good: number): void {
   db.prepare(
-    "insert into work_order_step (id, work_order_id, step, sequence, state, good_micros, scrap_recorded, waste_warning) " +
-      "values ('step-cut', 'wo-1', 'cut', 1, 'done', ?, 1, 0)",
+    "insert into work_order_stage (id, work_order_id, stage, sequence, output_micros, created_at, updated_at) " +
+      "values ('stage-cut', 'wo-1', 'cut', 2, ?, 10, 10)",
   ).run(good);
 }
 
@@ -48,7 +48,7 @@ describe("production reporting the line ledger to sales", () => {
       { kind: "output", deltaMicros: 900_000_000 },
       at,
     );
-    cutStep(db, 900_000_000);
+    cutStage(db, 900_000_000);
     await env.DB.batch(reportedStatement);
     expect((await readLineProduction(env, ["line-1"])).get("line-1")).toEqual(reported);
     expect((await lineCountsOf(env, "line-1")).producedMicros).toBe(900_000_000);

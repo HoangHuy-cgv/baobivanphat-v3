@@ -1,91 +1,19 @@
 import { toQuantity } from "../../supply/public.ts";
-import { allStepsDone, productUnit, type WorkOrderState } from "../model/production.ts";
+import { allStagesDone, productUnit } from "../model/production.ts";
 import type { ProductionContext } from "./context.ts";
-import type { ScrapRow, StepRow } from "./store.ts";
+import type { StageRow } from "./store.ts";
+import type {
+  MaterialOption,
+  SalesOrderOption,
+  StageColumn,
+  StockProductOption,
+  WorkOrderHistoryView,
+  WorkOrderStageView,
+} from "../views/types.ts";
 
-export type WorkOrderCard = {
-  id: string;
-  code: string;
-  state: WorkOrderState;
-  origin: string;
-  productName: string;
-  productGroup: string;
-  customerName: string | null;
-  quantity: number;
-  unit: string;
-  producedQuantity: number;
-  stepsDone: number;
-  stepsTotal: number;
-  createdAt: string;
-  wasteWarning: boolean;
-};
-
-export type SalesOrderOption = {
-  id: string;
-  code: string;
-  customerName: string;
-  lines: {
-    id: string;
-    productId: string;
-    productName: string;
-    productGroup: string;
-    quantity: number;
-    unit: string;
-    route: string | null;
-  }[];
-};
-
-export type StockProductOption = {
-  id: string;
-  name: string;
-  productGroup: string;
-  unit: string;
-  bomLines: { materialId: string; name: string; unit: string; quantity: number }[];
-};
-
-export type MaterialOption = {
-  id: string;
-  name: string;
-  unit: string;
-  group: string | null;
-  kind: string | null;
-};
-
-export type WorkOrderMaterialView = {
-  id: string;
-  materialId: string;
-  name: string;
-  unit: string;
-  plannedQuantity: number;
-  issuedQuantity: number;
-  returnedQuantity: number;
-};
-
-export type WorkOrderStepView = {
-  id: string;
-  step: string;
-  machine: string | null;
-  state: string;
-  goodQuantity: number;
-  scrapRecorded: boolean;
-  wasteWarning: boolean;
-  reportedAt: string | null;
-  scraps: { kind: string; quantity: number }[];
-};
-
-export type WorkOrderIssueView = {
-  id: string;
-  kind: string;
-  name: string;
-  unit: string;
-  quantity: number;
-  note: string | null;
-  createdAt: string;
-};
-
-export function productionBoardView(orders: WorkOrderCard[]) {
+export function productionBoardView(columns: StageColumn[]) {
   return {
-    orders,
+    columns,
   };
 }
 
@@ -101,10 +29,24 @@ export function productionOptionsView(options: {
   };
 }
 
-function scrapViews(step: StepRow, scraps: readonly ScrapRow[]): { kind: string; quantity: number }[] {
-  return scraps
-    .filter((scrap) => scrap.stepId === step.id)
-    .map((scrap) => ({ kind: scrap.kind, quantity: toQuantity(scrap.quantityMicros) }));
+function stageRows(
+  context: ProductionContext,
+  targetOf: (stage: StageRow) => number | null,
+): WorkOrderStageView[] {
+  return context.stages.map((stage) => {
+    const target = targetOf(stage);
+    return {
+      id: stage.id,
+      stage: stage.stage,
+      sequence: stage.sequence,
+      outputQuantity: toQuantity(stage.outputMicros),
+      targetQuantity: target === null ? null : toQuantity(target),
+      done: stage.doneAt !== null,
+      doneAt: stage.doneAt === null ? null : stage.doneAt.toISOString(),
+      scrapKind: stage.scrapKind,
+      scrapQuantity: stage.scrapMicros === null ? null : toQuantity(stage.scrapMicros),
+    };
+  });
 }
 
 export function workOrderView(
@@ -113,12 +55,14 @@ export function workOrderView(
     salesOrderCode: string | null;
     customerName: string | null;
     reworkOfCode: string | null;
+    awaitingSettlement: boolean;
+    history: WorkOrderHistoryView[];
+    targetOf: (stage: StageRow) => number | null;
   },
 ) {
-  const { order, materials, issues, steps, scraps } = context;
+  const { order, materials, issues, stages } = context;
   const names = context.catalogMaterials;
   const unit = productUnit(order.productGroup);
-  const done = allStepsDone(steps);
   const issuedOf = (line: (typeof materials)[number], kind: "issue" | "issue_return"): number =>
     issues
       .filter(
@@ -128,7 +72,7 @@ export function workOrderView(
           issue.kind === kind,
       )
       .reduce((total, issue) => total + issue.quantityMicros, 0);
-  const materialRows: WorkOrderMaterialView[] = materials.map((line) => ({
+  const materialRows = materials.map((line) => ({
     id: line.id,
     materialId: line.materialId,
     name: names.get(line.materialId)?.name ?? line.materialId,
@@ -137,18 +81,7 @@ export function workOrderView(
     issuedQuantity: toQuantity(issuedOf(line, "issue")),
     returnedQuantity: toQuantity(Math.abs(issuedOf(line, "issue_return"))),
   }));
-  const stepRows: WorkOrderStepView[] = steps.map((step) => ({
-    id: step.id,
-    step: step.step,
-    machine: step.machine,
-    state: step.state,
-    goodQuantity: toQuantity(step.goodMicros),
-    scrapRecorded: step.scrapRecorded,
-    wasteWarning: step.wasteWarning,
-    reportedAt: step.reportedAt === null ? null : step.reportedAt.toISOString(),
-    scraps: scrapViews(step, scraps),
-  }));
-  const issueRows: WorkOrderIssueView[] = issues.map((issue) => ({
+  const issueRows = issues.map((issue) => ({
     id: issue.id,
     kind: issue.kind,
     name: names.get(issue.materialId)?.name ?? issue.materialId,
@@ -157,6 +90,7 @@ export function workOrderView(
     note: issue.note,
     createdAt: issue.createdAt.toISOString(),
   }));
+  const terminal = order.productGroup === "laminated_roll" ? "laminate" : "cut";
   return {
     id: order.id,
     code: order.code,
@@ -172,23 +106,28 @@ export function workOrderView(
     unit,
     quantity: toQuantity(order.quantityMicros),
     producedQuantity: toQuantity(
-      steps.find((step) => step.step === (order.productGroup === "laminated_roll" ? "laminate" : "cut"))?.goodMicros ??
-        0,
+      stages.find((stage) => stage.stage === terminal)?.outputMicros ?? 0,
     ),
     salesOrderCode: extras.salesOrderCode,
     customerName: extras.customerName,
     reworkOfCode: extras.reworkOfCode,
+    priority: context.flag.priority,
+    paused: context.flag.pausedAt !== null,
+    pauseReason: context.flag.pauseReason,
+    awaitingSettlement: extras.awaitingSettlement,
     createdAt: order.createdAt.toISOString(),
     approvedAt: order.approvedAt === null ? null : order.approvedAt.toISOString(),
     doneAt: order.doneAt === null ? null : order.doneAt.toISOString(),
     materials: materialRows,
-    steps: stepRows,
+    stages: stageRows(context, extras.targetOf),
     issues: issueRows,
-    allStepsDone: done,
+    history: extras.history,
+    allStagesDone: allStagesDone(stages),
     canApprove: order.state === "draft",
-    canClose: (order.state === "ready" || order.state === "in_progress") && done,
+    canClose:
+      (order.state === "ready" || order.state === "in_progress") && allStagesDone(stages),
     canCancel:
       order.state === "draft" ||
-      (order.state === "ready" && steps.every((step) => step.state === "open")),
+      (order.state === "ready" && stages.every((stage) => stage.outputMicros === 0 && stage.doneAt === null)),
   };
 }

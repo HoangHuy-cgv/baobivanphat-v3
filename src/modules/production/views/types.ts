@@ -1,18 +1,27 @@
-export type WorkOrderCard = {
+export type Stage = "laminate" | "cut" | "accessories";
+
+export type StageCard = {
   id: string;
-  code: string;
-  state: "draft" | "ready" | "in_progress" | "done" | "cancel";
-  origin: string;
+  orderCode: string;
+  stage: Stage;
   productName: string;
-  productGroup: string;
   customerName: string | null;
   quantity: number;
   unit: string;
-  producedQuantity: number;
-  stepsDone: number;
-  stepsTotal: number;
+  outputQuantity: number;
+  targetQuantity: number | null;
+  done: boolean;
+  priority: boolean;
+  paused: boolean;
+  pauseReason: string | null;
+  awaitingSettlement: boolean;
   createdAt: string;
-  wasteWarning: boolean;
+};
+
+export type StageColumn = {
+  stage: Stage;
+  waiting: StageCard[];
+  doing: StageCard[];
 };
 
 export type SalesOrderOption = {
@@ -56,16 +65,16 @@ export type WorkOrderMaterialView = {
   returnedQuantity: number;
 };
 
-export type WorkOrderStepView = {
+export type WorkOrderStageView = {
   id: string;
-  step: string;
-  machine: string | null;
-  state: string;
-  goodQuantity: number;
-  scrapRecorded: boolean;
-  wasteWarning: boolean;
-  reportedAt: string | null;
-  scraps: { kind: string; quantity: number }[];
+  stage: Stage;
+  sequence: number;
+  outputQuantity: number;
+  targetQuantity: number | null;
+  done: boolean;
+  doneAt: string | null;
+  scrapKind: string | null;
+  scrapQuantity: number | null;
 };
 
 export type WorkOrderIssueView = {
@@ -76,6 +85,14 @@ export type WorkOrderIssueView = {
   quantity: number;
   note: string | null;
   createdAt: string;
+};
+
+export type WorkOrderHistoryView = {
+  field: string;
+  before: string | null;
+  after: string | null;
+  reason: string | null;
+  at: string;
 };
 
 export type WorkOrderView = {
@@ -96,21 +113,36 @@ export type WorkOrderView = {
   salesOrderCode: string | null;
   customerName: string | null;
   reworkOfCode: string | null;
+  priority: boolean;
+  paused: boolean;
+  pauseReason: string | null;
+  awaitingSettlement: boolean;
   createdAt: string;
   approvedAt: string | null;
   doneAt: string | null;
   materials: WorkOrderMaterialView[];
-  steps: WorkOrderStepView[];
+  stages: WorkOrderStageView[];
   issues: WorkOrderIssueView[];
-  allStepsDone: boolean;
+  history: WorkOrderHistoryView[];
+  allStagesDone: boolean;
   canApprove: boolean;
   canClose: boolean;
   canCancel: boolean;
 };
 
-export type ProductionBoardData = { orders: WorkOrderCard[] };
+export type ProductionBoardData = { columns: StageColumn[] };
 export type ProductionOptionsData = {
   salesOrders: SalesOrderOption[];
   stockProducts: StockProductOption[];
   materials: MaterialOption[];
+};
+
+export type ProductionRights = {
+  report: boolean;
+  complete: boolean;
+  correct: boolean;
+  create: boolean;
+  cancel: boolean;
+  priority: boolean;
+  pause: boolean;
 };

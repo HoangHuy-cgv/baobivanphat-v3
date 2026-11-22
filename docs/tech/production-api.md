@@ -7,15 +7,15 @@ The `/production` desktop screen codes against this contract. Business rules liv
 
 Every handler answers JSON. A refusal is `{ "error": "<code>" }`. `passwordGuard` covers
 `/api/production/*`, so an employee who still has to change the first password is refused before any
-handler runs. Every handler also requires the `production` screen (`director`, `workshop_manager`), and
-the write handlers check the action named in §2.
+handler runs. Every handler requires the `production` screen (`director`, `workshop_manager`,
+`accountant`), and the write handlers check the action named in §2.
 
 | Status | Codes |
 | :--- | :--- |
 | `401` | `unauthorized` |
 | `403` | `no_permission` |
 | `404` | `work_order_not_found`, `order_not_found`, `line_not_found`, `product_not_found` |
-| `400` | `invalid_origin`, `invalid_quantity`, `invalid_work_order_state`, `invalid_material`, `invalid_step`, `missing_route`, `product_not_saleable`, `insufficient_raw_material`, `negative_stock`, `missing_reason`, `work_order_has_output`, `missing_scrap_weigh`, `no_work_steps`, `scrap_item_missing`, `gate2_receivable_unpaid` |
+| `400` | `invalid_origin`, `invalid_quantity`, `invalid_work_order_state`, `invalid_material`, `missing_route`, `product_not_saleable`, `insufficient_raw_material`, `negative_stock`, `missing_reason`, `work_order_has_output`, `missing_scrap_weigh`, `no_work_steps`, `scrap_item_missing`, `gate2_receivable_unpaid`, `stage_not_found`, `stage_done`, `stage_has_no_output`, `accessory_above_cut`, `cut_below_accessories`, `cut_not_entered`, `order_paused` |
 
 Quantities on the wire are plain numbers in the row's own unit (`meter`, `kg`, `piece`, `roll`); the
 database stores micros. `piece` and `roll` take whole numbers. A product quantity uses the unit of its
@@ -33,13 +33,20 @@ product group: `piece` for `laminated_pouch` and `tui_ngcs`, `meter` for `lamina
 | `PATCH` | `/api/production/orders/:id` | screen, `create_work_order` | `WorkOrderEditInput` → `{ order: WorkOrderView }` |
 | `POST` | `/api/production/orders/:id/approve` | screen, `create_work_order` | `{ }` → `{ order: WorkOrderView }` |
 | `POST` | `/api/production/orders/:id/issues` | screen, `create_work_order` | `IssueInput` → `{ order: WorkOrderView }`, `201` |
-| `POST` | `/api/production/orders/:id/steps/:stepId/report` | screen, `report_work_step` | `StepReportInput` → `{ order: WorkOrderView }` |
-| `POST` | `/api/production/orders/:id/steps/:stepId/correct` | screen, `correct_step_report` | `StepCorrectInput` → `{ order: WorkOrderView }` |
+| `POST` | `/api/production/orders/:id/stages/:stage/output` | screen, `report_work_step` | `StageOutputInput` → `{ order: WorkOrderView }` |
+| `POST` | `/api/production/orders/:id/stages/:stage/correct` | screen, `correct_step_report` | `StageCorrectInput` → `{ order: WorkOrderView }` |
+| `POST` | `/api/production/orders/:id/stages/:stage/complete` | screen, `complete_work_stage` | `StageCompleteInput` → `{ order: WorkOrderView }` |
+| `POST` | `/api/production/orders/:id/priority` | screen, `mark_card_priority` | `{ priority: boolean }` → `{ order: WorkOrderView }` |
+| `POST` | `/api/production/orders/:id/pause` | screen, `pause_work_order` | `{ reason: string }` → `{ order: WorkOrderView }` |
+| `POST` | `/api/production/orders/:id/resume` | screen, `pause_work_order` | `{ }` → `{ order: WorkOrderView }` |
 | `POST` | `/api/production/orders/:id/close` | screen, `create_work_order` | `{ }` → `{ order: WorkOrderView }` |
 | `POST` | `/api/production/orders/:id/cancel` | screen, `cancel_draft_work_order` | `{ }` → `{ order: WorkOrderView }` |
 
-`create_work_order` covers create, draft edit, approve, supplementary issue, and close. The screen and
-that action belong to the same two roles, so no extra switch exists.
+`create_work_order` covers create, draft edit, approve, supplementary issue, and close. The accountant
+enters stage output (`report_work_step`) and can open the screen, but cannot create, approve, complete a
+stage, or close an order.
+
+`stage` is one of `laminate`, `cut`, `accessories`.
 
 ## 3. Shapes
 
@@ -59,14 +66,15 @@ WorkOrderInput = {
   productId?: string;          // required on origin=stock
   quantity?: number;           // defaults to the sales line quantity on origin=sales
   note?: string;               // required when reworkOfId is set
-  reworkOfId?: string;         // prior work order whose step was overstated
+  reworkOfId?: string;         // prior work order whose stage was overstated
 }
 ```
 
-The server builds the step plan from the product and route and stores the BOM issue lines from the
-current BOM. A product with no BOM, no material line, or no workshop step is refused with
-`product_not_saleable` or `no_work_steps`. A `laminated_pouch` line with no route is refused with
-`missing_route`.
+The server builds the stage plan from the product and route, creates one `work_order_stage` row per
+stage, and creates the order's flag row. The stage plan is `laminate` for a roll, `cut` for a pouch or a
+stock run, and one merged `accessories` stage when the product carries a spout, handle, or tag. A product
+with no BOM, no material line, or no stage is refused with `product_not_saleable` or `no_work_steps`. A
+`laminated_pouch` line with no route is refused with `missing_route`.
 
 ### Work order edit
 
@@ -93,72 +101,102 @@ IssueInput = {
 }
 ```
 
-### Step report
+### Stage output
 
-`POST /api/production/orders/:id/steps/:stepId/report` closes one open card. `scrap` is mandatory and
-carries one entry per scrap kind the card weighed, including an explicit zero; a missing weigh is
-refused with `missing_scrap_weigh`. `machine` is the card's machine. The step's good output is in the
-product unit.
+`POST /api/production/orders/:id/stages/:stage/output` adds the day-end number to the stage's one
+running total. It stores no per-day row and no time, machine, or operator. The first number on a `ready`
+order moves it to `in_progress`. A closed stage refuses with `stage_done`; a paused order refuses with
+`order_paused`.
 
 ```ts
-StepReportInput = {
-  goodQuantity: number;
-  machine?: string;
-  scrap: { kind: "blown_plastic" | "laminated_film" | "mono_film"; quantity: number }[];
+StageOutputInput = { quantity: number }
+```
+
+`cut` is entered before `accessories`: while the order has a `cut` stage with no output, an accessory
+number is refused with `cut_not_entered`. The accessory target is the `cut` running total, or the order
+quantity when the plan has no `cut` stage. An accessory total above that target is refused with
+`accessory_above_cut`.
+
+A `prepaid` or `postpaid` sales order with `orderReceivable` above zero refuses an accessory number with
+`gate2_receivable_unpaid`, and the accessories card waits in its waiting row under `Chờ tất toán`. A
+`credit` order passes. A stock work order has no sales line and is never gated.
+
+### Stage correction
+
+`POST /api/production/orders/:id/stages/:stage/correct` lowers a stage's running total. A value above
+the stored total is refused with `invalid_quantity`. Lowering `cut` below the reported `accessories`
+total is refused with `cut_below_accessories`. The terminal stage's difference posts one compensating
+`sales_line_ledger` update, so sales bills the corrected output.
+
+```ts
+StageCorrectInput = { quantity: number }
+```
+
+### Stage completion
+
+`POST /api/production/orders/:id/stages/:stage/complete` is the explicit tick. It needs a running total
+above zero (`stage_has_no_output` otherwise) and one scrap weigh, including an explicit zero
+(`missing_scrap_weigh` when the kind is absent). The tick stores `done_at`, `scrap_kind`, and
+`scrap_micros` on the stage row, posts one `scrap_in` when the weight is above zero, and refuses every
+later number or tick on that stage with `stage_done`. The card stays on the board under its column in the
+doing row with a `Xong` badge until the order closes, so `Đóng lệnh` stays reachable.
+
+```ts
+StageCompleteInput = {
+  scrapKind: "blown_plastic" | "laminated_film" | "mono_film";
+  scrapQuantity: number;
 }
 ```
 
-Reporting the terminal converting step (`cut` for `laminated_pouch` `in_house`, `tui_ngcs`, and a
-`stock` run; `laminate` for `laminated_roll`) posts one `production_in` for `goodQuantity` into
-`van_phat`. Accessory steps post no product quantity. A cut step whose computed waste is above 2% sets
-`wasteWarning`, and the report still posts.
+An accessory tick on a `prepaid` or `postpaid` order with a receivable is refused with
+`gate2_receivable_unpaid` before anything is written.
 
-An accessory report (`fit_spout`, `fit_handle`, `fit_tag`) on a work order that belongs to a sales
-line is checked against Gate 2 before anything is written. On a `prepaid` or `postpaid` order whose
-`orderReceivable` is above zero the whole request is refused `400 gate2_receivable_unpaid` and no
-row changes. `orderReceivable` is already computed on the delivered quantity: the produced terminal
-output when it is above zero, the ordered quantity otherwise. A `credit` order passes. A stock work
-order has no sales line and is never gated. `laminate` and `cut` are never gated.
+### Order flags
 
-### Step correction
-
-`POST /api/production/orders/:id/steps/:stepId/correct` lowers a reported step's good output. A value
-above the stored one is refused with `invalid_quantity`. When the terminal step is corrected, one
-compensating `production_in` row carries the signed difference, so the ledger equals the summed
-reported output.
-
-```ts
-StepCorrectInput = { goodQuantity: number }
-```
+`POST /api/production/orders/:id/priority` takes `{ priority: boolean }`, applies to every card of the
+order, and writes one `change_log` row (`field = priority`, `before`/`after` `0` or `1`). `POST .../pause`
+takes a non-empty `{ reason }` and writes one `change_log` row (`field = pause`); `POST .../resume` clears
+it and writes the closing row. A paused order refuses every stage number, correction, and tick with
+`order_paused`, and every card drops to its waiting row under a `Tạm dừng` badge with the reason.
 
 ### Board
 
 `GET /api/production/board`
 
-One card per work order, newest first. `state` places the card in its column; the board keeps five
-columns (`draft`, `ready`, `in_progress`, `done`, `cancel`). `producedQuantity` is the terminal step's
-good output, `0` before it reports. `stepsDone` and `stepsTotal` drive the card's progress number.
+Only `ready` and `in_progress` work orders reach the board. `draft`, `done`, and `cancel` carry no card,
+so drafts are hidden and there is no done column. One card exists per stage of the order's plan, so the
+same order can sit in two columns at once and every card repeats the same `orderCode`. A closed stage
+keeps its card in the doing row with `done = true`. A card with no output sits in `waiting`; a card with
+output sits in `doing`; a paused or money-blocked card sits in `waiting`. Priority cards come first, then
+the oldest order, and a done card sorts below an open one.
 
 ```ts
 ProductionBoardView = {
-  orders: WorkOrderCard[];
+  columns: StageColumn[];
 }
 
-WorkOrderCard = {
-  id: string;
-  code: string;                    // SX-YYMM-NNN
-  state: "draft" | "ready" | "in_progress" | "done" | "cancel";
-  origin: "sales" | "stock";
+StageColumn = {
+  stage: "laminate" | "cut" | "accessories";
+  waiting: StageCard[];
+  doing: StageCard[];
+}
+
+StageCard = {
+  id: string;                      // the work order id
+  orderCode: string;               // SX-YYMM-NNN, the same on every card of the order
+  stage: "laminate" | "cut" | "accessories";
   productName: string;             // short name
-  productGroup: string;
   customerName: string | null;     // null on a stock work order
   quantity: number;
   unit: string;
-  producedQuantity: number;
-  stepsDone: number;
-  stepsTotal: number;
+  outputQuantity: number;          // the one running total
+  targetQuantity: number | null;   // the cut total on accessories, null elsewhere
+  done: boolean;                   // the stage took its completion tick
+  priority: boolean;
+  paused: boolean;
+  pauseReason: string | null;
+  awaitingSettlement: boolean;     // accessories held by a receivable
   createdAt: string;               // ISO 8601
-  wasteWarning: boolean;           // any step above the 2% allowance
 }
 ```
 
@@ -228,17 +266,22 @@ WorkOrderView = {
   note: string | null;
   unit: string;
   quantity: number;
-  producedQuantity: number;
+  producedQuantity: number;        // the terminal stage's running total
   salesOrderCode: string | null;
   customerName: string | null;
   reworkOfCode: string | null;
+  priority: boolean;
+  paused: boolean;
+  pauseReason: string | null;
+  awaitingSettlement: boolean;
   createdAt: string;
   approvedAt: string | null;
   doneAt: string | null;
   materials: WorkOrderMaterialView[];
-  steps: WorkOrderStepView[];
+  stages: WorkOrderStageView[];
   issues: WorkOrderIssueView[];
-  allStepsDone: boolean;
+  history: WorkOrderHistoryView[];
+  allStagesDone: boolean;
   canApprove: boolean;
   canClose: boolean;
   canCancel: boolean;
@@ -254,16 +297,16 @@ WorkOrderMaterialView = {
   returnedQuantity: number;
 }
 
-WorkOrderStepView = {
+WorkOrderStageView = {
   id: string;
-  step: "laminate" | "cut" | "fit_spout" | "fit_handle" | "fit_tag";
-  machine: string | null;
-  state: "open" | "done";
-  goodQuantity: number;
-  scrapRecorded: boolean;
-  wasteWarning: boolean;
-  reportedAt: string | null;
-  scraps: { kind: "blown_plastic" | "laminated_film" | "mono_film"; quantity: number }[];
+  stage: "laminate" | "cut" | "accessories";
+  sequence: number;
+  outputQuantity: number;
+  targetQuantity: number | null;
+  done: boolean;
+  doneAt: string | null;
+  scrapKind: "blown_plastic" | "laminated_film" | "mono_film" | null;
+  scrapQuantity: number | null;
 }
 
 WorkOrderIssueView = {
@@ -275,6 +318,14 @@ WorkOrderIssueView = {
   note: string | null;
   createdAt: string;
 }
+
+WorkOrderHistoryView = {
+  field: string;                   // priority or pause
+  before: string | null;
+  after: string | null;
+  reason: string | null;
+  at: string;                      // ISO 8601
+}
 ```
 
 ## 4. Stock and state effects
@@ -284,14 +335,15 @@ WorkOrderIssueView = {
   `draft`.
 * A supplementary issue posts one `issue` row as soon as the shortage appears, while `ready` or
   `in_progress`.
-* The terminal step's report posts one `production_in` row. Accessory steps post none.
-* A scrap weigh posts one `scrap_in` row per kind with a quantity above zero, against the active
-  `scrap` material of that kind, in `van_phat`, in `kg`. A zero weigh stores the explicit zero and
-  posts no ledger row, because the ledger forbids a zero quantity.
-* `close` is allowed once every step reported. It posts one `issue_return` per material for the unused
-  quantity (`issued - required(produced)`, never below zero) and moves the order to `done`.
-* `cancel` is allowed on `draft`, or on `ready` before any step reports output. The `ready` cancel
-  posts the same atomic `issue_return` for every issued quantity. A reported step refuses with
+* A stage number writes the stage row only. It posts no stock movement and no per-day row.
+* A completion tick posts one `scrap_in` row per stage for its weighed kind when the weight is above
+  zero, against the active `scrap` material of that kind, in `van_phat`, in `kg`. A zero weigh stores the
+  explicit zero and posts no ledger row, because the ledger forbids a zero quantity.
+* `close` is allowed once every stage is done. It posts one `issue_return` per material for the unused
+  quantity (`issued - required(produced)`, never below zero), moves the order to `done`, and removes every
+  card.
+* `cancel` is allowed on `draft`, or on `ready` before any stage reports output. The `ready` cancel posts
+  the same atomic `issue_return` for every issued quantity. A reported stage refuses with
   `work_order_has_output`.
 * Every movement is one ledger row with `reference_type = 'work_order'` and the work order id as
   `reference_id`, stamped on its own date. The stock card reads them in the order they happened.
@@ -307,18 +359,26 @@ commit or roll back together.
 | Work order event | Line change |
 | :--- | :--- |
 | `POST /api/production/orders` on a sales line | `{ kind: "open" }`, one more open work order |
-| A terminal step report or correction | `{ kind: "output", deltaMicros }`, produced moves by the good-output difference |
+| A terminal stage number or correction | `{ kind: "output", deltaMicros }`, produced moves by the running-total difference |
 | `close` | `{ kind: "close" }`, one fewer open work order, produced keeps the reported output |
 | `cancel` | `{ kind: "close" }`, one fewer open work order, produced adds nothing |
 
-The counts are recomputed from the work orders on the line before the change, so the row heals itself
-if an older work order predates the ledger. `sales_line_ledger` is backfilled once from `work_order`
-in `drizzle/0043_sales_line_ledger.sql`.
+The terminal stage is `cut` for `laminated_pouch` and `tui_ngcs`, and `laminate` for `laminated_roll`.
+The counts are recomputed from the work orders on the line before the change, so the row heals itself if
+an older work order predates the ledger. `sales_line_ledger` is backfilled once from `work_order` in
+`drizzle/0043_sales_line_ledger.sql`.
 
 Sales bills `settled_qty = produced` whenever `produced > 0`, otherwise `ordered_qty`. A production
-line's produced quantity is the terminal converting output summed across every work order on the
-line, so a short run bills short and an overrun bills the overrun. Gate 2 reads `order_receivable`
-under that same bill. `amount_to_collect`, `order_receivable`, and `refundDue` then follow the
-existing money formulas with no manual action. A short run is not an overpayment case.
-* `computed waste` (`theoretical_bags - good_bags`) creates no movement. `closed_qty` is not stored;
-  the production quantity is the terminal step's reported good output.
+line's produced quantity is the terminal stage output summed across every work order on the line, so a
+short run bills short and an overrun bills the overrun. Gate 2 reads `order_receivable` under that same
+bill. `amount_to_collect`, `order_receivable`, and `refundDue` then follow the existing money formulas
+with no manual action. A short run is not an overpayment case.
+
+## 6. Migration
+
+`drizzle/0044_production_stage_board.sql` creates `work_order_stage` and `work_order_flag`, backfills one
+flag row per order, and folds every existing `work_order_step` row into a stage row. `laminate` and `cut`
+carry their reported output, tick, and scrap. The three accessory steps fold into one `accessories` row
+whose total is the largest reported accessory count, because the three run over the same cut bags; no
+step row is deleted and no reported number is lost. A completed accessory stage carries the summed scrap
+weigh of its three steps.

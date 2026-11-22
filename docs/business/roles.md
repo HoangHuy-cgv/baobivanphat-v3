@@ -11,7 +11,7 @@ Factory operates without generic `admin` superusers. The Director holds top auth
 | Role (`role`) | Vietnamese Label | Primary Device | Operational Boundary |
 | :--- | :--- | :--- | :--- |
 | `director` | Giám đốc | Desktop | Commercial & financial control, pricing `Xin giá` (`quotation`), customer payment mode switches to `postpaid` or `credit`, cash refund approval, `Máy thổi` 50/50 settlement, cancellation of active orders, account unlock. |
-| `workshop_manager` | Quản lý xưởng | Desktop | Prices `Xin giá` (`unit_price`, `MOQ`, cylinder/plate fees; rejects quote if unfeasible), sets `Tuyến` on `laminated_pouch`, issues `SX` work orders, schedules `Bước làm` cards, maintains products/BOM/tools/employees; ERPNext `Manufacturing User` (**does NOT create/edit/cancel `Đơn hàng`**, zero `IN` access). |
+| `workshop_manager` | Quản lý xưởng | Desktop | Prices `Xin giá` (`unit_price`, `MOQ`, cylinder/plate fees; rejects quote if unfeasible), sets `Tuyến` on `laminated_pouch`, issues `SX` work orders, schedules stage cards, maintains products/BOM/tools/employees; ERPNext `Manufacturing User` (**does NOT create/edit/cancel `Đơn hàng`**, zero `IN` access). |
 | `accountant` | Kế toán | Desktop | Cash vouchers (`PT`/`PC`), payables/receivables, `Máy thổi` 50/50 settlement, `PO`/`PN`/`PX` & Thanh Tùng silk subcontracting (`IN`), confirmed `sale` edits before child docs, partner supplier role, catalog pricing/tools, creates/converts `Xin giá` & `Đơn hàng`. |
 | `sales` | Kinh doanh | Desktop | Own `Đối tác` (`customer`-role, `salesperson_id === me.id` on `/catalog`), `Xin giá` (`pending_price` create/edit & convert on own customers), `Đơn hàng` (`draft` create/edit & `Chốt đơn` on catalog items; `tui_ngcs >= selling_price`), design files, `PT` drafts (and cancel own unposted `draft` `PT` inside `Đơn hàng`), read-only `PX` inspection (`Đơn hàng`). |
 | `warehouse` | Thủ kho | Desktop | Physical inventory counts & proof photos saved as `receipt_draft` and `Phiếu trả hàng` draft, and completing a delivery by attaching the signed-slip photo (`delivery_done`); zero `IN` access, zero prices. |
@@ -56,7 +56,9 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no |
 | Create / approve work order (`SX`) | yes | yes | no | no | no |
-| Report a machine `Bước làm` card (Desktop `/production`) | yes | yes | yes | no | no |
+| Enter a stage output on `/production` (`Ghi sản lượng`) | yes | yes | yes | no | no |
+| Complete a stage and record its scrap weigh (`Hoàn tất bước`) | yes | yes | no | no | no |
+| Mark `Ưu tiên` / pause and resume a work order (`/production`) | yes | yes | no | no | no |
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | yes |
 | Complete delivery with the signed-slip photo (`PX` `Xác nhận giao`) | yes | no | yes | no | yes |
 | Replace the delivery proof photo while `delivery_draft` | own upload | no | own upload | no | own upload |
