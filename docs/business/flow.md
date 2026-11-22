@@ -191,7 +191,7 @@ Rework uses a standard new `SX` started from the done order's `Lên bù` action 
 
 * Every step's good output and its end-of-run scrap are typed on Desktop `/production` (`v3-production-desktop-only-2026-11-21`). The workshop manager, the director, and the accountant may record them; the accountant joined the two when this rule replaced the phone claim.
 * Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
-* No claim, pause, or resume exists: `/floor/job` and its Telegram claim link are dropped, and the technician role holds no reachable production action ([roles.md §2](roles.md)).
+* No claim, pause, or resume exists in the current step flow (`v3-production-desktop-only-2026-11-21`, `v3-desktop-five-roles-only-2026-11-22`).
 
 ### 3.4 Material issue, scrap, and finished output
 
@@ -216,7 +216,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `delivery_draft` | `Nháp phiếu giao`; `warehouse` saves the counted quantities + the photo of the signed paper slip on `/floor/inventory` (or Accountant/Director on Desktop); no stock deducted; only the employee who uploaded the photo may replace it while in this state. |
+| `delivery_draft` | `Nháp phiếu giao`; `warehouse`, Accountant, or Director saves the counted quantities + the photo of the signed paper slip on Desktop; no stock deducted; only the employee who uploaded the photo may replace it while in this state. |
 | `delivery_done` | `Đã giao` (`Xác nhận giao`); reached the moment `warehouse` attaches the `<= 5 MiB` photo of the signed slip; refused without the photo; deducts stock & updates the delivered ledger; immutable once posted. For `prepaid`/`postpaid`, posting also requires the payment rule above. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 

@@ -6,8 +6,6 @@ export const ROLE_CODES = [
   "accountant",
   "sales",
   "warehouse",
-  "technician",
-  "worker",
 ] as const;
 
 export type Role = (typeof ROLE_CODES)[number];
@@ -23,8 +21,6 @@ export const ASSIGNABLE_ROLES: readonly Role[] = [
   "accountant",
   "sales",
   "warehouse",
-  "technician",
-  "worker",
 ];
 
 export const ROLE_RANK: Record<Role, number> = {
@@ -33,8 +29,6 @@ export const ROLE_RANK: Record<Role, number> = {
   accountant: 3,
   sales: 4,
   warehouse: 5,
-  technician: 5,
-  worker: 5,
 };
 
 export const ROLE_LABEL: Record<Role, string> = labelMap("role");
@@ -49,8 +43,6 @@ export const SCREEN_CODES = [
   "production",
   "money",
   "blowing",
-  "floor_inventory",
-  "floor_job",
 ] as const;
 
 export type ScreenCode = (typeof SCREEN_CODES)[number];
@@ -67,8 +59,6 @@ export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
   production: ["director", "workshop_manager", "accountant"],
   money: ["director", "accountant"],
   blowing: ["director", "accountant"],
-  floor_inventory: ["warehouse"],
-  floor_job: ["technician"],
 };
 
 export function canOpenScreen(role: Role, screen: ScreenCode): boolean {

@@ -41,7 +41,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
   });
   await accountant.getByTestId("create-employee-name").fill(hireName);
   await accountant.getByTestId("create-employee-phone").fill(hirePhone);
-  await accountant.getByTestId("create-employee-role").selectOption("worker");
+  await accountant.getByTestId("create-employee-role").selectOption("warehouse");
   const [created] = await Promise.all([
     accountant.waitForResponse(
       (response) =>
@@ -61,8 +61,8 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
   await expect(hireRow).toBeVisible();
 
   for (const [payload, status, error] of [
-    [{ name: "Trùng số", phone: hirePhone, role: "worker" }, 409, "duplicate_phone"],
-    [{ name: "Hai vai", phone: "0902000001", role: "worker", roles: ["worker", "sales"] }, 400, "second_role"],
+    [{ name: "Trùng số", phone: hirePhone, role: "warehouse" }, 409, "duplicate_phone"],
+    [{ name: "Hai vai", phone: "0902000001", role: "warehouse", roles: ["warehouse", "sales"] }, 400, "second_role"],
     [{ name: "Giám đốc mới", phone: "0902000002", role: "director" }, 400, "director_not_assignable"],
   ] as const) {
     const refused = await postEmployee(accountant, payload);
@@ -77,7 +77,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
   const salesHire = await postEmployee(sales, {
     name: "Kinh doanh thêm",
     phone: "0902000003",
-    role: "worker",
+    role: "warehouse",
   });
   expect(salesHire.status).toBe(403);
   expect(salesHire.error).toBe("no_permission");
@@ -85,7 +85,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
 
   await hireRow.click();
   await accountant.getByRole("button", { name: "Đổi vai" }).click();
-  await accountant.getByTestId("edit-employee-role").selectOption("technician");
+  await accountant.getByTestId("edit-employee-role").selectOption("sales");
   const [moved] = await Promise.all([
     accountant.waitForResponse(
       (response) =>
@@ -123,7 +123,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
   const second = await postEmployee(accountant, {
     name: "Thợ mới",
     phone: secondPhone,
-    role: "worker",
+    role: "warehouse",
   });
   expect(second.status).toBe(201);
   const firstSignIn = await request.post("/api/auth/sign-in/phone-number", {

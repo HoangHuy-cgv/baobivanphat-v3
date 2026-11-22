@@ -110,7 +110,7 @@ settled for an upcoming screen.
 | `entity/receipt` | Phiếu nhận hàng | Goods arriving from a supplier. **Never money.** Money direction is `cash_voucher` with kind `receive`. | settled |
 | `entity/delivery` | Phiếu giao hàng | Goods leaving to the customer. Needs a proof photo. | settled |
 | `entity/work_order` | Lệnh sản xuất | Work performed at the workshop. Origin is `sales` or `stock`. See §4. | settled |
-| `entity/job_card` | Bước làm | One work step on one work order. The unit a technician claims and reports on. | settled |
+| `entity/job_card` | Bước làm | One work step on one work order, reported on Desktop `/production`. | settled |
 | `entity/print_job_line` | Dòng in | One order line sent on one `print_job`. | settled |
 | `entity/print_job` | Phiếu gửi in | Silk-screen dispatch to one silk shop. Covers many orders. Not a purchase order. | settled |
 | `entity/cash_voucher` | Phiếu thu / Phiếu chi | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`). | settled |
@@ -452,7 +452,7 @@ The last three are the accessory steps. The app groups them under one heading, *
 its own code and its own SKU. `tui_ngcs` takes a spout always, a handle only when the spec has one, and never
 a tag.
 
-The technician enters good output; the system computes waste from the finished metres and the cut pitch
+Production staff enters good output on Desktop `/production`; the system computes waste from the finished metres and the cut pitch
 ([supply.md §4.2](supply.md)). Scrap is weighed at the end of a run on that
 machine, not inside the report.
 
@@ -605,8 +605,6 @@ Cylinder sets held by customers are customer property and are not tracked (`v3-p
 | `role/accountant` | Kế toán |
 | `role/sales` | Kinh doanh |
 | `role/warehouse` | Thủ kho |
-| `role/technician` | Kỹ thuật |
-| `role/worker` | Công nhân |
 
 Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 
@@ -621,10 +619,8 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 | `screen/inventory` | Kho |
 | `screen/money` | Tài chính |
 | `screen/blowing` | Máy thổi |
-| `screen/floor_inventory` | Kho điện thoại |
-| `screen/floor_job` | Việc máy điện thoại |
 
-The `floor_inventory` screen routes at `/floor/inventory`, and `floor_job` is dropped by v3-production-desktop-only-2026-11-21. The `blowing` screen carries the name of the accounting unit it shows, `Máy thổi` ([§22](#22-accounting-unit)), so the screen and the unit read one word.
+The `blowing` screen carries the name of the accounting unit it shows, `Máy thổi` ([§22](#22-accounting-unit)), so the screen and the unit read one word.
 
 A list screen's search box uses one placeholder, so neither list carries its own copy:
 

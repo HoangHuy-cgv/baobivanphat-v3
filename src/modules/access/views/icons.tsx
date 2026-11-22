@@ -50,7 +50,6 @@ export function ScreenIcon({ screen }: { screen: ScreenCode }) {
           <circle cx="7" cy="18" r="2" />
         </svg>
       );
-    case "floor_inventory":
     case "inventory":
       return (
         <svg {...ICON} aria-hidden>
@@ -59,7 +58,6 @@ export function ScreenIcon({ screen }: { screen: ScreenCode }) {
           <path d="M12 22V12" />
         </svg>
       );
-    case "floor_job":
     case "production":
       return (
         <svg {...ICON} aria-hidden>

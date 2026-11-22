@@ -20,11 +20,11 @@ Accountant or Director creates multi-line purchase orders (`PO-YYMM-NNN`, child 
 
 ### 1.2 Physical receipts (`receipt`: `PN`)
 
-Warehouse drafts counts on phone (`/floor/inventory`); Accountant or Director posts on Desktop (`/purchase`):
-* **Desktop 1-Step Post vs Phone Draft Workflow.** On Desktop (`/purchase`), `accountant` or `director` posts `receipt_done` (`Nhập kho`) in one step directly from the `PO` drawer, immediately writing positive `stock_ledger_entry` rows without a prepaid `PC` gate. On phone (`/floor/inventory`), `warehouse` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and a `<= 5 MiB` photo uploaded to R2) for Desktop `accountant` or `director` to verify and post to `receipt_done`. `receipt_done` is immutable and only `receipt_draft` can cancel.
+Warehouse drafts counts; Accountant or Director posts on Desktop (`/purchase`):
+* **Desktop 1-Step Post vs Draft Workflow.** On Desktop (`/purchase`), `accountant` or `director` posts `receipt_done` (`Nhập kho`) in one step directly from the `PO` drawer, immediately writing positive `stock_ledger_entry` rows without a prepaid `PC` gate. `warehouse` saves strictly `receipt_draft` (`Nháp phiếu nhận`) or `Phiếu trả hàng` draft (`receipt_draft` with `is_return = true`, `Lý do trả`, and a `<= 5 MiB` photo uploaded to R2) for `accountant` or `director` to verify and post to `receipt_done`. `receipt_done` is immutable and only `receipt_draft` can cancel.
 * **Locked Unit Price & Supplier Variance Acceptance.** `PN` unit prices stay strictly locked to their parent `PO` line (any pre-receipt price change happens by editing the `PO`). Minor roll/film delivery overages delivered by suppliers are accepted as received and billed on actual received quantity (`VAT 8%`).
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
-  * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`, requiring `Lý do trả` (`Sai quy cách | Hư hỏng | Lỗi in`) and a mandatory `<= 5 MiB` proof photo stored in Cloudflare R2 on both Desktop and phone.
+  * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`, requiring `Lý do trả` (`Sai quy cách | Hư hỏng | Lỗi in`) and a mandatory `<= 5 MiB` proof photo stored in Cloudflare R2.
   * Deducts warehouse stock and lowers the parent `PO` net received quantity; the payable follows that quantity once the `PO` settles on net received ([money.md §5](money.md) owns the basis). Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
 
 ---
@@ -48,7 +48,7 @@ Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each r
 
 A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-optional-2026-11-16`). Nothing asks for a count, blocks a day, or refuses a document for want of one.
 
-* The director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). A count stays optional and untimed; there is no count-draft step on the phone and nothing waits for approval.
+* The director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). A count stays optional and untimed; there is no count-draft step and nothing waits for approval.
 * One adjustment stores one `stock_adjustment` row and appends exactly one signed `adjustment` ledger row per item × warehouse carrying the ledger balance, the counted balance, the signed difference, the approver, and a note. A printed-film pair `(material_id, product_id)` is countable like any other item.
 * A difference never posts itself. A zero difference is refused (`400 no_change`) because the ledger forbids a zero-quantity row, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
 

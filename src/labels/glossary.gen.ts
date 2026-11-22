@@ -549,9 +549,7 @@ export const LABELS = {
     accountant: "Kế toán",
     director: "Giám đốc",
     sales: "Kinh doanh",
-    technician: "Kỹ thuật",
     warehouse: "Thủ kho",
-    worker: "Công nhân",
     workshop_manager: "Quản lý xưởng",
   },
   route: {
@@ -575,8 +573,6 @@ export const LABELS = {
   screen: {
     blowing: "Máy thổi",
     catalog: "Danh mục",
-    floor_inventory: "Kho điện thoại",
-    floor_job: "Việc máy điện thoại",
     inventory: "Kho",
     me: "Công và lương",
     money: "Tài chính",

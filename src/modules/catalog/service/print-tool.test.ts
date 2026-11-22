@@ -532,8 +532,8 @@ describe("print tool master", () => {
     expect(await history(id)).toEqual([]);
   });
 
-  it("refuses a save from sales, the warehouse, and a technician", async () => {
-    for (const role of ["sales", "warehouse", "technician"] as const) {
+  it("refuses a save from sales and the warehouse", async () => {
+    for (const role of ["sales", "warehouse"] as const) {
       signIn(role);
       const response = await createPrintToolMaster(
         env,
@@ -550,7 +550,7 @@ describe("print tool master", () => {
       request("POST", "http://local/api/catalog/print-tools", tool),
     );
     const id = await readId(created);
-    for (const role of ["sales", "warehouse", "technician"] as const) {
+    for (const role of ["sales", "warehouse"] as const) {
       signIn(role);
       const response = await updatePrintToolMaster(
         env,

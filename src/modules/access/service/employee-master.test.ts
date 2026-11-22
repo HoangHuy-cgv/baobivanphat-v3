@@ -73,7 +73,7 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
   insertEmployee(db, { id: "manager", code: "NV-00002", name: "Quan ly", phone: "0901000005", role: "workshop_manager" });
   insertEmployee(db, { id: "accountant", code: "NV-00003", name: "Ke toan", phone: "0901000002", role: "accountant" });
   insertEmployee(db, { id: "sales", code: "NV-00004", name: "Kinh doanh", phone: "0901000004", role: "sales" });
-  insertEmployee(db, { id: "target", code: "NV-00010", name: "Tho viec", phone: "0901000010", role: "worker" });
+  insertEmployee(db, { id: "target", code: "NV-00010", name: "Tho viec", phone: "0901000010", role: "warehouse" });
   return { db, env: envFor(db) };
 }
 
@@ -113,7 +113,7 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Tho moi",
         phone: "0901000020",
-        role: "technician",
+        role: "sales",
       }),
     );
     expect(response.status).toBe(201);
@@ -136,7 +136,7 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Tho xuong",
         phone: "0901000021",
-        role: "worker",
+        role: "warehouse",
       }),
     );
     expect(first.status).toBe(201);
@@ -156,7 +156,7 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Kinh doanh moi",
         phone: "0901000023",
-        role: "worker",
+        role: "warehouse",
       }),
     );
     expect(third.status).toBe(403);
@@ -170,18 +170,18 @@ describe("employee master", () => {
       request("POST", "http://local/api/access/employees", {
         name: "Trung so",
         phone: "0901000010",
-        role: "worker",
+        role: "warehouse",
       }),
     );
     expect(duplicate.status).toBe(409);
     expect(await readError(duplicate)).toBe("duplicate_phone");
     expect(count(db, "employee", "where phone = '0901000010'")).toBe(1);
     for (const [body, error] of [
-      [{ name: "Hai vai", phone: "0901000030", role: "worker", roles: ["worker", "sales"] }, "second_role"],
+      [{ name: "Hai vai", phone: "0901000030", role: "warehouse", roles: ["warehouse", "sales"] }, "second_role"],
       [{ name: "Giam doc moi", phone: "0901000031", role: "director" }, "director_not_assignable"],
       [{ name: "Vai la", phone: "0901000032", role: "owner" }, "invalid_role"],
-      [{ name: "", phone: "0901000033", role: "worker" }, "invalid_employee_name"],
-      [{ name: "Thieu so", phone: "", role: "worker" }, "invalid_employee_phone"],
+      [{ name: "", phone: "0901000033", role: "warehouse" }, "invalid_employee_name"],
+      [{ name: "Thieu so", phone: "", role: "warehouse" }, "invalid_employee_phone"],
     ] as const) {
       const refused = await createEmployeeMaster(
         env,
@@ -197,17 +197,17 @@ describe("employee master", () => {
     signIn("user-director");
     const moved = await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/target", { role: "technician" }),
+      request("PATCH", "http://local/api/access/employees/target", { role: "sales" }),
       "target",
     );
     expect(moved.status).toBe(200);
     const body = (await moved.json()) as { employee: { role: string }; changed: number };
-    expect(body.employee.role).toBe("technician");
+    expect(body.employee.role).toBe("sales");
     expect(body.changed).toBe(1);
     expect((await listChanges(env, "employee", "target")).length).toBe(1);
     const same = await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/target", { role: "technician" }),
+      request("PATCH", "http://local/api/access/employees/target", { role: "sales" }),
       "target",
     );
     expect(((await same.json()) as { changed: number }).changed).toBe(0);
@@ -260,7 +260,7 @@ describe("employee master", () => {
     signIn("user-director");
     await updateEmployeeRole(
       env,
-      request("PATCH", "http://local/api/access/employees/target", { role: "technician" }),
+      request("PATCH", "http://local/api/access/employees/target", { role: "sales" }),
       "target",
     );
     await deactivateEmployeeMaster(
