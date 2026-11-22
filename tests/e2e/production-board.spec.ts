@@ -463,11 +463,12 @@ test("a done order corrects its cut total down and runs a rework on the same lin
   await newPage(page, DIRECTOR);
   const { filmId } = await supplierWithFilm(page, stamp, 3000);
   const scrapId = await ensureScrapMaterial(page, stamp);
+  const scrapBefore = closingOf(await stockRows(page), scrapId);
 
   const customer = await api(page, "POST", "/api/catalog/partners", {
     name: `Khách lên bù ${stamp}`,
     roles: ["customer"],
-    customerPaymentMode: "prepaid",
+    customerPaymentMode: "postpaid",
   });
   expect(customer.status).toBe(201);
   const customerId = must(customer.partner as { id: string } | undefined, "customer").id;
@@ -568,7 +569,7 @@ test("a done order corrects its cut total down and runs a rework on the same lin
     const stock = await stockRows(page);
     expect(closingOf(stock, productId)).toBe(900);
     expect(closingOf(stock, filmId)).toBe(1800);
-    expect(closingOf(stock, scrapId)).toBe(0);
+    expect(closingOf(stock, scrapId) - scrapBefore).toBe(0);
     await page.screenshot({ path: path.join(RUN_DIR, "stage-rework.png"), fullPage: false });
   });
 
@@ -586,6 +587,7 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   await newPage(page, DIRECTOR);
   const { filmId } = await supplierWithFilm(page, stamp, 1000);
   const scrapId = await ensureScrapMaterial(page, stamp);
+  const scrapBefore = closingOf(await stockRows(page), scrapId);
 
   const productName = `Túi NGCS kho ${stamp}`;
   const product = await api(page, "POST", "/api/catalog/products", {
@@ -594,7 +596,7 @@ test("a stock work order creates from the drawer and runs into stock with no sal
     printType: "silk_screen",
     pouchStyle: "stand_up_pouch",
     sealType: "back_center",
-    closure: "open",
+    closure: "spout",
     features: [],
     handleType: "none",
     lengthMm: "240",
@@ -651,6 +653,8 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   await openCard(page, "cut", orderId);
   await addOutput(page, orderId, "cut", "100");
   await completeStage(page, orderId, "cut", "0.5");
+  await addOutput(page, orderId, "accessories", "100");
+  await completeStage(page, orderId, "accessories", "0", "mono_film");
   await closeOrder(page, orderId);
   await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
   await closeDrawer(page);
@@ -658,7 +662,7 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   const stock = await stockRows(page);
   expect(closingOf(stock, productId)).toBe(100);
   expect(closingOf(stock, filmId)).toBe(880);
-  expect(closingOf(stock, scrapId)).toBe(0.5);
+  expect(closingOf(stock, scrapId) - scrapBefore).toBe(0.5);
   await expect(page.getByTestId(`production-card-cut-${orderId}`)).toHaveCount(0);
 
   await page.context().close();

@@ -42,11 +42,16 @@ async function readHistory(page: Page, orderId: string): Promise<History> {
   };
 }
 
-async function stepIdOf(page: Page, workOrderId: string, step = "cut"): Promise<string> {
-  const answer = await api(page, "GET", `/api/production/orders/${workOrderId}`);
-  expect(answer.status).toBe(200);
-  const order = answer.order as { steps: { id: string; step: string }[] };
-  return must(order.steps.find((entry) => entry.step === step)?.id, `${step} step`);
+async function reportStageOutput(
+  page: Page,
+  workOrderId: string,
+  stage: string,
+  quantity: number,
+): Promise<void> {
+  const reported = await api(page, "POST", `/api/production/orders/${workOrderId}/stages/${stage}/output`, {
+    quantity,
+  });
+  expect(reported.status).toBe(200);
 }
 
 test("S4 a human edit stores its actor and values while the automatic settlement writes no change row", async ({
@@ -187,17 +192,7 @@ test("S4 a human edit stores its actor and values while the automatic settlement
     const approved = await api(page, "POST", `/api/production/orders/${workOrderId}/approve`);
     expect(approved.status).toBe(200);
 
-    const stepId = await stepIdOf(page, workOrderId);
-    const reported = await api(page, "POST", `/api/production/orders/${workOrderId}/steps/${stepId}/report`, {
-      goodQuantity: 900,
-      machine: "Máy cắt 1",
-      scrap: [
-        { kind: "blown_plastic", quantity: 0 },
-        { kind: "laminated_film", quantity: 0 },
-        { kind: "mono_film", quantity: 0 },
-      ],
-    });
-    expect(reported.status).toBe(200);
+    await reportStageOutput(page, workOrderId, "cut", 900);
 
     const settled = await api(page, "GET", `/api/sales/orders/${orderId}`);
     expect(settled.status).toBe(200);
