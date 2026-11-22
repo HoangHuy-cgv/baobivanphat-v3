@@ -16,6 +16,7 @@ const CHANGE_ENTITIES = [
   "receipt",
   "print_job",
   "print_job_line",
+  "work_order",
 ] as const;
 
 export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];

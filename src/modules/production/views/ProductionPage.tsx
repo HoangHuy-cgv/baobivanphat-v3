@@ -2,22 +2,40 @@ import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
 import { apiFetch, readJson, tryReadJson, SmartDate } from "../../platform/public.ts";
-import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
+import { can, readScreenMe, ScreenRefusal, type ActionCode, type Role } from "../../access/public.ts";
 import { CreateWorkOrderDrawer, type CreatePayload, type ReworkTarget } from "./CreateWorkOrderDrawer.tsx";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
 import { errorText, formatQuantity } from "./format.ts";
-import type { ProductionBoardData, ProductionOptionsData, WorkOrderCard, WorkOrderView } from "./types.ts";
-
-const COLUMNS: readonly WorkOrderCard["state"][] = ["draft", "ready", "in_progress", "done", "cancel"];
+import type {
+  ProductionBoardData,
+  ProductionOptionsData,
+  ProductionRights,
+  StageCard,
+  WorkOrderView,
+} from "./types.ts";
 
 export type ProductionLoaderData =
   | { allowed: false }
   | {
       allowed: true;
       role: Role;
+      rights: ProductionRights;
       board: ProductionBoardData;
       options: ProductionOptionsData;
     };
+
+function rightsOf(role: Role): ProductionRights {
+  const allowed = (action: ActionCode): boolean => can(role, action) === "allow";
+  return {
+    report: allowed("report_work_step"),
+    complete: allowed("complete_work_stage"),
+    correct: allowed("correct_step_report"),
+    create: allowed("create_work_order"),
+    cancel: allowed("cancel_draft_work_order"),
+    priority: allowed("mark_card_priority"),
+    pause: allowed("pause_work_order"),
+  };
+}
 
 export async function productionLoader(): Promise<ProductionLoaderData> {
   const me = await readScreenMe("production");
@@ -31,7 +49,7 @@ export async function productionLoader(): Promise<ProductionLoaderData> {
     readJson(boardRes, (raw) => (raw as { board: ProductionBoardData }).board),
     readJson(optionsRes, (raw) => (raw as { options: ProductionOptionsData }).options),
   ]);
-  return { allowed: true, role: me.employee.role, board, options };
+  return { allowed: true, role: me.employee.role, rights: rightsOf(me.employee.role), board, options };
 }
 
 export async function productionAction() {
@@ -58,14 +76,16 @@ export default function ProductionPage() {
 
   if (!data.allowed) return <ScreenRefusal screen="production" />;
 
-  const { board, options } = data;
+  const { board, options, rights } = data;
   const needle = query.trim().toLocaleLowerCase("vi");
-  const visible = board.orders.filter((order) => {
-    if (needle === "") return true;
-    return [order.code, order.productName, order.customerName ?? ""].some((value) =>
-      value.toLocaleLowerCase("vi").includes(needle),
+  const visible = (cards: StageCard[]): StageCard[] => {
+    if (needle === "") return cards;
+    return cards.filter((card) =>
+      [card.orderCode, card.productName, card.customerName ?? ""].some((value) =>
+        value.toLocaleLowerCase("vi").includes(needle),
+      ),
     );
-  });
+  };
 
   const refresh = () => {
     revalidator.revalidate();
@@ -83,7 +103,7 @@ export default function ProductionPage() {
     setDrawer({ kind: "order" });
   };
 
-  const run = async (action: () => Promise<Response>, fallback: () => void) => {
+  const run = async (action: () => Promise<Response>) => {
     try {
       setPending(true);
       setError("");
@@ -94,7 +114,6 @@ export default function ProductionPage() {
       }
       const body = await readJson(response, (raw) => raw as { order?: WorkOrderView });
       if (body.order !== undefined) setSelected(body.order);
-      fallback();
       refresh();
     } catch {
       setError(errorText(""));
@@ -128,8 +147,6 @@ export default function ProductionPage() {
     setDrawer({ kind: "create" });
   };
 
-  const stateLabel = (state: WorkOrderCard["state"]): string => labelFor("work_order_state", state);
-
   return (
     <main className="page page--production">
       <header className="catalog-toolbar">
@@ -142,54 +159,61 @@ export default function ProductionPage() {
             value={query}
             onChange={(event) => setQuery(event.target.value)}
           />
-          <button
-            type="button"
-            className="button button--primary"
-            data-testid="production-create-open"
-            onClick={() => {
-              setError("");
-              setRework(null);
-              setCreateKey((value) => value + 1);
-              setDrawer({ kind: "create" });
-            }}
-          >
-            {labelFor("action", "create_work_order")}
-          </button>
+          {rights.create ? (
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid="production-create-open"
+              onClick={() => {
+                setError("");
+                setRework(null);
+                setCreateKey((value) => value + 1);
+                setDrawer({ kind: "create" });
+              }}
+            >
+              {labelFor("action", "create_work_order")}
+            </button>
+          ) : null}
         </div>
       </header>
       <section className="production-board" data-testid="production-board">
-        {COLUMNS.map((state) => {
-          const cards = visible.filter((order) => order.state === state);
+        {board.columns.map((column) => {
+          const waiting = visible(column.waiting);
+          const doing = visible(column.doing);
+          const total = waiting.length + doing.length;
           return (
-            <div className="production-column" key={state} data-testid={`production-column-${state}`}>
+            <div className="production-column" key={column.stage} data-testid={`production-column-${column.stage}`}>
               <h2 className="production-column__title">
-                {stateLabel(state)}
-                <span className="production-column__count">{cards.length}</span>
+                {labelFor("work_step", column.stage)}
+                <span className="production-column__count">{total}</span>
               </h2>
-              {cards.length === 0 ? (
+              {total === 0 ? (
                 <p className="production-column__empty">{labelFor("empty", "work_orders")}</p>
               ) : (
-                cards.map((order) => (
-                  <button
-                    type="button"
-                    className="production-card"
-                    key={order.id}
-                    data-testid={`production-card-${order.id}`}
-                    onClick={() => openOrder(order.id)}
+                <>
+                  <div
+                    className="production-row production-row--doing"
+                    data-testid={`production-row-${column.stage}-doing`}
                   >
-                    <span className="production-card__code">
-                      <SmartDate at={order.createdAt} />
+                    <span className="production-row__title">
+                      {labelFor("work_order_state", "in_progress")}
                     </span>
-                    <span className="production-card__name">{order.productName}</span>
-                    <span className="production-card__meta">
-                      {order.customerName ?? labelFor("work_order_origin", "stock")}
+                    {doing.map((card) => (
+                      <StageCardButton key={`${card.id}-${card.stage}`} card={card} onOpen={openOrder} />
+                    ))}
+                  </div>
+                  <div
+                    className="production-row production-row--waiting"
+                    data-testid={`production-row-${column.stage}-waiting`}
+                  >
+                    <span className="production-row__title">
+                      {labelFor("production_badge", "waiting")}
                     </span>
-                    <span className="production-card__footer">
-                      <span>{formatQuantity(order.quantity, order.unit)}</span>
-                      <span>{`${String(order.stepsDone)}/${String(order.stepsTotal)}`}</span>
-                    </span>
-                  </button>
-                ))
+                    {waiting.map((card) => (
+                      <StageCardButton key={`${card.id}-${card.stage}`} card={card} onOpen={openOrder} />
+                    ))}
+                  </div>
+                </>
               )}
             </div>
           );
@@ -212,77 +236,140 @@ export default function ProductionPage() {
         <WorkOrderDrawer
           order={selected}
           materials={options.materials}
+          rights={rights}
           onClose={() => setDrawer({ kind: "none" })}
           error={error}
           pending={pending}
           onApprove={() =>
-            void run(
-              () => apiFetch(`/api/production/orders/${selected.id}/approve`, { method: "POST", json: {} }),
-              () => undefined,
-            )
+            void run(() => apiFetch(`/api/production/orders/${selected.id}/approve`, { method: "POST", json: {} }))
           }
           onSaveMaterials={(lines) =>
-            void run(
-              () =>
-                apiFetch(`/api/production/orders/${selected.id}`, {
-                  method: "PATCH",
-                  json: { lines: lines.map((line) => ({ ...line, quantity: String(line.quantity) })) },
-                }),
-              () => undefined,
+            void run(() =>
+              apiFetch(`/api/production/orders/${selected.id}`, {
+                method: "PATCH",
+                json: { lines: lines.map((line) => ({ ...line, quantity: String(line.quantity) })) },
+              }),
             )
           }
-          onReportStep={(stepId, payload) =>
-            void run(
-              () =>
-                apiFetch(`/api/production/orders/${selected.id}/steps/${stepId}/report`, {
-                  method: "POST",
-                  json: {
-                    goodQuantity: payload.goodQuantity,
-                    machine: payload.machine,
-                    scrap: payload.scrap.map((entry) => ({
-                      kind: entry.kind,
-                      quantity: String(entry.quantity),
-                    })),
-                  },
-                }),
-              () => undefined,
+          onAddOutput={(stage, quantity) =>
+            void run(() =>
+              apiFetch(`/api/production/orders/${selected.id}/stages/${stage}/output`, {
+                method: "POST",
+                json: { quantity },
+              }),
             )
           }
-          onCorrectStep={(stepId, goodQuantity) =>
-            void run(
-              () =>
-                apiFetch(`/api/production/orders/${selected.id}/steps/${stepId}/correct`, {
-                  method: "POST",
-                  json: { goodQuantity },
-                }),
-              () => undefined,
+          onCorrectOutput={(stage, quantity) =>
+            void run(() =>
+              apiFetch(`/api/production/orders/${selected.id}/stages/${stage}/correct`, {
+                method: "POST",
+                json: { quantity },
+              }),
+            )
+          }
+          onCompleteStage={(stage, scrap) =>
+            void run(() =>
+              apiFetch(`/api/production/orders/${selected.id}/stages/${stage}/complete`, {
+                method: "POST",
+                json: { scrapKind: scrap.kind, scrapQuantity: scrap.quantity },
+              }),
             )
           }
           onIssue={(payload) =>
-            void run(
-              () =>
-                apiFetch(`/api/production/orders/${selected.id}/issues`, {
-                  method: "POST",
-                  json: payload,
-                }),
-              () => undefined,
+            void run(() =>
+              apiFetch(`/api/production/orders/${selected.id}/issues`, {
+                method: "POST",
+                json: payload,
+              }),
             )
           }
-          onCloseOrder={() =>
-            void run(
-              () => apiFetch(`/api/production/orders/${selected.id}/close`, { method: "POST", json: {} }),
-              () => undefined,
+          onSetPriority={(priority) =>
+            void run(() =>
+              apiFetch(`/api/production/orders/${selected.id}/priority`, {
+                method: "POST",
+                json: { priority },
+              }),
             )
+          }
+          onPause={(reason) =>
+            void run(() =>
+              apiFetch(`/api/production/orders/${selected.id}/pause`, {
+                method: "POST",
+                json: { reason },
+              }),
+            )
+          }
+          onResume={() =>
+            void run(() => apiFetch(`/api/production/orders/${selected.id}/resume`, { method: "POST", json: {} }))
+          }
+          onCloseOrder={() =>
+            void run(() => apiFetch(`/api/production/orders/${selected.id}/close`, { method: "POST", json: {} }))
           }
           onRework={() => startRework(selected)}
           onCancelOrder={() =>
-            void run(
-              () => apiFetch(`/api/production/orders/${selected.id}/cancel`, { method: "POST", json: {} }),
-              () => undefined,
-            )
+            void run(() => apiFetch(`/api/production/orders/${selected.id}/cancel`, { method: "POST", json: {} }))
           }
         />
       ) : null}
     </main>
+  );
+}
+
+function StageCardButton({ card, onOpen }: { card: StageCard; onOpen: (orderId: string) => void }) {
+  return (
+    <button
+      type="button"
+      className="production-card"
+      data-testid={`production-card-${card.stage}-${card.id}`}
+      onClick={() => onOpen(card.id)}
+    >
+      <span className="production-card__code" data-testid={`production-card-code-${card.stage}-${card.id}`}>
+        {card.orderCode}
+      </span>
+      <span className="production-card__name">{card.productName}</span>
+      <span className="production-card__meta">
+        {card.customerName ?? labelFor("work_order_origin", "stock")}
+      </span>
+      <span className="production-card__footer">
+        <span data-testid={`production-card-output-${card.stage}-${card.id}`}>
+          {card.targetQuantity === null
+            ? formatQuantity(card.outputQuantity, card.unit)
+            : `${formatQuantity(card.outputQuantity, card.unit)} / ${formatQuantity(card.targetQuantity, card.unit)}`}
+        </span>
+        <SmartDate at={card.createdAt} />
+      </span>
+      {card.done || card.priority || card.paused || card.awaitingSettlement ? (
+        <span className="production-card__badges">
+          {card.done ? (
+            <span className="production-badge is-success" data-testid={`production-badge-done-${card.stage}-${card.id}`}>
+              {labelFor("job_card_state", "finished")}
+            </span>
+          ) : null}
+          {card.priority ? (
+            <span className="production-badge is-priority" data-testid={`production-badge-priority-${card.stage}-${card.id}`}>
+              {labelFor("production_badge", "priority")}
+            </span>
+          ) : null}
+          {card.awaitingSettlement ? (
+            <span
+              className="production-badge is-warning"
+              data-testid={`production-badge-settlement-${card.stage}-${card.id}`}
+            >
+              {labelFor("production_badge", "awaiting_settlement")}
+            </span>
+          ) : null}
+          {card.paused ? (
+            <span className="production-badge is-danger" data-testid={`production-badge-paused-${card.stage}-${card.id}`}>
+              {labelFor("job_card_state", "paused")}
+              {card.pauseReason === null ? null : (
+                <span className="production-badge__reason" data-testid={`production-pause-reason-${card.stage}-${card.id}`}>
+                  {card.pauseReason}
+                </span>
+              )}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </button>
   );
 }

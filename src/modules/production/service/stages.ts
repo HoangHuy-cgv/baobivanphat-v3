@@ -1,0 +1,341 @@
+import type { Env } from "../../platform/public.ts";
+import { prepareChangeStatement } from "../../platform/public.ts";
+import { listMaterials } from "../../catalog/public.ts";
+import type { StockUnit } from "../../supply/public.ts";
+import {
+  isStage,
+  parseQuantityMicros,
+  productUnit,
+  SCRAP_KINDS,
+  ProductionError,
+  type ScrapKind,
+  type Stage,
+} from "../model/production.ts";
+import { loadContext, postMovements, workOrderMovement, type ProductionContext } from "./context.ts";
+import { lineLedgerStatements } from "./ledger.ts";
+import { viewOf } from "./orders.ts";
+import {
+  readSalesIndex,
+  settlementBlocked,
+  stageTargetMicros,
+  type SalesIndex,
+} from "./board.ts";
+import { json, optionalText, readBody, withSession } from "./session.ts";
+import type { StageRow } from "./store.ts";
+
+function member<T extends string>(values: readonly T[], value: unknown): value is T {
+  return typeof value === "string" && (values as readonly string[]).includes(value);
+}
+
+function stageOf(context: ProductionContext, name: string): StageRow {
+  if (!isStage(name)) throw new ProductionError("stage_not_found", `${name} names no stage`);
+  const stage = context.stages.find((entry) => entry.stage === name);
+  if (stage === undefined) throw new ProductionError("stage_not_found", `${name} names no stage on this order`);
+  return stage;
+}
+
+function assertLive(context: ProductionContext, stage: StageRow): void {
+  if (stage.doneAt !== null) {
+    throw new ProductionError("stage_done", "a closed stage is not reported again");
+  }
+  if (context.order.state !== "ready" && context.order.state !== "in_progress") {
+    throw new ProductionError("invalid_work_order_state", "a stage reports on a ready or running work order");
+  }
+  if (context.flag.pausedAt !== null) {
+    throw new ProductionError("order_paused", "a paused work order reports no stage");
+  }
+}
+
+function accessoryCheck(context: ProductionContext, sales: SalesIndex, next: number): void {
+  const cut = context.stages.find((entry) => entry.stage === "cut");
+  if (cut !== undefined && cut.outputMicros === 0) {
+    throw new ProductionError("cut_not_entered", "cut is entered before accessories");
+  }
+  if (settlementBlocked(context.order, sales)) {
+    throw new ProductionError(
+      "gate2_receivable_unpaid",
+      "an accessory stage waits until the order carries no receivable",
+    );
+  }
+  const target = stageTargetMicros(context.order, context.stages, "accessories") ?? 0;
+  if (next > target) {
+    throw new ProductionError("accessory_above_cut", "the accessory total never passes the cut total");
+  }
+}
+
+function terminalOf(group: string): Stage | null {
+  if (group === "laminated_roll") return "laminate";
+  if (group === "laminated_pouch" || group === "tui_ngcs") return "cut";
+  return null;
+}
+
+export function addStageOutput(env: Env, request: Request, id: string, stageName: string): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "report_work_step" }, async (session) => {
+    const context = await loadContext(env, id);
+    const stage = stageOf(context, stageName);
+    assertLive(context, stage);
+    const body = await readBody(request);
+    const unit = productUnit(context.order.productGroup);
+    const quantityMicros = parseQuantityMicros(body.quantity, unit);
+    const next = stage.outputMicros + quantityMicros;
+    const sales = await readSalesIndex(env);
+    if (stage.stage === "accessories") accessoryCheck(context, sales, next);
+    const seconds = Math.floor(Date.now() / 1000);
+    const terminal = terminalOf(context.order.productGroup);
+    const ledger =
+      stage.stage === terminal
+        ? await lineLedgerStatements(env, context.order, { kind: "output", deltaMicros: quantityMicros }, seconds)
+        : [];
+    if (stage.stage === terminal) {
+      await postMovements(
+        env,
+        session.employeeId,
+        [
+          workOrderMovement({
+            move: "production_in",
+            materialId: null,
+            productId: context.order.productId,
+            warehouse: "van_phat",
+            unit: unit as StockUnit,
+            quantityMicros,
+            workOrderId: id,
+            lineId: stage.id,
+          }),
+        ],
+        new Date(),
+      );
+    }
+    await env.DB.batch([
+      env.DB.prepare(
+        "update work_order_stage set output_micros = ?, updated_at = ? where id = ?",
+      ).bind(next, seconds, stage.id),
+      env.DB.prepare(
+        "update work_order set state = 'in_progress', updated_at = ? where id = ? and state = 'ready'",
+      ).bind(seconds, id),
+      ...ledger,
+    ]);
+    return json({ order: await viewOf(env, await loadContext(env, id), sales) }, 200);
+  });
+}
+
+export function correctStageOutput(env: Env, request: Request, id: string, stageName: string): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "correct_step_report" }, async (session) => {
+    const context = await loadContext(env, id);
+    const stage = stageOf(context, stageName);
+    if (context.order.state === "cancel") {
+      throw new ProductionError("invalid_work_order_state", "a cancelled work order corrects no stage");
+    }
+    if (context.flag.pausedAt !== null) {
+      throw new ProductionError("order_paused", "a paused work order corrects no stage");
+    }
+    const body = await readBody(request);
+    const unit = productUnit(context.order.productGroup);
+    const next = parseQuantityMicros(body.quantity, unit, true);
+    if (next > stage.outputMicros) {
+      throw new ProductionError("invalid_quantity", "a correction never raises the reported output");
+    }
+    if (stage.stage === "cut") {
+      const accessories = context.stages.find((entry) => entry.stage === "accessories");
+      if (accessories !== undefined && next < accessories.outputMicros) {
+        throw new ProductionError(
+          "cut_below_accessories",
+          "the cut total never drops below the accessories already reported",
+        );
+      }
+    }
+    if (stage.stage === "accessories") {
+      const target = stageTargetMicros(context.order, context.stages, "accessories") ?? 0;
+      if (next > target) {
+        throw new ProductionError("accessory_above_cut", "the accessory total never passes the cut total");
+      }
+    }
+    const seconds = Math.floor(Date.now() / 1000);
+    const terminal = terminalOf(context.order.productGroup);
+    const delta = next - stage.outputMicros;
+    const ledger =
+      stage.stage === terminal && delta !== 0
+        ? await lineLedgerStatements(env, context.order, { kind: "output", deltaMicros: delta }, seconds)
+        : [];
+    if (stage.stage === terminal && delta !== 0) {
+      await postMovements(
+        env,
+        session.employeeId,
+        [
+          workOrderMovement({
+            move: "production_in",
+            materialId: null,
+            productId: context.order.productId,
+            warehouse: "van_phat",
+            unit: unit as StockUnit,
+            quantityMicros: delta,
+            workOrderId: id,
+            lineId: stage.id,
+          }),
+        ],
+        new Date(),
+      );
+    }
+    await env.DB.batch([
+      env.DB.prepare("update work_order_stage set output_micros = ?, updated_at = ? where id = ?").bind(
+        next,
+        seconds,
+        stage.id,
+      ),
+      ...ledger,
+    ]);
+    return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
+  });
+}
+
+type ScrapInput = { kind: ScrapKind; quantityMicros: number };
+
+function parseScrap(body: Record<string, unknown>): ScrapInput {
+  const kind = optionalText(body.scrapKind);
+  if (!member(SCRAP_KINDS, kind)) {
+    throw new ProductionError("missing_scrap_weigh", "a stage closes with one scrap weigh");
+  }
+  return { kind, quantityMicros: parseQuantityMicros(body.scrapQuantity, "kg", true) };
+}
+
+async function scrapMaterialFor(env: Env, kind: ScrapKind): Promise<string> {
+  const materials = await listMaterials(env);
+  const found = materials.find(
+    (material) => material.active && material.group === "scrap" && material.kind === kind && material.unit === "kg",
+  );
+  if (found === undefined) {
+    throw new ProductionError("scrap_item_missing", `no active scrap material is catalogued for ${kind}`);
+  }
+  return found.id;
+}
+
+export function completeStage(env: Env, request: Request, id: string, stageName: string): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "complete_work_stage" }, async (session) => {
+    const context = await loadContext(env, id);
+    const stage = stageOf(context, stageName);
+    assertLive(context, stage);
+    if (stage.outputMicros === 0) {
+      throw new ProductionError("stage_has_no_output", "a stage with no output does not close");
+    }
+    const body = await readBody(request);
+    const scrap = parseScrap(body);
+    const sales = await readSalesIndex(env);
+    if (stage.stage === "accessories" && settlementBlocked(context.order, sales)) {
+      throw new ProductionError(
+        "gate2_receivable_unpaid",
+        "an accessory stage waits until the order carries no receivable",
+      );
+    }
+    const now = new Date();
+    const seconds = Math.floor(now.getTime() / 1000);
+    if (scrap.quantityMicros > 0) {
+      const materialId = await scrapMaterialFor(env, scrap.kind);
+      await postMovements(
+        env,
+        session.employeeId,
+        [
+          workOrderMovement({
+            move: "scrap_in",
+            materialId,
+            productId: null,
+            warehouse: "van_phat",
+            unit: "kg" as StockUnit,
+            quantityMicros: scrap.quantityMicros,
+            workOrderId: id,
+            lineId: stage.id,
+          }),
+        ],
+        now,
+      );
+    }
+    await env.DB.batch([
+      env.DB.prepare(
+        "update work_order_stage set done_at = ?, scrap_kind = ?, scrap_micros = ?, reported_by = ?, " +
+          "updated_at = ? where id = ? and done_at is null",
+      ).bind(seconds, scrap.kind, scrap.quantityMicros, session.employeeId, seconds, stage.id),
+      env.DB.prepare(
+        "update work_order set state = 'in_progress', updated_at = ? where id = ? and state = 'ready'",
+      ).bind(seconds, id),
+    ]);
+    return json({ order: await viewOf(env, await loadContext(env, id), sales) }, 200);
+  });
+}
+
+export function setPriority(env: Env, request: Request, id: string): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "mark_card_priority" }, async (session) => {
+    const context = await loadContext(env, id);
+    const body = await readBody(request);
+    const priority = body.priority === true;
+    const seconds = Math.floor(Date.now() / 1000);
+    const before = context.flag.priority ? "1" : "0";
+    const after = priority ? "1" : "0";
+    const changes =
+      before === after
+        ? []
+        : [
+            prepareChangeStatement(
+              env,
+              session.actor.userId,
+              { entity: "work_order", entityId: id, field: "priority", before, after },
+              seconds,
+            ),
+          ];
+    await env.DB.batch([
+      env.DB.prepare("update work_order_flag set priority = ?, updated_at = ? where work_order_id = ?").bind(
+        priority ? 1 : 0,
+        seconds,
+        id,
+      ),
+      ...changes,
+    ]);
+    return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
+  });
+}
+
+export function pauseWorkOrder(env: Env, request: Request, id: string): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "pause_work_order" }, async (session) => {
+    const context = await loadContext(env, id);
+    if (context.order.state !== "ready" && context.order.state !== "in_progress") {
+      throw new ProductionError("invalid_work_order_state", "only a running work order pauses");
+    }
+    const body = await readBody(request);
+    const reason = optionalText(body.reason);
+    if (reason === null) {
+      throw new ProductionError("missing_reason", "a pause carries its reason");
+    }
+    const seconds = Math.floor(Date.now() / 1000);
+    await env.DB.batch([
+      env.DB.prepare(
+        "update work_order_flag set paused_at = ?, pause_reason = ?, updated_at = ? where work_order_id = ?",
+      ).bind(seconds, reason, seconds, id),
+      prepareChangeStatement(
+        env,
+        session.actor.userId,
+        { entity: "work_order", entityId: id, field: "pause", before: context.flag.pauseReason, after: reason },
+        seconds,
+      ),
+    ]);
+    return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
+  });
+}
+
+export function resumeWorkOrder(env: Env, request: Request, id: string): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "pause_work_order" }, async (session) => {
+    const context = await loadContext(env, id);
+    if (context.flag.pausedAt === null) {
+      return json({ order: await viewOf(env, context, await readSalesIndex(env)) }, 200);
+    }
+    const seconds = Math.floor(Date.now() / 1000);
+    await env.DB.batch([
+      env.DB.prepare(
+        "update work_order_flag set paused_at = null, pause_reason = null, updated_at = ? where work_order_id = ?",
+      ).bind(seconds, id),
+      prepareChangeStatement(
+        env,
+        session.actor.userId,
+        { entity: "work_order", entityId: id, field: "pause", before: context.flag.pauseReason, after: null },
+        seconds,
+      ),
+    ]);
+    return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
+  });
+}

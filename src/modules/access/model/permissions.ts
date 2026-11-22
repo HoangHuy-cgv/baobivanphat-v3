@@ -149,6 +149,14 @@ export const ACTION_MATRIX = {
     allow: ["director", "workshop_manager"],
     scoped: [],
   },
+  complete_work_stage: {
+    allow: ["director", "workshop_manager"],
+    scoped: [],
+  },
+  pause_work_order: {
+    allow: ["director", "workshop_manager"],
+    scoped: [],
+  },
   report_work_step: {
     allow: ["director", "workshop_manager", "accountant"],
     scoped: [],

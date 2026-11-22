@@ -11,7 +11,14 @@ import {
   getWorkOrder,
   issueMaterial,
 } from "./service/orders.ts";
-import { correctStep, reportStep } from "./service/steps.ts";
+import {
+  addStageOutput,
+  completeStage,
+  correctStageOutput,
+  pauseWorkOrder,
+  resumeWorkOrder,
+  setPriority,
+} from "./service/stages.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/production/*", handler: passwordGuard }];
 
@@ -62,14 +69,38 @@ export const routes: ApiRoute[] = [
   },
   {
     method: "POST",
-    path: "/api/production/orders/:id/steps/:stepId/report",
+    path: "/api/production/orders/:id/stages/:stage/output",
     access: "employee",
-    handler: (c) => reportStep(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stepId")),
+    handler: (c) => addStageOutput(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stage")),
   },
   {
     method: "POST",
-    path: "/api/production/orders/:id/steps/:stepId/correct",
+    path: "/api/production/orders/:id/stages/:stage/correct",
     access: "employee",
-    handler: (c) => correctStep(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stepId")),
+    handler: (c) => correctStageOutput(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stage")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/stages/:stage/complete",
+    access: "employee",
+    handler: (c) => completeStage(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stage")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/priority",
+    access: "employee",
+    handler: (c) => setPriority(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/pause",
+    access: "employee",
+    handler: (c) => pauseWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/resume",
+    access: "employee",
+    handler: (c) => resumeWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
 ];

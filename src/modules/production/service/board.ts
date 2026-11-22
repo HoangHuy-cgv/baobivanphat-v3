@@ -1,18 +1,25 @@
 import type { Env } from "../../platform/public.ts";
 import { listMaterials, listProducts, readBomLines, type CatalogProduct } from "../../catalog/public.ts";
-import { listOrderViews, type OrderView } from "../../sales/public.ts";
+import { gate2Refusal, listOrderViews, type OrderView } from "../../sales/public.ts";
 import { toQuantity } from "../../supply/public.ts";
-import { productUnit, stepPlan, type WorkOrderOrigin } from "../model/production.ts";
-import { json, withSession } from "./session.ts";
-import { listStepRows, listWorkOrderRows, type StepRow, type WorkOrderRow } from "./store.ts";
 import {
-  productionBoardView,
-  productionOptionsView,
-  type MaterialOption,
-  type SalesOrderOption,
-  type StockProductOption,
-  type WorkOrderCard,
-} from "./views.ts";
+  accessoryTargetMicros,
+  productUnit,
+  stagePlan,
+  stepPlan,
+  type Stage,
+  type WorkOrderOrigin,
+} from "../model/production.ts";
+import { json, withSession } from "./session.ts";
+import { listFlagRows, listStageRows, listWorkOrderRows, type FlagRow, type StageRow, type WorkOrderRow } from "./store.ts";
+import { productionBoardView, productionOptionsView } from "./views.ts";
+import type {
+  MaterialOption,
+  SalesOrderOption,
+  StageCard,
+  StageColumn,
+  StockProductOption,
+} from "../views/types.ts";
 
 export type SalesIndex = {
   orders: OrderView[];
@@ -30,47 +37,121 @@ export async function readSalesIndex(env: Env): Promise<SalesIndex> {
   return { orders, byOrderId, byLineId };
 }
 
-export function producedMicrosOf(order: WorkOrderRow, steps: readonly StepRow[]): number {
-  const terminal = order.productGroup === "laminated_roll" ? "laminate" : "cut";
-  const row = steps.find((step) => step.step === terminal);
-  return row === undefined ? 0 : row.goodMicros;
+export function stageOf(stages: readonly StageRow[], stage: Stage): StageRow | undefined {
+  return stages.find((entry) => entry.stage === stage);
 }
 
-function cardOf(order: WorkOrderRow, steps: readonly StepRow[], sales: SalesIndex): WorkOrderCard {
+export function producedMicrosOf(order: WorkOrderRow, stages: readonly StageRow[]): number {
+  const terminal = order.productGroup === "laminated_roll" ? "laminate" : "cut";
+  return stageOf(stages, terminal)?.outputMicros ?? 0;
+}
+
+export function stageTargetMicros(
+  order: WorkOrderRow,
+  stages: readonly StageRow[],
+  stage: Stage,
+): number | null {
+  if (stage !== "accessories") return null;
+  return accessoryTargetMicros(
+    order.quantityMicros,
+    stageOf(stages, "cut")?.outputMicros ?? null,
+  );
+}
+
+export function settlementBlocked(order: WorkOrderRow, sales: SalesIndex): boolean {
+  if (order.salesOrderId === null) return false;
+  const salesOrder = sales.byOrderId.get(order.salesOrderId);
+  if (salesOrder === undefined) return true;
+  return gate2Refusal(salesOrder.paymentMode, salesOrder.orderReceivable) === "gate2_receivable_unpaid";
+}
+
+const NOT_CLOSED = new Set(["ready", "in_progress"]);
+
+function stageCardsOf(
+  order: WorkOrderRow,
+  stages: readonly StageRow[],
+  flag: FlagRow,
+  sales: SalesIndex,
+): StageCard[] {
+  const unit = productUnit(order.productGroup);
   const salesOrder = order.salesOrderId === null ? null : (sales.byOrderId.get(order.salesOrderId) ?? null);
-  return {
-    id: order.id,
-    code: order.code,
-    state: order.state,
-    origin: order.origin,
-    productName: order.productName,
-    productGroup: order.productGroup,
-    customerName: salesOrder?.customer.name ?? null,
-    quantity: toQuantity(order.quantityMicros),
-    unit: productUnit(order.productGroup),
-    producedQuantity: toQuantity(producedMicrosOf(order, steps)),
-    stepsDone: steps.filter((step) => step.state === "done").length,
-    stepsTotal: steps.length,
-    createdAt: order.createdAt.toISOString(),
-    wasteWarning: steps.some((step) => step.wasteWarning),
-  };
+  const unitOf = (value: number): number => toQuantity(value);
+  return stages.map((stage) => {
+      const done = stage.doneAt !== null;
+      const blocked = stage.stage === "accessories" && !done && settlementBlocked(order, sales);
+      return {
+        id: order.id,
+        orderCode: order.code,
+        stage: stage.stage,
+        productName: order.productName,
+        customerName: salesOrder?.customer.name ?? null,
+        quantity: unitOf(order.quantityMicros),
+        unit,
+        outputQuantity: unitOf(stage.outputMicros),
+        targetQuantity:
+          stage.stage === "accessories"
+            ? unitOf(stageTargetMicros(order, stages, stage.stage) ?? 0)
+            : null,
+        done,
+        priority: flag.priority,
+        paused: flag.pausedAt !== null,
+        pauseReason: flag.pauseReason,
+        awaitingSettlement: blocked,
+        createdAt: order.createdAt.toISOString(),
+      };
+    });
+}
+
+function rowOf(card: StageCard): "waiting" | "doing" {
+  if (card.paused) return "waiting";
+  if (card.done) return "doing";
+  if (card.awaitingSettlement) return "waiting";
+  return card.outputQuantity > 0 ? "doing" : "waiting";
+}
+
+function orderCards(left: StageCard, right: StageCard): number {
+  if (left.done !== right.done) return left.done ? 1 : -1;
+  if (left.priority !== right.priority) return left.priority ? -1 : 1;
+  if (left.createdAt !== right.createdAt) return left.createdAt < right.createdAt ? -1 : 1;
+  return left.orderCode.localeCompare(right.orderCode);
+}
+
+function columnsOf(cards: readonly StageCard[]): StageColumn[] {
+  const stages: Stage[] = ["laminate", "cut", "accessories"];
+  return stages.map((stage) => {
+    const own = cards.filter((card) => card.stage === stage).sort(orderCards);
+    return {
+      stage,
+      waiting: own.filter((card) => rowOf(card) === "waiting"),
+      doing: own.filter((card) => rowOf(card) === "doing"),
+    };
+  });
 }
 
 export async function productionBoard(env: Env, request: Request): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
     const rows = await listWorkOrderRows(env);
-    const [steps, sales] = await Promise.all([
-      listStepRows(env, rows.map((row) => row.id)),
+    const live = rows.filter((row) => NOT_CLOSED.has(row.state));
+    const ids = live.map((row) => row.id);
+    const [stages, flags, sales] = await Promise.all([
+      listStageRows(env, ids),
+      listFlagRows(env, ids),
       readSalesIndex(env),
     ]);
-    const stepsByOrder = new Map<string, StepRow[]>();
-    for (const step of steps) {
-      const list = stepsByOrder.get(step.workOrderId) ?? [];
-      list.push(step);
-      stepsByOrder.set(step.workOrderId, list);
+    const stagesByOrder = new Map<string, StageRow[]>();
+    for (const stage of stages) {
+      const list = stagesByOrder.get(stage.workOrderId) ?? [];
+      list.push(stage);
+      stagesByOrder.set(stage.workOrderId, list);
     }
-    const cards = rows.map((row) => cardOf(row, stepsByOrder.get(row.id) ?? [], sales));
-    return json({ board: productionBoardView(cards) }, 200);
+    const flagsByOrder = new Map(flags.map((flag) => [flag.workOrderId, flag]));
+    const cards: StageCard[] = [];
+    for (const row of live) {
+      const flag = flagsByOrder.get(row.id);
+      if (flag === undefined) continue;
+      cards.push(...stageCardsOf(row, stagesByOrder.get(row.id) ?? [], flag, sales));
+    }
+    return json({ board: productionBoardView(columnsOf(cards)) }, 200);
   });
 }
 
@@ -162,12 +243,14 @@ export function planFor(
   route: string | null,
 ) {
   if (product === undefined) return [];
-  return stepPlan({
-    origin,
-    productGroup: product.productGroup,
-    route,
-    closure: product.spec.closure,
-    handleType: product.spec.handleType,
-    hasTag: product.hasTag,
-  });
+  return stagePlan(
+    stepPlan({
+      origin,
+      productGroup: product.productGroup,
+      route,
+      closure: product.spec.closure,
+      handleType: product.spec.handleType,
+      hasTag: product.hasTag,
+    }),
+  );
 }

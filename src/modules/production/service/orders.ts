@@ -1,20 +1,24 @@
 import type { Env } from "../../platform/public.ts";
-import { allocateCode } from "../../platform/public.ts";
+import { allocateCode, listChanges } from "../../platform/public.ts";
 import { listMaterials, readBomLines, readProducts, type CatalogMaterial, type CatalogProduct } from "../../catalog/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
 import {
-  allStepsDone,
-  anyStepReported,
+  allStagesDone,
   parseQuantityMicros,
   productUnit,
-  proratedRequirement,
   requiredMicros,
-  unusedMicros,
   WORK_ORDER_ORIGINS,
   ProductionError,
   type WorkOrderOrigin,
 } from "../model/production.ts";
-import { planFor, producedMicrosOf, readSalesIndex, type SalesIndex } from "./board.ts";
+import {
+  planFor,
+  readSalesIndex,
+  settlementBlocked,
+  stageTargetMicros,
+  type SalesIndex,
+} from "./board.ts";
+import { closeOrderPlan, closeProducedMicros } from "./close.ts";
 import { assertIssueCovered, loadContext, postMovements, workOrderMovement, type ProductionContext } from "./context.ts";
 import { lineLedgerStatements } from "./ledger.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
@@ -22,8 +26,6 @@ import { readWorkOrderRow } from "./store.ts";
 import { workOrderView } from "./views.ts";
 
 type MaterialPlan = { materialId: string; unit: StockUnit; quantityMicros: number };
-type ReturnLine = { materialId: string; productId: string | null; unit: StockUnit; quantityMicros: number; lineId: string | null };
-
 function member<T extends string>(values: readonly T[], value: unknown): value is T {
   return typeof value === "string" && (values as readonly string[]).includes(value);
 }
@@ -36,10 +38,20 @@ export async function viewOf(env: Env, context: ProductionContext, sales: SalesI
   const order = context.order;
   const salesOrder = order.salesOrderId === null ? null : (sales.byOrderId.get(order.salesOrderId) ?? null);
   const rework = order.reworkOfId === null ? null : await readWorkOrderRow(env, order.reworkOfId);
+  const history = await listChanges(env, "work_order", order.id);
   return workOrderView(context, {
     salesOrderCode: salesOrder?.code ?? null,
     customerName: salesOrder?.customer.name ?? null,
     reworkOfCode: rework?.code ?? null,
+    awaitingSettlement: settlementBlocked(order, sales),
+    history: history.map((entry) => ({
+      field: entry.field,
+      before: entry.before,
+      after: entry.after,
+      reason: entry.reason ?? null,
+      at: new Date(Number(entry.at) * 1000).toISOString(),
+    })),
+    targetOf: (stage) => stageTargetMicros(order, context.stages, stage.stage),
   });
 }
 
@@ -153,7 +165,7 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
       throw new ProductionError("product_not_saleable", `${creation.product.name} carries no active BOM`);
     }
     const catalog = await catalogMap(env);
-    const steps = planFor(creation.product, creation.origin, creation.route);
+    const stages = planFor(creation.product, creation.origin, creation.route);
     const plans = await planLines(env, creation.product.id, creation.quantityMicros, catalog);
     if (plans.length === 0) {
       throw new ProductionError("product_not_saleable", `${creation.product.name} carries no material line`);
@@ -201,11 +213,16 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
             "values (?, ?, ?, null, ?, 'van_phat', ?, ?)",
         ).bind(crypto.randomUUID(), id, plan.materialId, plan.unit, plan.quantityMicros, seconds),
       ),
-      ...steps.map((step, index) =>
+      env.DB.prepare(
+        "insert into work_order_flag (work_order_id, priority, paused_at, pause_reason, updated_at) " +
+          "values (?, 0, null, null, ?)",
+      ).bind(id, seconds),
+      ...stages.map((stage, index) =>
         env.DB.prepare(
-          "insert into work_order_step (id, work_order_id, step, sequence, state, good_micros, scrap_recorded, waste_warning) " +
-            "values (?, ?, ?, ?, 'open', 0, 0, 0)",
-        ).bind(crypto.randomUUID(), id, step, index + 1),
+          "insert into work_order_stage (id, work_order_id, stage, sequence, output_micros, done_at, " +
+            "scrap_kind, scrap_micros, reported_by, created_at, updated_at) " +
+            "values (?, ?, ?, ?, 0, null, null, null, null, ?, ?)",
+        ).bind(crypto.randomUUID(), id, stage, index + 1, seconds, seconds),
       ),
       ...ledger,
     ]);
@@ -375,90 +392,25 @@ export function issueMaterial(env: Env, request: Request, id: string): Promise<R
   });
 }
 
-function returnLines(context: ProductionContext, produced: number): ReturnLine[] {
-  const planByMaterial = new Map(context.materials.map((line) => [line.materialId, line]));
-  const issued = new Map<string, number>();
-  for (const issue of context.issues) {
-    issued.set(issue.materialId, (issued.get(issue.materialId) ?? 0) + issue.quantityMicros);
-  }
-  const lines: ReturnLine[] = [];
-  for (const [materialId, net] of issued) {
-    const line = planByMaterial.get(materialId);
-    const required =
-      line === undefined
-        ? 0
-        : proratedRequirement(line.quantityMicros, produced, context.order.quantityMicros);
-    const unused = unusedMicros(net, required);
-    if (unused <= 0) continue;
-    lines.push({
-      materialId,
-      productId: line?.productId ?? null,
-      unit: unitOf(context.catalogMaterials.get(materialId)),
-      quantityMicros: unused,
-      lineId: line?.id ?? null,
-    });
-  }
-  return lines;
-}
-
-function movementOf(context: ProductionContext, line: ReturnLine): ReturnType<typeof workOrderMovement> {
-  return workOrderMovement({
-    move: "issue_return",
-    materialId: line.materialId,
-    productId: line.productId,
-    warehouse: "van_phat",
-    unit: line.unit,
-    quantityMicros: line.quantityMicros,
-    workOrderId: context.order.id,
-    lineId: line.lineId,
-  });
-}
-
-function returnStatement(env: Env, id: string, line: ReturnLine, createdBy: string, seconds: number) {
-  return env.DB.prepare(
-    "insert into work_order_issue (id, work_order_id, kind, material_id, product_id, unit, quantity_micros, note, created_by, created_at) " +
-      "values (?, ?, 'issue_return', ?, ?, ?, ?, null, ?, ?)",
-  ).bind(
-    crypto.randomUUID(),
-    id,
-    line.materialId,
-    line.productId,
-    line.unit,
-    -line.quantityMicros,
-    createdBy,
-    seconds,
-  );
-}
-
 export function closeWorkOrder(env: Env, request: Request, id: string): Promise<Response> {
   return withSession(env, request, { screen: true, action: "create_work_order" }, async (session) => {
     const context = await loadContext(env, id);
     if (context.order.state !== "ready" && context.order.state !== "in_progress") {
       throw new ProductionError("invalid_work_order_state", "only a running work order closes");
     }
-    if (!allStepsDone(context.steps)) {
-      throw new ProductionError("invalid_work_order_state", "every step reports before the work order closes");
+    if (!allStagesDone(context.stages)) {
+      throw new ProductionError("invalid_work_order_state", "every stage closes before the work order closes");
     }
-    const produced = producedMicrosOf(context.order, context.steps);
-    const returns = returnLines(context, produced);
     const now = new Date();
     const seconds = Math.floor(now.getTime() / 1000);
-    const ledger = await lineLedgerStatements(env, context.order, { kind: "close" }, seconds);
-    await postMovements(
-      env,
-      session.employeeId,
-      returns.map((line) => movementOf(context, line)),
-      now,
-    );
-    await env.DB.batch([
-      ...returns.map((line) => returnStatement(env, id, line, session.employeeId, seconds)),
-      env.DB.prepare("update work_order set state = 'done', done_at = ?, updated_at = ? where id = ?").bind(
-        seconds,
-        seconds,
-        id,
-      ),
-      ...ledger,
-    ]);
+    const plan = await closeOrderPlan(env, context, {
+      state: "done",
+      producedMicros: closeProducedMicros(context),
+      createdBy: session.employeeId,
+      seconds,
+    });
+    await postMovements(env, session.employeeId, plan.movements, now);
+    await env.DB.batch(plan.statements);
     return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
   });
 }
@@ -466,29 +418,25 @@ export function closeWorkOrder(env: Env, request: Request, id: string): Promise<
 export function cancelWorkOrder(env: Env, request: Request, id: string): Promise<Response> {
   return withSession(env, request, { screen: true, action: "cancel_draft_work_order" }, async (session) => {
     const context = await loadContext(env, id);
-    const readyWithoutOutput = context.order.state === "ready" && !anyStepReported(context.steps);
+    const readyWithoutOutput =
+      context.order.state === "ready" &&
+      context.stages.every((stage) => stage.outputMicros === 0 && stage.doneAt === null);
     if (context.order.state !== "draft" && !readyWithoutOutput) {
       throw new ProductionError(
         "work_order_has_output",
-        "a work order cancels in draft, or in ready before any step reports output",
+        "a work order cancels in draft, or in ready before any stage reports output",
       );
     }
-    const returns = context.order.state === "draft" ? [] : returnLines(context, 0);
     const now = new Date();
     const seconds = Math.floor(now.getTime() / 1000);
-    const ledger = await lineLedgerStatements(env, context.order, { kind: "close" }, seconds);
-    await postMovements(
-      env,
-      session.employeeId,
-      returns.map((line) => movementOf(context, line)),
-      now,
-    );
-    await env.DB.batch([
-      ...returns.map((line) => returnStatement(env, id, line, session.employeeId, seconds)),
-      env.DB.prepare("update work_order set state = 'cancel', updated_at = ? where id = ?").bind(seconds, id),
-      ...ledger,
-    ]);
+    const plan = await closeOrderPlan(env, context, {
+      state: "cancel",
+      producedMicros: 0,
+      createdBy: session.employeeId,
+      seconds,
+    });
+    await postMovements(env, session.employeeId, plan.movements, now);
+    await env.DB.batch(plan.statements);
     return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
   });
 }
-

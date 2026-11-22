@@ -132,6 +132,65 @@ export const workOrderStep = sqliteTable(
   ],
 );
 
+export const workOrderStage = sqliteTable(
+  "work_order_stage",
+  {
+    id: text("id").primaryKey(),
+    workOrderId: text("work_order_id").notNull(),
+    stage: text("stage").notNull(),
+    sequence: integer("sequence").notNull(),
+    outputMicros: integer("output_micros").notNull().default(0),
+    doneAt: integer("done_at", { mode: "timestamp" }),
+    scrapKind: text("scrap_kind"),
+    scrapMicros: integer("scrap_micros"),
+    reportedBy: text("reported_by"),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("work_order_stage_step").on(table.workOrderId, table.stage),
+    uniqueIndex("work_order_stage_sequence").on(table.workOrderId, table.sequence),
+    index("work_order_stage_stage").on(table.stage),
+    check("work_order_stage_allowed", sql`${table.stage} in ('laminate', 'cut', 'accessories')`),
+    check("work_order_stage_sequence", sql`${table.sequence} >= 1`),
+    check("work_order_stage_output", sql`${table.outputMicros} >= 0`),
+    check(
+      "work_order_stage_scrap_kind",
+      sql`${table.scrapKind} is null or ${table.scrapKind} in ('blown_plastic', 'laminated_film', 'mono_film')`,
+    ),
+    check(
+      "work_order_stage_scrap",
+      sql`${table.scrapMicros} is null or (${table.scrapMicros} >= 0 and (${table.scrapMicros} = 0 or ${table.scrapKind} is not null))`,
+    ),
+    check(
+      "work_order_stage_tick",
+      sql`(${table.doneAt} is null and ${table.scrapMicros} is null) or (${table.doneAt} is not null and ${table.scrapMicros} is not null)`,
+    ),
+  ],
+);
+
+export const workOrderFlag = sqliteTable(
+  "work_order_flag",
+  {
+    workOrderId: text("work_order_id").primaryKey(),
+    priority: integer("priority").notNull().default(0),
+    pausedAt: integer("paused_at", { mode: "timestamp" }),
+    pauseReason: text("pause_reason"),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    check("work_order_flag_priority", sql`${table.priority} in (0, 1)`),
+    check(
+      "work_order_flag_pause",
+      sql`(${table.pausedAt} is null) = (${table.pauseReason} is null)`,
+    ),
+    check(
+      "work_order_flag_reason",
+      sql`${table.pauseReason} is null or length(trim(${table.pauseReason})) > 0`,
+    ),
+  ],
+);
+
 export const workOrderStepScrap = sqliteTable(
   "work_order_step_scrap",
   {

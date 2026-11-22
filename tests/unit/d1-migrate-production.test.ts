@@ -30,6 +30,7 @@ const NEWEST = [
   "0041_inventory_units.sql",
   "0042_production.sql",
   "0043_sales_line_ledger.sql",
+  "0044_production_stage_board.sql",
 ] as const;
 
 const QUERY_0030 = "select count(*) as n from sales_order_line where quantity_micros <= 0";

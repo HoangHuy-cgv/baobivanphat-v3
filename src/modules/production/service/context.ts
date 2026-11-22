@@ -14,47 +14,57 @@ import {
 } from "../../supply/public.ts";
 import { ProductionError } from "../model/production.ts";
 import {
+  listFlagRows,
   listIssueRows,
   listMaterialRows,
-  listScrapRows,
-  listStepRows,
+  listStageRows,
   readWorkOrderRow,
+  type FlagRow,
   type IssueRow,
   type MaterialLineRow,
-  type ScrapRow,
-  type StepRow,
+  type StageRow,
   type WorkOrderRow,
 } from "./store.ts";
 
 export type ProductionContext = {
   order: WorkOrderRow;
+  flag: FlagRow;
   materials: MaterialLineRow[];
   issues: IssueRow[];
-  steps: StepRow[];
-  scraps: ScrapRow[];
+  stages: StageRow[];
   product: CatalogProduct | undefined;
   catalogMaterials: Map<string, CatalogMaterial>;
 };
 
+function defaultFlag(workOrderId: string, updatedAt: Date): FlagRow {
+  return {
+    workOrderId,
+    priority: false,
+    pausedAt: null,
+    pauseReason: null,
+    updatedAt,
+  };
+}
+
 export async function loadContext(env: Env, id: string): Promise<ProductionContext> {
   const order = await readWorkOrderRow(env, id);
   if (order === null) throw new ProductionError("work_order_not_found", `${id} names no work order`);
-  const [materials, issues, steps] = await Promise.all([
+  const [materials, issues, stages, flags] = await Promise.all([
     listMaterialRows(env, [order.id]),
     listIssueRows(env, [order.id]),
-    listStepRows(env, [order.id]),
+    listStageRows(env, [order.id]),
+    listFlagRows(env, [order.id]),
   ]);
-  const scraps = await listScrapRows(env, steps.map((step) => step.id));
   const [products, catalog] = await Promise.all([
     readProducts(env, [order.productId]),
     listMaterials(env),
   ]);
   return {
     order,
+    flag: flags[0] ?? defaultFlag(order.id, order.updatedAt),
     materials,
     issues,
-    steps,
-    scraps,
+    stages,
     product: products.get(order.productId),
     catalogMaterials: new Map(catalog.map((material) => [material.id, material])),
   };

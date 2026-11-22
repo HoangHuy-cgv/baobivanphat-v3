@@ -13,14 +13,32 @@ export type WorkStep = (typeof WORK_STEPS)[number];
 
 export const ACCESSORY_STEPS: readonly WorkStep[] = ["fit_spout", "fit_handle", "fit_tag"];
 
+export const STAGES = ["laminate", "cut", "accessories"] as const;
+export type Stage = (typeof STAGES)[number];
+
+export function isStage(value: string): value is Stage {
+  return (STAGES as readonly string[]).includes(value);
+}
+
 export function isAccessoryStep(step: string): boolean {
   return (ACCESSORY_STEPS as readonly string[]).includes(step);
+}
+
+export function stagePlan(steps: readonly WorkStep[]): Stage[] {
+  const plan: Stage[] = [];
+  if (steps.includes("laminate")) plan.push("laminate");
+  if (steps.includes("cut")) plan.push("cut");
+  if (steps.some((step) => isAccessoryStep(step))) plan.push("accessories");
+  return plan;
+}
+
+export function accessoryTargetMicros(orderQuantityMicros: number, cutMicros: number | null): number {
+  return cutMicros === null ? orderQuantityMicros : cutMicros;
 }
 
 export const SCRAP_KINDS = ["blown_plastic", "laminated_film", "mono_film"] as const;
 export type ScrapKind = (typeof SCRAP_KINDS)[number];
 
-const CONVERTING_STEPS: readonly WorkStep[] = ["laminate", "cut"];
 const PRODUCT_UNITS: Record<string, StockUnit> = {
   laminated_pouch: "piece",
   laminated_roll: "meter",
@@ -49,7 +67,14 @@ export type ProductionErrorCode =
   | "missing_scrap_weigh"
   | "no_work_steps"
   | "scrap_item_missing"
-  | "gate2_receivable_unpaid";
+  | "gate2_receivable_unpaid"
+  | "stage_not_found"
+  | "stage_done"
+  | "stage_has_no_output"
+  | "accessory_above_cut"
+  | "cut_below_accessories"
+  | "cut_not_entered"
+  | "order_paused";
 
 export class ProductionError extends Error {
   readonly code: ProductionErrorCode;
@@ -121,24 +146,6 @@ export function stepPlan(input: StepPlanInput): WorkStep[] {
   return plan;
 }
 
-export function terminalStep(plan: readonly WorkStep[]): WorkStep | null {
-  for (const step of plan) {
-    if (CONVERTING_STEPS.includes(step)) return step;
-  }
-  return null;
-}
-
-export function theoreticalBagsMicros(filmMeterMicros: number, cutPitchMm: number): number {
-  if (filmMeterMicros <= 0 || cutPitchMm <= 0) return 0;
-  return Math.floor((filmMeterMicros * 1000) / (MICROS * cutPitchMm)) * MICROS;
-}
-
-export function wasteWarning(theoreticalMicros: number, goodMicros: number): boolean {
-  if (theoreticalMicros <= 0) return false;
-  const waste = theoreticalMicros - goodMicros;
-  return waste * 100 > theoreticalMicros * 2;
-}
-
 export function requiredMicros(bomQuantityMicros: number, producedMicros: number): number {
   if (producedMicros <= 0) return 0;
   return Math.round((bomQuantityMicros * producedMicros) / MICROS);
@@ -153,12 +160,8 @@ export function unusedMicros(issuedMicros: number, required: number): number {
   return Math.max(0, issuedMicros - required);
 }
 
-export function allStepsDone(steps: readonly { state: string }[]): boolean {
-  return steps.length > 0 && steps.every((step) => step.state === "done");
-}
-
-export function anyStepReported(steps: readonly { state: string }[]): boolean {
-  return steps.some((step) => step.state === "done");
+export function allStagesDone(stages: readonly { doneAt: Date | null }[]): boolean {
+  return stages.length > 0 && stages.every((stage) => stage.doneAt !== null);
 }
 
 export type LineOrderFacts = { state: WorkOrderState; producedMicros: number };
