@@ -27,7 +27,7 @@ const money = (value: number) => `${new Intl.NumberFormat("vi-VN").format(value)
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
-test("purchase drawer shows the stored money of an order whose VAT is not 8 percent of its total", async ({
+test("purchase drawer shows the stored money of an order whose VAT is not 8 percent of its total", { tag: ["@P7"] }, async ({
   page,
   request,
 }) => {

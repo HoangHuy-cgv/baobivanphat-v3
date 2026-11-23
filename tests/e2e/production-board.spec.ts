@@ -190,7 +190,7 @@ async function closeOrder(page: Page, orderId: string): Promise<void> {
   expect(closed.status()).toBe(200);
 }
 
-test("the stage board runs a spouted order through three columns, badges, and the day-end entry", async ({
+test("the stage board runs a spouted order through three columns, badges, and the day-end entry", { tag: ["@M1", "@M3", "@M4", "@M7", "@M11", "@M12", "@M13", "@S9"] }, async ({
   page,
   request,
   browser,
@@ -452,7 +452,7 @@ test("the stage board runs a spouted order through three columns, badges, and th
   await page.context().close();
 });
 
-test("a done order corrects its cut total down and runs a rework on the same line", async ({
+test("a done order corrects its cut total down and runs a rework on the same line", { tag: ["@M9"] }, async ({
   page,
   request,
 }) => {
@@ -576,7 +576,7 @@ test("a done order corrects its cut total down and runs a rework on the same lin
   await page.context().close();
 });
 
-test("a stock work order creates from the drawer and runs into stock with no sales order", async ({
+test("a stock work order creates from the drawer and runs into stock with no sales order", { tag: ["@M2"] }, async ({
   page,
   request,
 }) => {
@@ -668,7 +668,7 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   await page.context().close();
 });
 
-test("workshop manager opens the board and warehouse is refused", async ({ browser, request }) => {
+test("workshop manager opens the board and warehouse is refused", { tag: ["@A3"] }, async ({ browser, request }) => {
   await resetFixture(request);
   const workshop = await browser.newContext();
   const workshopPage = await workshop.newPage();

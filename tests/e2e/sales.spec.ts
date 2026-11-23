@@ -177,7 +177,7 @@ test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant Ghi sổ -> Chốt đơn", async ({
+test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant Ghi sổ -> Chốt đơn", { tag: ["@S1", "@S2"] }, async ({
   browser,
   request,
 }) => {
@@ -307,7 +307,7 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
 
 });
 
-test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", async ({
+test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", { tag: ["@S3"] }, async ({
   browser,
   request,
 }) => {

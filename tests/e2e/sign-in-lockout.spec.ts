@@ -10,7 +10,7 @@ async function submitSignIn(page: Page, password: string): Promise<number> {
   return response.status();
 }
 
-test("A1 lockout: the sign-in page refuses the correct password after five wrong ones", async ({ page, request }) => {
+test("A1 lockout: the sign-in page refuses the correct password after five wrong ones", { tag: ["@A1"] }, async ({ page, request }) => {
   await resetFixture(request);
 
   await page.goto("/sign-in");

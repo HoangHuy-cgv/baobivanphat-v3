@@ -54,7 +54,7 @@ async function reportStageOutput(
   expect(reported.status).toBe(200);
 }
 
-test("S4 a human edit stores its actor and values while the automatic settlement writes no change row", async ({
+test("S4 a human edit stores its actor and values while the automatic settlement writes no change row", { tag: ["@S4"] }, async ({
   page,
   request,
 }) => {

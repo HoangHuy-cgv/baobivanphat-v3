@@ -42,7 +42,7 @@ async function insertCarriedRow(
   expect(inserted.result?.[0]?.success).toBe(true);
 }
 
-test("print tool: four fields, the three refusals, an editable code, and a carried row with no customer", async ({
+test("print tool: four fields, the three refusals, an editable code, and a carried row with no customer", { tag: ["@C7"] }, async ({
   browser,
   request,
 }) => {

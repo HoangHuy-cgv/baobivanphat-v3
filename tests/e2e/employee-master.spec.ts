@@ -20,7 +20,7 @@ function postEmployee(
   }, body);
 }
 
-test("C6 employee master: hire, role move, offboard, and the refused sign-in", async ({
+test("C6 employee master: hire, role move, offboard, and the refused sign-in", { tag: ["@C6"] }, async ({
   browser,
   request,
 }) => {

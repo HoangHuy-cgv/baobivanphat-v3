@@ -11,7 +11,7 @@ const TINY_PNG = Buffer.from(
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
-test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk screen, and stock purchases", async ({
+test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk screen, and stock purchases", { tag: ["@P1", "@P3", "@P4", "@P5", "@P6"] }, async ({
   page,
   request,
 }) => {

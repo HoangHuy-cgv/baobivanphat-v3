@@ -100,7 +100,7 @@ test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH inline PT chips", async ({
+test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH inline PT chips", { tag: ["@Q1"] }, async ({
   browser,
   request,
 }) => {
@@ -343,7 +343,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
 
 });
 
-test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refusal", async ({
+test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refusal", { tag: ["@Q2"] }, async ({
   browser,
   request,
 }) => {
@@ -481,7 +481,7 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
 
 });
 
-test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create drawer", async ({
+test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create drawer", { tag: ["@Q3"] }, async ({
   browser,
   request,
 }) => {
@@ -591,7 +591,7 @@ function readQueueScroll(page: Page): Promise<QueueScrollProbe> {
   });
 }
 
-test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", async ({
+test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", { tag: ["@Q4"] }, async ({
   browser,
   request,
 }) => {
