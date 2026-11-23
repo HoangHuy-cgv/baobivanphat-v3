@@ -5,7 +5,7 @@ One row per feature. `Goal` is why it exists. `Done when` is the end state a str
 behavior, then `shipped`, with the spec paths under `tests/e2e/` in `Spec`, comma separated when a
 row needs more than one. `pnpm check` fails when a status is neither value, when a shipped row names
 a spec that does not exist, when a spec on disk is named by no shipped row, or when a shipped row's
-id is not a `@<ID>` tag on a test in one of its specs. The tag is what makes
+id is not a `@<ID>` tag on a test in each spec it names. The tag is what makes
 `--grep "@<ID>"` run exactly that row. A `planned` row may describe a screen that already
 exists; it means no test asserts the row yet, so only `shipped` means the behavior is proven.
 

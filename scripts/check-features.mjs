@@ -89,9 +89,10 @@ function tagsOf(spec) {
 
 for (const row of shippedRows) {
   if (row.specs.length === 0) continue;
-  if (row.specs.some((spec) => tagsOf(spec).has(row.id))) continue;
+  const missing = row.specs.filter((spec) => !tagsOf(spec).has(row.id));
+  if (missing.length === 0) continue;
   failures.push(
-    `${row.where} ${row.id} is shipped but no test in ${row.specs.join(", ")} carries the tag "@${row.id}" — add { tag: ["@${row.id}"] } to the test that asserts this row`,
+    `${row.where} ${row.id} is shipped but ${missing.join(", ")} has no test carrying the tag "@${row.id}" — add { tag: ["@${row.id}"] } to the test that asserts this row in that spec`,
   );
 }
 
