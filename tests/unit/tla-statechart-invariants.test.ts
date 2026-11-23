@@ -1,6 +1,5 @@
 // #tla-statechart-invariants
-import { mkdtempSync, readFileSync } from "node:fs";
-import os from "node:os";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -9,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { can, canOpenScreen, type ActionCode, type Role } from "../../src/modules/access/public.ts";
 import type { Actor, Env } from "../../src/modules/platform/public.ts";
-import { applyMigrations, envFor } from "../../src/testing/db.ts";
+import { freshDatabase } from "../../src/testing/db.ts";
 
 const holders = vi.hoisted(() => ({
   session: null as null | { actor: { userId: string; phone: string | null; name: string }; role: string; employeeId: string },
@@ -324,11 +323,8 @@ function seedOrder(id: string, code: string, state: string): void {
 }
 
 beforeEach(() => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-tla-"));
-  db = new DatabaseSync(path.join(directory, "tla.sqlite"));
-  applyMigrations(db);
+  ({ db, env } = freshDatabase("v3-tla-"));
   db.exec("pragma foreign_keys = on");
-  env = envFor(db);
   holders.session = { actor: actor, role: "director", employeeId: "employee-director" };
   seedBase();
 });

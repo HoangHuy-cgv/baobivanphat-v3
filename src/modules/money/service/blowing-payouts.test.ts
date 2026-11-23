@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
@@ -107,11 +104,8 @@ describe("blowing payouts", () => {
   let env: Env;
 
   beforeEach(() => {
-    const directory = mkdtempSync(path.join(os.tmpdir(), "v3-money-payout-"));
-    db = new DatabaseSync(path.join(directory, "money.sqlite"));
-    applyMigrations(db);
+    ({ db, env } = freshDatabase("v3-money-payout-"));
     db.exec("pragma foreign_keys = on");
-    env = envFor(db);
     db.exec(
       `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${TUE_NHI}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 1, 'prepaid', null, 0, 'active', 1, 1)`,

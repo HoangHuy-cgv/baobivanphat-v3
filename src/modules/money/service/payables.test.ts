@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { MoneyBoard } from "../../cash/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
@@ -51,10 +48,7 @@ function pay(amount: number, allocations: unknown[], partnerId = SUPPLIER) {
 }
 
 beforeEach(() => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-payables-"));
-  db = new DatabaseSync(path.join(directory, "payables.sqlite"));
-  applyMigrations(db);
-  env = envFor(db);
+  ({ db, env } = freshDatabase("v3-payables-"));
   db.exec(
     `insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
       `('${SUPPLIER}', 'DT-00001', 'NCC Mang', 'ncc mang', 0, 1, 'material', 'postpaid', 'active', 1, 1), ` +

@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Env } from "../../platform/public.ts";
 
@@ -125,13 +122,12 @@ function seed(): void {
 }
 
 beforeEach(() => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-purchase-"));
-  db = new DatabaseSync(path.join(directory, "purchase.sqlite"));
-  applyMigrations(db);
+  const opened = freshDatabase("v3-purchase-");
+  db = opened.db;
   db.exec("pragma foreign_keys = on");
   media.clear();
   env = {
-    ...envFor(db),
+    ...opened.env,
     MEDIA: {
       async put(key: string, bytes: Uint8Array, options: { httpMetadata: { contentType: string } }) {
         media.set(key, { bytes, type: options.httpMetadata.contentType });
