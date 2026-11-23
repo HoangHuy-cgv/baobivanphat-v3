@@ -38,4 +38,15 @@ describe("check-pr-body", () => {
   it("rejects a body without the Evidence section", () => {
     expect(run("chore: x", "## Target\n\nx\n\n## Verification\n\ny\n").status).toBe(1);
   });
+
+  it("rejects a host-local evidence path", () => {
+    const result = run("chore: x", "## Target\n\nx\n\n## Verification\n\ny\n\n## Evidence\n\n/home/ubuntu/.openmausbot/workspaces/x/evidence/a.png\n");
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("host-local path");
+  });
+
+  it("accepts a CI artifact name and a repo-relative path", () => {
+    const result = run("chore: x", "## Target\n\nx\n\n## Verification\n\ny\n\n## Evidence\n\ne2e-screenshots-1; docs/features/inventory.md\n");
+    expect(result.status).toBe(0);
+  });
 });
