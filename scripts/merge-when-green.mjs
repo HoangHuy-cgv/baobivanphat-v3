@@ -14,6 +14,13 @@ const workflowFiles = [".github/workflows/check.yml", ".github/workflows/pr-body
 const baseBranch = "main";
 const api = "https://api.github.com";
 
+export const MAIN_FIX_LABEL = "main-fix";
+
+export function mainFixLabeled(pr) {
+  const labels = Array.isArray(pr?.labels) ? pr.labels : [];
+  return labels.some((label) => (typeof label === "string" ? label : label?.name) === MAIN_FIX_LABEL);
+}
+
 export function requiredJobs(workflow) {
   const lines = workflow.split(/\r?\n/);
   const start = lines.findIndex((line) => /^jobs:\s*$/.test(line));
@@ -194,6 +201,9 @@ async function main(argv) {
     console.log(`merge-gate: commit ${short(headSha)}${dryRun ? " (dry run)" : ""}`);
   }
 
+  const allowRedMain = pr !== null && mainFixLabeled(prState);
+  if (allowRedMain) console.log(`merge-gate: ${MAIN_FIX_LABEL} label present; the main-green wait is skipped`);
+
   console.log(`merge-gate: required ${required.join(", ")}`);
 
   const checks = await call(token, "GET", `/repos/${repo}/commits/${headSha}/check-runs?per_page=100`);
@@ -215,9 +225,13 @@ async function main(argv) {
   if (!verdict.allowed) return fail(verdict.reason);
 
   if (pr !== null) {
-    const mainHealth = await waitForMainGreen(token, repo);
-    console.log(`merge-gate: ${mainHealth.reason}`);
-    if (!mainHealth.ok) return fail(`main is not green: ${mainHealth.reason}`);
+    if (allowRedMain) {
+      console.log(`merge-gate: ${MAIN_FIX_LABEL} label present; skipping the main-green wait`);
+    } else {
+      const mainHealth = await waitForMainGreen(token, repo);
+      console.log(`merge-gate: ${mainHealth.reason}`);
+      if (!mainHealth.ok) return fail(`main is not green: ${mainHealth.reason}`);
+    }
   }
 
   if (dryRun) {

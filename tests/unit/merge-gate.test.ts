@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   decide,
+  MAIN_FIX_LABEL,
+  mainFixLabeled,
   requiredJobs,
   requiredJobsFromDisk,
   type CheckRun,
@@ -29,6 +31,13 @@ describe("merge gate", () => {
     const result = verdict(greenRuns());
     expect(result.allowed).toBe(true);
     expect(result.reason).toBeNull();
+  });
+
+  it("recognizes the main-fix label from the PR payload", () => {
+    expect(mainFixLabeled({ labels: [{ name: MAIN_FIX_LABEL }] })).toBe(true);
+    expect(mainFixLabeled({ labels: [MAIN_FIX_LABEL] })).toBe(true);
+    expect(mainFixLabeled({ labels: [{ name: "other" }] })).toBe(false);
+    expect(mainFixLabeled({})).toBe(false);
   });
 
   it("refuses when a required job has no check run", () => {
