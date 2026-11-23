@@ -210,8 +210,7 @@ test("print tool: four fields, the three refusals, an editable code, and a carri
   );
   console.log(
     `print tool ${toolCode}: product ${productName}, location vanphat -> trang_tin, ` +
-      `stock ${stock.status} ${stock.body.error}, sales ${refused.status} ${refused.body.error}, ` +
-      "carried row with no customer screenshot .audit/evidence/p10-null-customer.png",
+      `stock ${stock.status} ${stock.body.error}, sales ${refused.status} ${refused.body.error}`,
   );
 
   await sales.close();

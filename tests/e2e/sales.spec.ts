@@ -17,14 +17,13 @@ const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 const WORKSHOP_PHONE = "0901000005";
 
-const RUN_DIR = path.resolve(import.meta.dirname, "../../.audit/evidence/sales");
-
 async function captureEvidence(page: Page, name: string): Promise<void> {
-  if (!existsSync(RUN_DIR)) mkdirSync(RUN_DIR, { recursive: true });
-  await page.screenshot({ path: path.join(test.info().outputDir, `${name}.png`), fullPage: false });
+  const dir = test.info().outputDir;
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
-    path.join(RUN_DIR, `${name}.json`),
+    path.join(dir, `${name}.json`),
     JSON.stringify({ name, url: page.url(), aria }, null, 2),
   );
 }
@@ -172,10 +171,6 @@ async function seedCustomer(
   expect(partner.status).toBe(201);
   return must(partner.partner, "partner").id;
 }
-
-test.beforeAll(() => {
-  mkdirSync(RUN_DIR, { recursive: true });
-});
 
 test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant Ghi sổ -> Chốt đơn", { tag: ["@S1", "@S2"] }, async ({
   browser,
