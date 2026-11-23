@@ -1,4 +1,4 @@
-import { copyFileSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -22,11 +22,19 @@ export function applyMigrations(db: DatabaseSync): void {
   db.exec("commit");
 }
 
+const temporaryDirectories: string[] = [];
+const openDatabases: DatabaseSync[] = [];
 let template: string | null = null;
+
+function temporaryDirectory(prefix: string): string {
+  const directory = mkdtempSync(path.join(os.tmpdir(), prefix));
+  temporaryDirectories.push(directory);
+  return directory;
+}
 
 function migratedTemplate(): string {
   if (template !== null) return template;
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-template-"));
+  const directory = temporaryDirectory("v3-template-");
   const file = path.join(directory, "template.sqlite");
   const db = new DatabaseSync(file);
   applyMigrations(db);
@@ -36,11 +44,18 @@ function migratedTemplate(): string {
 }
 
 export function freshDatabase(prefix: string): { db: DatabaseSync; env: Env } {
-  const directory = mkdtempSync(path.join(os.tmpdir(), prefix));
+  const directory = temporaryDirectory(prefix);
   const file = path.join(directory, "test.sqlite");
   copyFileSync(migratedTemplate(), file);
   const db = new DatabaseSync(file);
+  openDatabases.push(db);
   return { db, env: envFor(db) };
+}
+
+export function removeTemporaryDatabases(): void {
+  for (const db of openDatabases.splice(0)) if (db.isOpen) db.close();
+  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
+  template = null;
 }
 
 export function envFor(db: DatabaseSync): Env {
