@@ -21,16 +21,17 @@ jobs:
           OMB_CI_WEBHOOK: ${{ secrets.OMB_CI_WEBHOOK }}
           WORKFLOW: ${{ github.event.workflow_run.name }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
           EVENT: ${{ github.event.workflow_run.event }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           PR: ${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
-          node -e 'const body={source:"github-actions",workflow:process.env.WORKFLOW,event:process.env.EVENT,conclusion:"failure",run_id:process.env.RUN_ID,run_url:process.env.RUN_URL,head_branch:process.env.BRANCH,head_sha:process.env.SHA,pull_requests:process.env.PR?[{number:Number(process.env.PR)}]:[]};process.stdout.write(JSON.stringify(body))' > /tmp/ci-notify.json
+          node -e 'const body={source:"github-actions",workflow:process.env.WORKFLOW,event:process.env.EVENT,conclusion:"failure",run_id:process.env.RUN_ID,run_attempt:process.env.RUN_ATTEMPT,run_url:process.env.RUN_URL,head_branch:process.env.BRANCH,head_sha:process.env.SHA,pull_requests:process.env.PR?[{number:Number(process.env.PR)}]:[]};process.stdout.write(JSON.stringify(body))' > /tmp/ci-notify.json
           curl -fsS --retry 3 --retry-delay 2 -X POST "$OMB_CI_WEBHOOK" \
             -H 'content-type: application/json' \
             -H 'x-github-event: workflow_run' \
-            -H "x-github-delivery: $RUN_ID" \
+            -H "x-github-delivery: $RUN_ID-$RUN_ATTEMPT" \
             --data-binary @/tmp/ci-notify.json
           rm -f /tmp/ci-notify.json
