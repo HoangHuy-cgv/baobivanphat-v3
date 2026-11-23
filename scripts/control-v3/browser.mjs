@@ -72,6 +72,13 @@ export function plan(target, options, extra) {
     route: target.entryPath,
     url: entry,
     phone: options.phone,
+    auth: options.phone === "none" ? "anonymous" : "dev-session",
+    expect: {
+      screen: options.expectScreen,
+      heading: options.expectHeading,
+      text: options.expectText,
+      noText: options.expectNoText,
+    },
     viewport: `${viewport.width}x${viewport.height}`,
     steps: [
       "launch chromium",
@@ -79,6 +86,7 @@ export function plan(target, options, extra) {
         ? "anonymous session (no /api/dev/session call)"
         : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
       `open ${entry}`,
+      ...(options.before ? ["capture before-click screenshot"] : []),
       ...(options.click ? [`click [data-testid="${options.click}"]`] : []),
       ...extra,
     ],
@@ -114,10 +122,6 @@ async function postDevSession(apiRequest, phone) {
   );
 }
 
-async function signIn(context, phone) {
-  return postDevSession(context.request, phone);
-}
-
 export async function exportSessionState(phone, outPath) {
   const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
@@ -136,17 +140,53 @@ export async function exportSessionState(phone, outPath) {
 async function screenIdentity(page) {
   const clean = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
   const heading = page.locator("main h1").first();
-  if ((await heading.count()) > 0) {
-    const name = clean(await heading.innerText());
-    if (name !== "") return { name, source: "heading" };
-  }
+  const headingText = (await heading.count()) > 0 ? clean(await heading.innerText()) : "";
+  if (headingText !== "") return { name: headingText, source: "heading", heading: headingText };
   const current = page.locator('nav a[aria-current="page"]').first();
   if ((await current.count()) > 0) {
     const name = clean(await current.innerText());
-    if (name !== "") return { name, source: "nav" };
+    if (name !== "") return { name, source: "nav", heading: headingText };
   }
   const title = clean(await page.title());
-  return { name: title === "" ? "unknown" : title, source: "title" };
+  return { name: title === "" ? "unknown" : title, source: "title", heading: headingText };
+}
+
+function sameText(left, right) {
+  return String(left ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase() ===
+    String(right ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
+}
+
+function assertExpectations(landed, options, bodyText) {
+  const refusal = "Không có quyền";
+  if (bodyText.includes(refusal) && !(options.expectText ?? []).some((text) => text.includes(refusal))) {
+    throw new ControlError(
+      `refusal screen at ${landed.url}: the body contains ${JSON.stringify(refusal)} — pass --expect-text ${JSON.stringify(refusal)} when the refusal is the behavior under test`,
+    );
+  }
+  if (options.expectScreen != null && !sameText(landed.screen, options.expectScreen)) {
+    throw new ControlError(
+      `screen mismatch at ${landed.url}: expected ${JSON.stringify(options.expectScreen)}, landed ${JSON.stringify(landed.screen)} (source ${landed.screenSource}) — a route that refuses or redirects lands on another screen`,
+    );
+  }
+  if (options.expectHeading != null && !sameText(landed.heading, options.expectHeading)) {
+    throw new ControlError(
+      `heading mismatch at ${landed.url}: expected ${JSON.stringify(options.expectHeading)}, main h1 is ${JSON.stringify(landed.heading)} — a role refusal can keep the heading`,
+    );
+  }
+  for (const text of options.expectText ?? []) {
+    if (!bodyText.includes(text)) {
+      throw new ControlError(
+        `text missing at ${landed.url}: expected the body to contain ${JSON.stringify(text)}`,
+      );
+    }
+  }
+  for (const text of options.expectNoText ?? []) {
+    if (bodyText.includes(text)) {
+      throw new ControlError(
+        `unexpected text at ${landed.url}: the body contains ${JSON.stringify(text)} — a refusal is a real screen`,
+      );
+    }
+  }
 }
 
 export async function shellScreens(page) {
@@ -222,13 +262,16 @@ export async function withScreen(target, options, run) {
       viewport: { width: viewport.width, height: viewport.height },
       ...(viewport.width < 768 ? { hasTouch: true } : {}),
     });
-    await signIn(context, options.phone);
+    await postDevSession(context.request, options.phone);
     const page = await context.newPage();
     const sink = { console: [], pageErrors: [], requests: [] };
     attachCollectors(page, sink);
     const url = new URL(target.entryPath, baseUrl).href;
     await page.goto(url, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
+    if (options.before && options.click && options.beforePath) {
+      await page.screenshot({ path: options.beforePath });
+    }
     if (options.click) {
       const trigger = page.getByTestId(options.click).first();
       await trigger.waitFor({ state: "visible", timeout: 10000 });
@@ -236,7 +279,15 @@ export async function withScreen(target, options, run) {
       await settle(page);
     }
     const identity = await screenIdentity(page);
-    const landed = { url: page.url(), screen: identity.name, screenSource: identity.source };
+    const bodyText = await page.locator("body").innerText();
+    const landed = {
+      url: page.url(),
+      screen: identity.name,
+      screenSource: identity.source,
+      heading: identity.heading,
+      auth: options.phone === "none" ? "anonymous" : "dev-session",
+    };
+    assertExpectations(landed, options, bodyText);
     return await run(page, landed, sink);
   } finally {
     await browser.close();

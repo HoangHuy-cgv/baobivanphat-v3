@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { resolveTarget } from "../../scripts/control-v3/cli.mjs";
+import { resolveTarget, parseArgs } from "../../scripts/control-v3/cli.mjs";
 import { evidenceStem } from "../../scripts/control-v3/evidence.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
@@ -69,6 +69,70 @@ describe("evidence stem", () => {
     const second = evidenceStem({ command: "network-log", slug: resolveTarget("sales").slug, at });
     expect(first).toBe(second);
     expect(first).not.toContain("/");
+  });
+});
+
+describe("control-v3 options", () => {
+  it("parses expectation and before-click flags", () => {
+    const { options } = parseArgs(
+      [
+        "/sales",
+        "--click",
+        "sales-create-open",
+        "--before",
+        "--expect-screen",
+        "Đơn hàng",
+        "--expect-heading",
+        "Đơn hàng",
+        "--expect-text",
+        "Tạo đơn hàng",
+        "--expect-no-text",
+        "Không có quyền",
+      ],
+      "snapshot",
+    );
+    expect(options.click).toBe("sales-create-open");
+    expect(options.before).toBe(true);
+    expect(options.expectScreen).toBe("Đơn hàng");
+    expect(options.expectHeading).toBe("Đơn hàng");
+    expect(options.expectText).toEqual(["Tạo đơn hàng"]);
+    expect(options.expectNoText).toEqual(["Không có quyền"]);
+  });
+
+  it("rejects --before without --click before launching a browser", () => {
+    const dir = tempDir();
+    const run = spawnSync(process.execPath, [scriptPath, "snapshot", "/sales", "--before", "--out", dir], {
+      encoding: "utf8",
+      timeout: 60000,
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain("--before requires --click");
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it("prints the expectation and before-click plan on --dry-run", () => {
+    const dir = tempDir();
+    const run = spawnSync(
+      process.execPath,
+      [
+        scriptPath,
+        "snapshot",
+        "/sales",
+        "--click",
+        "sales-create-open",
+        "--before",
+        "--expect-screen",
+        "Đơn hàng",
+        "--out",
+        dir,
+        "--dry-run",
+      ],
+      { encoding: "utf8", timeout: 60000 },
+    );
+    expect(run.status).toBe(0);
+    const planReport = JSON.parse(run.stdout);
+    expect(planReport.expect).toEqual({ screen: "Đơn hàng", heading: null, text: [], noText: [] });
+    expect(planReport.steps).toContain("capture before-click screenshot");
   });
 });
 
