@@ -19,7 +19,7 @@ The ledger is item x warehouse: one row carries one item (a material, a product,
 
 ## 2. Endpoints
 
-`Screen` means the role must open the `inventory` screen (`director`, `accountant` per [roles.md §3](../business/roles.md#3-screen-access--mobile-floor-constraints)). An action column names the permission from [roles.md §2](../business/roles.md) that the handler also checks.
+`Screen` means the role must open the `inventory` screen (`director`, `accountant` per [roles.md §3](../business/roles.md#3-screen-access)). An action column names the permission from [roles.md §2](../business/roles.md) that the handler also checks.
 
 | Method | Path | Screen / action | Request → response |
 | :--- | :--- | :--- | :--- |

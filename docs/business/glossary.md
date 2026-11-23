@@ -633,7 +633,7 @@ A list screen's search box uses one placeholder, so neither list carries its own
 | `field/date` | Ngày | The date column on a list screen, also used as a drawer date label. |
 | `empty/list` | Chưa có dữ liệu | The one sentence a list screen shows when it has no rows. |
 
-Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints).
+Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access).
 
 The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`) sits directly above `sales` (`Đơn hàng`) in the sidebar (`v3-separate-quotation-screen-xin-gia-2026-11-11`). `purchase` (`Mua hàng`, `/purchase`) and `inventory` (`Kho`, `/inventory`) are two separate desktop hubs (`v3-separate-purchase-screen-2026-11-18`, superseding the purchase-merge half of `v3-order-centric-desktop-first-2026-11-10`).
 
@@ -906,7 +906,7 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `refusal/unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
 | `refusal/unlock_not_locked` | Tài khoản không bị khoá | The result when the row holds no lock by the time the unlock lands, so nothing is written. |
 
-The screen refusal is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints) and the unlock action by [roles.md §1–§2](roles.md).
+The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the unlock action by [roles.md §1–§2](roles.md).
 
 ## 24. Material groups and units
 

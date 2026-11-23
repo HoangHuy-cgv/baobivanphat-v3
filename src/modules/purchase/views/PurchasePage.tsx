@@ -351,7 +351,7 @@ export default function PurchasePage() {
             }}
             data-testid="purchase-tab-order"
           >
-            Theo đơn hàng
+            Mua theo đơn
           </button>
           <button
             type="button"
@@ -377,7 +377,7 @@ export default function PurchasePage() {
             }}
             data-testid="purchase-tab-stock"
           >
-            Mua tồn kho
+            Mua vật tư kho
           </button>
         </div>
 

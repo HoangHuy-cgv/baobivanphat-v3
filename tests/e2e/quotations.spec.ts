@@ -2,13 +2,9 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
-  MOBILE_390,
   establishSession,
   expect,
-  expectNoHorizontalOverflow,
-  expectTapTarget,
   expectViewportFit,
-  newMobilePage,
   resetFixture,
   test,
   type Browser,
@@ -479,77 +475,6 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
     await warehouse.context().close();
   });
 
-});
-
-test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create drawer", async ({
-  browser,
-  request,
-}) => {
-  test.setTimeout(180_000);
-  await resetFixture(request);
-  const stamp = Date.now();
-
-  const director = await newMobilePage(browser, DIRECTOR_PHONE);
-  const sellerId = await salesIdOf(director, SALES_PHONE);
-  const customerRes = await api(director, "POST", "/api/catalog/partners", {
-    name: `Khách Mobile ${stamp}`,
-    brands: ["Hương Việt"],
-    roles: ["customer"],
-    customerPaymentMode: "prepaid",
-    salespersonId: sellerId,
-  });
-  expect(customerRes.status).toBe(201);
-  const customerId = must(customerRes.partner, "partner").id;
-  await director.context().close();
-
-  const sales = await newMobilePage(browser, SALES_PHONE);
-  await sales.goto("/quotations");
-  await expectTapTarget(sales.getByTestId("quote-create-open"), MOBILE_390);
-  await sales.getByTestId("quote-create-open").click();
-  await expect(sales.locator(".drawer-panel")).toHaveCSS("width", "390px");
-
-  await sales.getByTestId("quote-customer-select").selectOption(customerId);
-  await sales.getByTestId("quote-brand-input").fill("Hương Việt");
-  await sales.getByTestId("quote-group-laminated_pouch").click();
-  await sales.getByTestId("quote-style-stand_up_pouch").click();
-  await sales.getByTestId("quote-closure-zipper").click();
-  await sales.getByTestId("quote-print-rotogravure").click();
-  await sales.getByTestId("quote-has-cyl-false").click();
-  await sales.getByTestId("quote-color-count").fill("3");
-  await sales.getByTestId("quote-spec-length").fill("220");
-  await sales.getByTestId("quote-spec-width").fill("150");
-  await sales.getByTestId("quote-spec-bottom-gusset").fill("40");
-  await sales.getByTestId("quote-spec-thickness").fill("80");
-  await sales.getByTestId("quote-new-name").fill(`Túi Mobile ${stamp}`);
-  await sales.getByTestId("quote-new-qty").fill("3000");
-  await expect(sales.locator(".quote-new-line-row")).toBeVisible();
-  await sales.getByTestId("quote-add-new-btn").click();
-  await expect(sales.getByTestId("quote-line-item-0")).toContainText(`Túi Mobile ${stamp}`);
-
-  await expect(sales.getByTestId("quote-form-submit")).toBeEnabled();
-  await expectTapTarget(sales.getByTestId("quote-form-submit"), MOBILE_390);
-  const filmChips = sales.locator(".quote-film-bar .quote-film-chip");
-  await expect(filmChips).toHaveCount(9);
-  const chipTops = await filmChips.evaluateAll((chips) =>
-    chips.map((chip) => Math.round(chip.getBoundingClientRect().top)),
-  );
-  expect(new Set(chipTops).size, `film chips occupy ${new Set(chipTops).size} rows`).toBe(1);
-  await expectNoHorizontalOverflow(sales, ".drawer-panel");
-  await captureEvidence(sales, "q3-mobile-390-create-drawer");
-
-  const [createRes] = await Promise.all([
-    sales.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname === "/api/sales/quotations" && res.request().method() === "POST",
-    ),
-    sales.getByTestId("quote-form-submit").click(),
-  ]);
-  expect(createRes.status()).toBe(201);
-  const created = ((await createRes.json()) as { quotation: { code: string } }).quotation;
-  await expect(sales.getByTestId(`quote-row-${created.code}`)).toBeVisible();
-  await captureEvidence(sales, "q3-mobile-390-quote-list");
-
-  await sales.context().close();
 });
 
 type QueueScrollProbe = {

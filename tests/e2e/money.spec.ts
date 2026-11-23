@@ -117,11 +117,6 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", async ({
   await expectViewportFit(page);
   await page.screenshot({ path: ".audit/evidence/money-fe2/money-cashbook.png", fullPage: true });
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".sidebar")).toBeHidden();
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-mobile-390.png" });
-  await page.setViewportSize({ width: 1920, height: 1080 });
-
   await page.getByTestId("money-tab-receivable").click();
   for (const name of RECEIVABLE_COLUMNS) {
     await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
