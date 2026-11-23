@@ -28,7 +28,7 @@
 - **Hành vi trên web:** Xem thư viện mẫu túi thực tế theo ngành, tải bảng thông số kỹ thuật, gửi form yêu cầu báo giá (kích thước, số lượng, file maquette).
 
 ### Dòng 3: Túi màng đơn (Single-film Pouches / Túi nilon, hột xoài, quai ép)
-- **Đặc điểm:** Hàng sản xuất theo kg hoặc cái, phục vụ đóng gói bán lẻ, chợ, thời trang.
+- **Đặc điểm:** Hàng sản xuất theo kg, phục vụ đóng gói bán lẻ, chợ, thời trang.
 - **Chất liệu chuẩn ngành (chọn 1 duy nhất):**
   - `HD`, `PP`, `PE`, `OPP`, `HDPE` (mặc định khởi tạo: `PE`).
 - **Kiểu túi:** Túi quai xách hai quai (`t_shirt_bag`), túi đục lỗ hột xoài (`die_cut_handle`), túi lưng giữa (`pillow_bag`).

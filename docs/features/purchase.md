@@ -1,6 +1,6 @@
 # Mua hàng
 
-`Mua hàng` (`/purchase`) is the procurement and subcontracting hub for `Giám đốc` and `Kế toán`. It presents 3 desktop tabs: `Theo đơn hàng`, `Gia công in lụa`, and `Mua tồn kho`. The screen manages order-driven purchases, silk screen subcontracting, and shared raw material stock purchases adhering to the 5 Mandatory UI Laws and 4 Drawer Bans. `Kinh doanh` and `Thủ kho` are turned away with clean refusal copy.
+`Mua hàng` (`/purchase`) is the procurement and subcontracting hub for `Giám đốc` and `Kế toán`. It presents 3 desktop tabs: `Mua theo đơn`, `Gia công in lụa`, and `Mua vật tư kho`. The screen manages order-driven purchases, silk screen subcontracting, and shared raw material stock purchases adhering to the 5 Mandatory UI Laws and 4 Drawer Bans. `Kinh doanh` and `Thủ kho` are turned away with clean refusal copy.
 
 ## Sub-features
 
@@ -17,20 +17,20 @@
 ## How to get to it (user POV)
 
 - Open `Mua hàng` (`/purchase`) from the sidebar navigation.
-- Switch between the 3 tabs: `Theo đơn hàng`, `Gia công in lụa`, and `Mua tồn kho`.
-- On `Theo đơn hàng`, click `Tạo đơn mua` on a need row to create an order-driven purchase order, or click any purchase order row to view its drawer.
+- Switch between the 3 tabs: `Mua theo đơn`, `Gia công in lụa`, and `Mua vật tư kho`.
+- On `Mua theo đơn`, click `Tạo đơn mua` on a need row to create an order-driven purchase order, or click any purchase order row to view its drawer.
 - On `Gia công in lụa`, check order lines and click `Tạo phiếu gửi in` to dispatch to silk screen workshop.
-- On `Mua tồn kho`, filter by accounting unit (`Tất cả`, `Vạn Phát`, `Máy thổi`) or click `Tạo đơn mua` to replenish shared stock.
+- On `Mua vật tư kho`, filter by accounting unit (`Tất cả`, `Vạn Phát`, `Máy thổi`) or click `Tạo đơn mua` to replenish shared stock.
 - Inside a purchase order drawer, choose `Nhập kho` to post goods arrival, `Chốt nhận đủ` to settle short deliveries, or `Trả hàng` to return defective goods with proof photo.
 
 ## Driving it with Playwright & control-v3
 
-- **Open the three tabs.** Sign in as Director and open `/purchase`. Confirm all 3 tabs (`Theo đơn hàng`, `Gia công in lụa`, `Mua tồn kho`) and header alignment parity.
+- **Open the three tabs.** Sign in as Director and open `/purchase`. Confirm all 3 tabs (`Mua theo đơn`, `Gia công in lụa`, `Mua vật tư kho`) and header alignment parity.
 - **Order-driven PO lifecycle.** Create confirmed order, open `/purchase`, click `Tạo đơn mua`, select supplier, submit PO, open view drawer, receive goods, perform return with photo upload, and close short.
 - **Silk subcontracting.** Select silk lines, click `Tạo phiếu gửi in`, submit dispatch slip, open print job view drawer, verify borderless printer SVG, and record returns.
-- **Stock purchase.** Open `Mua tồn kho`, toggle unit filters, click `Tạo đơn mua`, select material, quantity, and unit price, submit PO, and verify row appears with 3px progress bar.
+- **Stock purchase.** Open `Mua vật tư kho`, toggle unit filters, click `Tạo đơn mua`, select material, quantity, and unit price, submit PO, and verify row appears with 3px progress bar.
 - **Role gate.** Open `/purchase` as Warehouse or Sales and confirm refusal. Open as Accountant and confirm full access.
-- **Stored money in the view drawer.** Create a stock purchase order, open `Mua tồn kho`, click its row, and confirm `Tổng tiền hàng`, `VAT` and `Tổng cộng` show that order's own three amounts. `pnpm test:e2e tests/e2e/purchase-drawer-money.spec.ts` serves a synthetic order whose VAT is not 8% of its total and writes `.audit/evidence/purchase-drawer-money-synthetic.png`.
+- **Stored money in the view drawer.** Create a stock purchase order, open `Mua vật tư kho`, click its row, and confirm `Tổng tiền hàng`, `VAT` and `Tổng cộng` show that order's own three amounts. `pnpm test:e2e tests/e2e/purchase-drawer-money.spec.ts` serves a synthetic order whose VAT is not 8% of its total and writes `.audit/evidence/purchase-drawer-money-synthetic.png`.
 - **Proof.** Run `pnpm test:e2e tests/e2e/purchase.spec.ts` and inspect evidence under `.audit/evidence/purchase-desktop.png`.
 
 ## Gotchas

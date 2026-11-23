@@ -726,6 +726,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     signIn("director");
     const posted = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
     expect(posted.status).toBe(200);
+    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1) ?? 0).toBe(0);
 
     signIn("accountant");
     const over = await readJson(

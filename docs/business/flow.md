@@ -99,9 +99,9 @@ Root commercial order exclusively for **already-cataloged, already-priced produc
 | :--- | :--- | :--- | :--- |
 | `draft` | `CONFIRM_ORDER` | `sale` | Refreshes `payment_mode` from `partner` if changed while `draft`; passes all Confirm Gate checks AND **Gate 1** (`prepaid` deposit met, or `postpaid`/`credit` bypass); clears `product.pending_plate_fee` on carried `offset` SKUs once confirmed. |
 | `draft` | `CANCEL_DRAFT` | `cancel` | Cancelled by creator, `sales` (own), `accountant`, or `director` (requires `order_paid === 0` after unlinking/cancelling `PT`; only `accountant` or `director` unlink a posted `PT`, [money.md §4](money.md)). Keeps `product.pending_plate_fee` intact because the order never reached `sale`. |
-| `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`PX`, `IN`, `SX`, `PO`, `PN`). Does not restore `product.pending_plate_fee` ([money.md §3.1](money.md) owns the plate rule). |
+| `sale` | `CANCEL_SALE` | `cancel` | `director` authority only; refused with `409 live_children` listing live child documents newest-first (`IN`, `PO`, and the `PN` under a `PO`; `SX` and `PX` are not in the guard yet, [BACKLOG.md](../BACKLOG.md)). Does not restore `product.pending_plate_fee` ([money.md §3.1](money.md) owns the plate rule). |
 
-The guard covers every kind in that list, not only the kinds that have storage today. A `PO` that is not `cancel` and an `IN` line of a job that is not `cancel` are live children now; a `PN` lives under its `PO`, so the `PO` carries it. `PX` and `SX` have no table yet, so a confirmed order never carries one; each joins the same `409 live_children` guard when its table is built, and no separate flag is added for a kind that has no document.
+The guard covers every kind in that list, not only the kinds that have storage today. A `PO` that is not `cancel` and an `IN` line of a job that is not `cancel` are live children now; a `PN` lives under its `PO`, so the `PO` carries it. `PX` has no table yet. `SX` has one, but `sales` cannot read `production` without a dependency cycle, so a live `SX` is not yet in the guard and a confirmed order with one can still cancel; [BACKLOG.md](../BACKLOG.md) tracks the gap, and the kind joins the same `409 live_children` guard when the check moves to a layer that can read it.
 
 ### 2.2 Multi-line scope, tooling & confirm gate invariants
 
@@ -125,6 +125,7 @@ The guard covers every kind in that list, not only the kinds that have storage t
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    * `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.
+9. **No stock gate (`v3-no-stock-reservation-sell-first-2026-11-23`)**: `Chốt đơn` never checks or reserves stock. A `tui_ngcs` order may be confirmed at zero stock and waits for a stock `PO`; the PO's remaining quantity shows in the inventory `Đang về` column until its `PN` arrives. A confirmed order reserves no stock and never blocks a later silk dispatch, which checks physical free stock only ([supply.md §3](supply.md)).
 
 ### 2.3 Order modification rules
 
@@ -201,9 +202,9 @@ Rework uses a standard new `SX` started from the done order's `Lên bù` action 
 
 * **Issue.** Each `issue` is its own `stock_ledger_entry` row on its own date, keyed by the work order. Approving issues the whole BOM plan in one action; a supplementary issue posts one more row in the material's own unit. Issuing is refused whole when stock cannot cover it, and no reservation row exists.
 * **Unused return.** At `Đóng lệnh`, the unused quantity of a material is `issued - required(produced, BOM quantity)`, never below zero, and each material with an unused quantity posts one `issue_return` row. A cancel from `ready` returns every issued quantity instead.
-* **Scrap.** Scrap is weighed once, at a stage's completion tick, in kilograms, against one scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). The tick stores the kind and the weight, including an explicit zero, which posts no ledger row because the ledger forbids a zero quantity. Scrap lands in `van_phat` and reports in the group of that warehouse.
+* **Scrap.** Scrap is weighed once, at a stage's completion tick, in kilograms, against one scrap kind (`blown_plastic`, `laminated_film`, `mono_film`). The tick stores the kind and the weight, including an explicit zero, which posts no ledger row because the ledger forbids a zero quantity. A work order runs only at `van_phat`, so its scrap lands there and reports in the `material` group; [supply.md §2](supply.md) owns the general rule that a scrap row carries the warehouse of the unit that produced it.
 * **Finished output.** Every terminal stage number posts one `production_in` for that number: `cut` for `laminated_pouch`, `tui_ngcs`, and a `stock` run; `laminate` for `laminated_roll`. Accessory numbers post no product quantity. `produced_qty` is the terminal stage's running total, and an accessory-only order (`combine`, `trading` with tag) produces `0` because its pouch entered through `PN`.
-* **Correction.** `correct_stage_output` lowers a stage's running total, including a closed stage on a live or done order. A terminal-stage correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed stage total.
+* **Correction.** `correct_step_report` lowers a stage's running total, including a closed stage on a live or done order. A terminal-stage correction posts one compensating `production_in` for the signed difference, so the ledger equals the summed stage total.
 * **Waste.** The board no longer computes a per-card waste warning, because the day-end total has no single run, machine, or theoretical count. The 2% allowance survives only in the purchase suggestion for printed film ([supply.md §1.1](supply.md)).
 
 ## 4. Delivery note (`delivery`: `PX`)
@@ -212,7 +213,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 ### 4.1 Eligibility & state machine
 
-* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
+* **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, every work order on the line is `done`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
 * **Payment before delivery (`v3-delivery-payment-modes-2026-11-18`)**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The pure guard lives in the sales model until the `PX` route is built. Gate 2 accessory rules stay in [money.md §3.3](money.md).
 * **Delivery source split (`v3-delivery-source-split-2026-11-21`)**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
 * **One or several `PX` per source (`v3-px-per-source-2026-11-21`)**: A stock `Túi NGCS` order and a supplier-purchase order carry exactly one `PX`, because the goods are already there in full. A production order may carry several `PX`, whose delivered quantity sums to its produced quantity.
@@ -221,10 +222,10 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
 | `delivery_draft` | `Nháp phiếu giao`; `warehouse`, Accountant, or Director saves the counted quantities + the photo of the signed paper slip on Desktop; no stock deducted; only the employee who uploaded the photo may replace it while in this state. |
-| `delivery_done` | `Đã giao` (`Xác nhận giao`); reached the moment `warehouse` attaches the `<= 5 MiB` photo of the signed slip; refused without the photo; deducts stock & updates the delivered ledger; immutable once posted. For `prepaid`/`postpaid`, posting also requires the payment rule above. |
+| `delivery_done` | `Đã giao` (`Xác nhận giao`); reached when the `accountant` or `director` confirms a `delivery_draft` that already carries the `<= 5 MiB` photo of the signed slip; refused without the photo or for the `warehouse`; deducts stock & updates the delivered ledger; immutable once posted. For `prepaid`/`postpaid`, posting also requires the payment rule above. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 
-**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The document names the employee who uploaded the photo. Only that employee may replace the photo while the note is `delivery_draft`; anyone else is refused. A `delivery_done` photo is never replaced or removed. Attaching the photo completes the delivery and nothing else is pressed. Payment before delivery follows the payment-mode rule above; any remaining receivable after a `credit` delivery stays open in the money book (`money.md §3.3`) until collected.
+**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The document names the employee who uploaded the photo. Only that employee may replace the photo while the note is `delivery_draft`; anyone else is refused. A `delivery_done` photo is never replaced or removed. Attaching the photo does not post the note: the accountant or the director confirms `delivery_done`, and the warehouse is refused. Payment before delivery follows the payment-mode rule above; any remaining receivable after a `credit` delivery stays open in the money book (`money.md §3.3`) until collected.
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 

@@ -570,7 +570,6 @@ export const LABELS = {
     ask_accountant_release_deposit: "Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn",
     change_password_failed: "Không đổi được mật khẩu",
     current_password_wrong: "Mật khẩu hiện tại không đúng",
-    empty_employee_list: "Không có dữ liệu nhân viên",
     inactive_employee: "Tài khoản đã ngưng hoạt động",
     must_change_password: "Bạn phải đổi mật khẩu trước khi tiếp tục",
     no_permission: "Không có quyền",
@@ -640,9 +639,7 @@ export const LABELS = {
   },
   stock_group: {
     accessory: "Phụ kiện",
-    material: "Nguyên vật liệu",
     scrap: "Phế liệu",
-    stock_pouch: "Túi tồn",
   },
   stock_move: {
     adjustment: "Điều chỉnh",

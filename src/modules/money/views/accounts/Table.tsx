@@ -1,6 +1,4 @@
-import type { CSSProperties } from "react";
-
-import { Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import type { AccountBalance, FinancialAccount, LedgerRow, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, formatDong, ledgerSubject } from "../labels.ts";
@@ -73,12 +71,19 @@ export function AccountsTable({
   const visible = accounts.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section money-sheet" data-testid="money-accounts">
-      <div
-        className="catalog-table-wrap"
-        ref={page.wrapRef}
-        style={{ "--row-pad": `${page.padY}px` } as CSSProperties}
-      >
-        <table className="catalog-table" data-testid="money-accounts-table">
+      <CatalogTable
+        testId="money-accounts-table"
+        wrapRef={page.wrapRef}
+        padY={page.padY}
+        total={accounts.length}
+        headers={[
+          <th key="account">{labelFor("field", "account")}</th>,
+          <th key="transaction-count">Số giao dịch</th>,
+          <th key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
+          <th key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
+          <th key="balance" className="num">Số dư</th>,
+        ]}
+        colgroup={
           <colgroup>
             <col style={{ width: "32%" }} />
             <col style={{ width: "20%" }} />
@@ -86,96 +91,78 @@ export function AccountsTable({
             <col style={{ width: "16%" }} />
             <col style={{ width: "16%" }} />
           </colgroup>
-          <thead>
-            <tr>
-              <th>{labelFor("field", "account")}</th>
-              <th>{labelFor("field", "cash_category")}</th>
-              <th className="num">{labelFor("cash_kind", "receive")}</th>
-              <th className="num">{labelFor("cash_kind", "pay")}</th>
-              <th className="num">Số dư</th>
+        }
+      >
+        {visible.flatMap((item) => {
+          const open = item.account === openAccount;
+          const txns = txnsForAccount(item.account, vouchers, transfers);
+          const parentRow = (
+            <tr
+              key={item.account}
+              className="catalog-table__row"
+              data-account={item.account}
+              data-testid="money-account-row"
+              aria-expanded={open}
+              onClick={() => onToggle(open ? null : item.account)}
+            >
+              <td>
+                <span className="tree-caret" aria-hidden="true">
+                  {open ? "▾" : "▸"}
+                </span>
+                {accountLabel(item.account)}
+              </td>
+              <td className="cell-muted">{`${txns.length} giao dịch`}</td>
+              <td className="num tone-primary">{formatDong(item.inTotal)}</td>
+              <td className="num tone-danger">{formatDong(item.outTotal)}</td>
+              <td className="num">
+                <span className={item.balance >= 0 ? "tone-success" : "tone-danger"}>
+                  {formatDong(item.balance)}
+                </span>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {accounts.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="catalog-table__empty">
-                  Không có dữ liệu phù hợp
-                </td>
-              </tr>
-            ) : (
-              visible.flatMap((item) => {
-                const open = item.account === openAccount;
-                const txns = txnsForAccount(item.account, vouchers, transfers);
-                const parentRow = (
-                  <tr
-                    key={item.account}
-                    className="catalog-table__row"
-                    data-account={item.account}
-                    data-testid="money-account-row"
-                    aria-expanded={open}
-                    onClick={() => onToggle(open ? null : item.account)}
-                  >
-                    <td>
-                      <span className="tree-caret" aria-hidden="true">
-                        {open ? "▾" : "▸"}
-                      </span>
-                      {accountLabel(item.account)}
-                    </td>
-                    <td className="cell-muted">{`${txns.length} giao dịch`}</td>
-                    <td className="num tone-primary">{formatDong(item.inTotal)}</td>
-                    <td className="num tone-danger">{formatDong(item.outTotal)}</td>
-                    <td className="num">
-                      <span className={item.balance >= 0 ? "tone-success" : "tone-danger"}>
-                        {formatDong(item.balance)}
-                      </span>
-                    </td>
-                  </tr>
-                );
-                if (!open) return [parentRow];
-                const childRows = txns.map((txn) => (
-                  <tr
-                    key={txn.id}
-                    className="catalog-table__child"
-                    data-detail="true"
-                    data-testid="money-account-txn"
-                    onClick={() => {
-                      if (txn.voucherId !== null) onOpenVoucher(txn.voucherId);
-                    }}
-                    style={txn.voucherId !== null ? { cursor: "pointer" } : undefined}
-                  >
-                    <td>
-                      <span className="child-branch" aria-hidden="true">
-                        ↳
-                      </span>
-                      <span className="child-date"><SmartDate at={txn.rawDate} /></span>
-                      {txn.subject}
-                    </td>
-                    <td>{txn.category}</td>
-                    <td className="num">
-                      {txn.inAmount === "—" ? (
-                        <span className="cell-faint">—</span>
-                      ) : (
-                        <span className="tone-primary">{txn.inAmount}</span>
-                      )}
-                    </td>
-                    <td className="num">
-                      {txn.outAmount === "—" ? (
-                        <span className="cell-faint">—</span>
-                      ) : (
-                        <span className="tone-danger">{txn.outAmount}</span>
-                      )}
-                    </td>
-                    <td className="num">
-                      <span className="cell-faint">—</span>
-                    </td>
-                  </tr>
-                ));
-                return [parentRow, ...childRows];
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+          );
+          if (!open) return [parentRow];
+          const childRows = txns.map((txn) => (
+            <tr
+              key={txn.id}
+              className="catalog-table__child"
+              data-detail="true"
+              data-testid="money-account-txn"
+              onClick={() => {
+                if (txn.voucherId !== null) onOpenVoucher(txn.voucherId);
+              }}
+              style={txn.voucherId !== null ? { cursor: "pointer" } : undefined}
+            >
+              <td>
+                <span className="child-branch" aria-hidden="true">
+                  ↳
+                </span>
+                <span className="child-date"><SmartDate at={txn.rawDate} /></span>
+                {txn.subject}
+              </td>
+              <td>{txn.category}</td>
+              <td className="num">
+                {txn.inAmount === "—" ? (
+                  <span className="cell-faint">—</span>
+                ) : (
+                  <span className="tone-primary">{txn.inAmount}</span>
+                )}
+              </td>
+              <td className="num">
+                {txn.outAmount === "—" ? (
+                  <span className="cell-faint">—</span>
+                ) : (
+                  <span className="tone-danger">{txn.outAmount}</span>
+                )}
+              </td>
+              <td className="num">
+                <span className="cell-faint">—</span>
+              </td>
+            </tr>
+          ));
+          return [parentRow, ...childRows];
+        })}
+      </CatalogTable>
       <Pagination
         safePage={page.safePage}
         pageCount={page.pageCount}
