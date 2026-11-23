@@ -1,4 +1,5 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readdirSync, readFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -19,6 +20,27 @@ export function applyMigrations(db: DatabaseSync): void {
     }
   }
   db.exec("commit");
+}
+
+let template: string | null = null;
+
+function migratedTemplate(): string {
+  if (template !== null) return template;
+  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-template-"));
+  const file = path.join(directory, "template.sqlite");
+  const db = new DatabaseSync(file);
+  applyMigrations(db);
+  db.close();
+  template = file;
+  return file;
+}
+
+export function freshDatabase(prefix: string): { db: DatabaseSync; env: Env } {
+  const directory = mkdtempSync(path.join(os.tmpdir(), prefix));
+  const file = path.join(directory, "test.sqlite");
+  copyFileSync(migratedTemplate(), file);
+  const db = new DatabaseSync(file);
+  return { db, env: envFor(db) };
 }
 
 export function envFor(db: DatabaseSync): Env {

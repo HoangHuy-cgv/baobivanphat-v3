@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import { listChanges, type Actor, type Env } from "../../platform/public.ts";
 
@@ -47,9 +44,7 @@ function count(db: DatabaseSync, table: string, where = ""): number {
 }
 
 function openDatabase(): { db: DatabaseSync; env: Env } {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-print-tool-"));
-  const db = new DatabaseSync(path.join(directory, "print-tool.sqlite"));
-  applyMigrations(db);
+  const { db, env } = freshDatabase("v3-print-tool-");
   db.exec("pragma foreign_keys = on");
   db.exec(
     "insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) " +
@@ -64,7 +59,7 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
       "values ('partner-3', 'DT-00003', 'Binh Minh', 1, 'postpaid', 0, 'active', 0, 0)",
   );
   db.exec("create table delivery (id text primary key)");
-  return { db, env: envFor(db) };
+  return { db, env };
 }
 
 function request(method: string, url: string, body: unknown): Request {

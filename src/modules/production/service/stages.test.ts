@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 import type { StageColumn } from "../views/types.ts";
@@ -145,11 +142,8 @@ function columnOf(board: { columns: StageColumn[] } | undefined, stage: string):
 }
 
 beforeEach(() => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-stages-"));
-  db = new DatabaseSync(path.join(directory, "stages.sqlite"));
-  applyMigrations(db);
+  ({ db, env } = freshDatabase("v3-stages-"));
   db.exec("pragma foreign_keys = on");
-  env = envFor(db);
   holders.session = sessionOf("director");
   holders.sales = salesIndex(null);
 });

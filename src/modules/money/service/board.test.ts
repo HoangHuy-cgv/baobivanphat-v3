@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { MoneyBoard } from "../../cash/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
@@ -39,10 +36,7 @@ describe("GET /api/money/board", () => {
   let env: Env;
 
   beforeEach(() => {
-    const directory = mkdtempSync(path.join(os.tmpdir(), "v3-money-board-"));
-    db = new DatabaseSync(path.join(directory, "money.sqlite"));
-    applyMigrations(db);
-    env = envFor(db);
+    ({ db, env } = freshDatabase("v3-money-board-"));
     db.exec(
       `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
         `('c1', 'DT-00001', 'Khach A', 'khach a', 1, 'credit', 0, 'active', 1, 1)`,
