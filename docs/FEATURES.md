@@ -101,9 +101,9 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| I1 | Stock ledger | One append-only truth per item and warehouse | Every movement is one signed row keyed by item × warehouse (`van_phat` or `blowing_machine`, independent, no transfer move); balance is derived; a zero balance stays visible and sorts below the stocked rows; `min_stock` is a nullable threshold per item × warehouse | [supply.md §2](business/supply.md), [inventory-api.md](tech/inventory-api.md) | planned | - |
+| I1 | Stock ledger | One append-only truth per item and warehouse | Every movement is one signed row keyed by item × warehouse (`van_phat` or `blowing_machine`, independent, no transfer move); balance is derived; a zero balance stays visible and sorts below the stocked rows; `min_stock` is a nullable threshold per item × warehouse | [supply.md §2](business/supply.md), [inventory-api.md](tech/inventory-api.md) | shipped | tests/e2e/inventory.spec.ts |
 | I2 | Movement kinds | Every stock change has a reason | Canonical kinds enforced by constraint (including `production_in`) | [glossary.md §14](business/glossary.md) | planned | - |
-| I3 | Manual adjustment | Counts drift, corrections stay visible | A count is optional and never scheduled: `accountant` or `director` enters the observed quantity on `/inventory` and `POST /api/inventory/adjust` (`record_stock_adjustment`) stores one `stock_adjustment` row plus exactly one signed `adjustment` ledger row carrying ledger balance, counted balance, signed difference, and a `KK-YYMM-NNN` code, moving no price; a zero difference is refused; a printed-film pair is countable like any other item | [supply.md §2](business/supply.md), [inventory-api.md](tech/inventory-api.md) | planned | - |
+| I3 | Manual adjustment | Counts drift, corrections stay visible | A count is optional and never scheduled: `accountant` or `director` enters the observed quantity on `/inventory` and `POST /api/inventory/adjust` (`record_stock_adjustment`) stores one `stock_adjustment` row plus exactly one signed `adjustment` ledger row carrying ledger balance, counted balance, signed difference, and a `KK-YYMM-NNN` code, moving no price; a zero difference is refused; a printed-film pair is countable like any other item | [supply.md §2](business/supply.md), [inventory-api.md](tech/inventory-api.md) | shipped | tests/e2e/inventory.spec.ts |
 | I5 | Scrap | Waste and scrap are two numbers, not one | One `scrap_in` per end-of-run weighing, carrying the warehouse of the unit that produced it and reporting in that warehouse's group; selling scrap deducts exactly the kilograms sold through one `adjustment` row and pairs one `PT` (`scrap_sale`) for the cash received, and the unsold kilograms stay in that warehouse | [supply.md §2](business/supply.md) | planned | - |
 
 ## Money
@@ -148,7 +148,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 ## Build order
 
 
-Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), and footer `/me` (`Công và lương`). Catalog, quotations, sales, purchase, production, money, and blowing are mounted; inventory and `/me` are Stage 1 stubs; the sales report is not built:
+Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`), and footer `/me` (`Công và lương`). Catalog, quotations, sales, purchase, inventory, production, money, and blowing are mounted; `/me` is a Stage 1 stub; the sales report is not built:
 
 
 1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
@@ -156,6 +156,6 @@ Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá
 3. `quotations` + `sales`: `Xin giá` (`BG`, pricing + MOQ + conversion) then `Đơn hàng` (`DH` root hub, `Chờ cọc` then Gate 1 then `Chốt đơn`, `Tuyến` routing)
 4. `money` + `blowing`: `PT`/`PC` (`Payment Entry`), order settlement, `Hoàn khách`, `Tài khoản`, `Máy thổi` 50/50
 5. `purchase`: `Mua hàng` (`/purchase`: `PO`, `PN`, dedicated `Phiếu trả hàng` drawer with R2 photo, `IN` silk subcontracting using `product.silk_print_price`, and `Còn phải trả` wiring)
-6. `inventory`: `Kho` (`/inventory`: stock balances, ledger, `PX` deliveries, stock counts, scrap)
+6. `inventory`: `Kho` (`/inventory`: stock balances, stock card, direct count; `PX` deliveries and scrap sale stay open, tracked in [BACKLOG.md](BACKLOG.md))
 7. `production`: workshop Kanban/SX (`Lệnh sản xuất`), auto-settlement
 8. `me` + `/` landing: personal `Công và lương` and role-scoped landing strip

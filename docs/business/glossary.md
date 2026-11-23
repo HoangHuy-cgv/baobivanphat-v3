@@ -90,7 +90,8 @@ settled for an upcoming screen.
 | `size_class` | bulk pouch size classes | §27 | shipped |
 | `spout` | spout sizes | §6 | planned |
 | `stock_group` | stock groups | §14 | shipped |
-| `stock_move` | ledger movement kinds | §14 | planned |
+| `stock_move` | ledger movement kinds | §14 | shipped |
+| `stock_status` | stock balance states | §14 | shipped |
 | `supplier_kind` | material and silk suppliers | §11 | shipped |
 | `time_span` | ledger time filters | §10 | shipped |
 | `unit` | measurement units | §3, shared by BOM and material | shipped |
@@ -117,6 +118,7 @@ settled for an upcoming screen.
 | `entity/cash_voucher` | Phiếu thu / Phiếu chi | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`). | settled |
 | `entity/stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
 | `entity/stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
+| `entity/stock_adjustment` | Phiếu kiểm kê | One direct count correction on one item x warehouse, carrying the `KK-YYMM-NNN` code. | settled |
 | `entity/partner` | Đối tác | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code. | settled |
 | `entity/customer` | Khách hàng | The customer role of a partner. The buyer of an order. Holds its own payment mode and salesperson. | settled |
 | `entity/supplier` | Nhà cung cấp | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and payment mode. The cylinder maker is not a v3 supplier. | settled |
@@ -665,6 +667,39 @@ what it holds. The `/inventory` reporting group is derived, not stored, and has 
 `pouch_ngcs` for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse.
 Scrap has no group of its own: a `scrap_in` row reports in the group of the warehouse that produced it.
 
+Stock balance states:
+
+| Code | Label |
+| :--- | :--- |
+| `stock_status/in_stock` | Đủ hàng |
+| `stock_status/low_stock` | Sắp hết |
+| `stock_status/out_of_stock` | Hết hàng |
+
+`in_stock` means a positive closing quantity above any threshold, `low_stock` means at or below the
+`stock_min_stock` row stored for that item x warehouse, and `out_of_stock` means a zero or negative
+closing quantity. No threshold row means no low-stock state.
+
+Stock screen labels:
+
+| Code | Label |
+| :--- | :--- |
+| `field/stock_item` | Hàng hoá |
+| `field/stock_period` | Kỳ xem |
+| `field/stock_search` | Tìm tên hoặc mã hàng |
+| `field/opening_quantity` | Tồn đầu |
+| `field/in_quantity` | Nhập |
+| `field/out_quantity` | Xuất |
+| `field/closing_quantity` | Tồn cuối |
+| `field/incoming_quantity` | Đang về |
+| `field/closing_value` | Giá trị tồn |
+| `field/stock_move` | Loại |
+| `field/running_balance` | Tồn sau |
+| `field/book_quantity` | Số sổ sách |
+| `field/actual_quantity` | Số thực tế |
+| `field/delta` | Chênh lệch |
+| `field/note` | Ghi chú kiểm kê |
+| `action/stock_count` | Kiểm kê |
+
 ## 15. Codes and change log
 
 | Code | Label | Pattern | Reset |
@@ -957,6 +992,13 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/line_locked_by_child` | Dòng đơn hàng đã phát sinh lệnh SX, PO, gửi in hoặc giao hàng | Line/design locked because live child documents exist |
 | `error/live_children` | Cần hủy các chứng từ con đang hoạt động trước khi hủy đơn | Confirmed `sale` order cannot cancel while live children exist |
 | `error/negative_stock` | Tồn kho không đủ để xuất | Stock balance cannot go negative |
+| `error/stock_item_not_found` | Không tìm thấy hàng trong kho | A stock card names no material and no product |
+| `error/invalid_warehouse` | Kho không hợp lệ | Warehouse is not `van_phat` or `blowing_machine` |
+| `error/invalid_stock_window` | Thời gian xem thẻ kho không hợp lệ | A stock card bound is not an instant |
+| `error/no_stock_change` | Số thực tế trùng với số sổ sách | A count matches the ledger balance, so it posts no zero row |
+| `error/item_unit_missing` | Hàng này chưa có đơn vị tính | The item has no material unit, no ledger unit, and is not a product |
+| `error/negative_book_balance` | Tồn sổ sách đang âm, cần xử lý trước khi kiểm kê | A count cannot correct a ledger balance already below zero |
+| `error/invalid_count_quantity` | Số lượng kiểm kê không hợp lệ (túi và cuộn phải là số nguyên) | A count is unparsable or fractional on `piece` or `roll` |
 | `error/silk_job_pending` | Túi vẫn đang ở xưởng in lụa, chưa thể giao | Delivery blocked while silk print job is out |
 | `error/invalid_lanes` | Khổ màng vào nhỏ hơn khổ thành phẩm | Input web width narrower than finished width |
 | `error/invalid_return_qty` | Số lượng trả/hủy vượt quá số lượng cho phép | Return/damage quantity exceeds received, delivered, or sent allowance |
@@ -1116,6 +1158,7 @@ The employee's legal name reuses `field/full_name` in §20, so one concept keeps
 | `refusal/inactive_employee` | Tài khoản đã ngưng hoạt động | Shown at sign-in for an employee who has left. |
 | `refusal/empty_employee_list` | Không có dữ liệu nhân viên | Shown when the employee list has no row. |
 | `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | A failed request that carried no `error/*` code, and a refusal code that has no `error/*` row. |
+| `refusal/stock_count_saved` | Đã ghi kiểm kê | The status strip after one direct count correction is stored. |
 
 
 ## 29. Production labels

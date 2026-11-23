@@ -155,6 +155,7 @@ describe("e2e scope helper", () => {
     expect(scope.full).toBe(false);
     expect(scope.modules).toEqual(["cash", "money", "production", "purchase", "sales"]);
     expect(scope.specs).toEqual([
+      "tests/e2e/inventory.spec.ts",
       "tests/e2e/money.spec.ts",
       "tests/e2e/production-board.spec.ts",
       "tests/e2e/purchase-drawer-money.spec.ts",
