@@ -6,8 +6,6 @@ import { establishSession, expect, resetFixture, test, type Page } from "./fixtu
 const DIRECTOR = "0901000003";
 const WAREHOUSE = "0901000001";
 
-let seedSerial = 0;
-
 const RUN_DIR = process.env.INVENTORY_EVIDENCE_DIR
   ? path.resolve(process.env.INVENTORY_EVIDENCE_DIR)
   : path.resolve(import.meta.dirname, "../../.audit/evidence/inventory");
@@ -28,64 +26,36 @@ function must<T>(value: T | undefined, label = "value"): T {
   return value;
 }
 
-async function receiveStock(
+async function createMaterial(
   page: Page,
   input: {
-    stamp: number;
-    materialName: string;
+    name: string;
     group: "film" | "chemical";
     kind?: "resin";
     unit: "meter" | "kg";
-    quantity: number;
-    unitPrice: number;
   },
-): Promise<{ materialId: string; materialName: string }> {
-  seedSerial += 1;
-  const supplier = await api(page, "POST", "/api/catalog/partners", {
-    name: `NCC kho ${input.stamp}-${String(seedSerial)}`,
-    roles: ["supplier"],
-    supplierKind: "material",
-    supplierPaymentMode: "credit",
-  });
-  expect(supplier.status).toBe(201);
-  const supplierId = must(supplier.partner as { id: string } | undefined, "supplier").id;
-
+): Promise<string> {
   const material = await api(page, "POST", "/api/catalog/materials", {
-    name: input.materialName,
+    name: input.name,
     group: input.group,
     ...(input.kind === undefined ? {} : { kind: input.kind }),
     unit: input.unit,
   });
   expect(material.status).toBe(201);
-  const materialId = must(material.material as { id: string } | undefined, "material").id;
+  return must(material.material as { id: string } | undefined, "material").id;
+}
 
-  const purchase = await api(page, "POST", "/api/purchase/orders", {
-    origin: "stock",
-    supplierId,
-    lines: [
-      {
-        kind: input.group === "film" ? "plain_film" : "accessory",
-        materialId,
-        quantity: input.quantity,
-        unitPrice: input.unitPrice,
-      },
-    ],
+async function seedStock(
+  page: Page,
+  input: { itemId: string; warehouse: "van_phat" | "blowing_machine"; quantity: number },
+): Promise<void> {
+  const adjustment = await api(page, "POST", "/api/inventory/adjust", {
+    itemId: input.itemId,
+    warehouse: input.warehouse,
+    actualQuantity: input.quantity,
+    note: "Seed for the inventory spec",
   });
-  expect(purchase.status).toBe(201);
-  const purchaseId = must(purchase.order as { id: string } | undefined, "purchase").id;
-
-  const detail = await api(page, "GET", `/api/purchase/orders/${purchaseId}`);
-  expect(detail.status).toBe(200);
-  const lineId = must(
-    (detail.order as { lines: { id: string }[] }).lines[0]?.id,
-    "purchase line",
-  );
-  const receipt = await api(page, "POST", `/api/purchase/orders/${purchaseId}/receipts`, {
-    lines: [{ lineId, quantity: input.quantity }],
-  });
-  expect(receipt.status).toBe(201);
-
-  return { materialId, materialName: input.materialName };
+  expect(adjustment.status).toBe(201);
 }
 
 test.beforeAll(() => {
@@ -96,35 +66,31 @@ test("I1-I3 balance, stock card, and direct count", async ({ page }) => {
   await resetFixture(page.request);
   await establishSession(page, DIRECTOR);
   const stamp = Date.now();
-  const film = await receiveStock(page, {
-    stamp,
-    materialName: `Màng kiểm thẻ ${stamp}`,
-    group: "film",
-    unit: "meter",
-    quantity: 100,
-    unitPrice: 50_000,
-  });
-  const resin = await receiveStock(page, {
-    stamp,
-    materialName: `Hạt nhựa ${stamp}`,
+
+  const filmName = `Màng kiểm thẻ ${stamp}`;
+  const filmId = await createMaterial(page, { name: filmName, group: "film", unit: "meter" });
+  await seedStock(page, { itemId: filmId, warehouse: "van_phat", quantity: 100 });
+
+  const resinName = `Hạt nhựa ${stamp}`;
+  const resinId = await createMaterial(page, {
+    name: resinName,
     group: "chemical",
     kind: "resin",
     unit: "kg",
-    quantity: 40,
-    unitPrice: 30_000,
   });
+  await seedStock(page, { itemId: resinId, warehouse: "blowing_machine", quantity: 40 });
 
   await page.goto("/inventory");
   await expect(page.getByTestId("inventory-page")).toBeVisible();
   await expect(page.getByTestId("inventory-tab-material")).toHaveAttribute("aria-selected", "true");
 
-  const filmRow = page.getByTestId(`inventory-row-${film.materialId}`);
+  const filmRow = page.getByTestId(`inventory-row-${filmId}`);
   await expect(filmRow).toBeVisible();
-  await expect(filmRow).toContainText(film.materialName);
+  await expect(filmRow).toContainText(filmName);
   await expect(filmRow).toContainText("100");
   await expect(filmRow).toContainText("Đủ hàng");
 
-  await page.getByTestId("inventory-search").fill(film.materialName);
+  await page.getByTestId("inventory-search").fill(filmName);
   await expect(filmRow).toBeVisible();
   await page.getByTestId("inventory-search").fill(`khong-co-${stamp}`);
   await expect(page.getByTestId("inventory-table")).toContainText("Chưa có dữ liệu");
@@ -134,9 +100,9 @@ test("I1-I3 balance, stock card, and direct count", async ({ page }) => {
   await filmRow.click();
   const drawer = page.getByRole("dialog");
   await expect(drawer).toBeVisible();
-  await expect(drawer).toContainText(film.materialName);
+  await expect(drawer).toContainText(filmName);
   const cardTable = page.getByTestId("inventory-card-table");
-  await expect(cardTable).toContainText("Nhập hàng");
+  await expect(cardTable).toContainText("Điều chỉnh");
   await expect(cardTable).toContainText("+100");
   await expect(cardTable).toContainText("100");
 
@@ -145,7 +111,6 @@ test("I1-I3 balance, stock card, and direct count", async ({ page }) => {
   await page.getByTestId("inventory-adjust-note").fill("Kiểm kê cuối ngày");
   await page.getByTestId("inventory-adjust-save").click();
   await expect(page.getByTestId("inventory-adjust-success")).toBeVisible();
-  await expect(cardTable).toContainText("Điều chỉnh");
   await expect(cardTable).toContainText("-5");
   await expect(cardTable).toContainText("95");
   await page.getByRole("button", { name: "Đóng" }).click();
@@ -163,7 +128,7 @@ test("I1-I3 balance, stock card, and direct count", async ({ page }) => {
   await page.getByRole("button", { name: "Đóng" }).click();
 
   await page.getByTestId("inventory-tab-blowing_machine").click();
-  const resinRow = page.getByTestId(`inventory-row-${resin.materialId}`);
+  const resinRow = page.getByTestId(`inventory-row-${resinId}`);
   await expect(resinRow).toBeVisible();
   await expect(resinRow).toContainText("40");
   await expect(resinRow).toContainText("Đủ hàng");

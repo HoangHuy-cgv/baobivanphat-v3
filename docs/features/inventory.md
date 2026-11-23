@@ -50,13 +50,13 @@ director or the accountant correct one item's counted quantity from that card.
 
 - Sign in as the Director: `pnpm test:e2e tests/e2e/inventory.spec.ts` seeds the five employees and
   signs in with `0901000003`.
-- Seed: the spec creates one supplier and one film, buys 100 m of it as stock, and receives it. It
-  creates one resin material and receives 40 kg into the blowing machine warehouse.
+- Seed: the spec creates one film and one resin material, then seeds 100 m at `Vạn Phát` and 40 kg at
+  `Máy thổi` through direct counts, so it leaves no purchase order or payable behind.
 - Balance: the spec opens `/inventory`, asserts the `Vạn Phát` tab, the film row with 100 m closing,
   and the status `Đủ hàng`.
 - Search: it types the film name and asserts the row remains, then types a name that matches nothing
   and asserts `Chưa có dữ liệu`.
-- Stock card: it opens the film row and asserts the drawer title, the `Nhập hàng` card row, its
+- Stock card: it opens the film row and asserts the drawer title, the `Điều chỉnh` card row, its
   `+100`, and running balance `100`.
 - Count: it presses `Kiểm kê`, types `95`, adds a note, and presses `Lưu`. It asserts
   `Đã ghi kiểm kê`, a newest `Điều chỉnh` row of `-5` with running balance `95`, closes the drawer,
