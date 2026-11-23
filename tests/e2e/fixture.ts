@@ -166,6 +166,7 @@ function trackPage(page: Page): void {
 export const test = base.extend<{ evidence: void }>({
   evidence: [
     async ({ browser }, use, testInfo) => {
+      runtimeErrors = [];
       const originalNewContext = browser.newContext.bind(browser);
       browser.newContext = (async (options?: Parameters<typeof originalNewContext>[0]) => {
         const context = await originalNewContext(options);
@@ -187,8 +188,14 @@ export const test = base.extend<{ evidence: void }>({
         for (const page of context.pages()) trackPage(page);
         return context;
       }) as typeof browser.newContext;
-      await use();
-      browser.newContext = originalNewContext as typeof browser.newContext;
+      try {
+        await use();
+      } finally {
+        await captureEvidence(testInfo);
+        evidencePages.clear();
+        browser.newContext = originalNewContext as typeof browser.newContext;
+      }
+      expect(runtimeErrors, "Unexpected browser runtime, console.error, or HTTP 5xx errors").toEqual([]);
     },
     { auto: true },
   ],
@@ -196,19 +203,6 @@ export const test = base.extend<{ evidence: void }>({
     trackPage(page);
     await use(page);
   },
-});
-
-test.beforeEach(() => {
-  runtimeErrors = [];
-  evidencePages.clear();
-});
-
-test.afterEach(async ({}, testInfo) => {
-  await captureEvidence(testInfo);
-});
-
-test.afterEach(() => {
-  expect(runtimeErrors, "Unexpected browser runtime, console.error, or HTTP 5xx errors").toEqual([]);
 });
 
 async function devSeedKey(): Promise<string> {
