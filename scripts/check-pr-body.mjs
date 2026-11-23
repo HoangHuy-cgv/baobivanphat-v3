@@ -25,4 +25,9 @@ if (missing.length > 0) {
   console.error(`pr-body: missing or empty ${missing.map((name) => `## ${name}`).join(", ")} (see .github/pull_request_template.md)`);
   process.exit(1);
 }
+const hostPath = /(\/home\/|\/Users\/|[A-Za-z]:\\|\.openmausbot\/workspaces\/)/.exec(sections.get("Evidence") ?? "");
+if (hostPath !== null) {
+  console.error("pr-body: ## Evidence names a host-local path; use the CI artifact name or a repo-relative path");
+  process.exit(1);
+}
 console.log(`pr-body: ${title === undefined ? "title not given (PR_TITLE unset)" : "English title"}, ${HEADINGS.map((name) => `## ${name}`).join(", ")} present`);

@@ -164,6 +164,9 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: [self-hosted, linux, vps]
     needs: [check, browser, merge-e2e, tla]
+    concurrency:
+      group: merge-main
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
         with:
