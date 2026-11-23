@@ -54,6 +54,7 @@ export default class E2eResultsReporter {
       return {
         file: relative(this.rootDir, test.location.file),
         title: test.title,
+        tags: test.tags,
         status: last?.status ?? "skipped",
         durationMs: Math.round(last?.duration ?? 0),
       };

@@ -8,6 +8,21 @@ const state = { port: 0, baseUrl: "", stateDir: "" };
 const shell = process.platform === "win32";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const resultsFile = path.join(root, ".audit", "evidence", "e2e-results.json");
+const runFile = path.join(root, ".audit", "evidence", "e2e-run.json");
+let blockedReason = null;
+
+function note(phase, extra = {}) {
+  fs.mkdirSync(path.dirname(runFile), { recursive: true });
+  fs.writeFileSync(
+    runFile,
+    `${JSON.stringify({ schema: 1, phase, startedAt, commit, args: playwrightArgs, ...extra }, null, 2)}\n`,
+  );
+}
+
+function block(reason) {
+  blockedReason = reason;
+  note("blocked", { exit: 1, error: reason });
+}
 
 function git(...args) {
   const run = spawnSync("git", args, { cwd: root, encoding: "utf8" });
@@ -73,10 +88,12 @@ async function start() {
   for (;;) {
     if (child.exitCode !== null) {
       console.error(`e2e server exited early with code ${child.exitCode}`);
+      block(`e2e server exited early with code ${child.exitCode}`);
       process.exit(1);
     }
     if (Date.now() > deadline) {
       console.error(`e2e server did not answer at ${state.baseUrl} within 120s`);
+      block(`e2e server did not answer at ${state.baseUrl} within 120s`);
       if (process.platform === "win32") {
         spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
       } else {
@@ -175,10 +192,12 @@ try {
   code = await test(playwrightArgs);
 } catch (e) {
   console.error(e instanceof Error ? e.message : e);
+  block(e instanceof Error ? e.message : String(e));
   code = 1;
 } finally {
   await stop(server);
   server.unref?.();
+  if (blockedReason === null) note("done", { exit: code });
 }
 console.log(`e2e done in ${Math.round((Date.now() - begun) / 1000)}s exit ${code}`);
 process.exit(code);

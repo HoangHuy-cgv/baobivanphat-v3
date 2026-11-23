@@ -14,7 +14,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 
 - Start every recipe from its stated preconditions. Navigate through real menus, tabs, buttons, and inputs.
 - Address screens by accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles. Never use visual coordinates or CSS classes.
-- The `pnpm test:e2e` commands in this map and in every recipe name the spec CI runs for that flow. Agents do not run them locally before a PR ([AGENTS.md](../../AGENTS.md)); run one locally only to reproduce a failure CI reported. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`.
+- The `pnpm test:e2e` commands in this map and in every recipe name the spec CI runs for that flow. Agents do not run them locally before a PR ([AGENTS.md](../../AGENTS.md)); run one locally only to reproduce a failure CI reported. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`. Verify one shipped row end to end with `node scripts/verify-feature.mjs <ID>`; exit `0` is pass, `1` a failed assertion, `2` blocked.
 - Pass `--phone <phone>` whenever behavior depends on the role. Pass `--phone none` on public screens.
 - Keep every proof artifact after cleanup.
 

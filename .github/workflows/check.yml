@@ -136,6 +136,9 @@ jobs:
       - name: Verify e2e results
         if: steps.scope.outputs.skip != 'true'
         run: node scripts/check-e2e-results.mjs
+      - name: Write one verdict per shipped feature
+        if: steps.scope.outputs.skip != 'true'
+        run: node scripts/verify-feature.mjs --from-results .audit/evidence/e2e-results.json
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.skip != 'true'
         with:
@@ -143,6 +146,12 @@ jobs:
           path: |
             .audit/evidence/e2e-results.json
             .audit/evidence/e2e-scope.json
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.scope.outputs.skip != 'true'
+        with:
+          name: feature-verdicts
+          path: .audit/evidence/features/*.json
           if-no-files-found: warn
   tla:
     runs-on: [self-hosted, linux, vps]

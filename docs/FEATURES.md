@@ -6,7 +6,8 @@ behavior, then `shipped`, with the spec paths under `tests/e2e/` in `Spec`, comm
 row needs more than one. `pnpm check` fails when a status is neither value, when a shipped row names
 a spec that does not exist, when a spec on disk is named by no shipped row, or when a shipped row's
 id is not a `@<ID>` tag on a test in one of its specs. The tag is what makes
-`--grep "@<ID>"` run exactly that row.
+`--grep "@<ID>"` run exactly that row. A `planned` row may describe a screen that already
+exists; it means no test asserts the row yet, so only `shipped` means the behavior is proven.
 
 No row is implemented before its `Doc` section exists. No row is closed without the evidence
 `AGENTS.md` asks for. Work that is not a feature row, with the count that keeps it open, lives in

@@ -34,6 +34,14 @@ Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare
 
 CI runs the suite on every PR that is not docs-only and is the record; agents do not run it locally before a PR. Run one spec locally only to reproduce a failure CI reported.
 
+### One row, one verdict: `node scripts/verify-feature.mjs <ID>`
+
+```powershell
+node scripts/verify-feature.mjs C1
+```
+
+It reads the row from `docs/FEATURES.md`, runs the test that carries `@C1`, and writes `.audit/evidence/C1/verdict-<stamp>.json` beside the test's evidence. It prints the test title, the evidence directory and the verdict file. Exit `0` is pass, `1` is a failed assertion and the last Error block above names it, `2` is blocked and says why: an unknown or planned row, an e2e server that did not come up, or a passing test that wrote no evidence. A planned row has no test to run, so it cannot pass.
+
 ## Doctor
 
 ```powershell
