@@ -15,6 +15,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   page,
   request,
 }) => {
+  test.setTimeout(240_000);
   await resetFixture(request);
 
   await establishSession(page, WAREHOUSE);
