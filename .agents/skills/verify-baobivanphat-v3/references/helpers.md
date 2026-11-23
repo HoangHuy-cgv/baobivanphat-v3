@@ -19,9 +19,9 @@ Read this when a helper's signature or exit behaviour matters. The procedure is 
 | `--expect-heading <text>` | Exit `1` when the `main h1` differs |
 | `--expect-text <text>` | Exit `1` when the rendered body does not contain the text |
 | `--expect-no-text <text>` | Exit `1` when the body contains the text; use it to reject a refusal alert such as `Không có quyền` |
-
-A body containing `Không có quyền` fails by default. Pass `--expect-text "Không có quyền"` when the refusal is the behavior under test.
 | `--before` | With `--click`, write `<stem>.before.png` before the click; the report carries `beforePng` |
 | `--phone none` | Anonymous run; the report records `auth: anonymous` instead of `dev-session` |
+
+A body containing `Không có quyền` fails by default. Pass `--expect-text "Không có quyền"` when the refusal is the behavior under test.
 
 `auth: dev-session` means the run minted a session through `POST /api/dev/session`. It is not proof of sign-in or role authorization.
