@@ -147,7 +147,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", async ({
   for (const name of PAYABLE_COLUMNS) {
     await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByText("Chưa có chứng từ mua hàng hoặc gửi in")).toBeVisible();
+  await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
   await page.screenshot({ path: ".audit/evidence/money-fe2/money-payable.png", fullPage: true });
 
   await page.getByTestId("money-tab-accounts").click();
@@ -225,7 +225,7 @@ test("a draft link opens Sổ quỹ and the create drawer opens", async ({ page,
   await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Chờ duyệt", exact: true }).click();
   await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("money-ledger-table")).toContainText("Không có dữ liệu phù hợp");
+  await expect(page.getByTestId("money-ledger-table")).toContainText("Chưa có dữ liệu");
   await page.getByRole("button", { name: "Nháp", exact: true }).click();
 
   await page.getByTestId("money-open-compose").click();

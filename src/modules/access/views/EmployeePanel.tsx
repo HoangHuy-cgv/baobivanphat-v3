@@ -1,12 +1,13 @@
 import { Form } from "react-router";
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import type { EmployeeWithLockout } from "../model/employee.ts";
+import { CatalogTable } from "../../platform/public.ts";
 import { EMPLOYEE_LABEL, ROLE_LABEL } from "./labels.ts";
 
 export function EmployeePanel({
   employees,
-  empty,
+  total,
   wrapRef,
   padY,
   pagination,
@@ -14,7 +15,7 @@ export function EmployeePanel({
   canUnlock,
 }: {
   employees: readonly EmployeeWithLockout[];
-  empty: boolean;
+  total: number;
   wrapRef: RefObject<HTMLDivElement | null>;
   padY: number;
   pagination: ReactNode;
@@ -23,83 +24,70 @@ export function EmployeePanel({
 }) {
   return (
     <section className="catalog-section" data-testid="unlock-section">
-      <div
-        className="catalog-table-wrap"
-        ref={wrapRef}
-        style={{ "--row-pad": `${padY}px` } as CSSProperties}
+      <CatalogTable
+        testId="employee-list"
+        wrapRef={wrapRef}
+        padY={padY}
+        total={total}
+        headers={[
+          <th key="employee">{EMPLOYEE_LABEL.employee}</th>,
+          <th key="phone-number">{EMPLOYEE_LABEL.phone_number}</th>,
+          <th key="role">{EMPLOYEE_LABEL.role}</th>,
+          <th key="status" className="center" style={{ width: "140px" }}>{EMPLOYEE_LABEL.status}</th>,
+          <th key="action" className="center" style={{ width: "120px" }}>{EMPLOYEE_LABEL.action}</th>,
+        ]}
       >
-        <table className="catalog-table" data-testid="employee-list">
-          <thead>
-            <tr>
-              <th>{EMPLOYEE_LABEL.employee}</th>
-              <th>{EMPLOYEE_LABEL.phone_number}</th>
-              <th>{EMPLOYEE_LABEL.role}</th>
-              <th className="center" style={{ width: "140px" }}>{EMPLOYEE_LABEL.status}</th>
-              <th className="center" style={{ width: "120px" }}>{EMPLOYEE_LABEL.action}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {empty ? (
-              <tr>
-                <td colSpan={5} className="catalog-table__empty">
-                  {EMPLOYEE_LABEL.empty}
-                </td>
-              </tr>
-            ) : (
-              employees.map((employee) => (
-                <tr
-                  key={employee.id}
-                  className="catalog-table__row"
-                  data-testid="employee-row"
-                  data-employee-id={employee.id}
-                  onClick={() => onSelect(employee)}
+        {employees.map((employee) => (
+          <tr
+            key={employee.id}
+            className="catalog-table__row"
+            data-testid="employee-row"
+            data-employee-id={employee.id}
+            onClick={() => onSelect(employee)}
+          >
+            <td>
+              <span className="partner-table__name">{employee.name}</span>
+            </td>
+            <td>{employee.phone}</td>
+            <td>{ROLE_LABEL[employee.role]}</td>
+            <td className="center">
+              <span
+                className={`status-badge status-badge--${employee.isLocked ? "locked" : employee.status !== "active" ? "inactive" : "active"}`}
+              >
+                {employee.isLocked
+                  ? EMPLOYEE_LABEL.locked
+                  : employee.status !== "active"
+                    ? EMPLOYEE_LABEL.inactive
+                    : EMPLOYEE_LABEL.active}
+              </span>
+            </td>
+            <td className="center">
+              {employee.isLocked && canUnlock ? (
+                <Form
+                  method="post"
+                  style={{ display: "inline" }}
+                  onClick={(event) => event.stopPropagation()}
                 >
-                  <td>
-                    <span className="partner-table__name">{employee.name}</span>
-                  </td>
-                  <td>{employee.phone}</td>
-                  <td>{ROLE_LABEL[employee.role]}</td>
-                  <td className="center">
-                    <span
-                      className={`status-badge status-badge--${employee.isLocked ? "locked" : employee.status !== "active" ? "inactive" : "active"}`}
-                    >
-                      {employee.isLocked
-                        ? EMPLOYEE_LABEL.locked
-                        : employee.status !== "active"
-                          ? EMPLOYEE_LABEL.inactive
-                          : EMPLOYEE_LABEL.active}
-                    </span>
-                  </td>
-                  <td className="center">
-                    {employee.isLocked && canUnlock ? (
-                      <Form
-                        method="post"
-                        style={{ display: "inline" }}
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <input type="hidden" name="intent" value="unlock" />
-                        <input type="hidden" name="phone" value={employee.phone} />
-                        <button
-                          type="submit"
-                          className="button button--secondary"
-                          style={{ padding: "4px 10px", fontSize: "12px", height: "auto" }}
-                          aria-label={EMPLOYEE_LABEL.unlock_locked_account}
-                          title={EMPLOYEE_LABEL.unlock_locked_account}
-                          data-testid="unlock-account"
-                        >
-                          {EMPLOYEE_LABEL.unlock}
-                        </button>
-                      </Form>
-                    ) : (
-                      <span style={{ color: "var(--text-muted)" }}>—</span>
-                    )}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
+                  <input type="hidden" name="intent" value="unlock" />
+                  <input type="hidden" name="phone" value={employee.phone} />
+                  <button
+                    type="submit"
+                    className="button button--secondary"
+                    style={{ padding: "4px 10px", fontSize: "12px", height: "auto" }}
+                    aria-label={EMPLOYEE_LABEL.unlock_locked_account}
+                    title={EMPLOYEE_LABEL.unlock_locked_account}
+                    data-testid="unlock-account"
+                  >
+                    {EMPLOYEE_LABEL.unlock}
+                  </button>
+                </Form>
+              ) : (
+                <span style={{ color: "var(--text-muted)" }}>—</span>
+              )}
+            </td>
+          </tr>
+        ))}
+      </CatalogTable>
 
       {pagination}
     </section>

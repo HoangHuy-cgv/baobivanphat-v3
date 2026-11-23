@@ -1156,7 +1156,6 @@ The employee's legal name reuses `field/full_name` in §20, so one concept keeps
 | `action/cancel_voucher` | Hủy phiếu | The button that cancels a posted document with a reason, on the money drawer and on the `Xin giá` drawer. It is not `action/cancel` and not a state. |
 | `action/close` | Đóng | The button that closes a drawer, a zoom frame, or an inline panel without changing anything. |
 | `refusal/inactive_employee` | Tài khoản đã ngưng hoạt động | Shown at sign-in for an employee who has left. |
-| `refusal/empty_employee_list` | Không có dữ liệu nhân viên | Shown when the employee list has no row. |
 | `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | A failed request that carried no `error/*` code, and a refusal code that has no `error/*` row. |
 | `refusal/stock_count_saved` | Đã ghi kiểm kê | The status strip after one direct count correction is stored. |
 

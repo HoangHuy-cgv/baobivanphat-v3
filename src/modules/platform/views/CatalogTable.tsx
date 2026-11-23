@@ -1,27 +1,34 @@
 import type { CSSProperties, ReactNode, RefObject } from "react";
 
+import { labelFor } from "../../../labels/index.ts";
+
 export function CatalogTable({
   testId,
   wrapRef,
   padY,
+  wrapClassName,
+  colgroup,
   total,
   headers,
   children,
 }: {
   testId: string;
-  wrapRef: RefObject<HTMLDivElement | null>;
-  padY: number;
+  wrapRef?: RefObject<HTMLDivElement | null>;
+  padY?: number;
+  wrapClassName?: string;
+  colgroup?: ReactNode;
   total: number;
   headers: ReactNode[];
   children: ReactNode;
 }) {
   return (
     <div
-      className="catalog-table-wrap"
+      className={wrapClassName === undefined ? "catalog-table-wrap" : `catalog-table-wrap ${wrapClassName}`}
       ref={wrapRef}
-      style={{ "--row-pad": `${padY}px` } as CSSProperties}
+      style={padY === undefined ? undefined : ({ "--row-pad": `${padY}px` } as CSSProperties)}
     >
       <table className="catalog-table" data-testid={testId}>
+        {colgroup}
         <thead>
           <tr>
             {headers}
@@ -31,7 +38,7 @@ export function CatalogTable({
           {total === 0 ? (
             <tr>
               <td colSpan={headers.length} className="catalog-table__empty">
-                Không có dữ liệu phù hợp
+                {labelFor("empty", "list")}
               </td>
             </tr>
           ) : (

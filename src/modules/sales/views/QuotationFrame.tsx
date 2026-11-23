@@ -3,6 +3,7 @@ import { Form, Link, useNavigation } from "react-router";
 
 import {
   apiFetch,
+  CatalogTable,
   ChangeLog,
   Drawer,
   Pagination,
@@ -283,59 +284,47 @@ export function QuotationFrame({
       </div>
 
       <section className="catalog-section">
-        <div
-          ref={fitting ? wrapRef : undefined}
-          className={`catalog-table-wrap${tab === "pending_price" ? " table-wrap--scroll" : ""}`}
+        <CatalogTable
+          testId="quotations-table"
+          wrapRef={fitting ? wrapRef : undefined}
+          wrapClassName={tab === "pending_price" ? "table-wrap--scroll" : undefined}
+          total={visibleRows.length}
+          headers={[
+            <th key="date">{labelFor("field", "date")}</th>,
+            <th key="customer">{labelFor("entity", "customer")}</th>,
+            <th key="group">Nhóm hàng</th>,
+            <th key="print-type">{labelFor("field", "print_type")}</th>,
+            <th key="product">{labelFor("entity", "product")}</th>,
+            <th key="expires">Hạn xin giá</th>,
+            <th key="status" className="center">{labelFor("field", "status")}</th>,
+          ]}
         >
-          <table className="catalog-table" data-testid="quotations-table">
-            <thead>
-              <tr>
-                <th>{labelFor("field", "date")}</th>
-                <th>{labelFor("entity", "customer")}</th>
-                <th>Nhóm hàng</th>
-                <th>{labelFor("field", "print_type")}</th>
-                <th>{labelFor("entity", "product")}</th>
-                <th>Hạn xin giá</th>
-                <th className="center">{labelFor("field", "status")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRows.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="catalog-table__empty">
-                    Chưa có phiếu xin giá trong mục này.
-                  </td>
-                </tr>
-              ) : (
-                visibleRows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="catalog-table__row"
-                    data-testid={`quote-row-${row.code}`}
-                    onClick={() => {
-                      void openView(row.id);
-                    }}
-                    style={{
-                      ["--row-pad-y" as string]: `${tab === "pending_price" ? 12 : padY}px`,
-                    }}
-                  >
-                    <td><SmartDate at={row.createdAt} /></td>
-                    <td>{row.customerName}</td>
-                    <td>{row.groupLabel}</td>
-                    <td>{row.printLabel}</td>
-                    <td>{row.lineCountLabel}</td>
-                    <td>{row.expiresAt ? <SmartDate at={row.expiresAt} /> : "—"}</td>
-                    <td className="center">
-                      <span className={`order-pill order-pill--quote-${row.state}`}>
-                        {row.stateLabel}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+          {visibleRows.map((row) => (
+            <tr
+              key={row.id}
+              className="catalog-table__row"
+              data-testid={`quote-row-${row.code}`}
+              onClick={() => {
+                void openView(row.id);
+              }}
+              style={{
+                ["--row-pad-y" as string]: `${tab === "pending_price" ? 12 : padY}px`,
+              }}
+            >
+              <td><SmartDate at={row.createdAt} /></td>
+              <td>{row.customerName}</td>
+              <td>{row.groupLabel}</td>
+              <td>{row.printLabel}</td>
+              <td>{row.lineCountLabel}</td>
+              <td>{row.expiresAt ? <SmartDate at={row.expiresAt} /> : "—"}</td>
+              <td className="center">
+                <span className={`order-pill order-pill--quote-${row.state}`}>
+                  {row.stateLabel}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </CatalogTable>
         {tab === "pending_price" ? null : (
           <Pagination
             safePage={safePage}

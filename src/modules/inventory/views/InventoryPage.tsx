@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
 import {
   useLoaderData,
   useNavigation,
@@ -11,6 +11,7 @@ import { labelFor } from "../../../labels/index.ts";
 import { readScreenMe, ScreenRefusal } from "../../access/public.ts";
 import {
   apiFetch,
+  CatalogTable,
   Pagination,
   readJson,
   SearchField,
@@ -194,12 +195,24 @@ export default function InventoryPage() {
         </p>
       )}
       <section className="catalog-section" aria-busy={busy}>
-        <div
-          className="catalog-table-wrap"
-          ref={page.wrapRef}
-          style={{ "--row-pad": `${page.padY}px` } as CSSProperties}
-        >
-          <table className="catalog-table" data-testid="inventory-table">
+        <CatalogTable
+          testId="inventory-table"
+          wrapRef={page.wrapRef}
+          padY={page.padY}
+          total={rows.length}
+          headers={[
+            <th key="stock-item">{labelFor("field", "stock_item")}</th>,
+            <th key="unit">{labelFor("field", "unit")}</th>,
+            <th key="opening-quantity" className="num">{labelFor("field", "opening_quantity")}</th>,
+            <th key="in-quantity" className="num">{labelFor("field", "in_quantity")}</th>,
+            <th key="out-quantity" className="num">{labelFor("field", "out_quantity")}</th>,
+            <th key="closing-quantity" className="num">{labelFor("field", "closing_quantity")}</th>,
+            <th key="incoming-quantity" className="num">{labelFor("field", "incoming_quantity")}</th>,
+            <th key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
+            <th key="closing-value" className="num">{labelFor("field", "closing_value")}</th>,
+            <th key="status" className="center">{labelFor("field", "status")}</th>,
+          ]}
+          colgroup={
             <colgroup>
               <col style={{ width: "23%" }} />
               <col style={{ width: "8%" }} />
@@ -212,58 +225,35 @@ export default function InventoryPage() {
               <col style={{ width: "10%" }} />
               <col style={{ width: "6%" }} />
             </colgroup>
-            <thead>
-              <tr>
-                <th>{labelFor("field", "stock_item")}</th>
-                <th>{labelFor("field", "unit")}</th>
-                <th className="num">{labelFor("field", "opening_quantity")}</th>
-                <th className="num">{labelFor("field", "in_quantity")}</th>
-                <th className="num">{labelFor("field", "out_quantity")}</th>
-                <th className="num">{labelFor("field", "closing_quantity")}</th>
-                <th className="num">{labelFor("field", "incoming_quantity")}</th>
-                <th className="num">{labelFor("field", "unit_price")}</th>
-                <th className="num">{labelFor("field", "closing_value")}</th>
-                <th className="center">{labelFor("field", "status")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.length === 0 ? (
-                <tr>
-                  <td colSpan={10} className="catalog-table__empty">
-                    {labelFor("empty", "list")}
-                  </td>
-                </tr>
-              ) : (
-                visible.map((row) => (
-                  <tr
-                    key={`${row.id}|${row.warehouse}`}
-                    className="catalog-table__row"
-                    data-testid={`inventory-row-${row.id}`}
-                    data-warehouse={row.warehouse}
-                    onClick={() => {
-                      void loadCard(row);
-                    }}
-                  >
-                    <td>{row.name}</td>
-                    <td>{labelFor("unit", row.unit)}</td>
-                    <td className="num">{formatNumber(row.openingQuantity)}</td>
-                    <td className="num">{formatNumber(row.inQuantity)}</td>
-                    <td className="num">{formatNumber(row.outQuantity)}</td>
-                    <td className="num">{formatNumber(row.closingQuantity)}</td>
-                    <td className="num">{row.incomingQuantity === 0 ? "—" : formatNumber(row.incomingQuantity)}</td>
-                    <td className="num">{formatValue(row.unitPrice)}</td>
-                    <td className="num">{formatValue(row.closingValue)}</td>
-                    <td className="center">
-                      <span className={`inventory-pill inventory-pill--${statusTone(row.status)}`}>
-                        {labelFor("stock_status", row.status)}
-                      </span>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+          }
+        >
+          {visible.map((row) => (
+            <tr
+              key={`${row.id}|${row.warehouse}`}
+              className="catalog-table__row"
+              data-testid={`inventory-row-${row.id}`}
+              data-warehouse={row.warehouse}
+              onClick={() => {
+                void loadCard(row);
+              }}
+            >
+              <td>{row.name}</td>
+              <td>{labelFor("unit", row.unit)}</td>
+              <td className="num">{formatNumber(row.openingQuantity)}</td>
+              <td className="num">{formatNumber(row.inQuantity)}</td>
+              <td className="num">{formatNumber(row.outQuantity)}</td>
+              <td className="num">{formatNumber(row.closingQuantity)}</td>
+              <td className="num">{row.incomingQuantity === 0 ? "—" : formatNumber(row.incomingQuantity)}</td>
+              <td className="num">{formatValue(row.unitPrice)}</td>
+              <td className="num">{formatValue(row.closingValue)}</td>
+              <td className="center">
+                <span className={`inventory-pill inventory-pill--${statusTone(row.status)}`}>
+                  {labelFor("stock_status", row.status)}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </CatalogTable>
         <Pagination
           safePage={page.safePage}
           pageCount={page.pageCount}
