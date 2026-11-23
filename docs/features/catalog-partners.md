@@ -5,23 +5,23 @@ Partner master lets authorized users create and edit customers, suppliers, or du
 ## Sub-features
 
 - `partner-create` adds a customer, supplier, or dual-role partner. Customers default to `Trả trước`, and silk-screen suppliers to `Công nợ`.
-- `partner-edit-history` updates partner identity, suggested `Thương hiệu`, and role settings. Each changed field writes one entry in `Lịch sử sửa`.
+- `partner-edit-history` updates partner identity, suggested `Thương hiệu`, and role settings. Each changed field writes one row in the change log below the list.
 - `partner-payment-mode` lets only the Director switch a customer between `Trả trước`, `Trả sau`, and `Công nợ`.
-- `partner-role-authority` limits Sales (`Bán hàng`) to their own `Đối tác` (`Khách hàng`) view and hides supplier details. Accountant (`Kế toán`) can add and edit supplier fields without touching customer fields. Dual-role creation and `Ngưng dùng` stay with the Director.
+- `partner-role-authority` limits Sales (`Kinh doanh`) to their own `Đối tác` (`Khách hàng`) view and hides supplier details. Accountant (`Kế toán`) can add and edit supplier fields without touching customer fields. Dual-role creation and `Ngưng dùng` stay with the Director.
 
 ## How to get to it (user POV)
 
 - Open `Danh mục` (`/catalog`) from the sidebar and stay on tab `Đối tác` (`catalog-tab-partner`).
 - Use the search box to narrow rows by partner name, full name, code, tax code, or contact; there are no role chips.
 - Choose `Thêm đối tác` (`open-create-partner`) to open the creation drawer.
-- Click any partner row (`partner-row`) to open its view drawer. Then choose `Sửa` (`partner-edit-open`) or `Ngưng dùng` (`partner-deactivate`).
+- Click any partner row (`partner-row`) to open its view drawer. Then choose `Sửa` or `Ngưng dùng` (`deactivate-partner`).
 
 ## Driving it with Playwright & control-v3
 
-- **Open partner creation drawer.** Open `Danh mục` and choose `Thêm đối tác`. Run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner`. The drawer renders `Tên đối tác`, `Tên pháp lý đầy đủ`, `Mã số thuế`, suggested `Thương hiệu`, role checkboxes, and payment modes.
-- **Create, filter, edit, switch payment mode, and deactivate.** Create a customer, add a supplier role in a second step, filter by `Khách hàng` and `Nhà cung cấp`, toggle payment mode as Director, and verify `Lịch sử sửa`. Run `pnpm test:e2e tests/e2e/partner-master.spec.ts`.
+- **Open partner creation drawer.** Open `Danh mục` and choose `Thêm đối tác`. Run `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner`. The drawer renders `Tên đối tác`, `Tên pháp lý`, `Mã số thuế`, suggested `Thương hiệu`, role checkboxes, and payment modes.
+- **Create, filter, edit, switch payment mode, and deactivate.** Create a customer, add a supplier role in a second step, filter by `Khách hàng` and `Nhà cung cấp`, toggle payment mode as Director, and verify the change log. Run `pnpm test:e2e tests/e2e/partner-master.spec.ts`.
 - **Verify role boundaries.** Confirm Accountant is refused when touching customer fields or dual-role creation. Confirm Director keeps both roles intact. Confirm Sales sees only own customers on tab `Đối tác`, with no supplier tabs or supplier history. Run `pnpm test:e2e tests/e2e/partner-authority.spec.ts`.
-- **Proof.** Reopen a modified partner row from the list and expand `Lịch sử sửa`. Check the stored values and the author name.
+- **Proof.** After saving the partner edit, read the change log below the table. Check the stored values and the author name.
 
 ## Gotchas
 

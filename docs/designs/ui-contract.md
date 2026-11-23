@@ -89,7 +89,7 @@ Tokens live in [public.css](../../src/modules/platform/public.css) (VP Warm Dark
 
 ## 4. Shared UI primitives
 
-1. **Toolbar & Filters:** Tabs on left, search field (`36px`) + compact segmented filter strip (`.seg-btn`, `height: 28px`) in center, at most 1 primary CTA button on right (height `36px`, no `+` prefix).
+1. **Toolbar & Filters:** Tabs on left, search field (`36px`) + compact segmented filter strip (`.seg-btn`, `height: 28px`) in center, at most 1 primary CTA button on right (height `40px`, no `+` prefix).
 2. **Choice Controls:**
    * **2–4 options:** Always use button choice chips. Text on the button is the value; zero external labels.
    * **> 5 options:** Use dropdown select or picker.

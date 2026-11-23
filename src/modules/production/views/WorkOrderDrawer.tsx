@@ -68,6 +68,11 @@ export function WorkOrderDrawer({
 }) {
   const orderCode = order.code;
   const openStages = order.stages.filter((stage) => !stage.done);
+  const canCancel = order.canCancel && rights.cancel;
+  const canApprove = order.canApprove && rights.create;
+  const canClose = order.canClose && rights.create;
+  const canRework = order.state === "done" && order.salesOrderLineId !== null && rights.create;
+  const hasFooter = canCancel || canApprove || canClose || canRework;
   const [entryStage, setEntryStage] = useState(openStages[0]?.stage ?? "");
   const activeStage = openStages.some((stage) => stage.stage === entryStage)
     ? entryStage
@@ -530,54 +535,56 @@ export function WorkOrderDrawer({
             </p>
           )}
         </div>
-        <div className="drawer-footer">
-          {order.canCancel && rights.cancel ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              data-testid="production-cancel"
-              disabled={pending}
-              onClick={onCancelOrder}
-            >
-              {labelFor("action", "cancel_work_order")}
-            </button>
-          ) : null}
-          <div className="drawer-footer__actions">
-            {order.canApprove && rights.create ? (
-              <button
-                type="button"
-                className="button button--primary"
-                data-testid="production-approve"
-                disabled={pending}
-                onClick={onApprove}
-              >
-                {labelFor("action", "approve_work_order")}
-              </button>
-            ) : null}
-            {order.canClose && rights.create ? (
-              <button
-                type="button"
-                className="button button--primary"
-                data-testid="production-close"
-                disabled={pending}
-                onClick={onCloseOrder}
-              >
-                {labelFor("action", "close_work_order")}
-              </button>
-            ) : null}
-            {order.state === "done" && order.salesOrderLineId !== null && rights.create ? (
+        {hasFooter ? (
+          <div className="drawer-footer">
+            {canCancel ? (
               <button
                 type="button"
                 className="button button--secondary"
-                data-testid="production-rework"
+                data-testid="production-cancel"
                 disabled={pending}
-                onClick={onRework}
+                onClick={onCancelOrder}
               >
-                {labelFor("action", "rework")}
+                {labelFor("action", "cancel_work_order")}
               </button>
             ) : null}
+            <div className="drawer-footer__actions">
+              {canApprove ? (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="production-approve"
+                  disabled={pending}
+                  onClick={onApprove}
+                >
+                  {labelFor("action", "approve_work_order")}
+                </button>
+              ) : null}
+              {canClose ? (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="production-close"
+                  disabled={pending}
+                  onClick={onCloseOrder}
+                >
+                  {labelFor("action", "close_work_order")}
+                </button>
+              ) : null}
+              {canRework ? (
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  data-testid="production-rework"
+                  disabled={pending}
+                  onClick={onRework}
+                >
+                  {labelFor("action", "rework")}
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </Drawer>
   );
