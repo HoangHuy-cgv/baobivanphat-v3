@@ -63,7 +63,7 @@ resolving or has no `#needle`.
 | The deploy job migrates production D1 before `cf deploy`, and a read-only preflight refuses a missing bookkeeping table on a populated database, an out-of-order pending file, or a failed data precondition; after deploy, a live HTTP smoke check verifies `/sign-in` (200) and `/api/access/me` (401) on `https://app.vanphat.io.vn` | `.github/workflows/check.yml#d1-migrate-production.mjs`, `scripts/lib/d1-migrations.mjs#PRECONDITIONS`, `.github/workflows/check.yml#Smoke check the live production app` |
 | The three core business lifecycles hold their formal model: the quotation to order, order and fulfillment, and cash and allocation TLA+ specs pass TLC with their safety invariants and liveness properties, `docs/tech/statecharts.md` draws the user-POV statecharts, and the state strings, transitions, guards, and conservation rules stay aligned with the real domain and service functions | `tests/unit/tla-statechart-invariants.test.ts#tla-statechart-invariants`, `.github/workflows/check.yml#tla2tools.jar` |
 
-## Unchecked
+## Unchecked `AGENTS.md` boundaries
 
 None. Uncheckable boundaries sit briefly in `AGENTS.md` until promoted to a gate or deleted; unverified prose is deleted.
 

@@ -17,6 +17,11 @@ export declare function parseArgs(
   options: {
     phone: string;
     click: string | null;
+    before: boolean;
+    expectScreen: string | null;
+    expectHeading: string | null;
+    expectText: string[];
+    expectNoText: string[];
     out: string | null;
     viewport: { name: string; width: number; height: number };
     viewportGiven: boolean;
