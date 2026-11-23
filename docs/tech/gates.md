@@ -35,6 +35,7 @@ resolving or has no `#needle`.
 | A role opens only its screens | `src/modules/access/model/roles.ts#SCREEN_ACCESS`, `src/modules/access/model/roles.test.ts#screens by role` |
 | One employee holds one role | `src/modules/access/service/employee-master.ts#second_role` |
 | E2E specs import from `tests/e2e/fixture.ts` so pageerror, HTTP 5xx, and console.error guards run automatically, and a spec calls `expectViewportFit` where fit matters | `eslint.config.js#fixture-only`, `tests/e2e/fixture.ts#attachRuntimeGuard` |
+| A spec writes a screenshot only under its own `test.info().outputDir`. A fixed `.audit/` path is banned, because `tests/e2e/fixture.ts` already captures every test's final screen and a fixed path has one owner per filename across the whole suite | `scripts/check-architecture.mjs#screenshot-one-owner` |
 | Code under `src/`, `app/`, `api/`, `tests/`, and `scripts/`, and every stylesheet, holds no comment; a `#anchor` cited by this table and a toolchain directive (`eslint-disable`, `@ts-expect-error`, `@generated`, triple-slash, shebang) are the only exceptions | `scripts/check-comments.mjs#comments`, `scripts/check.mjs#check-comments` |
 | Tests never use `.skip`, `.only`, `.todo`, or `.fixme` | `eslint.config.js#no-test-skip` |
 | Every API route declares `access` (`public`, `authenticated`, or `employee`), and `employee` routes are covered by a module password gate | `src/modules/platform/route.ts#route-access`, `api/app.test.ts#employee-route-gates` |
