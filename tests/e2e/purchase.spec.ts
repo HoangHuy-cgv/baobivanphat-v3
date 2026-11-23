@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { establishSession, expect, expectViewportFit, resetFixture, test } from "./fixture.ts";
 
 const WAREHOUSE = "0901000001";
@@ -109,14 +111,14 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   const needRow = page.getByTestId(`need-row-${salesOrder.id}`);
   await expect(needRow).toBeVisible();
   await expect(needRow).toContainText(`KH ${stamp}`);
-  await page.screenshot({ path: ".audit/evidence/purchase_app_order_tab_1920.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_app_order_tab_1920.png"), fullPage: true });
 
   await needRow.getByTestId("need-create-po-btn").click();
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
   const supplierSelect = page.getByTestId("po-supplier-select");
   await expect(supplierSelect).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_create_po_1920.png", fullPage: true, animations: "disabled" });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_create_po_1920.png"), fullPage: true, animations: "disabled" });
   await supplierSelect.selectOption(supplier.id);
 
   await page.getByTestId("po-create-submit-btn").click();
@@ -164,12 +166,12 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await expect(page.getByTestId("po-vat")).toHaveText(money(po.vat));
   await expect(page.getByTestId("po-amount")).toHaveText(money(po.amount));
 
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_view_po_1920.png", fullPage: true, animations: "disabled" });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_view_po_1920.png"), fullPage: true, animations: "disabled" });
 
   await page.getByTestId("po-receive-open-btn").click();
   await expect(page.getByTestId("inline-receive-panel")).toBeVisible();
   await expect(page.getByTestId("receive-submit-btn")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_receive_1920.png", fullPage: true, animations: "disabled" });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_receive_1920.png"), fullPage: true, animations: "disabled" });
 
   const receiveInput = page.locator('input[data-testid^="receive-qty-input-"]').first();
   await receiveInput.fill("400");
@@ -192,7 +194,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   const preview = page.getByTestId("return-photo-preview");
   await expect(preview).toHaveJSProperty("complete", true);
   await expect.poll(() => preview.evaluate((img) => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_return_1920.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_return_1920.png"), fullPage: true });
 
   const returnInput = page.locator('input[data-testid^="return-qty-input-"]').first();
   await returnInput.fill("200");
@@ -207,7 +209,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await page.getByTestId("purchase-tab-silk").click();
   await expect(page.getByTestId("silk-purchase-table")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/purchase_app_silk_tab_1920.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_app_silk_tab_1920.png"), fullPage: true });
 
   const silkLineRow = page.locator(`tr[data-testid^="silk-line-row-"]`).first();
   await expect(silkLineRow).toBeVisible();
@@ -219,7 +221,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-dispatch-submit-btn")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_silk_dispatch_1920.png", fullPage: true, animations: "disabled" });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_silk_dispatch_1920.png"), fullPage: true, animations: "disabled" });
   await page.getByTestId("silk-dispatch-submit-btn").click();
 
   await expect(page.getByTestId("silk-purchase-table")).toBeVisible();
@@ -229,12 +231,12 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await silkJobRow.click();
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/purchase_drawer_silk_view_1920.png", fullPage: true, animations: "disabled" });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_silk_view_1920.png"), fullPage: true, animations: "disabled" });
   await page.locator(".drawer-header__close").click();
 
   await page.getByTestId("purchase-tab-stock").click();
   await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/purchase_app_stock_tab_1920.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_app_stock_tab_1920.png"), fullPage: true });
 
   await page.getByTestId("filter-unit-van-phat").click();
   await page.getByTestId("filter-unit-may-thoi").click();
@@ -250,8 +252,8 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   const stockRow = page.locator(`tr[data-testid^="stock-order-row-"]`).first();
   await expect(stockRow).toBeVisible();
 
-  await page.screenshot({ path: ".audit/evidence/purchase-desktop.png", fullPage: true });
-  await page.screenshot({ path: ".audit/evidence/purchase_toolbar_single_row.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase-desktop.png"), fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "purchase_toolbar_single_row.png"), fullPage: true });
 
   await establishSession(page, ACCOUNTANT);
   await page.goto("/purchase");

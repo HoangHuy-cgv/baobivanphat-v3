@@ -21,7 +21,7 @@ const RUN_DIR = path.resolve(import.meta.dirname, "../../.audit/evidence/sales")
 
 async function captureEvidence(page: Page, name: string): Promise<void> {
   if (!existsSync(RUN_DIR)) mkdirSync(RUN_DIR, { recursive: true });
-  await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`), fullPage: false });
+  await page.screenshot({ path: path.join(test.info().outputDir, `${name}.png`), fullPage: false });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
     path.join(RUN_DIR, `${name}.json`),
@@ -299,7 +299,6 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
     expect(confirmRes.status()).toBe(200);
     await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
     await expect(accountant.getByTestId("sales-money-receivable")).toHaveText("5.076.000 đ");
-    await captureEvidence(accountant, "s2-confirmed-order");
 
     await sales.context().close();
     await accountant.context().close();

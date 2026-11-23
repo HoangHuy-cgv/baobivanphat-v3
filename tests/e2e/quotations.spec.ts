@@ -29,7 +29,7 @@ const STICKY_DIR = path.resolve(
 
 async function captureInto(page: Page, dir: string, name: string): Promise<void> {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
+  await page.screenshot({ path: path.join(test.info().outputDir, `${name}.png`), fullPage: false });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
     path.join(dir, `${name}.json`),
@@ -299,7 +299,6 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(sales.getByTestId("sales-pt-account-vietcom")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-amount")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-submit")).toBeVisible();
-    await captureEvidence(sales, "q4-converted-order-view");
   });
 
   await test.step("Converted quote product shows \"Chất liệu (tham khảo)\" pre-BOM, then hides it once BOM is saved", async () => {
@@ -335,7 +334,6 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(director.getByTestId("bom-line")).toHaveCount(1);
     await expect(director.getByTestId("bom-lines")).toContainText(film.code);
     await expect(drawerView).not.toContainText("Chất liệu (tham khảo)");
-    await captureEvidence(director, "q6-converted-product-post-bom");
 
     await director.context().close();
     await sales.context().close();
@@ -547,7 +545,6 @@ test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create dra
   expect(createRes.status()).toBe(201);
   const created = ((await createRes.json()) as { quotation: { code: string } }).quotation;
   await expect(sales.getByTestId(`quote-row-${created.code}`)).toBeVisible();
-  await captureEvidence(sales, "q3-mobile-390-quote-list");
 
   await sales.context().close();
 });
@@ -682,7 +679,6 @@ test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls
   expect(after.top).toBe("0px");  expect(after.pageScrollHeight, "the page still does not scroll").toBeLessThanOrEqual(
     after.pageClientHeight,
   );
-  await captureInto(sales, STICKY_DIR, "q4-sticky-header-after");
 
   await sales.context().close();
 });

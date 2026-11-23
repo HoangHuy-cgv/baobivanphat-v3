@@ -1,4 +1,3 @@
-import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import type { BomLineRow } from "../../src/modules/catalog/public.ts";
@@ -8,7 +7,6 @@ import { establishSession, expect, resetFixture, test, type Locator, type Page }
 
 const ACCOUNTANT_PHONE = "0901000002";
 const WORKSHOP_PHONE = "0901000005";
-const RUN_DIR = path.resolve(import.meta.dirname, "../../.opencode/runs/2026-11-04-c4-bom");
 
 type ProductValues = {
   name: string;
@@ -17,11 +15,6 @@ type ProductValues = {
   webWidthMm: string;
   finishedWidthMm: string;
 };
-
-async function shot(page: Page, name: string, target?: Locator): Promise<void> {
-  if (target) await target.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`) });
-}
 
 function rowOf(page: Page, code: string): Locator {
   return page.locator(`[data-testid="product-row"][data-product-code="${code}"]`);
@@ -154,10 +147,6 @@ function linesOf(lines: readonly BomLineRow[]): string[] {
   return lines.map((line) => `${line.code} ${line.quantityMicros}`).sort();
 }
 
-test.beforeAll(() => {
-  mkdirSync(RUN_DIR, { recursive: true });
-});
-
 test("C4 current BOM: in-place edit and a repeated save", { tag: ["@C4"] }, async ({ browser, request }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
@@ -238,7 +227,8 @@ test("C4 current BOM: in-place edit and a repeated save", { tag: ["@C4"] }, asyn
   expect(linesOf(afterEdit)).toEqual(
     [`${film.code} 1600000`, `${ink.code} 250000`, `${glue.code} 125000`].sort(),
   );
-  await shot(page, "63a-success", editedList);
+  await editedList.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: path.join(test.info().outputDir, "63a-success.png") });
 
   const repeated = await postBomLines(page, product.id, nextLines);
   expect(repeated.status).toBe(200);
@@ -255,7 +245,6 @@ test("C4 current BOM: in-place edit and a repeated save", { tag: ["@C4"] }, asyn
   expect(await listBom(page, product.id)).toEqual(beforeUnknown);
   await openProductDrawer(page, product.code);
   await expect(page.getByTestId("bom-lines")).not.toContainText("1.5");
-  await shot(page, "63c-refused", page.getByTestId("bom-lines"));
   console.log(
     "63: an in-place save replaced 1.5, a repeated save changed nothing, and an unknown material left the stored lines",
   );

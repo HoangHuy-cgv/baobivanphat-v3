@@ -37,7 +37,6 @@ test("A1 first sign-in: refuse access until the temporary password is changed", 
 
     await expect(page).toHaveURL("/");
     await expect(page.locator(".page__title")).toHaveText(HOME_NAME);
-    await page.screenshot({ path: ".audit/evidence/first-sign-in-home.png", fullPage: true });
   } finally {
     if (changed) {
       const restored = await page.evaluate(

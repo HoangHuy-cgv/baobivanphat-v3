@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { establishSession, expect, expectViewportFit, resetFixture, test } from "./fixture.ts";
 
 const WAREHOUSE = "0901000001";
@@ -115,11 +117,11 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   }
 
   await expectViewportFit(page);
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-cashbook.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "money-cashbook.png"), fullPage: true });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".sidebar")).toBeHidden();
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-mobile-390.png" });
+  await page.screenshot({ path: path.join(test.info().outputDir, "money-mobile-390.png") });
   await page.setViewportSize({ width: 1920, height: 1080 });
 
   await page.getByTestId("money-tab-receivable").click();
@@ -146,14 +148,14 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await page.locator(`tr[data-partner="${customer.id}"]`).click();
   await expect(page.getByTestId(`order-invoice-${order.id}`)).toHaveAttribute("aria-checked", "true");
 
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-receivable-expanded.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "money-receivable-expanded.png"), fullPage: true });
 
   await page.getByTestId("money-tab-payable").click();
   for (const name of PAYABLE_COLUMNS) {
     await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText("Chưa có chứng từ mua hàng hoặc gửi in")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-payable.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "money-payable.png"), fullPage: true });
 
   await page.getByTestId("money-tab-accounts").click();
   for (const name of ACCOUNTS_COLUMNS) {
@@ -165,7 +167,6 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(accountRow).toContainText("3.000.000 đ");
   await accountRow.click();
   await expect(page.locator('tr[data-detail="true"]')).toContainText(customerName);
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-accounts-expanded.png", fullPage: true });
 });
 
 test("director navigates to /blowing via sidebar link and reads 4 static KPI cards and table", { tag: ["@Y10"] }, async ({
@@ -197,7 +198,6 @@ test("director navigates to /blowing via sidebar link and reads 4 static KPI car
   }
 
   await expectViewportFit(page);
-  await page.screenshot({ path: ".audit/evidence/money-fe2/blowing-page.png", fullPage: true });
 });
 
 test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"] }, async ({ page, request }) => {
