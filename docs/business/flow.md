@@ -125,6 +125,7 @@ The guard covers every kind in that list, not only the kinds that have storage t
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    * `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.
+9. **No stock gate (`v3-no-stock-reservation-sell-first-2026-11-23`)**: `Chốt đơn` never checks or reserves stock. A `tui_ngcs` order may be confirmed at zero stock and waits for a stock `PO`; the PO's remaining quantity shows in the inventory `Đang về` column until its `PN` arrives. A confirmed order reserves no stock and never blocks a later silk dispatch, which checks physical free stock only ([supply.md §3](supply.md)).
 
 ### 2.3 Order modification rules
 

@@ -240,6 +240,18 @@ export async function readPaidAmountsForOrders(
   for (const row of rows.results ?? []) {
     paid.set(row.orderId, Number(row.total ?? 0));
   }
+  const refunds = await env.DB.prepare(
+    `select cvl.reference_id as orderId, coalesce(sum(cvl.allocated_amount), 0) as total ` +
+      `from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id ` +
+      `where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' ` +
+      `and cvl.reference_type = 'sales_order' and cvl.reference_id in (${marks}) ` +
+      `group by cvl.reference_id`,
+  )
+    .bind(...orderIds)
+    .all<{ orderId: string; total: number }>();
+  for (const row of refunds.results ?? []) {
+    paid.set(row.orderId, (paid.get(row.orderId) ?? 0) - Number(row.total ?? 0));
+  }
   return paid;
 }
 

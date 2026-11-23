@@ -639,9 +639,7 @@ export const LABELS = {
   },
   stock_group: {
     accessory: "Phụ kiện",
-    material: "Nguyên vật liệu",
     scrap: "Phế liệu",
-    stock_pouch: "Túi tồn",
   },
   stock_move: {
     adjustment: "Điều chỉnh",

@@ -8,7 +8,7 @@ const SALES = "0901000004";
 const CASHBOOK_COLUMNS = ["Ngày", "Đối tượng / Nội dung", "Phân loại", "Phiếu thu", "Phiếu chi", "Tài khoản", "Trạng thái"];
 const RECEIVABLE_COLUMNS = ["Đối tượng / Đơn hàng", "Chính sách / Giao hàng", "Tổng phát sinh", "Đã thu", "Còn phải thu", "Hóa đơn"];
 const PAYABLE_COLUMNS = ["Đối tượng / Đơn mua", "Loại NCC / Giao hàng", "Tổng phát sinh", "Đã trả", "Còn phải trả", "Hóa đơn"];
-const ACCOUNTS_COLUMNS = ["Tài khoản", "Phân loại", "Phiếu thu", "Phiếu chi", "Số dư"];
+const ACCOUNTS_COLUMNS = ["Tài khoản", "Số giao dịch", "Phiếu thu", "Phiếu chi", "Số dư"];
 const BLOWING_COLUMNS = ["Ngày", "Nội dung", "Phân loại", "Phiếu thu", "Phiếu chi", "Tài khoản"];
 
 test("director opens Tài chính on Sổ quỹ and can read every tab", async ({ page, request }) => {

@@ -78,7 +78,7 @@ export function AccountsTable({
         total={accounts.length}
         headers={[
           <th key="account">{labelFor("field", "account")}</th>,
-          <th key="cash-category">{labelFor("field", "cash_category")}</th>,
+          <th key="transaction-count">Số giao dịch</th>,
           <th key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
           <th key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
           <th key="balance" className="num">Số dư</th>,
