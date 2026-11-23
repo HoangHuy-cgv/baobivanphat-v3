@@ -1,6 +1,4 @@
-import type { CSSProperties } from "react";
-
-import { Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { formatDong, supplierKindLabel } from "../labels.ts";
@@ -30,12 +28,20 @@ export function PayableTable({
   const visible = partners.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section money-sheet" data-testid="money-payable">
-      <div
-        className="catalog-table-wrap"
-        ref={page.wrapRef}
-        style={{ "--row-pad": `${page.padY}px` } as CSSProperties}
-      >
-        <table className="catalog-table" data-testid="money-payable-table">
+      <CatalogTable
+        testId="money-payable-table"
+        wrapRef={page.wrapRef}
+        padY={page.padY}
+        total={partners.length}
+        headers={[
+          <th key="partner">Đối tượng / Đơn mua</th>,
+          <th key="supplier">Loại NCC / Giao hàng</th>,
+          <th key="billed" className="num">Tổng phát sinh</th>,
+          <th key="paid" className="num">{labelFor("money", "paid_amount")}</th>,
+          <th key="payable" className="num">{labelFor("money", "payable")}</th>,
+          <th key="invoice" className="center">Hóa đơn</th>,
+        ]}
+        colgroup={
           <colgroup>
             <col style={{ width: "28%" }} />
             <col style={{ width: "18%" }} />
@@ -44,96 +50,77 @@ export function PayableTable({
             <col style={{ width: "14%" }} />
             <col style={{ width: "13%" }} />
           </colgroup>
-          <thead>
-            <tr>
-              <th>Đối tượng / Đơn mua</th>
-              <th>Loại NCC / Giao hàng</th>
-              <th className="num">Tổng phát sinh</th>
-              <th className="num">{labelFor("money", "paid_amount")}</th>
-              <th className="num">{labelFor("money", "payable")}</th>
-              <th className="center">Hóa đơn</th>
+        }
+      >
+        {visible.flatMap((partner) => {
+          const open = partner.partnerId === openPartnerId;
+          const invoiceSummary = partnerInvoiceSummary(partner.documents);
+          const parentRow = (
+            <tr
+              key={partner.partnerId}
+              className="catalog-table__row"
+              data-testid="money-payable-partner"
+              aria-expanded={open}
+              onClick={() => onToggle(open ? null : partner.partnerId)}
+            >
+              <td>
+                <span className="tree-caret" aria-hidden="true">
+                  {open ? "▾" : "▸"}
+                </span>
+                {partner.name}
+              </td>
+              <td>{supplierKindLabel(partner.supplierKind)}</td>
+              <td className="num">{formatDong(partner.totalBilled)}</td>
+              <td className="num">{formatDong(partner.totalPaid)}</td>
+              <td className="num tone-danger">{formatDong(partner.payable)}</td>
+              <td className="center">
+                {invoiceSummary.tone === "success" ? (
+                  <span className="tone-success">{invoiceSummary.label}</span>
+                ) : invoiceSummary.tone === "muted" ? (
+                  <span className="cell-muted">{invoiceSummary.label}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {partners.length === 0 ? (
-              <tr>
-                <td colSpan={6} className="catalog-table__empty">
-                  Chưa có chứng từ mua hàng hoặc gửi in
-                </td>
-              </tr>
-            ) : (
-              visible.flatMap((partner) => {
-                const open = partner.partnerId === openPartnerId;
-                const invoiceSummary = partnerInvoiceSummary(partner.documents);
-                const parentRow = (
-                  <tr
-                    key={partner.partnerId}
-                    className="catalog-table__row"
-                    data-testid="money-payable-partner"
-                    aria-expanded={open}
-                    onClick={() => onToggle(open ? null : partner.partnerId)}
-                  >
-                    <td>
-                      <span className="tree-caret" aria-hidden="true">
-                        {open ? "▾" : "▸"}
-                      </span>
-                      {partner.name}
-                    </td>
-                    <td>{supplierKindLabel(partner.supplierKind)}</td>
-                    <td className="num">{formatDong(partner.totalBilled)}</td>
-                    <td className="num">{formatDong(partner.totalPaid)}</td>
-                    <td className="num tone-danger">{formatDong(partner.payable)}</td>
-                    <td className="center">
-                      {invoiceSummary.tone === "success" ? (
-                        <span className="tone-success">{invoiceSummary.label}</span>
-                      ) : invoiceSummary.tone === "muted" ? (
-                        <span className="cell-muted">{invoiceSummary.label}</span>
-                      ) : (
-                        <span className="cell-faint">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-                if (!open) return [parentRow];
-                const childRows = partner.documents.map((doc) => (
-                  <tr
-                    key={doc.id}
-                    className="catalog-table__child"
-                    data-detail="true"
-                    data-testid="money-payable-doc"
-                  >
-                    <td>
-                      <span className="child-branch" aria-hidden="true">
-                        ↳
-                      </span>
-                      <span className="child-date">{<SmartDate at={doc.createdAt} />}</span>
-                      {doc.summary}
-                    </td>
-                    <td>
-                      <span className={doc.received ? "tone-success" : "cell-muted"}>
-                        {doc.received
-                          ? labelFor("sales_order_state", "full")
-                          : labelFor("sales_order_state", "not_full")}
-                      </span>
-                    </td>
-                    <td className="num cell-muted">{formatDong(doc.amount)}</td>
-                    <td className="num">{formatDong(doc.paid)}</td>
-                    <td className="num tone-danger">{formatDong(doc.payable)}</td>
-                    <td className="center">
-                      <span className={doc.invoiced ? "tone-success" : "cell-muted"}>
-                        {doc.invoiced
-                          ? labelFor("invoice", "received")
-                          : labelFor("invoice", "not_received")}
-                      </span>
-                    </td>
-                  </tr>
-                ));
-                return [parentRow, ...childRows];
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+          );
+          if (!open) return [parentRow];
+          const childRows = partner.documents.map((doc) => (
+            <tr
+              key={doc.id}
+              className="catalog-table__child"
+              data-detail="true"
+              data-testid="money-payable-doc"
+            >
+              <td>
+                <span className="child-branch" aria-hidden="true">
+                  ↳
+                </span>
+                <span className="child-date">{<SmartDate at={doc.createdAt} />}</span>
+                {doc.summary}
+              </td>
+              <td>
+                <span className={doc.received ? "tone-success" : "cell-muted"}>
+                  {doc.received
+                    ? labelFor("sales_order_state", "full")
+                    : labelFor("sales_order_state", "not_full")}
+                </span>
+              </td>
+              <td className="num cell-muted">{formatDong(doc.amount)}</td>
+              <td className="num">{formatDong(doc.paid)}</td>
+              <td className="num tone-danger">{formatDong(doc.payable)}</td>
+              <td className="center">
+                <span className={doc.invoiced ? "tone-success" : "cell-muted"}>
+                  {doc.invoiced
+                    ? labelFor("invoice", "received")
+                    : labelFor("invoice", "not_received")}
+                </span>
+              </td>
+            </tr>
+          ));
+          return [parentRow, ...childRows];
+        })}
+      </CatalogTable>
       <Pagination
         safePage={page.safePage}
         pageCount={page.pageCount}

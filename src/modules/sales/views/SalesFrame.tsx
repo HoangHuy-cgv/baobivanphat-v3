@@ -4,6 +4,7 @@ import { Form, useNavigation } from "react-router";
 import type { Role } from "../../access/public.ts";
 import {
   apiFetch,
+  CatalogTable,
   ChangeLog,
   Drawer,
   Pagination,
@@ -332,59 +333,47 @@ export function SalesFrame({
       </div>
 
       <section className="catalog-section">
-        <div
-          ref={fitting ? wrapRef : undefined}
-          className={`catalog-table-wrap${tab === "open" ? " table-wrap--scroll" : ""}`}
+        <CatalogTable
+          testId="sales-table"
+          wrapRef={fitting ? wrapRef : undefined}
+          wrapClassName={tab === "open" ? "table-wrap--scroll" : undefined}
+          total={visibleRows.length}
+          headers={[
+            <th key="date">{labelFor("field", "date")}</th>,
+            <th key="customer">{labelFor("entity", "customer")}</th>,
+            <th key="brand">{labelFor("entity", "brand")}</th>,
+            <th key="quantity" className="num">{labelFor("field", "quantity")}</th>,
+            <th key="status" className="center">{labelFor("field", "status")}</th>,
+            <th key="amount-to-collect" className="num">{labelFor("money", "amount_to_collect")}</th>,
+            <th key="order-paid" className="num">{labelFor("money", "order_paid")}</th>,
+            <th key="order-receivable" className="num">{labelFor("money", "order_receivable")}</th>,
+          ]}
         >
-          <table className="catalog-table" data-testid="sales-table">
-            <thead>
-              <tr>
-                <th>{labelFor("field", "date")}</th>
-                <th>{labelFor("entity", "customer")}</th>
-                <th>{labelFor("entity", "brand")}</th>
-                <th className="num">{labelFor("field", "quantity")}</th>
-                <th className="center">{labelFor("field", "status")}</th>
-                <th className="num">{labelFor("money", "amount_to_collect")}</th>
-                <th className="num">{labelFor("money", "order_paid")}</th>
-                <th className="num">{labelFor("money", "order_receivable")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibleRows.length === 0 ? (
-                <tr>
-                  <td colSpan={8} className="catalog-table__empty">
-                    Không có đơn hàng nào trong mục này.
-                  </td>
-                </tr>
-              ) : (
-                visibleRows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="catalog-table__row"
-                    data-testid={`sales-row-${row.code}`}
-                    onClick={() => {
-                      void openView(row.id);
-                    }}
-                    style={{ ["--row-pad-y" as string]: `${tab === "open" ? 12 : padY}px` }}
-                  >
-                    <td><SmartDate at={row.createdAt} /></td>
-                    <td>{row.customerName}</td>
-                    <td>{row.brandDisplay}</td>
-                    <td className="num">{row.quantityLabel}</td>
-                    <td className="center">
-                      <span className={`order-pill order-pill--${row.face}`}>
-                        {row.faceLabel}
-                      </span>
-                    </td>
-                    <td className="num">{row.orderTotal}</td>
-                    <td className="num">{row.paidLabel}</td>
-                    <td className="num">{row.receivableLabel}</td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+          {visibleRows.map((row) => (
+            <tr
+              key={row.id}
+              className="catalog-table__row"
+              data-testid={`sales-row-${row.code}`}
+              onClick={() => {
+                void openView(row.id);
+              }}
+              style={{ ["--row-pad-y" as string]: `${tab === "open" ? 12 : padY}px` }}
+            >
+              <td><SmartDate at={row.createdAt} /></td>
+              <td>{row.customerName}</td>
+              <td>{row.brandDisplay}</td>
+              <td className="num">{row.quantityLabel}</td>
+              <td className="center">
+                <span className={`order-pill order-pill--${row.face}`}>
+                  {row.faceLabel}
+                </span>
+              </td>
+              <td className="num">{row.orderTotal}</td>
+              <td className="num">{row.paidLabel}</td>
+              <td className="num">{row.receivableLabel}</td>
+            </tr>
+          ))}
+        </CatalogTable>
         {tab === "open" ? null : (
           <Pagination
             safePage={safePage}
