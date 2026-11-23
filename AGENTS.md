@@ -17,7 +17,7 @@ Index only. Enforced rules live in code, linters, and `docs/tech/gates.md` (chec
 - Behavior or UI changes must update their owning doc (`docs/business/`, `docs/designs/ui-contract.md`, `docs/FEATURES.md`).
 - Mandatory UI laws in `docs/designs/ui-contract.md` apply including indirect aliases (not caught statically).
 - `../baobivanphat-v1-audit/` is layout reference only; never reuse code. Local `.cloudflare/state` data is disposable.
-- Never weaken assertions, skip checks, or write unaccented Vietnamese in code, docs, or commits.
+- Never weaken assertions or skip checks.
 
 ## Loop & Done
 
