@@ -60,6 +60,20 @@ export function requiredJobsFromDisk(root) {
   return workflowFiles.flatMap((file) => requiredJobs(readFileSync(path.join(root, file), "utf8")));
 }
 
+export function requiredJobsFromTexts(texts) {
+  return texts.flatMap(requiredJobs);
+}
+
+async function requiredJobsAtHead(token, repo, headSha) {
+  const texts = [];
+  for (const file of workflowFiles) {
+    const read = await call(token, "GET", `/repos/${repo}/contents/${file}?ref=${headSha}`);
+    if (read.status !== 200 || read.data === null || typeof read.data.content !== "string") return null;
+    texts.push(Buffer.from(read.data.content, "base64").toString("utf8"));
+  }
+  return requiredJobsFromTexts(texts);
+}
+
 export function short(sha) {
   return typeof sha === "string" ? sha.slice(0, 7) : "none";
 }
@@ -174,7 +188,7 @@ async function main(argv) {
   if (parsed.error) return fail(parsed.error);
   const { pr, sha, dryRun } = parsed.args;
 
-  const required = requiredJobsFromDisk(process.cwd());
+  let required = requiredJobsFromDisk(process.cwd());
   if (required.length === 0) return fail(`${workflowFiles.join(" and ")} name no unconditional job, so nothing proves a commit`);
 
   const token = process.env.GH_TOKEN;
@@ -197,6 +211,13 @@ async function main(argv) {
     );
     if (prState.state !== "open") return fail(`pr #${pr} is ${prState.state}, not open`);
     if (prState.base?.ref !== baseBranch) return fail(`pr #${pr} targets ${prState.base?.ref}, not ${baseBranch}`);
+    const fromHead = await requiredJobsAtHead(token, repo, headSha);
+    if (fromHead !== null && fromHead.length > 0) {
+      required = fromHead;
+      console.log("merge-gate: required list read from the pull request head");
+    } else {
+      console.log("merge-gate: required list read from the checkout");
+    }
   } else {
     console.log(`merge-gate: commit ${short(headSha)}${dryRun ? " (dry run)" : ""}`);
   }
