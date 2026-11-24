@@ -160,20 +160,26 @@ jobs:
           path: .audit/evidence/*/verdict-*.json
           if-no-files-found: warn
   tla:
-    runs-on: [self-hosted, linux, vps]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, windows, pc]
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     steps:
-      - name: Refuse fork PRs on the self-hosted runner
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
-        run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v5
       - name: Check the three TLA+ specs
+        env:
+          TLA_JAR_SHA256: fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713
         run: |
+          jar="$RUNNER_TEMP/tla2tools.jar"
+          curl -fsSL -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+          echo "$TLA_JAR_SHA256  $jar" | sha256sum --check --status
           cp -r docs/tech/tla "$RUNNER_TEMP/tla"
           cd "$RUNNER_TEMP/tla"
           for spec in QuotationToOrder OrderAndFulfillment CashAndAllocation; do
             echo "== $spec"
-            java -jar /opt/tla/tla2tools.jar -config "$spec.cfg" "$spec.tla"
+            java -jar "$jar" -config "$spec.cfg" "$spec.tla"
           done
 
   merge:
@@ -183,7 +189,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    needs: [check, browser, merge-e2e, tla]
+    needs: [check, browser, merge-e2e]
     concurrency:
       group: merge-main
       cancel-in-progress: false

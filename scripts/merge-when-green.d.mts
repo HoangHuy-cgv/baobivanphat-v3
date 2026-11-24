@@ -19,6 +19,8 @@ export declare function mainFixLabeled(pr: { labels?: Array<string | { name?: st
 
 export declare function requiredJobsFromDisk(root: string): string[];
 
+export declare function requiredJobsFromTexts(texts: string[]): string[];
+
 export declare function decide(input: {
   required: string[];
   runs: CheckRun[];

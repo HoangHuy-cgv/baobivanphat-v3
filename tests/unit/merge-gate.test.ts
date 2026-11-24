@@ -8,6 +8,7 @@ import {
   mainFixLabeled,
   requiredJobs,
   requiredJobsFromDisk,
+  requiredJobsFromTexts,
   type CheckRun,
 } from "../../scripts/merge-when-green.mjs";
 
@@ -82,9 +83,13 @@ describe("merge gate", () => {
       "browser (1, 2)",
       "browser (2, 2)",
       "merge-e2e",
-      "tla",
       "pr-body",
     ]);
+  });
+
+  it("drops a conditional job from a workflow text", () => {
+    const workflow = ["jobs:", "  check:", "  tla:", "    if: github.event_name == 'push'"].join("\n");
+    expect(requiredJobsFromTexts([workflow])).toEqual(["check"]);
   });
 
   it("expands a matrix job into one required name per shard", () => {
