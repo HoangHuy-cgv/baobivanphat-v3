@@ -11,7 +11,8 @@ permissions:
 jobs:
   notify:
     if: github.event.workflow_run.conclusion == 'failure'
-    runs-on: [self-hosted, linux, vps]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -38,7 +39,8 @@ jobs:
 
   cleanup:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    runs-on: [self-hosted, linux, vps]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/setup-node@v4
         with:
