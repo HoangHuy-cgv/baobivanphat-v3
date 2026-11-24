@@ -17,6 +17,7 @@ concurrency:
 jobs:
   check:
     runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 20
     defaults:
       run:
         shell: bash
@@ -42,14 +43,15 @@ jobs:
 
   browser:
     runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 25
     defaults:
       run:
         shell: bash
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [1, 2, 3]
-        shardTotal: [3]
+        shardIndex: [1, 2]
+        shardTotal: [2]
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
@@ -108,7 +110,11 @@ jobs:
         run: rm -f .dev.vars
 
   merge-e2e:
-    runs-on: [self-hosted, linux, vps]
+    runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     needs: browser
     steps:
       - name: Refuse fork PRs on the self-hosted runner
@@ -151,10 +157,11 @@ jobs:
         if: always() && steps.scope.outputs.skip != 'true'
         with:
           name: feature-verdicts
-          path: .audit/evidence/features/*.json
+          path: .audit/evidence/*/verdict-*.json
           if-no-files-found: warn
   tla:
     runs-on: [self-hosted, linux, vps]
+    timeout-minutes: 10
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -171,7 +178,11 @@ jobs:
 
   merge:
     if: github.event_name == 'pull_request'
-    runs-on: [self-hosted, linux, vps]
+    runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     needs: [check, browser, merge-e2e, tla]
     concurrency:
       group: merge-main
@@ -191,6 +202,7 @@ jobs:
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: [self-hosted, linux, vps]
+    timeout-minutes: 25
     needs: [check, merge-e2e]
     environment: production
     env:

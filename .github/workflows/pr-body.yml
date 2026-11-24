@@ -13,11 +13,9 @@ concurrency:
 
 jobs:
   pr-body:
-    runs-on: [self-hosted, linux, vps]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - name: Refuse fork PRs on the self-hosted runner
-        if: github.event.pull_request.head.repo.fork
-        run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
         with:
