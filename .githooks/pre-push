@@ -1,8 +1,26 @@
 #!/bin/sh
 # CI covers red checks and merging. This covers the boundary it cannot see: a
-# direct push to the branch everything lands on.
-while read -r _ _ remote_ref _; do
+# direct push to the branch everything lands on. A push whose every change is
+# under docs/ or ends in .md is allowed, except the two docs a check reads.
+
+zero=0000000000000000000000000000000000000000
+
+while read -r _ local_sha remote_ref remote_sha; do
   case "$remote_ref" in
-    refs/heads/main) echo "pre-push: refusing to push to $remote_ref. Open a PR instead." >&2; exit 1 ;;
+    refs/heads/main)
+      if [ "$local_sha" = "$zero" ]; then continue; fi
+      if [ "$remote_sha" = "$zero" ]; then
+        base=$(git merge-base "$local_sha" origin/main 2>/dev/null)
+      else
+        base="$remote_sha"
+      fi
+      changed=$(git diff --name-only "$base" "$local_sha" 2>/dev/null || true)
+      checked=$(printf '%s\n' "$changed" | grep -E '^docs/(FEATURES\.md|business/glossary\.md)$' || true)
+      if [ -n "$changed" ] && [ -z "$checked" ] && ! printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
+        exit 0
+      fi
+      echo "pre-push: a push to $remote_ref is allowed only when every change is docs/ or *.md and none is docs/FEATURES.md or docs/business/glossary.md. Open a pull request instead." >&2
+      exit 1
+      ;;
   esac
 done

@@ -35,6 +35,7 @@ A rule only a document states is a rule that drifts.
 - The `browser` job starts Playwright only when the diff touches app code. A change to `docs/`, `.github/`, `*.md`, `scripts/`, or a package script finishes without it. A push to main runs the `check` job and deploys only when the merged diff touches app code, so a docs, CI, or script change never deploys.
 - Green CI is a verdict only when the suite drove the flow. A claim with no assertion is not evidence, and a screenshot with no expected state is a model agreeing with itself.
 - One pull request holds one logical change, and unrelated work stays out. A change nobody can run as a user, such as a label, is its own pull request when it is the whole logical change; it does not ride with an unrelated change.
+- A push to `main` whose every changed file is under `docs/` or ends in `.md` needs no pull request, except `docs/FEATURES.md` and `docs/business/glossary.md`, which a check reads. Scattered changes to `.github/`, `scripts/`, or those two docs collect on `chore/housekeeping` and merge as one pull request.
 
 ## Pointers (read on demand)
 
