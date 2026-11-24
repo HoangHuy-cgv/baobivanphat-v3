@@ -1,0 +1,8 @@
+#!/bin/sh
+# CI covers red checks and merging. This covers the boundary it cannot see: a
+# direct push to the branch everything lands on.
+while read -r _ _ remote_ref _; do
+  case "$remote_ref" in
+    refs/heads/main) echo "pre-push: refusing to push to $remote_ref. Open a PR instead." >&2; exit 1 ;;
+  esac
+done
