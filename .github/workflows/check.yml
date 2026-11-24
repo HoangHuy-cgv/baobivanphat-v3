@@ -242,17 +242,25 @@ jobs:
           done
           echo "production smoke check failed (expected ui=200 api=401)" >&2
           exit 1
+
+  deploy-notify:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    needs: deploy
+    steps:
       - name: Post the machine deploy line
-        if: success()
         continue-on-error: true
         env:
           OMB_DEPLOY_WEBHOOK: ${{ secrets.OMB_DEPLOY_WEBHOOK }}
           DEPLOY_SHA: ${{ github.sha }}
           DEPLOY_RUN: ${{ github.run_id }}
         run: |
-          node -e 'const text=`**\u0110\u00e3 deploy** ${process.env.DEPLOY_SHA.slice(0,7)} \u00b7 run ${process.env.DEPLOY_RUN} \u00b7 smoke ui=200 api=401 \u00b7 https://app.vanphat.io.vn`;process.stdout.write(JSON.stringify({text}))' > /tmp/deploy-line.json
-          curl -fsS --retry 3 --retry-delay 2 -X POST "$OMB_DEPLOY_WEBHOOK" \
-            -H 'content-type: application/json' \
-            -H 'x-webhook-event: deploy' \
-            --data-binary @/tmp/deploy-line.json
-          rm -f /tmp/deploy-line.json
+          node -e 'const text=`**\u0110\u00e3 deploy** ${process.env.DEPLOY_SHA.slice(0,7)} \u00b7 run ${process.env.DEPLOY_RUN} \u00b7 smoke ui=200 api=401 \u00b7 https://app.vanphat.io.vn`;process.stdout.write(JSON.stringify({text}))' \
+            | curl -fsS --retry 3 --retry-delay 2 -X POST "$OMB_DEPLOY_WEBHOOK" \
+              -H 'content-type: application/json' \
+              -H 'x-webhook-event: deploy' \
+              --data-binary @-
