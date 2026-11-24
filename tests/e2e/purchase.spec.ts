@@ -493,6 +493,9 @@ test("a silk job prices a stocked pouch by size class and its return writes off 
   await expect(queueRows).toHaveCount(4);
   await expect(queueRows.first()).toHaveAttribute("data-testid", `silk-line-row-${kgSalesLineId}`);
   await expect(queueRows.first()).toContainText(kgName);
+  await expect(page.getByTestId("silk-purchase-table").locator("thead th")).toHaveCount(8);
+  await expect(queueRows.first().locator("td")).toHaveCount(8);
+  await expect(queueRows.first()).toContainText("50 kg");
   await expect(page.getByTestId("filter-unit-van-phat")).toHaveCount(0);
 
   for (const line of lines) {
@@ -560,6 +563,10 @@ test("a silk job prices a stocked pouch by size class and its return writes off 
     printJob: { payable: number; lines: { returned: number; damaged: number; unitPrice: number }[] };
   };
   expect(settled.printJob.payable).toBe(2_060_000);
+
+  await page.locator(".drawer-header__close").click();
+  await page.getByTestId("purchase-tab-silk").click();
+  await expect(page.locator(`tr[data-testid="silk-job-row-${job.id}"]`)).toContainText("2.060.000");
 
   const stock = (await (await page.request.get("/api/inventory/stock-balance?period=all")).json()) as {
     rows: { id: string; warehouse: string; closingQuantity: number }[];
