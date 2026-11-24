@@ -169,6 +169,10 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_view_po_1920.png"), fullPage: true, animations: "disabled" });
 
+  const noReason = await page.request.patch(`/api/purchase/orders/${poId}`, { data: { lines: [] } });
+  expect(noReason.status()).toBe(400);
+  expect(((await noReason.json()) as { error?: string }).error).toBe("missing_reason");
+
   await page.getByTestId("po-receive-open-btn").click();
   await expect(page.getByTestId("inline-receive-panel")).toBeVisible();
   await expect(page.getByTestId("receive-submit-btn")).toBeVisible();
