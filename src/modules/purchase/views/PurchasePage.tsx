@@ -48,8 +48,8 @@ export async function purchaseLoader(): Promise<PurchaseLoaderData> {
   }
 
   const [board, options] = await Promise.all([
-    readJson(boardRes, (raw) => raw as PurchaseBoardData),
-    readJson(optionsRes, (raw) => raw as PurchaseOptionsData),
+    readJson<PurchaseBoardData>(boardRes),
+    readJson<PurchaseOptionsData>(optionsRes),
   ]);
 
   return {
@@ -106,7 +106,7 @@ export default function PurchasePage() {
       json: payload,
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
@@ -118,7 +118,7 @@ export default function PurchasePage() {
       json: { reason },
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
@@ -130,13 +130,10 @@ export default function PurchasePage() {
       json: {},
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
-    const data = await tryReadJson<{ order?: PurchaseOrderView }>(
-      res,
-      (raw) => raw as { order?: PurchaseOrderView },
-    );
+    const data = await tryReadJson<{ order?: PurchaseOrderView }>(res);
     if (data?.order) setSelectedPoOverride(data.order);
     refresh();
   };
@@ -156,13 +153,10 @@ export default function PurchasePage() {
       },
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
-    const data = await tryReadJson<{ order?: PurchaseOrderView }>(
-      res,
-      (raw) => raw as { order?: PurchaseOrderView },
-    );
+    const data = await tryReadJson<{ order?: PurchaseOrderView }>(res);
     if (data?.order) setSelectedPoOverride(data.order);
     refresh();
   };
@@ -184,13 +178,10 @@ export default function PurchasePage() {
       },
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
-    const data = await tryReadJson<{ order?: PurchaseOrderView }>(
-      res,
-      (raw) => raw as { order?: PurchaseOrderView },
-    );
+    const data = await tryReadJson<{ order?: PurchaseOrderView }>(res);
     if (data?.order) setSelectedPoOverride(data.order);
     refresh();
   };
@@ -201,7 +192,7 @@ export default function PurchasePage() {
       json: { invoiced },
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
@@ -221,7 +212,7 @@ export default function PurchasePage() {
       json: payload,
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     setSelectedSilkLineIds(new Set());
@@ -234,7 +225,7 @@ export default function PurchasePage() {
       json: {},
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
@@ -249,7 +240,7 @@ export default function PurchasePage() {
       json: { lines },
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();
@@ -261,7 +252,7 @@ export default function PurchasePage() {
       json: {},
     });
     if (!res.ok) {
-      const body = await tryReadJson<{ error?: string }>(res, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(res);
       throw new Error(body?.error ?? labelFor("refusal", "unknown_error"));
     }
     refresh();

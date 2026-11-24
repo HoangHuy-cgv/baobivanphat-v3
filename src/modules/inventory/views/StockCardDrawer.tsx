@@ -101,7 +101,7 @@ export function StockCardDrawer({
         note: note.trim() === "" ? undefined : note.trim(),
       },
     });
-    const body = await tryReadJson(response, (raw) => raw as { error?: string });
+    const body = await tryReadJson<{ error?: string }>(response);
     if (!response.ok) {
       setError(body?.error ?? "unknown_error");
       setPending(false);

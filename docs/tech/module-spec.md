@@ -15,7 +15,6 @@ Auto-discovery in `api/index.ts` and `app/main.tsx` dynamically mounts `routes.t
 
 ```
 src/modules/<name>/
-  manifest.ts   Module boundary declaration (dependencies & owned SQL tables for check-architecture.mjs)
   routes.ts     HTTP boundary (input validation, explicit access: RouteAccess, & handlers; discovered by api/index.ts)
   entry.tsx     Browser route table (discovered automatically by app/main.tsx)
   schema.ts     Drizzle D1 table definitions owned by this module (single writer per table)
@@ -26,7 +25,7 @@ src/modules/<name>/
   public.css    Explicit cross-module stylesheet surface (the ONLY stylesheet other modules may import)
 ```
 
-The current modules are those under `src/modules/`; each `manifest.ts` declares its dependencies and owned SQL tables, and `check-architecture.mjs` verifies the acyclic DAG. Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or persistence surface.
+The current modules are those under `src/modules/`; `check-architecture.mjs` reads the actual imports and verifies they form an acyclic DAG, and that another module is reachable only through its `public.ts` or `public.css`. There is no separate boundary declaration to keep in sync. Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or persistence surface.
 
 ## 2.1 Name fields
 

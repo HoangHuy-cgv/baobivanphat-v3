@@ -1,10 +1,7 @@
-import { count, listOf, nullable, obj, oneOf, text } from "../../platform/public.ts";
 import type { Env } from "../../platform/public.ts";
 
 import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
-import { MATERIAL_GROUPS, MATERIAL_UNITS } from "../model/material.ts";
 import type { PaymentMode, SupplierKind } from "../model/partner.ts";
-import { PARTNER_STATUSES, PAYMENT_MODES, SUPPLIER_KINDS } from "../model/partner.ts";
 import type {
   Closure,
   Colour,
@@ -16,17 +13,6 @@ import type {
   PouchStyle,
   SealType,
   SizeClass,
-} from "../model/product.ts";
-import {
-  CLOSURES,
-  COLOURS,
-  FEATURES,
-  HANDLE_TYPES,
-  POUCH_STYLES,
-  PRINT_TYPES,
-  PRODUCT_GROUPS,
-  SEAL_TYPES,
-  SIZE_CLASSES,
 } from "../model/product.ts";
 
 export type CatalogPartner = {
@@ -114,69 +100,23 @@ const PRODUCT_COLUMNS =
   "width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, material_spec, " +
   "selling_price, silk_print_price, customer_id, pending_plate_fee, status";
 
-const decodePartnerRow = obj<PartnerRow>({
-  id: text,
-  code: text,
-  name: text,
-  full_name: nullable(text),
-  is_customer: count,
-  is_supplier: count,
-  customer_payment_mode: nullable(oneOf(PAYMENT_MODES)),
-  supplier_kind: nullable(oneOf(SUPPLIER_KINDS)),
-  supplier_payment_mode: nullable(oneOf(PAYMENT_MODES)),
-  salesperson_id: nullable(text),
-  brands_json: text,
-  status: oneOf(PARTNER_STATUSES),
-});
-
-const decodeProductRow = obj<ProductRow>({
-  id: text,
-  code: text,
-  name: text,
-  product_group: oneOf(PRODUCT_GROUPS),
-  print_type: oneOf(PRINT_TYPES),
-  pouch_style: nullable(oneOf(POUCH_STYLES)),
-  seal_type: nullable(oneOf(SEAL_TYPES)),
-  closure: nullable(oneOf(CLOSURES)),
-  features: text,
-  handle_type: oneOf(HANDLE_TYPES),
-  cut_pitch_mm: nullable(count),
-  web_width_mm: nullable(count),
-  finished_width_mm: nullable(count),
-  length_mm: nullable(count),
-  width_mm: nullable(count),
-  thickness_mic: nullable(count),
-  bottom_gusset_mm: nullable(count),
-  side_gusset_mm: nullable(count),
-  size_class: nullable(oneOf(SIZE_CLASSES)),
-  colour: nullable(oneOf(COLOURS)),
-  material_spec: nullable(text),
-  selling_price: nullable(count),
-  silk_print_price: nullable(count),
-  customer_id: nullable(text),
-  pending_plate_fee: nullable(count),
-  status: nullable(oneOf(PARTNER_STATUSES)),
-});
-
-const decodeFeatures = listOf(oneOf(FEATURES));
-const decodeBrands = listOf(text);
-
 function parseBrandsJson(value: string): string[] {
   try {
-    return decodeBrands(JSON.parse(value));
+    const parsed: unknown = JSON.parse(value);
+    return Array.isArray(parsed)
+      ? parsed.filter((brand): brand is string => typeof brand === "string")
+      : [];
   } catch {
     return [];
   }
 }
 
 function parseFeatures(value: string): Feature[] {
-  let parsed: unknown;
   try {
-    parsed = JSON.parse(value);
+    return JSON.parse(value) as Feature[];
   } catch {
     throw new Error(`a product features column is not JSON: ${value}`);
   }
-  return decodeFeatures(parsed);
 }
 
 function toPartner(row: PartnerRow): CatalogPartner {
@@ -251,11 +191,10 @@ async function productsWithBom(env: Env, productIds: string[]): Promise<Set<stri
 }
 
 export async function readCustomer(env: Env, customerId: string): Promise<CatalogPartner | null> {
-  const raw = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
+  const row = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
     .bind(customerId)
-    .first<Record<string, unknown>>();
-  if (raw === null) return null;
-  const row = decodePartnerRow(raw);
+    .first<PartnerRow>();
+  if (row === null) return null;
   if (row.is_customer !== 1) return null;
   return toPartner(row);
 }
@@ -263,23 +202,21 @@ export async function readCustomer(env: Env, customerId: string): Promise<Catalo
 export async function listCustomers(env: Env): Promise<CatalogPartner[]> {
   const result = await env.DB.prepare(
     `select ${PARTNER_COLUMNS} from partner where is_customer = 1 order by code`,
-  ).all<Record<string, unknown>>();
-  return (result.results ?? []).map((row) => toPartner(decodePartnerRow(row)));
+  ).all<PartnerRow>();
+  return (result.results ?? []).map(toPartner);
 }
 
 export async function readPartner(env: Env, partnerId: string): Promise<CatalogPartner | null> {
-  const raw = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
+  const row = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner where id = ?`)
     .bind(partnerId)
-    .first<Record<string, unknown>>();
-  if (raw === null) return null;
-  return toPartner(decodePartnerRow(raw));
+    .first<PartnerRow>();
+  if (row === null) return null;
+  return toPartner(row);
 }
 
 export async function listPartners(env: Env): Promise<CatalogPartner[]> {
-  const result = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner order by code`).all<
-    Record<string, unknown>
-  >();
-  return (result.results ?? []).map((row) => toPartner(decodePartnerRow(row)));
+  const result = await env.DB.prepare(`select ${PARTNER_COLUMNS} from partner order by code`).all<PartnerRow>();
+  return (result.results ?? []).map(toPartner);
 }
 
 export async function readProducts(
@@ -291,18 +228,16 @@ export async function readProducts(
   const marks = productIds.map(() => "?").join(",");
   const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product where id in (${marks})`)
     .bind(...productIds)
-    .all<Record<string, unknown>>();
-  const rows = (result.results ?? []).map((row) => decodeProductRow(row));
+    .all<ProductRow>();
+  const rows = result.results ?? [];
   const withBom = await productsWithBom(env, rows.map((row) => row.id));
   for (const row of rows) found.set(row.id, toProduct(row, withBom));
   return found;
 }
 
 export async function listProducts(env: Env): Promise<CatalogProduct[]> {
-  const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product order by code`).all<
-    Record<string, unknown>
-  >();
-  const rows = (result.results ?? []).map((row) => decodeProductRow(row));
+  const result = await env.DB.prepare(`select ${PRODUCT_COLUMNS} from product order by code`).all<ProductRow>();
+  const rows = result.results ?? [];
   const withBom = await productsWithBom(env, rows.map((row) => row.id));
   return rows.map((row) => toProduct(row, withBom));
 }
@@ -318,7 +253,7 @@ export type CatalogMaterial = {
   active: boolean;
 };
 
-const decodeMaterialRow = obj<{
+type MaterialRow = {
   id: string;
   code: string;
   name: string;
@@ -327,23 +262,13 @@ const decodeMaterialRow = obj<{
   material_unit: MaterialUnit | null;
   kind: string | null;
   status: string;
-}>({
-  id: text,
-  code: text,
-  name: text,
-  full_name: nullable(text),
-  material_group: nullable(oneOf(MATERIAL_GROUPS)),
-  material_unit: nullable(oneOf(MATERIAL_UNITS)),
-  kind: nullable(text),
-  status: oneOf(PARTNER_STATUSES),
-});
+};
 
 export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
   const result = await env.DB.prepare(
     "select id, code, name, full_name, material_group, material_unit, kind, status from material order by code",
-  ).all<Record<string, unknown>>();
-  return (result.results ?? []).map((raw) => {
-    const row = decodeMaterialRow(raw);
+  ).all<MaterialRow>();
+  return (result.results ?? []).map((row) => {
     return {
       id: row.id,
       code: row.code,

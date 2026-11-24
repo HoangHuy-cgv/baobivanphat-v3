@@ -15,7 +15,7 @@ import {
 import { GROUP_UNIT, SALES_ERROR_LABEL } from "./labels.ts";
 import { labelFor } from "../../../labels/index.ts";
 import type { SalesActionData } from "./sales-action.ts";
-import type { OptionProduct } from "./sales-decode.ts";
+import type { OptionProduct } from "./types.ts";
 
 export type SalesTab = "open" | "done" | "cancel";
 

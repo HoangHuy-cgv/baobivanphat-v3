@@ -27,7 +27,7 @@ import {
   type StockStatus,
 } from "../model/inventory.ts";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
-import { decodeStockBalance, decodeStockCard, type StockBalanceRow, type StockBalanceView, type StockCardView } from "./shapes.ts";
+import type { StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
 
 export type InventoryLoaderData =
   | { allowed: false }
@@ -57,7 +57,7 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
 
   const response = await apiFetch(`/api/inventory/stock-balance?${query.toString()}`);
   if (!response.ok) return { allowed: false };
-  const balance = await readJson(response, decodeStockBalance);
+  const balance = await readJson<StockBalanceView>(response);
   return {
     allowed: true,
     canAdjust: me.actions.includes("record_stock_adjustment"),
@@ -125,12 +125,12 @@ export default function InventoryPage() {
     const query = new URLSearchParams({ warehouse: row.warehouse });
     const response = await apiFetch(`/api/inventory/stock-card/${encodeURIComponent(row.id)}?${query.toString()}`);
     if (!response.ok) {
-      const body = await tryReadJson(response, (raw) => raw as { error?: string });
+      const body = await tryReadJson<{ error?: string }>(response);
       setCardError(body?.error ?? "unknown_error");
       setOpeningCardId(null);
       return;
     }
-    const view = await readJson(response, decodeStockCard);
+    const view = await readJson<StockCardView>(response);
     setCard(view);
     setOpeningCardId(null);
   }
@@ -143,7 +143,7 @@ export default function InventoryPage() {
     revalidator.revalidate();
     const query = new URLSearchParams({ warehouse: current.warehouse });
     const response = await apiFetch(`/api/inventory/stock-card/${encodeURIComponent(current.item.id)}?${query.toString()}`);
-    if (response.ok) setCard(await readJson(response, decodeStockCard));
+    if (response.ok) setCard(await readJson<StockCardView>(response));
     setOpeningCardId(null);
   }
 

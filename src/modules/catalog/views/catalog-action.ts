@@ -1,20 +1,7 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
-import {
-  apiFetch,
-  count,
-  flag,
-  listOf,
-  maybe,
-  nullable,
-  obj,
-  oneOf,
-  readJson,
-  text,
-  tryReadJson,
-  type ChangeRecord,
-} from "../../platform/public.ts";
-import { PARTNER_STATUSES, type PartnerRow } from "../model/partner.ts";
+import { apiFetch, readJson, tryReadJson, type ChangeRecord } from "../../platform/public.ts";
+import type { PartnerRow } from "../model/partner.ts";
 import type { CatalogIntentTable } from "./catalog-intent.ts";
 import { employeeIntents } from "./employee/intents.ts";
 import { materialIntents } from "./material/intents.ts";
@@ -43,41 +30,6 @@ type ActionReply = {
   employee?: { id: string; code: string } | null;
 };
 
-const decodeSavedRef = obj<{ id: string; code: string }>({
-  id: text,
-  code: text,
-});
-
-const decodePartnerRef = obj<{ id: string; code: string; status: PartnerRow["status"] }>({
-  id: text,
-  code: text,
-  status: oneOf(PARTNER_STATUSES),
-});
-
-const decodeActionReply = obj<ActionReply>({
-  error: maybe(text),
-  unlocked: maybe(flag),
-  priceRefused: maybe(flag),
-  partner: maybe(nullable(decodePartnerRef)),
-  material: maybe(nullable(decodeSavedRef)),
-  product: maybe(nullable(decodeSavedRef)),
-  printTool: maybe(nullable(decodeSavedRef)),
-  employee: maybe(nullable(decodeSavedRef)),
-});
-
-const decodeChangeRecord = obj<ChangeRecord>({
-  actorId: text,
-  actorName: nullable(text),
-  field: text,
-  before: nullable(text),
-  after: nullable(text),
-  at: count,
-});
-
-const decodeHistoryBody = obj<{ history: ChangeRecord[] }>({
-  history: listOf(decodeChangeRecord),
-});
-
 const INTENTS: CatalogIntentTable = {
   ...partnerIntents,
   ...materialIntents,
@@ -88,7 +40,7 @@ const INTENTS: CatalogIntentTable = {
 
 async function readHistory(path: string): Promise<ChangeRecord[]> {
   const response = await apiFetch(path);
-  const body = await readJson(response, decodeHistoryBody);
+  const body = await readJson<{ history: ChangeRecord[] }>(response);
   return body.history;
 }
 
@@ -114,7 +66,7 @@ export async function catalogAction({
     headers: body === undefined ? undefined : { "content-type": "application/json" },
     body,
   });
-  const result = await tryReadJson(response, decodeActionReply);
+  const result = await tryReadJson<ActionReply>(response);
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");

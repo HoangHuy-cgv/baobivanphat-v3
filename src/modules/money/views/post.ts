@@ -1,26 +1,26 @@
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 
 import { loadEmployees, readScreenMe } from "../../access/public.ts";
-import { apiFetch, DecodeError, count, flag, listOf, nullable, obj, oneOf, readJson, text, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
 import {
-  ACCOUNTING_UNITS,
-  ACCOUNTS,
-  PAY_CATEGORIES,
-  VOUCHER_KINDS,
-  VOUCHER_STATES,
   type MoneyRole,
+  type VoucherKind,
+  type VoucherState,
 } from "../../cash/public.ts";
-import { decodeBoard, decodePartyList, type MoneyDesk } from "./decode.ts";
+import { toPartyOptions, type MoneyBoardBody, type MoneyDesk, type PartyWire } from "./types.ts";
 import { decodeLens, href } from "./lens.ts";
 import {
-  RECEIVE_CHOICE_ORDER,
   routeAfter,
   type CommandAck,
   type MoneyActionData,
   type MoneyCommand,
 } from "./commands.ts";
 
-const COMMAND_KINDS = [
+type VoucherEnvelope = {
+  voucher: { id: string; code: string; kind: VoucherKind; state: VoucherState };
+};
+
+const COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "create-receipt",
   "create-payment",
   "create-refund",
@@ -29,121 +29,16 @@ const COMMAND_KINDS = [
   "cancel",
   "allocate",
   "toggle-invoiced",
-] as const;
+]);
 
-const decodeToggleInvoiced = obj<Extract<MoneyCommand, { kind: "toggle-invoiced" }>>({
-  kind: oneOf(["toggle-invoiced"] as const),
-  orderId: text,
-  invoiced: flag,
-});
-
-const decodeCreateReceipt = obj<Extract<MoneyCommand, { kind: "create-receipt" }>>({
-  kind: oneOf(["create-receipt"] as const),
-  category: oneOf(RECEIVE_CHOICE_ORDER),
-  partnerId: nullable(text),
-  employeeId: nullable(text),
-  account: oneOf(ACCOUNTS),
-  unit: oneOf(ACCOUNTING_UNITS),
-  amount: count,
-  note: nullable(text),
-  allocations: listOf(obj({ orderId: text, allocatedAmount: count })),
-});
-
-const decodeCreatePayment = obj<Extract<MoneyCommand, { kind: "create-payment" }>>({
-  kind: oneOf(["create-payment"] as const),
-  category: oneOf(PAY_CATEGORIES),
-  account: oneOf(ACCOUNTS),
-  unit: oneOf(ACCOUNTING_UNITS),
-  amount: count,
-  note: nullable(text),
-  partnerId: nullable(text),
-  employeeId: nullable(text),
-});
-
-const decodeCreateRefund = obj<Extract<MoneyCommand, { kind: "create-refund" }>>({
-  kind: oneOf(["create-refund"] as const),
-  partnerId: text,
-  voucherId: text,
-  account: oneOf(ACCOUNTS),
-  unit: oneOf(ACCOUNTING_UNITS),
-  amount: count,
-  note: nullable(text),
-});
-
-const decodeCreateTransfer = obj<Extract<MoneyCommand, { kind: "create-transfer" }>>({
-  kind: oneOf(["create-transfer"] as const),
-  fromAccount: oneOf(ACCOUNTS),
-  toAccount: oneOf(ACCOUNTS),
-  unit: oneOf(ACCOUNTING_UNITS),
-  amount: count,
-  note: nullable(text),
-});
-
-const decodePost = obj<Extract<MoneyCommand, { kind: "post" }>>({
-  kind: oneOf(["post"] as const),
-  voucherId: text,
-});
-
-const decodeCancel = obj<Extract<MoneyCommand, { kind: "cancel" }>>({
-  kind: oneOf(["cancel"] as const),
-  voucherId: text,
-  reason: nullable(text),
-});
-
-const decodeAllocate = obj<Extract<MoneyCommand, { kind: "allocate" }>>({
-  kind: oneOf(["allocate"] as const),
-  voucherId: text,
-  orderId: text,
-  allocatedAmount: count,
-});
-
-const decodeVoucherEnvelope = obj({
-  voucher: obj({
-    id: text,
-    code: text,
-    kind: oneOf(VOUCHER_KINDS),
-    state: oneOf(VOUCHER_STATES),
-  }),
-});
-
-const decodeRefundEnvelope = obj({
-  voucher: obj({
-    id: text,
-    code: text,
-    kind: oneOf(VOUCHER_KINDS),
-    state: oneOf(VOUCHER_STATES),
-  }),
-});
-
-const decodeTransferEnvelope = obj({ transfer: obj({ code: text }) });
-
-const decodeErrorBody = obj({ error: text });
-
-function parseCommand(value: unknown): MoneyCommand {
-  const kind = oneOf(COMMAND_KINDS)(
-    typeof value === "object" && value !== null && "kind" in value ? value.kind : undefined,
-  );
-  switch (kind) {
-    case "create-receipt":
-      return decodeCreateReceipt(value);
-    case "create-payment":
-      return decodeCreatePayment(value);
-    case "create-refund":
-      return decodeCreateRefund(value);
-    case "create-transfer":
-      return decodeCreateTransfer(value);
-    case "post":
-      return decodePost(value);
-    case "cancel":
-      return decodeCancel(value);
-    case "allocate":
-      return decodeAllocate(value);
-    case "toggle-invoiced":
-      return decodeToggleInvoiced(value);
-    default: {
-      const unreachable: never = kind;
-      return unreachable;
-    }
+function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
+  if (typeof raw !== "string") return null;
+  try {
+    const parsed = JSON.parse(raw) as { kind?: string };
+    const kind = parsed?.kind as MoneyCommand["kind"] | undefined;
+    return kind !== undefined && COMMAND_KINDS.has(kind) ? (parsed as MoneyCommand) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -239,16 +134,11 @@ async function submitCommand(
   if (response.status === 401) return { status: "unauthorized" };
   if (response.status === 409) return { status: "password" };
   if (!response.ok) {
-    try {
-      const payload = await tryReadJson(response, decodeErrorBody);
-      return { status: "denied", code: payload?.error ?? "invalid_voucher_state" };
-    } catch (error) {
-      if (error instanceof DecodeError) return { status: "denied", code: "invalid_voucher_state" };
-      throw error;
-    }
+    const payload = await tryReadJson<{ error?: string }>(response);
+    return { status: "denied", code: payload?.error ?? "invalid_voucher_state" };
   }
   if (command.kind === "create-refund") {
-    const body = await readJson(response, decodeRefundEnvelope);
+    const body = await readJson<VoucherEnvelope>(response);
     return {
       status: "ack",
       ack: {
@@ -261,10 +151,10 @@ async function submitCommand(
     };
   }
   if (command.kind === "create-transfer") {
-    const body = await readJson(response, decodeTransferEnvelope);
+    const body = await readJson<{ transfer: { code: string } }>(response);
     return { status: "ack", ack: { document: "transfer", code: body.transfer.code } };
   }
-  const body = await readJson(response, decodeVoucherEnvelope);
+  const body = await readJson<VoucherEnvelope>(response);
   return {
     status: "ack",
     ack: {
@@ -309,27 +199,21 @@ export async function moneyLoader({ request }: LoaderFunctionArgs): Promise<Resp
     loadOk("/api/catalog/partners"),
     loadEmployees(),
   ]);
-  const board = await readJson(boardResponse, decodeBoard);
+  const board = await readJson<MoneyBoardBody>(boardResponse);
   return {
     screen: "open",
     role,
     board,
     transfers: board.transfers,
-    parties: await readJson(partnerResponse, decodePartyList),
+    parties: toPartyOptions((await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners),
     people: people.map((person) => ({ id: person.id, name: person.name })),
   };
 }
 
 export async function moneyAction({ request }: ActionFunctionArgs): Promise<Response | MoneyActionData> {
   const form = await request.formData();
-  const raw = form.get("command");
-  let command: MoneyCommand;
-  try {
-    command = parseCommand(JSON.parse(typeof raw === "string" ? raw : ""));
-  } catch (error) {
-    if (error instanceof DecodeError || error instanceof SyntaxError) return { error: "invalid_voucher_amount" };
-    throw error;
-  }
+  const command = parseCommand(form.get("command"));
+  if (command === null) return { error: "invalid_voucher_amount" };
   if (command.kind === "toggle-invoiced") {
     const response = await apiFetch(`/api/sales/orders/${command.orderId}/invoiced`, {
       method: "POST",
@@ -357,27 +241,21 @@ export async function blowingLoader(): Promise<MoneyDesk> {
     loadOk("/api/catalog/partners"),
     loadEmployees(),
   ]);
-  const board = await readJson(boardResponse, decodeBoard);
+  const board = await readJson<MoneyBoardBody>(boardResponse);
   return {
     screen: "open",
     role,
     board,
     transfers: board.transfers,
-    parties: await readJson(partnerResponse, decodePartyList),
+    parties: toPartyOptions((await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners),
     people: people.map((person) => ({ id: person.id, name: person.name })),
   };
 }
 
 export async function blowingAction({ request }: ActionFunctionArgs): Promise<Response | MoneyActionData> {
   const form = await request.formData();
-  const raw = form.get("command");
-  let command: MoneyCommand;
-  try {
-    command = parseCommand(JSON.parse(typeof raw === "string" ? raw : ""));
-  } catch (error) {
-    if (error instanceof DecodeError || error instanceof SyntaxError) return { error: "invalid_voucher_amount" };
-    throw error;
-  }
+  const command = parseCommand(form.get("command"));
+  if (command === null) return { error: "invalid_voucher_amount" };
   if (command.kind === "toggle-invoiced") return { error: "invalid_voucher_amount" };
   const result = await submitCommand(command);
   if (result.status === "unauthorized") return redirect("/sign-in");

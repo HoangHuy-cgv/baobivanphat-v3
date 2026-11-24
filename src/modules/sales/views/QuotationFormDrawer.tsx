@@ -32,7 +32,7 @@ import {
   type QuoteDraftLine,
   type QuoteSpecDraft,
 } from "./quotation-frame.ts";
-import type { OptionCustomer, OptionProduct } from "./sales-decode.ts";
+import type { OptionCustomer, OptionProduct } from "./types.ts";
 
 type QuoteChip = {
   key: string;

@@ -1,12 +1,7 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
 import { apiFetch, readJson, tryReadJson, type ChangeRecord } from "../../platform/public.ts";
-import {
-  decodeActionReply,
-  decodeOrderHistory,
-  decodeOrderWorkspace,
-  type OrderWorkspaceBody,
-} from "./sales-decode.ts";
+import type { ActionReply, OrderHistoryBody, OrderWorkspaceBody } from "./types.ts";
 import { salesIntents } from "./sales-intent.ts";
 
 export type SalesActionData = {
@@ -24,14 +19,14 @@ export type SalesActionData = {
 
 async function readHistory(path: string): Promise<ChangeRecord[]> {
   const response = await apiFetch(path);
-  const body = await readJson(response, decodeOrderHistory);
+  const body = await readJson<OrderHistoryBody>(response);
   return body.history;
 }
 
 async function readWorkspace(orderId: string): Promise<OrderWorkspaceBody | undefined> {
   const response = await apiFetch(`/api/sales/orders/${orderId}/workspace`);
   if (!response.ok) return undefined;
-  return await readJson(response, decodeOrderWorkspace);
+  return await readJson<OrderWorkspaceBody>(response);
 }
 
 export async function salesAction({ request }: ActionFunctionArgs): Promise<SalesActionData | Response> {
@@ -48,7 +43,7 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
       ? {}
       : { headers: { "content-type": "application/json" }, body }),
   });
-  const result = await tryReadJson(response, decodeActionReply);
+  const result = await tryReadJson<ActionReply>(response);
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
     return redirect("/change-password");

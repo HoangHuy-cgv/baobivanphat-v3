@@ -80,14 +80,11 @@ export function PurchaseReturnDrawer({
       });
 
       if (!response.ok) {
-        const data = await tryReadJson<{ error?: string }>(response, (raw) => raw as { error?: string });
+        const data = await tryReadJson<{ error?: string }>(response);
         throw new Error(data?.error ?? labelFor("error", "photo_upload_failed"));
       }
 
-      const body = await readJson<{ key: string; url: string }>(
-        response,
-        (raw) => raw as { key: string; url: string },
-      );
+      const body = await readJson<{ key: string; url: string }>(response);
       setPhotoKey(body.key);
       setPhotoUrl(body.url);
     } catch (err: unknown) {

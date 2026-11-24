@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { MoneyBoard } from "../../cash/public.ts";
-import type { MoneyDesk } from "./decode.ts";
+import type { MoneyDesk } from "./types.ts";
 import { assemble, decodeLens, href, resolve, resolveBlowing, type MoneyRoute } from "./lens.ts";
 import { LEDGER_FILTERS } from "./labels.ts";
 

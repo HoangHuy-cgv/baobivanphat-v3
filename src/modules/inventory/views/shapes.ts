@@ -1,11 +1,8 @@
-import { count, listOf, nullable, obj, oneOf, text } from "../../platform/public.ts";
-import { STOCK_UNITS, type StockUnit, type StockWarehouse } from "../../supply/public.ts";
-import {
-  STOCK_GROUPS,
-  STOCK_STATUSES,
-  type InventoryPeriod,
-  type StockGroup,
-  type StockStatus,
+import type { StockUnit, StockWarehouse } from "../../supply/public.ts";
+import type {
+  InventoryPeriod,
+  StockGroup,
+  StockStatus,
 } from "../model/inventory.ts";
 
 export type StockBalanceRow = {
@@ -69,47 +66,3 @@ export const STOCK_MOVES = [
   "print_writeoff",
 ] as const;
 
-const decodeRow = obj<StockBalanceRow>({
-  id: text,
-  warehouse: oneOf(["van_phat", "blowing_machine"] as const),
-  name: text,
-  group: oneOf(STOCK_GROUPS),
-  unit: oneOf(STOCK_UNITS),
-  openingQuantity: count,
-  inQuantity: count,
-  outQuantity: count,
-  closingQuantity: count,
-  incomingQuantity: count,
-  unitPrice: nullable(count),
-  closingValue: nullable(count),
-  status: oneOf(STOCK_STATUSES),
-  minStock: nullable(count),
-});
-
-export const decodeStockBalance = obj<StockBalanceView>({
-  period: oneOf(["month", "week", "today", "all"] as const),
-  from: nullable(text),
-  to: text,
-  rows: listOf(decodeRow),
-});
-
-export const decodeStockCard = obj<StockCardView>({
-  item: obj({
-    id: text,
-    name: text,
-    unit: oneOf(STOCK_UNITS),
-    group: oneOf(STOCK_GROUPS),
-  }),
-  warehouse: oneOf(["van_phat", "blowing_machine"] as const),
-  from: nullable(text),
-  to: nullable(text),
-  rows: listOf(
-    obj<StockCardRow>({
-      createdAt: text,
-      move: oneOf(STOCK_MOVES),
-      referenceCode: text,
-      quantity: count,
-      runningBalance: count,
-    }),
-  ),
-});

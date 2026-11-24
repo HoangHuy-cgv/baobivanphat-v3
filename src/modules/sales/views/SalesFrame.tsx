@@ -47,13 +47,7 @@ import {
   ROUTE_LABEL,
 } from "./labels.ts";
 import type { SalesActionData } from "./sales-action.ts";
-import {
-  decodeOrderHistory,
-  decodeOrderWorkspace,
-  type OptionCustomer,
-  type OptionProduct,
-  type OrderWorkspaceBody,
-} from "./sales-decode.ts";
+import type { OptionCustomer, OptionProduct, OrderHistoryBody, OrderWorkspaceBody } from "./types.ts";
 
 function AlertBox({ alert }: { alert: FrameAlert }) {
   return (
@@ -226,11 +220,11 @@ export function SalesFrame({
       ]);
       if (viewSeq.current !== token) return;
       if (wsRes.ok) {
-        const ws = await readJson(wsRes, decodeOrderWorkspace);
+        const ws = await readJson<OrderWorkspaceBody>(wsRes);
         if (viewSeq.current === token) setWorkspaceState({ orderId, data: ws });
       }
       if (histRes.ok) {
-        const body = await readJson(histRes, decodeOrderHistory);
+        const body = await readJson<OrderHistoryBody>(histRes);
         const combined = [
           ...body.history,
           ...body.lines.flatMap((entry) =>

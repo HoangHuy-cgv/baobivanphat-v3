@@ -45,11 +45,17 @@ export async function productionLoader(): Promise<ProductionLoaderData> {
     apiFetch("/api/production/options"),
   ]);
   if (!boardRes.ok || !optionsRes.ok) return { allowed: false };
-  const [board, options] = await Promise.all([
-    readJson(boardRes, (raw) => (raw as { board: ProductionBoardData }).board),
-    readJson(optionsRes, (raw) => (raw as { options: ProductionOptionsData }).options),
+  const [boardBody, optionsBody] = await Promise.all([
+    readJson<{ board: ProductionBoardData }>(boardRes),
+    readJson<{ options: ProductionOptionsData }>(optionsRes),
   ]);
-  return { allowed: true, role: me.employee.role, rights: rightsOf(me.employee.role), board, options };
+  return {
+    allowed: true,
+    role: me.employee.role,
+    rights: rightsOf(me.employee.role),
+    board: boardBody.board,
+    options: optionsBody.options,
+  };
 }
 
 export async function productionAction() {
@@ -59,7 +65,7 @@ export async function productionAction() {
 type DrawerState = { kind: "none" } | { kind: "create" } | { kind: "order" };
 
 async function failureOf(response: Response): Promise<string> {
-  const body = await tryReadJson<{ error?: string }>(response, (raw) => raw as { error?: string });
+  const body = await tryReadJson<{ error?: string }>(response);
   return body?.error ?? "";
 }
 
@@ -98,7 +104,7 @@ export default function ProductionPage() {
       setError(errorText(await failureOf(response)));
       return;
     }
-    const body = await readJson(response, (raw) => raw as { order: WorkOrderView });
+    const body = await readJson<{ order: WorkOrderView }>(response);
     setSelected(body.order);
     setDrawer({ kind: "order" });
   };
@@ -112,7 +118,7 @@ export default function ProductionPage() {
         setError(errorText(await failureOf(response)));
         return;
       }
-      const body = await readJson(response, (raw) => raw as { order?: WorkOrderView });
+      const body = await readJson<{ order?: WorkOrderView }>(response);
       if (body.order !== undefined) setSelected(body.order);
       refresh();
     } catch {
@@ -125,7 +131,7 @@ export default function ProductionPage() {
   const create = async (payload: CreatePayload) => {
     const response = await apiFetch("/api/production/orders", { method: "POST", json: payload });
     if (!response.ok) throw new Error(await failureOf(response));
-    const body = await readJson(response, (raw) => raw as { order: WorkOrderView });
+    const body = await readJson<{ order: WorkOrderView }>(response);
     setSelected(body.order);
     setRework(null);
     setDrawer({ kind: "order" });
