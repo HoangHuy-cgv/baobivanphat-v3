@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -160,11 +161,12 @@ jobs:
           path: .audit/evidence/*/verdict-*.json
           if-no-files-found: warn
   tla:
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, windows, pc]
     timeout-minutes: 10
     defaults:
       run:
-        shell: bash
+        shell: pwsh
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -172,19 +174,23 @@ jobs:
       - uses: actions/checkout@v5
       - name: Check the three TLA+ specs
         env:
-          TLA_JAR_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+          TLA_JAR_SHA256: fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713
         run: |
-          jar="$RUNNER_TEMP/tla2tools.jar"
-          if [ ! -f "$jar" ]; then
-            curl -fsSL -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.7.1/tla2tools.jar
-          fi
-          echo "$TLA_JAR_SHA256  $jar" | sha256sum -c -
-          cp -r docs/tech/tla "$RUNNER_TEMP/tla"
-          cd "$RUNNER_TEMP/tla"
-          for spec in QuotationToOrder OrderAndFulfillment CashAndAllocation; do
-            echo "== $spec"
-            java -jar "$jar" -config "$spec.cfg" "$spec.tla"
-          done
+          $jar = Join-Path $env:RUNNER_TEMP "tla2tools.jar"
+          if (-not (Test-Path $jar)) {
+            Invoke-WebRequest -Uri "https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar" -OutFile $jar
+          }
+          $hash = (Get-FileHash $jar -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne $env:TLA_JAR_SHA256) { throw "tla2tools.jar sha256 $hash does not match" }
+          $work = Join-Path $env:RUNNER_TEMP "tla"
+          if (Test-Path $work) { Remove-Item $work -Recurse -Force }
+          Copy-Item -Recurse docs/tech/tla $work
+          Set-Location $work
+          foreach ($spec in @("QuotationToOrder", "OrderAndFulfillment", "CashAndAllocation")) {
+            Write-Output "== $spec"
+            java -jar $jar -config "$spec.cfg" "$spec.tla"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
 
   merge:
     if: github.event_name == 'pull_request'
@@ -193,7 +199,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    needs: [check, browser, merge-e2e, tla]
+    needs: [check, browser, merge-e2e]
     concurrency:
       group: merge-main
       cancel-in-progress: false
