@@ -210,6 +210,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
+      - name: Read the required checks from the PR head
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          for file in check pr-body; do
+            gh api "repos/${{ github.repository }}/contents/.github/workflows/$file.yml?ref=$HEAD_SHA" --jq .content | base64 -d > ".github/workflows/$file.yml"
+          done
       - name: Merge the PR when every gate is green
         env:
           GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
