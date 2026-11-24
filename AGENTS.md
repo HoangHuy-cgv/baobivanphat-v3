@@ -16,7 +16,7 @@ Index only. Enforced rules live in code, linters, and `docs/tech/gates.md` (chec
 - Fix only after reproducing a failure (local logs or CI artifact); never patch blindly on non-repro CI runs.
 - Behavior or UI changes must update their owning doc (`docs/business/`, `docs/designs/ui-contract.md`, `docs/FEATURES.md`).
 - Mandatory UI laws in `docs/designs/ui-contract.md` apply including indirect aliases (not caught statically).
-- `../baobivanphat-v1-audit/` is layout reference only; never reuse code. Local `.cloudflare/state` data is disposable.
+- `.cloudflare/state` holds imported real data that is not reproducible; never wipe it. `.cloudflare/state-e2e` is disposable.
 - Never weaken assertions or skip checks.
 
 ## Loop & Done
