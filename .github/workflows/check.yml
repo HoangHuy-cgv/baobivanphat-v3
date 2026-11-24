@@ -3,6 +3,10 @@ name: check
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - '.github/**'
+      - '**/*.md'
   pull_request:
     types: [opened, synchronize, reopened]
 
@@ -74,10 +78,10 @@ jobs:
           fi
           base="${{ github.event.pull_request.base.sha }}"
           changed=$(git diff --name-only "$base...HEAD")
-          runnable=$(printf '%s\n' "$changed" | grep -vE '^(docs/|\.github/)|\.(md|d\.mts)$' | head -n 1 || true)
-          if [ -z "$runnable" ]; then
+          app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
+          if [ -z "$app" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No runnable change, so the browser suite is skipped."
+            echo "No app change, so the browser suite is skipped."
           else
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
@@ -133,14 +137,41 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch --match-head-commit "${{ github.event.pull_request.head.sha }}"
 
-  deploy:
+  scope:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      deploy: ${{ steps.changed.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - id: changed
+        run: |
+          before="${{ github.event.before }}"
+          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+            before="HEAD~1"
+          fi
+          changed=$(git diff --name-only "$before" "${{ github.sha }}")
+          app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|scripts/d1-migrate-production\.mjs|scripts/db-migrate\.mjs)$' | head -n 1 || true)
+          if [ -n "$app" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.scope.outputs.deploy == 'true'
     runs-on: [self-hosted, windows, pc]
     timeout-minutes: 25
     defaults:
       run:
         shell: bash
-    needs: [check, browser]
+    needs: [scope, check, browser]
     environment: production
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
