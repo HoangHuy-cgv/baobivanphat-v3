@@ -2,6 +2,7 @@ import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { Drawer } from "../../platform/public.ts";
 import { formatMoney, formatNumber, parseFormattedNumber } from "./format.ts";
+import { SilkJobSlip } from "./PrintSilkJobSlip.tsx";
 import type { PrintJobView } from "./types.ts";
 
 function jobTone(state: PrintJobView["state"]): "warning" | "success" | "danger" | "muted" | "primary" {
@@ -130,6 +131,7 @@ export function SilkJobViewDrawer({
       onPrint={() => window.print()}
       onClose={onClose}
     >
+      <SilkJobSlip job={job} />
       <div className="purchase-drawer-body">
         <table className="purchase-drawer-lines-table">
           <thead>

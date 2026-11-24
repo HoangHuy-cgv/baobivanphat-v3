@@ -622,3 +622,200 @@ test("a silk job prices a stocked pouch by size class and its return writes off 
     -5,
   ]);
 });
+
+test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"] }, async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  await establishSession(page, DIRECTOR);
+
+  const silkResponse = await page.request.post("/api/catalog/partners", {
+    data: {
+      name: `In A5 ${stamp}`,
+      roles: ["supplier"],
+      supplierKind: "silk",
+      supplierPaymentMode: "credit",
+    },
+  });
+  expect(silkResponse.status()).toBe(201);
+
+  const customerResponse = await page.request.post("/api/catalog/partners", {
+    data: { name: `KH A5 ${stamp}`, roles: ["customer"], customerPaymentMode: "postpaid" },
+  });
+  expect(customerResponse.status()).toBe(201);
+  const customerId = ((await customerResponse.json()) as { partner: { id: string } }).partner.id;
+
+  const pouchName = `Tui A5 ${stamp}`;
+  const pouchResponse = await page.request.post("/api/catalog/products", {
+    data: {
+      name: pouchName,
+      productGroup: "tui_ngcs",
+      printType: "silk_screen",
+      pouchStyle: "stand_up_pouch",
+      sealType: "back_center",
+      closure: "spout",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      bottomGussetMm: "40",
+      sizeClass: "medium",
+      colour: "yellow",
+      silkPrintPrice: 900,
+      sellingPrice: "9400",
+    },
+  });
+  expect(pouchResponse.status()).toBe(201);
+  const pouchId = ((await pouchResponse.json()) as { product: { id: string } }).product.id;
+
+  const materialResponse = await page.request.post("/api/catalog/materials", {
+    data: { name: `Mang A5 ${stamp}`, group: "film", unit: "kg" },
+  });
+  expect(materialResponse.status()).toBe(201);
+  const materialId = ((await materialResponse.json()) as { material: { id: string } }).material.id;
+  const pouchBom = await page.request.post(`/api/catalog/products/${pouchId}/bom`, {
+    data: { lines: [{ materialId, quantity: "1", unit: "kg" }] },
+  });
+  expect(pouchBom.status()).toBe(200);
+
+  const seedPouch = await page.request.post("/api/inventory/adjust", {
+    data: { itemId: pouchId, warehouse: "van_phat", actualQuantity: 60, note: `Seed ${stamp}` },
+  });
+  expect(seedPouch.status()).toBe(201);
+
+  const pouchOrderResponse = await page.request.post("/api/sales/orders", {
+    data: {
+      customerId,
+      brand: `In A5 ${stamp}`,
+      orderType: "new_print",
+      designFileKey: `design/silk-a5-pouch-${stamp}.png`,
+      lines: [{ productId: pouchId, quantity: 60, unitPrice: 9400 }],
+    },
+  });
+  expect(pouchOrderResponse.status()).toBe(201);
+  const pouchOrderId = ((await pouchOrderResponse.json()) as { order: { id: string } }).order.id;
+  expect((await page.request.post(`/api/sales/orders/${pouchOrderId}/confirm`)).status()).toBe(200);
+  const pouchDetail = (await (
+    await page.request.get(`/api/sales/orders/${pouchOrderId}`)
+  ).json()) as { order: { lines: { id: string }[] } };
+  const pouchSalesLineId = pouchDetail.order.lines[0]?.id ?? "";
+  expect(pouchSalesLineId).not.toBe("");
+
+  const filmName = `Tui mang A5 ${stamp}`;
+  const filmResponse = await page.request.post("/api/catalog/products", {
+    data: {
+      name: filmName,
+      productGroup: "single_film_pouch",
+      printType: "silk_screen",
+      pouchStyle: "pillow_bag",
+      sealType: "back_center",
+      closure: "open",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      sellingPrice: "60000",
+    },
+  });
+  expect(filmResponse.status()).toBe(201);
+  const filmProductId = ((await filmResponse.json()) as { product: { id: string } }).product.id;
+
+  const seedFilm = await page.request.post("/api/inventory/adjust", {
+    data: { itemId: filmProductId, warehouse: "van_phat", actualQuantity: 25, note: `Seed ${stamp}` },
+  });
+  expect(seedFilm.status()).toBe(201);
+
+  const filmOrderResponse = await page.request.post("/api/sales/orders", {
+    data: {
+      customerId,
+      brand: `In A5 ${stamp}`,
+      orderType: "new_print",
+      designFileKey: `design/silk-a5-film-${stamp}.png`,
+      lines: [{ productId: filmProductId, quantity: 25, unitPrice: 60_000 }],
+    },
+  });
+  expect(filmOrderResponse.status()).toBe(201);
+  const filmOrderId = ((await filmOrderResponse.json()) as { order: { id: string } }).order.id;
+  expect((await page.request.post(`/api/sales/orders/${filmOrderId}/confirm`)).status()).toBe(200);
+  const filmDetail = (await (
+    await page.request.get(`/api/sales/orders/${filmOrderId}`)
+  ).json()) as { order: { lines: { id: string }[] } };
+  const filmSalesLineId = filmDetail.order.lines[0]?.id ?? "";
+  expect(filmSalesLineId).not.toBe("");
+
+  await page.goto("/purchase");
+  await page.getByTestId("purchase-tab-silk").click();
+  await expect(page.getByTestId("silk-purchase-table")).toBeVisible();
+  await page.getByLabel(`Chọn ${pouchName}`).check();
+  await page.getByLabel(`Chọn ${filmName}`).check();
+  await page.getByTestId("silk-create-job-btn").click();
+  await expect(page.locator(".drawer-panel")).toBeVisible();
+  await page.getByTestId(`silk-line-price-${filmSalesLineId}`).fill("45000");
+
+  const [dispatched] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/purchase/print-jobs" &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId("silk-dispatch-submit-btn").click(),
+  ]);
+  expect(dispatched.status()).toBe(201);
+  const job = ((await dispatched.json()) as {
+    printJob: {
+      id: string;
+      code: string;
+      lines: {
+        id: string;
+        salesOrderCode: string | null;
+        unit: "piece" | "kg";
+        sent: number;
+        unitPrice: number | null;
+      }[];
+    };
+  }).printJob;
+  expect(job.lines).toHaveLength(2);
+
+  await page.goto("/purchase");
+  await page.getByTestId("purchase-tab-silk").click();
+  await page.locator(`tr[data-testid="silk-job-row-${job.id}"]`).click();
+  await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
+
+  const slip = page.getByTestId("silk-slip");
+  await expect(slip).toBeHidden();
+
+  await page.emulateMedia({ media: "print" });
+  await expect(slip).toBeVisible();
+  await expect(page.locator("#root")).toBeHidden();
+
+  await expect(slip).toContainText(job.code);
+  const number = new Intl.NumberFormat("vi-VN");
+  const money = (value: number) => `${number.format(value)} đ`;
+  for (const line of job.lines) {
+    const row = page.getByTestId(`silk-slip-row-${line.id}`);
+    await expect(row).toBeVisible();
+    if (line.salesOrderCode === null) throw new Error("a dispatch line must name its sales order");
+    if (line.unitPrice === null) throw new Error("a dispatch line must carry its silk price");
+    await expect(row).toContainText(line.salesOrderCode);
+    await expect(row).toContainText(line.unit === "kg" ? "kg" : "túi");
+    await expect(row).toContainText(number.format(line.sent));
+    await expect(row).not.toContainText(money(line.unitPrice));
+  }
+  await expect(slip).not.toContainText("Còn phải trả");
+  await expect(slip).not.toContainText("đ");
+
+  const box = await slip.boundingBox();
+  if (box === null) throw new Error("the A5 slip must be laid out for print");
+  expect(Math.abs(box.width - 559.4)).toBeLessThanOrEqual(2);
+  expect(Math.abs(box.height - 793.7)).toBeLessThanOrEqual(2);
+
+  await page.emulateMedia({ media: "screen" });
+  await expect(slip).toBeHidden();
+  await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
+});
