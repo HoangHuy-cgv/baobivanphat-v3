@@ -400,6 +400,18 @@ test("the stage board runs a spouted order through three columns, badges, and th
     await page.reload();
     await expect(page.getByTestId(`production-badge-settlement-accessories-${workOrder.id}`)).toHaveCount(0);
     await openCard(page, "accessories", workOrder.id);
+    await page.getByTestId("production-stage-select").selectOption("accessories");
+    await page.getByTestId("production-stage-output").fill("901");
+    const [aboveCut] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/production/orders/${workOrder.id}/stages/accessories/output`) &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-stage-add").click(),
+    ]);
+    expect(aboveCut.status()).toBe(400);
+    expect(((await aboveCut.json()) as { error?: string }).error).toBe("accessory_above_cut");
     await addOutput(page, workOrder.id, "accessories", "900");
     await expect(page.getByTestId(`production-stage-accessories`)).toContainText("900");
     await closeDrawer(page);
