@@ -7,6 +7,7 @@ const steps = [
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "features", command: "node scripts/check-features.mjs" },
+  { name: "labels", command: "node scripts/gen-labels.mjs --check" },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
