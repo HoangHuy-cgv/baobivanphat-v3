@@ -184,6 +184,12 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await expect(page.getByTestId("po-view-status")).toContainText("Nhận một phần");
 
+  const cancelBlocked = await page.request.post(`/api/purchase/orders/${poId}/cancel`, {
+    data: { reason: "Thu huy sau khi nhan hang" },
+  });
+  expect(cancelBlocked.status()).toBe(400);
+  expect(((await cancelBlocked.json()) as { error?: string }).error).toBe("po_has_posted_receipts");
+
   await page.getByTestId("po-return-open-btn").click();
   await expect(page.locator(".drawer-panel")).toContainText("Phiếu trả hàng");
   await expect(page.getByTestId("return-submit-btn")).toBeVisible();
