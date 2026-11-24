@@ -48,6 +48,7 @@ describe("quotation model", () => {
     const expiresAt = expiresAtFromPriced(pricedAt);
     expect(isQuotationExpired("priced", expiresAt, new Date("2026-11-16T16:59:59Z"))).toBe(false);
     expect(isQuotationExpired("priced", expiresAt, new Date("2026-11-16T17:00:01Z"))).toBe(true);
+    expect(isQuotationExpired("priced", null, new Date("2027-01-01"))).toBe(false);
     expect(isQuotationExpired("converted", expiresAt, new Date("2026-12-01T00:00:00Z"))).toBe(
       false,
     );
