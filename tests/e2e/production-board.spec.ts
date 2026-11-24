@@ -426,6 +426,19 @@ test("the stage board runs a spouted order through three columns, badges, and th
     expect(issued.status()).toBe(201);
     expect(closingOf(await stockRows(page), filmId)).toBe(4700);
     await expect(page.getByTestId("production-issues").locator("tbody tr")).toHaveCount(issuesBefore + 1);
+
+    await page.getByTestId("production-issue-material").selectOption(filmId);
+    await page.getByTestId("production-issue-qty").fill("5000");
+    const [shortIssue] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/production/orders/${workOrder.id}/issues`) &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-issue-submit").click(),
+    ]);
+    expect(shortIssue.status()).toBe(400);
+    expect(((await shortIssue.json()) as { error?: string }).error).toBe("negative_stock");
     await closeDrawer(page);
   });
 
