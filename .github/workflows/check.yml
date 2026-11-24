@@ -112,6 +112,9 @@ jobs:
   merge-e2e:
     runs-on: [self-hosted, windows, pc]
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     needs: browser
     steps:
       - name: Refuse fork PRs on the self-hosted runner
@@ -154,7 +157,7 @@ jobs:
         if: always() && steps.scope.outputs.skip != 'true'
         with:
           name: feature-verdicts
-          path: .audit/evidence/features/*.json
+          path: .audit/evidence/*/verdict-*.json
           if-no-files-found: warn
   tla:
     runs-on: [self-hosted, linux, vps]
@@ -177,6 +180,9 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: [self-hosted, windows, pc]
     timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
     needs: [check, browser, merge-e2e, tla]
     concurrency:
       group: merge-main
