@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
-import type { Env } from "../../platform/public.ts";
+import { listChanges, type Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
   session: null as { actor: { userId: string; phone: null; name: string }; role: string; employeeId: string } | null,
@@ -251,6 +251,30 @@ describe("order-driven purchase orders", () => {
     expect(closed.amount).toBe(2_376_000);
     expect(closed.subtotal).toBe(2_200_000);
     expect(closed.vat).toBe(176_000);
+  });
+
+  it("records each edited line field with the reason and both values", async () => {
+    const order = await orderPurchase();
+    const lineId = order.lines[0]?.id ?? "";
+    signIn("accountant");
+    const edited = po(
+      await answered(
+        await editPurchaseOrder(
+          env,
+          req({
+            reason: "supplier raised film price",
+            lines: [{ id: lineId, kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1000, unitPrice: 6000 }],
+          }),
+          order.id,
+        ),
+      ),
+    );
+    expect(edited.subtotal).toBe(6_000_000);
+    expect(await listChanges(env, "purchase_order_line", lineId)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ field: "unit_price", before: "5000", after: "6000", reason: "supplier raised film price" }),
+      ]),
+    );
   });
 
   it("returns goods only with an uploaded photo and within the source receipt", async () => {
