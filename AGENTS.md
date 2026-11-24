@@ -30,8 +30,9 @@ A rule only a document states is a rule that drifts.
 
 ## Loop & Done
 
-- CI merges: once `check` and `browser` are green, the `merge` job runs its gate and then `gh pr merge --squash`. A local commit on one disk is not Done; CI green plus the `e2e-screenshots-<shard>` artifact is the record.
-- A change a verifier can run as a user gets a pull request and that verdict. A change nobody can run, such as a label, a heading, or a comment, needs no pull request of its own and rides with the next change that can be run. Green CI alone is not a verdict, because it never ran the change the way a user does.
+- CI merges: once `check` and `browser` are green, the `merge` job runs `gh pr merge --squash`. A local commit on one disk is not Done; CI green plus the `e2e-screenshots-<shard>` artifact is the record.
+- Green CI is a verdict only when the suite drove the flow. A claim with no assertion is not evidence, and a screenshot with no expected state is a model agreeing with itself.
+- A change that alters user-visible behavior changes or adds the spec that asserts it in the same pull request. A change nobody can run, such as a label, a heading, or a comment, rides with the next change that can be run.
 
 ## Pointers (read on demand)
 
