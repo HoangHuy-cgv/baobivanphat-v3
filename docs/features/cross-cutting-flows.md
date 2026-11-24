@@ -16,6 +16,63 @@ End-to-end user journeys that span multiple screens, roles, and modules. Read th
 3. Open `/catalog` (`Sản phẩm`) as `Giám đốc` or `Kế toán` (`0901000002`) to verify the converted product initially shows quoted `Chất liệu` read-only and hides it once BOM rows are saved.
 4. Open `/money` as `Kế toán` (`0901000002`) or `Giám đốc` (`0901000003`) to verify `Phải thu` and `Phiếu thu` reflect every payment and draft approval made from `/sales`.
 
+## Diagrams
+
+Each diagram is the same fact as the bullets above, in a shape a reviewer reads at a glance next to the screenshots. Change the diagram and the bullet together.
+
+Quotation to order to BOM.
+
+```mermaid
+stateDiagram-v2
+    [*] --> XinGia: Sales tạo trên /quotations
+    XinGia --> DaBaoGia: QLSX hoặc Giám đốc báo giá, MOQ, phí trục
+    DaBaoGia --> ChoCoc: Sales bấm Chuyển thành đơn
+    ChoCoc --> CoBOM: QLSX, Giám đốc hoặc Kế toán nhập BOM
+    CoBOM --> [*]
+    note right of ChoCoc
+        Sản phẩm đã chuyển hiện Chất liệu đã báo giá
+        chỉ để đọc, chưa sửa được, cho tới khi có BOM
+    end note
+```
+
+Draft order to posted receipt to `Chốt đơn`.
+
+```mermaid
+stateDiagram-v2
+    [*] --> ChoCoc
+    ChoCoc --> ChoCoc: Sales tạo Phiếu thu nháp
+    ChoCoc --> DaChot: Kế toán hoặc Giám đốc bấm Ghi sổ
+    DaChot --> CoTuyen: QLSX hoặc Giám đốc chọn Tuyến
+    CoTuyen --> [*]
+    note right of ChoCoc
+        Tuyến bị ẩn với Túi màng ghép
+        cho tới khi Chốt đơn qua Gate 1
+    end note
+```
+
+Posted receipt to receivable to refund.
+
+```mermaid
+flowchart LR
+    A[Phiếu thu đã ghi sổ] --> B[Phải thu của đơn hàng]
+    B --> C{Còn dư sau khi trừ?}
+    C -- không --> D[Số dư khớp]
+    C -- có --> E[Tiền chờ phân bổ]
+    E --> F[Hoàn khách, Giám đốc duyệt]
+```
+
+Which role reaches which surface.
+
+```mermaid
+flowchart LR
+    KD[Kinh doanh] --> KD1[Đối tác của mình]
+    KD --> KD2[Xin giá của mình]
+    KD --> KD3[Đơn hàng của mình]
+    QLSX[QLSX] --> Q1[Báo giá Xin giá]
+    QLSX --> Q2[Chọn Tuyến trên Đơn hàng]
+    QLSX -. không được .-> Q3[Tạo hoặc sửa Đơn hàng]
+```
+
 ## Driving it with Playwright & control-v3
 
 - **Full multi-role handoffs in E2E:** Run `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts tests/e2e/product-bom.spec.ts tests/e2e/catalog-screen-access.spec.ts`.
