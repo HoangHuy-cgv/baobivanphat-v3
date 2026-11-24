@@ -16,21 +16,21 @@ Read this file before naming anything. Do not invent a second label for a concep
 
 ## 0. How a label is declared
 
-A label row is the only place a printed Vietnamese string is decided, and every label row is machine
-readable. A row in a table whose header carries a `Code` cell and a `Label` cell declares one label.
+A label row is the only place a printed Vietnamese string is decided. A row in a table whose header
+carries a `Code` cell and a `Label` cell declares one label.
 
 - The code cell is `namespace/code`, lower snake case on both sides. A bare code is never a key,
   because `sales` is a role, a screen, and a work order origin at once.
 - The label cell is the exact text the UI prints, with no leading or trailing space. `—` means the
   concept has no printed text and produces no label.
 - The label cell carries a unit inside the text, as in `Bước cắt (mm)`. No view appends a unit.
-- One code, one row. One text, one spelling. Two keys may share one text only when a row in
-  [`label-collisions.tsv`](label-collisions.tsv) states why, and that row cites the section here that
-  already allows the share.
+- One code, one row. One text, one spelling. Two keys share one text only when the share is obvious
+  in this file; a second spelling of the same concept is a defect.
 
-`src/labels/glossary.gen.ts` is generated from these rows by `scripts/gen-labels.mjs`, and
-`scripts/check-labels.mjs` fails the build when the two disagree. A view reads a label through
-`src/labels/index.ts`. No view holds a Vietnamese label of its own, and no service sends one.
+The UI text lives in plain TypeScript in `src/labels/labels.ts`, and a view reads it through
+`src/labels/index.ts`. Nothing generates that file: when a row here changes, the same edit changes
+the registry, so the two cannot drift. No view holds a Vietnamese label of its own, and no service
+sends one.
 
 ### 0.1 Namespaces
 

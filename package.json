@@ -15,8 +15,7 @@
     "db:migrate": "node scripts/db-migrate.mjs",
     "clean": "node scripts/clean.mjs",
     "test": "vitest run",
-    "test:e2e": "node scripts/run-e2e.mjs",
-    "merge": "node scripts/merge-when-green.mjs"
+    "test:e2e": "node scripts/run-e2e.mjs"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "1.7.15",

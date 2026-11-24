@@ -2,7 +2,7 @@ name: ci notify
 
 on:
   workflow_run:
-    workflows: ["check", "pr-body"]
+    workflows: ["check"]
     types: [completed]
 
 permissions:

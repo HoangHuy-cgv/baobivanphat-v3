@@ -1,4 +1,3 @@
-// @generated
 export const LABELS = {
   accessory_kind: {
     fit_handle: "Quai nhựa",

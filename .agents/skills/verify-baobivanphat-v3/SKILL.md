@@ -1,11 +1,11 @@
 ---
 name: verify-baobivanphat-v3
-description: "Launch, health-check, and drive the Bao Bì Vạn Phát v3 app (React on Cloudflare Workers via Vite) to verify a user-facing path with reproducible evidence: screenshots, ARIA, exit codes, and optional before/after pairs. Use when you must verify a change in the real app, reproduce a UI or refusal bug, or answer what a screen actually does. This is runtime evidence; formal invariants and intent review live in their own layers."
+description: "Launch, health-check, and drive the Bao Bì Vạn Phát v3 app (React on Cloudflare Workers via Vite) to verify a user-facing path with reproducible evidence: screenshots, ARIA, exit codes, and optional before/after pairs. Use when you must verify a change in the real app, reproduce a UI or refusal bug, or answer what a screen actually does."
 ---
 
 # Verify Bao Bì Vạn Phát v3
 
-Office web app for a flexible-packaging factory: orders, buying, stock, production, delivery, money. Vietnamese labels, English codes. The surface a user touches is the browser UI at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`. This skill drives the browser and verifies **one executed user path**. It does not prove a flow invariant or a user's intent.
+Office web app for a flexible-packaging factory: orders, buying, stock, production, delivery, money. Vietnamese labels, English codes. The surface a user touches is the browser UI at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`. This skill drives the browser and verifies **one executed user path**.
 
 Read `docs/features/README.md` for the map, then the feature's recipe in the same directory. The recipe's `How to get to it (user POV)` is the canonical list of entry points.
 
@@ -13,12 +13,10 @@ Read `docs/features/README.md` for the map, then the feature's recipe in the sam
 
 | Layer | Owns | Here |
 | :--- | :--- | :--- |
-| Static | `pnpm check`: docs, policy, comments, architecture, typecheck, lint, build, unit tests | CI owns it; this skill does not re-run it |
+| Static | `pnpm check`: comments, architecture, features, dev port, binding types, typecheck, lint, build, unit tests | CI owns it; this skill does not re-run it |
 | Runtime | One user path, role, viewport, and its artifacts | This skill |
-| Formal | TLA+ models and user-POV statecharts for three lifecycles | Referenced below, not replaced |
-| Intent | A human compares the statechart with the captured before/after | Evidence for that review |
 
-A passing screen is not a proof of a modeled invariant, and a screenshot is not a proof of intent.
+A passing screen proves one executed path. It is not a proof of every entry point, and a screenshot is not a proof of intent.
 
 ## Preconditions
 
@@ -100,16 +98,6 @@ node scripts/control-v3.mjs session --phone 0901000004
 
 Use Vercel's `agent-browser` for multi-step forms, role switching, or DOM ref debugging. It writes no `.exit`/JSON contract, so its screenshots are not final evidence. Mint a dev session with `session --phone <phone>`, load the state, and close sessions cleanly (`agent-browser close --all`). Final evidence must be a spec or a `control-v3` artifact.
 
-## Formal layer
-
-- Specs `docs/tech/tla/`, statecharts `docs/tech/statecharts.md`, drift test `tests/unit/tla-statechart-invariants.test.ts`, gate row `docs/tech/gates.md`.
-- If you change a state, guard, transition, or conservation rule, update the statechart and the spec and run the drift test.
-- A screen proves one executed path, not a modeled invariant.
-
-## Intent check
-
-Open `docs/tech/statecharts.md`, name the transition this change affects, and compare the captured before/after (or the spec's trace) with that transition. If the app and the statechart disagree, stop: either the code or the statechart is wrong. Do not silently accept the screen as the new truth.
-
 ## Evidence
 
 Canonical rule set: `docs/features/README.md` §Proof and skip reporting. This section adds the tool-specific evidence schema.
@@ -128,9 +116,9 @@ The handover to the operator is visual. CI uploads the final screen of every bro
 
 - one path, one role, one viewport. Not every entry point, every role, or every path;
 - not a physical phone, a printer, or a Cloudflare deploy;
-- not a formal invariant (TLA+) and not Lean;
+- not a formal invariant and not Lean;
 - not the user's intent;
-- `pnpm check` covers the deterministic gates (docs, policy, comments, architecture, typecheck, lint, build, unit tests), but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` desktop by default or `390x844` mobile with `--viewport mobile` (or custom `WxH`);
+- `pnpm check` covers the deterministic gates (comments, architecture, features, dev port, binding types, typecheck, lint, build, unit tests), but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` desktop by default or `390x844` mobile with `--viewport mobile` (or custom `WxH`);
 - no property-based UI testing, visual regression, or real-device accessibility audit.
 
 ## Cleanup

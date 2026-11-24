@@ -12,7 +12,6 @@ export type ApiGate = (context: ApiContext, next: Next) => Promise<Response | vo
 
 type RouteAccess = "public" | "authenticated" | "employee";
 
-// #route-access
 export type ApiRoute = { method: ApiMethod; path: string; access: RouteAccess; handler: ApiHandler };
 
 export type ApiGateEntry = { path: string; handler: ApiGate };

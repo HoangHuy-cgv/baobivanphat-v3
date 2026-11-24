@@ -1,5 +1,0 @@
-# Paths the docs may name while the file does not exist.
-#
-# One row per path: path | why it is missing | the row that closes it.
-# check-docs.mjs skips these, and fails when one of them starts existing, so a row cannot outlive
-# its reason. A path that is not listed here fails the check.

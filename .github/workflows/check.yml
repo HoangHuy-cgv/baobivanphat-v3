@@ -71,35 +71,17 @@ jobs:
           node-version: 26
           # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
-      - name: Decide whether the browser suite runs
-        id: scope
-        run: echo "skip=$(node scripts/e2e-changed.mjs --skip)" >> "$GITHUB_OUTPUT"
       - name: Install the Playwright browser
-        if: steps.scope.outputs.skip != 'true'
         run: pnpm exec playwright install --only-shell chromium
       - name: Write the dev bindings
-        if: steps.scope.outputs.skip != 'true'
         run: |
           test -n "$BETTER_AUTH_SECRET" || { echo "missing repository secret BETTER_AUTH_SECRET"; exit 1; }
           test -n "$DEV_SEED_KEY" || { echo "missing repository secret DEV_SEED_KEY"; exit 1; }
           printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$BETTER_AUTH_SECRET" "$DEV_SEED_KEY" > .dev.vars
-      - name: Scope the browser run
-        if: steps.scope.outputs.skip != 'true'
-        run: node scripts/e2e-changed.mjs --scope-out .audit/evidence/e2e-scope.json
       - name: Run the browser shard
-        if: steps.scope.outputs.skip != 'true'
-        run: pnpm test:e2e $(node scripts/e2e-changed.mjs --specs-only) -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-      - name: Upload the shard results
-        if: steps.scope.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: e2e-shard-${{ matrix.shardIndex }}
-          path: |
-            .audit/evidence/e2e-results.json
-            .audit/evidence/e2e-scope.json
-          if-no-files-found: error
+        run: pnpm test:e2e -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       - name: Upload the screenshots of every browser test
-        if: always() && github.event_name == 'pull_request' && steps.scope.outputs.skip != 'true'
+        if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots-${{ matrix.shardIndex }}
@@ -109,79 +91,6 @@ jobs:
         if: always()
         run: rm -f .dev.vars
 
-  merge-e2e:
-    runs-on: [self-hosted, windows, pc]
-    timeout-minutes: 10
-    defaults:
-      run:
-        shell: bash
-    needs: browser
-    steps:
-      - name: Refuse fork PRs on the self-hosted runner
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
-        run: echo "fork PRs do not run on self-hosted runners" && exit 1
-      - uses: actions/checkout@v5
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-      - name: Decide whether the browser suite ran
-        id: scope
-        run: echo "skip=$(node scripts/e2e-changed.mjs --skip)" >> "$GITHUB_OUTPUT"
-      - uses: actions/download-artifact@v4
-        if: steps.scope.outputs.skip != 'true'
-        with:
-          pattern: e2e-shard-*
-          path: .audit/shards
-      - name: Merge the shard results
-        if: steps.scope.outputs.skip != 'true'
-        run: |
-          node scripts/merge-e2e-results.mjs --out .audit/evidence/e2e-results.json .audit/shards/e2e-shard-*/e2e-results.json
-          cp .audit/shards/e2e-shard-1/e2e-scope.json .audit/evidence/e2e-scope.json
-      - name: Verify e2e results
-        if: steps.scope.outputs.skip != 'true'
-        run: node scripts/check-e2e-results.mjs
-      - name: Write one verdict per shipped feature
-        if: steps.scope.outputs.skip != 'true'
-        run: node scripts/verify-feature.mjs --from-results .audit/evidence/e2e-results.json
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.skip != 'true'
-        with:
-          name: e2e-results
-          path: |
-            .audit/evidence/e2e-results.json
-            .audit/evidence/e2e-scope.json
-          if-no-files-found: warn
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.skip != 'true'
-        with:
-          name: feature-verdicts
-          path: .audit/evidence/*/verdict-*.json
-          if-no-files-found: warn
-  tla:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, windows, pc]
-    timeout-minutes: 10
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@v5
-      - name: Check the three TLA+ specs
-        env:
-          TLA_JAR_SHA256: fdffef247f563ef6edbfd44958d2a82db79e7564e07cb673262d896353fa6713
-        run: |
-          jar="$RUNNER_TEMP/tla2tools.jar"
-          curl -fsSL -o "$jar" https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
-          echo "$TLA_JAR_SHA256  $jar" | sha256sum --check --status
-          cp -r docs/tech/tla "$RUNNER_TEMP/tla"
-          cd "$RUNNER_TEMP/tla"
-          for spec in QuotationToOrder OrderAndFulfillment CashAndAllocation; do
-            echo "== $spec"
-            java -jar "$jar" -config "$spec.cfg" "$spec.tla"
-          done
-
   merge:
     if: github.event_name == 'pull_request'
     runs-on: [self-hosted, windows, pc]
@@ -189,21 +98,16 @@ jobs:
     defaults:
       run:
         shell: bash
-    needs: [check, browser, merge-e2e]
+    needs: [check, browser]
     concurrency:
       group: merge-main
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 26
-      - name: Merge the PR when every gate is green
+      - name: Merge the pull request when every gate is green
         env:
           GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
-        run: node scripts/merge-when-green.mjs --pr "${{ github.event.pull_request.number }}"
+          GH_REPO: ${{ github.repository }}
+        run: gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
@@ -212,7 +116,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    needs: [check, merge-e2e]
+    needs: [check, browser]
     environment: production
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

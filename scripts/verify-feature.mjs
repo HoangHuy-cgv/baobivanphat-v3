@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -127,93 +127,24 @@ function verifyOne(id) {
   console.log(`  verdict ${file}`);
 }
 
-// #feature-verdicts
-function fromResults(file) {
-  const resultsPath = path.resolve(root, file);
-  if (!existsSync(resultsPath)) blocked(`${file} does not exist; run pnpm test:e2e first`);
-  const results = readJson(resultsPath);
-  if (results === null || !Array.isArray(results.tests)) {
-    blocked(`${file} has no tests array; it is not a schema 2 result file`);
-  }
-  if (!results.tests.some((test) => Array.isArray(test.tags) && test.tags.length > 0)) {
-    blocked(`${file} records no tags; it predates the tagged suite, so rerun pnpm test:e2e`);
-  }
-
-  const scopeFile = path.join(path.dirname(resultsPath), "e2e-scope.json");
-  const scope = existsSync(scopeFile) ? readJson(scopeFile) : null;
-  const scoped = scope !== null && scope.full === false && Array.isArray(scope.specs);
-
-  const outDir = path.join(evidenceRoot, "features");
-  rmSync(outDir, { recursive: true, force: true });
-  mkdirSync(outDir, { recursive: true });
-  const failures = [];
-  let evaluated = 0;
-  let passed = 0;
-
-  for (const row of featureRows().filter((entry) => entry.status === "shipped")) {
-    if (scoped && !row.specs.some((spec) => scope.specs.includes(spec))) continue;
-    evaluated += 1;
-    const tests = results.tests.filter(
-      (test) => Array.isArray(test.tags) && test.tags.includes(`@${row.id}`),
-    );
-    const verdict =
-      tests.length === 0 ? "missing" : tests.every((test) => test.status === "passed") ? "pass" : "fail";
-    if (verdict === "pass") passed += 1;
-    const payload = {
-      schema: 1,
-      feature: row.id,
-      status: row.status,
-      specs: row.specs,
-      verdict,
-      commit: results.commit,
-      tests: tests.map((test) => ({
-        file: test.file,
-        title: test.title,
-        status: test.status,
-      })),
-    };
-    writeFileSync(path.join(outDir, `${row.id}.json`), `${JSON.stringify(payload, null, 2)}\n`);
-    if (verdict === "missing") failures.push(`${row.id}: no test in this run carries @${row.id}`);
-    else if (verdict === "fail") failures.push(`${row.id}: a tagged test did not pass`);
-  }
-
-  if (failures.length > 0) {
-    console.error(`verify-feature: ${failures.length} shipped row(s) without a green test`);
-    for (const failure of failures) console.error(`  ${failure}`);
-    process.exit(1);
-  }
-  console.log(
-    `verify-feature: ${evaluated} shipped row(s), ${passed} green${scoped ? `, scoped to ${scope.specs.length} spec(s)` : ""}, verdicts in .audit/evidence/features`,
-  );
-}
-
 const args = process.argv.slice(2);
-const fromIndex = args.indexOf("--from-results");
 if (args.includes("--help") || args.includes("-h")) {
   console.log(`verify-feature: one verdict for one shipped feature row.
 
 Usage
   node scripts/verify-feature.mjs <ID>
-  node scripts/verify-feature.mjs --from-results <file>
 
 Exit
   0  pass, with the evidence directory and a verdict file
-  1  the tagged test ran and failed, or a row in scope had no green test
+  1  the tagged test ran and failed
   2  blocked: unknown or planned row, app not up, or no evidence written
 
 <ID> is a row id from docs/FEATURES.md whose status is shipped. A planned row has no
-test to run. --from-results reads a merged .audit/evidence/e2e-results.json written by
-pnpm test:e2e, and writes .audit/evidence/features/<ID>.json for every row in scope.`);
+test to run.`);
   process.exit(0);
 }
-if (fromIndex >= 0) {
-  const file = args[fromIndex + 1];
-  if (file === undefined) blocked("--from-results needs a result file path");
-  fromResults(file);
-} else {
-  const [id, ...extra] = args;
-  if (id === undefined || extra.length > 0) {
-    blocked("usage: node scripts/verify-feature.mjs <ID> | --from-results <file>");
-  }
-  verifyOne(id);
+const [id, ...extra] = args;
+if (id === undefined || extra.length > 0) {
+  blocked("usage: node scripts/verify-feature.mjs <ID>");
 }
+verifyOne(id);

@@ -1,5 +1,0 @@
-# Gate files a correction row names before the gate exists.
-#
-# One row per path: path | why it is missing | the citing row's symptom.
-# check-corrections.mjs accepts an open row whose gate file is listed here, and fails when one of them
-# starts existing, so a row cannot outlive its reason. A path that is not listed here fails the check.

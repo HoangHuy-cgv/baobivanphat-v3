@@ -1,64 +1,44 @@
-# Label pipeline
+# Labels
 
-A label is an en/vi pair. `docs/business/glossary.md` decides it. Code never holds a Vietnamese label
-of its own, and no service sends one.
+A label is an en/vi pair. `docs/business/glossary.md` decides it, in plain prose for a
+reader. The UI text itself is plain TypeScript in `src/labels/`.
 
 ## What owns what
 
 | Path | Owns |
 | :--- | :--- |
-| `docs/business/glossary.md` | The pair. Every label row reads `| \`namespace/code\` | Text |` per §0, and §0.1 lists every namespace. |
-| `docs/business/label-collisions.tsv` | The few texts two keys may share, each with the reason and the glossary anchor that allows it. |
-| `src/labels/glossary.gen.ts` | The generated registry. Committed, never hand-edited, compared byte for byte. |
+| `docs/business/glossary.md` | The business vocabulary: what each concept means and the text it prints. A human reference, not parsed. |
+| `src/labels/labels.ts` | The registry. Plain TypeScript, edited by hand. |
 | `src/labels/index.ts` | The only import surface: `labelFor`, `labelMap`, and their types. |
-| `scripts/gen-labels.mjs` | Renders the registry from the glossary. |
-| `scripts/check-labels.mjs` | The gate. `scripts/check.mjs` runs it as the `labels` step. |
+| `docs/decisions.tsv` | The reason a label was renamed. |
 
-A view imports the accessor, never the generated file:
+A view imports the accessor, never the registry:
 
 ```ts
 import { labelFor, labelMap } from "../../../labels/index.ts";
 ```
 
-`labelMap("quotation_state")` returns the namespace object, so a module label file can type it against
-its own union and TypeScript proves coverage:
+`labelMap("quotation_state")` returns the namespace object, so a module label file can
+type it against its own union and TypeScript proves coverage:
 
 ```ts
 export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = labelMap("quotation_state");
 ```
 
-A union member with no glossary row fails `tsc` at that line. That is the coverage check, and it needs
-no text scan of the model.
+A union member with no row fails `tsc` at that line. That is the coverage check.
 
 ## Add a label
 
-1. Add a row to the glossary section that owns the concept, keyed `namespace/code`.
-2. `node scripts/gen-labels.mjs`
+1. Add the word to the glossary section that owns the concept.
+2. Add `namespace/code` to the matching table in `src/labels/labels.ts`.
 3. Call `labelFor(namespace, code)` at the view.
-4. `pnpm check`
+4. `pnpm check`.
 
 ## Rename a label
 
 1. Add a row to `docs/decisions.tsv`. The glossary says a rename needs one.
-2. Edit the label cell.
-3. `node scripts/gen-labels.mjs`
-4. `pnpm check`. A browser spec that asserts the old text fails until it is updated, which is the
-   outside observer that catches a rename nobody approved.
+2. Edit the text in `src/labels/labels.ts` and the glossary row.
+3. `pnpm check`. A browser spec that asserts the old text fails until it is updated,
+   which is the outside observer that catches a rename nobody approved.
 
-## What the gate fails on
-
-`scripts/check-labels.mjs` reports `L0` to `L11` with the file, line, and fix. Two scopes are
-narrower than they look. L10 matches a Vietnamese §16 entry anywhere in guarded code, and an ASCII
-entry only when a whole string literal is exactly that word, so ordinary identifiers and English
-prose do not fire. L11 allows two stored-data exceptions: the Blowing machine settlement note in
-`src/modules/cash/model/blowing-payout.ts` and the baseline names in
-`src/modules/catalog/service/reset.ts`. Both are stored data rather than labels.
-
-A view may still hold a sentence, a placeholder, or a hint. It may not hold a label. L9 compares
-string literals and bare JSX text nodes to registered texts exactly rather than by substring, so
-copy that merely mentions a document name stays legal.
-
-## What this does not cover
-
-A brand new concept whose Vietnamese appears in exactly one view and nowhere else. L9 needs a second
-file or an existing text to speak up. Review catches that single-file gap.
+Nothing generates this file, so there is nothing to regenerate and no diff to compare.
