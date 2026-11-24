@@ -123,13 +123,6 @@ export const LABELS = {
     document_code: "Mã chứng từ",
     master_code: "Mã danh mục",
   },
-  collection: {
-    chua_thu: "Chưa thu",
-    da_coc: "Đã cọc",
-    da_thu_du: "Đã thu đủ",
-    da_thu_mot_phan: "Đã thu một phần",
-    hoan_tien: "Hoàn tiền",
-  },
   colour: {
     black: "Đen",
     blue: "Xanh Dương",
@@ -493,14 +486,6 @@ export const LABELS = {
     credit: "Công nợ",
     postpaid: "Trả sau",
     prepaid: "Trả trước",
-  },
-  phone_button: {
-    phone_claim: "Nhận thẻ",
-    phone_complete_step: "Hoàn thành bước",
-    phone_delivery_draft: "Nháp phiếu giao",
-    phone_receipt_draft: "Nháp phiếu nhận",
-    phone_report: "Báo số lượng",
-    phone_resume: "Tiếp tục",
   },
   pouch_style: {
     die_cut_handle: "Túi hột xoài",
