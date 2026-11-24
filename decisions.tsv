@@ -1,0 +1,4 @@
+ts	phase	decision	why	evidence	result
+2026-11-24T00:45:00Z	start	claimed ticket 20261124T004426-pc-smoke-builder	one ticket at a time from the queue	commit 9cd9e29 in workspace.git	queue row moved to claimed
+2026-11-24T00:45:30Z	build	created docs/agent-smoke.md with one line	ticket says add one line; file did not exist yet so created it	docs/agent-smoke.md:1	file created
+2026-11-24T00:45:45Z	gate	running pnpm check	ticket acceptance requires pnpm check exits 0	pending	pending
