@@ -255,6 +255,21 @@ test("the stage board runs a spouted order through three columns, badges, and th
   await expect(page.getByTestId(`production-card-code-accessories-${workOrder.id}`)).toHaveText(workOrder.code);
   await expect(page.getByTestId(`production-badge-settlement-accessories-${workOrder.id}`)).toBeVisible();
 
+  await test.step("an approve that stock cannot cover refuses whole and leaves the order draft", async () => {
+    const starved = await approvedSalesOrder(page, {
+      customerId,
+      productId,
+      quantity: 5000,
+      stamp: stamp + 1,
+    });
+    const blocked = await newWorkOrder(page, starved.lineId);
+    const refused = await api(page, "POST", `/api/production/orders/${blocked.id}/approve`);
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("insufficient_raw_material");
+    const left = await api(page, "GET", `/api/production/orders/${blocked.id}`);
+    expect((left.order as { state: string }).state).toBe("draft");
+  });
+
   await test.step("the accountant opens the board, enters a stage number, and cannot create, approve, or close", async () => {
     const accountantContext = await browser.newContext();
     const accountantPage = await accountantContext.newPage();
@@ -385,6 +400,18 @@ test("the stage board runs a spouted order through three columns, badges, and th
     await page.reload();
     await expect(page.getByTestId(`production-badge-settlement-accessories-${workOrder.id}`)).toHaveCount(0);
     await openCard(page, "accessories", workOrder.id);
+    await page.getByTestId("production-stage-select").selectOption("accessories");
+    await page.getByTestId("production-stage-output").fill("901");
+    const [aboveCut] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/production/orders/${workOrder.id}/stages/accessories/output`) &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-stage-add").click(),
+    ]);
+    expect(aboveCut.status()).toBe(400);
+    expect(((await aboveCut.json()) as { error?: string }).error).toBe("accessory_above_cut");
     await addOutput(page, workOrder.id, "accessories", "900");
     await expect(page.getByTestId(`production-stage-accessories`)).toContainText("900");
     await closeDrawer(page);
@@ -411,6 +438,19 @@ test("the stage board runs a spouted order through three columns, badges, and th
     expect(issued.status()).toBe(201);
     expect(closingOf(await stockRows(page), filmId)).toBe(4700);
     await expect(page.getByTestId("production-issues").locator("tbody tr")).toHaveCount(issuesBefore + 1);
+
+    await page.getByTestId("production-issue-material").selectOption(filmId);
+    await page.getByTestId("production-issue-qty").fill("5000");
+    const [shortIssue] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          response.url().endsWith(`/api/production/orders/${workOrder.id}/issues`) &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("production-issue-submit").click(),
+    ]);
+    expect(shortIssue.status()).toBe(400);
+    expect(((await shortIssue.json()) as { error?: string }).error).toBe("negative_stock");
     await closeDrawer(page);
   });
 
@@ -674,4 +714,65 @@ test("workshop manager opens the board and warehouse is refused", { tag: ["@A3"]
   await warehousePage.goto("/production");
   await expect(warehousePage.getByTestId("screen-refusal")).toBeVisible();
   await warehouse.close();
+});
+
+test("an overrun bills the overrun and a credit order reports accessories with its receivable open", { tag: ["@S9", "@M13"] }, async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  await newPage(page, DIRECTOR);
+  const { filmId } = await supplierWithFilm(page, stamp, 3000);
+
+  const credit = await api(page, "POST", "/api/catalog/partners", {
+    name: `Khách công nợ ${stamp}`,
+    roles: ["customer"],
+    customerPaymentMode: "credit",
+  });
+  expect(credit.status).toBe(201);
+  const customerId = must(credit.partner as { id: string } | undefined, "customer").id;
+
+  const product = await api(page, "POST", "/api/catalog/products", {
+    name: `Túi chạy vượt ${stamp}`,
+    productGroup: "laminated_pouch",
+    printType: "rotogravure",
+    pouchStyle: "stand_up_pouch",
+    sealType: "none",
+    closure: "spout",
+    features: [],
+    handleType: "none",
+    lengthMm: "240",
+    widthMm: "160",
+    thicknessMic: "80",
+    bottomGussetMm: "40",
+    cutPitchMm: "100",
+    sellingPrice: "5000",
+    customerId,
+  });
+  expect(product.status).toBe(201);
+  const productId = must(product.product as { id: string } | undefined, "product").id;
+  const bom = await api(page, "POST", `/api/catalog/products/${productId}/bom`, {
+    lines: [{ materialId: filmId, quantity: "1.2" }],
+  });
+  expect(bom.status).toBe(200);
+
+  const salesOrder = await approvedSalesOrder(page, { customerId, productId, quantity: 1000, stamp });
+  const workOrder = await newWorkOrder(page, salesOrder.lineId);
+  expect((await api(page, "POST", `/api/production/orders/${workOrder.id}/approve`)).status).toBe(200);
+
+  await page.goto("/production");
+  await openCard(page, "cut", workOrder.id);
+  await addOutput(page, workOrder.id, "cut", "1050");
+  await completeStage(page, workOrder.id, "cut", "0");
+  await addOutput(page, workOrder.id, "accessories", "1050");
+
+  const detail = await api(page, "GET", `/api/sales/orders/${salesOrder.id}`);
+  const order = detail.order as { amountToCollect: number; orderReceivable: number };
+  expect(order.orderReceivable).toBe(5_670_000);
+  expect(order.amountToCollect).toBe(5_670_000);
+
+  await page.context().close();
 });
