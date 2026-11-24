@@ -15,10 +15,9 @@ that file — this page does not repeat them.
 Temporary password `VanPhat!2026` until changed.
 
 Route aliases accepted by `control-v3`: `sign-in`, `catalog`, `quotations`, `sales`,
-`sales-order-create`, `money`, `blowing`, `purchase`, `production`, `inventory`, `me`.
+`sales-order-create`, `money`, `blowing`, `purchase`, `production`, `inventory`.
 
-`inventory` (`Kho`) and `me` (`Công và lương`) are Stage 1 placeholder shells; they are not
-feature-map proof targets. A route alias resolving is not evidence that a shipped flow works.
+A route alias resolving is not evidence that a shipped flow works.
 
 `control-v3` signs in through `POST /api/dev/session`, so its report says `auth: dev-session`.
 That is a bypass, not a sign-in. Prove sign-in, lockout, and role authorization through `/sign-in`

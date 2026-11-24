@@ -137,7 +137,7 @@ describe("control-v3 options", () => {
 });
 
 describe("evidence files", () => {
-  it("writes json, stderr, and the real exit code when the app is unreachable", async () => {
+  it("writes json and the real exit code when the app is unreachable", async () => {
     const dir = tempDir();
     const port = await closedPort();
     const run = spawnSync(process.execPath, [scriptPath, "console", "/sales", "--out", dir], {
@@ -150,14 +150,12 @@ describe("evidence files", () => {
     expect(names).toEqual([
       expect.stringMatching(/^sales-console-.+\.exit$/),
       expect.stringMatching(/^sales-console-.+\.json$/),
-      expect.stringMatching(/^sales-console-.+\.stderr$/),
     ]);
     expect(stemOf(names)).toHaveLength(1);
 
     const stem = stemOf(names)[0] ?? "";
     expect(readFileSync(path.join(dir, `${stem}.exit`), "utf8")).toBe(`${run.status}\n`);
     expect(run.status).toBe(1);
-    expect(readFileSync(path.join(dir, `${stem}.stderr`), "utf8")).toContain("not reachable");
 
     const report = JSON.parse(readFileSync(path.join(dir, `${stem}.json`), "utf8"));
     expect(report.route).toBe("/sales");
@@ -178,7 +176,7 @@ describe("evidence files", () => {
     const planReport = JSON.parse(run.stdout);
     expect(planReport.out).toBe(dir);
     expect(planReport.stem).toMatch(/^sales-network-log-/);
-    expect(Object.keys(planReport.files).sort()).toEqual(["exit", "json", "png", "stderr"]);
+    expect(Object.keys(planReport.files).sort()).toEqual(["exit", "json", "png"]);
     for (const file of Object.values(planReport.files) as string[]) {
       expect(file.startsWith(path.join(dir, planReport.stem))).toBe(true);
     }

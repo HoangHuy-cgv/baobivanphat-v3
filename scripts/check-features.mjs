@@ -5,7 +5,7 @@ const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."
 const file = path.join(root, "docs", "FEATURES.md");
 const specsDir = path.join(root, "tests", "e2e");
 
-const STATUSES = new Set(["shipped", "planned"]);
+const STATUSES = new Set(["shipped"]);
 const SPEC_PATH = /^tests\/e2e\/[\w.-]+\.spec\.ts$/;
 const failures = [];
 
@@ -40,10 +40,9 @@ for (const [index, line] of lines.entries()) {
   rows.push(id);
 
   if (!STATUSES.has(status)) {
-    failures.push(`${where} ${id} has status "${status}", not shipped or planned`);
+    failures.push(`${where} ${id} has status "${status}", not shipped`);
     continue;
   }
-  if (status === "planned") continue;
 
   const specs = [];
   for (const spec of specCell.split(",").map((entry) => entry.trim())) {

@@ -19,24 +19,7 @@ export function evidenceStem({ command, slug, phone, viewport, at = new Date() }
 
 export function evidencePaths(dir, stem) {
   const base = path.join(dir, stem);
-  return { png: `${base}.png`, json: `${base}.json`, stderr: `${base}.stderr`, exit: `${base}.exit` };
-}
-
-export function captureStderr() {
-  const chunks = [];
-  const write = process.stderr.write.bind(process.stderr);
-  process.stderr.write = (chunk, encoding, callback) => {
-    chunks.push(Buffer.from(chunk));
-    return write(chunk, encoding, callback);
-  };
-  return {
-    restore() {
-      process.stderr.write = write;
-    },
-    text() {
-      return Buffer.concat(chunks).toString("utf8");
-    },
-  };
+  return { png: `${base}.png`, json: `${base}.json`, exit: `${base}.exit` };
 }
 
 function describe(error) {
@@ -51,7 +34,6 @@ export async function record({ dir, stem, dryRun, plan, summary, run }) {
     return 0;
   }
   mkdirSync(dir, { recursive: true });
-  const stderr = captureStderr();
   let report = summary;
   let code = 0;
   let reason = null;
@@ -67,12 +49,9 @@ export async function record({ dir, stem, dryRun, plan, summary, run }) {
     code = 1;
     reason = describe(error);
     console.error(`control-v3: ${reason}`);
-  } finally {
-    stderr.restore();
   }
   const printed = { stem, ...report, ...(reason === null ? {} : { error: reason }) };
   if (!keepsJson) writeFileSync(files.json, `${JSON.stringify(printed, null, 2)}\n`, "utf8");
-  writeFileSync(files.stderr, stderr.text(), "utf8");
   writeFileSync(files.exit, `${code}\n`, "utf8");
   console.log(JSON.stringify(printed, null, 2));
   return code;

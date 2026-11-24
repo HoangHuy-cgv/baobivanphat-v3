@@ -68,9 +68,7 @@ export default function ShellLayout() {
           </nav>
         </div>
         <div className="sidebar__footer">
-          <Link className="sidebar__name" to="/me" title={SCREEN_LABEL.me}>
-            {me.employee.name}
-          </Link>
+          <span className="sidebar__name">{me.employee.name}</span>
           <Form method="post" action="/">
             <button
               className="sidebar__sign-out"

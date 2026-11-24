@@ -15,7 +15,7 @@ Read this when a helper's signature or exit behaviour matters. The procedure is 
 
 | Option | Effect |
 | :--- | :--- |
-| `--expect-screen <name>` | Exit `1` when the landed screen name differs; the run still writes its JSON, `.stderr` and `.exit` |
+| `--expect-screen <name>` | Exit `1` when the landed screen name differs; the run still writes its JSON and `.exit` |
 | `--expect-heading <text>` | Exit `1` when the `main h1` differs |
 | `--expect-text <text>` | Exit `1` when the rendered body does not contain the text |
 | `--expect-no-text <text>` | Exit `1` when the body contains the text; use it to reject a refusal alert such as `Không có quyền` |

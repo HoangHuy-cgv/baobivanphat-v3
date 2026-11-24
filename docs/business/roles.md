@@ -46,8 +46,8 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Switch customer payment mode to `postpaid` or `credit` (`set_customer_to_postpaid`) | yes | no | no | no | no |
 | Record money-in cash voucher (`PT`) | yes | no | yes | draft only | no |
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no |
-| Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`, Y11) | no | no |
-| Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no (Y11) | no | no |
+| Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`) | no | no |
+| Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no | no | no |
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no |
 | Create / edit purchase order (`PO`) & close short (`Chốt nhận đủ`) | yes | no | yes | no | no |
@@ -66,13 +66,13 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no |
 | Unlock locked employee account | yes | no | no | no | no |
 
-Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells ship with Y11, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed (`v3-stock-count-is-optional-2026-11-16`), and the direct adjustment that records one follows `v3-inventory-direct-adjustment-2026-11-19`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule. The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
+Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells are not built, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed (`v3-stock-count-is-optional-2026-11-16`), and the direct adjustment that records one follows `v3-inventory-direct-adjustment-2026-11-19`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule. The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
 
 ---
 
 ## 3. Screen access
 
-Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API and the screen are mounted), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock-card, and direct count on that screen read and write `/api/inventory`; `PX` and scrap sale are not built), `Sản xuất` (`/production`: `director`, `workshop_manager`, `accountant`; the board, drawer, and `/api/production` are mounted), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 5 roles).
+Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API and the screen are mounted), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock-card, and direct count on that screen read and write `/api/inventory`; `PX` and scrap sale are not built), `Sản xuất` (`/production`: `director`, `workshop_manager`, `accountant`; the board, drawer, and `/api/production` are mounted), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).
