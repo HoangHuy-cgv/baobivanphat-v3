@@ -539,16 +539,44 @@ test("a silk job prices a stocked pouch by size class and its return writes off 
   expect(overReturn.status()).toBe(400);
   expect(((await overReturn.json()) as { error?: string }).error).toBe("invalid_return_qty");
 
+  const zeroReturn = await page.request.post(`/api/purchase/print-jobs/${job.id}/return`, {
+    data: { lines: [{ lineId: largeLine.id, returned: 0, damaged: 0 }] },
+  });
+  expect(zeroReturn.status()).toBe(400);
+  expect(((await zeroReturn.json()) as { error?: string }).error).toBe("invalid_return_qty");
+
   await page.goto("/purchase");
   await page.getByTestId("purchase-tab-silk").click();
   await page.locator(`tr[data-testid="silk-job-row-${job.id}"]`).click();
   await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
   await page.getByTestId("silk-return-btn").click();
   for (const line of job.lines) {
-    const returned = line.id === kgLine.id ? "40" : line.id === largeLine.id ? "90" : "100";
-    await page.getByTestId(`silk-return-input-${line.id}`).fill(returned);
+    await page.getByTestId(`silk-return-input-${line.id}`).fill(line.id === largeLine.id ? "90" : "0");
   }
   await page.getByTestId(`silk-damaged-input-${largeLine.id}`).fill("10");
+
+  const [firstReturn] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === `/api/purchase/print-jobs/${job.id}/return` &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId("silk-return-confirm-btn").click(),
+  ]);
+  expect(firstReturn.status()).toBe(200);
+
+  const afterFirst = (await (await page.request.get(`/api/purchase/print-jobs/${job.id}`)).json()) as {
+    printJob: { state: string; lines: { id: string; returned: number; damaged: number }[] };
+  };
+  expect(afterFirst.printJob.state).toBe("partial");
+  const untouched = afterFirst.printJob.lines.find((line) => line.id === kgLine.id);
+  expect([untouched?.returned, untouched?.damaged]).toEqual([0, 0]);
+
+  await page.getByTestId("silk-return-btn").click();
+  for (const line of job.lines) {
+    const remaining = line.id === largeLine.id ? "0" : line.id === kgLine.id ? "40" : "100";
+    await page.getByTestId(`silk-return-input-${line.id}`).fill(remaining);
+  }
   await page.getByTestId(`silk-damaged-input-${kgLine.id}`).fill("5");
 
   const [returned] = await Promise.all([
