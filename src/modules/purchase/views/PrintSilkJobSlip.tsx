@@ -45,7 +45,10 @@ export function SilkJobSlip({ job }: { job: PrintJobView }) {
             <tr key={line.id} data-testid={`silk-slip-row-${line.id}`}>
               <td>{line.salesOrderCode}</td>
               <td>{line.customer?.name ?? ""}</td>
-              <td>{line.name}</td>
+              <td>
+                {line.name}
+                {line.materialSpec === null ? null : <span className="silk-slip__spec">{line.materialSpec}</span>}
+              </td>
               <td>{unitOf(line)}</td>
               <td className="num">{formatNumber(line.sent)}</td>
             </tr>

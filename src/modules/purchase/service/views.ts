@@ -1,5 +1,5 @@
 import { listSupplierAllocations, postedSupplierPaid } from "../../cash/public.ts";
-import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
+import { listPartners, readProducts, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { readOrderCodes, readOrderCustomerIds } from "../../sales/public.ts";
 import {
@@ -18,14 +18,20 @@ type ViewContext = {
   paid: Map<string, number>;
   orderCodes: Map<string, string>;
   orderCustomers: Map<string, { id: string; name: string }>;
+  materialSpecs: Map<string, string | null>;
 };
 
-export async function loadViewContext(env: Env, salesOrderIds: readonly string[]): Promise<ViewContext> {
-  const [partners, allocations, orderCodes, customerIds] = await Promise.all([
+export async function loadViewContext(
+  env: Env,
+  salesOrderIds: readonly string[],
+  productIds: readonly string[] = [],
+): Promise<ViewContext> {
+  const [partners, allocations, orderCodes, customerIds, products] = await Promise.all([
     listPartners(env),
     listSupplierAllocations(env),
     readOrderCodes(env, [...new Set(salesOrderIds)]),
     readOrderCustomerIds(env, [...new Set(salesOrderIds)]),
+    readProducts(env, [...new Set(productIds)]),
   ]);
   const partnersMap = new Map(partners.map((partner) => [partner.id, partner]));
   const orderCustomers = new Map(
@@ -34,11 +40,13 @@ export async function loadViewContext(env: Env, salesOrderIds: readonly string[]
       return [orderId, { id: customerId, name: partner?.name ?? "" }];
     }),
   );
+  const materialSpecs = new Map([...products.entries()].map(([id, product]) => [id, product.spec.materialSpec ?? null]));
   return {
     partners: partnersMap,
     paid: postedSupplierPaid(allocations),
     orderCodes,
     orderCustomers,
+    materialSpecs,
   };
 }
 
@@ -146,6 +154,7 @@ export function printJobView(record: PrintJobRecord, context: ViewContext) {
       salesOrderLineId: line.salesOrderLineId,
       productId: line.productId,
       name: line.name,
+      materialSpec: context.materialSpecs.get(line.productId) ?? null,
       unit: line.unit,
       sent: toQuantity(line.sentMicros),
       returned: toQuantity(line.returnedMicros),

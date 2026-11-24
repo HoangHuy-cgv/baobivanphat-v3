@@ -650,9 +650,11 @@ test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"
   const customerId = ((await customerResponse.json()) as { partner: { id: string } }).partner.id;
 
   const pouchName = `Tui A5 ${stamp}`;
+  const pouchSpec = `Màng PET 12mic in 8 màu ${stamp}`;
   const pouchResponse = await page.request.post("/api/catalog/products", {
     data: {
       name: pouchName,
+      materialSpec: pouchSpec,
       productGroup: "tui_ngcs",
       printType: "silk_screen",
       pouchStyle: "stand_up_pouch",
@@ -789,10 +791,12 @@ test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"
 
   const slip = page.getByTestId("silk-slip");
   await expect(slip).toBeHidden();
+  await expect(page.locator(".purchase-drawer-lines-table")).not.toContainText(pouchSpec);
 
   await page.emulateMedia({ media: "print" });
   await expect(slip).toBeVisible();
   await expect(page.locator("#root")).toBeHidden();
+  await expect(slip).toContainText(pouchSpec);
 
   await expect(slip).toContainText(job.code);
   const number = new Intl.NumberFormat("vi-VN");
