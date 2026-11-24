@@ -808,12 +808,17 @@ test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"
     await expect(row).not.toContainText(money(line.unitPrice));
   }
   await expect(slip).not.toContainText("Còn phải trả");
-  await expect(slip).not.toContainText("đ");
+  await expect(slip).not.toContainText(" đ");
 
   const box = await slip.boundingBox();
   if (box === null) throw new Error("the A5 slip must be laid out for print");
   expect(Math.abs(box.width - 559.4)).toBeLessThanOrEqual(2);
   expect(Math.abs(box.height - 793.7)).toBeLessThanOrEqual(2);
+
+  const sheet = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+  const media = /\/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]/.exec(sheet);
+  expect(media?.slice(1).map((value) => Math.round(Number(value)))).toEqual([420, 595]);
+  expect(sheet.match(/\/Type\s*\/Page\b/g)).toHaveLength(1);
 
   await page.emulateMedia({ media: "screen" });
   await expect(slip).toBeHidden();

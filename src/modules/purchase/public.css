@@ -563,7 +563,7 @@
 .silk-slip {
   display: none;
   width: 148mm;
-  height: 210mm;
+  min-height: 210mm;
   box-sizing: border-box;
   padding: 6mm;
   background: #fff;
@@ -645,4 +645,4 @@
   body:has(> .silk-slip) > .silk-slip { display: block; page: silk-slip; }
 }
 
-@page silk-slip { size: A5; margin: 6mm; }
+@page silk-slip { size: A5; margin: 0; }
