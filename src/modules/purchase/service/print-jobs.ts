@@ -177,18 +177,16 @@ export function returnPrintJob(env: Env, request: Request, id: string): Promise<
       throw new SupplyError("invalid_return_qty", "a return names at least one line");
     }
     const byId = new Map(record.lines.map((line) => [line.id, line]));
-    const entries: PrintReturnInput[] = body.lines.map((raw) => {
+    const entries = body.lines.flatMap((raw): PrintReturnInput[] => {
       const item = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
       const lineId = optionalText(item.lineId) ?? "";
       const line = byId.get(lineId);
       if (!line) throw new SupplyError("line_not_found", `${lineId} is not a line of ${record.code}`);
       const returnedMicros = parseMicros(item.returned ?? 0, line.unit, true);
       const damagedMicros = parseMicros(item.damaged ?? 0, line.unit, true);
-      if (returnedMicros + damagedMicros === 0) {
-        throw new SupplyError("invalid_return_qty", `${line.name} returns nothing`);
-      }
+      if (returnedMicros + damagedMicros === 0) return [];
       const unitPrice = line.unit === "kg" || line.unitPrice === null ? optionalPrice(item.unitPrice) : undefined;
-      return { lineId, returnedMicros, damagedMicros, unitPrice };
+      return [{ lineId, returnedMicros, damagedMicros, unitPrice }];
     });
     await recordPrintReturns(env, session.actor, session.employeeId, record, entries);
     return respondWithJob(env, record.id);

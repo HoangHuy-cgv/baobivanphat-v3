@@ -463,4 +463,36 @@ describe("silk print jobs", () => {
     expect((done.printJob as { state: string }).state).toBe("closed");
     expect(ledger().find((row) => row.move === "print_writeoff")?.quantity_micros).toBe(-10_000_000);
   });
+
+  it("returns one line of a two-line job and leaves the other line untouched", async () => {
+    const SECOND = "order-ngcs-2";
+    const SECOND_LINE = "sol-ngcs-2";
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ('${SECOND}', 'DH-2611-003', '${CUSTOMER}', 'postpaid', 8, 'sale', 3, 3)`,
+    );
+    db.exec(
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ('${SECOND_LINE}', '${SECOND}', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', 200, 200000000, 9400, '{}', 3, 3)`,
+    );
+    db.exec(`insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed-silk', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`);
+    signIn("accountant");
+    const created = await answered(
+      await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 100 }, { salesOrderLineId: SECOND_LINE, quantity: 50 }] })),
+    );
+    expect(created.status).toBe(201);
+    const job = created.printJob as { id: string; lines: { id: string; returned: number; damaged: number }[] };
+    expect(job.lines).toHaveLength(2);
+    const first = job.lines[0]?.id ?? "";
+    const second = job.lines[1]?.id ?? "";
+
+    const nothing = await answered(await returnPrintJob(env, req({ lines: [{ lineId: first, returned: 0, damaged: 0 }] }), job.id));
+    expect(nothing.error).toBe("invalid_return_qty");
+
+    const only = await answered(
+      await returnPrintJob(env, req({ lines: [{ lineId: first, returned: 100, damaged: 0 }, { lineId: second, returned: 0, damaged: 0 }] }), job.id),
+    );
+    expect(only.error).toBeUndefined();
+    const stored = only.printJob as { state: string; lines: { returned: number; damaged: number }[] };
+    expect(stored.state).toBe("partial");
+    expect(stored.lines.map((line) => [line.returned, line.damaged])).toEqual([[100, 0], [0, 0]]);
+  });
 });
