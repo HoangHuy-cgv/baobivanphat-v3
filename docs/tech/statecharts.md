@@ -5,16 +5,8 @@ lifecycles of Bao Bi Van Phat v3: quotation to sales order, sales order with sup
 and cash voucher allocation. The executable models live in `docs/tech/tla/`. Each model is checked by
 TLC with safety invariants and a temporal liveness property.
 
-Run all three models:
-
-```sh
-/home/ubuntu/.local/bin/java -XX:+UseParallelGC -cp /home/ubuntu/.local/share/tla/tla2tools.jar \
-  tlc2.TLC -workers 1 -cleanup -config docs/tech/tla/QuotationToOrder.cfg docs/tech/tla/QuotationToOrder.tla
-/home/ubuntu/.local/bin/java -XX:+UseParallelGC -cp /home/ubuntu/.local/share/tla/tla2tools.jar \
-  tlc2.TLC -workers 1 -cleanup -config docs/tech/tla/OrderAndFulfillment.cfg docs/tech/tla/OrderAndFulfillment.tla
-/home/ubuntu/.local/bin/java -XX:+UseParallelGC -cp /home/ubuntu/.local/share/tla/tla2tools.jar \
-  tlc2.TLC -workers 1 -cleanup -config docs/tech/tla/CashAndAllocation.cfg docs/tech/tla/CashAndAllocation.tla
-```
+The `tla` job in `.github/workflows/check.yml` runs all three models on every pull request, and the
+merge job needs it.
 
 The spec-to-code drift test is `tests/unit/tla-statechart-invariants.test.ts`. The gate row is in
 [gates.md](gates.md).
@@ -49,17 +41,6 @@ stateDiagram-v2
     expired --> [*]
     cancel --> [*]
 ```
-
-Safety. `QuotationNotConvertible` says only a `priced` quotation with recorded price and MOQ can
-convert. It maps to the three service refusals `quotation_not_convertible`, `line_missing_price`, and
-`below_moq`. `UniqueConvertedOrder` says one quotation mints at most one order, enforced by the
-`convertedOrderId` guard and the `sales_order_quotation_unique` index. `ConvertedQuotationImmutable`
-says a converted quotation keeps the price snapshot it gave its order, because `priceQuotation`
-accepts only `pending_price`.
-
-Liveness. `QuotationTermination` says every `pending_price` or `priced` quotation eventually reaches
-`converted`, `rejected`, `expired`, or `cancel`. Each non-terminal state has an enabled step, and the
-model adds a stuttering `Terminated` step so TLC sees no false deadlock.
 
 ## 2. Sales order, purchase order, and print job
 
@@ -98,20 +79,6 @@ stateDiagram-v2
     pj_cancel --> [*]
 ```
 
-Safety. `Gate1PrepaidInvariant` says a prepaid order reaches `sale` only after the deposit and the
-print tool fee are paid; `gate1Refusal` returns `gate1_prepaid_unpaid` or `print_tool_unpaid`.
-`CompletionGate2` says completion needs every line delivered, no live child, and a zero receivable
-unless the order is credit; `gate2Refusal` and `isCompleted` own it. `CloseShortOnlyFromPartialReceipt`
-says close-short is accepted only from `partial_receipt`; `closePurchaseOrderRecord` refuses any other
-state. `NoCancelWithLiveChildrenOrPostedMoney` says a cancelled order has no live child and a cancelled
-draft order has no posted payment, a cancelled purchase order has no posted receipt and no supplier
-payment, and a cancelled print job has no return or write-off. The matching guards are in
-`cancelDraft`, `cancelConfirmed`, `cancelPurchaseOrderRecord`, and `cancelPrintJobRecord`.
-
-Liveness. `OrderTermination`, `PurchaseTermination`, and `PrintTermination` say every open order,
-purchase order, and print job eventually reaches a terminal state. The only event that can block a
-terminal state is a missing payment or a missing receipt, and both have an enabled step in the model.
-
 ## 3. Cash voucher and allocation
 
 ```mermaid
@@ -128,58 +95,48 @@ stateDiagram-v2
     v_cancel --> [*]
 ```
 
-Safety. `ReceiptConservation` says a posted customer receipt keeps
-`allocatedAmount + unallocatedAmount + refundedAmount = voucherAmount`; `computeUnallocatedAmount`
-and `assertAllocationsWithinAmount` implement the arithmetic. `NoEffectiveAllocationToCancelled` says
-a posted allocation never targets a cancelled document; `assertOrderTargetsValid` and
-`assertSupplierTargetsValid` refuse a cancelled target at creation and approval, and a cancelled
-voucher stops being effective because only a posted voucher counts. `NonNegativeReceivableAndPayable`
-says order receivables and supplier payables never go negative; the allocation guards cap each line at
-the remaining credit (`allocation_exceeds_amount`, `allocation_exceeds_payable`).
-
-Liveness. `VoucherProgress` says every draft voucher can reach `posted` or `cancel`; `approveVoucher`
-and `cancelVoucher` provide the two steps, and weak fairness makes one of them eventual.
-
 ## Spec to code traceability
 
-| Model element | Kind | Code surface | Test |
-| :--- | :--- | :--- | :--- |
-| `QUOTATION_STATES` | state constant | `src/modules/sales/model/quotation.ts` | state constant drift |
-| `Price` | transition | `priceQuotation` in `src/modules/sales/service/quotations.ts` | quotation conversion flow |
-| `Convert` | transition | `convertQuotation` in `src/modules/sales/service/quotations.ts` | quotation conversion flow |
-| `Reject` and `Expire` | transition | `rejectQuotation`, `expireIfNeeded` in `src/modules/sales/service/quotations.ts` | quotation expiry and state parse |
-| `Cancel` | transition | `cancelQuotation` in `src/modules/sales/service/quotations.ts` | quotation state parse |
-| `QuotationNotConvertible` | invariant | `convertQuotation` state guard and line price guard | quotation conversion flow |
-| `UniqueConvertedOrder` | invariant | `convertedOrderId` guard and `sales_order_quotation_unique` | quotation conversion flow |
-| `ConvertedQuotationImmutable` | invariant | `priceQuotation` accepts only `pending_price` | quotation conversion flow |
-| `QuotationTermination` | liveness | `isQuotationExpired` and every terminal service path | quotation expiry and state parse |
-| `ORDER_STATES` | state constant | `src/modules/sales/model/order.ts` | state constant drift |
-| `ConfirmOrder` and `Gate1PrepaidInvariant` | transition and invariant | `gate1Refusal` and `confirmGate` in `src/modules/sales/model/order.ts` | order gate model |
-| `CompletionGate2` | invariant | `gate2Refusal`, `isCompleted`, `canDeliver` in `src/modules/sales/model/order.ts` | order gate model |
-| `CancelDraftOrder` | transition | `cancelDraft` in `src/modules/sales/service/cancel.ts` | sales order cancel guards |
-| `CancelSaleOrder` | transition | `cancelConfirmed` in `src/modules/sales/service/cancel.ts` | sales order cancel guards |
-| `NoCancelWithLiveChildrenOrPostedMoney` | invariant | `cancelDraft`, `cancelConfirmed`, `cancelPurchaseOrderRecord`, `cancelPrintJobRecord` | sales order cancel guards and supply cancel guards |
-| `PURCHASE_ORDER_STATES` | state constant | `src/modules/supply/model/supply.ts` | state constant drift |
-| `ReceiveMore` | transition | `receiveGoods` and `postDraftReceipt` in `src/modules/supply/service/purchase-orders.ts` | purchase order lifecycle |
-| `CloseShortOnlyFromPartialReceipt` | invariant | `closePurchaseOrderRecord` in `src/modules/supply/service/purchase-orders.ts` | purchase order lifecycle |
-| `PRINT_JOB_STATES` | state constant | `src/modules/supply/model/supply.ts` | state constant drift |
-| `SendJob` and `RecordReturn` | transition | `sendPrintJobRecord` and `recordPrintReturns` in `src/modules/supply/service/print-jobs.ts` | print job lifecycle |
-| `CancelPrintJob` | transition | `cancelPrintJobRecord` in `src/modules/supply/service/print-jobs.ts` | print job lifecycle |
-| `OrderTermination`, `PurchaseTermination`, `PrintTermination` | liveness | the terminal states above | lifecycle drift |
-| `VOUCHER_STATES` | state constant | `src/modules/cash/model/voucher.ts` | state constant drift |
-| `Post` | transition | `approveVoucher` and `initialVoucherState` in `src/modules/money/service/vouchers.ts` | voucher state model |
-| `CancelVoucher` | transition | `cancelVoucher` in `src/modules/money/service/vouchers.ts` | voucher ledger actions |
-| `AllocateReceipt` | transition | `allocateVoucherToOrder` in `src/modules/money/service/vouchers.ts` | receipt conservation |
-| `UnlinkReceipt` | transition | `unlinkVoucherLine` in `src/modules/money/service/vouchers.ts` | receipt conservation |
-| `RefundReceipt` | transition | `createCashRefund` in `src/modules/money/service/refunds.ts` | receipt conservation |
-| `AllocatePurchasePayment` | transition | `assertSupplierTargetsValid` in `src/modules/money/service/payables.ts` | supplier payable guard |
-| `ReceiptConservation` | invariant | `computeUnallocatedAmount` and `assertAllocationsWithinAmount` in `src/modules/cash/model/voucher.ts` | receipt conservation |
-| `NoEffectiveAllocationToCancelled` | invariant | `assertSupplierTargetsValid` in `src/modules/money/service/payables.ts` and voucher state transitions | supplier payable guard |
-| `NonNegativeReceivableAndPayable` | invariant | `groupReceivables` in `src/modules/money/service/receivables.ts` and `payablesByPartner` in `src/modules/money/service/payables.ts` | receivable and payable bounds |
-| `VoucherProgress` | liveness | `approveVoucher` and `cancelVoucher` in `src/modules/money/service/vouchers.ts` | voucher state model |
+| Model element | Kind | Code surface |
+| :--- | :--- | :--- |
+| `QUOTATION_STATES` | state constant | `src/modules/sales/model/quotation.ts` |
+| `Price` | transition | `priceQuotation` in `src/modules/sales/service/quotations.ts` |
+| `Convert` | transition | `convertQuotation` in `src/modules/sales/service/quotations.ts` |
+| `Reject` and `Expire` | transition | `rejectQuotation`, `expireIfNeeded` in `src/modules/sales/service/quotations.ts` |
+| `Cancel` | transition | `cancelQuotation` in `src/modules/sales/service/quotations.ts` |
+| `QuotationNotConvertible` | invariant | `convertQuotation` state guard and line price guard |
+| `UniqueConvertedOrder` | invariant | `convertedOrderId` guard and `sales_order_quotation_unique` |
+| `ConvertedQuotationImmutable` | invariant | `priceQuotation` accepts only `pending_price` |
+| `QuotationTermination` | liveness | `isQuotationExpired` and every terminal service path |
+| `ORDER_STATES` | state constant | `src/modules/sales/model/order.ts` |
+| `ConfirmOrder` and `Gate1PrepaidInvariant` | transition and invariant | `gate1Refusal` and `confirmGate` in `src/modules/sales/model/order.ts` |
+| `CompletionGate2` | invariant | `gate2Refusal`, `isCompleted`, `canDeliver` in `src/modules/sales/model/order.ts` |
+| `CancelDraftOrder` | transition | `cancelDraft` in `src/modules/sales/service/cancel.ts` |
+| `CancelSaleOrder` | transition | `cancelConfirmed` in `src/modules/sales/service/cancel.ts` |
+| `NoCancelWithLiveChildrenOrPostedMoney` | invariant | `cancelDraft`, `cancelConfirmed`, `cancelPurchaseOrderRecord`, `cancelPrintJobRecord` |
+| `PURCHASE_ORDER_STATES` | state constant | `src/modules/supply/model/supply.ts` |
+| `ReceiveMore` | transition | `receiveGoods` and `postDraftReceipt` in `src/modules/supply/service/purchase-orders.ts` |
+| `CloseShortOnlyFromPartialReceipt` | invariant | `closePurchaseOrderRecord` in `src/modules/supply/service/purchase-orders.ts` |
+| `PRINT_JOB_STATES` | state constant | `src/modules/supply/model/supply.ts` |
+| `SendJob` and `RecordReturn` | transition | `sendPrintJobRecord` and `recordPrintReturns` in `src/modules/supply/service/print-jobs.ts` |
+| `CancelPrintJob` | transition | `cancelPrintJobRecord` in `src/modules/supply/service/print-jobs.ts` |
+| `OrderTermination`, `PurchaseTermination`, `PrintTermination` | liveness | the terminal states above |
+| `VOUCHER_STATES` | state constant | `src/modules/cash/model/voucher.ts` |
+| `Post` | transition | `approveVoucher` and `initialVoucherState` in `src/modules/money/service/vouchers.ts` |
+| `CancelVoucher` | transition | `cancelVoucher` in `src/modules/money/service/vouchers.ts` |
+| `AllocateReceipt` | transition | `allocateVoucherToOrder` in `src/modules/money/service/vouchers.ts` |
+| `UnlinkReceipt` | transition | `unlinkVoucherLine` in `src/modules/money/service/vouchers.ts` |
+| `RefundReceipt` | transition | `createCashRefund` in `src/modules/money/service/refunds.ts` |
+| `AllocatePurchasePayment` | transition | `assertSupplierTargetsValid` in `src/modules/money/service/payables.ts` |
+| `ReceiptConservation` | invariant | `computeUnallocatedAmount` and `assertAllocationsWithinAmount` in `src/modules/cash/model/voucher.ts` |
+| `NoEffectiveAllocationToCancelled` | invariant | `assertSupplierTargetsValid` in `src/modules/money/service/payables.ts` and voucher state transitions |
+| `NonNegativeReceivableAndPayable` | invariant | `groupReceivables` in `src/modules/money/service/receivables.ts` and `payablesByPartner` in `src/modules/money/service/payables.ts` |
+| `VoucherProgress` | liveness | `approveVoucher` and `cancelVoucher` in `src/modules/money/service/vouchers.ts` |
 
 ## Drift checks
 
 The drift test reads the three `.tla` files and their `.cfg` files, parses the state strings from the
-TypeScript sources, and compares both with this document. It also calls the real domain and service
-functions named above, so a state or guard that moves without a model change fails the gate.
+TypeScript sources, and compares both with this document. It also calls the services named above. It
+does not read the model's guard expressions: the specs carry states, transitions, and the invariants
+listed in each `.cfg`, while service-level guards (active customer, brand, permissions, per-line price
+and MOQ) live in the service and its tests.
