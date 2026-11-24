@@ -11,13 +11,14 @@ permissions:
 jobs:
   notify:
     if: github.event.workflow_run.conclusion == 'failure'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows, pc]
     timeout-minutes: 5
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
       - name: Send the failed run to OpenMausBot
+        continue-on-error: true
         env:
           OMB_CI_WEBHOOK: ${{ secrets.OMB_CI_WEBHOOK }}
           WORKFLOW: ${{ github.event.workflow_run.name }}
@@ -29,33 +30,32 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
           PR: ${{ github.event.workflow_run.pull_requests[0].number }}
         run: |
-          node -e 'const body={source:"github-actions",workflow:process.env.WORKFLOW,event:process.env.EVENT,conclusion:"failure",run_id:process.env.RUN_ID,run_attempt:process.env.RUN_ATTEMPT,run_url:process.env.RUN_URL,head_branch:process.env.BRANCH,head_sha:process.env.SHA,pull_requests:process.env.PR?[{number:Number(process.env.PR)}]:[]};process.stdout.write(JSON.stringify(body))' > /tmp/ci-notify.json
-          curl -fsS --retry 3 --retry-delay 2 -X POST "$OMB_CI_WEBHOOK" \
-            -H 'content-type: application/json' \
-            -H 'x-github-event: workflow_run' \
-            -H "x-github-delivery: $RUN_ID-$RUN_ATTEMPT" \
-            --data-binary @/tmp/ci-notify.json
-          rm -f /tmp/ci-notify.json
+          node -e 'const body={source:"github-actions",workflow:process.env.WORKFLOW,event:process.env.EVENT,conclusion:"failure",run_id:process.env.RUN_ID,run_attempt:process.env.RUN_ATTEMPT,run_url:process.env.RUN_URL,head_branch:process.env.BRANCH,head_sha:process.env.SHA,pull_requests:process.env.PR?[{number:Number(process.env.PR)}]:[]};process.stdout.write(JSON.stringify(body))' \
+            | curl -fsS --retry 3 --retry-delay 2 -X POST "$OMB_CI_WEBHOOK" \
+              -H 'content-type: application/json' \
+              -H 'x-github-event: workflow_run' \
+              -H "x-github-delivery: $RUN_ID-$RUN_ATTEMPT" \
+              --data-binary @-
 
   cleanup:
     if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, windows, pc]
     timeout-minutes: 5
     steps:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
       - name: Wake Engineer to clean the merged worktree
+        continue-on-error: true
         env:
           OMB_CLEANUP_WEBHOOK: ${{ secrets.OMB_CLEANUP_WEBHOOK }}
           RUN_ID: ${{ github.event.workflow_run.id }}
           RUN_ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
-          node -e 'const body={source:"github-actions",event:"push",conclusion:"success",run_id:process.env.RUN_ID,run_attempt:process.env.RUN_ATTEMPT,head_sha:process.env.SHA};process.stdout.write(JSON.stringify(body))' > /tmp/ci-cleanup.json
-          curl -fsS --retry 3 --retry-delay 2 -X POST "$OMB_CLEANUP_WEBHOOK" \
-            -H 'content-type: application/json' \
-            -H 'x-github-event: workflow_run' \
-            -H "x-github-delivery: $RUN_ID-$RUN_ATTEMPT-cleanup" \
-            --data-binary @/tmp/ci-cleanup.json
-          rm -f /tmp/ci-cleanup.json
+          node -e 'const body={source:"github-actions",event:"push",conclusion:"success",run_id:process.env.RUN_ID,run_attempt:process.env.RUN_ATTEMPT,head_sha:process.env.SHA};process.stdout.write(JSON.stringify(body))' \
+            | curl -fsS --retry 3 --retry-delay 2 -X POST "$OMB_CLEANUP_WEBHOOK" \
+              -H 'content-type: application/json' \
+              -H 'x-github-event: workflow_run' \
+              -H "x-github-delivery: $RUN_ID-$RUN_ATTEMPT-cleanup" \
+              --data-binary @-
