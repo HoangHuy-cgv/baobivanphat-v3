@@ -207,8 +207,11 @@ jobs:
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, linux, vps]
+    runs-on: [self-hosted, windows, pc]
     timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
     needs: [check, merge-e2e]
     environment: production
     env:
