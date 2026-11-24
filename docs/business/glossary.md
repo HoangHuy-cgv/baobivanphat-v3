@@ -47,7 +47,6 @@ settled for an upcoming screen.
 | `cash_voucher_state` | cash voucher states | §2.3 | shipped |
 | `closure` | pouch closure values | §6 | shipped |
 | `code_pattern` | document and master code patterns | §15 | planned |
-| `collection` | collection labels | §10 | planned |
 | `colour` | stocked colours | §3 | shipped |
 | `delivery_state` | delivery states | §2.3 | planned |
 | `empty` | the empty state of a list screen | §13; one sentence serves every list screen | shipped |
@@ -57,8 +56,8 @@ settled for an upcoming screen.
 | `feature` | pouch feature values | §6 | shipped |
 | `field` | form field labels | §2.1, §3, §7, §8, §10, §13, §20, §21, §24, §27 | shipped |
 | `handle_type` | pouch handle values | §6 | shipped |
-| `job_card_state` | job card states | §2.3 | planned |
-| `invoice` | issued and received invoice status | §10 | planned |
+| `job_card_state` | job card states | §2.3 | shipped |
+| `invoice` | issued and received invoice status | §10 | shipped |
 | `location` | cylinder locations | §12 | shipped |
 | `material_group` | material groups | §24 | shipped |
 | `money` | computed order amounts | §10 | shipped |
@@ -70,18 +69,17 @@ settled for an upcoming screen.
 | `accessory_kind` | accessory material kinds | §24 | shipped |
 | `packaging_kind` | packaging material kinds | §24 | shipped |
 | `scrap_kind` | scrap material kinds | §24 | shipped |
-| `phone_button` | phone floor buttons | §19 | planned |
 | `pouch_style` | pouch styles | §5 | shipped |
-| `print_job_state` | print job states | §2.3 | planned |
+| `print_job_state` | print job states | §2.3 | shipped |
 | `print_type` | print types | §7 | shipped |
 | `product_group` | the four product groups | §3 | shipped |
 | `product_group_unit` | the counting unit of each product group | §3; the printed word differs per group | shipped |
 | `production_badge` | stage card badges and row titles | §29; the board's cards, not a document state | shipped |
-| `purchase_order_state` | purchase order states | §2.3 | planned |
+| `purchase_order_state` | purchase order states | §2.3 | shipped |
 | `quotation_state` | quotation states | §2.1 | shipped |
-| `receipt_state` | receipt states | §2.3 | planned |
+| `receipt_state` | receipt states | §2.3 | shipped |
 | `refusal` | refusal and status messages | §18, §23, §28 | shipped |
-| `return_reason` | return reasons | §2.5 | planned |
+| `return_reason` | return reasons | §2.5 | shipped |
 | `role` | employee roles | §13 | shipped |
 | `route` | laminated pouch routes | §3 | shipped |
 | `sales_order_state` | order states | §2.2, prefixed because `draft` and `cancel` are shared words | shipped |
@@ -478,16 +476,6 @@ On Desktop `/production` the four rows above become three stage columns: the thr
 | `money/paid_amount` | Đã trả | Supplier-side paid amount: the payable table column and the paid row in the `PO` and `IN` drawers. |
 | `money/cashbook` | Sổ quỹ | The money screen card that lists `PT` and `PC` together. |
 
-Collection labels, read from the three amounts and never stored:
-
-| Code | Label | Shown when |
-| :--- | :--- | :--- |
-| `collection/chua_thu` | Chưa thu | nothing received on the order |
-| `collection/da_coc` | Đã cọc | partially paid before delivery |
-| `collection/da_thu_mot_phan` | Đã thu một phần | partially paid after delivery |
-| `collection/da_thu_du` | Đã thu đủ | paid equals the amount to collect |
-| `collection/hoan_tien` | Hoàn tiền | money was refunded |
-
 Cash kinds are `cash_kind/receive` (Phiếu thu) and `cash_kind/pay` (Phiếu chi), declared in §2.4. Never
 `receipt` and never `payment`: those two words belong to goods and to nothing else in v3.
 
@@ -837,24 +825,14 @@ Vietnamese, like every other screen label.
 | `refusal/current_password_wrong` | Mật khẩu hiện tại không đúng |
 | `refusal/change_password_failed` | Không đổi được mật khẩu |
 
-## 19. Phone labels
+## 19. Desktop confirm labels
 
-Phone button labels. Codes are English and labels Vietnamese, as for every screen.
+`warehouse` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `accountant` and `director` confirm `Nhập kho` and `Xác nhận giao` on Desktop.
 
 | Code | Label |
 | :--- | :--- |
-| `phone_button/phone_claim` | Nhận thẻ |
-| `phone_button/phone_resume` | Tiếp tục |
-| `phone_button/phone_report` | Báo số lượng |
-| `phone_button/phone_complete_step` | Hoàn thành bước |
-| `phone_button/phone_receipt_draft` | Nháp phiếu nhận |
-| `phone_button/phone_delivery_draft` | Nháp phiếu giao |
 | `action/desktop_receipt_post` | Nhập kho |
 | `action/desktop_delivery_confirm` | Xác nhận giao |
-
-A phone button whose Vietnamese label already has a row does not get a second row. The pause button shows the label of job card `paused` (§2.3) and the supplier return button shows the label of `supplier_return` / `Phiếu trả hàng` (§2.4, §14). `warehouse` saves strictly drafts (`Nháp phiếu nhận`, `Phiếu trả hàng` draft, `Nháp phiếu giao`); `accountant` and `director` confirm `Nhập kho` and `Xác nhận giao` on Desktop.
-
-The report label is Báo số lượng. Báo số tốt is not used.
 
 ## 20. Partner master labels
 
@@ -892,8 +870,8 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `accounting_unit/blowing_machine` | Máy thổi | Independent operating unit sharing Vạn Phát bank/cash accounts; handles blowing-machine resin `PO`/`PN` and `PT`/`PC` operating flows. (`Đơn hàng` orders fulfill under `van_phat`.) | settled |
 | `accounting_unit/unit_result` | Kết quả tháng | Monthly accrual result: invoiced film sales to `Vạn Phát` and `Tuệ Nhi` minus invoiced resin, power, water, wages, and other costs, locked by a close row. Cash collected or paid does not change it and closing creates no voucher. [money.md §6](money.md) owns the split. | settled |
 | `accounting_unit/blowing_fund` | Quỹ Máy thổi | The running balance of `posted` `blowing_machine` `PT` minus `PC`, including payouts and contributions. It is a fund balance, not a bank balance, it can be negative while `Vạn Phát` has advanced costs, and it does not have to reach zero. | settled |
-| `accounting_unit/blowing_close` | Chốt sổ Máy thổi | The month lock that stores revenue, cost, result, and each owner's share, then blocks every `blowing_machine` document dated in that month. It creates no cash voucher and changes no fund. | planned |
-| `accounting_unit/blowing_payout` | Rút lãi Máy thổi | A real cash event after the close: `PC` (`other`) tagged `blowing_machine` and `settlement_month`, one per owner, never above the remaining share. `Vạn Phát`'s part is an internal reallocation; `Tuệ Nhi`'s part is real cash. | planned |
+| `accounting_unit/blowing_close` | Chốt sổ Máy thổi | The month lock that stores revenue, cost, result, and each owner's share, then blocks every `blowing_machine` document dated in that month. It creates no cash voucher and changes no fund. | shipped |
+| `accounting_unit/blowing_payout` | Rút lãi Máy thổi | A real cash event after the close: `PC` (`other`) tagged `blowing_machine` and `settlement_month`, one per owner, never above the remaining share. `Vạn Phát`'s part is an internal reallocation; `Tuệ Nhi`'s part is real cash. | shipped |
 
 ## 23. Screen refusal and unlock labels
 
