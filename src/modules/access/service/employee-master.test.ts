@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 import { listChanges } from "../../platform/public.ts";
 import type { Role } from "../model/roles.ts";
@@ -60,9 +57,7 @@ function insertEmployee(
 }
 
 function openDatabase(): { db: DatabaseSync; env: Env } {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-employee-master-"));
-  const db = new DatabaseSync(path.join(directory, "employee.sqlite"));
-  applyMigrations(db);
+  const { db, env } = freshDatabase("v3-employee-master-");
   db.exec("pragma foreign_keys = off");
   for (let hired = 1; hired <= 6; hired += 1) {
     db.exec(
@@ -74,7 +69,7 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
   insertEmployee(db, { id: "accountant", code: "NV-00003", name: "Ke toan", phone: "0901000002", role: "accountant" });
   insertEmployee(db, { id: "sales", code: "NV-00004", name: "Kinh doanh", phone: "0901000004", role: "sales" });
   insertEmployee(db, { id: "target", code: "NV-00010", name: "Tho viec", phone: "0901000010", role: "warehouse" });
-  return { db, env: envFor(db) };
+  return { db, env };
 }
 
 function request(method: string, url: string, body: unknown): Request {

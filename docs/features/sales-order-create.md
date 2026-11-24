@@ -1,6 +1,6 @@
 # Sales order lifecycle (`Đơn hàng`)
 
-Sales orders (`/sales`) manage live customer orders for priced catalog products. The screen covers draft creation, receipt voucher collection (`PT`), and confirmation (`Chốt đơn`). Route selection on laminated pouches, pre-child edits, and cancellation are planned rows in [FEATURES.md](../FEATURES.md) (S3, S5, S6) and no spec drives them yet.
+Sales orders (`/sales`) manage live customer orders for priced catalog products. The screen covers draft creation, receipt voucher collection (`PT`), and confirmation (`Chốt đơn`). Route selection on laminated pouches, pre-child edits, and cancellation map to [FEATURES.md](../FEATURES.md) S3, S5, and S6. S3 has a browser spec for the route switch and the commercial lock; the pre-child edit refusal and both cancel paths have no browser spec.
 
 ## Sub-features
 

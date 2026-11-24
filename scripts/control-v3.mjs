@@ -81,18 +81,22 @@ async function runDoctor(rest) {
 async function runOpen(rest) {
   const { flags, options, positionals } = parseArgs(rest, "open");
   if (flags.has("help")) return printHelp();
+  if (options.before) throw new ControlError("--before is only valid with snapshot --click");
   const target = resolveTarget(positionals[0]);
   if (flags.has("dry-run")) {
     console.log(JSON.stringify(plan(target, options, ["print route, url, and screen name"]), null, 2));
     return;
   }
   const landed = await withScreen(target, options, async (_page, result) => result);
-  console.log(JSON.stringify({ route: target.entryPath, url: landed.url, screen: landed.screen }, null, 2));
+  console.log(JSON.stringify({ route: target.entryPath, ...landed }, null, 2));
 }
 
 async function runSnapshot(rest) {
   const { flags, options, positionals } = parseArgs(rest, "snapshot");
   if (flags.has("help")) return printHelp();
+  if (options.before && !options.click) {
+    throw new ControlError("--before requires --click: the pair is before-click and after-click");
+  }
   const target = resolveTarget(positionals[0]);
   return record({
     dir: outDir(options),
@@ -101,19 +105,22 @@ async function runSnapshot(rest) {
     plan: plan(target, options, ["collect the ARIA snapshot", "capture the screenshot"]),
     summary: { route: target.entryPath, url: new URL(target.entryPath, baseUrl).href },
     run: async ({ files }) => {
-      const captured = await withScreen(target, options, async (page, landed) => {
+      const beforePng = options.before ? files.png.replace(/\.png$/, ".before.png") : null;
+      const captured = await withScreen(target, { ...options, beforePath: beforePng }, async (page, landed) => {
         await page.screenshot({ path: files.png });
         const aria = await page.ariaSnapshotJSON();
         return {
           route: target.entryPath,
-          url: landed.url,
-          screen: landed.screen,
+          ...landed,
           capturedAt: new Date().toISOString(),
           viewport: page.viewportSize(),
           aria,
         };
       });
-      return { report: { ...captured, png: files.png, json: files.json }, code: 0 };
+      return {
+        report: { ...captured, png: files.png, json: files.json, ...(beforePng === null ? {} : { beforePng }) },
+        code: 0,
+      };
     },
   });
 }
@@ -121,6 +128,7 @@ async function runSnapshot(rest) {
 async function runConsole(rest) {
   const { flags, options, positionals } = parseArgs(rest, "console");
   if (flags.has("help")) return printHelp();
+  if (options.before) throw new ControlError("--before is only valid with snapshot --click");
   const target = resolveTarget(positionals[0]);
   return record({
     dir: outDir(options),
@@ -133,6 +141,9 @@ async function runConsole(rest) {
         route: target.entryPath,
         url: landed.url,
         screen: landed.screen,
+        screenSource: landed.screenSource,
+        heading: landed.heading,
+        auth: landed.auth,
         messages: sink.console,
         pageErrors: sink.pageErrors,
       }));
@@ -152,6 +163,7 @@ async function runConsole(rest) {
 async function runNetworkLog(rest) {
   const { flags, options, positionals } = parseArgs(rest, "network-log");
   if (flags.has("help")) return printHelp();
+  if (options.before) throw new ControlError("--before is only valid with snapshot --click");
   const target = resolveTarget(positionals[0]);
   return record({
     dir: outDir(options),
@@ -164,6 +176,9 @@ async function runNetworkLog(rest) {
         route: target.entryPath,
         url: landed.url,
         screen: landed.screen,
+        screenSource: landed.screenSource,
+        heading: landed.heading,
+        auth: landed.auth,
         requests: sink.requests,
       }));
       const failed = report.requests.length > 0;
@@ -186,6 +201,15 @@ const MAINTAIN_ANCHORS = [
 async function runMaintain(rest) {
   const { flags, options } = parseArgs(rest, "maintain");
   if (flags.has("help")) return printHelp();
+  if (
+    options.before ||
+    options.expectScreen !== null ||
+    options.expectHeading !== null ||
+    options.expectText.length > 0 ||
+    options.expectNoText.length > 0
+  ) {
+    throw new ControlError("maintain takes no --before or --expect-* options; use open or snapshot");
+  }
   if (flags.has("dry-run")) {
     console.log(
       JSON.stringify(
@@ -257,6 +281,15 @@ async function runMaintain(rest) {
 async function runSession(rest) {
   const { flags, options, positionals } = parseArgs(rest, "session");
   if (flags.has("help")) return printHelp();
+  if (
+    options.before ||
+    options.expectScreen !== null ||
+    options.expectHeading !== null ||
+    options.expectText.length > 0 ||
+    options.expectNoText.length > 0
+  ) {
+    throw new ControlError("session takes no --before or --expect-* options; use open or snapshot");
+  }
   if (positionals.length > 0) {
     throw new ControlError('session takes no positional arguments — run "node scripts/control-v3.mjs --help"');
   }

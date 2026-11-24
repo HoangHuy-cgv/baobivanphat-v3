@@ -28,5 +28,5 @@ Every domain specification is modeled as a state machine with mathematical invar
 2. [docs/business/money.md](money.md): Cash vouchers (`PT`/`PC`), Payment Entry Reference, 2 prepaid gates, cylinder/plate rules, blowing machine dimension.
 3. [docs/business/supply.md](supply.md): Purchase orders (`PO`), Receipts (`PN`), Single stock ledger, Silk printing (`IN`), production math.
 4. [docs/business/catalog.md](catalog.md): Partners, Products (customer ownership vs shared bulk), Single active BOM, Cylinders, Pouch specification matrix.
-5. [docs/business/roles.md](roles.md): Explicit 7-role permission matrix, mobile constraints, lockout.
+5. [docs/business/roles.md](roles.md): Explicit 5-role permission matrix and lockout.
 6. [docs/business/glossary.md](glossary.md): **Sole Bilingual Truth**: English codes <-> Vietnamese UI labels, entity IDs, Change Log schema.

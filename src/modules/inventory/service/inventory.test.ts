@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
@@ -164,11 +161,8 @@ function rowOf(rows: readonly BalanceRow[], id: string, warehouse = "van_phat"):
 }
 
 beforeEach(() => {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-inventory-"));
-  db = new DatabaseSync(path.join(directory, "inventory.sqlite"));
-  applyMigrations(db);
+  ({ db, env } = freshDatabase("v3-inventory-"));
   db.exec("pragma foreign_keys = on");
-  env = envFor(db);
 });
 
 describe("inventory screen access", () => {

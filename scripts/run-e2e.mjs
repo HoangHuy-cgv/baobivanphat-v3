@@ -2,7 +2,9 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
+import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 const root = path.resolve(import.meta.dirname, "..");
+const databaseName = resolveDatabaseName();
 const begun = Date.now();
 const state = { port: 0, baseUrl: "", stateDir: "" };
 const shell = process.platform === "win32";
@@ -56,8 +58,9 @@ async function resolve() {
   while (port === 5173 || !(await probe(port))) port += 1;
   state.port = port;
   state.baseUrl = `http://localhost:${port}`;
-  state.stateDir = process.env.CF_STATE_DIR ?? ".cloudflare/state-e2e";
-  const dir = path.resolve(root, state.stateDir);
+  const configured = process.env.CF_STATE_DIR;
+  state.stateDir = configured ? path.resolve(root, configured) : path.resolve(root, ".cloudflare/state-e2e");
+  const dir = state.stateDir;
   if (dir === root || !dir.startsWith(root + path.sep)) {
     console.error("e2e refuses a state dir outside the repo");
     process.exit(2);
@@ -122,24 +125,37 @@ function migrate() {
     throw new Error(`e2e migrate failed with exit ${r.status ?? 1}`);
   }
 }
-async function dbInfo(base) {
+async function dbInfo(base, name = databaseName) {
   try {
     const r = await fetch(`${base}/cdn-cgi/local/explorer/api/d1/database`, {
       signal: AbortSignal.timeout(2000),
     });
     if (!r.ok) return null;
     const payload = await r.json();
-    const db = (payload.result ?? []).find((e) => e.name === "DB") ?? payload.result?.[0];
+    const db = (payload.result ?? []).find((e) => e.name === name);
     if (!db) return null;
     return { name: db.name, uuid: db.uuid };
   } catch {
     return null;
   }
 }
+
+async function waitForDatabase(base, child, name = databaseName, timeoutMs = 120000) {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if (child && child.exitCode !== null) {
+      throw new Error(`e2e server exited with code ${child.exitCode} before database ${name} appeared`);
+    }
+    const info = await dbInfo(base, name);
+    if (info?.name === name) return info;
+    if (Date.now() > deadline) {
+      throw new Error(`e2e database ${name} did not appear at ${base} within ${timeoutMs / 1000}s`);
+    }
+    await sleep(1000);
+  }
+}
 async function test(args) {
-  const info = await dbInfo(state.baseUrl);
   console.log(`e2e server ${state.baseUrl} state ${state.stateDir}`);
-  if (info) console.log(`e2e db ${info.name} ${info.uuid}`);
   const dev = await dbInfo("http://localhost:5173");
   if (dev) console.log(`dev db ${dev.name} ${dev.uuid}`);
   const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 25 * 60 * 1000);
@@ -188,6 +204,8 @@ await resolve();
 const server = await start();
 let code = 1;
 try {
+  const info = await waitForDatabase(state.baseUrl, server);
+  console.log(`e2e db ${info.name} ${info.uuid}`);
   migrate();
   code = await test(playwrightArgs);
 } catch (e) {

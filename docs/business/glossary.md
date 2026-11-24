@@ -90,7 +90,8 @@ settled for an upcoming screen.
 | `size_class` | bulk pouch size classes | §27 | shipped |
 | `spout` | spout sizes | §6 | planned |
 | `stock_group` | stock groups | §14 | shipped |
-| `stock_move` | ledger movement kinds | §14 | planned |
+| `stock_move` | ledger movement kinds | §14 | shipped |
+| `stock_status` | stock balance states | §14 | shipped |
 | `supplier_kind` | material and silk suppliers | §11 | shipped |
 | `time_span` | ledger time filters | §10 | shipped |
 | `unit` | measurement units | §3, shared by BOM and material | shipped |
@@ -117,6 +118,7 @@ settled for an upcoming screen.
 | `entity/cash_voucher` | Phiếu thu / Phiếu chi | Money in or out (ERPNext `Payment Entry` shape). `kind` is `receive` or `pay`. Links directly to a `sales_order` or supplier document (`purchase_order` / `receipt` / `print_job`). | settled |
 | `entity/stock_ledger_entry` | — | One signed stock movement. The only source of truth for quantity. | settled |
 | `entity/stock_balance` | Tồn kho | Cached balance derived from the ledger. Never written by hand. | settled |
+| `entity/stock_adjustment` | Phiếu kiểm kê | One direct count correction on one item x warehouse, carrying the `KK-YYMM-NNN` code. | settled |
 | `entity/partner` | Đối tác | One party. Holds the `customer` role, the `supplier` role, or both, and carries one `DT` code. | settled |
 | `entity/customer` | Khách hàng | The customer role of a partner. The buyer of an order. Holds its own payment mode and salesperson. | settled |
 | `entity/supplier` | Nhà cung cấp | The supplier role of a partner. Buyer of nothing; sells material or silk work. Holds its own kind and payment mode. The cylinder maker is not a v3 supplier. | settled |
@@ -158,7 +160,7 @@ A rejected quotation carries one reason:
 | `sales_order_state/sale` | Đã chốt | Customer ordered and Gate 1 passed (ERPNext `To Deliver`, docstatus 1). Receivable ledger opens; child `PO`/`IN`/`SX` unlocked. |
 | `sales_order_state/full` | Đã giao đủ | **Computed, never stored.** Delivered quantity reached the settled quantity (`produced > 0 ? produced : ordered`). Order remains open in `Đang xử lý` while money is still owed (`order_receivable > 0`), including `postpaid`. |
 | `sales_order_state/not_full` | Chưa giao đủ | **Computed, never stored.** The opposite of `full`: delivered quantity is still below the settled quantity, including an order that delivered part of it. |
-| `sales_order_state/completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0` (for both `prepaid` and `postpaid`). Only this closes it. |
+| `sales_order_state/completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0`, including `credit`. Only this closes it. |
 | `sales_order_state/cancel` | Đã hủy | Terminal. |
 
 A rejected or unconverted customer inquiry stays on `Xin giá` (`quotation`) and never creates a `sales_order`.
@@ -463,7 +465,7 @@ On Desktop `/production` the four rows above become three stage columns: the thr
 | :--- | :--- | :--- |
 | `money/amount_to_collect` | Tổng cần thanh toán | `settlement_total` computed on `settled_qty` per line (`order_total` before production settles). Includes goods, the applicable tool row, and VAT; `money/vat_amount` carries the rate. |
 | `money/order_paid` | Đã thu | Net money received strictly on **`state === 'posted'`** `PT` vouchers linked to this order (minus any posted `PC` customer refund linked to this order). Unapproved `draft` `PT`s never count. |
-| `money/order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for both `prepaid` and `postpaid` once confirmed (`sale`) until settled to `0`. |
+| `money/order_receivable` | Còn phải thu | `amount_to_collect - order_paid`, never below zero. Open for every `sale` order, including `credit`, until settled to `0`. |
 | `money/line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
 | `money/grand_total` | Tổng cộng | The document total including VAT (`subtotal + vat`). The row above it carries `money/goods_amount`. |
 | `money/goods_amount` | Tổng tiền | Sum of product `Thành tiền` plus tool row (`Trục in` / `Khuôn in`) before VAT. |
@@ -631,7 +633,7 @@ A list screen's search box uses one placeholder, so neither list carries its own
 | `field/date` | Ngày | The date column on a list screen, also used as a drawer date label. |
 | `empty/list` | Chưa có dữ liệu | The one sentence a list screen shows when it has no rows. |
 
-Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints).
+Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access).
 
 The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`) sits directly above `sales` (`Đơn hàng`) in the sidebar (`v3-separate-quotation-screen-xin-gia-2026-11-11`). `purchase` (`Mua hàng`, `/purchase`) and `inventory` (`Kho`, `/inventory`) are two separate desktop hubs (`v3-separate-purchase-screen-2026-11-18`, superseding the purchase-merge half of `v3-order-centric-desktop-first-2026-11-10`).
 
@@ -649,21 +651,53 @@ The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`
 | `stock_move/adjustment` | Điều chỉnh | Manual count correction |
 | `stock_move/print_writeoff` | Hủy khi in | Print job write-off |
 
-Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them ([inventory-api.md](../tech/inventory-api.md)). Waste creates no movement; scrap does: one `scrap_in` row in kilograms per stage completion, keyed by a scrap material and therefore inside the material group, never a stock of its own.
+Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them ([inventory-api.md](../tech/inventory-api.md)). Waste creates no movement; scrap does: one `scrap_in` row in kilograms per stage completion, keyed by a scrap material and reporting in the group of the warehouse that produced it, never a stock of its own.
 
-Stock groups:
+The `/inventory` reporting group is derived, not stored, and has three values: `material`, `pouch_ngcs`
+for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse. Scrap has no
+group of its own: a `scrap_in` row reports in the group of the warehouse that produced it. Waste has no
+group, because waste never enters stock. v2 named the first group `tui_ngcs`; v3 names it by what it
+holds.
 
-| Stock group | Label |
+Two material-group labels use the legacy `stock_group` namespace because `/catalog` already carried them:
+
+| Code | Label |
 | :--- | :--- |
-| `stock_group/stock_pouch` | Túi tồn |
-| `stock_group/material` | Nguyên vật liệu |
 | `stock_group/accessory` | Phụ kiện |
 | `stock_group/scrap` | Phế liệu |
 
-Waste has no group, because waste never enters stock. v2 named the first one `tui_ngcs`; v3 names it by
-what it holds. The `/inventory` reporting group is derived, not stored, and has three values: `material`,
-`pouch_ngcs` for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse.
-Scrap has no group of its own: a `scrap_in` row reports in the group of the warehouse that produced it.
+Stock balance states:
+
+| Code | Label |
+| :--- | :--- |
+| `stock_status/in_stock` | Đủ hàng |
+| `stock_status/low_stock` | Sắp hết |
+| `stock_status/out_of_stock` | Hết hàng |
+
+`in_stock` means a positive closing quantity above any threshold, `low_stock` means at or below the
+`stock_min_stock` row stored for that item x warehouse, and `out_of_stock` means a zero or negative
+closing quantity. No threshold row means no low-stock state.
+
+Stock screen labels:
+
+| Code | Label |
+| :--- | :--- |
+| `field/stock_item` | Hàng hoá |
+| `field/stock_period` | Kỳ xem |
+| `field/stock_search` | Tìm tên hoặc mã hàng |
+| `field/opening_quantity` | Tồn đầu |
+| `field/in_quantity` | Nhập |
+| `field/out_quantity` | Xuất |
+| `field/closing_quantity` | Tồn cuối |
+| `field/incoming_quantity` | Đang về |
+| `field/closing_value` | Giá trị tồn |
+| `field/stock_move` | Loại |
+| `field/running_balance` | Tồn sau |
+| `field/book_quantity` | Số sổ sách |
+| `field/actual_quantity` | Số thực tế |
+| `field/delta` | Chênh lệch |
+| `field/note` | Ghi chú kiểm kê |
+| `action/stock_count` | Kiểm kê |
 
 ## 15. Codes and change log
 
@@ -871,7 +905,7 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `refusal/unlock_done` | Đã mở khoá | The result shown after the unlock row is written. |
 | `refusal/unlock_not_locked` | Tài khoản không bị khoá | The result when the row holds no lock by the time the unlock lands, so nothing is written. |
 
-The screen refusal is owned by [roles.md §3](roles.md#3-screen-access--mobile-floor-constraints) and the unlock action by [roles.md §1–§2](roles.md).
+The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the unlock action by [roles.md §1–§2](roles.md).
 
 ## 24. Material groups and units
 
@@ -957,6 +991,13 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/line_locked_by_child` | Dòng đơn hàng đã phát sinh lệnh SX, PO, gửi in hoặc giao hàng | Line/design locked because live child documents exist |
 | `error/live_children` | Cần hủy các chứng từ con đang hoạt động trước khi hủy đơn | Confirmed `sale` order cannot cancel while live children exist |
 | `error/negative_stock` | Tồn kho không đủ để xuất | Stock balance cannot go negative |
+| `error/stock_item_not_found` | Không tìm thấy hàng trong kho | A stock card names no material and no product |
+| `error/invalid_warehouse` | Kho không hợp lệ | Warehouse is not `van_phat` or `blowing_machine` |
+| `error/invalid_stock_window` | Thời gian xem thẻ kho không hợp lệ | A stock card bound is not an instant |
+| `error/no_stock_change` | Số thực tế trùng với số sổ sách | A count matches the ledger balance, so it posts no zero row |
+| `error/item_unit_missing` | Hàng này chưa có đơn vị tính | The item has no material unit, no ledger unit, and is not a product |
+| `error/negative_book_balance` | Tồn sổ sách đang âm, cần xử lý trước khi kiểm kê | A count cannot correct a ledger balance already below zero |
+| `error/invalid_count_quantity` | Số lượng kiểm kê không hợp lệ (túi và cuộn phải là số nguyên) | A count is unparsable or fractional on `piece` or `roll` |
 | `error/silk_job_pending` | Túi vẫn đang ở xưởng in lụa, chưa thể giao | Delivery blocked while silk print job is out |
 | `error/invalid_lanes` | Khổ màng vào nhỏ hơn khổ thành phẩm | Input web width narrower than finished width |
 | `error/invalid_return_qty` | Số lượng trả/hủy vượt quá số lượng cho phép | Return/damage quantity exceeds received, delivered, or sent allowance |
@@ -1114,8 +1155,8 @@ The employee's legal name reuses `field/full_name` in §20, so one concept keeps
 | `action/cancel_voucher` | Hủy phiếu | The button that cancels a posted document with a reason, on the money drawer and on the `Xin giá` drawer. It is not `action/cancel` and not a state. |
 | `action/close` | Đóng | The button that closes a drawer, a zoom frame, or an inline panel without changing anything. |
 | `refusal/inactive_employee` | Tài khoản đã ngưng hoạt động | Shown at sign-in for an employee who has left. |
-| `refusal/empty_employee_list` | Không có dữ liệu nhân viên | Shown when the employee list has no row. |
 | `refusal/unknown_error` | Đã xảy ra lỗi. Vui lòng thử lại. | A failed request that carried no `error/*` code, and a refusal code that has no `error/*` row. |
+| `refusal/stock_count_saved` | Đã ghi kiểm kê | The status strip after one direct count correction is stored. |
 
 
 ## 29. Production labels

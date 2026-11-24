@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { shellLoader, signOutAction } from "./ShellLayout.tsx";
-import { inventoryAction, inventoryLoader } from "./InventoryPage.tsx";
 import { changePasswordAction } from "./ChangePasswordPage.tsx";
 import { signInAction } from "./SignInPage.tsx";
 
@@ -116,35 +115,6 @@ describe("route data functions", () => {
       context: {},
     } as never);
     expect(result).toEqual({ error: "account_locked" });
-    vi.unstubAllGlobals();
-  });
-
-  it("reports the HTTP status the matrix check returned", async () => {
-    stubFetch(() => new Response(JSON.stringify({ error: "no_permission", action: "post_receipt" }), { status: 403 }));
-    await expect(inventoryAction()).resolves.toEqual({ status: 403 });
-    vi.unstubAllGlobals();
-  });
-
-  it("opens the inventory screen for a role that holds it", async () => {
-    stubFetch(() => new Response(JSON.stringify(me), { status: 200 }));
-    await expect(inventoryLoader()).resolves.toEqual({ screen: "ok" });
-    vi.unstubAllGlobals();
-  });
-
-  it("refuses the inventory screen for a role without it and reads nothing else", async () => {
-    const calls = stubFetch(
-      () => new Response(JSON.stringify({ ...me, screens: ["catalog"] }), { status: 200 }),
-    );
-    await expect(inventoryLoader()).resolves.toEqual({ screen: "refused" });
-    expect(calls).toHaveLength(1);
-    vi.unstubAllGlobals();
-  });
-
-  it("sends an anonymous matrix check to sign-in", async () => {
-    stubFetch(() => new Response(JSON.stringify({ error: "unauthorized" }), { status: 401 }));
-    const thrown = await (inventoryAction() as Promise<unknown>).catch((error: unknown) => error);
-    expect(thrown).toBeInstanceOf(Response);
-    expect((thrown as Response).headers.get("location")).toBe("/sign-in");
     vi.unstubAllGlobals();
   });
 

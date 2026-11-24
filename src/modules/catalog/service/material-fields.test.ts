@@ -1,11 +1,8 @@
-import { mkdtempSync } from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applyMigrations, envFor } from "../../../testing/db.ts";
+import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
@@ -36,11 +33,9 @@ function signIn(role: Role): void {
 }
 
 function openDatabase(): { db: DatabaseSync; env: Env } {
-  const directory = mkdtempSync(path.join(os.tmpdir(), "v3-material-fields-"));
-  const db = new DatabaseSync(path.join(directory, "material.sqlite"));
-  applyMigrations(db);
+  const { db, env } = freshDatabase("v3-material-fields-");
   db.exec("pragma foreign_keys = on");
-  return { db, env: envFor(db) };
+  return { db, env };
 }
 
 function post(body: unknown): Request {

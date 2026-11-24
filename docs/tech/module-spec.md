@@ -21,7 +21,7 @@ src/modules/<name>/
   schema.ts     Drizzle D1 table definitions owned by this module (single writer per table)
   model/        Pure algebraic domain types, state machines, math formulas (ZERO DB/HTTP I/O)
   service/      Database reads/writes, transactional consistency, and storage calls
-  views/        React screens (List + RecordDrawer using platform UI kit; no DB/service imports)
+  views/        React screens (List + Drawer using platform UI kit; no DB/service imports)
   public.ts     Explicit cross-module code contract (the ONLY TypeScript file other modules may import)
   public.css    Explicit cross-module stylesheet surface (the ONLY stylesheet other modules may import)
 ```
@@ -45,7 +45,7 @@ No hard line-count ceiling applies to source files. Avoid artificial file fragme
 
 ## 3. UI list + drawer contract
 
-All layout rules, responsive breakpoints (`>= 1024px` desktop and `390px` standalone floor phone views), design tokens, shared UI kit primitives, and mandatory UI laws are owned by [docs/designs/ui-contract.md](../designs/ui-contract.md).
+All layout rules, responsive breakpoints (`>= 1024px` desktop), design tokens, shared UI kit primitives, and mandatory UI laws are owned by [docs/designs/ui-contract.md](../designs/ui-contract.md).
 
 The six mandatory UI states and the Definition of Done for a screen are owned by
 [docs/designs/ui-contract.md](../designs/ui-contract.md) §5 and §6.

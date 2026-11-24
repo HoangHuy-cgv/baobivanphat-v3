@@ -1067,6 +1067,29 @@ for (const file of walkFiles(modulesDir, (entry) => /\.(css|scss|sass)$/.test(en
   }
 }
 
+// #one-list-table
+const listTableOwner = "src/modules/platform/views/CatalogTable.tsx";
+const listTableAllowed = new Map([["src/modules/inventory/views/StockCardDrawer.tsx", "drawer ledger, not a list screen"]]);
+const listTableClassNameRe = /\bclassName\s*=\s*(?:"([^"]*)"|'([^']*)'|\{`([^`]*)`\})/;
+for (const file of walkFiles(modulesDir, (entry) => entry.endsWith(".tsx"))) {
+  const rel = path.relative(root, file).replaceAll("\\", "/");
+  if (rel === listTableOwner) continue;
+  const src = stripComments(readFileSync(file, "utf8"));
+  for (const match of src.matchAll(/<table\b/g)) {
+    const end = jsxTagEnd(src, match.index);
+    if (end === null) continue;
+    const tag = src.slice(match.index, end);
+    const classNameMatch = listTableClassNameRe.exec(tag);
+    if (!classNameMatch) continue;
+    const className = classNameMatch[1] ?? classNameMatch[2] ?? classNameMatch[3] ?? "";
+    if (!/\bcatalog-table(?![\w-])/.test(className)) continue;
+    if (listTableAllowed.has(rel)) continue;
+    failures.push(
+      `${rel}:${lineAt(src, match.index)}: renders a <table className="catalog-table"> outside ${listTableOwner}. Render every list screen through CatalogTable so the wrapper, row padding, and empty row come from one owner.`,
+    );
+  }
+}
+
 // #column-alignment-parity
 function cellAlignment(tag) {
   const classMatch = /\bclassName\s*=\s*(?:["'`]?([^"'`{}]+)["'`]?|\{[`'"]?([^"'`{}]+)[`'"]?\})/.exec(tag);

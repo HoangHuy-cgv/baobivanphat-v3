@@ -14,6 +14,13 @@ const workflowFiles = [".github/workflows/check.yml", ".github/workflows/pr-body
 const baseBranch = "main";
 const api = "https://api.github.com";
 
+export const MAIN_FIX_LABEL = "main-fix";
+
+export function mainFixLabeled(pr) {
+  const labels = Array.isArray(pr?.labels) ? pr.labels : [];
+  return labels.some((label) => (typeof label === "string" ? label : label?.name) === MAIN_FIX_LABEL);
+}
+
 export function requiredJobs(workflow) {
   const lines = workflow.split(/\r?\n/);
   const start = lines.findIndex((line) => /^jobs:\s*$/.test(line));
@@ -86,6 +93,29 @@ export function decide({ required, runs, headSha, currentHeadSha }) {
   }
   lines.push(`  ok    head unchanged at ${short(headSha)}`);
   return { allowed: true, lines, reason: null };
+}
+
+export async function waitForMainGreen(token, repo, options = {}) {
+  const timeoutMs = options.timeoutMs ?? 10 * 60 * 1000;
+  const intervalMs = options.intervalMs ?? 15 * 1000;
+  const started = Date.now();
+  for (;;) {
+    const read = await call(token, "GET", `/repos/${repo}/actions/workflows/check.yml/runs?branch=main&per_page=1`);
+    if (read.status !== 200 || read.data === null || !Array.isArray(read.data.workflow_runs)) {
+      return { ok: false, reason: `main check runs could not be read (${read.status})` };
+    }
+    const run = read.data.workflow_runs[0] ?? null;
+    if (run === null) return { ok: true, reason: "main has no check run yet" };
+    if (run.status === "completed") {
+      return run.conclusion === "success"
+        ? { ok: true, reason: `main ${run.head_sha?.slice(0, 7) ?? ""} is green` }
+        : { ok: false, reason: `main concluded ${run.conclusion ?? "nothing"} on ${run.head_sha?.slice(0, 7) ?? "unknown"}` };
+    }
+    if (Date.now() - started >= timeoutMs) {
+      return { ok: false, reason: `main is still ${run.status} on ${run.head_sha?.slice(0, 7) ?? "unknown"} after ${Math.round(timeoutMs / 60000)} minutes` };
+    }
+    await new Promise((resolve) => setTimeout(resolve, intervalMs));
+  }
 }
 
 export function repoSlug() {
@@ -171,6 +201,9 @@ async function main(argv) {
     console.log(`merge-gate: commit ${short(headSha)}${dryRun ? " (dry run)" : ""}`);
   }
 
+  const allowRedMain = pr !== null && mainFixLabeled(prState);
+  if (allowRedMain) console.log(`merge-gate: ${MAIN_FIX_LABEL} label present; the main-green wait is skipped`);
+
   console.log(`merge-gate: required ${required.join(", ")}`);
 
   const checks = await call(token, "GET", `/repos/${repo}/commits/${headSha}/check-runs?per_page=100`);
@@ -190,6 +223,16 @@ async function main(argv) {
   const verdict = decide({ required, runs: checks.data.check_runs, headSha, currentHeadSha });
   for (const line of verdict.lines) console.log(line);
   if (!verdict.allowed) return fail(verdict.reason);
+
+  if (pr !== null) {
+    if (allowRedMain) {
+      console.log(`merge-gate: ${MAIN_FIX_LABEL} label present; skipping the main-green wait`);
+    } else {
+      const mainHealth = await waitForMainGreen(token, repo);
+      console.log(`merge-gate: ${mainHealth.reason}`);
+      if (!mainHealth.ok) return fail(`main is not green: ${mainHealth.reason}`);
+    }
+  }
 
   if (dryRun) {
     console.log("merge-gate: allowed (dry run, nothing merged)");

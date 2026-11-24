@@ -31,7 +31,6 @@ export const EMPLOYEE_LABEL = {
   role: labelFor("field", "role"),
   status: labelFor("field", "status"),
   action: labelFor("field", "action"),
-  empty: labelFor("refusal", "empty_employee_list"),
   locked: labelFor("employee_status", "locked"),
   active: labelFor("employee_status", "active"),
   unlock: labelFor("action", "unlock"),

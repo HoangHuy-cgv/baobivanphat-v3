@@ -14,7 +14,7 @@ This directory is the user-facing verification map for Bao Bì Vạn Phát v3. A
 
 - Start every recipe from its stated preconditions. Navigate through real menus, tabs, buttons, and inputs.
 - Address screens by accessible Vietnamese labels, ARIA roles, and stable `data-testid` handles. Never use visual coordinates or CSS classes.
-- The `pnpm test:e2e` commands in this map and in every recipe name the spec CI runs for that flow. Agents do not run them locally before a PR ([AGENTS.md](../../AGENTS.md)); run one locally only to reproduce a failure CI reported. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`. Verify one shipped row end to end with `node scripts/verify-feature.mjs <ID>`; exit `0` is pass, `1` a failed assertion, `2` blocked.
+- The `pnpm test:e2e` commands in this map and in every recipe name the spec CI runs for that flow. Agents do not run them locally before a PR ([AGENTS.md](../../AGENTS.md)); run one locally only to reproduce a failure CI reported. Inspect one screen or state with `node scripts/control-v3.mjs open|snapshot <route>`.
 - Pass `--phone <phone>` whenever behavior depends on the role. Pass `--phone none` on public screens.
 - Keep every proof artifact after cleanup.
 
@@ -47,17 +47,19 @@ Keep implementation internals out of every feature file. That means no database 
 | Materials, print tools, and employees | `/catalog` (`Vật tư`, `Trục in`, `Nhân viên`) | [catalog-materials-and-tools.md](./catalog-materials-and-tools.md) | `pnpm test:e2e tests/e2e/material-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-material` |
 | Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
 | Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
-| Tài chính | `/money` | [money.md](./money.md) | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003` |
+| Tài chính & Máy thổi | `/money`, `/blowing` (`Máy thổi`) | [money.md](./money.md) | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003`; `node scripts/control-v3.mjs snapshot /blowing --phone 0901000003` |
 | Mua hàng | `/purchase` | [purchase.md](./purchase.md) | `pnpm test:e2e tests/e2e/purchase.spec.ts`; `pnpm test:e2e tests/e2e/purchase-drawer-money.spec.ts`; `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003` |
+| Kho | `/inventory` | [inventory.md](./inventory.md) | `pnpm test:e2e tests/e2e/inventory.spec.ts`; `node scripts/control-v3.mjs snapshot /inventory --phone 0901000003` |
 | Sản xuất | `/production` | [production.md](./production.md) | `pnpm test:e2e tests/e2e/production-board.spec.ts`; `node scripts/control-v3.mjs snapshot /production --phone 0901000005` |
 | Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
+
 
 ## Not yet mapped
 
 Two kinds of gap, kept apart on purpose.
 
-Shipped, no recipe yet: none. Every screen that opens for a role has a recipe in the table above.
+Shipped, no recipe yet: none. Every shipped screen has a recipe in the table above; the one placeholder shell below is the exception.
 
 
-Planned, no business module yet: `Kho` (`/inventory`) and `Công và lương` (`/me`) still expose Stage 1 placeholder shells. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop evidence.
+Planned, no business module yet: `Công và lương` (`/me`) still exposes a Stage 1 placeholder shell. A screen leaves this list when its full domain module earns a live UI, a browser spec, a recipe in the table above, and desktop evidence.
 

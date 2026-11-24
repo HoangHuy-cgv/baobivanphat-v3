@@ -1,0 +1,151 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+
+import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
+
+const DIRECTOR = "0901000003";
+const WAREHOUSE = "0901000001";
+
+const RUN_DIR = process.env.INVENTORY_EVIDENCE_DIR
+  ? path.resolve(process.env.INVENTORY_EVIDENCE_DIR)
+  : path.resolve(import.meta.dirname, "../../.audit/evidence/inventory");
+
+type Reply = Record<string, unknown> & { status: number; error?: string };
+
+async function api(page: Page, method: string, url: string, data?: unknown): Promise<Reply> {
+  const response = await page.request.fetch(url, {
+    method,
+    ...(data === undefined ? {} : { data }),
+  });
+  const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: response.status(), ...body };
+}
+
+function must<T>(value: T | undefined, label = "value"): T {
+  if (value === undefined) throw new Error(`missing ${label}`);
+  return value;
+}
+
+async function createMaterial(
+  page: Page,
+  input: {
+    name: string;
+    group: "film" | "chemical";
+    kind?: "resin";
+    unit: "meter" | "kg";
+  },
+): Promise<string> {
+  const material = await api(page, "POST", "/api/catalog/materials", {
+    name: input.name,
+    group: input.group,
+    ...(input.kind === undefined ? {} : { kind: input.kind }),
+    unit: input.unit,
+  });
+  expect(material.status).toBe(201);
+  return must(material.material as { id: string } | undefined, "material").id;
+}
+
+async function seedStock(
+  page: Page,
+  input: { itemId: string; warehouse: "van_phat" | "blowing_machine"; quantity: number },
+): Promise<void> {
+  const adjustment = await api(page, "POST", "/api/inventory/adjust", {
+    itemId: input.itemId,
+    warehouse: input.warehouse,
+    actualQuantity: input.quantity,
+    note: "Seed for the inventory spec",
+  });
+  expect(adjustment.status).toBe(201);
+}
+
+test.beforeAll(() => {
+  mkdirSync(RUN_DIR, { recursive: true });
+});
+
+test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, async ({ page }) => {
+  await resetFixture(page.request);
+  await establishSession(page, DIRECTOR);
+  const stamp = Date.now();
+
+  const filmName = `Màng kiểm thẻ ${stamp}`;
+  const filmId = await createMaterial(page, { name: filmName, group: "film", unit: "meter" });
+  await seedStock(page, { itemId: filmId, warehouse: "van_phat", quantity: 100 });
+
+  const resinName = `Hạt nhựa ${stamp}`;
+  const resinId = await createMaterial(page, {
+    name: resinName,
+    group: "chemical",
+    kind: "resin",
+    unit: "kg",
+  });
+  await seedStock(page, { itemId: resinId, warehouse: "blowing_machine", quantity: 40 });
+
+  await page.goto("/inventory");
+  await expect(page.getByTestId("inventory-page")).toBeVisible();
+  await expect(page.getByTestId("inventory-tab-material")).toHaveAttribute("aria-selected", "true");
+
+  const filmRow = page.getByTestId(`inventory-row-${filmId}`);
+  await expect(filmRow).toBeVisible();
+  await expect(filmRow).toContainText(filmName);
+  await expect(filmRow).toContainText("100");
+  await expect(filmRow).toContainText("Đủ hàng");
+
+  await page.getByTestId("inventory-search").fill(filmName);
+  await expect(filmRow).toBeVisible();
+  await page.getByTestId("inventory-search").fill(`khong-co-${stamp}`);
+  await expect(page.getByTestId("inventory-table")).toContainText("Chưa có dữ liệu");
+  await page.getByTestId("inventory-search").fill("");
+  await expect(filmRow).toBeVisible();
+
+  await filmRow.click();
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toBeVisible();
+  await expect(drawer).toContainText(filmName);
+  const cardTable = page.getByTestId("inventory-card-table");
+  await expect(cardTable).toContainText("Điều chỉnh");
+  await expect(cardTable).toContainText("+100");
+  await expect(cardTable).toContainText("100");
+
+  await page.getByTestId("inventory-adjust-open").click();
+  await page.getByTestId("inventory-adjust-input").fill("95");
+  await page.getByTestId("inventory-adjust-note").fill("Kiểm kê cuối ngày");
+  await page.getByTestId("inventory-adjust-save").click();
+  await expect(page.getByTestId("inventory-adjust-success")).toBeVisible();
+  await expect(cardTable).toContainText("-5");
+  await expect(cardTable).toContainText("95");
+  await page.getByRole("button", { name: "Đóng" }).click();
+  await expect(drawer).toHaveCount(0);
+  await expect(filmRow).toContainText("95");
+
+  await filmRow.click();
+  await page.getByTestId("inventory-adjust-open").click();
+  await page.getByTestId("inventory-adjust-input").fill("95");
+  await page.getByTestId("inventory-adjust-save").click();
+  await expect(page.getByTestId("inventory-card-error")).toContainText(
+    "Số thực tế trùng với số sổ sách",
+  );
+  await page.getByTestId("inventory-adjust-cancel").click();
+  await page.getByRole("button", { name: "Đóng" }).click();
+
+  await page.getByTestId("inventory-tab-blowing_machine").click();
+  const resinRow = page.getByTestId(`inventory-row-${resinId}`);
+  await expect(resinRow).toBeVisible();
+  await expect(resinRow).toContainText("40");
+  await expect(resinRow).toContainText("Đủ hàng");
+
+  await page.getByTestId("inventory-tab-pouch_ngcs").click();
+  await expect(page.getByTestId("inventory-table")).toContainText("Chưa có dữ liệu");
+
+  await page.getByTestId("inventory-tab-material").click();
+  await expect(filmRow).toBeVisible();
+  await page.screenshot({ path: path.join(RUN_DIR, "inventory-desktop.png") });
+});
+
+test("I-access the warehouse role is refused", async ({ page }) => {
+  await resetFixture(page.request);
+  await establishSession(page, WAREHOUSE);
+  await page.goto("/inventory");
+  await expect(page.getByTestId("screen-refusal")).toBeVisible();
+  await expect(page.getByTestId("screen-refusal-message")).toBeVisible();
+  await expect(page.getByTestId("inventory-page")).toHaveCount(0);
+});

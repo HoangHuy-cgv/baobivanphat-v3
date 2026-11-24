@@ -124,6 +124,8 @@ describe("actions by role", () => {
     expect(can("warehouse", "draft_print_return")).toBe("deny");
     expect(can("sales", "draft_delivery_note_with_one_photo")).toBe("deny");
     expect(can("sales", "confirm_delivery")).toBe("deny");
+    expect(can("accountant", "confirm_delivery")).toBe("allow");
+    expect(can("warehouse", "confirm_delivery")).toBe("deny");
     expect(can("accountant", "mark_card_priority")).toBe("deny");
     expect(can("sales", "record_money_in_voucher")).toBe("scoped");
     expect(can("sales", "cancel_draft_voucher")).toBe("scoped");

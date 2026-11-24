@@ -1,14 +1,10 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
-  MOBILE_390,
   establishSession,
   expect,
-  expectNoHorizontalOverflow,
-  expectTapTarget,
   expectViewportFit,
-  newMobilePage,
   resetFixture,
   test,
   type Browser,
@@ -23,7 +19,6 @@ const WORKSHOP_PHONE = "0901000005";
 
 async function captureInto(page: Page, name: string): Promise<void> {
   const dir = test.info().outputDir;
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
@@ -87,7 +82,7 @@ async function salesIdOf(page: Page, phone: string): Promise<string> {
   return row!.id;
 }
 
-test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH inline PT chips", { tag: ["@Q1"] }, async ({
+test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH inline PT chips", { tag: ["@Q1", "@Q3"] }, async ({
   browser,
   request,
 }) => {
@@ -286,6 +281,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(sales.getByTestId("sales-pt-account-vietcom")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-amount")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-submit")).toBeVisible();
+    await captureInto(sales, "q4-converted-order-view");
   });
 
   await test.step("Converted quote product shows \"Chất liệu (tham khảo)\" pre-BOM, then hides it once BOM is saved", async () => {
@@ -321,6 +317,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(director.getByTestId("bom-line")).toHaveCount(1);
     await expect(director.getByTestId("bom-lines")).toContainText(film.code);
     await expect(drawerView).not.toContainText("Chất liệu (tham khảo)");
+    await captureInto(director, "q6-converted-product-post-bom");
 
     await director.context().close();
     await sales.context().close();
@@ -466,76 +463,6 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
 
 });
 
-test("Q3 Mobile 390 entry and Gửi tính giá submit stay inside the create drawer", { tag: ["@Q3"] }, async ({
-  browser,
-  request,
-}) => {
-  test.setTimeout(180_000);
-  await resetFixture(request);
-  const stamp = Date.now();
-
-  const director = await newMobilePage(browser, DIRECTOR_PHONE);
-  const sellerId = await salesIdOf(director, SALES_PHONE);
-  const customerRes = await api(director, "POST", "/api/catalog/partners", {
-    name: `Khách Mobile ${stamp}`,
-    brands: ["Hương Việt"],
-    roles: ["customer"],
-    customerPaymentMode: "prepaid",
-    salespersonId: sellerId,
-  });
-  expect(customerRes.status).toBe(201);
-  const customerId = must(customerRes.partner, "partner").id;
-  await director.context().close();
-
-  const sales = await newMobilePage(browser, SALES_PHONE);
-  await sales.goto("/quotations");
-  await expectTapTarget(sales.getByTestId("quote-create-open"), MOBILE_390);
-  await sales.getByTestId("quote-create-open").click();
-  await expect(sales.locator(".drawer-panel")).toHaveCSS("width", "390px");
-
-  await sales.getByTestId("quote-customer-select").selectOption(customerId);
-  await sales.getByTestId("quote-brand-input").fill("Hương Việt");
-  await sales.getByTestId("quote-group-laminated_pouch").click();
-  await sales.getByTestId("quote-style-stand_up_pouch").click();
-  await sales.getByTestId("quote-closure-zipper").click();
-  await sales.getByTestId("quote-print-rotogravure").click();
-  await sales.getByTestId("quote-has-cyl-false").click();
-  await sales.getByTestId("quote-color-count").fill("3");
-  await sales.getByTestId("quote-spec-length").fill("220");
-  await sales.getByTestId("quote-spec-width").fill("150");
-  await sales.getByTestId("quote-spec-bottom-gusset").fill("40");
-  await sales.getByTestId("quote-spec-thickness").fill("80");
-  await sales.getByTestId("quote-new-name").fill(`Túi Mobile ${stamp}`);
-  await sales.getByTestId("quote-new-qty").fill("3000");
-  await expect(sales.locator(".quote-new-line-row")).toBeVisible();
-  await sales.getByTestId("quote-add-new-btn").click();
-  await expect(sales.getByTestId("quote-line-item-0")).toContainText(`Túi Mobile ${stamp}`);
-
-  await expect(sales.getByTestId("quote-form-submit")).toBeEnabled();
-  await expectTapTarget(sales.getByTestId("quote-form-submit"), MOBILE_390);
-  const filmChips = sales.locator(".quote-film-bar .quote-film-chip");
-  await expect(filmChips).toHaveCount(9);
-  const chipTops = await filmChips.evaluateAll((chips) =>
-    chips.map((chip) => Math.round(chip.getBoundingClientRect().top)),
-  );
-  expect(new Set(chipTops).size, `film chips occupy ${new Set(chipTops).size} rows`).toBe(1);
-  await expectNoHorizontalOverflow(sales, ".drawer-panel");
-  await captureInto(sales, "q3-mobile-390-create-drawer");
-
-  const [createRes] = await Promise.all([
-    sales.waitForResponse(
-      (res) =>
-        new URL(res.url()).pathname === "/api/sales/quotations" && res.request().method() === "POST",
-    ),
-    sales.getByTestId("quote-form-submit").click(),
-  ]);
-  expect(createRes.status()).toBe(201);
-  const created = ((await createRes.json()) as { quotation: { code: string } }).quotation;
-  await expect(sales.getByTestId(`quote-row-${created.code}`)).toBeVisible();
-
-  await sales.context().close();
-});
-
 type QueueScrollProbe = {
   scrollTop: number;
   scrollHeight: number;
@@ -575,7 +502,7 @@ function readQueueScroll(page: Page): Promise<QueueScrollProbe> {
   });
 }
 
-test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", { tag: ["@Q4"] }, async ({
+test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", async ({
   browser,
   request,
 }) => {
@@ -666,6 +593,7 @@ test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls
   expect(after.top).toBe("0px");  expect(after.pageScrollHeight, "the page still does not scroll").toBeLessThanOrEqual(
     after.pageClientHeight,
   );
+  await captureInto(sales, "q4-sticky-header-after");
 
   await sales.context().close();
 });

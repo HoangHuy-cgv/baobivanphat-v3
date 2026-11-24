@@ -34,7 +34,7 @@ export function EmployeePage({
     <>
       <EmployeePanel
         employees={visible.slice(start, start + pageSize)}
-        empty={visible.length === 0}
+        total={visible.length}
         wrapRef={wrapRef}
         padY={padY}
         pagination={

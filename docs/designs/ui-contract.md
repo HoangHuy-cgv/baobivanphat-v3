@@ -8,7 +8,7 @@ Domain terms follow [glossary.md](../business/glossary.md), [roles.md](../busine
 ## 1. Operating model & viewport mandate
 
 * **Primary Viewport:** `1920×1080` desktop (scales down to `1024px`). All five roles (`director`, `workshop_manager`, `accountant`, `sales`, `warehouse`) operate desktop screens (`/catalog`, `/quotations`, `/sales`, `/purchase`, `/inventory`, `/production`, `/money`, `/blowing`, and `/me`).
-* **Mobile Policy (Desktop Five Roles Only):** Per `v3-desktop-five-roles-only-2026-11-22`, phone floor views (`/floor/inventory`, `/floor/job`) and the `technician` and `worker` roles are dropped; mobile viewport testing is deferred.
+* **Mobile Policy (Desktop Five Roles Only):** Per `v3-desktop-five-roles-only-2026-11-22`, phone floor views (`/floor/inventory`, `/floor/job`) and the `technician` and `worker` roles are dropped; mobile viewport testing is deferred, and no screen is supported or tested below `1024px`. Per `v3-remove-mobile-shell-2026-11-23`, the shell renders one desktop sidebar and no mobile topbar or drawer.
 
 ---
 
@@ -41,7 +41,7 @@ Every agent and reviewer enforces these laws without exception. Any violation is
 Every Drawer layout (`540px` slide-over) MUST obey these 4 bans:
 1. **Zero external labels:** No `<label>` elements above or beside inputs and choice chips. Placeholders and button values are the only labels.
 2. **Zero secondary lines:** Strictly one line per entity, line item, or data row. No subtitles, secondary descriptions, or multi-line wraps.
-3. **Zero nested boxes:** Tables, chips, and summaries sit directly on the drawer canvas (`var(--card)`). Never wrap sections inside nested card borders or secondary backgrounds.
+3. **Zero nested boxes:** Tables, chips, and summaries sit directly on the drawer canvas (`var(--section)`). Never wrap sections inside nested card borders or secondary backgrounds.
 4. **Zero explanatory titles:** No section headers like "NHÓM HÀNG", "KIỂU ĐƠN", "DÒNG SẢN PHẨM", or "THANH TOÁN". Context and placement convey meaning.
 
 ### Law 6: 100% Peer layout parity & zero custom layout wrappers

@@ -24,7 +24,7 @@ export class ControlError extends Error {}
 export function resolveTarget(target) {
   if (!target) {
     throw new ControlError(
-      'a route path is required (e.g. "/sales", "/catalog", "/sign-in")',
+      'a route path or screen name is required (e.g. "/sales", "/catalog", "/sign-in")',
     );
   }
   const entryPath = target.startsWith("/") ? target : `/${target}`;
@@ -37,10 +37,10 @@ export function printHelp(stream = process.stdout) {
 
 Usage
   node scripts/control-v3.mjs doctor
-  node scripts/control-v3.mjs open <route> [--phone <phone>] [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs open <route> [--phone <phone>] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--before] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--dry-run]
   node scripts/control-v3.mjs session [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs --help
@@ -50,7 +50,7 @@ Commands
                Exit 0 when usable and no migration in drizzle/ is unapplied.
   open         Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
   snapshot     Navigate to <route>, optionally click a [data-testid] control, and write
-               a PNG screenshot plus a JSON ARIA snapshot.
+               a PNG screenshot plus a JSON ARIA snapshot. --before adds a pre-click PNG.
   console      Navigate to <route> and print the console messages and page errors it logged.
                Exit 1 when the page logged an error, because a correct screenshot is not a correct screen.
   network-log  Navigate to <route> and print every request that failed or answered 400 or worse.
@@ -72,6 +72,13 @@ Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
                     pass "none" for anonymous /sign-in checks).
   --click <testid>  Click [data-testid="<testid>"] before capturing a snapshot.
+  --before          With --click, write <stem>.before.png before the click, so the artifact
+                    shows the action and the resulting state as a pair.
+  --expect-screen <name>   Exit 1 when the landed screen name differs from <name>.
+  --expect-heading <text>  Exit 1 when the main h1 differs from <text>.
+  --expect-text <text>     Exit 1 when the page body does not contain <text>.
+  --expect-no-text <text>  Exit 1 when the page body contains <text>; use it to reject
+                           a refusal alert such as "Không có quyền".
   --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, "mobile" 390x844,
                     or "<width>x<height>").
   --out <dir>       Directory for this run's evidence, relative to the repo root
@@ -87,6 +94,11 @@ export function parseArgs(rest, command) {
   const options = {
     phone: DEFAULT_PHONE,
     click: null,
+    before: false,
+    expectScreen: null,
+    expectHeading: null,
+    expectText: [],
+    expectNoText: [],
     out: null,
     viewport: VIEWPORT_PRESETS.desktop,
     viewportGiven: false,
@@ -105,6 +117,28 @@ export function parseArgs(rest, command) {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--click requires a data-testid value");
       options.click = next;
+      i += 1;
+    } else if (arg === "--before") {
+      options.before = true;
+    } else if (arg === "--expect-screen") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--expect-screen requires a screen name");
+      options.expectScreen = next;
+      i += 1;
+    } else if (arg === "--expect-heading") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--expect-heading requires heading text");
+      options.expectHeading = next;
+      i += 1;
+    } else if (arg === "--expect-text") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--expect-text requires text");
+      options.expectText.push(next);
+      i += 1;
+    } else if (arg === "--expect-no-text") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--expect-no-text requires text");
+      options.expectNoText.push(next);
       i += 1;
     } else if (arg === "--viewport") {
       const next = rest[i + 1];

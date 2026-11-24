@@ -1,6 +1,6 @@
 # Roles & permissions specification
 
-Defines user personas, access boundaries, explicit action permissions matrix, and mobile floor operational constraints.
+Defines user personas, access boundaries, and the explicit action permissions matrix.
 
 ---
 
@@ -14,7 +14,7 @@ Factory operates without generic `admin` superusers. The Director holds top auth
 | `workshop_manager` | Quản lý xưởng | Desktop | Prices `Xin giá` (`unit_price`, `MOQ`, cylinder/plate fees; rejects quote if unfeasible), sets `Tuyến` on `laminated_pouch`, issues `SX` work orders, schedules stage cards, maintains products/BOM/tools/employees; ERPNext `Manufacturing User` (**does NOT create/edit/cancel `Đơn hàng`**, zero `IN` access). |
 | `accountant` | Kế toán | Desktop | Cash vouchers (`PT`/`PC`), payables/receivables, `Máy thổi` 50/50 settlement, `PO`/`PN`/`PX` & Thanh Tùng silk subcontracting (`IN`), confirmed `sale` edits before child docs, partner supplier role, catalog pricing/tools, creates/converts `Xin giá` & `Đơn hàng`. |
 | `sales` | Kinh doanh | Desktop | Own `Đối tác` (`customer`-role, `salesperson_id === me.id` on `/catalog`), `Xin giá` (`pending_price` create/edit & convert on own customers), `Đơn hàng` (`draft` create/edit & `Chốt đơn` on catalog items; `tui_ngcs >= selling_price`), design files, `PT` drafts (and cancel own unposted `draft` `PT` inside `Đơn hàng`), read-only `PX` inspection (`Đơn hàng`). |
-| `warehouse` | Thủ kho | Desktop | Physical inventory counts & proof photos saved as `receipt_draft` and `Phiếu trả hàng` draft, and completing a delivery by attaching the signed-slip photo (`delivery_done`); zero `IN` access, zero prices. |
+| `warehouse` | Thủ kho | Desktop | Physical inventory counts & proof photos saved as `receipt_draft` and `Phiếu trả hàng` draft, and drafting a delivery by attaching the signed-slip photo (`delivery_draft`); the accountant or director confirms `delivery_done`; zero `IN` access, zero prices. |
 
 ---
 
@@ -51,7 +51,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no |
 | Create / edit purchase order (`PO`) & close short (`Chốt nhận đủ`) | yes | no | yes | no | no |
-| Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | no | no | no | no | yes |
+| Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | no | no | yes | no | yes |
 | Record a direct stock adjustment on `/inventory` (`record_stock_adjustment`) | yes | no | yes | no | no |
 | Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no |
@@ -60,7 +60,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Complete a stage and record its scrap weigh (`Hoàn tất bước`) | yes | yes | no | no | no |
 | Mark `Ưu tiên` / pause and resume a work order (`/production`) | yes | yes | no | no | no |
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | yes |
-| Complete delivery with the signed-slip photo (`PX` `Xác nhận giao`) | yes | no | yes | no | yes |
+| Complete delivery with the signed-slip photo (`PX` `Xác nhận giao`) | yes | no | yes | no | no |
 | Replace the delivery proof photo while `delivery_draft` | own upload | no | own upload | no | own upload |
 | View customer prices & order balances | yes | yes (`Xin giá` pricing; read-only on `DH`) | yes | own | no |
 | View supplier prices & payables | yes | no | yes | no | no |
@@ -70,9 +70,9 @@ Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved
 
 ---
 
-## 3. Screen access & mobile floor constraints
+## 3. Screen access
 
-Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API is mounted and the screen is not), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock-card, and direct-adjustment endpoints of `/api/inventory` are mounted and the screen is a Stage 1 stub; `PX` and scrap sale are not built), `Sản xuất` (`/production`: `director`, `workshop_manager`, `accountant`; the board, drawer, and `/api/production` are mounted), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 5 roles).
+Desktop screens (`8` nav hubs + footer `/me`): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API and the screen are mounted), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock-card, and direct count on that screen read and write `/api/inventory`; `PX` and scrap sale are not built), `Sản xuất` (`/production`: `director`, `workshop_manager`, `accountant`; the board, drawer, and `/api/production` are mounted), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`), and `Công và lương` (`/me`: all 5 roles).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).

@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import { establishSession, expect, expectViewportFit, resetFixture, test } from "./fixture.ts";
 
 const WAREHOUSE = "0901000001";
@@ -10,7 +8,7 @@ const SALES = "0901000004";
 const CASHBOOK_COLUMNS = ["Ngày", "Đối tượng / Nội dung", "Phân loại", "Phiếu thu", "Phiếu chi", "Tài khoản", "Trạng thái"];
 const RECEIVABLE_COLUMNS = ["Đối tượng / Đơn hàng", "Chính sách / Giao hàng", "Tổng phát sinh", "Đã thu", "Còn phải thu", "Hóa đơn"];
 const PAYABLE_COLUMNS = ["Đối tượng / Đơn mua", "Loại NCC / Giao hàng", "Tổng phát sinh", "Đã trả", "Còn phải trả", "Hóa đơn"];
-const ACCOUNTS_COLUMNS = ["Tài khoản", "Phân loại", "Phiếu thu", "Phiếu chi", "Số dư"];
+const ACCOUNTS_COLUMNS = ["Tài khoản", "Số giao dịch", "Phiếu thu", "Phiếu chi", "Số dư"];
 const BLOWING_COLUMNS = ["Ngày", "Nội dung", "Phân loại", "Phiếu thu", "Phiếu chi", "Tài khoản"];
 
 test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: ["@Y10"] }, async ({ page, request }) => {
@@ -117,12 +115,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   }
 
   await expectViewportFit(page);
-  await page.screenshot({ path: path.join(test.info().outputDir, "money-cashbook.png"), fullPage: true });
-
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".sidebar")).toBeHidden();
-  await page.screenshot({ path: path.join(test.info().outputDir, "money-mobile-390.png") });
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.screenshot({ path: `${test.info().outputDir}/money-cashbook.png`, fullPage: true });
 
   await page.getByTestId("money-tab-receivable").click();
   for (const name of RECEIVABLE_COLUMNS) {
@@ -148,14 +141,14 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await page.locator(`tr[data-partner="${customer.id}"]`).click();
   await expect(page.getByTestId(`order-invoice-${order.id}`)).toHaveAttribute("aria-checked", "true");
 
-  await page.screenshot({ path: path.join(test.info().outputDir, "money-receivable-expanded.png"), fullPage: true });
+  await page.screenshot({ path: `${test.info().outputDir}/money-receivable-expanded.png`, fullPage: true });
 
   await page.getByTestId("money-tab-payable").click();
   for (const name of PAYABLE_COLUMNS) {
     await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByText("Chưa có chứng từ mua hàng hoặc gửi in")).toBeVisible();
-  await page.screenshot({ path: path.join(test.info().outputDir, "money-payable.png"), fullPage: true });
+  await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+  await page.screenshot({ path: `${test.info().outputDir}/money-payable.png`, fullPage: true });
 
   await page.getByTestId("money-tab-accounts").click();
   for (const name of ACCOUNTS_COLUMNS) {
@@ -167,6 +160,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(accountRow).toContainText("3.000.000 đ");
   await accountRow.click();
   await expect(page.locator('tr[data-detail="true"]')).toContainText(customerName);
+  await page.screenshot({ path: `${test.info().outputDir}/money-accounts-expanded.png`, fullPage: true });
 });
 
 test("director navigates to /blowing via sidebar link and reads 4 static KPI cards and table", { tag: ["@Y10"] }, async ({
@@ -198,6 +192,7 @@ test("director navigates to /blowing via sidebar link and reads 4 static KPI car
   }
 
   await expectViewportFit(page);
+  await page.screenshot({ path: `${test.info().outputDir}/blowing-page.png`, fullPage: true });
 });
 
 test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"] }, async ({ page, request }) => {
@@ -230,7 +225,7 @@ test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"
   await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Chờ duyệt", exact: true }).click();
   await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByTestId("money-ledger-table")).toContainText("Không có dữ liệu phù hợp");
+  await expect(page.getByTestId("money-ledger-table")).toContainText("Chưa có dữ liệu");
   await page.getByRole("button", { name: "Nháp", exact: true }).click();
 
   await page.getByTestId("money-open-compose").click();

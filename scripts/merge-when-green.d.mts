@@ -13,6 +13,10 @@ export interface Verdict {
 
 export declare function requiredJobs(workflow: string): string[];
 
+export declare const MAIN_FIX_LABEL: string;
+
+export declare function mainFixLabeled(pr: { labels?: Array<string | { name?: string }> } | null): boolean;
+
 export declare function requiredJobsFromDisk(root: string): string[];
 
 export declare function decide(input: {
