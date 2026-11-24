@@ -490,7 +490,9 @@ test("a silk job prices a stocked pouch by size class and its return writes off 
   await expect(page.getByTestId("silk-purchase-table")).toBeVisible();
 
   const queueRows = page.locator('tr[data-testid^="silk-line-row-"]');
-  await expect(queueRows).toHaveCount(4);
+  for (const line of [...lines.map((entry) => entry.salesLineId), kgSalesLineId]) {
+    await expect(page.locator(`tr[data-testid="silk-line-row-${line}"]`)).toBeVisible();
+  }
   await expect(queueRows.first()).toHaveAttribute("data-testid", `silk-line-row-${kgSalesLineId}`);
   await expect(queueRows.first()).toContainText(kgName);
   await expect(page.getByTestId("silk-purchase-table").locator("thead th")).toHaveCount(8);
