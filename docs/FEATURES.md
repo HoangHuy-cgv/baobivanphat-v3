@@ -67,7 +67,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| R1 | Create print job | One dispatch to Thanh Tùng across mixed orders | Accountant or Director creates `IN` on `/purchase` combining `tui_ngcs` (`piece`) and `single_film_pouch` (`kg`) orders, auto-filling `product.silk_print_price` from `/catalog` (`Nhỏ` 800, `Vừa` 900, `Lớn` 1.000 `đ/túi`) or manual per-kg price for `single_film_pouch` | [supply.md §3](business/supply.md) | planned | - |
+| R1 | Create print job | One dispatch to Thanh Tùng across mixed orders | Accountant or Director creates `IN` on `/purchase` combining `tui_ngcs` (`piece`) and `single_film_pouch` (`kg`) orders, auto-filling `product.silk_print_price` from `/catalog` (`Nhỏ` 800, `Vừa` 900, `Lớn` 1.000 `đ/túi`) or manual per-kg price for `single_film_pouch` | [supply.md §3](business/supply.md) | shipped | tests/e2e/purchase.spec.ts |
 | R2 | Dispatch slip | The shop needs one A5 paper | Printable A5 slip (`In`) lists every order, unit (`túi` / `kg`), and quantity | [supply.md §3](business/supply.md) | planned | - |
 | R3 | Return | Goods come back in one or several deliveries | Accountant or Director records `returned_qty` and `damaged_qty` (`<= sent_qty`) per order line (entering manual `single_film_pouch` per-kg price before settlement if deferred) | [supply.md §3.1](business/supply.md) | shipped | tests/e2e/purchase.spec.ts |
 | R4 | Write-off | Damaged print goods reduce stock with no payable | `damaged_qty > 0` posts `print_writeoff` row; stock drops; zero payable penalty on damaged qty | [supply.md §3.2](business/supply.md) | shipped | tests/e2e/purchase.spec.ts |
