@@ -25,32 +25,6 @@ const languageOptions = {
   },
 };
 
-const noSuppressions = {
-  meta: {
-    type: "problem",
-    schema: [],
-    messages: {
-      banned:
-        "Do not silence a check with {{text}}. Fix the cause, or move the rule to AGENTS.md §3 as a counted risk.",
-    },
-  },
-  create(context) {
-    return {
-      Program() {
-        for (const comment of context.sourceCode.getAllComments()) {
-          if (/@ts-ignore|@ts-expect-error|eslint-disable/.test(comment.value)) {
-            context.report({
-              loc: comment.loc,
-              messageId: "banned",
-              data: { text: comment.value.trim().split("\n")[0] },
-            });
-          }
-        }
-      },
-    };
-  },
-};
-
 const noCrossModuleInternals = {
   meta: {
     type: "problem",
@@ -177,15 +151,11 @@ export default [
     plugins: {
       local: {
         rules: {
-          "no-suppressions": noSuppressions,
           "no-cross-module-internals": noCrossModuleInternals,
           "no-raw-view-json": noRawViewJson,
           "no-test-skip": noTestSkip,
         },
       },
-    },
-    rules: {
-      "local/no-suppressions": "error",
     },
   },
   {

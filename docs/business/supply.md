@@ -37,7 +37,7 @@ Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each r
 * The blowing machine takes resin and additives in and blows film out (`production_in` in the `blowing_machine` warehouse), then sells that film. It never buys film, and `Túi NGCS` pouches always sell from `van_phat`.
 * Finished converting output from `SX` (`laminate` on `laminated_roll`, terminal `cut` on `laminated_pouch` `in_house` or `tui_ngcs` `stock` run) posts positive `product_id` stock via `production_in` (`Nhập từ sản xuất`). Accessory-only `SX` (`combine`, `trading` with tag, `tui_ngcs` `sales`) never increments `product_id` stock (`combine` already enters via `PN` `receipt`).
 * Quantity precision follows the unit table in [glossary.md §3](glossary.md): whole `piece` multiples, decimals on `meter` and `kg`.
-* A zero balance stays visible. The `Kho` balance list never hides a row because its quantity reached zero, and zero rows sort below the stocked rows ([inventory-api.md](../tech/inventory-api.md)).
+* A zero balance stays visible. The `Kho` balance list never hides a row because its quantity reached zero, and zero rows sort below the stocked rows.
 * `min_stock` is a threshold row per item × warehouse in `stock_min_stock`, ERPNext reorder style; the row's value is required, and the wire `minStock` is null when the row is absent. A balance is `low_stock` only when that item × warehouse has a threshold and its closing quantity is at or below it; no row means no low-stock warning, never an invented one. The same item can carry a different threshold in each warehouse, and two warehouses of one item need two rows.
 * A manual adjustment is one signed `adjustment` row carrying the `KK-YYMM-NNN` code, and it never moves a price.
 * **Non-Negative Balance Invariant**:
@@ -61,7 +61,7 @@ A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-op
 
 ## 3. Subcontracted silk screen printing (`print_job`: `IN`)
 
-Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/purchase`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` and `partial` `IN` jobs. A confirmed order reserves no stock and never blocks a later dispatch; a zero-stock order is accepted and waits for a stock `PO`, whose remaining quantity shows in the inventory `Đang về` column until its `PN` arrives ([purchase-api.md](../tech/purchase-api.md)).
+Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/purchase`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` and `partial` `IN` jobs. A confirmed order reserves no stock and never blocks a later dispatch; a zero-stock order is accepted and waits for a stock `PO`, whose remaining quantity shows in the inventory `Đang về` column until its `PN` arrives.
 
 ### 3.1 Lifecycle, mixed dispatch & product-catalog silk pricing
 

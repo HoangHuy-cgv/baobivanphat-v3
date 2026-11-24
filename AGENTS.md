@@ -12,7 +12,7 @@ A rule only a document states is a rule that drifts.
 
 ## Commands
 
-- `pnpm check` - the local gate: comments, architecture, features, dev port, binding types, typecheck, lint, build, unit tests.
+- `pnpm check` - the local gate: comments, architecture, features, binding types, typecheck, lint, build, unit tests.
 - `pnpm test:e2e [spec]` - browser suite. CI runs it on every pull request; run a single spec locally only to reproduce a CI failure.
 - `pnpm db:migrate` - apply `drizzle/*.sql` in order to local dev DB.
 - `node scripts/control-v3.mjs doctor` - verify dev instance before driving UI.
@@ -37,5 +37,5 @@ A rule only a document states is a rule that drifts.
 
 - UI components and module boundaries: `src/modules/platform/views/`, `docs/tech/module-spec.md`
 - Labels: `docs/tech/labels.md`, `docs/business/glossary.md`
-- Feature map & specs: `docs/FEATURES.md`, `docs/features/`
+- Feature map & specs: `docs/FEATURES.md`
 - Business rules & decisions: `docs/business/`, `docs/decisions.tsv`

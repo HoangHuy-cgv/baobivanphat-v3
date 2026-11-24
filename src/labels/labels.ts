@@ -614,7 +614,6 @@ export const LABELS = {
     blowing: "Máy thổi",
     catalog: "Danh mục",
     inventory: "Kho",
-    me: "Công và lương",
     money: "Tài chính",
     production: "Sản xuất",
     purchase: "Mua hàng",

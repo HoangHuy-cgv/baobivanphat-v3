@@ -22,7 +22,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
-| `state` | `enum` | State: `draft` \| `posted` \| `cancel`, plus `unapproved` with Y11; §2.1 owns the approval and today's bridge. |
+| `state` | `enum` | State: `draft` \| `posted` \| `cancel`, plus `unapproved` for the Director approval gate; §2.1 owns the approval and today's bridge. |
 | `note` | `string` | Narrative explanation of transaction. |
 
 ### 1.2 Allocation lines (`cash_voucher_line`)
@@ -99,7 +99,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 * `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
 * Every payment category except `customer_refund` is offered by the ordinary payment form.
 * A posted `PT` allocation label may show the target code; the `Phải thu` order subtable may show `DH-YYMM-NNN`. No other list shows a code under `v3-codes-are-for-machines-2026-11-05`.
-* The endpoint shapes, pagination envelope, draft edit rules, and error statuses are in [money-api.md](../tech/money-api.md).
+* The endpoint shapes, pagination envelope, draft edit rules, and error statuses live in `src/modules/money/routes.ts` and the services it calls.
 
 ### 1.5 Account totals (`Tài khoản`)
 
@@ -126,7 +126,7 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
          │
          ├───> Accountant creates PT ─────────────────> posted (Immediate ledger posting)
          │
-         ├───> Accountant creates any PC ─────────────> unapproved with Y11 (today: posted)
+         ├───> Accountant creates any PC ─────────────> unapproved (today: posted)
          │
          └───> Director creates any PT / PC ──────────> posted (Immediate ledger posting)
 ```
@@ -145,14 +145,14 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 ### 2.1 Spend before approval
 
-With Y11, every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spend-before-approval-2026-11-16`), and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until Y11 lands, an accountant `PC` posts on create (the bridge below).
+With the approval gate, every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spend-before-approval-2026-11-16`), and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until the approval gate lands, an accountant `PC` posts on create (the bridge below).
 
 * `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
 * `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
-* Month close refuses while an `unapproved` voucher is dated in the month with Y11 (§6).
-* The refund guard counts posted and unapproved refunds with Y11 (§1.2, §4).
+* Month close refuses while an `unapproved` voucher is dated in the month (§6).
+* The refund guard counts posted and unapproved refunds (§1.2, §4).
 
-**Bridge.** `/money` and [money-api.md](../tech/money-api.md) gain `unapproved` with Y11 in [FEATURES.md](../FEATURES.md). Until then an accountant `PC` posts on create.
+**Bridge.** `/money` gains `unapproved` when an accountant's payment waits for Director approval. Until then an accountant `PC` posts on create.
 
 ---
 

@@ -395,7 +395,7 @@ if (statSync(e2eDir, { throwIfNoEntry: false })) {
     const clean = stripComments(readFileSync(file, "utf8"));
     for (const match of clean.matchAll(/path:\s*["'`]\.audit\//g)) {
       failures.push(
-        `${rel}:${lineAt(clean, match.index)}: writes a screenshot to a fixed .audit/ path, so the next run overwrites it. Write it under test.info().outputDir; tests/e2e/fixture.ts already captures every test's final screen.`,
+        `${rel}:${lineAt(clean, match.index)}: writes a screenshot to a fixed .audit/ path, so the next run overwrites it. Write it under test.info().outputDir; Playwright already writes screenshots there in CI.`,
       );
     }
   }

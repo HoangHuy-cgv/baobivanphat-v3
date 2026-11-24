@@ -34,7 +34,6 @@ export const ROLE_RANK: Record<Role, number> = {
 export const ROLE_LABEL: Record<Role, string> = labelMap("role");
 
 export const SCREEN_CODES = [
-  "me",
   "catalog",
   "quotations",
   "sales",
@@ -50,7 +49,6 @@ export type ScreenCode = (typeof SCREEN_CODES)[number];
 export const SCREEN_LABEL: Record<ScreenCode, string> = labelMap("screen");
 
 export const SCREEN_ACCESS: Record<ScreenCode, readonly Role[]> = {
-  me: ROLE_CODES,
   catalog: ["director", "workshop_manager", "accountant", "sales"],
   quotations: ["director", "workshop_manager", "sales", "accountant"],
   sales: ["director", "workshop_manager", "sales", "accountant"],

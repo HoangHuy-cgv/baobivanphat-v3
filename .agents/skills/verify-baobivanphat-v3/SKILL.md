@@ -7,13 +7,13 @@ description: "Launch, health-check, and drive the Bao Bì Vạn Phát v3 app (Re
 
 Office web app for a flexible-packaging factory: orders, buying, stock, production, delivery, money. Vietnamese labels, English codes. The surface a user touches is the browser UI at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`. This skill drives the browser and verifies **one executed user path**.
 
-Read `docs/features/README.md` for the map, then the feature's recipe in the same directory. The recipe's `How to get to it (user POV)` is the canonical list of entry points.
+Read `docs/FEATURES.md` for the map. A shipped row names the browser spec that proves it and the doc that owns the rule.
 
 ## Where this sits
 
 | Layer | Owns | Here |
 | :--- | :--- | :--- |
-| Static | `pnpm check`: comments, architecture, features, dev port, binding types, typecheck, lint, build, unit tests | CI owns it; this skill does not re-run it |
+| Static | `pnpm check`: comments, architecture, features, binding types, typecheck, lint, build, unit tests | CI owns it; this skill does not re-run it |
 | Runtime | One user path, role, viewport, and its artifacts | This skill |
 
 A passing screen proves one executed path. It is not a proof of every entry point, and a screenshot is not a proof of intent.
@@ -38,7 +38,7 @@ Two evidence paths, one explorer:
 | Path | Use | Record |
 | :--- | :--- | :--- |
 | Playwright spec (`tests/e2e/`) | A regression that CI owns | CI result plus uploaded screenshots |
-| `control-v3` | Health, one screen, one role, console/network audit | `.json`, `.stderr`, `.exit`, `.png` under `.audit/` |
+| `control-v3` | Health, one screen, one role, console/network audit | `.json`, `.exit`, `.png` under `.audit/` |
 | `agent-browser` | Interactive exploration, role handoff, visual debugging | No exit/JSON contract; not final evidence |
 
 ## Flow evidence: `pnpm test:e2e`
@@ -57,14 +57,6 @@ Specs import `tests/e2e/fixture.ts`, which fails the test automatically on `page
 
 `establishSession` calls `POST /api/dev/session`, which mints a session without a password. That is a bypass, not a sign-in: prove sign-in, lockout, and first-password-change through `/sign-in` with the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do. `POST /api/dev/session` answers `404 not_dev` outside `pnpm dev`.
 
-### One row, one verdict: `node scripts/verify-feature.mjs <ID>`
-
-```powershell
-node scripts/verify-feature.mjs C1
-```
-
-It reads the row from `docs/FEATURES.md`, runs the test that carries the `@C1` tag through the same server `pnpm test:e2e` owns, and writes `.audit/evidence/C1/verdict-<stamp>.json` beside the test's capture under `.audit/evidence/by-test/`. Exit `0` is pass, `1` is a failed assertion and the last Error block above names it, `2` is blocked and says why: an unknown or planned row, a server that did not come up, or a passing test that wrote no evidence. A shipped row's id is a `@<ID>` tag on every spec it names, so `pnpm test:e2e <spec> -g "@<ID>"` selects exactly that row.
-
 ## Single-screen evidence: `control-v3`
 
 ```powershell
@@ -78,11 +70,11 @@ node scripts/control-v3.mjs session --phone 0901000004
 
 - `open` prints `{route, url, screen, screenSource, heading, auth}`. `--expect-screen` and `--expect-heading` exit `1` when the landing screen or the `main h1` differs. Use `--expect-screen` by default; most hubs identify through the current nav item, not a `main h1`.
 - A role refusal can keep the same heading and nav and add an alert `Không có quyền`. `--expect-heading` alone will not catch it. A run that lands on `Không có quyền` fails by default; pass `--expect-text "Không có quyền"` only when the refusal is the behavior under test. Prove authorized access with `--expect-no-text "Không có quyền"`. `--expect-text` and `--expect-no-text` read the rendered body text.
-- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, source, heading, auth, viewport, timestamp), plus the run's `.stderr` and `.exit`. `--before` adds `<stem>.before.png` before the click, so a mutation has a before/after pair.
+- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, source, heading, auth, viewport, timestamp), plus the run's `.exit`. `--before` adds `<stem>.before.png` before the click, so a mutation has a before/after pair.
 - `console` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
 - `network-log` prints every request that failed or answered `400` or worse, and exits `1` on any. A server that answers `200` with wrong rows leaves this command at `0`: the decode failure shows up in `console` and in the JSON, not here.
 - `auth` is `dev-session` when `control-v3` minted a session, `anonymous` for `--phone none`. A `dev-session` artifact cannot prove sign-in or role authorization; prove those through `/sign-in`.
-- `--out <dir>` collects a proof under `.audit/evidence/<feature>/`; a relative path resolves at the repo root. Every run writes `<stem>.json`, `<stem>.stderr`, `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. A rerun adds a stem instead of overwriting one.
+- `--out <dir>` collects a proof under `.audit/evidence/<feature>/`; a relative path resolves at the repo root. Every run writes `<stem>.json` and `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. A rerun adds a stem instead of overwriting one.
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for animations and network to go quiet. `--click` takes a testid only; never CSS, DOM position, or coordinates.
 - `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080`, `mobile` = `390x844`, or custom `WxH`).
@@ -90,7 +82,7 @@ node scripts/control-v3.mjs session --phone 0901000004
 
 ### `maintain`
 
-`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens every screen that sidebar offers plus `/sign-in`. The list is discovered from the sidebar, never written down. It prints the screen each one lands on, the label the sidebar promised (`declared`), and whether the two agree. Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass. A footer profile link (`/me`) can legitimately differ from its screen label; `maintain` reports that difference, it does not fail on a label mismatch.
+`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens every screen that sidebar offers plus `/sign-in`. The list is discovered from the sidebar, never written down. It prints the screen each one lands on, the label the sidebar promised (`declared`), and whether the two agree. Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass.
 
 `maintain` checks reachability and reports sidebar-label parity; it does not fail on a label mismatch, and it does not prove feature-map drift, business behavior, or a multi-step flow.
 
@@ -100,9 +92,9 @@ Use Vercel's `agent-browser` for multi-step forms, role switching, or DOM ref de
 
 ## Evidence
 
-Canonical rule set: `docs/features/README.md` §Proof and skip reporting. This section adds the tool-specific evidence schema.
+An evidence pair names the command, its exit code, and the artifact path, and pairs the action with the state it produced. A final frame alone is a state artifact, not action evidence.
 
-Write evidence to `.audit/evidence/<feature>/`. `snapshot` writes `.audit/evidence/control-v3/<slug>-snapshot[-<viewport>]-<stamp>.png|.json`, beside `.stderr` and `.exit`; pass `--out` to collect under `.audit/evidence/<feature>/`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. `.audit/` is gitignored, so a local path is not portable; hand over the CI artifact or the exact file paths.
+Write evidence to `.audit/evidence/<feature>/`. `snapshot` writes `.audit/evidence/control-v3/<slug>-snapshot[-<viewport>]-<stamp>.png|.json`, beside `.exit`; pass `--out` to collect under `.audit/evidence/<feature>/`. That tree survives e2e runs because Playwright's `outputDir` is `.audit/playwright`. `.audit/` is gitignored, so a local path is not portable; hand over the CI artifact or the exact file paths.
 
 Tool-specific evidence:
 
@@ -118,7 +110,7 @@ The handover to the operator is visual. CI uploads the final screen of every bro
 - not a physical phone, a printer, or a Cloudflare deploy;
 - not a formal invariant and not Lean;
 - not the user's intent;
-- `pnpm check` covers the deterministic gates (comments, architecture, features, dev port, binding types, typecheck, lint, build, unit tests), but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` desktop by default or `390x844` mobile with `--viewport mobile` (or custom `WxH`);
+- `pnpm check` covers the deterministic gates (comments, architecture, features, binding types, typecheck, lint, build, unit tests), but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` desktop by default or `390x844` mobile with `--viewport mobile` (or custom `WxH`);
 - no property-based UI testing, visual regression, or real-device accessibility audit.
 
 ## Cleanup
@@ -134,6 +126,4 @@ Signatures and behavior of the helpers are in [references/helpers.md](references
 
 ## Feature map
 
-Read [docs/features/README.md](../../../docs/features/README.md) first for the map index. Then open the matching user-POV recipe in the same directory before driving any screen. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the feature map.
-
-`docs/features/README.md` indexes every shipped flow with its entry route, spec, and drive command. That directory is the repo's maintained map (`AGENTS.md`, `## Boundaries`) and the only copy. Keep it current instead of forking it here.
+Read [docs/FEATURES.md](../../../docs/FEATURES.md) before driving any screen. Each shipped row names the doc that owns the rule and the browser specs that assert it. Work without a passing spec lives in `docs/BACKLOG.md`. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the map.

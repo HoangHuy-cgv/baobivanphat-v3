@@ -11,9 +11,7 @@ export declare function evidenceStem(options: {
 export declare function evidencePaths(
   dir: string,
   stem: string,
-): { png: string; json: string; stderr: string; exit: string };
-
-export declare function captureStderr(): { restore: () => void; text: () => string };
+): { png: string; json: string; exit: string };
 
 export declare function record(options: {
   dir: string;
@@ -22,7 +20,7 @@ export declare function record(options: {
   plan: Record<string, unknown>;
   summary: Record<string, unknown>;
   run: (context: {
-    files: { png: string; json: string; stderr: string; exit: string };
+    files: { png: string; json: string; exit: string };
     summary: Record<string, unknown>;
   }) => Promise<{
     report?: Record<string, unknown>;

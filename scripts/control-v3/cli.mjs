@@ -60,9 +60,8 @@ Commands
                error or lands on no recognisable screen.
   session      Mint a dev session cookie for --phone and write storageState JSON (for agent-browser --state).
 
-Every run of snapshot, console, network-log, and session writes four files under --out:
+Every run of snapshot, console, network-log, and session writes these files under --out:
   <stem>.json     the report that was printed, or session's storageState
-  <stem>.stderr   exactly what went to stderr, empty when nothing did
   <stem>.exit     the process's own exit code, 0 or 1, with a trailing newline
   <stem>.png      the screenshot, snapshot only
 The stem is <slug>-<command>[-<viewport>]-<stamp>, or session-<phone>[-<viewport>]-<stamp>.

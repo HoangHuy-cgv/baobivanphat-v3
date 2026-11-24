@@ -6,14 +6,14 @@ import { canOpenScreen, ROLE_CODES, ROLE_RANK, SCREEN_CODES } from "./roles.ts";
 const actions = Object.keys(ACTION_MATRIX) as ActionCode[];
 
 describe("screens by role", () => {
-  it("gives the warehouse only the personal screen", () => {
+  it("gives the warehouse no desktop screen", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("warehouse", screen));
-    expect(open).toEqual(["me"]);
+    expect(open).toEqual([]);
   });
 
-  it("gives sales access to me, catalog, quotations, and sales only", () => {
+  it("gives sales access to catalog, quotations, and sales only", () => {
     const open = SCREEN_CODES.filter((screen) => canOpenScreen("sales", screen));
-    expect(open).toEqual(["me", "catalog", "quotations", "sales"]);
+    expect(open).toEqual(["catalog", "quotations", "sales"]);
   });
 
   it("orders quotations directly before sales in screen codes", () => {
@@ -33,10 +33,6 @@ describe("screens by role", () => {
   it("opens the blowing screen to the Director and the accountant only", () => {
     const open = ROLE_CODES.filter((role) => canOpenScreen(role, "blowing"));
     expect(open).toEqual(["director", "accountant"]);
-  });
-
-  it("gives every role the personal screen", () => {
-    for (const role of ROLE_CODES) expect(canOpenScreen(role, "me")).toBe(true);
   });
 
   it("opens the production screen to the accountant who types step output and refuses warehouse and sales", () => {

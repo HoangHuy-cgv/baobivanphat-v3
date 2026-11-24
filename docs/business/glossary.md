@@ -474,7 +474,7 @@ On Desktop `/production` the four rows above become three stage columns: the thr
 | `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `money/invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
 | `money/receivable` | Phải thu | The money screen tab and drawer title for open customer debt. |
-| `money/payable` | Còn phải trả | What Vạn Phát owes suppliers: the `/money` KPI card, the payable table column, and the payable row in the `PO` and `IN` drawers. One row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md), [money-api.md](../tech/money-api.md)). |
+| `money/payable` | Còn phải trả | What Vạn Phát owes suppliers: the `/money` KPI card, the payable table column, and the payable row in the `PO` and `IN` drawers. One row per open `PO` or `IN`, grouped by supplier ([money.md §5](money.md)). |
 | `money/paid_amount` | Đã trả | Supplier-side paid amount: the payable table column and the paid row in the `PO` and `IN` drawers. |
 | `money/cashbook` | Sổ quỹ | The money screen card that lists `PT` and `PC` together. |
 
@@ -613,7 +613,6 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 
 | Screen code | Label |
 | :--- | :--- |
-| `screen/me` | Công và lương |
 | `screen/catalog` | Danh mục |
 | `screen/quotations` | Xin giá |
 | `screen/sales` | Đơn hàng |
@@ -651,7 +650,7 @@ The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`
 | `stock_move/adjustment` | Điều chỉnh | Manual count correction |
 | `stock_move/print_writeoff` | Hủy khi in | Print job write-off |
 
-Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them ([inventory-api.md](../tech/inventory-api.md)). Waste creates no movement; scrap does: one `scrap_in` row in kilograms per stage completion, keyed by a scrap material and reporting in the group of the warehouse that produced it, never a stock of its own.
+Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per stage completion, keyed by a scrap material and reporting in the group of the warehouse that produced it, never a stock of its own.
 
 The `/inventory` reporting group is derived, not stored, and has three values: `material`, `pouch_ngcs`
 for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse. Scrap has no
@@ -910,7 +909,7 @@ The screen refusal is owned by [roles.md §3](roles.md#3-screen-access) and the 
 ## 24. Material groups and units
 
 Optional descriptive fields on the `material` master. Screen behaviour is owned by
-[catalog-materials-and-tools.md](../features/catalog-materials-and-tools.md). Every structured
+the catalog module and its browser spec. Every structured
 attribute accepts an empty value, stored as no value. Validators refuse attributes that do not
 belong to the material's group. `name` is the short UI name (width before thickness; never a
 roll-length phrase such as `6000m/roll`). Legacy `material_spec` stays in the database and DTO.
