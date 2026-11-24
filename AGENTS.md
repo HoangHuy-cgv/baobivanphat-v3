@@ -12,7 +12,8 @@ A rule only a document states is a rule that drifts.
 
 ## Commands
 
-- `pnpm check` - the local gate: comments, architecture, features, binding types, typecheck, lint, build, unit tests.
+- `pnpm check` - the local gate. It prints each step and exits non-zero on the first failure.
+- `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
 - `pnpm test:e2e [spec]` - browser suite. CI runs it on every pull request that changes something runnable; run the one affected spec locally before pushing.
 - `pnpm db:migrate` - apply `drizzle/*.sql` in order to local dev DB.
 - `node scripts/control-v3.mjs doctor` - verify dev instance before driving UI.

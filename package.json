@@ -11,6 +11,7 @@
     "dev": "cf dev",
     "build": "cf build",
     "check": "node scripts/check.mjs",
+    "labels": "node scripts/gen-labels.mjs",
     "lint": "eslint src app api tests",
     "db:migrate": "node scripts/db-migrate.mjs",
     "clean": "node scripts/clean.mjs",
