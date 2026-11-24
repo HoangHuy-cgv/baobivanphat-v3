@@ -100,14 +100,11 @@ node scripts/control-v3.mjs session --phone 0901000004
 
 Use Vercel's `agent-browser` for multi-step forms, role switching, or DOM ref debugging. It writes no `.exit`/JSON contract, so its screenshots are not final evidence. Mint a dev session with `session --phone <phone>`, load the state, and close sessions cleanly (`agent-browser close --all`). Final evidence must be a spec or a `control-v3` artifact.
 
-## Formal layer (not replaced by this skill)
+## Formal layer
 
-- TLA+ models: `docs/tech/tla/` for quotation to order, order and fulfillment, and cash allocation.
-- User-POV statecharts: `docs/tech/statecharts.md`.
-- Drift test: `tests/unit/tla-statechart-invariants.test.ts`; the gate row is in `docs/tech/gates.md`.
-- A screen proves one executed path. TLA+ proves the modeled interleavings.
-- If you change a state, guard, transition, or conservation rule, update the statechart and the TLA+ model and run the drift test. A screenshot is not enough.
-- Lean algorithm proofs are not covered yet (`docs/tech/gates.md` §Not covered).
+- Specs `docs/tech/tla/`, statecharts `docs/tech/statecharts.md`, drift test `tests/unit/tla-statechart-invariants.test.ts`, gate row `docs/tech/gates.md`.
+- If you change a state, guard, transition, or conservation rule, update the statechart and the spec and run the drift test.
+- A screen proves one executed path, not a modeled invariant.
 
 ## Intent check
 

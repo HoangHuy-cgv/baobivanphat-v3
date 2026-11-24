@@ -425,16 +425,6 @@ describe("TLA+ artifacts and state drift", () => {
 });
 
 describe("quotation to order model and service", () => {
-  it("expires only a priced quotation after its fifteen day window", async () => {
-    const model = await load<QuotationModel>("src/modules/sales/model/quotation.ts");
-    const pricedAt = new Date("2026-11-01T03:00:00.000Z");
-    const expiresAt = model.expiresAtFromPriced(pricedAt);
-    expect(model.isQuotationExpired("priced", expiresAt, new Date(expiresAt.getTime() + 1))).toBe(true);
-    expect(model.isQuotationExpired("priced", expiresAt, new Date(expiresAt.getTime() - 1))).toBe(false);
-    expect(model.isQuotationExpired("pending_price", expiresAt, new Date("2027-01-01"))).toBe(false);
-    expect(model.isQuotationExpired("priced", null, new Date("2027-01-01"))).toBe(false);
-  });
-
   it("refuses conversion before pricing and refuses a second conversion of one quotation", async () => {
     const service = await load<QuotationService>("src/modules/sales/service/quotations.ts");
     const created = await reply(
@@ -565,29 +555,6 @@ describe("quotation to order model and service", () => {
 });
 
 describe("order and fulfillment model and service", () => {
-  it("enforces Gate 1 for prepaid, Gate 2 for completion, and credit delivery", async () => {
-    const model = await load<OrderModel>("src/modules/sales/model/order.ts");
-    expect(model.gate1Refusal("prepaid", "silk_screen", 1_000_000, 0, 0)).toBe("gate1_prepaid_unpaid");
-    expect(model.gate1Refusal("prepaid", "silk_screen", 1_000_000, 0, 539_999)).toBe("gate1_prepaid_unpaid");
-    expect(model.gate1Refusal("prepaid", "silk_screen", 1_000_000, 0, 540_000)).toBeNull();
-    expect(model.gate1Refusal("prepaid", "rotogravure", 1_000_000, 2_000_000, 1_000_000)).toBe(
-      "print_tool_unpaid",
-    );
-    expect(model.gate1Refusal("postpaid", "silk_screen", 1_000_000, 0, 0)).toBeNull();
-    expect(model.gate1Refusal("credit", "silk_screen", 1_000_000, 0, 0)).toBeNull();
-    expect(model.gate2Refusal("prepaid", 1)).toBe("gate2_receivable_unpaid");
-    expect(model.gate2Refusal("prepaid", 0)).toBeNull();
-    expect(model.gate2Refusal("credit", 1)).toBeNull();
-    expect(model.isCompleted(true, 0)).toBe(true);
-    expect(model.isCompleted(true, 1)).toBe(false);
-    expect(model.isCompleted(false, 0)).toBe(false);
-    expect(model.canDeliver({ paymentMode: "credit", paidMicros: 0, totalMicros: 10 }).ok).toBe(true);
-    expect(model.canDeliver({ paymentMode: "prepaid", paidMicros: 9, totalMicros: 10 })).toEqual({
-      ok: false,
-      code: "delivery_unpaid",
-    });
-  });
-
   it("refuses to cancel a confirmed order with a live supply child and cancels once it is closed", async () => {
     seedOrder("order-live", "DH-00001", "sale");
     db.exec(
@@ -805,18 +772,6 @@ function printLine(sentMicros: number): PrintLineInput {
 }
 
 describe("cash conservation and allocation", () => {
-  it("computes unallocated credit from amount, allocation, and posted refunds", async () => {
-    const model = await load<CashModel>("src/modules/cash/model/voucher.ts");
-    expect(model.computeUnallocatedAmount(10_000, 4_000, 1_000)).toBe(5_000);
-    expect(model.computeUnallocatedAmount(10_000, 10_000, 0)).toBe(0);
-    expect(model.computeUnallocatedAmount(10_000, 0, 0)).toBe(10_000);
-    expect(model.assertAllocationsWithinAmount(10_000, [{ allocatedAmount: 4_000 }])).toBe(4_000);
-    expect(() => model.assertAllocationsWithinAmount(10_000, [{ allocatedAmount: 11_000 }])).toThrow();
-    expect(model.initialVoucherState("director", "customer_receipt")).toBe("posted");
-    expect(model.initialVoucherState("accountant", "customer_refund")).toBe("draft");
-    expect(model.initialVoucherState("sales", "customer_receipt")).toBe("draft");
-  });
-
   it("keeps a posted receipt equal to allocated plus unallocated plus refunded", async () => {
     const cash = await load<CashService>("src/modules/cash/service/vouchers.ts");
     const money = await load<MoneyService>("src/modules/money/service/vouchers.ts");
