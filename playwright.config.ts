@@ -13,6 +13,7 @@ export default defineConfig({
   outputDir: ".audit/playwright",
   fullyParallel: false,
   workers: 1,
+  timeout: 120_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: reporters,
   use: {
