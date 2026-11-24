@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const ACCOUNTANT_PHONE = "0901000002";
@@ -20,7 +22,7 @@ function postEmployee(
   }, body);
 }
 
-test("C6 employee master: hire, role move, offboard, and the refused sign-in", async ({
+test("C6 employee master: hire, role move, offboard, and the refused sign-in", { tag: ["@C6"] }, async ({
   browser,
   request,
 }) => {
@@ -37,7 +39,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", a
   const hirePhone = `0902${String(Date.now()).slice(-6)}`;
   await accountant.getByTestId("open-create-employee").click();
   await accountant.getByTestId("create-employee").screenshot({
-    path: ".audit/evidence/catalog-employee/create-name-fields.png",
+    path: path.join(test.info().outputDir, "create-name-fields.png"),
   });
   await accountant.getByTestId("create-employee-name").fill(hireName);
   await accountant.getByTestId("create-employee-phone").fill(hirePhone);

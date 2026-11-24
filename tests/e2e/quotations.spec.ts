@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
@@ -17,24 +17,14 @@ const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 const WORKSHOP_PHONE = "0901000005";
 
-const RUN_DIR = path.resolve(import.meta.dirname, "../../.audit/evidence/quotations");
-const STICKY_DIR = path.resolve(
-  import.meta.dirname,
-  "../../.audit/evidence/sticky-queue-header",
-);
-
-async function captureInto(page: Page, dir: string, name: string): Promise<void> {
-  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+async function captureInto(page: Page, name: string): Promise<void> {
+  const dir = test.info().outputDir;
   await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
     path.join(dir, `${name}.json`),
     JSON.stringify({ name, url: page.url(), aria }, null, 2),
   );
-}
-
-async function captureEvidence(page: Page, name: string): Promise<void> {
-  await captureInto(page, RUN_DIR, name);
 }
 
 type ApiReply = {
@@ -92,11 +82,7 @@ async function salesIdOf(page: Page, phone: string): Promise<string> {
   return row!.id;
 }
 
-test.beforeAll(() => {
-  mkdirSync(RUN_DIR, { recursive: true });
-});
-
-test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH inline PT chips", async ({
+test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pricing -> MOQ guard -> SP-NNNNN + draft DH inline PT chips", { tag: ["@Q1", "@Q3"] }, async ({
   browser,
   request,
 }) => {
@@ -173,7 +159,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(sales.getByTestId("quote-line-item-1")).toContainText(`Túi Hủ Tiếu ${stamp} - Hương Việt`);
     await sales.getByTestId("quote-design-input").fill("design/bun-bo-hu-tieu.png");
 
-    await captureEvidence(sales, "q0-create-v1-drawer");
+    await captureInto(sales, "q0-create-v1-drawer");
 
     const [createRes] = await Promise.all([
       sales.waitForResponse(
@@ -189,7 +175,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
 
     const row = sales.getByTestId(`quote-row-${createdQuote.code}`);
     await expect(row).toBeVisible();
-    await captureEvidence(sales, "q1-sales-pending-list");
+    await captureInto(sales, "q1-sales-pending-list");
   });
 
   await test.step("Sales cannot price a quotation", async () => {
@@ -227,7 +213,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await workshop.getByTestId("quote-moq-input-0").fill("3000");
     await workshop.getByTestId("quote-price-cyl-unit").fill("2500000");
 
-    await captureEvidence(workshop, "q2-workshop-pricing-drawer");
+    await captureInto(workshop, "q2-workshop-pricing-drawer");
 
     const [priceRes] = await Promise.all([
       workshop.waitForResponse(
@@ -247,7 +233,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await sales.getByTestId("quote-tab-priced").click();
     await sales.getByTestId(`quote-row-${createdQuote.code}`).click();
     await expect(sales.getByTestId("quote-convert-open")).toBeVisible();
-    await captureEvidence(sales, "q3-sales-priced-convert-drawer");
+    await captureInto(sales, "q3-sales-priced-convert-drawer");
 
     await sales.getByTestId("quote-convert-open").click();
     await expect(sales.getByTestId("quote-convert-form")).toBeVisible();
@@ -295,7 +281,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(sales.getByTestId("sales-pt-account-vietcom")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-amount")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-submit")).toBeVisible();
-    await captureEvidence(sales, "q4-converted-order-view");
+    await captureInto(sales, "q4-converted-order-view");
   });
 
   await test.step("Converted quote product shows \"Chất liệu (tham khảo)\" pre-BOM, then hides it once BOM is saved", async () => {
@@ -315,7 +301,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(drawerView).toContainText("Chất liệu (tham khảo)");
     await expect(drawerView).toContainText("PET / MPET / PE Sữa");
     await expect(director.getByTestId("bom-empty")).toBeVisible();
-    await captureEvidence(director, "q5-converted-product-pre-bom");
+    await captureInto(director, "q5-converted-product-pre-bom");
 
     const editor = director.getByTestId("bom-editor");
     await editor.getByTestId("bom-material-0").selectOption(film.id);
@@ -331,7 +317,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(director.getByTestId("bom-line")).toHaveCount(1);
     await expect(director.getByTestId("bom-lines")).toContainText(film.code);
     await expect(drawerView).not.toContainText("Chất liệu (tham khảo)");
-    await captureEvidence(director, "q6-converted-product-post-bom");
+    await captureInto(director, "q6-converted-product-post-bom");
 
     await director.context().close();
     await sales.context().close();
@@ -339,7 +325,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
 
 });
 
-test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refusal", async ({
+test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refusal", { tag: ["@Q2"] }, async ({
   browser,
   request,
 }) => {
@@ -586,7 +572,7 @@ test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls
   expect(before.pageScrollHeight, "the page itself does not scroll").toBeLessThanOrEqual(
     before.pageClientHeight,
   );
-  await captureInto(sales, STICKY_DIR, "q4-sticky-header-before");
+  await captureInto(sales, "q4-sticky-header-before");
 
   const box = await wrap.boundingBox();
   if (!box) throw new Error("the queue wrapper has no box to hover");
@@ -607,7 +593,7 @@ test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls
   expect(after.top).toBe("0px");  expect(after.pageScrollHeight, "the page still does not scroll").toBeLessThanOrEqual(
     after.pageClientHeight,
   );
-  await captureInto(sales, STICKY_DIR, "q4-sticky-header-after");
+  await captureInto(sales, "q4-sticky-header-after");
 
   await sales.context().close();
 });

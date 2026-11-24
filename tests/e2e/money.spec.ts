@@ -11,7 +11,7 @@ const PAYABLE_COLUMNS = ["Đối tượng / Đơn mua", "Loại NCC / Giao hàng
 const ACCOUNTS_COLUMNS = ["Tài khoản", "Số giao dịch", "Phiếu thu", "Phiếu chi", "Số dư"];
 const BLOWING_COLUMNS = ["Ngày", "Nội dung", "Phân loại", "Phiếu thu", "Phiếu chi", "Tài khoản"];
 
-test("director opens Tài chính on Sổ quỹ and can read every tab", async ({ page, request }) => {
+test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: ["@Y10"] }, async ({ page, request }) => {
   await resetFixture(request);
   await establishSession(page, DIRECTOR);
 
@@ -115,7 +115,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", async ({
   }
 
   await expectViewportFit(page);
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-cashbook.png", fullPage: true });
+  await page.screenshot({ path: `${test.info().outputDir}/money-cashbook.png`, fullPage: true });
 
   await page.getByTestId("money-tab-receivable").click();
   for (const name of RECEIVABLE_COLUMNS) {
@@ -141,14 +141,14 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", async ({
   await page.locator(`tr[data-partner="${customer.id}"]`).click();
   await expect(page.getByTestId(`order-invoice-${order.id}`)).toHaveAttribute("aria-checked", "true");
 
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-receivable-expanded.png", fullPage: true });
+  await page.screenshot({ path: `${test.info().outputDir}/money-receivable-expanded.png`, fullPage: true });
 
   await page.getByTestId("money-tab-payable").click();
   for (const name of PAYABLE_COLUMNS) {
     await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
   await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-payable.png", fullPage: true });
+  await page.screenshot({ path: `${test.info().outputDir}/money-payable.png`, fullPage: true });
 
   await page.getByTestId("money-tab-accounts").click();
   for (const name of ACCOUNTS_COLUMNS) {
@@ -160,10 +160,10 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", async ({
   await expect(accountRow).toContainText("3.000.000 đ");
   await accountRow.click();
   await expect(page.locator('tr[data-detail="true"]')).toContainText(customerName);
-  await page.screenshot({ path: ".audit/evidence/money-fe2/money-accounts-expanded.png", fullPage: true });
+  await page.screenshot({ path: `${test.info().outputDir}/money-accounts-expanded.png`, fullPage: true });
 });
 
-test("director navigates to /blowing via sidebar link and reads 4 static KPI cards and table", async ({
+test("director navigates to /blowing via sidebar link and reads 4 static KPI cards and table", { tag: ["@Y10"] }, async ({
   page,
   request,
 }) => {
@@ -192,10 +192,10 @@ test("director navigates to /blowing via sidebar link and reads 4 static KPI car
   }
 
   await expectViewportFit(page);
-  await page.screenshot({ path: ".audit/evidence/money-fe2/blowing-page.png", fullPage: true });
+  await page.screenshot({ path: `${test.info().outputDir}/blowing-page.png`, fullPage: true });
 });
 
-test("a draft link opens Sổ quỹ and the create drawer opens", async ({ page, request }) => {
+test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"] }, async ({ page, request }) => {
   await resetFixture(request);
   await establishSession(page, DIRECTOR);
 
@@ -271,7 +271,7 @@ test("a draft link opens Sổ quỹ and the create drawer opens", async ({ page,
   await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
 });
 
-test("sales and warehouse are refused on both /money and /blowing, and accountant sees both", async ({
+test("sales and warehouse are refused on both /money and /blowing, and accountant sees both", { tag: ["@Y10"] }, async ({
   browser,
   request,
 }) => {

@@ -1,19 +1,5 @@
 import { DEFAULT_OUT } from "./evidence.mjs";
 
-const ROUTE_ALIASES = {
-  "sign-in": "/sign-in",
-  catalog: "/catalog",
-  quotations: "/quotations",
-  sales: "/sales",
-  "sales-order-create": "/sales",
-  money: "/money",
-  purchase: "/purchase",
-  production: "/production",
-  blowing: "/blowing",
-  inventory: "/inventory",
-  me: "/me",
-};
-
 export const DEFAULT_PHONE = "0901000003";
 
 export const VIEWPORT_PRESETS = {
@@ -41,7 +27,7 @@ export function resolveTarget(target) {
       'a route path or screen name is required (e.g. "/sales", "/catalog", "/sign-in")',
     );
   }
-  const entryPath = target.startsWith("/") ? target : (ROUTE_ALIASES[target] ?? `/${target}`);
+  const entryPath = target.startsWith("/") ? target : `/${target}`;
   const slug = target.replace(/^\/+/, "").replace(/[^a-zA-Z0-9_-]+/g, "-") || "home";
   return { slug, entryPath };
 }

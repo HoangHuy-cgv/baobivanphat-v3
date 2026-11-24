@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { EMPLOYEE_LABEL, LABEL } from "../../src/modules/access/public.ts";
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
@@ -20,7 +22,7 @@ async function signInAndChangePassword(page: Page, phone: string): Promise<void>
   await expect(page).toHaveURL("/");
 }
 
-test("A3 screen refusal: the warehouse opens the catalog route and reads no catalog data", async ({
+test("A3 screen refusal: the warehouse opens the catalog route and reads no catalog data", { tag: ["@A3"] }, async ({
   browser,
   request,
 }) => {
@@ -37,7 +39,7 @@ test("A3 screen refusal: the warehouse opens the catalog route and reads no cata
   await expect(page.getByTestId("partner-list")).toHaveCount(0);
   await expect(page.getByTestId("material-list")).toHaveCount(0);
   await expect(page.getByTestId("screen-refusal-back")).toHaveAttribute("href", "/");
-  await page.screenshot({ path: ".audit/evidence/47-catalog-refusal.png", fullPage: true });
+  await page.screenshot({ path: path.join(test.info().outputDir, "47-catalog-refusal.png"), fullPage: true });
 
   const data = await page.evaluate(async () => {
     const response = await fetch("/api/catalog/partners");
@@ -56,7 +58,7 @@ test("A3 screen refusal: the warehouse opens the catalog route and reads no cata
   await context.close();
 });
 
-test("A1 unlock control: the director unlocks from the catalog screen and the accountant is refused", async ({
+test("A1 unlock control: the director unlocks from the catalog screen and the accountant is refused", { tag: ["@A1"] }, async ({
   browser,
   request,
 }) => {
@@ -107,7 +109,7 @@ test("A1 unlock control: the director unlocks from the catalog screen and the ac
   await expect(control).toBeVisible();
   await director
     .getByTestId("unlock-section")
-    .screenshot({ path: ".audit/evidence/48-unlock-control.png" });
+    .screenshot({ path: path.join(test.info().outputDir, "48-unlock-control.png") });
 
   const [unlocked] = await Promise.all([
     director.waitForResponse(
@@ -139,7 +141,7 @@ test("A1 unlock control: the director unlocks from the catalog screen and the ac
   });
   expect(layering.backdrop).toBeGreaterThan(layering.toolbar);
   expect(layering.border).toBe("0px");
-  await panel.screenshot({ path: ".audit/evidence/48-unlock-drawer.png" });
+  await panel.screenshot({ path: path.join(test.info().outputDir, "48-unlock-drawer.png") });
   await panel.locator(".drawer-header__close").click();
   await expect(panel).toHaveCount(0);
 

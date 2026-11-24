@@ -1,4 +1,3 @@
-import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
@@ -6,10 +5,6 @@ import { establishSession, expect, resetFixture, test, type Page } from "./fixtu
 const DIRECTOR = "0901000003";
 const ACCOUNTANT = "0901000002";
 const WORKSHOP = "0901000005";
-
-const RUN_DIR = process.env.PRODUCTION_EVIDENCE_DIR
-  ? path.resolve(process.env.PRODUCTION_EVIDENCE_DIR)
-  : path.resolve(import.meta.dirname, "../../.audit/evidence/production/round-4");
 
 type Reply = Record<string, unknown> & { status: number; error?: string };
 
@@ -44,10 +39,6 @@ function closingOf(rows: StockRow[], itemId: string): number {
   const row = rows.find((entry) => entry.id === itemId && entry.warehouse === "van_phat");
   return row === undefined ? 0 : row.closingQuantity;
 }
-
-test.beforeAll(() => {
-  mkdirSync(RUN_DIR, { recursive: true });
-});
 
 async function ensureScrapMaterial(page: Page, stamp: number): Promise<string> {
   const materialList = await api(page, "GET", "/api/catalog/materials");
@@ -190,7 +181,7 @@ async function closeOrder(page: Page, orderId: string): Promise<void> {
   expect(closed.status()).toBe(200);
 }
 
-test("the stage board runs a spouted order through three columns, badges, and the day-end entry", async ({
+test("the stage board runs a spouted order through three columns, badges, and the day-end entry", { tag: ["@M1", "@M3", "@M4", "@M7", "@M11", "@M12", "@M13", "@S9"] }, async ({
   page,
   request,
   browser,
@@ -350,7 +341,7 @@ test("the stage board runs a spouted order through three columns, badges, and th
     await expect(
       page.getByTestId("production-row-cut-doing").getByTestId(`production-card-cut-${workOrder.id}`),
     ).toBeVisible();
-    await page.screenshot({ path: path.join(RUN_DIR, "stage-board.png"), fullPage: false });
+    await page.screenshot({ path: path.join(test.info().outputDir, "stage-board.png"), fullPage: false });
   });
 
   await test.step("the completion tick closes cut and the money gate holds accessories", async () => {
@@ -374,7 +365,7 @@ test("the stage board runs a spouted order through three columns, badges, and th
     expect(refused.status()).toBe(400);
     expect(((await refused.json()) as { error?: string }).error).toBe("gate2_receivable_unpaid");
     await expect(page.getByTestId("production-alert")).toContainText("công nợ");
-    await page.screenshot({ path: path.join(RUN_DIR, "stage-settlement.png"), fullPage: false });
+    await page.screenshot({ path: path.join(test.info().outputDir, "stage-settlement.png"), fullPage: false });
     await closeDrawer(page);
   });
 
@@ -452,7 +443,7 @@ test("the stage board runs a spouted order through three columns, badges, and th
   await page.context().close();
 });
 
-test("a done order corrects its cut total down and runs a rework on the same line", async ({
+test("a done order corrects its cut total down and runs a rework on the same line", { tag: ["@M9"] }, async ({
   page,
   request,
 }) => {
@@ -570,13 +561,12 @@ test("a done order corrects its cut total down and runs a rework on the same lin
     expect(closingOf(stock, productId)).toBe(900);
     expect(closingOf(stock, filmId)).toBe(1800);
     expect(closingOf(stock, scrapId) - scrapBefore).toBe(0);
-    await page.screenshot({ path: path.join(RUN_DIR, "stage-rework.png"), fullPage: false });
   });
 
   await page.context().close();
 });
 
-test("a stock work order creates from the drawer and runs into stock with no sales order", async ({
+test("a stock work order creates from the drawer and runs into stock with no sales order", { tag: ["@M2"] }, async ({
   page,
   request,
 }) => {
@@ -668,7 +658,7 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   await page.context().close();
 });
 
-test("workshop manager opens the board and warehouse is refused", async ({ browser, request }) => {
+test("workshop manager opens the board and warehouse is refused", { tag: ["@A3"] }, async ({ browser, request }) => {
   await resetFixture(request);
   const workshop = await browser.newContext();
   const workshopPage = await workshop.newPage();

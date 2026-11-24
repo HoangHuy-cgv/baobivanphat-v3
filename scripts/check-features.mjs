@@ -16,6 +16,7 @@ let rows = 0;
 let shipped = 0;
 let planned = 0;
 const shippedSpecs = new Set();
+const shippedRows = [];
 
 for (const [index, line] of lines.entries()) {
   const where = `docs/FEATURES.md:${index + 1}`;
@@ -53,6 +54,7 @@ for (const [index, line] of lines.entries()) {
   }
 
   shipped += 1;
+  const rowSpecs = [];
   for (const spec of specCell.split(",").map((entry) => entry.trim())) {
     if (!SPEC_PATH.test(spec)) {
       failures.push(`${where} ${id} is shipped but names "${spec}", not a tests/e2e spec`);
@@ -63,7 +65,35 @@ for (const [index, line] of lines.entries()) {
       continue;
     }
     shippedSpecs.add(spec);
+    rowSpecs.push(spec);
   }
+  shippedRows.push({ where, id, specs: rowSpecs });
+}
+
+// #feature-tags
+function taggedIds(source) {
+  const ids = new Set();
+  for (const match of source.matchAll(/\btag\s*:\s*(\[[^\]]*\]|"[^"]*"|'[^']*')/g)) {
+    for (const id of match[1].matchAll(/@([A-Z]\d+)\b/g)) ids.add(id[1]);
+  }
+  return ids;
+}
+
+const specTags = new Map();
+function tagsOf(spec) {
+  if (!specTags.has(spec)) {
+    specTags.set(spec, taggedIds(readFileSync(path.join(root, spec), "utf8")));
+  }
+  return specTags.get(spec);
+}
+
+for (const row of shippedRows) {
+  if (row.specs.length === 0) continue;
+  const missing = row.specs.filter((spec) => !tagsOf(spec).has(row.id));
+  if (missing.length === 0) continue;
+  failures.push(
+    `${row.where} ${row.id} is shipped but ${missing.join(", ")} has no test carrying the tag "@${row.id}" — add { tag: ["@${row.id}"] } to the test that asserts this row in that spec`,
+  );
 }
 
 if (rows === 0) failures.push("docs/FEATURES.md has no feature rows");

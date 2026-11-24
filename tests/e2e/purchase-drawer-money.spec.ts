@@ -27,7 +27,7 @@ const money = (value: number) => `${new Intl.NumberFormat("vi-VN").format(value)
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
-test("purchase drawer shows the stored money of an order whose VAT is not 8 percent of its total", async ({
+test("purchase drawer shows the stored money of an order whose VAT is not 8 percent of its total", { tag: ["@P7"] }, async ({
   page,
   request,
 }) => {
@@ -102,10 +102,4 @@ test("purchase drawer shows the stored money of an order whose VAT is not 8 perc
   expect(stored.order.vat).toBe(2_000_000);
   expect(stored.order.amount).toBe(27_000_000);
   expect(SYNTHETIC.vat).not.toBe(stored.order.vat);
-
-  await page.screenshot({
-    path: ".audit/evidence/purchase-drawer-money-synthetic.png",
-    fullPage: true,
-    animations: "disabled",
-  });
 });

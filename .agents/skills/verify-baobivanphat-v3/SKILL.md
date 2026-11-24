@@ -59,6 +59,14 @@ Specs import `tests/e2e/fixture.ts`, which fails the test automatically on `page
 
 `establishSession` calls `POST /api/dev/session`, which mints a session without a password. That is a bypass, not a sign-in: prove sign-in, lockout, and first-password-change through `/sign-in` with the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do. `POST /api/dev/session` answers `404 not_dev` outside `pnpm dev`.
 
+### One row, one verdict: `node scripts/verify-feature.mjs <ID>`
+
+```powershell
+node scripts/verify-feature.mjs C1
+```
+
+It reads the row from `docs/FEATURES.md`, runs the test that carries the `@C1` tag through the same server `pnpm test:e2e` owns, and writes `.audit/evidence/C1/verdict-<stamp>.json` beside the test's capture under `.audit/evidence/by-test/`. Exit `0` is pass, `1` is a failed assertion and the last Error block above names it, `2` is blocked and says why: an unknown or planned row, a server that did not come up, or a passing test that wrote no evidence. A shipped row's id is a `@<ID>` tag on every spec it names, so `pnpm test:e2e <spec> -g "@<ID>"` selects exactly that row.
+
 ## Single-screen evidence: `control-v3`
 
 ```powershell

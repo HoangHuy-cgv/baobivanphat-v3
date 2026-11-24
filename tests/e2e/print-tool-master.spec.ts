@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { PRINT_TOOL_LOCATIONS } from "../../src/modules/catalog/public.ts";
 import { establishSession, expect, resetFixture, test, type APIRequestContext, type Page } from "./fixture.ts";
 
@@ -42,7 +44,7 @@ async function insertCarriedRow(
   expect(inserted.result?.[0]?.success).toBe(true);
 }
 
-test("print tool: four fields, the three refusals, an editable code, and a carried row with no customer", async ({
+test("print tool: four fields, the three refusals, an editable code, and a carried row with no customer", { tag: ["@C7"] }, async ({
   browser,
   request,
 }) => {
@@ -184,7 +186,7 @@ test("print tool: four fields, the three refusals, an editable code, and a carri
   );
   await expect(carriedRow).toBeVisible();
   await expect(carriedRow.getByTestId("print-tool-customer")).toHaveText("");
-  await carriedRow.screenshot({ path: ".audit/evidence/p10-null-customer.png" });
+  await carriedRow.screenshot({ path: path.join(test.info().outputDir, "p10-null-customer.png") });
 
   const sales = await browser.newContext();
   const salesPage = await sales.newPage();
@@ -208,8 +210,7 @@ test("print tool: four fields, the three refusals, an editable code, and a carri
   );
   console.log(
     `print tool ${toolCode}: product ${productName}, location vanphat -> trang_tin, ` +
-      `stock ${stock.status} ${stock.body.error}, sales ${refused.status} ${refused.body.error}, ` +
-      "carried row with no customer screenshot .audit/evidence/p10-null-customer.png",
+      `stock ${stock.status} ${stock.body.error}, sales ${refused.status} ${refused.body.error}`,
   );
 
   await sales.close();

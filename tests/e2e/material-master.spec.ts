@@ -5,7 +5,7 @@ const ACCOUNTANT_NAME = "Lan";
 const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 
-test("C5 material master: create, item id, edit log, and the sales boundary", async ({
+test("C5 material master: create, item id, edit log, and the sales boundary", { tag: ["@C5"] }, async ({
   browser,
   request,
 }) => {

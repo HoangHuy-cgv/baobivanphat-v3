@@ -39,21 +39,20 @@ Keep implementation internals out of every feature file. That means no database 
 
 ## Features
 
-| Feature | Entry route (user POV) | Recipe | Specs | Drive |
-| :--- | :--- | :--- | :--- | :--- |
-| Sign in, lockout, and unlock | `/sign-in`, `/change-password`, `/catalog` (`Nhân viên`) | [access-sign-in.md](./access-sign-in.md) | `first-sign-in.spec.ts`, `sign-in-lockout.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`; `node scripts/control-v3.mjs open /sign-in --phone none` |
-| Partner master and role authority | `/catalog` (`Đối tác`) | [catalog-partners.md](./catalog-partners.md) | `partner-master.spec.ts`, `partner-authority.spec.ts` | `pnpm test:e2e tests/e2e/partner-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner` |
-| Product spec and BOM | `/catalog` (`Sản phẩm`) | [catalog-products.md](./catalog-products.md) | `product-master.spec.ts`, `product-bom.spec.ts` | `pnpm test:e2e tests/e2e/product-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product` |
-| Materials, print tools, and employees | `/catalog` (`Vật tư`, `Trục in`, `Nhân viên`) | [catalog-materials-and-tools.md](./catalog-materials-and-tools.md) | `material-master.spec.ts`, `print-tool-master.spec.ts`, `employee-master.spec.ts` | `pnpm test:e2e tests/e2e/material-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-material` |
-| Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `quotations.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
-| Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `sales.spec.ts` | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
-| Tài chính & Máy thổi | `/money`, `/blowing` (`Máy thổi`) | [money.md](./money.md) | `money.spec.ts` | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003`; `node scripts/control-v3.mjs snapshot /blowing --phone 0901000003` |
-| Mua hàng | `/purchase` | [purchase.md](./purchase.md) | `purchase.spec.ts`, `purchase-drawer-money.spec.ts` | `pnpm test:e2e tests/e2e/purchase.spec.ts`; `pnpm test:e2e tests/e2e/purchase-drawer-money.spec.ts`; `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003` |
-| Kho | `/inventory` | [inventory.md](./inventory.md) | `inventory.spec.ts` | `pnpm test:e2e tests/e2e/inventory.spec.ts`; `node scripts/control-v3.mjs snapshot /inventory --phone 0901000003` |
-| Sản xuất | `/production` | [production.md](./production.md) | `production-board.spec.ts` | `pnpm test:e2e tests/e2e/production-board.spec.ts`; `node scripts/control-v3.mjs snapshot /production --phone 0901000005` |
-| Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `quotations.spec.ts`, `sales.spec.ts`, `money.spec.ts`, `product-bom.spec.ts`, `catalog-screen-access.spec.ts` | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
+| Feature | Entry route (user POV) | Recipe | Drive |
+| :--- | :--- | :--- | :--- |
+| Sign in, lockout, and unlock | `/sign-in`, `/change-password`, `/catalog` (`Nhân viên`) | [access-sign-in.md](./access-sign-in.md) | `pnpm test:e2e tests/e2e/first-sign-in.spec.ts`; `node scripts/control-v3.mjs open /sign-in --phone none` |
+| Partner master and role authority | `/catalog` (`Đối tác`) | [catalog-partners.md](./catalog-partners.md) | `pnpm test:e2e tests/e2e/partner-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-partner` |
+| Product spec and BOM | `/catalog` (`Sản phẩm`) | [catalog-products.md](./catalog-products.md) | `pnpm test:e2e tests/e2e/product-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click catalog-tab-product` |
+| Materials, print tools, and employees | `/catalog` (`Vật tư`, `Trục in`, `Nhân viên`) | [catalog-materials-and-tools.md](./catalog-materials-and-tools.md) | `pnpm test:e2e tests/e2e/material-master.spec.ts`; `node scripts/control-v3.mjs snapshot /catalog --phone 0901000003 --click open-create-material` |
+| Sales quotations (`Xin giá`) | `/quotations` | [sales-quotations.md](./sales-quotations.md) | `pnpm test:e2e tests/e2e/quotations.spec.ts -g "Q1 Xin giá"`; `node scripts/control-v3.mjs snapshot /quotations --phone 0901000004 --click quote-create-open` |
+| Sales order lifecycle (`Đơn hàng`) | `/sales` | [sales-order-create.md](./sales-order-create.md) | `pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"`; `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --click sales-create-open` |
+| Tài chính & Máy thổi | `/money`, `/blowing` (`Máy thổi`) | [money.md](./money.md) | `pnpm test:e2e tests/e2e/money.spec.ts`; `node scripts/control-v3.mjs snapshot /money --phone 0901000003`; `node scripts/control-v3.mjs snapshot /blowing --phone 0901000003` |
+| Mua hàng | `/purchase` | [purchase.md](./purchase.md) | `pnpm test:e2e tests/e2e/purchase.spec.ts`; `pnpm test:e2e tests/e2e/purchase-drawer-money.spec.ts`; `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003` |
+| Kho | `/inventory` | [inventory.md](./inventory.md) | `pnpm test:e2e tests/e2e/inventory.spec.ts`; `node scripts/control-v3.mjs snapshot /inventory --phone 0901000003` |
+| Sản xuất | `/production` | [production.md](./production.md) | `pnpm test:e2e tests/e2e/production-board.spec.ts`; `node scripts/control-v3.mjs snapshot /production --phone 0901000005` |
+| Cross-cutting journeys | `/quotations` -> `/sales` -> `/money` -> `/catalog` | [cross-cutting-flows.md](./cross-cutting-flows.md) | `pnpm test:e2e tests/e2e/quotations.spec.ts tests/e2e/sales.spec.ts tests/e2e/money.spec.ts` |
 
-The Specs column is derived from [FEATURES.md](../FEATURES.md); a new spec lands in FEATURES first and then in this row.
 
 ## Not yet mapped
 

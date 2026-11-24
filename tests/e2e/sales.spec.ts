@@ -17,14 +17,13 @@ const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 const WORKSHOP_PHONE = "0901000005";
 
-const RUN_DIR = path.resolve(import.meta.dirname, "../../.audit/evidence/sales");
-
 async function captureEvidence(page: Page, name: string): Promise<void> {
-  if (!existsSync(RUN_DIR)) mkdirSync(RUN_DIR, { recursive: true });
-  await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`), fullPage: false });
+  const dir = test.info().outputDir;
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`), fullPage: false });
   const aria = await page.locator("body").ariaSnapshot();
   writeFileSync(
-    path.join(RUN_DIR, `${name}.json`),
+    path.join(dir, `${name}.json`),
     JSON.stringify({ name, url: page.url(), aria }, null, 2),
   );
 }
@@ -173,11 +172,7 @@ async function seedCustomer(
   return must(partner.partner, "partner").id;
 }
 
-test.beforeAll(() => {
-  mkdirSync(RUN_DIR, { recursive: true });
-});
-
-test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant Ghi sổ -> Chốt đơn", async ({
+test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant Ghi sổ -> Chốt đơn", { tag: ["@S1", "@S2"] }, async ({
   browser,
   request,
 }) => {
@@ -299,7 +294,6 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
     expect(confirmRes.status()).toBe(200);
     await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
     await expect(accountant.getByTestId("sales-money-receivable")).toHaveText("5.076.000 đ");
-    await captureEvidence(accountant, "s2-confirmed-order");
 
     await sales.context().close();
     await accountant.context().close();
@@ -307,7 +301,7 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
 
 });
 
-test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", async ({
+test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", { tag: ["@S3"] }, async ({
   browser,
   request,
 }) => {

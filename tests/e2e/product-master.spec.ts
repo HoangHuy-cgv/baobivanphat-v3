@@ -1,4 +1,3 @@
-import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { FEATURES, type ProductRow } from "../../src/modules/catalog/public.ts";
@@ -14,7 +13,6 @@ import {
 } from "./fixture.ts";
 
 const WORKSHOP_PHONE = "0901000005";
-const RUN_DIR = path.resolve(import.meta.dirname, "../../.opencode/runs/2026-11-04-c3-phase-2");
 
 type ProductValues = {
   name?: string;
@@ -40,7 +38,7 @@ type ProductValues = {
 
 async function shot(page: Page, name: string, target?: Locator): Promise<void> {
   if (target) await target.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(RUN_DIR, `${name}.png`) });
+  await page.screenshot({ path: path.join(test.info().outputDir, `${name}.png`) });
 }
 
 function rowOf(page: Page, code: string): Locator {
@@ -224,11 +222,7 @@ function injectedPayload(product: ProductRow): Record<string, unknown> {
   };
 }
 
-test.beforeAll(() => {
-  mkdirSync(RUN_DIR, { recursive: true });
-});
-
-test("C3 product master", async ({ browser, request }) => {
+test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
 

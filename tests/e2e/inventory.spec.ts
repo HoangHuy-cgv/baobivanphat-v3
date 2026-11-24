@@ -62,7 +62,7 @@ test.beforeAll(() => {
   mkdirSync(RUN_DIR, { recursive: true });
 });
 
-test("I1-I3 balance, stock card, and direct count", async ({ page }) => {
+test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, async ({ page }) => {
   await resetFixture(page.request);
   await establishSession(page, DIRECTOR);
   const stamp = Date.now();

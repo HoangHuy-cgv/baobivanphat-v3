@@ -1,10 +1,8 @@
-import { mkdirSync } from "node:fs";
 import path from "node:path";
 
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
-const RUN_DIR = path.resolve(import.meta.dirname, "../../.audit/evidence/sales-edit-history");
 
 type Reply = Record<string, unknown> & { status: number; error?: string };
 
@@ -54,13 +52,12 @@ async function reportStageOutput(
   expect(reported.status).toBe(200);
 }
 
-test("S4 a human edit stores its actor and values while the automatic settlement writes no change row", async ({
+test("S4 a human edit stores its actor and values while the automatic settlement writes no change row", { tag: ["@S4"] }, async ({
   page,
   request,
 }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
-  mkdirSync(RUN_DIR, { recursive: true });
   const stamp = Date.now();
 
   await establishSession(page, DIRECTOR);
@@ -178,7 +175,7 @@ test("S4 a human edit stores its actor and values while the automatic settlement
     await expect(quantityRow).toContainText("1000");
     await expect(quantityRow).toContainText("1100");
     await page.locator(".drawer-panel").screenshot({
-      path: path.join(RUN_DIR, "s4-human-edit-history.png"),
+      path: path.join(test.info().outputDir, "s4-human-edit-history.png"),
     });
   });
 
