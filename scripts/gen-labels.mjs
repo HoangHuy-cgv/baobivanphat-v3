@@ -36,7 +36,67 @@ export function renderRegistry(tree) {
   return lines.join("\n");
 }
 
-const tree = parseGlossary(fs.readFileSync(glossaryPath, "utf8"));
+export function parseStatuses(source) {
+  const statuses = new Map();
+  for (const line of source.split(/\r?\n/)) {
+    if (!line.startsWith("|")) continue;
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    const name = /^`([a-z_]+)`$/.exec(cells[0] ?? "");
+    const status = cells[cells.length - 1];
+    if (name && (status === "planned" || status === "shipped")) statuses.set(name[1], status);
+  }
+  return statuses;
+}
+
+export function findPlannedUse(statuses, sources) {
+  const hits = [];
+  for (const { file, text } of sources) {
+    const re = /(label(?:Map|For))\(\s*"([a-z_]+)"/g;
+    let match;
+    while ((match = re.exec(text))) {
+      const namespace = match[2];
+      if (statuses.get(namespace) !== "planned") continue;
+      if (hits.some((hit) => hit.file === file && hit.namespace === namespace)) continue;
+      hits.push({
+        file,
+        line: text.slice(0, match.index).split("\n").length,
+        accessor: match[1],
+        namespace,
+      });
+    }
+  }
+  return hits;
+}
+
+function readSources(dir) {
+  const sources = [];
+  const walk = (current) => {
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const full = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        walk(full);
+        continue;
+      }
+      if (!/\.(ts|tsx)$/.test(entry.name) || /\.test\.(ts|tsx)$/.test(entry.name)) continue;
+      sources.push({ file: path.relative(root, full).replace(/\\/g, "/"), text: fs.readFileSync(full, "utf8") });
+    }
+  };
+  walk(dir);
+  return sources;
+}
+
+const glossary = fs.readFileSync(glossaryPath, "utf8");
+const planned = findPlannedUse(parseStatuses(glossary), readSources(path.join(root, "src")));
+if (planned.length > 0) {
+  for (const hit of planned) {
+    console.error(
+      `labels: ${hit.file}:${hit.line} renders ${hit.accessor}("${hit.namespace}"), but the glossary marks ${hit.namespace} as planned. Mark it shipped.`,
+    );
+  }
+  process.exit(1);
+}
+
+const tree = parseGlossary(glossary);
 const next = renderRegistry(tree);
 const count = [...tree.values()].reduce((sum, labels) => sum + labels.size, 0);
 const summary = `${tree.size} namespaces, ${count} labels`;
