@@ -4,7 +4,7 @@
 
 ## Sub-features
 
-- `money-cashbook` opens on `Sổ quỹ` by default. Lists vouchers by `Ngày`, `Đối tượng / Nội dung`, `Phân loại`, `Phiếu thu`, `Phiếu chi`, `Tài khoản`, and `Trạng thái`. Filterable by cash direction (`Tất cả`, `Thu`, `Chi`) and status (`Tất cả`, `Nháp`, `Chờ duyệt`, `Đã ghi sổ`, `Đã hủy`). `?status=draft` lands here with `Nháp` selected. Single CTA `Lập phiếu` opens the create drawer.
+- `money-cashbook` opens on `Sổ quỹ` by default. Lists vouchers by `Ngày`, `Đối tượng / Nội dung`, `Phân loại`, `Phiếu thu`, `Phiếu chi`, `Tài khoản`, and `Trạng thái`. Filterable by cash direction (`Tất cả`, `Phiếu thu`, `Phiếu chi`) and status (`Tất cả`, `Nháp`, `Chờ duyệt`, `Đã ghi sổ`, `Đã hủy`). `?status=draft` lands here with `Nháp` selected. Single CTA `Lập phiếu` opens the create drawer.
 - `money-receivable` lists customer receivables in a 6-column aligned-expand table: `Đối tượng / Đơn hàng`, `Chính sách / Giao hàng`, `Tổng phát sinh`, `Đã thu`, `Còn phải thu`, and `Hóa đơn`. Expanding a partner reveals order line summaries with interactive invoice toggle checkboxes. Zero machine codes (`DH-`) appear in lists.
 - `money-payable` displays vendor payables in a 6-column aligned-expand table. When empty, it displays a clean empty state and the KPI card displays `"—"`.
 - `money-accounts` lists financial accounts in a 5-column expandable table: `Tài khoản`, `Số giao dịch`, `Phiếu thu`, `Phiếu chi`, and `Số dư`. Expanding an account reveals newest-first posted vouchers and internal transfers. Clicking a voucher opens its detail drawer.

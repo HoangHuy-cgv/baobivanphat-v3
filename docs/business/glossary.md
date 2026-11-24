@@ -317,7 +317,7 @@ Only `laminated_pouch` has a selectable `Tuyến` (`route`, defaulting `null` at
 | `work_order_origin/sales` | Lệnh cho đơn | One `sales_order_line` | Material issued for that order | Delivered to the customer | QLSX creates it when material is in stock |
 | `work_order_origin/stock` | Lệnh bổ sung tồn | Warehouse report, no sales order | Material bought by a `stock` purchase order | Returns to `stock_balance` | Stock hits its floor; warehouse reports; accountant buys; QLSX creates the order |
 
-`stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The same origin covers any product the company decides to build ahead of demand.
+`stock` origin exists because `tui_ngcs` is manufactured for inventory, not for one customer. The service refuses a `stock` work order for any other product group.
 
 A `sales`-origin work order carries its `accessories` stage once Gate 2 (`order_receivable = 0` for `prepaid`/`postpaid`, or `credit` bypass) is satisfied. A `stock`-origin order carries its `accessories` stage with no money gate because it has no sales order.
 
