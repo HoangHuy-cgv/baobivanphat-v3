@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
 
 permissions:
   contents: read
@@ -103,7 +104,30 @@ jobs:
       group: merge-main
       cancel-in-progress: false
     steps:
+      - name: Decide whether this pull request may merge
+        id: gate
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
+        run: |
+          runnable=$(gh pr diff "$PR" --name-only | grep -vE '^(docs/|AGENTS\.md$|README\.md$)' | head -n 1 || true)
+          verdict=$(printf '%s\n' $LABELS | tr ' ' '\n' | grep -cx 'verdict:pass' || true)
+          if [ -z "$runnable" ]; then
+            echo "merge=yes" >> "$GITHUB_OUTPUT"
+            echo "No runnable change, so nothing needs a verdict."
+            exit 0
+          fi
+          if [ "$verdict" = "1" ]; then
+            echo "merge=yes" >> "$GITHUB_OUTPUT"
+            echo "A verifier posted verdict:pass on this head."
+            exit 0
+          fi
+          echo "merge=no" >> "$GITHUB_OUTPUT"
+          echo "This changes something a user can run. It needs the verdict:pass label from a verifier that did not write it."
       - name: Merge the pull request when every gate is green
+        if: steps.gate.outputs.merge == 'yes'
         env:
           GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
           GH_REPO: ${{ github.repository }}
