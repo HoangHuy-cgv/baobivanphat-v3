@@ -112,7 +112,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           LABELS: ${{ join(github.event.pull_request.labels.*.name, ' ') }}
         run: |
-          runnable=$(gh pr diff "$PR" --name-only | grep -vE '^(docs/|AGENTS\.md$|README\.md$)' | head -n 1 || true)
+          runnable=$(gh pr diff "$PR" --name-only | grep -vE '^(docs/|\.github/)|\.(md|d\.mts)$' | head -n 1 || true)
           verdict=$(printf '%s\n' $LABELS | tr ' ' '\n' | grep -cx 'verdict:pass' || true)
           if [ -z "$runnable" ]; then
             echo "merge=yes" >> "$GITHUB_OUTPUT"

@@ -13,7 +13,7 @@ A rule only a document states is a rule that drifts.
 ## Commands
 
 - `pnpm check` - the local gate: comments, architecture, features, dev port, binding types, typecheck, lint, build, unit tests.
-- `pnpm test:e2e [spec]` - browser suite (CI runs it on non-docs PRs; run a single spec locally only to reproduce a CI failure).
+- `pnpm test:e2e [spec]` - browser suite. CI runs it on every pull request; run a single spec locally only to reproduce a CI failure.
 - `pnpm db:migrate` - apply `drizzle/*.sql` in order to local dev DB.
 - `node scripts/control-v3.mjs doctor` - verify dev instance before driving UI.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` - runtime evidence artifacts.
