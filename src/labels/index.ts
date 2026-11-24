@@ -1,4 +1,4 @@
-import { LABELS } from "./glossary.gen.ts";
+import { LABELS } from "./labels.ts";
 
 type Namespace = keyof typeof LABELS;
 type CodeOf<N extends Namespace> = keyof (typeof LABELS)[N] & string;

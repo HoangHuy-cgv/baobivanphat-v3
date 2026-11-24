@@ -45,9 +45,12 @@ No hard line-count ceiling applies to source files. Avoid artificial file fragme
 
 ## 3. UI list + drawer contract
 
-All layout rules, responsive breakpoints (`>= 1024px` desktop), design tokens, shared UI kit primitives, and mandatory UI laws are owned by [docs/designs/ui-contract.md](../designs/ui-contract.md).
-
-The six mandatory UI states and the Definition of Done for a screen are owned by
-[docs/designs/ui-contract.md](../designs/ui-contract.md) §5 and §6.
+A screen composes the shared components; it never restates their markup or rules. `Drawer` in
+`src/modules/platform/views/Drawer.tsx` owns drawer chrome, footer actions, and the print icon;
+`CatalogTable` owns every list wrapper, row rhythm, and column alignment; `SmartDate` owns every
+rendered date, on screen and on print. Layout, design tokens, and the desktop breakpoint at
+`>= 1024px` live in `src/modules/platform/public.css` and the components that read them. A rule a
+component cannot enforce is not a rule, and the module architecture check refuses a screen that
+copies a wrapper or imports across a module boundary.
 
 * **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs and `scripts/control-v3.mjs`.

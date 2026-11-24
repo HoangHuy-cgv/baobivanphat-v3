@@ -22,7 +22,6 @@ describe("mounted routes", () => {
     expect(new Set(mounted).size).toBe(mounted.length);
   });
 
-  // #employee-route-gates
   it("cover every employee route with a module password gate", () => {
     const modules = Object.values(discovered);
     const gatePaths = modules.flatMap((mod) => (mod.gates ?? []).map((gate) => gate.path));

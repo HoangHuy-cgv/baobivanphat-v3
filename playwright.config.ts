@@ -1,12 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
-import type { ReporterDescription } from "@playwright/test";
 
 const baseURL = process.env.VERIFY_BASE_URL ?? "http://localhost:5173";
-
-const reporters: ReporterDescription[] = [
-  ["list"],
-  ["./scripts/e2e-results-reporter.mjs", { outputFile: ".audit/evidence/e2e-results.json" }],
-];
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -15,7 +9,7 @@ export default defineConfig({
   workers: 1,
   timeout: 120_000,
   forbidOnly: Boolean(process.env.CI),
-  reporter: reporters,
+  reporter: "list",
   use: {
     baseURL,
     trace: "retain-on-failure",

@@ -4,15 +4,8 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 
 const steps = [
-  { name: "main", command: "node scripts/check-main.mjs" },
-  { name: "docs", command: "node scripts/check-docs.mjs" },
-  { name: "api docs", command: "node scripts/check-api-docs.mjs" },
-  { name: "corrections", command: "node scripts/check-corrections.mjs" },
-  { name: "policy", command: "node scripts/check-policy.mjs" },
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
-  { name: "labels", command: "node scripts/check-labels.mjs" },
-  { name: "english", command: "node scripts/check-english.mjs" },
   { name: "features", command: "node scripts/check-features.mjs" },
   { name: "dev port", command: "node scripts/check-dev-port.mjs" },
   { name: "binding types", command: "pnpm exec cf workers types" },

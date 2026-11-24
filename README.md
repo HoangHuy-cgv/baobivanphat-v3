@@ -24,12 +24,11 @@ Per-feature status is owned by `docs/FEATURES.md`. Production deploy is configur
 5. `docs/business/money.md` - cash vouchers, the two prepaid gates, refunds, accounting readiness.
 6. `docs/business/roles.md` - five desktop roles, one role per person who uses the app.
 7. `docs/business/catalog.md` - partners, products and materials, tooling, and the pouch matrix in section 4.
-8. `docs/designs/ui-contract.md` - UI layout contract, design system tokens, drawer modes, the six screen states, and the Definition of Done for a screen.
-9. `docs/FEATURES.md` - what gets built, in what order, with what proof.
-10. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
-11. `docs/decisions.tsv` - why each rule exists, dated.
-12. `docs/business/README.md` - the operating model in one screen: each concept and the file that owns it.
-13. `docs/tech/labels.md` - the label pipeline from glossary row to view.
+8. `docs/FEATURES.md` - what gets built, in what order, with what proof.
+9. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
+10. `docs/decisions.tsv` - why each rule exists, dated.
+11. `docs/business/README.md` - the operating model in one screen: each concept and the file that owns it.
+12. `docs/tech/labels.md` - labels in plain TypeScript, and the glossary that decides them.
 
 ## What to read
 
