@@ -43,6 +43,7 @@ export function purchaseBoard(env: Env, request: Request): Promise<Response> {
         ...purchaseOrders.flatMap((record) => (record.salesOrderId === null ? [] : [record.salesOrderId])),
         ...printJobs.flatMap((record) => record.lines.map((line) => line.salesOrderId)),
       ],
+      printJobs.flatMap((record) => record.lines.map((line) => line.productId)),
     );
 
     const purchased = new Set(

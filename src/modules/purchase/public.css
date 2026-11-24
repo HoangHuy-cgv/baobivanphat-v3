@@ -623,6 +623,12 @@
   text-align: right;
 }
 
+.silk-slip__spec {
+  display: block;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
 .silk-slip__signatures {
   display: flex;
   justify-content: space-between;

@@ -80,7 +80,11 @@ async function assertFreeStock(
 async function respondWithJob(env: Env, id: string, status = 200): Promise<Response> {
   const record = await readPrintJobRecord(env, id);
   if (!record) throw new SupplyError("print_job_not_found", id);
-  const context = await loadViewContext(env, record.lines.map((line) => line.salesOrderId));
+  const context = await loadViewContext(
+    env,
+    record.lines.map((line) => line.salesOrderId),
+    record.lines.map((line) => line.productId),
+  );
   return json({ printJob: printJobView(record, context) }, status);
 }
 

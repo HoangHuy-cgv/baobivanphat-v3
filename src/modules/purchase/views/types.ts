@@ -131,6 +131,7 @@ export type PrintJobLineView = {
   salesOrderLineId: string;
   productId: string;
   name: string;
+  materialSpec: string | null;
   unit: "piece" | "kg";
   sent: number;
   returned: number;
