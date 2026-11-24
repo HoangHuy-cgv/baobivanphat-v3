@@ -29,7 +29,7 @@ node scripts/control-v3.mjs doctor
 
 Readiness: `GET /api/access/me` answers `401` when the worker is up and you are anonymous. `doctor` exits `0` only when `usable` is `true` and `url` is `http://localhost:5173`.
 
-`POST /api/dev/seed` on this instance answers `409 {"error":"real_data_present"}`. A wipe of `.cloudflare/state` destroys imported data that is not reproducible. `pnpm test:e2e` uses its own `.cloudflare/state-e2e`; it never touches `.cloudflare/state`.
+`POST /api/dev/seed` answers `409 {"error":"real_data_present"}` on a database that carries the import marker, `404` when `DEV_SEED_KEY` is unset, and reseeds only when the `x-seed-key` header matches. A wipe of `.cloudflare/state` destroys imported data that is not reproducible. `pnpm test:e2e` uses its own `.cloudflare/state-e2e`; it never touches `.cloudflare/state`.
 
 ## Evidence paths
 

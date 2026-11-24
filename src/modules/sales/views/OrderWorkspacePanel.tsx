@@ -6,7 +6,7 @@ import { labelFor } from "../../../labels/index.ts";
 import { SmartDate, formatSmartDate } from "../../platform/public.ts";
 import { formatAmount } from "./frame.ts";
 import { ACCOUNT_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
-import type { OrderVoucherRow, OrderWorkspaceBody } from "./sales-decode.ts";
+import type { OrderVoucherRow, OrderWorkspaceBody } from "./types.ts";
 
 export type DrawerSubView =
   | null

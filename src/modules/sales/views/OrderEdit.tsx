@@ -25,7 +25,7 @@ import {
   type FrameAlert,
 } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, ORDER_TYPE_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
-import type { OptionCustomer, OptionProduct } from "./sales-decode.ts";
+import type { OptionCustomer, OptionProduct } from "./types.ts";
 
 function isCustomGroup(group: ProductGroup | null): boolean {
   return group !== null && isCustomOwnedGroup(group);

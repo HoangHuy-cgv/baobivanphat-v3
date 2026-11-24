@@ -11,12 +11,8 @@ import {
 import {
   apiFetch,
   ChangeLog,
-  listOf,
-  obj,
   readJson,
-  text,
 } from "../../platform/public.ts";
-import { decodeMaterialRow, decodePartnerRow, decodePrintToolRow, decodeProductRow } from "./decode.ts";
 import type { MaterialRow } from "../model/material.ts";
 import type { PartnerRow } from "../model/partner.ts";
 import type { PrintToolRow } from "../model/print-tool.ts";
@@ -37,21 +33,10 @@ import { ProductToolbar } from "./product/Toolbar.tsx";
 
 export { catalogAction } from "./catalog-action.ts";
 
-const decodeSalesperson = obj<{ id: string; name: string }>({
-  id: text,
-  name: text,
-});
-
-const decodePartnerBody = obj({
-  partners: listOf(decodePartnerRow),
-  salespeople: listOf(decodeSalesperson),
-});
-
-const decodeMaterialBody = obj({ materials: listOf(decodeMaterialRow) });
-
-const decodeProductBody = obj({ products: listOf(decodeProductRow) });
-
-const decodePrintToolBody = obj({ printTools: listOf(decodePrintToolRow) });
+type PartnerBody = {
+  partners: PartnerRow[];
+  salespeople: { id: string; name: string }[];
+};
 
 type CatalogData =
   | {
@@ -78,7 +63,7 @@ export async function catalogLoader(): Promise<CatalogData> {
   if (!me) return { screen: "refused" };
   if (me.employee.role === "sales") {
     const partnerResponse = await loadList("/api/catalog/partners");
-    const partnerBody = await readJson(partnerResponse, decodePartnerBody);
+    const partnerBody = await readJson<PartnerBody>(partnerResponse);
     return {
       screen: "ok",
       partners: partnerBody.partners,
@@ -97,10 +82,10 @@ export async function catalogLoader(): Promise<CatalogData> {
       loadList("/api/catalog/print-tools"),
       loadEmployees(),
     ]);
-  const partnerBody = await readJson(partnerResponse, decodePartnerBody);
-  const materialBody = await readJson(materialResponse, decodeMaterialBody);
-  const productBody = await readJson(productResponse, decodeProductBody);
-  const printToolBody = await readJson(printToolResponse, decodePrintToolBody);
+  const partnerBody = await readJson<PartnerBody>(partnerResponse);
+  const materialBody = await readJson<{ materials: MaterialRow[] }>(materialResponse);
+  const productBody = await readJson<{ products: ProductRow[] }>(productResponse);
+  const printToolBody = await readJson<{ printTools: PrintToolRow[] }>(printToolResponse);
 
   return {
     screen: "ok",

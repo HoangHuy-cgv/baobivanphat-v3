@@ -41,7 +41,7 @@ import {
   type QuotationTab,
 } from "./quotation-frame.ts";
 import type { SalesActionData } from "./sales-action.ts";
-import { decodeOrderHistory, type OptionCustomer, type OptionProduct } from "./sales-decode.ts";
+import type { OptionCustomer, OptionProduct, OrderHistoryBody } from "./types.ts";
 
 type QuoteDrawer =
   | { kind: "closed" }
@@ -132,7 +132,7 @@ export function QuotationFrame({
     try {
       const res = await apiFetch(`/api/sales/quotations/${quoteId}/history`);
       if (!res.ok) return;
-      const body = await readJson(res, decodeOrderHistory);
+      const body = await readJson<OrderHistoryBody>(res);
       if (seqRef.current !== seq) return;
       setHistoryState({ quoteId, entries: body.history });
     } catch (error) {

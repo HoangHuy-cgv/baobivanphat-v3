@@ -13,7 +13,7 @@ import {
   type VoucherKind,
   type VoucherState,
 } from "../../cash/public.ts";
-import type { MoneyDesk, PartyOption, PersonOption } from "./decode.ts";
+import type { MoneyDesk, PartyOption, PersonOption } from "./types.ts";
 import type { ComposeDocument, MoneyRoute } from "./lens.ts";
 
 export type MoneyFields = {

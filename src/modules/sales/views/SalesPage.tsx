@@ -5,15 +5,14 @@ import { apiFetch, readJson, type ChangeRecord } from "../../platform/public.ts"
 import type { OrderView } from "../model/order.ts";
 import { SalesFrame } from "./SalesFrame.tsx";
 import { salesAction, type SalesActionData } from "./sales-action.ts";
-import {
-  decodeOptionsBody,
-  decodeOrderHistory,
-  decodeOrdersBody,
-  decodeOrderWorkspace,
-  type OptionCustomer,
-  type OptionProduct,
-  type OrderWorkspaceBody,
-} from "./sales-decode.ts";
+import type {
+  OptionCustomer,
+  OptionProduct,
+  OrderHistoryBody,
+  OrdersBody,
+  OrderWorkspaceBody,
+  OptionsBody,
+} from "./types.ts";
 
 export { salesAction };
 
@@ -45,8 +44,8 @@ export async function salesLoader({ request }: LoaderFunctionArgs): Promise<Sale
     return { allowed: false };
   }
   const [ordersBody, optionsBody] = await Promise.all([
-    readJson(ordersResponse, decodeOrdersBody),
-    readJson(optionsResponse, decodeOptionsBody),
+    readJson<OrdersBody>(ordersResponse),
+    readJson<OptionsBody>(optionsResponse),
   ]);
 
   const requestedOrderId = new URL(request.url).searchParams.get("open");
@@ -62,8 +61,8 @@ export async function salesLoader({ request }: LoaderFunctionArgs): Promise<Sale
       apiFetch(`/api/sales/orders/${matchedOrder.id}/workspace`),
       apiFetch(`/api/sales/orders/${matchedOrder.id}/history`),
     ]);
-    if (wsRes.ok) initialWorkspace = await readJson(wsRes, decodeOrderWorkspace);
-    if (histRes.ok) initialHistory = (await readJson(histRes, decodeOrderHistory)).history;
+    if (wsRes.ok) initialWorkspace = await readJson<OrderWorkspaceBody>(wsRes);
+    if (histRes.ok) initialHistory = (await readJson<OrderHistoryBody>(histRes)).history;
   }
 
   return {

@@ -1,24 +1,22 @@
 import { Form, Link, NavLink, Outlet, redirect, useLoaderData } from "react-router";
 
-import { apiFetch, maybe, obj, readJson } from "../../platform/public.ts";
+import { apiFetch, readJson } from "../../platform/public.ts";
 import { labelFor } from "../../../labels/index.ts";
 
 import { ScreenIcon, SignOutIcon } from "./icons.tsx";
 import { LABEL, SCREEN_LABEL } from "./labels.ts";
 import { SCREEN_PATH } from "./screens.ts";
 
-import { decodeMe, type Me } from "./me.ts";
+import type { Me } from "./me.ts";
 
 export type { Me } from "./me.ts";
-
-const decodeDevSession = obj<{ me?: Me }>({ me: maybe(decodeMe) });
 
 export async function shellLoader() {
   let response = await apiFetch("/api/access/me");
   if (response.status === 401) {
     const opened = await apiFetch("/api/dev/session", { method: "POST" });
     if (opened.ok) {
-      const body = await readJson(opened, decodeDevSession);
+      const body = await readJson<{ me?: Me }>(opened);
       if (body.me !== undefined) return body.me;
       response = await apiFetch("/api/access/me");
     }
@@ -26,7 +24,7 @@ export async function shellLoader() {
   if (response.status === 401) throw redirect("/sign-in");
   if (response.status === 409) throw redirect("/change-password");
   if (!response.ok) throw new Response(null, { status: response.status });
-  return readJson(response, decodeMe);
+  return readJson<Me>(response);
 }
 
 export async function signOutAction() {

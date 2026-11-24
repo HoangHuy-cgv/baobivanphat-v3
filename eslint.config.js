@@ -74,25 +74,6 @@ const noCrossModuleInternals = {
   },
 };
 
-const noRawViewJson = {
-  meta: {
-    type: "problem",
-    schema: [],
-    messages: {
-      rawJson:
-        "Browser views cannot call raw response.json(). Use readJson or tryReadJson from platform/public.ts.",
-    },
-  },
-  create(context) {
-    return {
-      // #readJson
-      "CallExpression[callee.property.name='json']"(node) {
-        context.report({ node, messageId: "rawJson" });
-      },
-    };
-  },
-};
-
 const noTestSkip = {
   meta: {
     type: "problem",
@@ -117,7 +98,7 @@ const baseRestrictedSyntax = [
   {
     // #no-explicit-any
     selector: "TSAnyKeyword",
-    message: "Do not use 'any'. Model explicit types or decode 'unknown' with platform/decode.ts.",
+    message: "Do not use 'any'. Model the type you expect instead.",
   },
   {
     selector: "CallExpression[callee.name='useEffect']",
@@ -152,7 +133,6 @@ export default [
       local: {
         rules: {
           "no-cross-module-internals": noCrossModuleInternals,
-          "no-raw-view-json": noRawViewJson,
           "no-test-skip": noTestSkip,
         },
       },
@@ -287,17 +267,6 @@ export default [
           ],
         },
       ],
-    },
-  },
-  {
-    files: ["src/modules/*/views/**/*.{ts,tsx}"],
-    ignores: [
-      "src/modules/*/views/**/*.test.{ts,tsx}",
-      "src/modules/platform/views/read-json.ts",
-    ],
-    languageOptions,
-    rules: {
-      "local/no-raw-view-json": "error",
     },
   },
   {

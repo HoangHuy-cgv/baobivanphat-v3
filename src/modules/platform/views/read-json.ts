@@ -1,5 +1,3 @@
-import { type Decoder } from "../model/decode.ts";
-
 type ApiRequestInit = Omit<RequestInit, "body"> & {
   body?: BodyInit | null;
   json?: unknown;
@@ -29,18 +27,15 @@ export class ResponseError extends Error {
   }
 }
 
-export async function readJson<T>(response: Response, decode: Decoder<T>): Promise<T> {
+export async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) throw new ResponseError(response.status);
-  const payload: unknown = await response.json();
-  return decode(payload);
+  return (await response.json()) as T;
 }
 
-export async function tryReadJson<T>(response: Response, decode: Decoder<T>): Promise<T | null> {
-  let payload: unknown;
+export async function tryReadJson<T>(response: Response): Promise<T | null> {
   try {
-    payload = await response.json();
+    return (await response.json()) as T;
   } catch {
     return null;
   }
-  return decode(payload);
 }

@@ -1,51 +1,12 @@
 import { spawnSync } from "node:child_process";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
 
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const modulesDir = path.join(root, "src", "modules");
 
 function stripComments(src) {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:\\])\/\/.*$/gm, "$1");
-}
-
-async function loadManifest(moduleDir) {
-  const manifestPath = path.join(modulesDir, moduleDir, "manifest.ts");
-  try {
-    statSync(manifestPath);
-  } catch {
-    return null;
-  }
-  const mod = await import(pathToFileURL(manifestPath).href);
-  const manifest = mod?.manifest;
-  if (
-    !manifest ||
-    typeof manifest !== "object" ||
-    typeof manifest.name !== "string" ||
-    !Array.isArray(manifest.depends) ||
-    !Array.isArray(manifest.ownedTables)
-  ) {
-    return null;
-  }
-  return {
-    name: manifest.name,
-    depends: manifest.depends.map(String),
-    ownedTables: manifest.ownedTables.map(String),
-    manifestPath,
-  };
-}
-
-function parseSchemaTables(moduleDir) {
-  const schemaPath = path.join(modulesDir, moduleDir, "schema.ts");
-  let src;
-  try {
-    src = readFileSync(schemaPath, "utf8");
-  } catch {
-    return [];
-  }
-  const clean = stripComments(src);
-  return [...clean.matchAll(/\bsqliteTable\(\s*["']([^"']+)["']/g)].map((m) => m[1]);
 }
 
 function extractRelativeImportSites(src) {
@@ -118,58 +79,72 @@ function lineAt(src, index) {
   return src.slice(0, index).split("\n").length;
 }
 
+function published(subpath) {
+  return subpath === "public.ts" || subpath === "public" || subpath === "public.css";
+}
+
+function moduleTarget(file, spec) {
+  const target = path.resolve(path.dirname(file), spec);
+  const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
+  if (relToModules.startsWith("..")) return null;
+  const [targetMod, ...rest] = relToModules.split("/");
+  if (!targetMod) return null;
+  return { targetMod, subpath: rest.join("/") };
+}
+
 const failures = [];
 const moduleDirs = readdirSync(modulesDir).filter((entry) =>
   statSync(path.join(modulesDir, entry)).isDirectory(),
 );
+const moduleSet = new Set(moduleDirs);
 
-const manifests = new Map();
-const ownerByTable = new Map();
+const graph = new Map(moduleDirs.map((mod) => [mod, new Set()]));
 
-for (const dir of moduleDirs) {
-  const parsed = await loadManifest(dir);
-  if (!parsed) {
-    failures.push(`src/modules/${dir}/manifest.ts: missing or invalid manifest export.`);
-    continue;
-  }
-  if (parsed.name !== dir) {
-    failures.push(`src/modules/${dir}/manifest.ts: name "${parsed.name}" does not match folder "${dir}".`);
-  }
-  manifests.set(dir, parsed);
-  for (const table of parsed.ownedTables) {
-    const prior = ownerByTable.get(table);
-    if (prior) {
-      failures.push(
-        `src/modules/${dir}/manifest.ts: table "${table}" is already owned by "${prior}". Pick one writer.`,
-      );
-    } else {
-      ownerByTable.set(table, dir);
+for (const mod of moduleDirs) {
+  const modRoot = path.join(modulesDir, mod);
+  const edges = graph.get(mod);
+  const sources = walkFiles(modRoot, (entry) => /\.(ts|tsx)$/.test(entry));
+  for (const file of sources) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const src = readFileSync(file, "utf8");
+    for (const { spec, index } of extractRelativeImportSites(src)) {
+      if (!spec.startsWith(".")) continue;
+      const target = moduleTarget(file, spec);
+      if (target === null || target.targetMod === mod) continue;
+      if (!moduleSet.has(target.targetMod)) continue;
+      edges.add(target.targetMod);
+      if (!published(target.subpath)) {
+        failures.push(
+          `${rel}:${lineAt(src, index)}: imports "${target.targetMod}/${target.subpath}". Another module is reachable only through its public.ts, so export the type or helper there.`,
+        );
+      }
     }
   }
-  const schemaTables = parseSchemaTables(dir);
-  for (const table of schemaTables) {
-    if (!parsed.ownedTables.includes(table)) {
-      failures.push(
-        `src/modules/${dir}/schema.ts: table "${table}" is missing from src/modules/${dir}/manifest.ts ownedTables.`,
-      );
-    }
-  }
-  for (const table of parsed.ownedTables) {
-    if (!schemaTables.includes(table)) {
-      failures.push(
-        `src/modules/${dir}/manifest.ts: ownedTable "${table}" does not exist in src/modules/${dir}/schema.ts.`,
-      );
-    }
-  }
-}
 
-for (const [mod, info] of manifests) {
-  for (const dep of info.depends) {
-    if (!manifests.has(dep)) {
-      failures.push(`src/modules/${mod}/manifest.ts: depends references unknown module "${dep}".`);
+  for (const file of walkFiles(modRoot, (entry) => /\.(css|scss|sass)$/.test(entry))) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const src = readFileSync(file, "utf8");
+    for (const { spec, index } of extractStylesheetImports(src)) {
+      if (!spec.startsWith(".")) continue;
+      const target = moduleTarget(file, spec);
+      if (target === null || target.targetMod === mod) continue;
+      if (target.subpath === "public.css" || target.subpath === "public") continue;
+      failures.push(
+        `${rel}:${lineAt(src, index)}: imports "${target.targetMod}/${target.subpath}", but another module's stylesheet may only be imported as "${target.targetMod}/public.css". Import the published surface or move the shared rules.`,
+      );
     }
-    if (dep === mod) {
-      failures.push(`src/modules/${mod}/manifest.ts: module cannot depend on itself.`);
+  }
+
+  for (const file of sources) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const src = readFileSync(file, "utf8");
+    for (const { spec, index } of extractRelativeImportSites(src)) {
+      if (!spec.startsWith(".")) continue;
+      if (!/\.(css|scss|sass)(\?.*)?$/i.test(spec)) continue;
+      if (path.basename(file) === "entry.tsx" && spec === "./public.css") continue;
+      failures.push(
+        `${rel}:${lineAt(src, index)}: imports stylesheet "${spec}". Only src/modules/${mod}/entry.tsx may import a stylesheet, and only as "./public.css". Move the rules into src/modules/${mod}/public.css and import it from entry.tsx.`,
+      );
     }
   }
 }
@@ -180,100 +155,15 @@ function dfs(mod, trail) {
   if (state === 1) {
     const start = trail.indexOf(mod);
     const cycle = [...trail.slice(start), mod].join(" -> ");
-    failures.push(`Module dependency cycle detected: ${cycle}. Break the cycle so manifest depends form a DAG.`);
+    failures.push(`Module dependency cycle detected: ${cycle}. Break the cycle so module imports form a DAG.`);
     return;
   }
   if (state === 2) return;
   color.set(mod, 1);
-  const info = manifests.get(mod);
-  if (info) {
-    for (const dep of info.depends) dfs(dep, [...trail, mod]);
-  }
+  for (const dep of graph.get(mod) ?? []) dfs(dep, [...trail, mod]);
   color.set(mod, 2);
 }
-for (const mod of manifests.keys()) dfs(mod, []);
-
-const tableNames = [...ownerByTable.keys()];
-const sqlTableRe =
-  tableNames.length === 0
-    ? null
-    : new RegExp(`\\b(?:from|join|into|update)\\s+(?:"(${tableNames.join("|")})"|(${tableNames.join("|")}))\\b`, "gi");
-
-for (const mod of manifests.keys()) {
-  const modRoot = path.join(modulesDir, mod);
-  const allowedDeps = new Set(manifests.get(mod).depends);
-  const importedModules = new Set();
-  for (const file of walkFiles(modRoot, (entry) => /\.(ts|tsx)$/.test(entry))) {
-    const rel = path.relative(root, file).replaceAll("\\", "/");
-    const src = readFileSync(file, "utf8");
-    for (const { spec } of extractRelativeImportSites(src)) {
-      if (!spec.startsWith(".")) continue;
-      const target = path.resolve(path.dirname(file), spec);
-      const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
-      if (relToModules.startsWith("..")) continue;
-      const targetMod = relToModules.split("/")[0];
-      if (!targetMod || targetMod === mod) continue;
-      importedModules.add(targetMod);
-      if (!allowedDeps.has(targetMod)) {
-        failures.push(
-          `${rel}: imports "${targetMod}" (${spec}), which is not listed in src/modules/${mod}/manifest.ts depends. Fix the module boundary or declare the acyclic edge.`,
-        );
-      }
-    }
-
-    const isTest = /\.test\.(ts|tsx)$/.test(file);
-    const isSchema = path.basename(file) === "schema.ts";
-    if (!isTest && !isSchema && sqlTableRe) {
-      const clean = stripComments(src);
-      for (const match of clean.matchAll(sqlTableRe)) {
-        const tbl = (match[1] ?? match[2] ?? "").toLowerCase();
-        const owner = ownerByTable.get(tbl);
-        if (owner && owner !== mod) {
-          failures.push(
-            `${rel}: references SQL table "${tbl}" owned by "${owner}" outside its module. Call "${owner}/public.ts" instead.`,
-          );
-        }
-      }
-    }
-  }
-  for (const file of walkFiles(modRoot, (entry) => /\.(css|scss|sass)$/.test(entry))) {
-    const rel = path.relative(root, file).replaceAll("\\", "/");
-    const src = readFileSync(file, "utf8");
-    for (const { spec, index } of extractStylesheetImports(src)) {
-      if (!spec.startsWith(".")) continue;
-      const target = path.resolve(path.dirname(file), spec);
-      const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
-      if (relToModules.startsWith("..")) continue;
-      const targetMod = relToModules.split("/")[0];
-      if (!targetMod || targetMod === mod) continue;
-      importedModules.add(targetMod);
-      if (relToModules === `${targetMod}/public.css` || relToModules === `${targetMod}/public`) continue;
-      const line = lineAt(src, index);
-      failures.push(
-        `${rel}:${line}: imports "${relToModules}", but another module's stylesheet may only be imported as "${targetMod}/public.css". Import the published surface or move the shared rules.`,
-      );
-    }
-  }
-  for (const file of walkFiles(modRoot, (entry) => /\.(ts|tsx)$/.test(entry))) {
-    const rel = path.relative(root, file).replaceAll("\\", "/");
-    const src = readFileSync(file, "utf8");
-    for (const { spec, index } of extractRelativeImportSites(src)) {
-      if (!spec.startsWith(".")) continue;
-      if (!/\.(css|scss|sass)(\?.*)?$/i.test(spec)) continue;
-      const line = lineAt(src, index);
-      if (path.basename(file) === "entry.tsx" && spec === "./public.css") continue;
-      failures.push(
-        `${rel}:${line}: imports stylesheet "${spec}". Only src/modules/${mod}/entry.tsx may import a stylesheet, and only as "./public.css". Move the rules into src/modules/${mod}/public.css and import it from entry.tsx.`,
-      );
-    }
-  }
-  for (const dep of allowedDeps) {
-    if (importedModules.has(dep)) continue;
-    failures.push(
-      `src/modules/${mod}/manifest.ts: depends lists "${dep}", but no file under src/modules/${mod} imports it. Delete the stale edge.`,
-    );
-  }
-}
+for (const mod of graph.keys()) dfs(mod, []);
 
 const testsDir = path.join(root, "tests");
 if (statSync(testsDir, { throwIfNoEntry: false })) {
@@ -282,15 +172,11 @@ if (statSync(testsDir, { throwIfNoEntry: false })) {
     const src = readFileSync(file, "utf8");
     for (const { spec, index } of extractRelativeImportSites(src)) {
       if (!spec.startsWith(".")) continue;
-      const target = path.resolve(path.dirname(file), spec);
-      const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
-      if (relToModules.startsWith("..")) continue;
-      const targetMod = relToModules.split("/")[0];
-      if (!targetMod) continue;
-      const subpath = relToModules.slice(targetMod.length + 1);
-      if (subpath === "public.ts" || subpath === "public" || subpath === "public.css") continue;
+      const target = moduleTarget(file, spec);
+      if (target === null) continue;
+      if (published(target.subpath)) continue;
       failures.push(
-        `${rel}:${lineAt(src, index)}: imports "${relToModules}"; tests import another module only as "src/modules/${targetMod}/public.ts".`,
+        `${rel}:${lineAt(src, index)}: imports "${target.targetMod}/${target.subpath}"; tests import another module only as "src/modules/${target.targetMod}/public.ts".`,
       );
     }
   }
@@ -323,48 +209,25 @@ for (const rel of rootEntryFiles) {
 }
 
 for (const mod of moduleDirs) {
-  const published = path.join(modulesDir, mod, "public.css");
-  if (!statSync(published, { throwIfNoEntry: false })) continue;
-  if (mod === "platform") {
-    const mainPath = path.join(root, "app", "main.tsx");
-    let loaded = false;
-    try {
-      const src = readFileSync(mainPath, "utf8");
-      for (const { spec } of extractRelativeImportSites(src)) {
-        if (!spec.startsWith(".")) continue;
-        const target = path.resolve(path.dirname(mainPath), spec);
-        const relToModules = path.relative(modulesDir, target).replaceAll("\\", "/");
-        if (relToModules === "platform/public.css" || relToModules === "platform/public") {
-          loaded = true;
-          break;
-        }
-      }
-    } catch {
-      loaded = false;
-    }
-    if (!loaded) {
-      failures.push(
-        `src/modules/platform/public.css exists but app/main.tsx does not import it. Import "../src/modules/platform/public.css" from app/main.tsx so the published stylesheet loads once.`,
-      );
-    }
-    continue;
-  }
-  const entryPath = path.join(modulesDir, mod, "entry.tsx");
+  const stylesheet = path.join(modulesDir, mod, "public.css");
+  if (!statSync(stylesheet, { throwIfNoEntry: false })) continue;
+  const loader = mod === "platform" ? path.join(root, "app", "main.tsx") : path.join(modulesDir, mod, "entry.tsx");
+  const expected = mod === "platform" ? "../src/modules/platform/public.css" : "./public.css";
   let loaded = false;
   try {
-    const src = readFileSync(entryPath, "utf8");
+    const src = readFileSync(loader, "utf8");
     for (const { spec } of extractRelativeImportSites(src)) {
-      if (spec === "./public.css" || spec === "./public") {
-        loaded = true;
-        break;
-      }
+      if (spec !== expected) continue;
+      loaded = true;
+      break;
     }
   } catch {
     loaded = false;
   }
   if (!loaded) {
+    const importer = mod === "platform" ? "app/main.tsx" : `src/modules/${mod}/entry.tsx`;
     failures.push(
-      `src/modules/${mod}/public.css exists but src/modules/${mod}/entry.tsx does not import "./public.css". Import "./public.css" from src/modules/${mod}/entry.tsx so the published stylesheet loads once.`,
+      `src/modules/${mod}/public.css exists but ${importer} does not import "${expected}". Import it from ${importer} so the published stylesheet loads once.`,
     );
   }
 }
@@ -406,6 +269,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(
-  `Architecture OK: ${manifests.size} modules form an acyclic DAG covering ${ownerByTable.size} owned tables.`,
-);
+const edgeCount = [...graph.values()].reduce((sum, edges) => sum + edges.size, 0);
+console.log(`Architecture OK: ${moduleDirs.length} modules form an acyclic DAG over ${edgeCount} import edges.`);

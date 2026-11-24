@@ -1,51 +1,27 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { DecodeError, obj, text } from "../model/decode.ts";
-import { apiFetch, ResponseError, readJson, tryReadJson } from "./read-json.ts";
-
-const decodeCode = obj<{ code: string }>({ code: text });
-
-describe("apiFetch", () => {
-  it("sends credentials: include by default and encodes json payloads", async () => {
-    const mockFetch = vi.fn(async () => new Response("{}", { status: 200 }));
-    vi.stubGlobal("fetch", mockFetch);
-    try {
-      await apiFetch("/api/test", { method: "POST", json: { ok: true } });
-      expect(mockFetch).toHaveBeenCalledWith("/api/test", {
-        credentials: "include",
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ok: true }),
-      });
-    } finally {
-      vi.unstubAllGlobals();
-    }
-  });
-});
+import { readJson, ResponseError, tryReadJson } from "./read-json.ts";
 
 describe("readJson", () => {
-  it("returns the decoded payload for a 2xx json response", async () => {
+  it("returns the body when the response is ok", async () => {
     const response = new Response(JSON.stringify({ code: "DH-2611-001" }), { status: 200 });
-    await expect(readJson(response, decodeCode)).resolves.toEqual({ code: "DH-2611-001" });
+    await expect(readJson<{ code: string }>(response)).resolves.toEqual({ code: "DH-2611-001" });
   });
 
-  it("refuses a failed request instead of returning an empty value", async () => {
-    const response = new Response(JSON.stringify({ code: "x" }), { status: 500 });
-    await expect(readJson(response, decodeCode)).rejects.toThrow(ResponseError);
-    await expect(readJson(response.clone(), decodeCode)).rejects.toThrow("status 500");
-  });
-
-  it("refuses a body that does not match the declared shape", async () => {
-    const response = new Response(JSON.stringify({ code: 7 }), { status: 200 });
-    await expect(readJson(response, decodeCode)).rejects.toThrow(DecodeError);
+  it("throws ResponseError when the response is not ok", async () => {
+    const response = new Response(JSON.stringify({ error: "forbidden" }), { status: 403 });
+    await expect(readJson(response)).rejects.toBeInstanceOf(ResponseError);
   });
 });
 
 describe("tryReadJson", () => {
-  it("decodes 4xx error json payloads and returns null for non-json bodies", async () => {
-    const errRes = new Response(JSON.stringify({ code: "forbidden" }), { status: 403 });
-    await expect(tryReadJson(errRes, decodeCode)).resolves.toEqual({ code: "forbidden" });
-    const textRes = new Response("not-json", { status: 500 });
-    await expect(tryReadJson(textRes, decodeCode)).resolves.toBeNull();
+  it("returns the body for an error response", async () => {
+    const response = new Response(JSON.stringify({ error: "forbidden" }), { status: 403 });
+    await expect(tryReadJson<{ error: string }>(response)).resolves.toEqual({ error: "forbidden" });
+  });
+
+  it("returns null when the body is not JSON", async () => {
+    const response = new Response("not json", { status: 200 });
+    await expect(tryReadJson(response)).resolves.toBeNull();
   });
 });

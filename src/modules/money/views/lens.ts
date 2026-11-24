@@ -20,7 +20,7 @@ import {
   type TransferView,
   type AccountBalance,
 } from "../../cash/public.ts";
-import type { MoneyDesk } from "./decode.ts";
+import type { MoneyDesk } from "./types.ts";
 import {
   accountLabel,
   blowingGrid,
