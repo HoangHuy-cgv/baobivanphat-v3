@@ -45,11 +45,13 @@ Two evidence paths, one explorer:
 
 It wipes and recreates `.cloudflare/state-e2e`, applies every `drizzle/*.sql` migration, runs Playwright, then kills the server it started. Do not start that server yourself and do not leave it running. Arguments after `pnpm test:e2e` go straight to `playwright test`.
 
-CI runs the suite on every PR that is not docs-only and is the record; agents do not run it locally before a PR. Run one spec locally only to reproduce a failure CI reported:
+CI runs the suite on every pull request and is the record. Before pushing a change that alters a flow, run the one spec that asserts it locally, with its tag, so a broken assertion costs a minute instead of a CI round trip:
 
 ```powershell
-pnpm test:e2e tests/e2e/sales.spec.ts -g "S1-S2-Gate1"
+pnpm test:e2e tests/e2e/sales.spec.ts -g "@S1"
 ```
+
+Do not run the whole suite locally. A change that touches only `docs/`, `.github/`, or `*.md` does not start the suite in CI.
 
 Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare/state-e2e`, then `db:migrate on DB-baobivanphat-v3: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
 
