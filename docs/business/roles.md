@@ -51,7 +51,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no |
 | Create / edit purchase order (`PO`) & close short (`Chốt nhận đủ`) | yes | no | yes | no | no |
-| Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | no | no | yes | no | yes |
+| Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | yes | no | yes | no | yes |
 | Record a direct stock adjustment on `/inventory` (`record_stock_adjustment`) | yes | no | yes | no | no |
 | Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no |
