@@ -347,3 +347,241 @@ test("a stock purchase derives its unit from the lines and carries the fixed 8% 
   expect(withOrder.status()).toBe(400);
   expect(((await withOrder.json()) as { error?: string }).error).toBe("invalid_origin");
 });
+
+test("a silk job prices a stocked pouch by size class and its return writes off with an ex-VAT payable", { tag: ["@R1", "@R3", "@R4", "@R5", "@R6"] }, async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  await establishSession(page, DIRECTOR);
+  const silkResponse = await page.request.post("/api/catalog/partners", {
+    data: {
+      name: `In Thanh Tung ${stamp}`,
+      roles: ["supplier"],
+      supplierKind: "silk",
+      supplierPaymentMode: "credit",
+    },
+  });
+  expect(silkResponse.status()).toBe(201);
+
+  const customerResponse = await page.request.post("/api/catalog/partners", {
+    data: { name: `KH in lua ${stamp}`, roles: ["customer"], customerPaymentMode: "postpaid" },
+  });
+  expect(customerResponse.status()).toBe(201);
+  const customerId = ((await customerResponse.json()) as { partner: { id: string } }).partner.id;
+
+  const filmResponse = await page.request.post("/api/catalog/materials", {
+    data: { name: `Mang in lua ${stamp}`, group: "film", unit: "meter" },
+  });
+  expect(filmResponse.status()).toBe(201);
+  const filmMaterialId = ((await filmResponse.json()) as { material: { id: string } }).material.id;
+
+  const sizes = [
+    { sizeClass: "small", colour: "red", silkPrice: 800 },
+    { sizeClass: "medium", colour: "yellow", silkPrice: 900 },
+    { sizeClass: "large", colour: "blue", silkPrice: 1000 },
+  ] as const;
+
+  const lines: { productId: string; productName: string; salesLineId: string }[] = [];
+  for (const size of sizes) {
+    const productName = `Tui in lua ${size.sizeClass} ${stamp}`;
+    const productResponse = await page.request.post("/api/catalog/products", {
+      data: {
+        name: productName,
+        productGroup: "tui_ngcs",
+        printType: "silk_screen",
+        pouchStyle: "stand_up_pouch",
+        sealType: "back_center",
+        closure: "spout",
+        features: [],
+        handleType: "none",
+        lengthMm: "240",
+        widthMm: "160",
+        thicknessMic: "60",
+        bottomGussetMm: "40",
+        sizeClass: size.sizeClass,
+        colour: size.colour,
+        silkPrintPrice: size.silkPrice,
+        sellingPrice: "9400",
+      },
+    });
+    expect(productResponse.status()).toBe(201);
+    const productId = ((await productResponse.json()) as { product: { id: string } }).product.id;
+
+    const bom = await page.request.post(`/api/catalog/products/${productId}/bom`, {
+      data: { lines: [{ materialId: filmMaterialId, quantity: "0.05", unit: "meter" }] },
+    });
+    expect(bom.status()).toBe(200);
+
+    const adjust = await page.request.post("/api/inventory/adjust", {
+      data: { itemId: productId, warehouse: "van_phat", actualQuantity: 100, note: `Seed ${stamp}` },
+    });
+    expect(adjust.status()).toBe(201);
+
+    const orderResponse = await page.request.post("/api/sales/orders", {
+      data: {
+        customerId,
+        brand: `In lua ${stamp}`,
+        orderType: "new_print",
+        designFileKey: `design/silk-${size.sizeClass}.png`,
+        lines: [{ productId, quantity: 100, unitPrice: 9400 }],
+      },
+    });
+    expect(orderResponse.status()).toBe(201);
+    const orderId = ((await orderResponse.json()) as { order: { id: string } }).order.id;
+    const confirmed = await page.request.post(`/api/sales/orders/${orderId}/confirm`);
+    expect(confirmed.status()).toBe(200);
+    const detail = (await (await page.request.get(`/api/sales/orders/${orderId}`)).json()) as {
+      order: { lines: { id: string }[] };
+    };
+    const salesLineId = detail.order.lines[0]?.id ?? "";
+    expect(salesLineId).not.toBe("");
+    lines.push({ productId, productName, salesLineId });
+  }
+
+  const kgName = `Tui mang in ${stamp}`;
+  const kgProductResponse = await page.request.post("/api/catalog/products", {
+    data: {
+      name: kgName,
+      productGroup: "single_film_pouch",
+      printType: "silk_screen",
+      pouchStyle: "pillow_bag",
+      sealType: "back_center",
+      closure: "open",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      sellingPrice: "60000",
+    },
+  });
+  expect(kgProductResponse.status()).toBe(201);
+  const kgProductId = ((await kgProductResponse.json()) as { product: { id: string } }).product.id;
+
+  const kgAdjust = await page.request.post("/api/inventory/adjust", {
+    data: { itemId: kgProductId, warehouse: "van_phat", actualQuantity: 50, note: `Seed ${stamp}` },
+  });
+  expect(kgAdjust.status()).toBe(201);
+
+  const kgOrderResponse = await page.request.post("/api/sales/orders", {
+    data: {
+      customerId,
+      brand: `In lua ${stamp}`,
+      orderType: "new_print",
+      designFileKey: `design/silk-kg-${stamp}.png`,
+      lines: [{ productId: kgProductId, quantity: 50, unitPrice: 60_000 }],
+    },
+  });
+  expect(kgOrderResponse.status()).toBe(201);
+  const kgOrderId = ((await kgOrderResponse.json()) as { order: { id: string } }).order.id;
+  expect((await page.request.post(`/api/sales/orders/${kgOrderId}/confirm`)).status()).toBe(200);
+  const kgDetail = (await (await page.request.get(`/api/sales/orders/${kgOrderId}`)).json()) as {
+    order: { lines: { id: string }[] };
+  };
+  const kgSalesLineId = kgDetail.order.lines[0]?.id ?? "";
+  expect(kgSalesLineId).not.toBe("");
+
+  await page.goto("/purchase");
+  await page.getByTestId("purchase-tab-silk").click();
+  await expect(page.getByTestId("silk-purchase-table")).toBeVisible();
+
+  const queueRows = page.locator('tr[data-testid^="silk-line-row-"]');
+  await expect(queueRows).toHaveCount(4);
+  await expect(queueRows.first()).toHaveAttribute("data-testid", `silk-line-row-${kgSalesLineId}`);
+  await expect(queueRows.first()).toContainText(kgName);
+  await expect(page.getByTestId("filter-unit-van-phat")).toHaveCount(0);
+
+  for (const line of lines) {
+    await page.getByLabel(`Chọn ${line.productName}`).check();
+  }
+  await page.getByLabel(`Chọn ${kgName}`).check();
+  await page.getByTestId("silk-create-job-btn").click();
+  await expect(page.locator(".drawer-panel")).toBeVisible();
+  await page.getByTestId(`silk-line-price-${kgSalesLineId}`).fill("45000");
+
+  const [dispatched] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/purchase/print-jobs" &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId("silk-dispatch-submit-btn").click(),
+  ]);
+  expect(dispatched.status()).toBe(201);
+  const job = ((await dispatched.json()) as {
+    printJob: {
+      id: string;
+      lines: { id: string; unit: string; unitPrice: number | null; sent: number }[];
+    };
+  }).printJob;
+
+  expect(job.lines.map((line) => line.unitPrice ?? 0).sort((left, right) => left - right)).toEqual([
+    800, 900, 1000, 45_000,
+  ]);
+
+  const largeLine = job.lines.find((line) => line.unitPrice === 1000);
+  const kgLine = job.lines.find((line) => line.unit === "kg");
+  if (largeLine === undefined) throw new Error("the large silk line must be on the job");
+  if (kgLine === undefined) throw new Error("the kilogram silk line must be on the job");
+
+  const overReturn = await page.request.post(`/api/purchase/print-jobs/${job.id}/return`, {
+    data: { lines: [{ lineId: largeLine.id, returned: 100, damaged: 10 }] },
+  });
+  expect(overReturn.status()).toBe(400);
+  expect(((await overReturn.json()) as { error?: string }).error).toBe("invalid_return_qty");
+
+  await page.goto("/purchase");
+  await page.getByTestId("purchase-tab-silk").click();
+  await page.locator(`tr[data-testid="silk-job-row-${job.id}"]`).click();
+  await expect(page.getByTestId("silk-job-view-status")).toBeVisible();
+  await page.getByTestId("silk-return-btn").click();
+  for (const line of job.lines) {
+    const returned = line.id === kgLine.id ? "40" : line.id === largeLine.id ? "90" : "100";
+    await page.getByTestId(`silk-return-input-${line.id}`).fill(returned);
+  }
+  await page.getByTestId(`silk-damaged-input-${largeLine.id}`).fill("10");
+  await page.getByTestId(`silk-damaged-input-${kgLine.id}`).fill("5");
+
+  const [returned] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === `/api/purchase/print-jobs/${job.id}/return` &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId("silk-return-confirm-btn").click(),
+  ]);
+  expect(returned.status()).toBe(200);
+
+  const settled = (await (await page.request.get(`/api/purchase/print-jobs/${job.id}`)).json()) as {
+    printJob: { payable: number; lines: { returned: number; damaged: number; unitPrice: number }[] };
+  };
+  expect(settled.printJob.payable).toBe(2_060_000);
+
+  const stock = (await (await page.request.get("/api/inventory/stock-balance?period=all")).json()) as {
+    rows: { id: string; warehouse: string; closingQuantity: number }[];
+  };
+  const largeProduct = lines[2];
+  if (largeProduct === undefined) throw new Error("the large product must exist");
+  const closingOf = (itemId: string): number | undefined =>
+    stock.rows.find((row) => row.id === itemId && row.warehouse === "van_phat")?.closingQuantity;
+  expect(closingOf(largeProduct.productId)).toBe(90);
+  expect(closingOf(kgProductId)).toBe(45);
+
+  const card = (await (
+    await page.request.get(`/api/inventory/stock-card/${largeProduct.productId}?warehouse=van_phat`)
+  ).json()) as { rows: { move: string; quantity: number }[] };
+  expect(card.rows.filter((row) => row.move === "print_writeoff").map((row) => row.quantity)).toEqual([
+    -10,
+  ]);
+
+  const kgCard = (await (
+    await page.request.get(`/api/inventory/stock-card/${kgProductId}?warehouse=van_phat`)
+  ).json()) as { rows: { move: string; quantity: number }[] };
+  expect(kgCard.rows.filter((row) => row.move === "print_writeoff").map((row) => row.quantity)).toEqual([
+    -5,
+  ]);
+});
