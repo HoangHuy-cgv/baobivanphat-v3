@@ -210,6 +210,13 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await page.getByTestId("po-close-short-btn").click();
   await expect(page.getByTestId("po-view-status")).toContainText("Đã nhận đủ");
 
+  const settled = await page.request.get(`/api/purchase/orders/${poId}`);
+  const settledOrder = ((await settled.json()) as {
+    order: { amount: number; lines: Array<{ unitPrice: number }> };
+  }).order;
+  expect(settledOrder.lines[0]?.unitPrice).toBe(50_000);
+  expect(settledOrder.amount).toBe(10_800_000);
+
   await page.locator(".drawer-header__close").click();
 
   await page.getByTestId("purchase-tab-silk").click();
