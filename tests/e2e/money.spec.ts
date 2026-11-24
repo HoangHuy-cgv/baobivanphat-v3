@@ -160,7 +160,6 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(accountRow).toContainText("3.000.000 đ");
   await accountRow.click();
   await expect(page.locator('tr[data-detail="true"]')).toContainText(customerName);
-  await page.screenshot({ path: `${test.info().outputDir}/money-accounts-expanded.png`, fullPage: true });
 });
 
 test("director navigates to /blowing via sidebar link and reads 4 static KPI cards and table", { tag: ["@Y10"] }, async ({
@@ -192,7 +191,6 @@ test("director navigates to /blowing via sidebar link and reads 4 static KPI car
   }
 
   await expectViewportFit(page);
-  await page.screenshot({ path: `${test.info().outputDir}/blowing-page.png`, fullPage: true });
 });
 
 test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"] }, async ({ page, request }) => {

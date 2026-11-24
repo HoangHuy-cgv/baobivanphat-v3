@@ -281,7 +281,6 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(sales.getByTestId("sales-pt-account-vietcom")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-amount")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-submit")).toBeVisible();
-    await captureInto(sales, "q4-converted-order-view");
   });
 
   await test.step("Converted quote product shows \"Chất liệu (tham khảo)\" pre-BOM, then hides it once BOM is saved", async () => {
@@ -317,7 +316,6 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(director.getByTestId("bom-line")).toHaveCount(1);
     await expect(director.getByTestId("bom-lines")).toContainText(film.code);
     await expect(drawerView).not.toContainText("Chất liệu (tham khảo)");
-    await captureInto(director, "q6-converted-product-post-bom");
 
     await director.context().close();
     await sales.context().close();

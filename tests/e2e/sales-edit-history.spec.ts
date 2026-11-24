@@ -1,5 +1,3 @@
-import path from "node:path";
-
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
@@ -174,9 +172,6 @@ test("S4 a human edit stores its actor and values while the automatic settlement
     await expect(quantityRow).toContainText("Bảo");
     await expect(quantityRow).toContainText("1000");
     await expect(quantityRow).toContainText("1100");
-    await page.locator(".drawer-panel").screenshot({
-      path: path.join(test.info().outputDir, "s4-human-edit-history.png"),
-    });
   });
 
   await test.step("a terminal production report moves amount_to_collect and adds no change row", async () => {

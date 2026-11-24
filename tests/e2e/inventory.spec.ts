@@ -1,14 +1,7 @@
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
 const WAREHOUSE = "0901000001";
-
-const RUN_DIR = process.env.INVENTORY_EVIDENCE_DIR
-  ? path.resolve(process.env.INVENTORY_EVIDENCE_DIR)
-  : path.resolve(import.meta.dirname, "../../.audit/evidence/inventory");
 
 type Reply = Record<string, unknown> & { status: number; error?: string };
 
@@ -57,10 +50,6 @@ async function seedStock(
   });
   expect(adjustment.status).toBe(201);
 }
-
-test.beforeAll(() => {
-  mkdirSync(RUN_DIR, { recursive: true });
-});
 
 test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, async ({ page }) => {
   await resetFixture(page.request);
@@ -138,7 +127,6 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
 
   await page.getByTestId("inventory-tab-material").click();
   await expect(filmRow).toBeVisible();
-  await page.screenshot({ path: path.join(RUN_DIR, "inventory-desktop.png") });
 });
 
 test("I-access the warehouse role is refused", async ({ page }) => {

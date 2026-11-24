@@ -381,7 +381,6 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     ]);
     expect(routeRes.status()).toBe(200);
     await expect(workshop.getByTestId("sales-route-combine")).toHaveClass(/is-on/);
-    await captureEvidence(workshop, "s3-workshop-route-selector");
   });
 
   await test.step("QLSX cannot create/edit orders via API either (403)", async () => {

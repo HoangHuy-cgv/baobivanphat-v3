@@ -253,7 +253,6 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   const stockRow = page.locator(`tr[data-testid^="stock-order-row-"]`).first();
   await expect(stockRow).toBeVisible();
 
-  await page.screenshot({ path: path.join(test.info().outputDir, "purchase-desktop.png"), fullPage: true });
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_toolbar_single_row.png"), fullPage: true });
 
   await establishSession(page, ACCOUNTANT);
