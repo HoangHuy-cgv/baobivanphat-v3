@@ -3,7 +3,7 @@
 Rebuild of the Vạn Phát packaging system: orders, buying, stock, production, delivery, money.
 Vietnamese UI, English backend codes, one concept per word.
 
-Status 2026-11-23: all eight desktop hubs are mounted; `/me` is a Stage 1 stub; the sales report is not built. `docs/FEATURES.md` owns per-feature status. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
+Per-feature status is owned by `docs/FEATURES.md`. Production deploy is configured. Remote `HoangHuy-cgv/baobivanphat-v3`, private.
 
 ## What this repo is
 
