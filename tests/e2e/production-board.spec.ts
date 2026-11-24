@@ -255,6 +255,21 @@ test("the stage board runs a spouted order through three columns, badges, and th
   await expect(page.getByTestId(`production-card-code-accessories-${workOrder.id}`)).toHaveText(workOrder.code);
   await expect(page.getByTestId(`production-badge-settlement-accessories-${workOrder.id}`)).toBeVisible();
 
+  await test.step("an approve that stock cannot cover refuses whole and leaves the order draft", async () => {
+    const starved = await approvedSalesOrder(page, {
+      customerId,
+      productId,
+      quantity: 5000,
+      stamp: stamp + 1,
+    });
+    const blocked = await newWorkOrder(page, starved.lineId);
+    const refused = await api(page, "POST", `/api/production/orders/${blocked.id}/approve`);
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("insufficient_raw_material");
+    const left = await api(page, "GET", `/api/production/orders/${blocked.id}`);
+    expect((left.order as { state: string }).state).toBe("draft");
+  });
+
   await test.step("the accountant opens the board, enters a stage number, and cannot create, approve, or close", async () => {
     const accountantContext = await browser.newContext();
     const accountantPage = await accountantContext.newPage();
