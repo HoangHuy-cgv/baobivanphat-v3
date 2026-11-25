@@ -30,6 +30,8 @@ import { readReturnPhoto, uploadReturnPhoto } from "./uploads.ts";
 
 const SUPPLIER = "supplier-film";
 const SILK = "supplier-silk";
+const SILK_OTHER = "supplier-silk-other";
+const SILK_RETIRED = "supplier-silk-retired";
 const CUSTOMER = "customer-1";
 const ROLL = "product-roll";
 const NGCS = "product-ngcs";
@@ -95,7 +97,9 @@ function seed(): void {
     `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) values ` +
       `('${CUSTOMER}', 'DT-00001', 'An Nhien', 'an nhien', 1, 'postpaid', 'employee-sales', 0, null, null, 'active', 1, 1), ` +
       `('${SUPPLIER}', 'DT-00002', 'NCC Mang', 'ncc mang', 0, null, null, 1, 'material', 'postpaid', 'active', 1, 1), ` +
-      `('${SILK}', 'DT-00003', 'Xuong In Lua', 'xuong in lua', 0, null, null, 1, 'silk', 'credit', 'active', 1, 1)`,
+      `('${SILK}', 'DT-00003', 'In Thanh Tung', 'in thanh tung', 0, null, null, 1, 'silk', 'credit', 'active', 1, 1), ` +
+      `('${SILK_OTHER}', 'DT-00004', 'Xuong In Lua', 'xuong in lua', 0, null, null, 1, 'silk', 'credit', 'active', 1, 1), ` +
+      `('${SILK_RETIRED}', 'DT-00005', 'In Thanh Tung Cu', 'in thanh tung cu', 0, null, null, 1, 'silk', 'credit', 'inactive', 1, 1)`,
   );
   db.exec(
     `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
@@ -433,6 +437,58 @@ describe("stock purchase unit", () => {
 });
 
 describe("silk print jobs", () => {
+  it("dispatches only to Thanh Tung and refuses every other counterparty without writing a job", async () => {
+    db.exec(`insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed-shop', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`);
+    signIn("accountant");
+    const jobs = () => (db.prepare("select count(*) as n from print_job").get() as { n: number }).n;
+    const send = (supplierId?: string) =>
+      createPrintJob(
+        env,
+        req({
+          ...(supplierId === undefined ? {} : { supplierId }),
+          lines: [{ salesOrderLineId: NGCS_LINE, quantity: 10 }],
+        }),
+      );
+
+    const refusedCounterparties = [
+      ["another active silk supplier", SILK_OTHER],
+      ["an inactive Thanh Tung shop", SILK_RETIRED],
+      ["a material supplier", SUPPLIER],
+      ["free text", "in thanh tung"],
+      ["an unknown id", "supplier-ghost"],
+    ] as const;
+    for (const [label, supplierId] of refusedCounterparties) {
+      const before = jobs();
+      const refused = await answered(await send(supplierId));
+      expect(refused.status, label).toBe(400);
+      expect(refused.error, label).toBe("silk_supplier_missing");
+      expect(jobs(), label).toBe(before);
+    }
+
+    const defaulted = await answered(await send());
+    expect(defaulted.status).toBe(201);
+    expect((defaulted.printJob as { supplier: { id: string; name: string } }).supplier).toMatchObject({
+      id: SILK,
+      name: "In Thanh Tung",
+    });
+
+    const named = await answered(await send(SILK));
+    expect(named.status).toBe(201);
+    expect((named.printJob as { supplier: { id: string } }).supplier.id).toBe(SILK);
+    expect(jobs()).toBe(2);
+  });
+
+  it("refuses a dispatch when no active Thanh Tung shop exists", async () => {
+    db.exec(`insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed-shop', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`);
+    db.exec(`update partner set status = 'inactive' where id = '${SILK}'`);
+    signIn("accountant");
+    const before = (db.prepare("select count(*) as n from print_job").get() as { n: number }).n;
+    const refused = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 10 }] })));
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("silk_supplier_missing");
+    expect((db.prepare("select count(*) as n from print_job").get() as { n: number }).n).toBe(before);
+  });
+
   it("sends, returns, writes off damage, and refuses over-sending", async () => {
     signIn("accountant");
     const over = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 501 }] })));

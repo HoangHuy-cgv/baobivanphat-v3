@@ -1046,7 +1046,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/invalid_print_job_state` | Trạng thái phiếu gửi in không cho phép thao tác này | Send, return, or cancel on an `IN` in the wrong state |
 | `error/print_qty_exceeds_order` | Số lượng gửi in vượt quá số lượng đơn hàng | Live `IN` lines would send more than the order line holds |
 | `error/missing_print_price` | Dòng gửi in chưa có đơn giá | Good returns posted on an `IN` line with no unit price |
-| `error/silk_supplier_missing` | Chưa có nhà in lụa đang hoạt động | No active `silk` supplier exists, or the named one is not silk |
+| `error/silk_supplier_missing` | Chưa có nhà in lụa đang hoạt động | No active Thanh Tùng `silk` supplier exists, or the named counterparty is not that shop |
 | `error/allocation_exceeds_payable` | Số tiền phân bổ vượt quá số còn phải trả | Supplier payment allocation exceeds the open payable of that `PO` or `IN` |
 | `error/print_job_has_returns` | Phiếu gửi in đã ghi nhận trả/hư hỏng, không thể hủy phiếu | Sent `IN` cannot cancel after returns or write-offs are recorded |
 | `error/invalid_color_count` | Số màu trục in phải là số nguyên lớn hơn 0 | Cylinder colour count is not a positive integer |

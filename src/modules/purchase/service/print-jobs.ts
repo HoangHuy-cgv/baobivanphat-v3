@@ -1,4 +1,4 @@
-import { listPartners, readProducts } from "../../catalog/public.ts";
+import { isThanhTung, listPartners, readProducts } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listOrderViews, type OrderLineView, type OrderView } from "../../sales/public.ts";
 import {
@@ -42,17 +42,16 @@ export async function sentMicrosBySalesLine(env: Env, jobs?: PrintJobRecord[]): 
 }
 
 async function silkSupplier(env: Env, requested: string | null): Promise<string> {
-  const silk = (await listPartners(env)).filter(
-    (partner) => partner.isSupplier && partner.active && partner.supplierKind === "silk",
+  const shops = (await listPartners(env)).filter(
+    (partner) =>
+      partner.isSupplier && partner.active && partner.supplierKind === "silk" && isThanhTung(partner.name),
   );
-  if (requested !== null) {
-    const found = silk.find((partner) => partner.id === requested);
-    if (!found) throw new SupplyError("silk_supplier_missing", `${requested} is no active silk supplier`);
-    return found.id;
+  const shop = shops[0];
+  if (!shop) throw new SupplyError("silk_supplier_missing", "no active Thanh Tung silk supplier exists");
+  if (requested !== null && requested !== shop.id) {
+    throw new SupplyError("silk_supplier_missing", `${requested} is not the Thanh Tung silk supplier`);
   }
-  const first = silk[0];
-  if (!first) throw new SupplyError("silk_supplier_missing", "no active silk supplier exists");
-  return first.id;
+  return shop.id;
 }
 
 async function assertFreeStock(

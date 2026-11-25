@@ -49,7 +49,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   const { partner: supplier } = (await supplierRes.json()) as { partner: { id: string } };
 
   const silkSupplierRes = await page.request.post("/api/catalog/partners", {
-    data: { name: `In Lua ${stamp}`, roles: ["supplier"], supplierKind: "silk", supplierPaymentMode: "credit" },
+    data: { name: `In Thanh Tung ${stamp}`, roles: ["supplier"], supplierKind: "silk", supplierPaymentMode: "credit" },
   });
   expect(silkSupplierRes.status()).toBe(201);
 
@@ -239,6 +239,10 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-dispatch-submit-btn")).toBeVisible();
+  const silkSupplierSelect = page.getByTestId("silk-supplier-select");
+  await expect(silkSupplierSelect).toBeVisible();
+  await expect(silkSupplierSelect.locator("option")).toHaveCount(1);
+  await expect(silkSupplierSelect).toContainText(`In Thanh Tung ${stamp}`);
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_silk_dispatch_1920.png"), fullPage: true, animations: "disabled" });
   await page.getByTestId("silk-dispatch-submit-btn").click();
 
@@ -635,7 +639,7 @@ test("a silk job prints one A5 dispatch slip without money on it", { tag: ["@R2"
 
   const silkResponse = await page.request.post("/api/catalog/partners", {
     data: {
-      name: `In A5 ${stamp}`,
+      name: `In Thanh Tung ${stamp}`,
       roles: ["supplier"],
       supplierKind: "silk",
       supplierPaymentMode: "credit",
