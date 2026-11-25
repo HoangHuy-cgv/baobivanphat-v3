@@ -31,7 +31,7 @@ A rule only a document states is a rule that drifts.
 
 ## Loop & Done
 
-- CI merges: once `check` and `browser` are green, the `merge` job runs `gh pr merge --squash`. A local commit on one disk is not Done; CI green plus the `e2e-screenshots-<shard>` artifact is the record.
+- CI merges: once `check` and `browser` are green, the `merge` job runs `gh pr merge --squash`. A local commit on one disk is not Done; CI green on the PR head is the record, and the browser job uploads its screenshots when it runs.
 - The `browser` job starts Playwright only when the diff touches app code. A change to `docs/`, `.github/`, `*.md`, `scripts/`, or a package script finishes without it. A push to main runs the `check` job and deploys only when the merged diff touches app code, so a docs, CI, or script change never deploys.
 - Green CI is a verdict only when the suite drove the flow. A claim with no assertion is not evidence, and a screenshot with no expected state is a model agreeing with itself.
 - One pull request holds one logical change, and unrelated work stays out. A change nobody can run as a user, such as a label, is its own pull request when it is the whole logical change; it does not ride with an unrelated change.

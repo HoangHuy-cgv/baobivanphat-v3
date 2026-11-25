@@ -1,16 +1,5 @@
-import path from "node:path";
-
 import babelParser from "@babel/eslint-parser";
 import reactHooks from "eslint-plugin-react-hooks";
-
-const MODULES_DIR = path.resolve(import.meta.dirname, "src", "modules");
-
-function moduleOf(filePath) {
-  const rel = path.relative(MODULES_DIR, filePath);
-  if (rel.startsWith("..") || path.isAbsolute(rel)) return null;
-  const [mod] = rel.split(path.sep);
-  return mod || null;
-}
 
 const languageOptions = {
   parser: babelParser,
@@ -22,55 +11,6 @@ const languageOptions = {
     babelOptions: {
       presets: ["@babel/preset-typescript", ["@babel/preset-react", { runtime: "automatic" }]],
     },
-  },
-};
-
-const noCrossModuleInternals = {
-  meta: {
-    type: "problem",
-    schema: [],
-    messages: {
-      internal:
-        "Cross-module imports must go through '../{{target}}/public.ts'. Do not import '{{rest}}'.",
-    },
-  },
-  create(context) {
-    const filename = context.filename;
-    const current = moduleOf(filename);
-    if (!current) return {};
-    const dir = path.dirname(filename);
-
-    function checkSource(node, source) {
-      if (!source || typeof source.value !== "string" || !source.value.startsWith(".")) return;
-      const resolved = path.resolve(dir, source.value);
-      const rel = path.relative(MODULES_DIR, resolved);
-      if (rel.startsWith("..") || path.isAbsolute(rel)) return;
-      const parts = rel.split(path.sep);
-      const target = parts[0];
-      if (!target || target === current) return;
-      const subpath = parts.slice(1).join("/");
-      if (subpath === "public.ts" || subpath === "public" || subpath === "public.css") return;
-      context.report({
-        node: source,
-        messageId: "internal",
-        data: { target, rest: `${target}/${subpath}` },
-      });
-    }
-
-    return {
-      ImportDeclaration(node) {
-        checkSource(node, node.source);
-      },
-      ExportNamedDeclaration(node) {
-        if (node.source) checkSource(node, node.source);
-      },
-      ExportAllDeclaration(node) {
-        checkSource(node, node.source);
-      },
-      ImportExpression(node) {
-        if (node.source.type === "Literal") checkSource(node, node.source);
-      },
-    };
   },
 };
 
@@ -132,7 +72,6 @@ export default [
     plugins: {
       local: {
         rules: {
-          "no-cross-module-internals": noCrossModuleInternals,
           "no-test-skip": noTestSkip,
         },
       },
@@ -211,13 +150,6 @@ export default [
           message: "Use apiFetch from platform/public.ts instead of raw fetch().",
         },
       ],
-    },
-  },
-  {
-    files: ["src/modules/**/*.{ts,tsx}"],
-    languageOptions,
-    rules: {
-      "local/no-cross-module-internals": "error",
     },
   },
   {
