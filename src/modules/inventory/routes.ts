@@ -3,7 +3,9 @@ import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { adjustStock } from "./service/adjust.ts";
 import { stockBalance } from "./service/balances.ts";
+import { cancelDelivery, confirmDelivery, createDelivery, replaceDeliveryPhoto } from "./service/deliveries.ts";
 import { stockCard } from "./service/stock-card.ts";
+import { readDeliveryPhoto, uploadDeliveryPhoto } from "./service/uploads.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/inventory/*", handler: passwordGuard }];
 
@@ -25,5 +27,41 @@ export const routes: ApiRoute[] = [
     path: "/api/inventory/adjust",
     access: "employee",
     handler: (c) => adjustStock(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/deliveries",
+    access: "employee",
+    handler: (c) => createDelivery(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/deliveries/:id/photo",
+    access: "employee",
+    handler: (c) => replaceDeliveryPhoto(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/deliveries/:id/confirm",
+    access: "employee",
+    handler: (c) => confirmDelivery(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/deliveries/:id/cancel",
+    access: "employee",
+    handler: (c) => cancelDelivery(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/uploads/delivery-photo",
+    access: "employee",
+    handler: (c) => uploadDeliveryPhoto(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/inventory/photos/:key",
+    access: "employee",
+    handler: (c) => readDeliveryPhoto(c.env, c.req.raw, routeParam(c, "key")),
   },
 ];

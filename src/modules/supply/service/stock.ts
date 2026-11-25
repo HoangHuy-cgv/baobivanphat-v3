@@ -3,7 +3,12 @@ import { SupplyError, type StockMove, type StockUnit, type StockWarehouse } from
 import { stockLedgerEntry } from "../schema.ts";
 import { dbFor } from "./db.ts";
 
-export type StockReferenceType = "receipt" | "print_job" | "adjustment";
+export type StockReferenceType =
+  | "receipt"
+  | "print_job"
+  | "adjustment"
+  | "work_order"
+  | "delivery";
 
 export type StockMovement = {
   move: StockMove;

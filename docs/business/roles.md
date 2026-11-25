@@ -62,6 +62,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | yes |
 | Complete delivery with the signed-slip photo (`PX` `Xác nhận giao`) | yes | no | yes | no | no |
 | Replace the delivery proof photo while `delivery_draft` | own upload | no | own upload | no | own upload |
+| Cancel draft delivery note (`PX` `delivery_draft`) | yes | no | yes | no | no |
 | View customer prices & order balances | yes | yes (`Xin giá` pricing; read-only on `DH`) | yes | own | no |
 | View supplier prices & payables | yes | no | yes | no | no |
 | Unlock locked employee account | yes | no | no | no | no |

@@ -214,16 +214,16 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 ### 4.1 Eligibility & state machine
 
 * **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, every work order on the line is `done`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
-* **Payment before delivery**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The pure guard lives in the sales model until the `PX` route is built. Gate 2 accessory rules stay in [money.md §3.3](money.md).
+* **Payment before delivery**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The `PX` route refuses `400 delivery_unpaid`. Gate 2 accessory rules stay in [money.md §3.3](money.md).
 * **Delivery source split**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
 * **One or several `PX` per source**: A stock `Túi NGCS` order and a supplier-purchase order carry exactly one `PX`, because the goods are already there in full. A production order may carry several `PX`, whose delivered quantity sums to its produced quantity.
-* **Delivery readiness**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity. Building `PX` is a later slice; [BACKLOG.md](../BACKLOG.md) carries it.
+* **Delivery readiness**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity.
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
 | `delivery_draft` | `Nháp phiếu giao`; `warehouse`, Accountant, or Director saves the counted quantities + the photo of the signed paper slip on Desktop; no stock deducted; only the employee who uploaded the photo may replace it while in this state. |
 | `delivery_done` | `Đã giao` (`Xác nhận giao`); reached when the `accountant` or `director` confirms a `delivery_draft` that already carries the `<= 5 MiB` photo of the signed slip; refused without the photo or for the `warehouse`; deducts stock & updates the delivered ledger; immutable once posted. For `prepaid`/`postpaid`, posting also requires the payment rule above. |
-| `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
+| `cancel` | `Đã hủy`; cancelled by the accountant or the director only while `delivery_draft`. |
 
 **Proof of delivery**. No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The document names the employee who uploaded the photo. Only that employee may replace the photo while the note is `delivery_draft`; anyone else is refused. A `delivery_done` photo is never replaced or removed. Attaching the photo does not post the note: the accountant or the director confirms `delivery_done`, and the warehouse is refused. Payment before delivery follows the payment-mode rule above; any remaining receivable after a `credit` delivery stays open in the money book (`money.md §3.3`) until collected.
 
@@ -268,4 +268,4 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |
 | `400` | `work_order_has_output` | Attempting to cancel `SX` after step output has been recorded. |
 | `400` | `negative_stock` | Issuance, `IN` dispatch, or `PX` delivery would drive stock below zero. |
-| `400` | `silk_job_pending` (planned with `PX`, no route throws it) | Attempting to deliver goods while the silk print job is outstanding. |
+| `400` | `silk_job_pending` | Attempting to deliver goods while the silk print job is outstanding. |

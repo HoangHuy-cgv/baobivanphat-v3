@@ -102,7 +102,7 @@ Tracked directly on child lines (`sent_qty`, `returned_qty`, `damaged_qty`, matc
    * Recorded as factory manufacturing write-off (`print_writeoff`) in the stock ledger.
    * Thanh Tung is not back-charged for raw pouch costs.
 3. **Delivery Lock & Finished Output**:
-   * Delivery note (`PX`) is refused while any silk print job line for that sales order remains unreturned ($\text{sent\_qty} - \text{returned\_qty} - \text{damaged\_qty} > 0$), AND `Chờ giao` requires actual good output returned (`in_returned_good_qty > delivered_qty`) so delivery never bypasses an unstarted `IN` job.
+   * Delivery note (`PX`) is refused while any silk print job line for that sales order remains unreturned ($\text{sent\_qty} - \text{returned\_qty} - \text{damaged\_qty} > 0$), AND `Chờ giao` requires actual good output returned (`in_returned_good_qty > delivered_qty`) so delivery never bypasses an unstarted `IN` job. The `PX` confirm throws `400 silk_job_pending` while any such line is unreturned.
 
 ---
 
@@ -128,7 +128,7 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | :--- | :--- | :--- |
 | `400` | `negative_stock` | Movement would drive stock balance below zero. |
 | `400` | `negative_book_balance` | A count names an item × warehouse whose ledger balance is already below zero. |
-| `400` | `silk_job_pending` (planned with `PX`, no route throws it) | Attempting to deliver goods while the silk print job is outstanding. |
+| `400` | `silk_job_pending` | Attempting to deliver goods while the silk print job is outstanding. |
 | `400` | `invalid_lanes` | Input web width is narrower than finished web width. |
 | `400` | `invalid_return_qty` | Returned quantity exceeds original receipt, delivered, or sent allowance. |
 | `400` | `insufficient_raw_material` | Material issue attempted with insufficient stock. |
@@ -149,4 +149,4 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | `400` | `missing_print_price` | Returning good output on an `IN` line that has no unit price. |
 | `400` | `silk_supplier_missing` | No active Cơ sở in Thanh Tùng `silk` supplier exists for the `IN`, or the request names a different counterparty. |
 
-`silk_job_pending` belongs to the unbuilt `PX` slice ([BACKLOG.md](../BACKLOG.md) D1); no route throws it today.
+`silk_job_pending` is thrown by the `PX` confirm while any silk print job line for the order is unreturned.
