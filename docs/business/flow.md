@@ -125,14 +125,14 @@ The guard covers every kind in that list, not only the kinds that have storage t
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    * `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.
-9. **No stock gate (`v3-no-stock-reservation-sell-first-2026-11-23`)**: `Chốt đơn` never checks or reserves stock. A `tui_ngcs` order may be confirmed at zero stock and waits for a stock `PO`; the PO's remaining quantity shows in the inventory `Đang về` column until its `PN` arrives. A confirmed order reserves no stock and never blocks a later silk dispatch, which checks physical free stock only ([supply.md §3](supply.md)).
+9. **No stock gate**: `Chốt đơn` never checks or reserves stock. A `tui_ngcs` order may be confirmed at zero stock and waits for a stock `PO`; the PO's remaining quantity shows in the inventory `Đang về` column until its `PN` arrives. A confirmed order reserves no stock and never blocks a later silk dispatch, which checks physical free stock only ([supply.md §3](supply.md)).
 
 ### 2.3 Order modification rules
 
 1. **In `draft`**: `sales` (own customers), `accountant`, and `director` edit allowed fields and lines. Whenever `order_paid > 0` on `draft`, `customer_id` is locked and edits dropping `amount_to_collect < order_paid` are refused (`400 amount_below_paid`). **`workshop_manager` NEVER creates, edits, or cancels `Đơn hàng` (`403 no_permission`)**.
 2. **In `sale` (Before Live Child Documents Exist)**: Only `director` and `accountant` may edit quantities and other commercial fields (`customer_id` ALWAYS locked; requires `Lý do sửa` in `change_log`; refuses dropping `amount_to_collect < order_paid`; re-validates group, print type, physical spec, and customer ownership exactly as a `draft` save does, so a confirmed edit never creates a mixed order). A line `unit_price` and the tooling charge are not among those fields: item 4 freezes both from `sale` (`400 price_locked_after_sale`). `workshop_manager` only sets/switches `Tuyến` via `/route` before any **live** `PO` or `SX` exists (cancelled child docs do not permanently lock).
 3. **In `sale` (After Live Child Documents Exist)**: All child-locked lines, core commercial fields, and `design_file_key` replacements are immutable (`400 line_locked_by_child`). To change, Director cancels live child docs newest-first, then cancels the order.
-4. **Price freezes at `Chốt đơn`** (`v3-price-freezes-at-confirm-2026-11-16`): From `sale` on, nobody edits a line `unit_price` or the tooling charge, with or without a reason (`400 price_locked_after_sale`). Quantities correct under item 2's reason rule, and the line amount recomputes from the frozen prices. A price agreed after `Chốt đơn` means a new order: the Director cancels this one first, which is refused while live children exist (`409 live_children`). A new cylinder after `sale` is a separate tool charge, not a price edit ([money.md §3.1](money.md) owns that charge).
+4. **Price freezes at `Chốt đơn`**: From `sale` on, nobody edits a line `unit_price` or the tooling charge, with or without a reason (`400 price_locked_after_sale`). Quantities correct under item 2's reason rule, and the line amount recomputes from the frozen prices. A price agreed after `Chốt đơn` means a new order: the Director cancels this one first, which is refused while live children exist (`409 live_children`). A new cylinder after `sale` is a separate tool charge, not a price edit ([money.md §3.1](money.md) owns that charge).
 5. **Every save leaves every line priced**: A `draft` or `sale` edit is refused while any line carries no `unit_price` and its product carries no `selling_price` (`400 line_missing_price`), the same priced-line invariant §2.2 item 2 sets at `Chốt đơn`. The save never invents a price, and the refusal names no amount because there is none.
 
 ### 2.4 Mathematical invariants & completion rules
@@ -155,7 +155,7 @@ The guard covers every kind in that list, not only the kinds that have storage t
 
 ### 2.5 Sales report (`Báo cáo bán hàng`)
 
-The sales report answers what each customer bought in one month. It opens from `/sales` through a `Báo cáo` action on the toolbar; it is not a ninth Desktop nav hub. The route is `/sales/report` and the screen renders inside the sales module (`v3-sales-report-delivered-2026-11-21`).
+The sales report answers what each customer bought in one month. It opens from `/sales` through a `Báo cáo` action on the toolbar; it is not a ninth Desktop nav hub. The route is `/sales/report` and the screen renders inside the sales module.
 
 * **Period.** One calendar month, chosen by the reader.
 * **Rows.** One row per customer. A dual-role partner is never netted against its supplier side, so its customer row stands alone.
@@ -190,13 +190,13 @@ Rework uses a standard new `SX` started from the done order's `Lên bù` action 
 
 ### 3.3 Desktop stage entry
 
-* The board has three stage columns, `Ghép màng`, `Cắt túi`, and `Phụ kiện`, with a doing row above a waiting row (`v3-production-stage-board-2026-11-22`). One card exists per stage of the order's plan, every card repeats the `SX` code, and one order may sit in two columns at once. Drafts, done orders, and cancelled orders carry no card, and there is no done column.
-* Each stage holds one running output total. The accountant types the day's number at day end and the app adds it; no per-day row, time, machine, or operator is stored (`v3-production-stage-board-output-2026-11-22`).
-* Only an explicit completion tick closes a stage, and that tick records one scrap weigh (`v3-production-stage-board-completion-2026-11-22`). The card stays under its column with `Xong` until `Đóng lệnh`, which keeps the close action reachable.
-* The workshop manager, the director, and the accountant may enter a stage number; only the director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume, approve, or close (`v3-production-stage-board-accountant-access-2026-11-22`).
+* The board has three stage columns, `Ghép màng`, `Cắt túi`, and `Phụ kiện`, with a doing row above a waiting row. One card exists per stage of the order's plan, every card repeats the `SX` code, and one order may sit in two columns at once. Drafts, done orders, and cancelled orders carry no card, and there is no done column.
+* Each stage holds one running output total. The accountant types the day's number at day end and the app adds it; no per-day row, time, machine, or operator is stored.
+* Only an explicit completion tick closes a stage, and that tick records one scrap weigh. The card stays under its column with `Xong` until `Đóng lệnh`, which keeps the close action reachable.
+* The workshop manager, the director, and the accountant may enter a stage number; only the director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume, approve, or close.
 * Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
-* `Phụ kiện` is one merged stage, not three. Its target is the `cut` running total, `cut` is entered first, an accessory total above the cut total is refused, and a cut correction below the reported accessories is refused (`v3-production-stage-board-accessory-gate-2026-11-22`). A `prepaid` or `postpaid` order with any receivable cannot report accessories and waits under `Chờ tất toán`; a `credit` order passes.
-* The priority tag covers every card of its order and is written into the order history. Pause stops the whole order and drops every card to its waiting row under `Tạm dừng` with the reason (`v3-production-stage-board-order-flags-2026-11-22`).
+* `Phụ kiện` is one merged stage, not three. Its target is the `cut` running total, `cut` is entered first, an accessory total above the cut total is refused, and a cut correction below the reported accessories is refused. A `prepaid` or `postpaid` order with any receivable cannot report accessories and waits under `Chờ tất toán`; a `credit` order passes.
+* The priority tag covers every card of its order and is written into the order history. Pause stops the whole order and drops every card to its waiting row under `Tạm dừng` with the reason.
 
 ### 3.4 Material issue, scrap, and finished output
 
@@ -214,10 +214,10 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 ### 4.1 Eligibility & state machine
 
 * **Finished Readiness Gate (`Chờ giao`)**: An order enters delivery only for `deliverable_qty > 0` where `!full`, `!silk_job_pending`, every work order on the line is `done`, and finished output is complete (`in_returned_good_qty - delivered_qty` when `print_type === 'silk_screen'`, `produced_qty - delivered_qty` requiring `produced_qty > 0` when workshop `SX` applies; it never dispatches un-worked raw stock before the required `IN`/`SX`).
-* **Payment before delivery (`v3-delivery-payment-modes-2026-11-18`)**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The pure guard lives in the sales model until the `PX` route is built. Gate 2 accessory rules stay in [money.md §3.3](money.md).
-* **Delivery source split (`v3-delivery-source-split-2026-11-21`)**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
-* **One or several `PX` per source (`v3-px-per-source-2026-11-21`)**: A stock `Túi NGCS` order and a supplier-purchase order carry exactly one `PX`, because the goods are already there in full. A production order may carry several `PX`, whose delivered quantity sums to its produced quantity.
-* **Delivery readiness (`v3-delivery-readiness-2026-11-21`)**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity. Building `PX` is a later slice; [BACKLOG.md](../BACKLOG.md) carries it.
+* **Payment before delivery**: `prepaid` and `postpaid` require `order_paid >= amount_to_collect` before a `PX` may post (`400 delivery_unpaid`); `credit` skips the payment block and may deliver first. The pure guard lives in the sales model until the `PX` route is built. Gate 2 accessory rules stay in [money.md §3.3](money.md).
+* **Delivery source split**: A stock `Túi NGCS` line or a supplier-purchase line always delivers exactly the ordered quantity. A production line may deliver below, equal to, or above the ordered quantity, and its bill follows that delivered quantity ([§2.4](#24-mathematical-invariants--completion-rules)).
+* **One or several `PX` per source**: A stock `Túi NGCS` order and a supplier-purchase order carry exactly one `PX`, because the goods are already there in full. A production order may carry several `PX`, whose delivered quantity sums to its produced quantity.
+* **Delivery readiness**: `PX` for a `prepaid` or `postpaid` order requires every accessory step on the line done and `order_receivable = 0`. `PX` for a stock or supplier-purchase line must deliver exactly the ordered quantity. Building `PX` is a later slice; [BACKLOG.md](../BACKLOG.md) carries it.
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
@@ -225,7 +225,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `delivery_done` | `Đã giao` (`Xác nhận giao`); reached when the `accountant` or `director` confirms a `delivery_draft` that already carries the `<= 5 MiB` photo of the signed slip; refused without the photo or for the `warehouse`; deducts stock & updates the delivered ledger; immutable once posted. For `prepaid`/`postpaid`, posting also requires the payment rule above. |
 | `cancel` | `Đã hủy`; cancelled only while `delivery_draft`. |
 
-**Proof of delivery** (`v3-delivery-proof-photo-2026-11-16`). No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The document names the employee who uploaded the photo. Only that employee may replace the photo while the note is `delivery_draft`; anyone else is refused. A `delivery_done` photo is never replaced or removed. Attaching the photo does not post the note: the accountant or the director confirms `delivery_done`, and the warehouse is refused. Payment before delivery follows the payment-mode rule above; any remaining receivable after a `credit` delivery stays open in the money book (`money.md §3.3`) until collected.
+**Proof of delivery**. No signature is drawn in the system. The receiver signs the paper slip, and the `PX` carries a photo of that signed slip (`<= 5 MiB`). `delivery_done` is refused without the photo. The document names the employee who uploaded the photo. Only that employee may replace the photo while the note is `delivery_draft`; anyone else is refused. A `delivery_done` photo is never replaced or removed. Attaching the photo does not post the note: the accountant or the director confirms `delivery_done`, and the warehouse is refused. Payment before delivery follows the payment-mode rule above; any remaining receivable after a `credit` delivery stays open in the money book (`money.md §3.3`) until collected.
 
 ### 4.2 Returns handling (`is_return = true`: `Phiếu thu hồi hàng`)
 

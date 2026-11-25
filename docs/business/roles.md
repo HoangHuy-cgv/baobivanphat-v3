@@ -66,7 +66,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no |
 | Unlock locked employee account | yes | no | no | no | no |
 
-Cash-out approval follows `v3-spend-before-approval-2026-11-16`; the `unapproved` cells are not built, and until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed (`v3-stock-count-is-optional-2026-11-16`), and the direct adjustment that records one follows `v3-inventory-direct-adjustment-2026-11-19`. Replacing a delivery proof photo follows `v3-delivery-proof-photo-2026-11-16`; [flow.md §4.1](flow.md) owns the rule. Approving the post-sale cylinder charge follows `v3-post-sale-cylinder-approvers-2026-11-17`; [money.md §3.1](money.md) owns the rule. The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
+Cash-out approval is the `unapproved` cell, not built yet; until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed, and the direct adjustment that records one follows [supply.md §2](supply.md). Replacing a delivery proof photo follows [flow.md §4.1](flow.md). Approving the post-sale cylinder charge follows [money.md §3.1](money.md). The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
 
 ---
 
@@ -80,7 +80,7 @@ Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_
 * The Director chair is immutable and cannot be reassigned via employee master (`400 director_not_assignable`).
 
 ### 3.2 Desktop operational constraints
-* Desktop-only 5 roles (`v3-desktop-five-roles-only-2026-11-22`): All five roles (`director`, `workshop_manager`, `accountant`, `sales`, `warehouse`) operate on Desktop. Standalone phone floor views (`/floor/inventory`, `/floor/job`) and the `technician` and `worker` roles are dropped.
+* Desktop-only 5 roles: All five roles (`director`, `workshop_manager`, `accountant`, `sales`, `warehouse`) operate on Desktop. Standalone phone floor views (`/floor/inventory`, `/floor/job`) and the `technician` and `worker` roles are dropped.
 * If `warehouse` is unavailable, the accountant drafts a receipt, a supplier return, or a delivery note on a desktop, as rows §2 grant; the draft-and-post rules do not change. A direct stock adjustment is one of them: the accountant or the director records it on `/inventory` ([supply.md §2](supply.md)).
 * Network behavior: Live network connection is required for mutations; offline saves fail explicitly with `"Mất kết nối. Cần có mạng để lưu."` (no silent background write queue; photo uploads retry up to 3 times keeping drafts open on failure, and an interrupted upload starts again rather than resuming).
 
