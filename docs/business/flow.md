@@ -268,4 +268,4 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |
 | `400` | `work_order_has_output` | Attempting to cancel `SX` after step output has been recorded. |
 | `400` | `negative_stock` | Issuance, `IN` dispatch, or `PX` delivery would drive stock below zero. |
-| `400` | `silk_job_pending` | Attempting `PX` while silk print job (`IN`) is still out. |
+| `400` | `silk_job_pending` (planned with `PX`, no route throws it) | Attempting to deliver goods while the silk print job is outstanding. |

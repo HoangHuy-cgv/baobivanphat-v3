@@ -128,7 +128,7 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | :--- | :--- | :--- |
 | `400` | `negative_stock` | Movement would drive stock balance below zero. |
 | `400` | `negative_book_balance` | A count names an item × warehouse whose ledger balance is already below zero. |
-| `400` | `silk_job_pending` | Attempting to deliver goods while silk print job is outstanding. |
+| `400` | `silk_job_pending` (planned with `PX`, no route throws it) | Attempting to deliver goods while the silk print job is outstanding. |
 | `400` | `invalid_lanes` | Input web width is narrower than finished web width. |
 | `400` | `invalid_return_qty` | Returned quantity exceeds original receipt, delivered, or sent allowance. |
 | `400` | `insufficient_raw_material` | Material issue attempted with insufficient stock. |

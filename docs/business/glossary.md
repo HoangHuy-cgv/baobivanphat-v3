@@ -976,19 +976,15 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/item_unit_missing` | Hàng này chưa có đơn vị tính | The item has no material unit, no ledger unit, and is not a product |
 | `error/negative_book_balance` | Tồn sổ sách đang âm, cần xử lý trước khi kiểm kê | A count cannot correct a ledger balance already below zero |
 | `error/invalid_count_quantity` | Số lượng kiểm kê không hợp lệ (túi và cuộn phải là số nguyên) | A count is unparsable or fractional on `piece` or `roll` |
-| `error/silk_job_pending` | Túi vẫn đang ở xưởng in lụa, chưa thể giao | Delivery blocked while silk print job is out |
 | `error/invalid_lanes` | Khổ màng vào nhỏ hơn khổ thành phẩm | Input web width narrower than finished width |
 | `error/invalid_return_qty` | Số lượng trả/hủy vượt quá số lượng cho phép | Return/damage quantity exceeds received, delivered, or sent allowance |
 | `error/insufficient_raw_material` | Không đủ vật tư trong kho để khởi động lệnh | BOM materials missing in warehouse |
 | `error/duplicate_name` | Tên đã tồn tại trong hệ thống | Name folded key clashes |
-| `error/invalid_partner_role` | Đối tác phải có ít nhất 1 vai trò | Partner requires customer or supplier role |
-| `error/no_permission_postpaid` | Chỉ Giám đốc mới có quyền đổi sang trả sau hoặc công nợ | Only Director sets customer payment mode to `postpaid` or `credit` |
 | `error/delivery_unpaid` | Phải thu đủ trước khi giao hàng | `prepaid`/`postpaid` delivery refused while `order_paid < amount_to_collect` |
 | `error/product_structure_immutable` | Đổi cấu trúc sản phẩm cần tạo sản phẩm mới | Product update refused a change to group, print, style, seal, closure, handle, features, or owning customer |
 | `error/invalid_material_attr` | Thuộc tính không thuộc nhóm vật tư này | Material attribute does not belong to the material's group |
 | `error/invalid_contact_phone` | Số điện thoại liên hệ không hợp lệ | Partner contact phone fails digit/`+`/space/`.`/`-` length rules |
 | `error/supplier_silk_needs_credit` | Nhà in lụa phải là công nợ | Silk supplier payment mode must be `credit` |
-| `error/invalid_tool_code` | Mã trục in chỉ chấp nhận [A-Z0-9_-] | Tool code contains illegal characters |
 | `error/no_permission` | Bạn không có quyền thực hiện hành động này | User lacks action permission |
 | `error/second_role` | Mỗi nhân viên chỉ được giữ đúng 1 vai trò | User cannot hold multiple roles |
 | `error/duplicate_phone` | Số điện thoại đã được đăng ký | Phone number taken |
@@ -1186,6 +1182,14 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `error/cut_below_accessories` | Số lượng cắt không được thấp hơn phụ kiện đã báo | A cut correction never drops below the reported accessories. |
 | `error/cut_not_entered` | Chưa nhập sản lượng cắt túi | Accessories report only after cut has output. |
 | `error/order_paused` | Lệnh đang tạm dừng | A paused order accepts no stage report or completion. |
+| `error/employee_not_found` | Không tìm thấy nhân viên | Employee ID does not exist or is inactive |
+| `error/invalid_employee_name` | Tên nhân viên không hợp lệ | Employee name is empty or longer than 200 characters |
+| `error/invalid_employee_phone` | Số điện thoại không hợp lệ | Employee phone fails the digit and length rules |
+| `error/invalid_role` | Vai trò không hợp lệ | Role is missing, unknown, or not assignable from the screen |
+| `error/duplicate_stock_product` | Mã sản phẩm tồn kho đã tồn tại | Stock product code clashes with an existing product |
+| `error/material_not_found` | Không tìm thấy vật tư | Material ID does not exist |
+| `error/partner_not_found` | Không tìm thấy đối tác | Partner ID does not exist or is inactive |
+| `error/print_tool_not_found` | Không tìm thấy trục in | Print tool ID does not exist |
 | `production_badge/priority` | Ưu tiên | The tag on every card of an order the workshop manager marked ahead. |
 | `production_badge/awaiting_settlement` | Chờ tất toán | The badge on an accessory card held by a `prepaid` or `postpaid` order with a receivable. |
 | `production_badge/waiting` | Chờ làm | The row title over the cards that carry no output, and the stage status before its first number. |
