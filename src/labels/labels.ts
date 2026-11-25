@@ -296,6 +296,7 @@ export const LABELS = {
     scrap_item_missing: "Chưa có vật tư phế liệu cho loại này",
     second_role: "Mỗi nhân viên chỉ được giữ đúng 1 vai trò",
     settled_month_locked: "Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại",
+    silk_job_pending: "Hàng in lụa chưa về hết, chưa được giao",
     silk_supplier_missing: "Chưa có nhà in lụa đang hoạt động",
     stage_done: "Bước này đã hoàn tất",
     stage_has_no_output: "Bước chưa có sản lượng để hoàn tất",

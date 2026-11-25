@@ -1,5 +1,13 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import {
+  check,
+  foreignKey,
+  index,
+  integer,
+  sqliteTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/sqlite-core";
 
 export const quotation = sqliteTable(
   "quotation",
@@ -174,5 +182,64 @@ export const salesOrderLine = sqliteTable(
       "sales_order_line_price_positive",
       sql`${table.unitPrice} is null or ${table.unitPrice} > 0`,
     ),
+  ],
+);
+
+export const delivery = sqliteTable(
+  "delivery",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    salesOrderId: text("sales_order_id")
+      .notNull()
+      .references(() => salesOrder.id),
+    state: text("state").notNull().default("delivery_draft"),
+    isReturn: integer("is_return", { mode: "boolean" }).notNull().default(false),
+    returnAgainst: text("return_against"),
+    returnReason: text("return_reason"),
+    photoKey: text("photo_key"),
+    photoUploadedBy: text("photo_uploaded_by"),
+    postedBy: text("posted_by"),
+    postedAt: integer("posted_at", { mode: "timestamp" }),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("delivery_order").on(table.salesOrderId),
+    index("delivery_return_against").on(table.returnAgainst),
+    foreignKey({
+      columns: [table.returnAgainst],
+      foreignColumns: [table.id],
+      name: "delivery_return_against",
+    }),
+    check(
+      "delivery_state_allowed",
+      sql`${table.state} in ('delivery_draft', 'delivery_done', 'cancel')`,
+    ),
+    check(
+      "delivery_return_shape",
+      sql`(${table.isReturn} = 0 and ${table.returnAgainst} is null) or (${table.isReturn} = 1 and ${table.returnAgainst} is not null and ${table.returnReason} is not null and length(trim(${table.returnReason})) > 0 and ${table.photoKey} is not null)`,
+    ),
+  ],
+);
+
+export const deliveryLine = sqliteTable(
+  "delivery_line",
+  {
+    id: text("id").primaryKey(),
+    deliveryId: text("delivery_id")
+      .notNull()
+      .references(() => delivery.id),
+    salesOrderLineId: text("sales_order_line_id").notNull(),
+    productId: text("product_id").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    unitPrice: integer("unit_price").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("delivery_line_delivery").on(table.deliveryId),
+    index("delivery_line_order_line").on(table.salesOrderLineId),
+    check("delivery_line_quantity_positive", sql`${table.quantityMicros} > 0`),
   ],
 );

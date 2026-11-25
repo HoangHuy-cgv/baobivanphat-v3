@@ -28,7 +28,7 @@ const UNTESTED = new Set([
   "invalid_purchase_order_state", "invalid_quotation_state", "invalid_stock_window",
   "invalid_work_order_state", "item_unit_missing", "line_not_found", "material_not_found",
   "missing_print_price", "missing_route", "missing_scrap_weigh", "no_stock_change",
-  "no_work_steps", "order_not_found", "partner_not_found", "photo_required", "photo_too_large",
+  "no_work_steps", "order_not_found", "partner_not_found", "photo_too_large",
   "photo_upload_failed", "price_refused", "print_job_has_returns", "print_job_not_found",
   "print_tool_not_found", "product_not_found", "product_not_saleable", "purchase_lines_required",
   "purchase_order_not_found", "quantity_required", "quotation_not_found", "receipt_not_found",
