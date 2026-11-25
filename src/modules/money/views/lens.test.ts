@@ -117,21 +117,14 @@ describe("decodeLens", () => {
     });
   });
 
-  it("offers Chờ duyệt as a fourth status the ledger accepts", () => {
+  it("offers only the voucher states a document can hold", () => {
     expect(decodeLens(new URLSearchParams("status=unapproved"))).toEqual({
       surface: "cashbook",
       kind: "all",
-      state: "unapproved",
+      state: "all",
       focus: { mode: "shut" },
     });
-    expect(LEDGER_FILTERS.map((filter) => filter.id)).toEqual([
-      "all",
-      "draft",
-      "unapproved",
-      "posted",
-      "cancel",
-    ]);
-    expect(LEDGER_FILTERS.find((filter) => filter.id === "unapproved")?.label).toBe("Chờ duyệt");
+    expect(LEDGER_FILTERS.map((filter) => filter.id)).toEqual(["all", "draft", "posted", "cancel"]);
   });
 
   it("lets moved win over compose on cashbook", () => {

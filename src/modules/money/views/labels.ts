@@ -207,7 +207,6 @@ export const UNIT_CHOICES = ACCOUNTING_UNITS;
 export const LEDGER_FILTERS = [
   { id: "all", label: labelFor("time_span", "all") },
   { id: "draft", label: labelFor("cash_voucher_state", "draft") },
-  { id: "unapproved", label: labelFor("cash_voucher_state", "unapproved") },
   { id: "posted", label: labelFor("cash_voucher_state", "posted") },
   { id: "cancel", label: labelFor("cash_voucher_state", "cancel") },
 ] as const;

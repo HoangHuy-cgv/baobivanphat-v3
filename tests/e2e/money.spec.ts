@@ -221,11 +221,8 @@ test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"
 
   await expect(page.getByTestId("money-tab-cashbook")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Nháp", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Chờ duyệt", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveCount(0);
   await expect(page.getByTestId("money-ledger-table")).toContainText("Chưa có dữ liệu");
-  await page.getByRole("button", { name: "Nháp", exact: true }).click();
 
   await page.getByTestId("money-open-compose").click();
   const drawer = page.getByRole("dialog");
