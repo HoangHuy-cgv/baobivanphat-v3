@@ -111,7 +111,7 @@ export async function checkAction(env: Env, request: Request): Promise<Response>
   const action =
     body !== null && typeof body === "object" && "action" in body ? body.action : null;
   if (typeof action !== "string" || !(action in ACTION_MATRIX)) {
-    return json({ error: "unknown_action" }, 400);
+    return json({ error: "unknown_intent" }, 400);
   }
   const session = await resolveEmployeeSession(env, request);
   if (!session) return unauthorized();
