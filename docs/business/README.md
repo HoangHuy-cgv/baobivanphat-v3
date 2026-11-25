@@ -17,16 +17,3 @@ Operational truth and domain boundary map for Bao bì Vạn Phát packaging fact
 | Labels, units, and refusal text | [glossary.md](glossary.md) |
 
 The method is Musk Minimalism (question and subtract before adding) plus Lauren Tan (`pstack`: state machines, type-driven invariants, prove-it-works). ERPNext v16 `DocType` names are the vocabulary for the documents.
-
----
-
-## 2. Domain specification index
-
-A domain specification is modeled as a state machine where a lifecycle exists, with mathematical invariants, explicit refusal cases, and test hooks:
-
-1. [docs/business/flow.md](flow.md): Quotations (`BG`), Sales orders (`DH`), Work orders (`SX`), Delivery notes (`PX`).
-2. [docs/business/money.md](money.md): Cash vouchers (`PT`/`PC`), Payment Entry Reference, 2 prepaid gates, cylinder/plate rules, blowing machine dimension.
-3. [docs/business/supply.md](supply.md): Purchase orders (`PO`), Receipts (`PN`), Single stock ledger, Silk printing (`IN`), production math.
-4. [docs/business/catalog.md](catalog.md): Partners, Products (customer ownership vs shared bulk), Single active BOM, Cylinders, Pouch specification matrix.
-5. [docs/business/roles.md](roles.md): Explicit 5-role permission matrix and lockout.
-6. [docs/business/glossary.md](glossary.md): **Sole Bilingual Truth**: English codes <-> Vietnamese UI labels, entity IDs, Change Log schema.
