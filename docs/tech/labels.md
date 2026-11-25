@@ -40,11 +40,12 @@ A union member with no row fails `tsc` at that line. That is the coverage check.
 
 ## Rename a label
 
-1. Add a row to `docs/decisions.tsv`. The glossary says a rename needs one.
-2. Edit the text in the glossary row.
-3. Run `pnpm labels` and `pnpm check`. A browser spec that asserts the old text fails
+1. Edit the text in the glossary row.
+2. Run `pnpm labels` and `pnpm check`. A browser spec that asserts the old text fails
    until it is updated, which is the outside observer that catches a rename nobody
    approved.
+
+A rename that changes the meaning, not only the wording, also needs a decision row.
 
 The registry is generated, so a hand edit to it fails `pnpm check` with the line that
 differs. Edit the glossary instead.
