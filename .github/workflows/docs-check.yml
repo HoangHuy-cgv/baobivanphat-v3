@@ -1,0 +1,27 @@
+name: docs-check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/FEATURES.md"
+      - "docs/business/glossary.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  docs:
+    runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 5
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      - run: node scripts/check-features.mjs
+      - run: node scripts/gen-labels.mjs --check
