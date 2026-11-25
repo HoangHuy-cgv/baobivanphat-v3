@@ -16,6 +16,7 @@ vi.mock("../../access/public.ts", async () => {
 });
 
 import { purchaseBoard } from "./board.ts";
+import { needOf, suggestLines } from "./suggest.ts";
 import {
   cancelPurchaseOrder,
   closePurchaseOrder,
@@ -351,6 +352,49 @@ describe("order-driven purchase orders", () => {
     expect(paid.paid).toBe(1_000_000);
     expect(paid.payable).toBe(4_400_000);
     expect((await answered(await cancelPurchaseOrder(env, req({ reason: "x" }), order.id))).error).toBe("po_has_payments");
+  });
+});
+
+describe("tui_ngcs never becomes an order need", () => {
+  it("stays out of Mua theo don even when stock plus incoming is below the order", async () => {
+    const ORDERED = 1000;
+    const STOCK = 600;
+    const INCOMING = 250;
+    expect(STOCK + INCOMING).toBeLessThan(ORDERED);
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ('order-guard', 'DH-2611-009', '${CUSTOMER}', 'postpaid', 8, 'sale', 9, 9)`,
+    );
+    db.exec(
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ('sol-guard', 'order-guard', '${NGCS}', 'Tui NGCS lon', 'tui_ngcs', 'silk_screen', ${ORDERED}, ${ORDERED}000000, 9400, '{}', 9, 9)`,
+    );
+    db.exec(
+      `insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed-guard', 'adjustment', '${NGCS}', 'piece', ${STOCK}000000, 'receipt', 'seed', 'x', 1)`,
+    );
+    expect(needOf({ productGroup: "tui_ngcs", route: null })).toEqual({ kind: "none" });
+    expect(
+      suggestLines(
+        [
+          {
+            id: "sol-guard",
+            productId: NGCS,
+            productName: "Tui NGCS lon",
+            productGroup: "tui_ngcs",
+            route: null,
+            quantityMicros: ORDERED * 1_000_000,
+          } as never,
+        ],
+        new Map(),
+        new Map(),
+      ).lines,
+    ).toEqual([]);
+    signIn("accountant");
+    const suggestion = await answered(await suggestForSalesOrder(env, req(), "order-guard"));
+    expect(suggestion.lines).toEqual([]);
+    const board = await answered(await purchaseBoard(env, req()));
+    const needs = (board.orderQueue as { kind: string; salesOrder?: { id: string } }[]).filter(
+      (row) => row.kind === "need",
+    );
+    expect(needs.map((row) => row.salesOrder?.id)).not.toContain("order-guard");
   });
 });
 
