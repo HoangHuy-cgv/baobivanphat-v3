@@ -801,7 +801,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(over.error).toBe("over_refund_exceeds_credit");
   });
 
-  it("refuses the second refund draft when the first one consumes the credit", async () => {
+  it("refuses the second refund draft while the first one reserves the credit", async () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
@@ -822,13 +822,13 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       ),
     );
     expect(first.status).toBe(201);
-    expect(second.status).toBe(201);
+    expect(second.status).toBe(400);
+    expect(second.error).toBe("over_refund_exceeds_credit");
+    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(5_000_000);
 
     signIn("director");
     expect((await readJson(await approveVoucher(env, req(), first.voucher!.id))).status).toBe(200);
-    const refused = await readJson(await approveVoucher(env, req(), second.voucher!.id));
-    expect(refused.status).toBe(400);
-    expect(refused.error).toBe("over_refund_exceeds_credit");
+    expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(2_000_000);
   });
 
   it("edits a refund draft only up to the remaining credit", async () => {
