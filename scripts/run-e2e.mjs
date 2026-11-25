@@ -3,6 +3,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
+import { isPortTaken, pickPort, portOffset } from "./e2e-port.mjs";
 const root = path.resolve(import.meta.dirname, "..");
 const databaseName = resolveDatabaseName();
 const begun = Date.now();
@@ -18,16 +19,22 @@ function probe(port) {
     s.setTimeout(500, () => { s.destroy(); resolve(false); });
   });
 }
-async function resolve() {
-  let port = Number(process.env.E2E_PORT ?? 5175);
+class PortTakenError extends Error {
+  constructor(port) {
+    super(`port ${port} is taken`);
+    this.port = port;
+  }
+}
+
+async function resolve(start) {
+  let port = start;
   if (!Number.isInteger(port) || port <= 0) port = 5175;
   if (port === 5173) {
     console.error("e2e refuses port 5173: dev server port is reserved");
     process.exit(2);
   }
-  while (port === 5173 || !(await probe(port))) port += 1;
-  state.port = port;
-  state.baseUrl = `http://localhost:${port}`;
+  state.port = await pickPort(port, probe);
+  state.baseUrl = `http://127.0.0.1:${state.port}`;
   const configured = process.env.CF_STATE_DIR;
   state.stateDir = configured ? path.resolve(root, configured) : path.resolve(root, ".cloudflare/state-e2e");
   const dir = state.stateDir;
@@ -43,7 +50,7 @@ function tag(chunk, stream) {
   }
 }
 async function start() {
-  const child = spawn("pnpm", ["exec", "vite", "--port", String(state.port), "--strictPort"], {
+  const child = spawn("pnpm", ["exec", "vite", "--host", "127.0.0.1", "--port", String(state.port), "--strictPort"], {
     cwd: root,
     shell,
     stdio: ["ignore", "pipe", "pipe"],
@@ -55,24 +62,26 @@ async function start() {
       DB_BASE_URL: state.baseUrl,
     },
   });
-  child.stdout.on("data", (c) => tag(c, process.stdout));
-  child.stderr.on("data", (c) => tag(c, process.stderr));
+  let taken = false;
+  const watch = (chunk, stream) => {
+    if (isPortTaken(chunk)) taken = true;
+    tag(chunk, stream);
+  };
+  child.stdout.on("data", (c) => watch(c, process.stdout));
+  child.stderr.on("data", (c) => watch(c, process.stderr));
   const deadline = Date.now() + 120000;
   for (;;) {
+    if (taken) {
+      await stop(child);
+      throw new PortTakenError(state.port);
+    }
     if (child.exitCode !== null) {
-      console.error(`e2e server exited early with code ${child.exitCode}`);
-      process.exit(1);
+      await stop(child);
+      throw new Error(`e2e server exited early with code ${child.exitCode}`);
     }
     if (Date.now() > deadline) {
-      console.error(`e2e server did not answer at ${state.baseUrl} within 120s`);
-      if (process.platform === "win32") {
-        spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
-      } else {
-        try { child.kill("SIGTERM"); } catch {}
-        await sleep(2000);
-        try { child.kill("SIGKILL"); } catch {}
-      }
-      process.exit(1);
+      await stop(child);
+      throw new Error(`e2e server did not answer at ${state.baseUrl} within 120s`);
     }
     try {
       const r = await fetch(`${state.baseUrl}/api/access/me`, { signal: AbortSignal.timeout(2000) });
@@ -164,8 +173,29 @@ const separator = argv.indexOf("--");
 const head = separator >= 0 ? argv.slice(0, separator) : argv;
 const tail = separator >= 0 ? argv.slice(separator + 1) : [];
 const playwrightArgs = [...head, ...tail];
-await resolve();
-const server = await start();
+const basePort = Number(process.env.E2E_PORT ?? 5175);
+const startPort =
+  (Number.isInteger(basePort) && basePort > 0 ? basePort : 5175) + portOffset(process.env.GITHUB_RUN_ID);
+async function boot() {
+  let attemptPort = startPort;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    await resolve(attemptPort);
+    try {
+      return await start();
+    } catch (e) {
+      if (!(e instanceof PortTakenError)) throw e;
+      attemptPort = state.port + 1;
+    }
+  }
+  throw new Error("e2e could not bind a free port after 5 attempts");
+}
+let server;
+try {
+  server = await boot();
+} catch (e) {
+  console.error(e instanceof Error ? e.message : e);
+  process.exit(1);
+}
 let code = 1;
 try {
   const info = await waitForDatabase(state.baseUrl, server);
