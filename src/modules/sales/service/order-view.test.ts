@@ -105,6 +105,39 @@ describe("production settlement on the order view", () => {
     expect(thin.amountToCollect).toBe(4);
   });
 
+  it("keeps the booked total on ordered quantities while settlement follows produced output", () => {
+    const lines = [
+      line({ id: "line-1", quantity: 1000, quantityMicros: 1_000_000_000, unitPrice: 5000 }),
+      line({ id: "line-2", quantity: 500, quantityMicros: 500_000_000, unitPrice: 2000 }),
+    ];
+
+    const unproduced = view(new Map(), 0, lines);
+    expect(unproduced.orderTotal).toBe(6_480_000);
+    expect(unproduced.settlementTotal).toBe(6_480_000);
+
+    const partial = view(
+      new Map([["line-1", { producedMicros: 900_000_000, openWorkOrders: 1 }]]),
+      0,
+      lines,
+    );
+    expect(partial.orderTotal).toBe(6_480_000);
+    expect(partial.settlementTotal).toBe(5_940_000);
+    expect(partial.orderTotal).not.toBe(partial.settlementTotal);
+    expect(partial.amountToCollect).toBe(5_940_000);
+    expect(partial.goods).toBe(5_500_000);
+
+    const full = view(
+      new Map([
+        ["line-1", { producedMicros: 1_000_000_000, openWorkOrders: 0 }],
+        ["line-2", { producedMicros: 500_000_000, openWorkOrders: 0 }],
+      ]),
+      0,
+      lines,
+    );
+    expect(full.orderTotal).toBe(6_480_000);
+    expect(full.settlementTotal).toBe(6_480_000);
+  });
+
   it("leaves a credit order collectible with no tool charge and no refund", () => {
     const credit: StoredOrder = { ...ORDER, paymentMode: "credit" };
     const built = buildOrderView(
