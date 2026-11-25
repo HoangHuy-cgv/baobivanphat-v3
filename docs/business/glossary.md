@@ -622,8 +622,6 @@ A list screen's search box uses one placeholder, so neither list carries its own
 
 Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access).
 
-The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`) sits directly above `sales` (`Đơn hàng`) in the sidebar. `purchase` (`Mua hàng`, `/purchase`) and `inventory` (`Kho`, `/inventory`) are two separate desktop hubs.
-
 ## 14. Stock movement kinds
 
 | Code | Label | Triggered by |
