@@ -639,17 +639,6 @@ td.center {
   background: var(--danger-wash);
 }
 
-@media (max-width: 640px) {
-  .seg-btn {
-    padding: 0 8px;
-    font-size: var(--text-sm);
-  }
-
-  .catalog-table__empty {
-    text-align: left;
-  }
-}
-
 .smart-date {
   font-variant-numeric: tabular-nums;
 }
