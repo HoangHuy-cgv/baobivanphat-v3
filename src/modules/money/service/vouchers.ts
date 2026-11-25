@@ -236,8 +236,8 @@ async function resolveCounterparty(
     throw new MoneyError("invalid_partner", `${spec.code} names the ${spec.party}`);
   }
   const found = await readPartner(env, partnerId);
-  if (!found || (spec.party === "supplier" && !found.isSupplier)) {
-    throw new MoneyError("invalid_partner", `${partnerId} is no ${spec.party} for ${spec.code}`);
+  if (!found || !found.active || (spec.party === "supplier" && !found.isSupplier)) {
+    throw new MoneyError("invalid_partner", `${partnerId} is no active ${spec.party} for ${spec.code}`);
   }
   return { partnerId: found.id, employeeId: null };
 }
@@ -622,6 +622,10 @@ export async function approveVoucher(
       }
     }
     if (current.partnerId !== null) {
+      const partner = await readPartner(env, current.partnerId);
+      if (!partner || !partner.active) {
+        throw new MoneyError("invalid_partner", `${current.partnerId} is no active partner`);
+      }
       const lines = (await listVoucherLines(env, current.id)).map((line) => ({
         referenceType: line.referenceType as VoucherLineInput["referenceType"],
         referenceId: line.referenceId,

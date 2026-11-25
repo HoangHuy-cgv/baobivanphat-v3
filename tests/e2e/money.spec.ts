@@ -419,3 +419,61 @@ test("dual-role partner supplier_refund hides unallocated amount and allocation 
     payDrawer.getByTestId("money-refund-receipt").locator('option:not([value=""])'),
   ).toHaveCount(0);
 });
+
+test("an inactive supplier is refused on a payment and on a supplier refund", { tag: ["@Y10"] }, async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  await establishSession(page, DIRECTOR);
+
+  const stamp = Date.now();
+  const supplierName = `NCC Đã Nghỉ ${stamp}`;
+  const supplierReply = await page.request.post("/api/catalog/partners", {
+    data: {
+      name: supplierName,
+      roles: ["supplier"],
+      supplierKind: "material",
+      supplierPaymentMode: "postpaid",
+    },
+  });
+  expect(supplierReply.status()).toBe(201);
+  const { partner: supplier } = (await supplierReply.json()) as { partner: { id: string } };
+
+  const partnerIds = async (): Promise<string[]> => {
+    const reply = await page.request.get("/api/catalog/partners");
+    const body = (await reply.json()) as { partners: { id: string }[] };
+    return body.partners.map((partner) => partner.id);
+  };
+
+  expect(await partnerIds()).toContain(supplier.id);
+
+  const deactivateReply = await page.request.post(`/api/catalog/partners/${supplier.id}/deactivate`);
+  expect(deactivateReply.status()).toBe(200);
+
+  expect(await partnerIds()).not.toContain(supplier.id);
+
+  const paymentReply = await page.request.post("/api/money/payments", {
+    data: {
+      category: "supplier_payment",
+      partnerId: supplier.id,
+      account: "cash",
+      unit: "van_phat",
+      amount: 100000,
+    },
+  });
+  expect(paymentReply.status()).toBe(400);
+  expect(((await paymentReply.json()) as { error: string }).error).toBe("invalid_partner");
+
+  const refundReply = await page.request.post("/api/money/vouchers", {
+    data: {
+      category: "supplier_refund",
+      partnerId: supplier.id,
+      account: "cash",
+      unit: "van_phat",
+      amount: 100000,
+    },
+  });
+  expect(refundReply.status()).toBe(400);
+  expect(((await refundReply.json()) as { error: string }).error).toBe("invalid_partner");
+});
