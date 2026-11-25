@@ -12,7 +12,6 @@ import {
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
 import { allocateCode, textOrNull, type Env } from "../../platform/public.ts";
-import { liveSupplyChildren } from "../../supply/public.ts";
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -39,6 +38,7 @@ import {
 } from "../model/order.ts";
 import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
 import { readLineProduction } from "./line-ledger.ts";
+import { liveChildrenForSalesOrders } from "./live-children.ts";
 import {
   allowed,
   forbidden,
@@ -117,7 +117,7 @@ export async function loadBundle(env: Env, orderId: string) {
   const db = dbFor(env);
   const found = await db.select().from(salesOrder).where(eq(salesOrder.id, orderId)).get();
   if (!found) return null;
-  const children = await liveSupplyChildren(env, [found.id]);
+  const children = await liveChildrenForSalesOrders(env, [found.id]);
   const order = asOrder(found, children.get(found.id) ?? []);
   const lineRows = await db
     .select()
@@ -569,7 +569,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
     });
   const orderIds = visible.map((row) => row.id);
   const paidByOrder = await readPaidAmountsForOrders(env, orderIds);
-  const childrenByOrder = await liveSupplyChildren(env, orderIds);
+  const childrenByOrder = await liveChildrenForSalesOrders(env, orderIds);
   const quotationIds = visible
     .map((row) => row.quotationId)
     .filter((id): id is string => typeof id === "string" && id !== "");
