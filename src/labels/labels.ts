@@ -272,6 +272,7 @@ export const LABELS = {
     photo_upload_failed: "Tải ảnh thất bại",
     po_has_payments: "Đơn mua đã có phiếu chi, cần gỡ phân bổ trước khi hủy",
     po_has_posted_receipts: "Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng",
+    price_locked_after_sale: "Giá đã chốt, không sửa được",
     print_job_has_returns: "Phiếu gửi in đã ghi nhận trả/hư hỏng, không thể hủy phiếu",
     print_job_not_found: "Không tìm thấy phiếu gửi in",
     print_qty_exceeds_order: "Số lượng gửi in vượt quá số lượng đơn hàng",

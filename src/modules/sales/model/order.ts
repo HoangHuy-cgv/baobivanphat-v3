@@ -52,6 +52,7 @@ export type SalesErrorCode =
   | "delivery_unpaid"
   | "live_children"
   | "line_locked_by_child"
+  | "price_locked_after_sale"
   | "invalid_order_type"
   | "invalid_tool_charge"
   | "empty_order"

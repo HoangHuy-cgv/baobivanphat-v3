@@ -155,6 +155,39 @@ async function draftOf(lines: unknown[], extra: Record<string, unknown> = {}): P
   return must(response.order, "order");
 }
 
+async function confirmedSale(
+  customerId: string,
+  lines: unknown[],
+  paid: number,
+  options: {
+    role?: Role;
+    employeeId?: string;
+    receiptSeq?: number;
+    extra?: Record<string, unknown>;
+  } = {},
+): Promise<OrderView> {
+  signIn(options.role ?? "sales", options.employeeId ?? SELLER);
+  const created = await answered(
+    await createOrder(
+      env,
+      request({
+        customerId,
+        brand: "An Nhien",
+        orderType: "new_print",
+        designFileKey: "design/sale.png",
+        lines,
+        ...(options.extra ?? {}),
+      }),
+    ),
+  );
+  expect(created.status).toBe(201);
+  const order = must(created.order, "order");
+  seedPostedReceipt(order.id, customerId, paid, options.receiptSeq ?? 1);
+  const confirmed = await answered(await confirmOrder(env, request(undefined), order.id));
+  expect(confirmed.status).toBe(200);
+  return must(confirmed.order, "sale");
+}
+
 describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
   it("always lands new orders in draft (never auto-confirms) and refuses unpriced SKUs", async () => {
     signIn("sales", SELLER);
@@ -338,6 +371,132 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(mixed.error).toBe("mixed_product_group");
   });
 
+  it("refuses a unit price edit on a confirmed sale and keeps the stored price", async () => {
+    const sale = await confirmedSale(
+      CUSTOMER_PREPAID,
+      [{ productId: PRICED_NGCS, quantity: 1000 }],
+      5_076_000,
+    );
+    const line = must(sale.lines[0], "line0");
+    expect(line.unitPrice).toBe(9400);
+
+    signIn("director");
+    const refused = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "khach xin gia moi",
+          lines: [{ id: line.id, productId: PRICED_NGCS, quantity: 1000, unitPrice: 9500 }],
+        }),
+        sale.id,
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("price_locked_after_sale");
+
+    const read = await answered(await getOrder(env, request(undefined), sale.id));
+    expect(read.order?.lines[0]?.unitPrice).toBe(9400);
+  });
+
+  it("refuses a confirmed sale re-add at a new price when the line id is omitted", async () => {
+    const sale = await confirmedSale(
+      CUSTOMER_PREPAID,
+      [{ productId: PRICED_NGCS, quantity: 1000 }],
+      5_076_000,
+    );
+    expect(must(sale.lines[0], "line0").unitPrice).toBe(9400);
+
+    signIn("director");
+    const refused = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "khach xin gia moi",
+          lines: [{ productId: PRICED_NGCS, quantity: 1000, unitPrice: 9500 }],
+        }),
+        sale.id,
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("price_locked_after_sale");
+
+    const read = await answered(await getOrder(env, request(undefined), sale.id));
+    expect(read.order?.lines[0]?.unitPrice).toBe(9400);
+  });
+
+  it("accepts a unit price edit on a draft", async () => {
+    const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
+    const line = must(draft.lines[0], "line0");
+    expect(line.unitPrice).toBe(9400);
+
+    signIn("sales", SELLER);
+    const edited = await answered(
+      await updateOrder(
+        env,
+        request({
+          lines: [{ id: line.id, productId: PRICED_NGCS, quantity: 1000, unitPrice: 9500 }],
+        }),
+        draft.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.changed).toBe(1);
+    expect(edited.order?.lines[0]?.unitPrice).toBe(9500);
+  });
+
+  it("accepts a quantity edit on a confirmed sale while its unit price stays", async () => {
+    const sale = await confirmedSale(
+      CUSTOMER_PREPAID,
+      [{ productId: PRICED_NGCS, quantity: 1000 }],
+      5_076_000,
+    );
+    const line = must(sale.lines[0], "line0");
+
+    signIn("director");
+    const edited = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "khach them 200 tui",
+          lines: [{ id: line.id, productId: PRICED_NGCS, quantity: 1200, unitPrice: 9400 }],
+        }),
+        sale.id,
+      ),
+    );
+    expect(edited.status).toBe(200);
+    expect(edited.order?.lines[0]?.quantity).toBe(1200);
+    expect(edited.order?.lines[0]?.unitPrice).toBe(9400);
+  });
+
+  it("refuses a tool charge edit on a confirmed sale", async () => {
+    const roto = await confirmedSale(
+      CUSTOMER_PREPAID,
+      [{ productId: POUCH_ROTO, quantity: 1000 }],
+      7_020_000,
+      { role: "director", extra: { cylinderQuantity: 2, cylinderUnitPrice: 2_000_000 } },
+    );
+
+    signIn("director");
+    const cylinderChange = await answered(
+      await updateOrder(env, request({ reason: "doi gia truc", cylinderUnitPrice: 2_500_000 }), roto.id),
+    );
+    expect(cylinderChange.status).toBe(400);
+    expect(cylinderChange.error).toBe("price_locked_after_sale");
+
+    const offset = await confirmedSale(
+      CUSTOMER_OTHER,
+      [{ productId: POUCH_OFFSET_OTHER, quantity: 1000 }],
+      4_050_000,
+      { role: "director", receiptSeq: 2, extra: { plateFee: 1_500_000 } },
+    );
+
+    const plateChange = await answered(
+      await updateOrder(env, request({ reason: "doi phi khuon", plateFee: 1_600_000 }), offset.id),
+    );
+    expect(plateChange.status).toBe(400);
+    expect(plateChange.error).toBe("price_locked_after_sale");
+  });
+
   it("blocks workshop_manager from creating/editing/cancelling Đơn hàng, while letting them set Tuyến", async () => {
     signIn("workshop_manager");
     const created = await answered(
@@ -429,13 +588,26 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
         env,
         request({
           reason: "khach them 200 tui",
-          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1200, unitPrice: 9500 }],
+          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1200 }],
         }),
         draft.id,
       ),
     );
     expect(editOk.status).toBe(200);
-    expect(editOk.changed).toBe(2);
+    expect(editOk.changed).toBe(1);
+    expect(editOk.order?.lines[0]?.unitPrice).toBe(9400);
+
+    const editAgain = await answered(
+      await updateOrder(
+        env,
+        request({
+          reason: "khach them 50 tui",
+          lines: [{ id: must(draft.lines[0], "line0").id, productId: PRICED_NGCS, quantity: 1250 }],
+        }),
+        draft.id,
+      ),
+    );
+    expect(editAgain.status).toBe(200);
 
     const inv = await answered(await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id));
     expect(inv.status).toBe(200);
