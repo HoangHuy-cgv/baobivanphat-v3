@@ -55,6 +55,15 @@ describe("check-decisions", () => {
     expect(result.stderr).toContain('ref "docs/business/gone.md" does not exist');
   });
 
+  it("refuses a doc that cites a decision with no row", () => {
+    const result = run({
+      "docs/decisions.tsv": `${HEADER}\nv3-a-2026-11-25\t2026-11-25\toperator decision\tA stock count stays optional.\t${OWNER}\toperator\n`,
+      [OWNER]: "# flow\nSee `v3-gone-2026-11-01`.\n",
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('cites "v3-gone-2026-11-01", which has no row');
+  });
+
   it("refuses a duplicate id", () => {
     const row = `v3-a-2026-11-25\t2026-11-25\toperator decision\tA stock count stays optional.\t${OWNER}\toperator\n`;
     const result = run({
