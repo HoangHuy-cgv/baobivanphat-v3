@@ -58,7 +58,6 @@ function openDatabase(): { db: DatabaseSync; env: Env } {
     "insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) " +
       "values ('partner-3', 'DT-00003', 'Binh Minh', 1, 'postpaid', 0, 'active', 0, 0)",
   );
-  db.exec("create table delivery (id text primary key)");
   return { db, env };
 }
 

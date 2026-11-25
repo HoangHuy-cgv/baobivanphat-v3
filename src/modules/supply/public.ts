@@ -67,6 +67,7 @@ export {
 } from "./service/purchase-orders.ts";
 export {
   appendStockMovements,
+  assertStockCovers,
   readStockAverageCosts,
   readStockLatestUnit,
   readStockLedgerRows,

@@ -981,6 +981,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/insufficient_raw_material` | Không đủ vật tư trong kho để khởi động lệnh | BOM materials missing in warehouse |
 | `error/duplicate_name` | Tên đã tồn tại trong hệ thống | Name folded key clashes |
 | `error/delivery_unpaid` | Phải thu đủ trước khi giao hàng | `prepaid`/`postpaid` delivery refused while `order_paid < amount_to_collect` |
+| `error/silk_job_pending` | Hàng in lụa chưa về hết, chưa được giao | A delivery note is refused while any silk print job line of the order is unreturned |
 | `error/product_structure_immutable` | Đổi cấu trúc sản phẩm cần tạo sản phẩm mới | Product update refused a change to group, print, style, seal, closure, handle, features, or owning customer |
 | `error/invalid_material_attr` | Thuộc tính không thuộc nhóm vật tư này | Material attribute does not belong to the material's group |
 | `error/invalid_contact_phone` | Số điện thoại liên hệ không hợp lệ | Partner contact phone fails digit/`+`/space/`.`/`-` length rules |
