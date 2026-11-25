@@ -87,30 +87,34 @@ function partner(patch: Partial<CatalogPartner> & Pick<CatalogPartner, "id">): C
 }
 
 describe("groupReceivables", () => {
+  const TODAY = new Date("2026-11-25T00:00:00.000Z");
+
   it("shows the partner's current payment mode on its row", () => {
     const board = groupReceivables(
       [order({ id: "o1", paymentMode: "prepaid" })],
       [partner({ id: "c1", paymentMode: "credit" })],
+      TODAY,
     );
     expect(board.partners[0]?.paymentMode).toBe("credit");
   });
 
   it("falls back to the order's payment mode when the partner is no longer listed", () => {
-    const board = groupReceivables([order({ id: "o1", paymentMode: "postpaid" })], []);
+    const board = groupReceivables([order({ id: "o1", paymentMode: "postpaid" })], [], TODAY);
     expect(board.partners[0]?.paymentMode).toBe("postpaid");
   });
 
-  it("carries the invoice flag and full delivery of each open order", () => {
+  it("carries the invoice flag and full delivery of each open order, oldest first", () => {
     const board = groupReceivables(
       [
         order({ id: "o1", invoiced: true, full: true, createdAt: "2026-11-02T00:00:00.000Z" }),
         order({ id: "o2", invoiced: false, full: false }),
       ],
       [partner({ id: "c1" })],
+      TODAY,
     );
     expect(board.partners[0]?.orders.map(({ id, invoiced, delivered }) => ({ id, invoiced, delivered }))).toEqual([
-      { id: "o1", invoiced: true, delivered: true },
       { id: "o2", invoiced: false, delivered: false },
+      { id: "o1", invoiced: true, delivered: true },
     ]);
   });
 
@@ -126,11 +130,12 @@ describe("groupReceivables", () => {
         order({ id: "o3" }),
       ],
       [partner({ id: "c1" })],
+      TODAY,
     );
     expect(board.partners[0]?.orders.map((entry) => entry.summary)).toEqual([
-      "Ca phe Moc",
-      "Tui ghep An Nhien (+2)",
       "Tui ghep An Nhien",
+      "Tui ghep An Nhien (+2)",
+      "Ca phe Moc",
     ]);
   });
 
@@ -142,8 +147,44 @@ describe("groupReceivables", () => {
         order({ id: "open" }),
       ],
       [partner({ id: "c1" })],
+      TODAY,
     );
     expect(board.partners[0]?.orders.map((entry) => entry.id)).toEqual(["open"]);
     expect(board.total).toBe(1000);
+  });
+
+  it("counts the days each open debt has been owed and lists the oldest debt first", () => {
+    const board = groupReceivables(
+      [
+        order({ id: "recent", createdAt: "2026-11-25T00:00:00.000Z" }),
+        order({ id: "oldest", createdAt: "2026-11-01T00:00:00.000Z" }),
+        order({ id: "middle", createdAt: "2026-11-20T00:00:00.000Z" }),
+      ],
+      [partner({ id: "c1" })],
+      TODAY,
+    );
+    expect(board.partners[0]?.orders.map(({ id, daysOwed }) => ({ id, daysOwed }))).toEqual([
+      { id: "oldest", daysOwed: 24 },
+      { id: "middle", daysOwed: 5 },
+      { id: "recent", daysOwed: 0 },
+    ]);
+  });
+
+  it("clamps a future-dated order to zero days owed", () => {
+    const board = groupReceivables(
+      [order({ id: "o1", createdAt: "2026-12-01T00:00:00.000Z" })],
+      [partner({ id: "c1" })],
+      TODAY,
+    );
+    expect(board.partners[0]?.orders[0]?.daysOwed).toBe(0);
+  });
+
+  it("counts whole ICT calendar days, so last night in UTC is zero days old this morning", () => {
+    const board = groupReceivables(
+      [order({ id: "o1", createdAt: "2026-11-24T17:30:00.000Z" })],
+      [partner({ id: "c1" })],
+      new Date("2026-11-25T00:00:00.000Z"),
+    );
+    expect(board.partners[0]?.orders[0]?.daysOwed).toBe(0);
   });
 });
