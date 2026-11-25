@@ -45,6 +45,7 @@ const OTHER_CUSTOMER = "customer-2";
 const ORDER_1 = "order-1";
 const ORDER_2 = "order-2";
 const ORDER_CANCEL = "order-cancel";
+const INERT_SUPPLIER = "supplier-inactive";
 
 function signIn(role: Role, employeeId = `employee-${role}`): void {
   holders.session = {
@@ -102,6 +103,13 @@ async function readJson(response: Response) {
 describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
   let db: DatabaseSync;
   let env: Env;
+
+  function insertInactiveSupplier(): void {
+    db.exec(
+      "insert into partner (id, code, name, name_key, is_customer, is_supplier, supplier_kind, supplier_payment_mode, status, created_at, updated_at) " +
+        `values ('${INERT_SUPPLIER}', 'DT-00011', 'NCC Nghi', 'ncc nghi', 0, 1, 'material', 'postpaid', 'inactive', 1, 1)`,
+    );
+  }
 
   beforeEach(() => {
     ({ db, env } = freshDatabase("v3-money-"));
@@ -370,6 +378,66 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
 
     signIn("sales", SELLER);
     expect((await receipt({ partnerId: "supplier-1" })).status).toBe(403);
+  });
+
+  it("refuses an inactive supplier on a supplier payment", async () => {
+    insertInactiveSupplier();
+    signIn("accountant");
+
+    const payment = await readJson(
+      await createCashPaymentVoucher(
+        env,
+        req({ category: "supplier_payment", partnerId: INERT_SUPPLIER, account: "cash", amount: 100_000 }),
+      ),
+    );
+    expect(payment.status).toBe(400);
+    expect(payment.error).toBe("invalid_partner");
+  });
+
+  it("refuses an inactive supplier on a supplier refund and an optional partner payment", async () => {
+    insertInactiveSupplier();
+    signIn("accountant");
+
+    const refund = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ category: "supplier_refund", partnerId: INERT_SUPPLIER, account: "cash", amount: 100_000 }),
+      ),
+    );
+    expect(refund.status).toBe(400);
+    expect(refund.error).toBe("invalid_partner");
+
+    const optional = await readJson(
+      await createCashPaymentVoucher(
+        env,
+        req({ category: "operations", partnerId: INERT_SUPPLIER, account: "cash", amount: 100_000 }),
+      ),
+    );
+    expect(optional.status).toBe(400);
+    expect(optional.error).toBe("invalid_partner");
+  });
+
+  it("refuses to post a draft refund after the customer was deactivated", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+    const refund = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 500_000 }),
+      ),
+    );
+    expect(refund.status).toBe(201);
+    expect(refund.voucher?.state).toBe("draft");
+    db.exec(`update partner set status = 'inactive' where id = '${CUSTOMER}'`);
+
+    signIn("director");
+    const approved = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    expect(approved.status).toBe(400);
+    expect(approved.error).toBe("invalid_partner");
   });
 
   it("refuses allocations and customer refunds on a dual-role partner supplier_refund receipt", async () => {
