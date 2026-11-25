@@ -93,17 +93,3 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | A1 | Sign in | Phone number, lockout, audit | Lockout after failures; every attempt audited; Director unlocks | [roles.md §3](business/roles.md) | tests/e2e/first-sign-in.spec.ts, tests/e2e/sign-in-lockout.spec.ts |
 | A3 | Screen access | A role opens only its screens | Every mounted screen opens only for the roles in [roles.md §3](business/roles.md); `Sản xuất` (`/production`) is mounted for `director`, `workshop_manager` and `accountant` and refuses the other two roles | [roles.md §3](business/roles.md) | tests/e2e/catalog-screen-access.spec.ts, tests/e2e/production-board.spec.ts |
-
-## Build order
-
-Target shape: eight Desktop hubs (`catalog` `Danh mục`, `quotations` `Xin giá`, `sales` `Đơn hàng`, `purchase` `Mua hàng`, `inventory` `Kho`, `production` `Sản xuất`, `money` `Tài chính`, `blowing` `Máy thổi`). Catalog, quotations, sales, purchase, inventory, production, money, and blowing are mounted:
-
-
-1. `platform` + `access`: sign-in, shared UI kit, shell, and role gates
-2. `catalog`: master data, including customer ownership (`customer_id`) & `sales` own `Đối tác` scoping
-3. `quotations` + `sales`: `Xin giá` (`BG`, pricing + MOQ + conversion) then `Đơn hàng` (`DH` root hub, `Chờ cọc` then Gate 1 then `Chốt đơn`, `Tuyến` routing)
-4. `money` + `blowing`: `PT`/`PC` (`Payment Entry`), order settlement, `Hoàn khách`, `Tài khoản`, `Máy thổi` 50/50
-5. `purchase`: `Mua hàng` (`/purchase`: `PO`, `PN`, dedicated `Phiếu trả hàng` drawer with R2 photo, `IN` silk subcontracting using `product.silk_print_price`, and `Còn phải trả` wiring)
-6. `inventory`: `Kho` (`/inventory`: stock balances, stock card, direct count; `PX` deliveries and scrap sale stay open, tracked in [BACKLOG.md](BACKLOG.md))
-7. `production`: workshop Kanban/SX (`Lệnh sản xuất`), auto-settlement
-8. `/` landing: role-scoped landing strip
