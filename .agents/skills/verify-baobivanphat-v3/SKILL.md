@@ -13,7 +13,7 @@ Read `docs/FEATURES.md` for the map. A row names the browser spec that proves it
 
 | Layer | Owns | Here |
 | :--- | :--- | :--- |
-| Static | `pnpm check`: comments, architecture, features, binding types, typecheck, lint, build, unit tests | CI owns it; this skill does not re-run it |
+| Static | `pnpm check`, every step in `scripts/check.mjs` | CI owns it; this skill does not re-run it |
 | Runtime | One user path, role, viewport, and its artifacts | This skill |
 
 A passing screen proves one executed path. It is not a proof of every entry point, and a screenshot is not a proof of intent.
@@ -112,7 +112,7 @@ The handover to the operator is visual. CI uploads the final screen of every bro
 - not a physical phone, a printer, or a Cloudflare deploy;
 - not a formal invariant and not Lean;
 - not the user's intent;
-- `pnpm check` covers the deterministic gates (comments, architecture, features, binding types, typecheck, lint, build, unit tests), but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` by default, or a custom `WxH`;
+- `pnpm check` covers the deterministic gates `scripts/check.mjs` lists, but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` by default, or a custom `WxH`;
 - no property-based UI testing, visual regression, or real-device accessibility audit.
 
 ## Cleanup
