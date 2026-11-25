@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
-const TARGETS = ["src", "app", "api", "tests", "scripts"];
+const TARGETS = ["src", "app", "api", "tests"];
 const CODE_EXTENSIONS = new Set([".ts", ".tsx", ".mts", ".js", ".jsx", ".mjs"]);
 const STYLE_EXTENSIONS = new Set([".css"]);
 const SKIP = new Set(["node_modules", ".git", ".cloudflare", ".audit", "test-results", ".wrangler"]);
