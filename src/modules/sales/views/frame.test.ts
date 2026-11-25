@@ -223,6 +223,8 @@ describe("sales frame projection and role gates", () => {
       toolAmount: 8_000_000,
       goods: 10_000_000,
       orderTotal: 19_440_000,
+      settlementTotal: 19_440_000,
+      amountToCollect: 19_440_000,
       orderPaid: 20_000_000,
       orderReceivable: 0,
       refundDue: 560_000,

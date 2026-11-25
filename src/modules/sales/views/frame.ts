@@ -56,7 +56,7 @@ type OrderRowView = {
   customerName: string;
   brandDisplay: string;
   quantityLabel: string;
-  orderTotal: string;
+  amountToCollect: string;
   paidLabel: string;
   receivableLabel: string;
   lines: ListLine[];
@@ -232,7 +232,7 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       customerName: order.customer.name,
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),
-      orderTotal: formatAmount(order.orderTotal),
+      amountToCollect: formatAmount(order.amountToCollect),
       paidLabel: formatAmount(order.orderPaid),
       receivableLabel: formatAmount(order.orderReceivable),
       lines: listLines(order.lines),
@@ -299,11 +299,17 @@ function toolRowLabel(printType: PrintType | null): string {
 export function drawerMoney(
   order: Pick<
     OrderView,
-    "goods" | "toolAmount" | "printType" | "orderTotal" | "orderPaid" | "orderReceivable" | "refundDue"
+    | "goods"
+    | "toolAmount"
+    | "printType"
+    | "settlementTotal"
+    | "orderPaid"
+    | "orderReceivable"
+    | "refundDue"
   >,
 ): MoneyLine[] {
   const preVat = order.goods + order.toolAmount;
-  const vat = order.orderTotal - preVat;
+  const vat = order.settlementTotal - preVat;
   const rows: MoneyLine[] = [
     { label: "Tiền hàng", value: formatAmount(order.goods), strong: false, testId: "sales-money-goods" },
   ];
@@ -314,7 +320,7 @@ export function drawerMoney(
     { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },
     {
       label: labelFor("money", "amount_to_collect"),
-      value: formatAmount(order.orderTotal),
+      value: formatAmount(order.settlementTotal),
       strong: true,
       testId: "sales-money-total",
     },
