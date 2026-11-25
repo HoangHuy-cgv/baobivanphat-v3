@@ -373,6 +373,21 @@ async function editSaleOrDraft(
   }
 
   if (resolvedLines.length === 0) throw new SalesError("empty_order", "an order carries at least one line");
+  if (mode === "sale") {
+    const priceEdit = resolvedLines.some((line) => {
+      if (line.id === null) return false;
+      const stored = bundle.lines.find((entry) => entry.id === line.id);
+      return stored !== undefined && stored.unitPrice !== line.unitPrice;
+    });
+    if (
+      priceEdit ||
+      nextTool.cylinderQuantity !== bundle.order.cylinderQuantity ||
+      nextTool.cylinderUnitPrice !== bundle.order.cylinderUnitPrice ||
+      nextTool.plateFee !== bundle.order.plateFee
+    ) {
+      throw new SalesError("price_locked_after_sale", labelFor("error", "price_locked_after_sale"));
+    }
+  }
   const cohesion = validateOrderCohesion(
     resolvedLines.map((line) => ({
       productGroup: line.product.productGroup,

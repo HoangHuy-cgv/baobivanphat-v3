@@ -59,6 +59,7 @@ export const SALES_ERROR_LABEL: Record<
   delivery_unpaid: labelFor("error", "delivery_unpaid"),
   live_children: labelFor("error", "live_children"),
   line_locked_by_child: labelFor("error", "line_locked_by_child"),
+  price_locked_after_sale: labelFor("error", "price_locked_after_sale"),
   invalid_order_type: labelFor("error", "invalid_order_type"),
   invalid_tool_charge: labelFor("error", "invalid_tool_charge"),
   empty_order: labelFor("error", "empty_order"),

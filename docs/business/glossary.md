@@ -966,6 +966,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/gate1_prepaid_unpaid` | Khách trả trước chưa thanh toán đủ tiền cọc Gate 1 | Gate 1 deposit required before Submit (`draft -> sale`) / `PO` / `SX` |
 | `error/gate2_receivable_unpaid` | Khách trả trước còn công nợ chưa thanh toán | Gate 2 requires 0 receivable before accessory steps |
 | `error/line_locked_by_child` | Dòng đơn hàng đã phát sinh lệnh SX, PO, gửi in hoặc giao hàng | Line/design locked because live child documents exist |
+| `error/price_locked_after_sale` | Giá đã chốt, không sửa được | A `sale` order refuses a change to a line `unit_price` or the tooling charge |
 | `error/live_children` | Cần hủy các chứng từ con đang hoạt động trước khi hủy đơn | Confirmed `sale` order cannot cancel while live children exist |
 | `error/negative_stock` | Tồn kho không đủ để xuất | Stock balance cannot go negative |
 | `error/stock_item_not_found` | Không tìm thấy hàng trong kho | A stock card names no material and no product |
