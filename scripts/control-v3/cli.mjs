@@ -4,7 +4,6 @@ export const DEFAULT_PHONE = "0901000003";
 
 export const VIEWPORT_PRESETS = {
   desktop: { name: "desktop", width: 1920, height: 1080 },
-  mobile: { name: "mobile", width: 390, height: 844 },
 };
 
 function parseViewport(value) {
@@ -16,7 +15,7 @@ function parseViewport(value) {
     const height = Number(match[2]);
     if (width >= 200 && height >= 200) return { name: `${width}x${height}`, width, height };
   }
-  throw new ControlError('--viewport must be "desktop", "mobile", or "<width>x<height>" (min 200x200)');
+  throw new ControlError('--viewport must be "desktop" or "<width>x<height>" (min 200x200)');
 }
 
 export class ControlError extends Error {}
@@ -78,8 +77,7 @@ Options
   --expect-text <text>     Exit 1 when the page body does not contain <text>.
   --expect-no-text <text>  Exit 1 when the page body contains <text>; use it to reject
                            a refusal alert such as "Không có quyền".
-  --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, "mobile" 390x844,
-                    or "<width>x<height>").
+  --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, or "<width>x<height>").
   --out <dir>       Directory for this run's evidence, relative to the repo root
                     (default ${DEFAULT_OUT}). Written by snapshot, console, network-log,
                     and session; session's <stem>.json is its storageState.
@@ -141,7 +139,7 @@ export function parseArgs(rest, command) {
       i += 1;
     } else if (arg === "--viewport") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError('--viewport requires "desktop", "mobile", or "<width>x<height>"');
+      if (!next) throw new ControlError('--viewport requires "desktop" or "<width>x<height>"');
       options.viewport = parseViewport(next);
       options.viewportGiven = true;
       i += 1;

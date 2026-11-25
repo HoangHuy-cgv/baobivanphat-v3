@@ -7,7 +7,7 @@ description: "Launch, health-check, and drive the Bao Bì Vạn Phát v3 app (Re
 
 Office web app for a flexible-packaging factory: orders, buying, stock, production, delivery, money. Vietnamese labels, English codes. The surface a user touches is the browser UI at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`. This skill drives the browser and verifies **one executed user path**.
 
-Read `docs/FEATURES.md` for the map. A shipped row names the browser spec that proves it and the doc that owns the rule.
+Read `docs/FEATURES.md` for the map. A row names the browser spec that proves it and the doc that owns the rule.
 
 ## Where this sits
 
@@ -79,7 +79,7 @@ node scripts/control-v3.mjs session --phone 0901000004
 - `--out <dir>` collects a proof under `.audit/evidence/<feature>/`; a relative path resolves at the repo root. Every run writes `<stem>.json` and `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. A rerun adds a stem instead of overwriting one.
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for animations and network to go quiet. `--click` takes a testid only; never CSS, DOM position, or coordinates.
-- `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080`, `mobile` = `390x844`, or custom `WxH`).
+- `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080`, or a custom `WxH`).
 - `--dry-run` prints the plan, the expectation, and every path it would write without launching Chromium or writing files.
 
 ### `maintain`
@@ -112,7 +112,7 @@ The handover to the operator is visual. CI uploads the final screen of every bro
 - not a physical phone, a printer, or a Cloudflare deploy;
 - not a formal invariant and not Lean;
 - not the user's intent;
-- `pnpm check` covers the deterministic gates (comments, architecture, features, binding types, typecheck, lint, build, unit tests), but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` desktop by default or `390x844` mobile with `--viewport mobile` (or custom `WxH`);
+- `pnpm check` covers the deterministic gates (comments, architecture, features, binding types, typecheck, lint, build, unit tests), but not runtime behavior. Playwright covers only the specs that exist. `control-v3` renders at `1920x1080` by default, or a custom `WxH`;
 - no property-based UI testing, visual regression, or real-device accessibility audit.
 
 ## Cleanup
@@ -128,4 +128,4 @@ Signatures and behavior of the helpers are in [references/helpers.md](references
 
 ## Feature map
 
-Read [docs/FEATURES.md](../../../docs/FEATURES.md) before driving any screen. Each shipped row names the doc that owns the rule and the browser specs that assert it. Work without a passing spec lives in `docs/BACKLOG.md`. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the map.
+Read [docs/FEATURES.md](../../../docs/FEATURES.md) before driving any screen. Each row names the doc that owns the rule and the browser specs that assert it. Work without a passing spec lives in `docs/BACKLOG.md`. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the map.
