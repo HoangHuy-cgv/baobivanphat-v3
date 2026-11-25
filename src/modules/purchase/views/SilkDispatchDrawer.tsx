@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
+import { isThanhTung } from "../../catalog/public.ts";
 import { Drawer } from "../../platform/public.ts";
 import { formatMoney, formatNumber, parseFormattedNumber } from "./format.ts";
 import type { SupplierOption } from "./types.ts";
@@ -32,7 +33,8 @@ export function SilkDispatchDrawer({
     }>;
   }) => Promise<void>;
 }) {
-  const silkSuppliers = suppliers.filter((s) => s.supplierKind === "silk");
+  const silkSupplier = suppliers.find((s) => s.supplierKind === "silk" && isThanhTung(s.name));
+  const silkSuppliers = silkSupplier === undefined ? [] : [silkSupplier];
   const [supplierId, setSupplierId] = useState(silkSuppliers[0]?.id ?? "");
   const [note, setNote] = useState("");
   const [prices, setPrices] = useState<Record<string, string>>(() => {
@@ -86,21 +88,19 @@ export function SilkDispatchDrawer({
       onClose={onClose}
     >
       <div className="purchase-drawer-body">
-        {silkSuppliers.length > 1 ? (
-          <select
-            className="purchase-select"
-            value={supplierId}
-            onChange={(e) => setSupplierId(e.target.value)}
-            aria-label={labelFor("entity", "supplier")}
-            data-testid="silk-supplier-select"
-          >
-            {silkSuppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-        ) : null}
+        <select
+          className="purchase-select"
+          value={supplierId}
+          onChange={(e) => setSupplierId(e.target.value)}
+          aria-label={labelFor("entity", "supplier")}
+          data-testid="silk-supplier-select"
+        >
+          {silkSuppliers.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name}
+            </option>
+          ))}
+        </select>
 
         <table className="purchase-drawer-lines-table">
           <thead>

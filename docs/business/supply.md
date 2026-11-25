@@ -61,7 +61,7 @@ A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-op
 
 ## 3. Subcontracted silk screen printing (`print_job`: `IN`)
 
-Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. Executed strictly on Desktop (`/purchase`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` and `partial` `IN` jobs. A confirmed order reserves no stock and never blocks a later dispatch; a zero-stock order is accepted and waits for a stock `PO`, whose remaining quantity shows in the inventory `Đang về` column until its `PN` arrives.
+Cơ sở in Thanh Tùng is the **sole** external silk screen supplier for `single_film_pouch` and `tui_ngcs`. A dispatch resolves only that partner: naming any other counterparty, active or inactive, is refused (`400 silk_supplier_missing`) and writes no `IN`, and omitting the supplier defaults to Cơ sở in Thanh Tùng. Executed strictly on Desktop (`/purchase`) by `accountant` and `director` (`warehouse` and `workshop_manager` have zero `IN` access). For shared `tui_ngcs` inventory, dispatching `sent_qty` checks available free stock minus open `sent` and `partial` `IN` jobs. A confirmed order reserves no stock and never blocks a later dispatch; a zero-stock order is accepted and waits for a stock `PO`, whose remaining quantity shows in the inventory `Đang về` column until its `PN` arrives.
 
 ### 3.1 Lifecycle, mixed dispatch & product-catalog silk pricing
 
@@ -147,6 +147,6 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | `400` | `invalid_print_job_state` | Sending, returning, or cancelling an `IN` in the wrong state. |
 | `400` | `print_qty_exceeds_order` | Live `IN` jobs would send more than the sales line ordered. |
 | `400` | `missing_print_price` | Returning good output on an `IN` line that has no unit price. |
-| `400` | `silk_supplier_missing` | No active `silk` supplier exists for the `IN`. |
+| `400` | `silk_supplier_missing` | No active Cơ sở in Thanh Tùng `silk` supplier exists for the `IN`, or the request names a different counterparty. |
 
 `silk_job_pending` belongs to the unbuilt `PX` slice ([BACKLOG.md](../BACKLOG.md) D1); no route throws it today.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { displayName, isNameKeyConflict, legalName, nameKey } from "./name.ts";
+import { displayName, isNameKeyConflict, isThanhTung, legalName, nameKey } from "./name.ts";
 
 describe("name fields", () => {
   it("keeps the typed case and collapses spacing", () => {
@@ -12,6 +12,13 @@ describe("name fields", () => {
     expect(nameKey("Công ty An Phát")).toBe("công ty an phát");
     expect(nameKey("  CÔNG TY   AN PHÁT ")).toBe("công ty an phát");
     expect(nameKey("NGCS Đỏ Lớn")).toBe("ngcs đỏ lớn");
+  });
+
+  it("recognizes the sole silk shop whatever the case, accents or suffix", () => {
+    expect(isThanhTung("Cơ sở in Thanh Tùng")).toBe(true);
+    expect(isThanhTung("In Thanh Tung 1723456789")).toBe(true);
+    expect(isThanhTung("Xuong In Lua")).toBe(false);
+    expect(isThanhTung("Thanh")).toBe(false);
   });
 
   it("writes the legal name in capitals", () => {
