@@ -1,4 +1,4 @@
-import type { ReceivablePartner } from "../../cash/public.ts";
+import { ictDaysSince, type ReceivablePartner } from "../../cash/public.ts";
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import { listOrderViews, orderSummary, type OrderView } from "../../sales/public.ts";
 import type { Env } from "../../platform/public.ts";
@@ -17,6 +17,7 @@ function roleOf(partner: CatalogPartner): ReceivablePartner["role"] {
 export function groupReceivables(
   orders: readonly OrderView[],
   partners: readonly CatalogPartner[],
+  today: Date,
 ): ReceivableBoard {
   const byId = new Map(partners.map((partner) => [partner.id, partner]));
   const grouped = new Map<string, ReceivablePartner>();
@@ -43,6 +44,7 @@ export function groupReceivables(
       id: order.id,
       code: order.code,
       createdAt: order.createdAt,
+      daysOwed: ictDaysSince(order.createdAt, today),
       state: order.state,
       summary: orderSummary(order),
       invoiced: order.invoiced,
@@ -57,7 +59,7 @@ export function groupReceivables(
   const rows = [...grouped.values()]
     .map((entry) => ({
       ...entry,
-      orders: entry.orders.sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
+      orders: entry.orders.sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
     }))
     .sort((left, right) => right.receivable - left.receivable);
 
@@ -69,5 +71,5 @@ export function groupReceivables(
 
 export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
   const [orders, partners] = await Promise.all([listOrderViews(env), listPartners(env)]);
-  return groupReceivables(orders, partners);
+  return groupReceivables(orders, partners, new Date());
 }

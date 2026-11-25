@@ -9,6 +9,7 @@ export {
   type BlowingMonth,
   filterLedger,
   hoChiMinhMonth,
+  ictDaysSince,
   inSpan,
   type LedgerAction,
   ledgerActions,

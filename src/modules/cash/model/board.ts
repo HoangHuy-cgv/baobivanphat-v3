@@ -57,6 +57,7 @@ export type ReceivableOrder = {
   id: string;
   code: string;
   createdAt: string;
+  daysOwed: number;
   state: string;
   summary: string;
   invoiced: boolean;
@@ -188,6 +189,8 @@ const ICT_DAY = new Intl.DateTimeFormat("en-CA", {
   day: "2-digit",
 });
 
+const ICT_DAY_MS = 24 * 60 * 60 * 1000;
+
 function ictMidnight(year: number, month: number, day: number): number {
   return Date.UTC(year, month - 1, day) - 7 * 60 * 60 * 1000;
 }
@@ -207,6 +210,21 @@ export function inSpan(iso: string, span: TimeSpan, now: Date): boolean {
   const at = Date.parse(iso);
   if (Number.isNaN(at)) return true;
   return at >= start;
+}
+
+function ictDayStart(at: Date): number | null {
+  if (Number.isNaN(at.getTime())) return null;
+  const [year, month, day] = ICT_DAY.format(at).split("-").map(Number);
+  if (year === undefined || month === undefined || day === undefined) return null;
+  return Date.UTC(year, month - 1, day);
+}
+
+/** Whole calendar days in Asia/Ho_Chi_Minh from the date of `iso` to the date of `now`, never negative. */
+export function ictDaysSince(iso: string, now: Date): number {
+  const from = ictDayStart(new Date(iso));
+  const until = ictDayStart(now);
+  if (from === null || until === null) return 0;
+  return Math.max(0, (until - from) / ICT_DAY_MS);
 }
 
 export function narrowPartners(

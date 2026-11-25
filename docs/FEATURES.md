@@ -86,7 +86,7 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 | ID | Feature | Goal | Done when | Doc | Status | Spec |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Y10 | Tài chính & Máy thổi screens | Two hubs to read cash ledger, receivables, payables, accounts, and blowing machine | `/money` opens on `Sổ quỹ` with 4 single-label KPI cards (`Sổ quỹ`, `Phải thu`, `Còn phải trả`, `Tài khoản`) and single `Lập phiếu` CTA; `Phải thu` has expandable rows and invoice toggle; standalone `/blowing` hub tracks blowing machine revenue, costs, monthly result, and fund; `sales` and `warehouse` get refusal on both; `?status=draft` opens `Sổ quỹ` with `Nháp` pressed | [money.md §1](business/money.md), [module-spec.md §3](tech/module-spec.md) | shipped | tests/e2e/money.spec.ts |
+| Y10 | Tài chính & Máy thổi screens | Two hubs to read cash ledger, receivables, payables, accounts, and blowing machine | `/money` opens on `Sổ quỹ` with 4 single-label KPI cards (`Sổ quỹ`, `Phải thu`, `Còn phải trả`, `Tài khoản`) and single `Lập phiếu` CTA; `Phải thu` has expandable rows showing each open debt's days owed with the oldest first, and an invoice toggle; standalone `/blowing` hub tracks blowing machine revenue, costs, monthly result, and fund; `sales` and `warehouse` get refusal on both; `?status=draft` opens `Sổ quỹ` with `Nháp` pressed | [money.md §1](business/money.md), [module-spec.md §3](tech/module-spec.md) | shipped | tests/e2e/money.spec.ts |
 
 ## Access
 

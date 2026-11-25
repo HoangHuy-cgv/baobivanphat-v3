@@ -25,6 +25,7 @@ function order(id: string, code: string, receivable = 100): ReceivablePartner["o
     id,
     code,
     createdAt: "2026-10-01T00:00:00.000Z",
+    daysOwed: 0,
     state: "sale",
     summary: "Tui An",
     invoiced: false,

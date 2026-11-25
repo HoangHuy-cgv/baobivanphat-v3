@@ -130,6 +130,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   const childRow = page.locator(`tr[data-detail="true"]`);
   await expect(childRow).toBeVisible();
   await expect(childRow).not.toContainText("DH-");
+  await expect(childRow).toContainText("· 0 ngày");
 
   const invoiceToggle = childRow.getByTestId(`order-invoice-${order.id}`);
   await expect(invoiceToggle).toBeVisible();

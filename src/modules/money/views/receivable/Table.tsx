@@ -120,7 +120,9 @@ export function ReceivableTable({
                 <span className="child-branch" aria-hidden="true">
                   ↳
                 </span>
-                <span className="child-date">{<SmartDate at={order.createdAt} />}</span>
+                <span className="child-date">
+                  {<SmartDate at={order.createdAt} />} · {order.daysOwed} ngày
+                </span>
                 {order.summary}
               </td>
               <td>
