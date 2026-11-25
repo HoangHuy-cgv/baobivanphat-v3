@@ -82,6 +82,11 @@ export function WorkOrderDrawer({
   const correctStage = order.stages.some((stage) => stage.stage === entryStage)
     ? entryStage
     : (order.stages[0]?.stage ?? "");
+  const showCancel = order.canCancel && rights.cancel;
+  const showApprove = order.canApprove && rights.create;
+  const showClose = order.canClose && rights.create;
+  const showRework = order.state === "done" && order.salesOrderLineId !== null && rights.create;
+  const hasFooterAction = showCancel || showApprove || showClose || showRework;
 
   return (
     <Drawer
@@ -530,54 +535,56 @@ export function WorkOrderDrawer({
             </p>
           )}
         </div>
-        <div className="drawer-footer">
-          {order.canCancel && rights.cancel ? (
-            <button
-              type="button"
-              className="button button--secondary"
-              data-testid="production-cancel"
-              disabled={pending}
-              onClick={onCancelOrder}
-            >
-              {labelFor("action", "cancel_work_order")}
-            </button>
-          ) : null}
-          <div className="drawer-footer__actions">
-            {order.canApprove && rights.create ? (
-              <button
-                type="button"
-                className="button button--primary"
-                data-testid="production-approve"
-                disabled={pending}
-                onClick={onApprove}
-              >
-                {labelFor("action", "approve_work_order")}
-              </button>
-            ) : null}
-            {order.canClose && rights.create ? (
-              <button
-                type="button"
-                className="button button--primary"
-                data-testid="production-close"
-                disabled={pending}
-                onClick={onCloseOrder}
-              >
-                {labelFor("action", "close_work_order")}
-              </button>
-            ) : null}
-            {order.state === "done" && order.salesOrderLineId !== null && rights.create ? (
+        {hasFooterAction ? (
+          <div className="drawer-footer">
+            {showCancel ? (
               <button
                 type="button"
                 className="button button--secondary"
-                data-testid="production-rework"
+                data-testid="production-cancel"
                 disabled={pending}
-                onClick={onRework}
+                onClick={onCancelOrder}
               >
-                {labelFor("action", "rework")}
+                {labelFor("action", "cancel_work_order")}
               </button>
             ) : null}
+            <div className="drawer-footer__actions">
+              {showApprove ? (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="production-approve"
+                  disabled={pending}
+                  onClick={onApprove}
+                >
+                  {labelFor("action", "approve_work_order")}
+                </button>
+              ) : null}
+              {showClose ? (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid="production-close"
+                  disabled={pending}
+                  onClick={onCloseOrder}
+                >
+                  {labelFor("action", "close_work_order")}
+                </button>
+              ) : null}
+              {showRework ? (
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  data-testid="production-rework"
+                  disabled={pending}
+                  onClick={onRework}
+                >
+                  {labelFor("action", "rework")}
+                </button>
+              ) : null}
+            </div>
           </div>
-        </div>
+        ) : null}
       </div>
     </Drawer>
   );

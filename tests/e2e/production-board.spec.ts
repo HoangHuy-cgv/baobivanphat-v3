@@ -667,6 +667,9 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   expect(body.order.salesOrderCode).toBeNull();
   expect(body.order.salesOrderLineId).toBeNull();
   await expect(page.getByTestId("production-view-pill")).toHaveText("Nháp lệnh");
+  await test.step("the draft drawer shows its action footer", async () => {
+    await expect(page.locator(".drawer-panel .drawer-footer")).toBeVisible();
+  });
 
   const [approved] = await Promise.all([
     page.waitForResponse(
@@ -687,6 +690,9 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   await completeStage(page, orderId, "accessories", "0", "mono_film");
   await closeOrder(page, orderId);
   await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
+  await test.step("the finished stock drawer renders no action footer", async () => {
+    await expect(page.locator(".drawer-panel .drawer-footer")).toHaveCount(0);
+  });
   await closeDrawer(page);
 
   const stock = await stockRows(page);
