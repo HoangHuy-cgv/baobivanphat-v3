@@ -105,6 +105,41 @@ function seedPurchaseOrder(orderId: string, seq = 1): void {
   );
 }
 
+function seedWorkOrder(
+  orderId: string,
+  lineId: string,
+  state: string,
+  seq: number,
+): string {
+  const id = `wo-${orderId}-${seq}`;
+  db.prepare(
+    "insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, " +
+      "product_id, product_name, product_group, print_type, route, quantity_micros, state, " +
+      "created_by, created_at, approved_at, done_at, updated_at) values " +
+      "(?, ?, 'sales', ?, ?, ?, 'Tui NGCS do lon', 'tui_ngcs', 'silk_screen', null, " +
+      "1000000000, ?, 'workshop_manager', 10, null, ?, 10)",
+  ).run(
+    id,
+    `SX-2611-${String(seq).padStart(3, "0")}`,
+    orderId,
+    lineId,
+    PRICED_NGCS,
+    state,
+    state === "done" ? 20 : null,
+  );
+  return id;
+}
+
+function seedStockWorkOrder(): void {
+  db.prepare(
+    "insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, " +
+      "product_id, product_name, product_group, print_type, route, quantity_micros, state, " +
+      "created_by, created_at, approved_at, done_at, updated_at) values " +
+      "('wo-stock-1', 'SX-2611-900', 'stock', null, null, ?, 'Tui NGCS ton', 'tui_ngcs', " +
+      "'silk_screen', null, 1000000000, 'ready', 'workshop_manager', 10, null, null, 10)",
+  ).run(PRICED_NGCS);
+}
+
 function seed(): void {
   db.exec(
     `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
@@ -767,6 +802,69 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect((await answered(await confirmOrder(env, request(undefined), clean.id))).status).toBe(200);
     signIn("director");
     const cancelled = await answered(await cancelConfirmed(env, request(undefined), clean.id));
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.order?.state).toBe("cancel");
+  });
+
+  it("refuses to cancel a confirmed order while a live SX points at it", async () => {
+    const states = ["draft", "ready", "in_progress"] as const;
+    for (const [index, state] of states.entries()) {
+      const sale = await confirmedSale(
+        CUSTOMER_PREPAID,
+        [{ productId: PRICED_NGCS, quantity: 1000 }],
+        5_076_000,
+        { receiptSeq: index + 1 },
+      );
+      const lineId = must(sale.lines[0], "line0").id;
+      const workOrderId = seedWorkOrder(sale.id, lineId, state, index + 1);
+      if (index === 0) seedPurchaseOrder(sale.id);
+
+      signIn("director");
+      const blocked = await answered(await cancelConfirmed(env, request(undefined), sale.id));
+      expect(blocked.status).toBe(409);
+      expect(blocked.error).toBe("live_children");
+      expect(blocked.children?.[0]).toMatchObject({
+        kind: "work_order",
+        id: workOrderId,
+        code: `SX-2611-${String(index + 1).padStart(3, "0")}`,
+      });
+      if (index === 0) {
+        expect(blocked.children?.map((child) => child.kind)).toEqual(["work_order", "purchase_order"]);
+      }
+
+      const stillLive = db
+        .prepare("select state from work_order where id = ?")
+        .get(workOrderId) as { state: string };
+      expect(stillLive.state).toBe(state);
+      const stillSale = db
+        .prepare("select state from sales_order where id = ?")
+        .get(sale.id) as { state: string };
+      expect(stillSale.state).toBe("sale");
+
+      db.prepare("update work_order set state = 'done', done_at = 20, updated_at = 20 where id = ?").run(
+        workOrderId,
+      );
+      if (index === 0) {
+        db.prepare("update purchase_order set cancelled_at = 20 where id = ?").run(`po-${sale.id}-1`);
+      }
+      const cancelled = await answered(await cancelConfirmed(env, request(undefined), sale.id));
+      expect(cancelled.status).toBe(200);
+      expect(cancelled.order?.state).toBe("cancel");
+    }
+  });
+
+  it("ignores a stock SX and a cancelled SX when cancelling a confirmed order", async () => {
+    const sale = await confirmedSale(
+      CUSTOMER_PREPAID,
+      [{ productId: PRICED_NGCS, quantity: 1000 }],
+      5_076_000,
+    );
+    const lineId = must(sale.lines[0], "line0").id;
+    seedStockWorkOrder();
+    seedWorkOrder(sale.id, lineId, "cancel", 1);
+
+    signIn("director");
+    const cancelled = await answered(await cancelConfirmed(env, request(undefined), sale.id));
     expect(cancelled.status).toBe(200);
     expect(cancelled.order?.state).toBe("cancel");
   });
