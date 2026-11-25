@@ -5,6 +5,7 @@ import {
   isSingleRoute,
   lineGoodsFromMicros,
   lineLedger,
+  linesGoodsTotal,
   microsToQuantity,
   needsBrand,
   orderPrintType,
@@ -12,6 +13,7 @@ import {
   orderTotal,
   requiredDeposit,
   settledQuantityMicros,
+  settlementTotal,
   toolTotal,
   type LineProduction,
   type OrderLineView,
@@ -123,16 +125,34 @@ export function buildOrderView(
   }));
   const productionOf = (lineId: string): LineProduction =>
     options.production?.get(lineId) ?? { producedMicros: 0, openWorkOrders: 0 };
-  const goods = lines.reduce((total, line) => {
-    if (line.unitPrice === null) return total;
-    const settledMicros = settledQuantityMicros(line.quantityMicros, productionOf(line.id).producedMicros);
-    return total + lineGoodsFromMicros(settledMicros, line.unitPrice);
-  }, 0);
-  const total = orderTotal(goods, toolAmount);
+  const priced = lines.filter(
+    (line): line is StoredLine & { unitPrice: number } => line.unitPrice !== null,
+  );
+  const bookedGoods = linesGoodsTotal(
+    priced.map((line) => ({
+      quantity: microsToQuantity(line.quantityMicros),
+      quantityMicros: line.quantityMicros,
+      unitPrice: line.unitPrice,
+    })),
+  );
+  const settledLines = priced.map((line) => {
+    const quantityMicros = settledQuantityMicros(
+      line.quantityMicros,
+      productionOf(line.id).producedMicros,
+    );
+    return {
+      quantity: microsToQuantity(quantityMicros),
+      quantityMicros,
+      unitPrice: line.unitPrice,
+    };
+  });
+  const goods = linesGoodsTotal(settledLines);
+  const bookedTotal = orderTotal(bookedGoods, toolAmount);
+  const settlement = settlementTotal(settledLines, toolAmount);
   const views: OrderLineView[] = lines.map((line) =>
     viewLine(line, products, productionOf(line.id)),
   );
-  const amountToCollect = total;
+  const amountToCollect = settlement;
   const orderPaid = options.orderPaid ?? 0;
   const receivable = order.state === "sale" ? Math.max(0, amountToCollect - orderPaid) : 0;
   const refundDue = order.state === "sale" ? Math.max(0, orderPaid - amountToCollect) : 0;
@@ -169,8 +189,8 @@ export function buildOrderView(
     lines: views,
     goods,
     toolAmount,
-    orderTotal: total,
-    settlementTotal: total,
+    orderTotal: bookedTotal,
+    settlementTotal: settlement,
     amountToCollect,
     orderPaid,
     orderReceivable: receivable,

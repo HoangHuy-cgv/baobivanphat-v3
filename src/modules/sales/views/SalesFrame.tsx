@@ -362,7 +362,7 @@ export function SalesFrame({
                   {row.faceLabel}
                 </span>
               </td>
-              <td className="num">{row.orderTotal}</td>
+              <td className="num">{row.amountToCollect}</td>
               <td className="num">{row.paidLabel}</td>
               <td className="num">{row.receivableLabel}</td>
             </tr>
