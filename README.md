@@ -17,18 +17,12 @@ Per-feature status is owned by `docs/FEATURES.md`. Production deploy is configur
 
 ## First read, in this order
 
-1. `AGENTS.md` & `docs/tech/module-spec.md` - code shape: modules, imports, writers, checks, and UI spec. It owns no business rule.
+1. `AGENTS.md` - how to work: commands, boundaries, and the merge loop.
 2. `docs/business/glossary.md` - one code, one label, for every concept.
 3. `docs/business/flow.md` - the sales order is the root; everything hangs off it.
-4. `docs/business/supply.md` - buying, stock, printing, production.
-5. `docs/business/money.md` - cash vouchers, the two prepaid gates, refunds, accounting readiness.
-6. `docs/business/roles.md` - five desktop roles, one role per person who uses the app.
-7. `docs/business/catalog.md` - partners, products and materials, tooling, and the pouch matrix in section 4.
-8. `docs/FEATURES.md` - what gets built, in what order, with what proof.
-9. `docs/tech/stack.md` - versions, free-tier limits, vendor skills, official docs.
-10. `docs/decisions.tsv` - why each rule exists, dated.
-11. `docs/business/README.md` - the operating model in one screen: each concept and the file that owns it.
-12. `docs/tech/labels.md` - labels in plain TypeScript, and the glossary that decides them.
+4. `docs/FEATURES.md` - what ships, with the spec that proves it.
+
+Every other document is reached from the owner table in `docs/business/README.md` and the Pointers section of `AGENTS.md`.
 
 ## What to read
 
