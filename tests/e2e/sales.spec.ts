@@ -331,7 +331,7 @@ test("S2 a postpaid order opens its receivable on confirm", { tag: ["@S2"] }, as
   await director.context().close();
 });
 
-test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", { tag: ["@S3"] }, async ({
+test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", { tag: ["@S2"] }, async ({
   browser,
   request,
 }) => {

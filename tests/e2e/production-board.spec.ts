@@ -181,7 +181,7 @@ async function closeOrder(page: Page, orderId: string): Promise<void> {
   expect(closed.status()).toBe(200);
 }
 
-test("the stage board runs a spouted order through three columns, badges, and the day-end entry", { tag: ["@M1", "@M3", "@M4", "@M7", "@M11", "@M12", "@M13", "@S9"] }, async ({
+test("the stage board runs a spouted order through three columns, badges, and the day-end entry", { tag: ["@M1", "@M3", "@M7", "@M11", "@M12", "@M13", "@S9"] }, async ({
   page,
   request,
   browser,
