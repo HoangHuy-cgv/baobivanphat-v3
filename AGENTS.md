@@ -32,7 +32,7 @@ A rule only a document states is a rule that drifts.
 ## Loop & Done
 
 - CI merges: once `check` and `browser` are green, the `merge` job runs `gh pr merge --squash`. A local commit on one disk is not Done; CI green on the PR head is the record, and the browser job uploads its screenshots when it runs.
-- The `browser` job starts Playwright only when the diff touches app code. A change to `docs/`, `.github/`, `*.md`, `scripts/`, or a package script finishes without it. An app-code push to main runs the `check` job and deploys; a docs-only or CI-only push is ignored by that workflow, except a docs push that changes `FEATURES.md` or `glossary.md`, which starts `docs-check`; a script-only push checks but does not deploy.
+- `check.yml` owns which job a change starts, and `docs-check.yml` the two docs it validates. Read those files; this list is not restated here.
 - Green CI is a verdict only when the suite drove the flow. A claim with no assertion is not evidence, and a screenshot with no expected state is a model agreeing with itself.
 - One pull request carries one behavior change plus the rows that describe it: its tests, the doc that owns the behavior, its `FEATURES` row, and its tag. A change with no behavior, such as docs, `FEATURES`, glossary, or tags, is one truth-pass change. Unrelated behaviors never share a pull request.
 - A push to `main` whose every changed file is under `docs/` or ends in `.md` needs no pull request; a push that changes `docs/FEATURES.md` or `docs/business/glossary.md` starts the `docs-check` workflow.

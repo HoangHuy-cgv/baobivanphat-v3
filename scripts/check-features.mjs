@@ -4,14 +4,13 @@ import path from "node:path";
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const file = path.join(root, "docs", "FEATURES.md");
 
-const STATUSES = new Set(["shipped"]);
 const SPEC_PATH = /^tests\/e2e\/[\w.-]+\.spec\.ts$/;
 const failures = [];
 
 const lines = readFileSync(file, "utf8").split(/\r?\n/);
 let header = null;
 const rows = [];
-const shippedRows = [];
+const checkedRows = [];
 
 for (const [index, line] of lines.entries()) {
   const where = `docs/FEATURES.md:${index + 1}`;
@@ -22,7 +21,6 @@ for (const [index, line] of lines.entries()) {
   const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
   if (cells[0] === "ID" && cells[1] === "Feature") {
     header = cells;
-    if (!header.includes("Status")) failures.push(`${where} table header has no Status column`);
     if (!header.includes("Spec")) failures.push(`${where} table header has no Spec column`);
     continue;
   }
@@ -34,29 +32,23 @@ for (const [index, line] of lines.entries()) {
     continue;
   }
   const at = (name) => cells[header.indexOf(name)] ?? "";
-  const status = at("Status");
   const specCell = at("Spec");
   rows.push(id);
-
-  if (!STATUSES.has(status)) {
-    failures.push(`${where} ${id} has status "${status}", not shipped`);
-    continue;
-  }
 
   const specs = [];
   for (const spec of specCell.split(",").map((entry) => entry.trim())) {
     if (!SPEC_PATH.test(spec)) {
-      failures.push(`${where} ${id} is shipped but names "${spec}", not a tests/e2e spec`);
+      failures.push(`${where} ${id} names "${spec}", not a tests/e2e spec`);
       continue;
     }
     if (!existsSync(path.join(root, spec))) {
-      failures.push(`${where} ${id} is shipped but ${spec} does not exist`);
+      failures.push(`${where} ${id} names ${spec}, which does not exist`);
       continue;
     }
     specs.push(spec);
   }
-  if (specs.length === 0) failures.push(`${where} ${id} is shipped but names no spec`);
-  shippedRows.push({ where, id, specs });
+  if (specs.length === 0) failures.push(`${where} ${id} names no spec`);
+  checkedRows.push({ where, id, specs });
 }
 
 function taggedIds(source) {
@@ -73,11 +65,11 @@ function tagsOf(spec) {
   return specTags.get(spec);
 }
 
-for (const row of shippedRows) {
+for (const row of checkedRows) {
   const missing = row.specs.filter((spec) => !tagsOf(spec).has(row.id));
   if (missing.length === 0) continue;
   failures.push(
-    `${row.where} ${row.id} is shipped but ${missing.join(", ")} has no test carrying the tag "@${row.id}" - add { tag: ["@${row.id}"] } to the test that asserts this row in that spec`,
+    `${row.where} ${row.id} has no test carrying the tag "@${row.id}" in ${missing.join(", ")} - add { tag: ["@${row.id}"] } to the test that asserts this row in that spec`,
   );
 }
 
@@ -89,4 +81,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`features: ${rows.length} rows, ${shippedRows.length} shipped`);
+console.log(`features: ${rows.length} rows, each naming a spec that carries its tag`);
