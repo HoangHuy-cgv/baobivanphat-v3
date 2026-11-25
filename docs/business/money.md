@@ -31,7 +31,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 * `reference_type`: Target document type (`sales_order` in `draft` or `sale`, `purchase_order`, `receipt`, `print_job`, or `cash_voucher` for `Hoàn khách` refunding an unallocated `PT`).
 * `reference_id`: Target document ID. The stored link is the UUID.
 * `allocated_amount`: Amount allocated to this target ($\text{allocated\_amount} > 0$).
-* An allocation row shows its target by the stored link, never by a document code; the `Phải thu` order subtable shows no `DH-YYMM-NNN` code (`v3-codes-are-for-machines-2026-11-05`).
+* An allocation row shows its target by the stored link, never by a document code; the `Phải thu` order subtable shows no `DH-YYMM-NNN` code.
 
 > **Deposit Allocation & Staging**: Because `prepaid` sales orders start in `draft` and require Gate 1 before `draft -> sale` (`Chốt đơn`), minimal `cash_voucher` (`PT` receipt) & `cash_voucher_line` allocation tables live in `src/modules/money/` starting in Stage 3 (`UI-SALES` reads/allocates deposits via the `money` module `public.ts` barrel; Stage 5 builds `/money` UI + `PC` + `Máy thổi`). `order_paid` sums strictly **`state === 'posted'`** `PT` allocations (never unapproved `draft` `PT`s), and `APPROVE_VOUCHER` refuses any `PT` line targeting a `cancel`led order or mismatched `partner_id`. Unconverted `Xin giá` (`quotation`) records never accept `PT` allocations.
 
@@ -98,7 +98,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 * A supplier cash refund of an over-return is a `supplier_refund` voucher: the supplier is the partner and the voucher names no allocation ([supply.md §1.2](supply.md) owns when the refund is due). It is never a `receive` `other` voucher.
 * `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
 * Every payment category except `customer_refund` is offered by the ordinary payment form.
-* No list shows a document code; the stored link is the reference (`v3-codes-are-for-machines-2026-11-05`).
+* No list shows a document code; the stored link is the reference.
 * The endpoint shapes, pagination envelope, draft edit rules, and error statuses live in `src/modules/money/routes.ts` and the services it calls.
 
 ### 1.5 Account totals (`Tài khoản`)
@@ -113,7 +113,7 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 ### 1.6 Receivable debts (`Phải thu`)
 
-`Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`. A dual-role partner is never netted: its customer debt and its supplier payable stay two separate rows. Each open debt shows the number of days owed, counted from the order date, and the oldest debt sorts first. No aging buckets are built (`v3-receivable-days-owed-2026-11-21`).
+`Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`. A dual-role partner is never netted: its customer debt and its supplier payable stay two separate rows. Each open debt shows the number of days owed, counted from the order date, and the oldest debt sorts first. No aging buckets are built.
 
 ---
 
@@ -145,7 +145,7 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 ### 2.1 Spend before approval
 
-With the approval gate, every `PC` an accountant records leaves the safe and lands `unapproved` (`v3-spend-before-approval-2026-11-16`), and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until the approval gate lands, an accountant `PC` posts on create (the bridge below).
+With the approval gate, every `PC` an accountant records leaves the safe and lands `unapproved`, and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until the approval gate lands, an accountant `PC` posts on create (the bridge below).
 
 * `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
 * `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
@@ -183,7 +183,7 @@ With the approval gate, every `PC` an accountant records leaves the safe and lan
 * `prepaid` and `postpaid` Customer: An accessory stage report is blocked unless:
   $$\text{order\_receivable} == 0$$
   *(The bill follows the quantity to be delivered, so an accessory card waits only on the money for the output that actually exists).* Failure refuses with `400 gate2_receivable_unpaid`. The gate reads `order_receivable` under that delivered-quantity basis, never an ordered-quantity ceiling. The gate governs accessory steps only. Delivery payment is owned by [flow.md §4.1](flow.md): `prepaid` and `postpaid` must be fully paid before `PX`; `credit` delivers first. A `prepaid` or `postpaid` order reaches `Hoàn thành` only once fully collected.
-* `credit` Customer: Bypasses Gate 2 unconditionally (`v3-postpaid-passes-gate2-2026-11-18`). A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
+* `credit` Customer: Bypasses Gate 2 unconditionally. A `credit` order stays in `Đang xử lý` after delivery until `order_receivable == 0` moves it to `Hoàn thành`.
 
 ---
 

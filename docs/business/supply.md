@@ -46,7 +46,7 @@ Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each r
 
 ### Stock count
 
-A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-optional-2026-11-16`). Nothing asks for a count, blocks a day, or refuses a document for want of one.
+A count runs when the shop wants one, never on a schedule. Nothing asks for a count, blocks a day, or refuses a document for want of one.
 
 * The director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). A count stays optional and untimed; there is no count-draft step and nothing waits for approval.
 * One adjustment stores one `stock_adjustment` row holding the ledger balance, the counted balance, the signed difference, the approver, and a note, and appends exactly one signed `adjustment` ledger row referencing it by the `KK-YYMM-NNN` code. A printed-film pair `(material_id, product_id)` is countable like any other item.

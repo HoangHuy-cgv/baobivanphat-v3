@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
@@ -17,6 +17,7 @@ if (!header || header.join("\t") !== COLUMNS.join("\t")) {
 }
 
 const seen = new Set();
+const ids = new Set();
 for (const [index, line] of lines.entries()) {
   const where = `docs/decisions.tsv:${index + 2}`;
   const cells = line.split("\t");
@@ -27,6 +28,7 @@ for (const [index, line] of lines.entries()) {
   const [id, date, kind, decision, refs, author] = cells;
   if (seen.has(id)) failures.push(`${where}: duplicate id "${id}"`);
   seen.add(id);
+  ids.add(id);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     failures.push(`${where} ${id}: date "${date}" is not YYYY-MM-DD`);
   }
@@ -47,6 +49,32 @@ for (const [index, line] of lines.entries()) {
   for (const ref of refs_) {
     if (!existsSync(path.join(root, ref))) {
       failures.push(`${where} ${id}: ref "${ref}" does not exist`);
+    }
+  }
+}
+
+const CITATION = /\bv3-[a-z0-9-]+-\d{4}-\d{2}-\d{2}\b/g;
+const cited = [];
+for (const dir of ["docs", ".agents"]) {
+  if (!existsSync(path.join(root, dir))) continue;
+  for (const entry of readdirSync(path.join(root, dir), { recursive: true })) {
+    const rel = String(entry).replaceAll("\\", "/");
+    if (!/\.(md|ts|tsx|mjs)$/.test(rel)) continue;
+    cited.push(`${dir}/${rel}`);
+  }
+}
+for (const name of readdirSync(root)) {
+  if (name.endsWith(".md")) cited.push(name);
+}
+for (const rel of cited) {
+  if (rel === "docs/decisions.tsv") continue;
+  const lines_ = readFileSync(path.join(root, rel), "utf8").split(/\r?\n/);
+  for (const [index, line] of lines_.entries()) {
+    for (const match of line.matchAll(CITATION)) {
+      if (ids.has(match[0])) continue;
+      failures.push(
+        `${rel}:${index + 1}: cites "${match[0]}", which has no row in docs/decisions.tsv`,
+      );
     }
   }
 }

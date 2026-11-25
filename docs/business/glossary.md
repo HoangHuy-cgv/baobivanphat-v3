@@ -28,9 +28,9 @@ carries a `Code` cell and a `Label` cell declares one label.
   in this file; a second spelling of the same concept is a defect.
 
 The UI text lives in plain TypeScript in `src/labels/labels.ts`, and a view reads it through
-`src/labels/index.ts`. Nothing generates that file: when a row here changes, the same edit changes
-the registry, so the two cannot drift. No view holds a Vietnamese label of its own, and no service
-sends one.
+`src/labels/index.ts`. `scripts/gen-labels.mjs` generates that file from this one, `pnpm labels`
+writes it, and `pnpm check` fails when the two differ. No view holds a Vietnamese label of its own,
+and no service sends one.
 
 ### 0.1 Namespaces
 
@@ -211,7 +211,7 @@ The added-lines table shows one more status word before a line is priced:
 `priority` is a flag on a job card, not a state. It puts the card at the front of its step queue; only the
 workshop manager and the Director may set it ([flow.md §3.2](flow.md)).
 
-Work-order states follow decision `v3-no-reservation-issue-at-submit-2026-11-01` and replace v2's `mo_draft / confirmed / progress`.
+Work-order states replace v2's `mo_draft / confirmed / progress`.
 
 A supplier return is not a separate document: it is a `receipt` with `is_return` and `return_against`, so it
 uses the receipt states ([supply.md §1.2](supply.md)).
@@ -293,7 +293,7 @@ A product line prints the counting word of its own group, which is not the same 
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
 mẹ** and **cuộn con**. The app uses **Số làn** because the same field also counts bag lanes across a web.
 
-Stocked colours, for `tui_ngcs` only (`catalog.md §4`; decision `v3-ngcs-eight-colours-2026-11-06`, in the git history of the former decisions archive):
+Stocked colours, for `tui_ngcs` only (`catalog.md §4`):
 
 | Code | Label |
 | :--- | :--- |
@@ -467,7 +467,7 @@ On Desktop `/production` the four rows above become three stage columns: the thr
 | `money/line_amount` | Thành tiền | `Math.round(quantity * unit_price)` per line (whole đồng per line so displayed line amounts sum strictly to `Tổng tiền`). |
 | `money/grand_total` | Tổng cộng | The document total including VAT (`subtotal + vat`). The row above it carries `money/goods_amount`. |
 | `money/goods_amount` | Tổng tiền | Sum of product `Thành tiền` plus tool row (`Trục in` / `Khuôn in`) before VAT. |
-| `money/vat_amount` | VAT 8% | Document VAT. The rate is the fixed rate from `v3-vat-fixed-8-2026-11-02`, currently 8%. The label shows that rate. It is not an input on the order. |
+| `money/vat_amount` | VAT 8% | Document VAT. The rate is the fixed statutory rate, currently 8%. The label shows that rate. It is not an input on the order. |
 | `money/order_total` | — | Booked goods (`ordered * unit_price`) plus tool (`Trục in` or `Khuôn in`), plus VAT. |
 | `money/settlement_total` | — | Recomputed automatically from `produced > 0 ? produced : ordered` on each line. |
 | `money/invoiced` | Đã xuất hóa đơn | A flag only. No number, no date, no file. |
@@ -585,7 +585,7 @@ Cylinder locations, last known only, no stock document. An offset plate has no l
 | `location/kien_tam` | Kiến Tâm |
 | `location/tue_nhi` | Tuệ Nhi |
 
-Cylinder sets held by customers are customer property and are not tracked (`v3-print-tool-four-locations-2026-11-18`).
+Cylinder sets held by customers are customer property and are not tracked.
 
 ## 13. Roles and screens
 
@@ -622,7 +622,7 @@ A list screen's search box uses one placeholder, so neither list carries its own
 
 Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-access).
 
-The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`) sits directly above `sales` (`Đơn hàng`) in the sidebar (`v3-separate-quotation-screen-xin-gia-2026-11-11`). `purchase` (`Mua hàng`, `/purchase`) and `inventory` (`Kho`, `/inventory`) are two separate desktop hubs (`v3-separate-purchase-screen-2026-11-18`, superseding the purchase-merge half of `v3-order-centric-desktop-first-2026-11-10`).
+The v2 screen codes `orders` and `finance` are retired. `quotations` (`Xin giá`) sits directly above `sales` (`Đơn hàng`) in the sidebar. `purchase` (`Mua hàng`, `/purchase`) and `inventory` (`Kho`, `/inventory`) are two separate desktop hubs.
 
 ## 14. Stock movement kinds
 
