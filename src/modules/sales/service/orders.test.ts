@@ -283,6 +283,39 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(must(ok.order, "order").state).toBe("sale");
   });
 
+  it("gates an offset order on its plate-inclusive half deposit across two receipts", async () => {
+    signIn("director");
+    const created = await answered(
+      await createOrder(
+        env,
+        request({
+          customerId: CUSTOMER_OTHER,
+          brand: "An Nhien",
+          orderType: "new_print",
+          designFileKey: "design/offset.png",
+          plateFee: 1_500_000,
+          lines: [{ productId: POUCH_OFFSET_OTHER, quantity: 1000 }],
+        }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    const order = must(created.order, "order");
+    expect(order.orderTotal).toBe(8_100_000);
+    expect(order.requiredDeposit).toBe(4_050_000);
+
+    seedPostedReceipt(order.id, CUSTOMER_OTHER, 4_049_999, 1);
+    const short = await answered(await confirmOrder(env, request(undefined), order.id));
+    expect(short.status).toBe(400);
+    expect(short.error).toBe("gate1_prepaid_unpaid");
+
+    seedPostedReceipt(order.id, CUSTOMER_OTHER, 1, 2);
+    const confirmed = await answered(await confirmOrder(env, request(undefined), order.id));
+    expect(confirmed.status).toBe(200);
+    const sale = must(confirmed.order, "sale");
+    expect(sale.state).toBe("sale");
+    expect(sale.orderPaid).toBe(4_050_000);
+  });
+
   it("enforces cohesion (group, printType), customer product ownership, and decimals on kg/m", async () => {
     signIn("sales", SELLER);
     const mixedGroup = await answered(
