@@ -31,7 +31,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 * `reference_type`: Target document type (`sales_order` in `draft` or `sale`, `purchase_order`, `receipt`, `print_job`, or `cash_voucher` for `Hoàn khách` refunding an unallocated `PT`).
 * `reference_id`: Target document ID. The stored link is the UUID.
 * `allocated_amount`: Amount allocated to this target ($\text{allocated\_amount} > 0$).
-* The drawer and the `Phải thu` order subtable may show the target document code (`DH-YYMM-NNN`, `PT-YYMM-NNN`, `TR-YYMM-NNN`, and so on) beside the amount. The code is a display label for the accountant; the link remains `reference_id`.
+* An allocation row shows its target by the stored link, never by a document code; the `Phải thu` order subtable shows no `DH-YYMM-NNN` code (`v3-codes-are-for-machines-2026-11-05`).
 
 > **Deposit Allocation & Staging**: Because `prepaid` sales orders start in `draft` and require Gate 1 before `draft -> sale` (`Chốt đơn`), minimal `cash_voucher` (`PT` receipt) & `cash_voucher_line` allocation tables live in `src/modules/money/` starting in Stage 3 (`UI-SALES` reads/allocates deposits via the `money` module `public.ts` barrel; Stage 5 builds `/money` UI + `PC` + `Máy thổi`). `order_paid` sums strictly **`state === 'posted'`** `PT` allocations (never unapproved `draft` `PT`s), and `APPROVE_VOUCHER` refuses any `PT` line targeting a `cancel`led order or mismatched `partner_id`. Unconverted `Xin giá` (`quotation`) records never accept `PT` allocations.
 
@@ -98,7 +98,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 * A supplier cash refund of an over-return is a `supplier_refund` voucher: the supplier is the partner and the voucher names no allocation ([supply.md §1.2](supply.md) owns when the refund is due). It is never a `receive` `other` voucher.
 * `customer_refund` is created through the dedicated refund flow, never through the ordinary payment form. Only the Director posts it.
 * Every payment category except `customer_refund` is offered by the ordinary payment form.
-* A posted `PT` allocation label may show the target code; the `Phải thu` order subtable may show `DH-YYMM-NNN`. No other list shows a code under `v3-codes-are-for-machines-2026-11-05`.
+* No list shows a document code; the stored link is the reference (`v3-codes-are-for-machines-2026-11-05`).
 * The endpoint shapes, pagination envelope, draft edit rules, and error statuses live in `src/modules/money/routes.ts` and the services it calls.
 
 ### 1.5 Account totals (`Tài khoản`)

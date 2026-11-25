@@ -186,7 +186,7 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 | `done` | `Xong`; every stage took its completion tick and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material. |
 | `cancel` | `Đã hủy`; allowed from `draft`, or from `ready` before any stage carries output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise). |
 
-Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_stage_output` on the overstated prior terminal stage so summed `produced_qty` never double-bills). The done order's drawer, still open after `Đóng lệnh`, is the entry point.
+Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on the overstated prior terminal stage so summed `produced_qty` never double-bills). The done order's drawer, still open after `Đóng lệnh`, is the entry point.
 
 ### 3.3 Desktop stage entry
 
@@ -262,6 +262,7 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 | `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
 | `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
 | `400` | `gate2_receivable_unpaid` | An accessory stage report attempted while receivable remains on a `prepaid` or `postpaid` order. |
+| `400` | `delivery_unpaid` | A `prepaid` or `postpaid` delivery would post while `order_paid < amount_to_collect`. |
 | `400` | `line_locked_by_child` | Attempting to edit line/design after live `PO`, `SX`, `IN`, or `PX` child exists. |
 | `400` | `price_locked_after_sale` | Attempting to edit a line `unit_price` or the tooling charge on a `sale` order, with or without a reason. |
 | `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |

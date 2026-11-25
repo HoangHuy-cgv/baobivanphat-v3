@@ -34,12 +34,12 @@ Warehouse drafts counts; Accountant or Director posts on Desktop (`/purchase`):
 Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each row is **one item × one warehouse**:
 * The item is `material_id` (raw film, chemicals, accessories, packaging, scrap), `product_id` (semi-finished pouches, finished pouches), or both for printed film.
 * The warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`. The two units are fully independent: a balance reads one warehouse, a movement in one never changes the other, and no ledger move transfers stock between them. A future physical move between the two units is a new decision, not a ledger move.
-* The blowing machine takes resin and additives in and blows film out (`production_in` in the `blowing_machine` warehouse), then sells that film. It never buys film, and `Túi NGCS` pouches always sell from `van_phat`.
+* The blowing machine takes resin and additives in; its film output (`production_in` in the `blowing_machine` warehouse) and film sale are planned, not built, and [BACKLOG.md](../BACKLOG.md) tracks them. It never buys film, and `Túi NGCS` pouches always sell from `van_phat`. A work order runs only at `van_phat` ([flow.md §3.4](flow.md)).
 * Finished converting output from `SX` (`laminate` on `laminated_roll`, terminal `cut` on `laminated_pouch` `in_house` or `tui_ngcs` `stock` run) posts positive `product_id` stock via `production_in` (`Nhập từ sản xuất`). Accessory-only `SX` (`combine`, `trading` with tag, `tui_ngcs` `sales`) never increments `product_id` stock (`combine` already enters via `PN` `receipt`).
 * Quantity precision follows the unit table in [glossary.md §3](glossary.md): whole `piece` multiples, decimals on `meter` and `kg`.
 * A zero balance stays visible. The `Kho` balance list never hides a row because its quantity reached zero, and zero rows sort below the stocked rows.
-* `min_stock` is a threshold row per item × warehouse in `stock_min_stock`, ERPNext reorder style; the row's value is required, and the wire `minStock` is null when the row is absent. A balance is `low_stock` only when that item × warehouse has a threshold and its closing quantity is at or below it; no row means no low-stock warning, never an invented one. The same item can carry a different threshold in each warehouse, and two warehouses of one item need two rows.
-* A manual adjustment is one signed `adjustment` row carrying the `KK-YYMM-NNN` code, and it never moves a price.
+* `min_stock` is a threshold row per item × warehouse in `stock_min_stock`, ERPNext reorder style; the row's value is required, and the wire `minStock` is null when the row is absent. A balance at or below zero is `out_of_stock` before any threshold is read. `low_stock` applies only above zero, when that item × warehouse has a threshold and its closing quantity is at or below it; no row means no low-stock warning, never an invented one. The same item can carry a different threshold in each warehouse, and two warehouses of one item need two rows.
+* A manual adjustment is one signed `adjustment` row whose reference resolves to the `KK-YYMM-NNN` code, and it never moves a price.
 * **Non-Negative Balance Invariant**:
   $$\text{Current Balance} \ge 0$$
   Any transaction resulting in negative stock is refused (`400 negative_stock`).
@@ -49,7 +49,7 @@ Factory operates one append-only inventory ledger (`stock_ledger_entry`). Each r
 A count runs when the shop wants one, never on a schedule (`v3-stock-count-is-optional-2026-11-16`). Nothing asks for a count, blocks a day, or refuses a document for want of one.
 
 * The director or the accountant enters the observed quantity directly on `/inventory` and `POST /api/inventory/adjust` records it (`record_stock_adjustment`). A count stays optional and untimed; there is no count-draft step and nothing waits for approval.
-* One adjustment stores one `stock_adjustment` row and appends exactly one signed `adjustment` ledger row per item × warehouse carrying the ledger balance, the counted balance, the signed difference, the approver, and a note. A printed-film pair `(material_id, product_id)` is countable like any other item.
+* One adjustment stores one `stock_adjustment` row holding the ledger balance, the counted balance, the signed difference, the approver, and a note, and appends exactly one signed `adjustment` ledger row referencing it by the `KK-YYMM-NNN` code. A printed-film pair `(material_id, product_id)` is countable like any other item.
 * A difference never posts itself. A zero difference is refused (`400 no_change`) because the ledger forbids a zero-quantity row, and a movement that would leave a negative balance is still refused (`400 negative_stock`).
 
 ### Factory scrap (`scrap`)
@@ -127,6 +127,7 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | HTTP Code | Error Key | Refusal Condition |
 | :--- | :--- | :--- |
 | `400` | `negative_stock` | Movement would drive stock balance below zero. |
+| `400` | `negative_book_balance` | A count names an item × warehouse whose ledger balance is already below zero. |
 | `400` | `silk_job_pending` | Attempting to deliver goods while silk print job is outstanding. |
 | `400` | `invalid_lanes` | Input web width is narrower than finished web width. |
 | `400` | `invalid_return_qty` | Returned quantity exceeds original receipt, delivered, or sent allowance. |
@@ -147,3 +148,5 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 | `400` | `print_qty_exceeds_order` | Live `IN` jobs would send more than the sales line ordered. |
 | `400` | `missing_print_price` | Returning good output on an `IN` line that has no unit price. |
 | `400` | `silk_supplier_missing` | No active `silk` supplier exists for the `IN`. |
+
+`silk_job_pending` belongs to the unbuilt `PX` slice ([BACKLOG.md](../BACKLOG.md) D1); no route throws it today.
