@@ -193,14 +193,15 @@ export async function refundedAgainst(
   env: Env,
   referenceType: VoucherRefType,
   referenceId: string,
+  excludeVoucherId = "",
 ): Promise<number> {
   const row = await env.DB.prepare(
     "select coalesce(sum(cvl.allocated_amount), 0) as total " +
       "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
-      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' " +
-      "and cvl.reference_type = ? and cvl.reference_id = ?",
+      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state <> 'cancel' " +
+      "and cvl.reference_type = ? and cvl.reference_id = ? and (? = '' or cv.id <> ?)",
   )
-    .bind(referenceType, referenceId)
+    .bind(referenceType, referenceId, excludeVoucherId, excludeVoucherId)
     .first<{ total: number }>();
   return Number(row?.total ?? 0);
 }
@@ -213,7 +214,7 @@ export async function refundedByVoucherMap(env: Env): Promise<Map<string, number
   const refunded = await env.DB.prepare(
     "select cvl.reference_id as voucherId, coalesce(sum(cvl.allocated_amount), 0) as total " +
       "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
-      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state = 'posted' " +
+      "where cv.kind = 'pay' and cv.category = 'customer_refund' and cv.state <> 'cancel' " +
       "and cvl.reference_type = 'cash_voucher' group by cvl.reference_id",
   ).all<{ voucherId: string; total: number }>();
   return new Map(

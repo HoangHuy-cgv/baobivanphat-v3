@@ -40,7 +40,7 @@ $$\sum \text{allocated\_amount} \le \text{amount}$$
 
 **Unallocated Advance (`unallocated_amount`)**:
 $$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount} - \sum \text{refund\_lines\_targeting\_pt}$$
-*Unallocated funds remain directly on the `PT` voucher (`category = 'customer_receipt'`) for future order allocation (`Accountant`/`Director` only). No separate `wallet` table exists. A refund line subtracts whether it is `posted` or `unapproved`.*
+*Unallocated funds remain directly on the `PT` voucher (`category = 'customer_receipt'`) for future order allocation (`Accountant`/`Director` only). No separate `wallet` table exists. A refund line subtracts whether it is `draft` or `posted`; a cancelled one does not.*
 
 ### 1.3 Internal transfer (`cash_transfer`, `TR`)
 
@@ -150,7 +150,7 @@ With the approval gate, every `PC` an accountant records leaves the safe and lan
 * `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
 * `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
 * Month close refuses while an `unapproved` voucher is dated in the month (§6).
-* The refund guard counts posted and unapproved refunds (§1.2, §4).
+* The refund guard counts draft and posted refunds (§1.2, §4).
 
 **Bridge.** `/money` gains `unapproved` when an accountant's payment waits for Director approval. Until then an accountant `PC` posts on create.
 
@@ -191,7 +191,7 @@ With the approval gate, every `PC` an accountant records leaves the safe and lan
 
 When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) or short output/customer return creates overpayment (`order_paid > amount_to_collect`, `Cần hoàn khách`):
 1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` line unlink/cancellation), leaving freed amounts on `unallocated_amount` to offset another order from that customer. Sales never unlinks a posted `PT`: a salesperson cancelling a draft that already carries one asks the accountant or the Director to release the money first, and the order screen shows that hand-off instead of an unlink action.
-2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`unapproved -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. An `unapproved` refund already counts against the overpaid balance, so the guard cannot be passed twice.
+2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`unapproved -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. A `draft` refund already counts against the overpaid balance, so the guard cannot be passed twice; `order_paid` drops only when the Director posts it.
 
 ---
 

@@ -432,6 +432,7 @@ export async function updateDraftVoucher(
           current.partnerId,
           line.referenceType as VoucherLineInput["referenceType"],
           line.referenceId,
+          current.id,
         );
         if (amount > credit) {
           throw new MoneyError(
@@ -613,6 +614,7 @@ export async function approveVoucher(
         current.partnerId,
         line.referenceType as VoucherLineInput["referenceType"],
         line.referenceId,
+        current.id,
       );
       if (current.amount > credit) {
         throw new MoneyError(

@@ -14,6 +14,7 @@ export async function refundCreditFor(
   partnerId: string,
   referenceType: VoucherLineInput["referenceType"],
   referenceId: string,
+  excludeVoucherId = "",
 ): Promise<number> {
   if (referenceType === "sales_order") {
     const order = await loadOrderView(env, referenceId);
@@ -21,7 +22,10 @@ export async function refundCreditFor(
     if (order.customer.id !== partnerId) {
       throw new MoneyError("invalid_allocation", `${order.code} does not belong to this customer`);
     }
-    return Math.max(0, order.refundDue - (await refundedAgainst(env, referenceType, referenceId)));
+    return Math.max(
+      0,
+      order.refundDue - (await refundedAgainst(env, referenceType, referenceId, excludeVoucherId)),
+    );
   }
   if (referenceType === "cash_voucher") {
     const receipt = await readVoucherRow(env, referenceId);
@@ -38,7 +42,7 @@ export async function refundCreditFor(
     return computeUnallocatedAmount(
       receipt.amount,
       allocated,
-      await refundedAgainst(env, referenceType, referenceId),
+      await refundedAgainst(env, referenceType, referenceId, excludeVoucherId),
     );
   }
   throw new MoneyError("invalid_reference", `${referenceType} cannot be refunded`);
