@@ -858,6 +858,107 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(over.error).toBe("over_refund_exceeds_credit");
   });
 
+  it("refuses a zero and a fractional receipt amount as invalid_voucher_amount", async () => {
+    signIn("accountant");
+    for (const amount of [0, 1.5]) {
+      const refused = await readJson(
+        await createCashReceiptVoucher(env, req({ partnerId: CUSTOMER, account: "cash", amount })),
+      );
+      expect(refused.status).toBe(400);
+      expect(refused.error).toBe("invalid_voucher_amount");
+    }
+    const count = db.prepare("select count(*) as n from cash_voucher").get() as { n: number };
+    expect(Number(count.n)).toBe(0);
+  });
+
+  it("refuses an allocation above the receipt amount on create and on edit", async () => {
+    signIn("accountant");
+    const overAllocated = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({
+          partnerId: CUSTOMER,
+          account: "cash",
+          amount: 1_000_000,
+          allocations: [
+            { referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 1_500_000 },
+          ],
+        }),
+      ),
+    );
+    expect(overAllocated.status).toBe(400);
+    expect(overAllocated.error).toBe("allocation_exceeds_amount");
+    const afterRefusal = db.prepare("select count(*) as n from cash_voucher").get() as { n: number };
+    expect(Number(afterRefusal.n)).toBe(0);
+
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      ),
+    );
+    expect(drafted.voucher?.state).toBe("draft");
+
+    signIn("accountant");
+    const shrunk = await readJson(
+      await updateDraftVoucher(env, req({ amount: 4_000_000 }), drafted.voucher!.id),
+    );
+    expect(shrunk.status).toBe(400);
+    expect(shrunk.error).toBe("allocation_exceeds_amount");
+    const stored = db
+      .prepare("select amount from cash_voucher where id = ?")
+      .get(drafted.voucher!.id) as { amount: number };
+    expect(Number(stored.amount)).toBe(5_000_000);
+  });
+
+  it("lets only a director approve a customer refund draft", async () => {
+    signIn("accountant");
+    await createCashReceiptVoucher(
+      env,
+      req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+    );
+    db.exec(`update sales_order set state = 'sale' where id = '${ORDER_1}'`);
+    const refund = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      ),
+    );
+    expect(refund.status).toBe(201);
+    expect(refund.voucher?.state).toBe("draft");
+
+    signIn("accountant");
+    const accountantPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    expect(accountantPost.status).toBe(403);
+    expect(accountantPost.error).toBe("no_permission_refund");
+    const stored = db
+      .prepare("select state from cash_voucher where id = ?")
+      .get(refund.voucher!.id) as { state: string };
+    expect(stored.state).toBe("draft");
+
+    signIn("director");
+    const directorPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    expect(directorPost.status).toBe(200);
+    expect(directorPost.voucher?.state).toBe("posted");
+  });
+
+  it("refuses a refund that names neither an order nor a receipt", async () => {
+    signIn("accountant");
+    const refused = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, account: "cash", amount: 1_000_000 }),
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("refund_target_missing");
+    const count = db
+      .prepare("select count(*) as n from cash_voucher where category = 'customer_refund'")
+      .get() as { n: number };
+    expect(Number(count.n)).toBe(0);
+  });
+
   it("creates every manual payment category and refuses a party the category does not take", async () => {
     signIn("accountant");
     const pay = async (body: Record<string, unknown>) =>
