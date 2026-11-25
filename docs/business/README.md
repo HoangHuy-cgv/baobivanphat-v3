@@ -4,7 +4,7 @@ Operational truth and domain boundary map for Bao bì Vạn Phát packaging fact
 
 ---
 
-## 1. Operating model in one screen
+## Operating model in one screen
 
 | Concept | Owner |
 | :--- | :--- |
