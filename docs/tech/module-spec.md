@@ -49,7 +49,7 @@ A screen composes the shared components; it never restates their markup or rules
 `CatalogTable` owns every list wrapper, row rhythm, and column alignment; `SmartDate` owns every
 rendered date, on screen and on print. Layout, design tokens, and the desktop breakpoint at
 `>= 1024px` live in `src/modules/platform/public.css` and the components that read them. A rule a
-component cannot enforce is not a rule, and the module architecture check refuses a screen that
-copies a wrapper or imports across a module boundary.
+component cannot enforce is a review rule: a screen that copies a wrapper or formats a date by hand
+is a review defect. The module architecture check refuses an import that crosses a module boundary.
 
 * **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs and `scripts/control-v3.mjs`.

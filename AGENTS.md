@@ -22,10 +22,10 @@ A rule only a document states is a rule that drifts.
 ## Boundaries (non-static guardrails)
 
 - Business rules come only from `docs/business/` and `docs/decisions.tsv`; never invent rules in code, and escalate missing fields.
-- A decision that binds later work adds one row to `docs/decisions.tsv`, and the reason goes in the same cell as the decision because no check can hold a reason. Before acting, read the last rows so a settled question is not reopened.
+- A decision that binds later work adds one row to `docs/decisions.tsv`, and the reason goes in the same cell as the decision because no check can hold a reason. Before acting, read the last rows so a settled question is not reopened. A one-time cleanup, a CI experiment, or a superseded row stays in git history, not in the log.
 - Fix only after reproducing a failure (local logs or CI artifact); never patch blindly on non-repro CI runs.
 - A behavior change updates the document that owns that behavior (`docs/business/`, `docs/FEATURES.md`).
-- UI consistency is owned by the shared components: `Drawer` owns drawer chrome, footer actions, and the print icon; `CatalogTable` owns list wrappers, row rhythm, and column alignment; `SmartDate` owns every rendered date. A new screen reuses the component instead of restating its rules, and the lint rules plus the module architecture check refuse a screen that reaches around it.
+- UI consistency is owned by the shared components: `Drawer` owns drawer chrome, footer actions, and the print icon; `CatalogTable` owns list wrappers, row rhythm, and column alignment; `SmartDate` owns every rendered date. A new screen reuses the component instead of restating its rules; a screen that copies a wrapper or formats a date by hand is a review defect.
 - `.cloudflare/state` holds imported real data that is not reproducible; never wipe it. `.cloudflare/state-e2e` is disposable.
 - Never weaken assertions or skip checks.
 

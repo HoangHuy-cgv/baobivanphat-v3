@@ -61,28 +61,14 @@ dev means setting that env entry to `undefined`.
 screen with data in it instead of emptying it. The baseline lives in
 `src/modules/catalog/service/reset.ts` and is the only fixture the seed invents.
 
-## 2. Versions measured 2026-11-03
+## 2. Versions
 
-| Package or tool | Version | Source |
-| :--- | :--- | :--- |
-| Node | `>= 22.18`; 26.13.0 measured | `package.json` engines; `node --version` |
-| pnpm | 12.16.1 | `pnpm --version` |
-| npm | 11.20.0 | `npm --version`; bootstrap only, not the project manager |
-| better-auth | 1.7.15 | npm registry `latest` |
-| `@better-auth/drizzle-adapter` | 1.7.15 | npm registry `latest` |
-| drizzle-orm | 0.45.4 | npm registry `latest` |
-| drizzle-kit | 0.31.11 | npm registry `latest` |
-| vite | 8.3.5 | npm registry `latest` |
-| react | 19.3.1 | npm registry `latest` |
-| react-router | 8.5.1 | npm registry `latest` |
-| hono | 4.13.16 | npm registry `latest` |
-| typescript | 7.0.2 | npm registry `latest` |
-| cf | 1.0.0-beta.27 | npm registry `latest` |
-| `@playwright/test` | 1.64.1 | npm registry `latest`, read 2026-11-03 |
+Read the pinned versions from `package.json` and `pnpm-lock.yaml`; do not restate them here. The
+toolchain measured on 2026-11-03 is Node 26.13.0 and pnpm 12.16.1.
 
 Install with `pnpm install` and commit `pnpm-lock.yaml`. Pin the manager in `package.json` as
-`"packageManager": "pnpm@12.16.1"`. Do not float a version; a bump is a decision row.
-npm stays only as the bootstrap that installed pnpm, because Node 26 here has no Corepack.
+`"packageManager": "pnpm@12.16.1"`. A major or architecture bump is a decision row; a patch or minor
+bump is not. npm stays only as the bootstrap that installed pnpm, because Node 26 here has no Corepack.
 
 Playwright 1.64.1 drives Chromium 1248, already in `%LOCALAPPDATA%\ms-playwright` on this machine
 (measured 2026-11-03). A fresh machine runs `pnpm exec playwright install chromium` once; the download is
@@ -110,21 +96,11 @@ read 2026-11-17. Re-read the limits page before promising a capacity.
 ## 4. Vendor skills
 
 No vendor skill is installed. `skills-lock.json` is empty; that is the vendoring record
-(`v3-drop-vendored-skill-2026-11-18`). The table lists official skills that were considered.
+(`v3-drop-vendored-skill-2026-11-18`).
 
-| Layer | Official skill | Installed | Use when |
-| :--- | :--- | :--- | :--- |
-| Cloudflare products | `cloudflare/skills` → `cloudflare` | no | not needed after the stack choice; 135 reference files for 26 products |
-| Cloudflare CLI | `cloudflare/skills` → `cf-cli` | no | any `cf` command, sign-in, D1, R2, deploy |
-| Worker code | `cloudflare/skills` → `workers-best-practices` | no | writing or reviewing Worker code |
-| better-auth | `better-auth/skills` → `best-practices` | no | auth setup, plugins, sessions |
-| better-auth security | `better-auth/skills` → `security` | no | rate limit, CSRF, cookies, audit |
-| Drizzle | **no stable skill** | no | read the official docs; the skill ships only in the v1 beta line |
-| React, Vite, React Router, Hono | **no vendor skill** | no | read the official doc; each has `llms.txt` where listed below |
-
-Drizzle: `npx drizzle-kit skills` exists only in `drizzle-kit@rc` (v1 beta). The project stays on stable
-0.45.4, so the skill is not installed; installing it would teach v1 commands to a v0 project. Revisit when
-Drizzle v1 is stable.
+Drizzle: `npx drizzle-kit skills` exists only in `drizzle-kit@rc` (v1 beta). The project stays on the
+stable Drizzle line, so the skill is not installed; installing it would teach v1 commands to a v0
+project. Revisit when Drizzle v1 is stable.
 better-auth phone login: no dedicated skill; use the official page
 <https://better-auth.com/docs/plugins/phone-number> read 2026-11-03.
 

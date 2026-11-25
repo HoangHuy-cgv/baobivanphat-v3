@@ -22,7 +22,7 @@ The method is Musk Minimalism (question and subtract before adding) plus Lauren 
 
 ## 2. Domain specification index
 
-Every domain specification is modeled as a state machine with mathematical invariants, explicit refusal cases, and test hooks:
+A domain specification is modeled as a state machine where a lifecycle exists, with mathematical invariants, explicit refusal cases, and test hooks:
 
 1. [docs/business/flow.md](flow.md): Quotations (`BG`), Sales orders (`DH`), Work orders (`SX`), Delivery notes (`PX`).
 2. [docs/business/money.md](money.md): Cash vouchers (`PT`/`PC`), Payment Entry Reference, 2 prepaid gates, cylinder/plate rules, blowing machine dimension.
