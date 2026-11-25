@@ -95,8 +95,7 @@ read 2026-11-17. Re-read the limits page before promising a capacity.
 
 ## 4. Vendor skills
 
-No vendor skill is installed. `skills-lock.json` is empty; that is the vendoring record
-(`v3-drop-vendored-skill-2026-11-18`).
+No vendor skill is installed. `skills-lock.json` is empty; that is the vendoring record.
 
 Drizzle: `npx drizzle-kit skills` exists only in `drizzle-kit@rc` (v1 beta). The project stays on the
 stable Drizzle line, so the skill is not installed; installing it would teach v1 commands to a v0

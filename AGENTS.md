@@ -32,10 +32,10 @@ A rule only a document states is a rule that drifts.
 ## Loop & Done
 
 - CI merges: once `check` and `browser` are green, the `merge` job runs `gh pr merge --squash`. A local commit on one disk is not Done; CI green on the PR head is the record, and the browser job uploads its screenshots when it runs.
-- The `browser` job starts Playwright only when the diff touches app code. A change to `docs/`, `.github/`, `*.md`, `scripts/`, or a package script finishes without it. An app-code push to main runs the `check` job and deploys; a docs-only or CI-only push is ignored by the workflow, and a script-only push checks but does not deploy.
+- The `browser` job starts Playwright only when the diff touches app code. A change to `docs/`, `.github/`, `*.md`, `scripts/`, or a package script finishes without it. An app-code push to main runs the `check` job and deploys; a docs-only or CI-only push is ignored by that workflow, except a docs push that changes `FEATURES.md` or `glossary.md`, which starts `docs-check`; a script-only push checks but does not deploy.
 - Green CI is a verdict only when the suite drove the flow. A claim with no assertion is not evidence, and a screenshot with no expected state is a model agreeing with itself.
-- One pull request holds one logical change, and unrelated work stays out. A change nobody can run as a user, such as a label, is its own pull request when it is the whole logical change; it does not ride with an unrelated change.
-- A push to `main` whose every changed file is under `docs/` or ends in `.md` needs no pull request, except `docs/FEATURES.md` and `docs/business/glossary.md`, which a check reads. Scattered changes to `.github/`, `scripts/`, or those two docs collect on `chore/housekeeping` and merge as one pull request.
+- One pull request carries one behavior change plus the rows that describe it: its tests, the doc that owns the behavior, its `FEATURES` row, and its tag. A change with no behavior, such as docs, `FEATURES`, glossary, or tags, is one truth-pass pull request. Unrelated behaviors never share a pull request.
+- A push to `main` whose every changed file is under `docs/` or ends in `.md` needs no pull request; a push that changes `docs/FEATURES.md` or `docs/business/glossary.md` starts the `docs-check` workflow. Scattered changes to `.github/`, `scripts/`, or a check the docs lane does not cover collect on `chore/housekeeping` and merge as one pull request.
 
 ## Pointers (read on demand)
 
