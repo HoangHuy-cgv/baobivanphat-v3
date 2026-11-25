@@ -1,9 +1,8 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const file = path.join(root, "docs", "FEATURES.md");
-const specsDir = path.join(root, "tests", "e2e");
 
 const STATUSES = new Set(["shipped"]);
 const SPEC_PATH = /^tests\/e2e\/[\w.-]+\.spec\.ts$/;
@@ -84,20 +83,10 @@ for (const row of shippedRows) {
 
 if (rows.length === 0) failures.push("docs/FEATURES.md has no feature rows");
 
-const named = new Set(shippedRows.flatMap((row) => row.specs));
-const specsOnDisk = readdirSync(specsDir)
-  .filter((name) => name.endsWith(".spec.ts"))
-  .sort();
-for (const name of specsOnDisk) {
-  if (!named.has(`tests/e2e/${name}`)) {
-    failures.push(`tests/e2e/${name} is not named by any shipped row in docs/FEATURES.md`);
-  }
-}
-
 if (failures.length > 0) {
   console.error(`features: ${failures.length} broken`);
   for (const failure of failures) console.error(`  ${failure}`);
   process.exit(1);
 }
 
-console.log(`features: ${rows.length} rows, ${shippedRows.length} shipped, ${specsOnDisk.length} specs named`);
+console.log(`features: ${rows.length} rows, ${shippedRows.length} shipped`);

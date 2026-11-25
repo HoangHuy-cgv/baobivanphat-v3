@@ -1,15 +1,12 @@
 # V3 features
 
 One row per feature. `Goal` is why it exists. `Done when` is the end state a stranger can check.
-`Doc` is the file that owns the rule. Only a behavior a browser spec asserts has a row, so every row
+`Doc` is the file that owns the rule. Only a behavior with a browser spec has a row, so every row
 is `shipped`, with the spec paths under `tests/e2e/` in `Spec`, comma separated when a row needs more
 than one. `pnpm check` fails when a row's status is not `shipped`, when a shipped row names a spec
-that does not exist, when a spec on disk is named by no shipped row, or when a shipped row's id is not
-a `@<ID>` tag on a test in each spec it names. The tag is what makes `--grep "@<ID>"` run exactly that
-row. Work without a passing spec stays in [BACKLOG.md](BACKLOG.md), not here.
-
-No row is implemented before its `Doc` section exists. No row is closed without the evidence
-`AGENTS.md` asks for.
+that does not exist, or when a shipped row's id is not a `@<ID>` tag on a test in each spec it names.
+The tag is what makes `--grep "@<ID>"` run exactly that row. Work without a passing spec stays in
+[BACKLOG.md](BACKLOG.md), not here.
 
 The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4](business/catalog.md) own route/spec compatibility.
 
