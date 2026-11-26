@@ -6,6 +6,7 @@ import {
   type EmployeeSession,
 } from "../../access/public.ts";
 import { forbiddenResponse, jsonResponse, unauthorizedResponse, type Env } from "../../platform/public.ts";
+import { SalesError } from "../../sales/public.ts";
 import { SupplyError } from "../../supply/public.ts";
 import { InventoryError } from "../model/inventory.ts";
 
@@ -32,6 +33,7 @@ export async function withSession(
   } catch (error) {
     if (error instanceof InventoryError) return jsonResponse({ error: error.code }, error.status);
     if (error instanceof SupplyError) return jsonResponse({ error: error.code }, error.status);
+    if (error instanceof SalesError) return jsonResponse({ error: error.code }, error.status);
     throw error;
   }
 }

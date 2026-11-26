@@ -59,6 +59,14 @@ describe("actions by role", () => {
     expect(can("accountant", "draft_delivery_note_with_one_photo")).toBe("allow");
   });
 
+  it("lets only the Director and the accountant cancel a draft delivery note", () => {
+    expect(can("director", "cancel_draft_delivery")).toBe("allow");
+    expect(can("accountant", "cancel_draft_delivery")).toBe("allow");
+    for (const role of ["warehouse", "sales", "workshop_manager"] as const) {
+      expect(can(role, "cancel_draft_delivery")).toBe("deny");
+    }
+  });
+
   it("lets the Director and the accountant approve a payment voucher and nobody else", () => {
     expect(can("director", "approve_payment_voucher")).toBe("allow");
     expect(can("accountant", "approve_payment_voucher")).toBe("allow");

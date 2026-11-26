@@ -58,13 +58,7 @@ export function dbFor(env: Env) {
 }
 
 export function fail(error: SalesError): Response {
-  if (error.code === "product_not_found" || error.code === "order_not_found") {
-    return json({ error: error.code }, 404);
-  }
-  if (error.code === "live_children") {
-    return json({ error: error.code }, 409);
-  }
-  return json({ error: error.code }, 400);
+  return json({ error: error.code }, error.status);
 }
 
 function failCode(code: SalesErrorCode): Response {

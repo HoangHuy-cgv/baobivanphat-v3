@@ -209,7 +209,7 @@ export const stockLedgerEntry = sqliteTable(
     check("stock_ledger_entry_quantity_nonzero", sql`${table.quantityMicros} <> 0`),
     check(
       "stock_ledger_entry_reference_allowed",
-      sql`${table.referenceType} in ('receipt', 'print_job', 'adjustment')`,
+      sql`${table.referenceType} in ('receipt', 'print_job', 'adjustment', 'work_order', 'delivery')`,
     ),
   ],
 );

@@ -58,7 +58,13 @@ export type SalesErrorCode =
   | "empty_order"
   | "order_not_found"
   | "line_not_found"
-  | "invalid_order_state";
+  | "voucher_not_found"
+  | "invalid_order_state"
+  | "photo_required"
+  | "silk_job_pending"
+  | "invalid_voucher_state"
+  | "missing_proof_photo"
+  | "no_permission";
 
 export class SalesError extends Error {
   readonly code: SalesErrorCode;
@@ -67,6 +73,19 @@ export class SalesError extends Error {
     super(message);
     this.name = "SalesError";
     this.code = code;
+  }
+
+  get status(): 400 | 403 | 404 | 409 {
+    if (this.code === "no_permission") return 403;
+    if (
+      this.code === "product_not_found" ||
+      this.code === "order_not_found" ||
+      this.code === "voucher_not_found"
+    ) {
+      return 404;
+    }
+    if (this.code === "live_children") return 409;
+    return 400;
   }
 }
 

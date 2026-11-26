@@ -1,4 +1,10 @@
-import { canDeliver, type PaymentMode } from "./order.ts";
+import {
+  canDeliver,
+  type PaymentMode,
+  type PrintType,
+  type ProductGroup,
+  type Route,
+} from "./order.ts";
 
 export const DELIVERY_STATES = ["delivery_draft", "delivery_done", "cancel"] as const;
 
@@ -75,4 +81,56 @@ export function deliveryStateRefusal(input: {
   if (input.state !== "delivery_draft") return "invalid_voucher_state";
   if (input.action === "cancel") return null;
   return (input.photoKey ?? "").trim() === "" ? "photo_required" : null;
+}
+
+type DeliverySourceLine = {
+  productGroup: ProductGroup;
+  printType: PrintType;
+  route: Route | null;
+};
+
+export function deliverySource(line: DeliverySourceLine): DeliverySource {
+  if (line.printType === "silk_screen") return "production";
+  if (line.productGroup === "laminated_roll") return "production";
+  if (line.productGroup === "laminated_pouch") {
+    return line.route === "in_house" || line.route === null ? "production" : "purchase";
+  }
+  return "stock";
+}
+
+export type DeliveryLineFactsInput = DeliverySourceLine & {
+  orderedMicros: number;
+  quantityMicros: number;
+  deliveredMicros: number;
+  producedMicros: number;
+  silkReturnedGoodMicros: number;
+};
+
+export function deliveryLineFacts(input: DeliveryLineFactsInput): DeliveryLineQuantity {
+  const source = deliverySource(input);
+  let producedMicros = 0;
+  if (source === "production") {
+    producedMicros =
+      input.printType === "silk_screen" ? input.silkReturnedGoodMicros : input.producedMicros;
+  }
+  return {
+    source,
+    orderedMicros: input.orderedMicros,
+    producedMicros,
+    deliveredMicros: input.deliveredMicros,
+    quantityMicros: input.quantityMicros,
+  };
+}
+
+export function deliveryLineRefusal(
+  facts: DeliveryLineQuantity,
+  quantityMicros: number,
+): "invalid_quantity" | null {
+  return deliveryQuantityRefusal({ ...facts, quantityMicros });
+}
+
+const DELIVERY_PHOTO_KEY = /^delivery-photo-[0-9a-f-]{36}\.(jpg|png|webp)$/;
+
+export function isDeliveryPhotoKey(key: string): boolean {
+  return DELIVERY_PHOTO_KEY.test(key);
 }

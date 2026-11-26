@@ -10,6 +10,7 @@ export {
 } from "./model/product.ts";
 export { isNameKeyConflict, isThanhTung } from "./model/name.ts";
 export type { BomLineRow } from "./model/bom.ts";
+export { bomUnits } from "./model/bom.ts";
 export { PRINT_TOOL_LOCATIONS } from "./model/print-tool.ts";
 export {
   bindCustomProductCustomerIfNull,

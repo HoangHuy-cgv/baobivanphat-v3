@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { isLineFull, lineLedger } from "./order.ts";
 import {
+  deliveryLineFacts,
+  deliverySource,
   deliverableMicros,
   deliveryPaymentRefusal,
   deliveryQuantityRefusal,
@@ -143,6 +145,45 @@ describe("delivery silk lock", () => {
   it("refuses while any print job line is unreturned", () => {
     expect(silkDeliveryRefusal(1)).toBe("silk_job_pending");
     expect(silkDeliveryRefusal(0)).toBeNull();
+  });
+});
+
+describe("delivery source", () => {
+  it("reads silk and workshop output as production, routed pouches as purchase, and the rest as stock", () => {
+    expect(deliverySource({ productGroup: "single_film_pouch", printType: "silk_screen", route: null })).toBe("production");
+    expect(deliverySource({ productGroup: "laminated_roll", printType: "rotogravure", route: null })).toBe("production");
+    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: "in_house" })).toBe("production");
+    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: null })).toBe("production");
+    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: "combine" })).toBe("purchase");
+    expect(deliverySource({ productGroup: "laminated_pouch", printType: "rotogravure", route: "trading" })).toBe("purchase");
+    expect(deliverySource({ productGroup: "single_film_pouch", printType: "no_print", route: null })).toBe("stock");
+  });
+
+  it("reads a silk line's produced quantity from the returned good output", () => {
+    const silk = deliveryLineFacts({
+      productGroup: "single_film_pouch",
+      printType: "silk_screen",
+      route: null,
+      orderedMicros: 500 * PIECE,
+      quantityMicros: 500 * PIECE,
+      deliveredMicros: 0,
+      producedMicros: 900 * PIECE,
+      silkReturnedGoodMicros: 500 * PIECE,
+    });
+    expect(silk).toMatchObject({ source: "production", producedMicros: 500 * PIECE });
+    expect(deliveryQuantityRefusal(silk)).toBeNull();
+
+    const workshop = deliveryLineFacts({
+      productGroup: "laminated_pouch",
+      printType: "rotogravure",
+      route: "in_house",
+      orderedMicros: 500 * PIECE,
+      quantityMicros: 500 * PIECE,
+      deliveredMicros: 0,
+      producedMicros: 480 * PIECE,
+      silkReturnedGoodMicros: 900 * PIECE,
+    });
+    expect(workshop).toMatchObject({ source: "production", producedMicros: 480 * PIECE });
   });
 });
 

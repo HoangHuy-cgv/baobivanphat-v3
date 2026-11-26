@@ -173,6 +173,10 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
+  cancel_draft_delivery: {
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
   cancel_draft_order: {
     allow: ["director", "accountant", "sales"],
     scoped: [{ role: "sales", note: "own draft DH" }],
