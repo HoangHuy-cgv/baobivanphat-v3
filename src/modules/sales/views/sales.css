@@ -1002,6 +1002,18 @@
   color: var(--text-faint);
 }
 
+.quote-chips--wrap .quote-chip {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  height: auto;
+  min-height: 36px;
+  line-height: 1.3;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  word-break: break-word;
+}
+
 .quote-dim-bar {
   display: flex;
   align-items: center;

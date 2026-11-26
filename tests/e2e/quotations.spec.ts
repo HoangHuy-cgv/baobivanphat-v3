@@ -207,7 +207,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(workshop.getByTestId("quote-spec-cockpit")).toBeVisible();
     await expect(workshop.getByTestId("quote-cockpit-material")).toHaveText("PET / MPET / PE Sữa");
     await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Túi đáy đứng");
-    await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Zipper bấm");
+    await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Zipper");
     await expect(workshop.getByTestId("quote-cockpit-size")).toContainText("220 × 150");
     await expect(workshop.getByTestId("quote-workshop-price-form")).toBeVisible();
 
@@ -626,14 +626,47 @@ test("Q1 Option A pouch matrix: laminated spout defaults plus single-film one-ro
   await sales.getByTestId("quote-customer-select").selectOption(customerId);
   await sales.getByTestId("quote-brand-input").fill("MaTran");
 
-  await test.step("laminated stand_up spout_16 auto-defaults plus exception chips", async () => {
+  await test.step("laminated stand_up exception chips follow the selected closure", async () => {
     await sales.getByTestId("quote-group-laminated_pouch").click();
     await sales.getByTestId("quote-style-stand_up_pouch").click();
+
+    await expect(sales.getByTestId("quote-closure-zipper")).toHaveText("Zipper");
+    await expect(sales.getByTestId("quote-style-quad_seal")).toHaveText("Túi xếp hông 4 cạnh (4 biên)");
+
+    await sales.getByTestId("quote-closure-open").click();
+    await expect(sales.getByTestId("quote-closure-open")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-closure-spout_16")).not.toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-hang_hole")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-no_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-side_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-add_fit_handle")).toHaveCount(0);
+
+    await sales.getByTestId("quote-closure-zipper").click();
+    await expect(sales.getByTestId("quote-closure-zipper")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-hang_hole")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-no_handle")).toHaveCount(0);
+
+    await sales.getByTestId("quote-closure-spout_10").click();
+    await expect(sales.getByTestId("quote-closure-spout_10")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-add_fit_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-no_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toHaveCount(0);
+
     await sales.getByTestId("quote-closure-spout_16").click();
+    await expect(sales.getByTestId("quote-closure-spout_16")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-closure-open")).not.toHaveClass(/is-on/);
     await expect(sales.getByTestId("quote-closure-open")).toBeVisible();
     await expect(sales.getByTestId("quote-closure-spout_10")).toBeVisible();
     await expect(sales.getByTestId("quote-exception-no_handle")).toBeVisible();
     await expect(sales.getByTestId("quote-exception-side_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-add_fit_handle")).toHaveCount(0);
+
+    await sales.getByTestId("quote-closure-open").click();
+    await expect(sales.getByTestId("quote-closure-open")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toBeVisible();
     await captureInto(sales, "q3-laminated-spout-drawer");
   });
 
@@ -643,6 +676,7 @@ test("Q1 Option A pouch matrix: laminated spout defaults plus single-film one-ro
     await expect(sales.getByTestId("quote-style-die_cut_handle")).toBeVisible();
     await expect(sales.getByTestId("quote-style-adhesive_tape_bag")).toBeVisible();
     await expect(sales.getByTestId("quote-style-flat_open_bag")).toBeVisible();
+    await expect(sales.getByText("---")).toHaveCount(0);
     await expect(sales.getByTestId("quote-closure-open")).toHaveCount(0);
     await expect(sales.getByTestId("quote-closure-zipper")).toHaveCount(0);
     await sales.getByTestId("quote-style-flat_open_bag").click();

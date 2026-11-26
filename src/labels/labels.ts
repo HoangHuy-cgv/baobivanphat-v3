@@ -116,7 +116,7 @@ export const LABELS = {
     adhesive_tape: "Dán keo",
     open: "Miệng hở",
     spout: "Vòi",
-    zipper: "Zipper bấm",
+    zipper: "Zipper",
     zipper_slider: "Zipper kéo",
   },
   code_pattern: {

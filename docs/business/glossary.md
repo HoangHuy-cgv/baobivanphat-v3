@@ -358,7 +358,7 @@ Three dimensions, deliberately separate from the style, plus the handle.
 | Code | Label |
 | :--- | :--- |
 | `closure/open` | Miệng hở |
-| `closure/zipper` | Zipper bấm |
+| `closure/zipper` | Zipper |
 | `closure/zipper_slider` | Zipper kéo |
 | `closure/adhesive_tape` | Dán keo |
 | `closure/spout` | Vòi |

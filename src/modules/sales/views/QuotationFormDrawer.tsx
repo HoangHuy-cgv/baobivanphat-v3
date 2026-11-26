@@ -385,7 +385,7 @@ export function QuotationFormDrawer({
 
         {draft.productGroup !== "laminated_roll" ? (
           <>
-            <div className="quote-chips-3" role="group" aria-label={labelFor("field", "pouch_style")}>
+            <div className={`quote-chips-${pouchOptions.length === 4 ? 4 : 3} quote-chips--wrap`} role="group" aria-label={labelFor("field", "pouch_style")}>
               {pouchOptions.map((style) => (
                 <QuoteChipButton
                   key={style}
@@ -394,11 +394,6 @@ export function QuotationFormDrawer({
                   onClick={() => switchPouchStyle(style)}
                 >
                   {QUOTE_POUCH_STYLE_LABEL[style] ?? style}
-                </QuoteChipButton>
-              ))}
-              {Array.from({ length: Math.max(0, 6 - pouchOptions.length) }).map((_, idx) => (
-                <QuoteChipButton key={`lock-style-${idx}`} locked>
-                  ---
                 </QuoteChipButton>
               ))}
             </div>
