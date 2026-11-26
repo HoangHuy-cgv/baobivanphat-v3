@@ -124,11 +124,25 @@
 }
 
 .inventory-delivery__photo-pick {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   font-size: var(--text-compact);
+  cursor: pointer;
+}
+
+.inventory-delivery__photo-pick input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.inventory-delivery__file-name {
+  color: var(--text-muted);
 }
 
 .inventory-delivery__photo {

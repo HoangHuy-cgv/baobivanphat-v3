@@ -331,6 +331,7 @@ function CandidateDrawer({
               data-testid="delivery-photo-input"
               onChange={(event) => setFile(event.target.files?.[0] ?? null)}
             />
+            <span className="inventory-delivery__file-name">{file?.name ?? ""}</span>
           </label>
         </div>
         <div className="drawer-footer">
