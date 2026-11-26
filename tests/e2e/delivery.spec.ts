@@ -15,10 +15,31 @@ const ACCOUNTANT_PHONE = "0901000002";
 const DIRECTOR_PHONE = "0901000003";
 const SALES_PHONE = "0901000004";
 
-const PNG = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
-  "base64",
-);
+async function signedSlip(
+  browser: Browser,
+  input: { customer: string; orderCode: string; quantity: string },
+): Promise<Buffer> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.setContent(
+    '<body style="margin:0;background:#fff;color:#111;font-family:Arial,sans-serif">' +
+      '<div style="width:640px;height:420px;box-sizing:border-box;padding:32px">' +
+      '<h1 style="margin:0;font-size:24px">PHIẾU GIAO HÀNG</h1>' +
+      `<p style="margin:4px 0 28px;font-size:14px;color:#444">Bao Bì Vạn Phát · ${input.orderCode}</p>` +
+      '<table style="width:100%;border-collapse:collapse;font-size:14px">' +
+      `<tr><td style="padding:6px 0;color:#666">Khách hàng</td><td style="padding:6px 0">${input.customer}</td></tr>` +
+      '<tr><td style="padding:6px 0;color:#666">Sản phẩm</td><td style="padding:6px 0">Túi màng đơn</td></tr>' +
+      `<tr><td style="padding:6px 0;color:#666">Số lượng</td><td style="padding:6px 0">${input.quantity}</td></tr>` +
+      '</table>' +
+      '<div style="display:flex;justify-content:space-between;margin-top:56px;font-size:13px">' +
+      '<div>Người giao<svg width="150" height="48" viewBox="0 0 150 48"><path d="M6 32c16-18 24-18 32-4s18 14 30 0 22-14 34-2 18 8 42-10" fill="none" stroke="#1a3a6b" stroke-width="2"/></svg></div>' +
+      '<div>Người nhận<svg width="150" height="48" viewBox="0 0 150 48"><path d="M8 34c20-20 28-6 40 0s20 6 30-6 22-10 34 2 20 6 28-4" fill="none" stroke="#1a3a6b" stroke-width="2"/></svg></div>' +
+      '</div></div></body>',
+  );
+  const image = await page.screenshot({ type: "png", clip: { x: 0, y: 0, width: 640, height: 420 } });
+  await context.close();
+  return image;
+}
 
 type Reply = Record<string, unknown> & { status: number; error?: string };
 
@@ -155,6 +176,16 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
 
   await director.context().close();
 
+  const slip = await signedSlip(browser, {
+    customer: `Công nợ ${stamp}`,
+    orderCode: credit.code,
+    quantity: "600 kg",
+  });
+  const unpaidSlip = await signedSlip(browser, {
+    customer: `Trả sau ${stamp}`,
+    orderCode: unpaid.code,
+    quantity: "200 kg",
+  });
   const accountant = await newPage(browser, ACCOUNTANT_PHONE);
   await accountant.goto("/inventory?view=delivery");
   await expect(accountant.getByTestId("inventory-page")).toBeVisible();
@@ -174,7 +205,7 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
   await expect(accountant.getByTestId(`delivery-line-qty-${creditLineId}`)).toHaveValue("600");
   await accountant
     .getByTestId("delivery-photo-input")
-    .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: PNG });
+    .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: slip });
 
   const [createdResponse] = await Promise.all([
     accountant.waitForResponse(
@@ -232,7 +263,9 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
   expect(reopenedPhoto.status()).toBe(200);
   expect(reopenedPhoto.headers()["content-type"]).toContain("image/png");
 
+  await captureEvidence(accountant, "d1-px-delivery-drawer");
   await accountant.getByRole("button", { name: "Đóng" }).click();
+  await captureEvidence(accountant, "d1-px-delivery-board");
   await accountant.getByTestId("delivery-tab-candidates").click();
   await expect(accountant.getByTestId(`delivery-candidate-${credit.id}`)).toHaveCount(0);
 
@@ -253,7 +286,7 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
   await expect(accountant.getByTestId("delivery-draft-drawer")).toBeVisible();
   await accountant
     .getByTestId("delivery-photo-input")
-    .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: PNG });
+    .setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: unpaidSlip });
   const [unpaidResponse] = await Promise.all([
     accountant.waitForResponse(
       (response) =>
@@ -283,10 +316,8 @@ test("D1-PX delivery note draft, photo, confirm, and refusal", { tag: ["@D1"] },
     "Phải thu đủ trước khi giao hàng",
   );
 
+  await captureEvidence(accountant, "d1-px-delivery-refusal");
   await accountant.getByRole("button", { name: "Đóng" }).click();
-  await accountant.getByTestId(`delivery-note-${created.id}`).click();
-  await expect(accountant.getByTestId("delivery-photo")).toBeVisible();
-  await captureEvidence(accountant, "d1-px-delivery");
 
   await accountant.context().close();
 });
