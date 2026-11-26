@@ -48,7 +48,8 @@ settled for an upcoming screen.
 | `closure` | pouch closure values | §6 | shipped |
 | `code_pattern` | document and master code patterns | §15 | planned |
 | `colour` | stocked colours | §3 | shipped |
-| `delivery_state` | delivery states | §2.3 | planned |
+| `delivery_state` | delivery states | §2.3 | shipped |
+| `delivery_block` | delivery readiness values | §4.1 of [flow.md](flow.md); a candidate chip, not a refusal | shipped |
 | `empty` | the empty state of a list screen | §13; one sentence serves every list screen | shipped |
 | `employee_status` | employee statuses | §28 | shipped |
 | `entity` | documents, masters, and their lines | A document label is `Đơn | Phiếu | Lệnh` plus its object (§2.4) | shipped |
@@ -610,6 +611,7 @@ Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 | `screen/purchase` | Mua hàng |
 | `screen/production` | Sản xuất |
 | `screen/inventory` | Kho |
+| `screen/delivery` | Giao hàng |
 | `screen/money` | Tài chính |
 | `screen/blowing` | Máy thổi |
 
@@ -1225,3 +1227,27 @@ pouches). Free-text notes stay allowed; the drawer never invents a chip outside 
 | `quote_exception/vent_holes` | Đục lỗ thông hơi | Punch vent holes so stacked bags do not balloon. |
 | `quote_exception/zipper_mouth` | Miệng zipper | Close with a zipper on a flat open bag; sets `closure` to `zipper`. |
 | `quote_exception/tube_side_gusset` | Xếp hông màng ống | Blow the tube-film side gusset on a flat open bag. |
+
+## 31. Delivery note labels
+
+The `/inventory` delivery view (`?view=delivery`), its candidate board, and its note drawer.
+State labels stay in §2.3 and the refusal labels in §25.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/delivery_candidates` | Chờ giao | The sub-tab that lists orders with a deliverable quantity. |
+| `field/delivery_notes` | Phiếu giao | The sub-tab that lists every delivery note newest first. |
+| `field/order_code` | Đơn hàng | The order a delivery candidate or note belongs to. |
+| `field/delivery_code` | Mã phiếu giao | The delivery note's `PX` code. |
+| `field/deliverable_quantity` | Có thể giao | The quantity the line can still deliver. |
+| `field/delivered_quantity` | Đã giao | The quantity already posted on `delivery_done` notes. |
+| `field/proof_photo` | Ảnh phiếu giao | The photo of the signed paper slip. |
+| `action/save_delivery_draft` | Lưu nháp giao | Stores the candidate quantities and photo as a `delivery_draft`. |
+| `action/choose_photo` | Chọn ảnh | Opens the file picker for the signed-slip photo. |
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `delivery_block/ready` | Đủ điều kiện giao | The candidate passes the payment, silk, and accessory checks. |
+| `delivery_block/delivery_unpaid` | Phải thu đủ trước khi giao hàng | A `prepaid` or `postpaid` order still owes money. |
+| `delivery_block/silk_job_pending` | Hàng in lụa chưa về hết | A silk print job line of the order is unreturned. |
+| `delivery_block/accessories_pending` | Bước phụ kiện chưa hoàn tất | An accessory step on the line is not done. |
