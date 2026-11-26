@@ -124,6 +124,7 @@ function inputOf(row: typeof product.$inferSelect): ProductInput {
     pouchStyle: row.pouchStyle,
     sealType: row.sealType,
     closure: row.closure,
+    spoutMm: null,
     features: row.features,
     handleType: row.handleType,
     cutPitchMm: row.cutPitchMm,

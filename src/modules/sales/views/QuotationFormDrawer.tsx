@@ -9,17 +9,18 @@ import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
 import {
   LAMINATED_STRUCTURE_LAYERS,
   QUOTATION_GROUPS,
+  QUOTE_CLOSURE_CHIP_LABEL,
   QUOTE_POUCH_OPTIONS_BY_GROUP,
   QUOTE_POUCH_STYLE_LABEL,
   SINGLE_FILM_MATERIALS,
   allowedClosuresForStyle,
-  allowedFeaturesForSpec,
-  allowedHandlesForStyle,
-  allowedSealsForStyle,
   buildQuotePayload,
   defaultQtyFor,
   defaultSpecForGroup,
+  defaultUiClosureForStyle,
+  defaultsForStyleClosure,
   emptyQuoteLine,
+  exceptionChipsFor,
   isCustomQuoteGroup,
   nameHasBrand,
   needsBottomGusset as hasBottomGusset,
@@ -27,7 +28,9 @@ import {
   parseLayerChips,
   quoteQtyLabel,
   toggleLaminatedMaterial,
+  uiClosureOf,
   withBrandInName,
+  type ExceptionChip,
   type QuoteDraft,
   type QuoteDraftLine,
   type QuoteSpecDraft,
@@ -42,8 +45,25 @@ type QuoteChip = {
   onToggle: () => void;
 };
 
-function toggleList(list: string[], id: string): string[] {
-  return list.includes(id) ? list.filter((entry) => entry !== id) : [...list, id];
+function noteHas(note: string, text: string): boolean {
+  return note
+    .split("\n")
+    .map((line) => line.trim())
+    .includes(text.trim());
+}
+
+function noteAdd(note: string, text: string): string {
+  if (noteHas(note, text)) return note;
+  const clean = note.replace(/\s+$/, "");
+  return clean === "" ? text : `${clean}\n${text}`;
+}
+
+function noteRemove(note: string, text: string): string {
+  return note
+    .split("\n")
+    .filter((line) => line.trim() !== text.trim())
+    .join("\n")
+    .replace(/\s+$/, "");
 }
 
 function QuoteChipButton({
@@ -126,82 +146,18 @@ function DimCell({
   );
 }
 
-const CLOSURE_CHIP_LABEL: Record<string, string> = {
-  zipper: labelFor("closure", "zipper"),
-  spout: "Gắn vòi",
-  zipper_slider: "Zipper trượt",
-  adhesive_tape: "Băng keo dán",
-};
-
-const FEATURE_CHIP_LABEL: Record<string, string> = {
-  tear_notch: labelFor("feature", "tear_notch"),
-  hang_hole: labelFor("feature", "hang_hole"),
-  fold_over_header: "Nẹp đầu / Lỗ treo",
-};
-
-const SEAL_CHIP_LABEL: Record<string, string> = {
-  back_center: labelFor("seal_type", "back_center"),
-  back_offset: labelFor("seal_type", "back_offset"),
-};
-
-function closureChip(key: string, current: string, onChange: (next: string) => void): QuoteChip {
-  return {
-    key,
-    label: CLOSURE_CHIP_LABEL[key] ?? key,
-    testId: `quote-closure-${key}`,
-    active: current === key,
-    onToggle: () => onChange(current === key ? "open" : key),
-  };
-}
-
-function featureChip(key: string, features: string[], onChange: (next: string[]) => void): QuoteChip {
-  return {
-    key,
-    label: FEATURE_CHIP_LABEL[key] ?? key,
-    testId: `quote-feature-${key}`,
-    active: features.includes(key),
-    onToggle: () => onChange(toggleList(features, key)),
-  };
-}
-
-function sealChip(key: string, current: string, onChange: (next: string) => void): QuoteChip {
-  return {
-    key,
-    label: SEAL_CHIP_LABEL[key] ?? key,
-    testId: `quote-seal-${key}`,
-    active: current === key,
-    onToggle: () => onChange(current === key ? "none" : key),
-  };
-}
-
-function packagingChips(
-  group: ProductGroup,
-  style: string,
-  spec: QuoteSpecDraft,
-  patchSpec: (patch: Partial<QuoteSpecDraft>) => void,
-): { closures: QuoteChip[]; features: QuoteChip[] } {
-  const close = (key: string) =>
-    closureChip(key, spec.closure, (closure) => patchSpec({ closure }));
-  const feat = (key: string) =>
-    featureChip(key, spec.features, (features) => patchSpec({ features }));
-  const seal = (key: string) =>
-    sealChip(key, spec.sealType, (sealType) => patchSpec({ sealType }));
-  if (style === "stand_up_pouch") {
-    return { closures: [close("zipper"), close("spout")], features: [feat("tear_notch"), feat("hang_hole")] };
-  }
-  if (style === "three_side_seal") {
-    return { closures: [close("zipper")], features: [feat("tear_notch"), feat("hang_hole")] };
-  }
-  if (style === "flat_bottom_pouch") {
-    return { closures: [close("zipper"), close("zipper_slider")], features: [feat("tear_notch")] };
-  }
-  if (style === "side_gusset" || style === "quad_seal") {
-    return { closures: [close("spout")], features: [seal("back_center"), seal("back_offset")] };
-  }
-  if (group === "single_film_pouch") {
-    return { closures: [close("adhesive_tape")], features: [feat("tear_notch"), feat("fold_over_header")] };
-  }
-  return { closures: [], features: [] };
+function exceptionChips(
+  draft: QuoteDraft,
+  onToggle: (chip: ExceptionChip) => void,
+): QuoteChip[] {
+  const uiClosure = uiClosureOf(draft.spec);
+  return exceptionChipsFor(draft.productGroup, draft.spec.pouchStyle, uiClosure).map((chip) => ({
+    key: chip.key,
+    label: chip.label,
+    testId: chip.testId,
+    active: noteHas(draft.note, chip.note),
+    onToggle: () => onToggle(chip),
+  }));
 }
 
 export function QuotationFormDrawer({
@@ -270,24 +226,29 @@ export function QuotationFormDrawer({
   }
 
   function switchPouchStyle(style: string) {
-    const closures = allowedClosuresForStyle(style);
-    const seals = allowedSealsForStyle(style);
-    const handles = allowedHandlesForStyle(style);
-    const allowedFeatures = allowedFeaturesForSpec(draft.productGroup, style);
-    const nextClosure = closures.includes(spec.closure) ? spec.closure : closures[0]!;
-    const nextSeal = seals.includes(spec.sealType)
-      ? spec.sealType
-      : style === "pillow_bag" && seals.includes("back_center")
-        ? "back_center"
-        : seals[0]!;
-    const nextHandle = handles.includes(spec.handleType) ? spec.handleType : "none";
-    const nextFeatures = spec.features.filter((entry) => allowedFeatures.includes(entry));
-    patchSpec({
-      pouchStyle: style,
-      closure: nextClosure,
-      sealType: nextSeal,
-      handleType: nextHandle,
-      features: nextFeatures,
+    const current = uiClosureOf(spec);
+    const allowed = allowedClosuresForStyle(style);
+    const nextUi = allowed.includes(current) ? current : defaultUiClosureForStyle(style);
+    patchSpec({ pouchStyle: style, ...defaultsForStyleClosure(draft.productGroup, style, nextUi) });
+  }
+
+  function toggleException(chip: ExceptionChip) {
+    const active = noteHas(draft.note, chip.note);
+    const patch = active ? chip.off : chip.on;
+    const nextSpec = { ...draft.spec };
+    if (patch.closure !== undefined) nextSpec.closure = patch.closure;
+    if (patch.spoutMm !== undefined) nextSpec.spoutMm = patch.spoutMm;
+    if (patch.sealType !== undefined) nextSpec.sealType = patch.sealType;
+    if (patch.handleType !== undefined) nextSpec.handleType = patch.handleType;
+    if (patch.toggleFeature) {
+      nextSpec.features = nextSpec.features.includes(patch.toggleFeature)
+        ? nextSpec.features.filter((entry) => entry !== patch.toggleFeature)
+        : [...nextSpec.features, patch.toggleFeature];
+    }
+    onDraft({
+      ...draft,
+      note: active ? noteRemove(draft.note, chip.note) : noteAdd(draft.note, chip.note),
+      spec: nextSpec,
     });
   }
 
@@ -343,12 +304,20 @@ export function QuotationFormDrawer({
     !pending &&
     draft.customerId !== "" &&
     (draft.lines.length > 0 || draft.primaryName.trim() !== "");
-  const { closures: closureChips, features: featureChips } = packagingChips(
-    draft.productGroup,
-    spec.pouchStyle,
-    spec,
-    patchSpec,
-  );
+  const uiClosure = uiClosureOf(spec);
+  const closureChips: QuoteChip[] =
+    draft.productGroup === "laminated_pouch"
+      ? allowedClosuresForStyle(spec.pouchStyle).map((key) => ({
+          key,
+          label: QUOTE_CLOSURE_CHIP_LABEL[key] ?? key,
+          testId: `quote-closure-${key}`,
+          active: uiClosure === key,
+          onToggle: () =>
+            patchSpec({ ...defaultsForStyleClosure(draft.productGroup, spec.pouchStyle, key) }),
+        }))
+      : [];
+  const chips: QuoteChip[] =
+    draft.productGroup === "laminated_roll" ? [] : exceptionChips(draft, toggleException);
 
   return (
     <Form method="post" className="order-create">
@@ -416,7 +385,7 @@ export function QuotationFormDrawer({
 
         {draft.productGroup !== "laminated_roll" ? (
           <>
-            <div className="quote-chips-3" role="group" aria-label={labelFor("field", "pouch_style")}>
+            <div className={`quote-chips-${pouchOptions.length === 4 ? 4 : 3} quote-chips--wrap`} role="group" aria-label={labelFor("field", "pouch_style")}>
               {pouchOptions.map((style) => (
                 <QuoteChipButton
                   key={style}
@@ -427,15 +396,9 @@ export function QuotationFormDrawer({
                   {QUOTE_POUCH_STYLE_LABEL[style] ?? style}
                 </QuoteChipButton>
               ))}
-              {Array.from({ length: Math.max(0, 6 - pouchOptions.length) }).map((_, idx) => (
-                <QuoteChipButton key={`lock-style-${idx}`} locked>
-                  ---
-                </QuoteChipButton>
-              ))}
             </div>
 
-            <QuoteChipRow chips={closureChips} label="Kiểu đóng gói miệng" />
-            <QuoteChipRow chips={featureChips} label="Phụ kiện túi" />
+            <QuoteChipRow chips={closureChips} label={labelFor("field", "closure")} />
           </>
         ) : null}
 
@@ -759,6 +722,10 @@ export function QuotationFormDrawer({
               })}
             </tbody>
           </table>
+        ) : null}
+
+        {chips.length > 0 ? (
+          <QuoteChipRow chips={chips} label={labelFor("field", "exception_chips")} />
         ) : null}
 
         <div className="quote-media-split">

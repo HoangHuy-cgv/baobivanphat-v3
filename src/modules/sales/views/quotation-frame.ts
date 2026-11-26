@@ -48,6 +48,8 @@ export const QUOTE_POUCH_STYLE_LABEL: Record<string, string> = {
   quad_seal: labelFor("pouch_style", "quad_seal"),
   t_shirt_bag: labelFor("pouch_style", "t_shirt_bag"),
   die_cut_handle: labelFor("pouch_style", "die_cut_handle"),
+  adhesive_tape_bag: labelFor("pouch_style", "adhesive_tape_bag"),
+  flat_open_bag: labelFor("pouch_style", "flat_open_bag"),
 };
 
 const QUOTE_SEAL_TYPE_LABEL: Record<string, string> = {
@@ -56,12 +58,38 @@ const QUOTE_SEAL_TYPE_LABEL: Record<string, string> = {
   none: labelFor("seal_type", "none"),
 };
 
+export const QUOTE_CLOSURE_CHIP_LABEL: Record<string, string> = {
+  open: labelFor("closure", "open"),
+  zipper: labelFor("closure", "zipper"),
+  spout_10: labelFor("spout", "spout_10_center"),
+  spout_16: labelFor("spout", "spout_16_corner"),
+};
+
 const QUOTE_CLOSURE_LABEL: Record<string, string> = {
   open: labelFor("closure", "open"),
   zipper: labelFor("closure", "zipper"),
   zipper_slider: labelFor("closure", "zipper_slider"),
   adhesive_tape: labelFor("closure", "adhesive_tape"),
   spout: labelFor("closure", "spout"),
+};
+
+export const QUOTE_EXCEPTION_LABEL: Record<string, string> = {
+  no_handle: labelFor("quote_exception", "no_handle"),
+  side_handle: labelFor("quote_exception", "side_handle"),
+  add_fit_handle: labelFor("quote_exception", "add_fit_handle"),
+  punch_side_handle: labelFor("quote_exception", "punch_side_handle"),
+  hang_hole: labelFor("quote_exception", "hang_hole"),
+  add_tag: labelFor("quote_exception", "add_tag"),
+  tear_notch: labelFor("quote_exception", "tear_notch"),
+  one_way_valve: labelFor("quote_exception", "one_way_valve"),
+  offset_back_seal: labelFor("quote_exception", "offset_back_seal"),
+  tin_tie: labelFor("quote_exception", "tin_tie"),
+  deep_side_gusset: labelFor("quote_exception", "deep_side_gusset"),
+  standing_bottom_gusset: labelFor("quote_exception", "standing_bottom_gusset"),
+  folded_header: labelFor("quote_exception", "folded_header"),
+  vent_holes: labelFor("quote_exception", "vent_holes"),
+  zipper_mouth: labelFor("quote_exception", "zipper_mouth"),
+  tube_side_gusset: labelFor("quote_exception", "tube_side_gusset"),
 };
 
 const QUOTE_HANDLE_LABEL: Record<string, string> = {
@@ -94,50 +122,146 @@ export const QUOTE_POUCH_OPTIONS_BY_GROUP: Record<ProductGroup, readonly string[
     "flat_bottom_pouch",
     "quad_seal",
   ],
-  single_film_pouch: ["t_shirt_bag", "die_cut_handle", "pillow_bag"],
+  single_film_pouch: ["t_shirt_bag", "die_cut_handle", "adhesive_tape_bag", "flat_open_bag"],
   laminated_roll: [],
   tui_ngcs: [],
 };
 
+export const SINGLE_FILM_DEFAULT_CLOSURE: Record<string, string> = {
+  t_shirt_bag: "open",
+  die_cut_handle: "open",
+  adhesive_tape_bag: "adhesive_tape",
+  flat_open_bag: "open",
+};
+
 export function allowedClosuresForStyle(pouchStyle: string): readonly string[] {
-  if (pouchStyle === "stand_up_pouch") return ["open", "zipper", "zipper_slider", "spout"];
-  if (pouchStyle === "three_side_seal") return ["open", "zipper"];
-  if (pouchStyle === "side_gusset" || pouchStyle === "quad_seal") return ["open", "spout"];
-  if (pouchStyle === "flat_bottom_pouch") return ["open", "zipper", "zipper_slider"];
-  if (pouchStyle === "pillow_bag") return ["open", "adhesive_tape"];
-  return ["open"];
-}
-
-export function allowedSealsForStyle(pouchStyle: string): readonly string[] {
-  if (pouchStyle === "stand_up_pouch" || pouchStyle === "side_gusset" || pouchStyle === "pillow_bag") {
-    return ["none", "back_center", "back_offset"];
-  }
-  return ["none"];
-}
-
-export function allowedHandlesForStyle(pouchStyle: string): readonly string[] {
+  if (pouchStyle === "stand_up_pouch") return ["open", "zipper", "spout_10", "spout_16"];
   if (
-    pouchStyle === "stand_up_pouch" ||
+    pouchStyle === "three_side_seal" ||
+    pouchStyle === "pillow_bag" ||
     pouchStyle === "side_gusset" ||
     pouchStyle === "flat_bottom_pouch" ||
     pouchStyle === "quad_seal"
   ) {
-    return ["none", "fit_handle"];
+    return ["open", "zipper"];
   }
-  return ["none"];
+  return [SINGLE_FILM_DEFAULT_CLOSURE[pouchStyle] ?? "open"];
 }
 
-export function allowedFeaturesForSpec(group: ProductGroup, pouchStyle: string): readonly string[] {
-  if (group === "laminated_roll") return [];
+export function defaultUiClosureForStyle(pouchStyle: string): string {
+  if (pouchStyle === "stand_up_pouch") return "open";
+  if (
+    pouchStyle === "three_side_seal" ||
+    pouchStyle === "pillow_bag" ||
+    pouchStyle === "side_gusset" ||
+    pouchStyle === "flat_bottom_pouch" ||
+    pouchStyle === "quad_seal"
+  ) {
+    return "open";
+  }
+  return SINGLE_FILM_DEFAULT_CLOSURE[pouchStyle] ?? "open";
+}
+
+export function uiClosureOf(spec: Pick<QuoteSpecDraft, "closure" | "spoutMm">): string {
+  if (spec.closure !== "spout") return spec.closure;
+  return spec.spoutMm === "16" ? "spout_16" : "spout_10";
+}
+
+export type SpecDefaults = Pick<
+  QuoteSpecDraft,
+  "sealType" | "closure" | "spoutMm" | "handleType" | "features"
+>;
+
+export function defaultsForStyleClosure(
+  group: ProductGroup,
+  pouchStyle: string,
+  uiClosure: string,
+): SpecDefaults {
   if (group === "single_film_pouch") {
-    if (pouchStyle === "pillow_bag") return ["tear_notch", "fold_over_header"];
-    if (pouchStyle === "die_cut_handle") return ["fold_over_header"];
-    return [];
+    return {
+      sealType: "none",
+      closure: SINGLE_FILM_DEFAULT_CLOSURE[pouchStyle] ?? "open",
+      spoutMm: "",
+      handleType: "none",
+      features: [],
+    };
   }
-  if (pouchStyle === "stand_up_pouch" || pouchStyle === "three_side_seal") {
-    return ["tear_notch", "hang_hole", "tag"];
+  if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_16") {
+    return { sealType: "none", closure: "spout", spoutMm: "16", handleType: "fit_handle", features: [] };
   }
-  return ["tear_notch", "tag"];
+  if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_10") {
+    return { sealType: "none", closure: "spout", spoutMm: "10", handleType: "none", features: [] };
+  }
+  if (pouchStyle === "side_gusset" || pouchStyle === "pillow_bag") {
+    return { sealType: "back_center", closure: uiClosure, spoutMm: "", handleType: "none", features: [] };
+  }
+  return { sealType: "none", closure: uiClosure, spoutMm: "", handleType: "none", features: [] };
+}
+
+export type ExceptionChipPatch = Partial<QuoteSpecDraft> & {
+  toggleFeature?: string;
+};
+
+export type ExceptionChip = {
+  key: string;
+  label: string;
+  testId: string;
+  note: string;
+  on: ExceptionChipPatch;
+  off: ExceptionChipPatch;
+};
+
+function chip(
+  key: string,
+  on: ExceptionChipPatch = {},
+  off: ExceptionChipPatch = {},
+): ExceptionChip {
+  const label = QUOTE_EXCEPTION_LABEL[key] ?? key;
+  return { key, label, testId: `quote-exception-${key}`, note: label, on, off };
+}
+
+export function exceptionChipsFor(
+  group: ProductGroup,
+  pouchStyle: string,
+  uiClosure: string,
+): ExceptionChip[] {
+  if (group === "single_film_pouch") {
+    if (pouchStyle === "t_shirt_bag") return [chip("deep_side_gusset")];
+    if (pouchStyle === "die_cut_handle") return [chip("standing_bottom_gusset")];
+    if (pouchStyle === "adhesive_tape_bag") {
+      return [chip("folded_header"), chip("hang_hole"), chip("vent_holes")];
+    }
+    return [
+      chip("zipper_mouth", { closure: "zipper" }, { closure: "open" }),
+      chip("tube_side_gusset"),
+    ];
+  }
+  if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_16") {
+    return [chip("no_handle", { handleType: "none" }, { handleType: "fit_handle" }), chip("side_handle")];
+  }
+  if (pouchStyle === "stand_up_pouch" && uiClosure === "spout_10") {
+    return [chip("add_fit_handle", { handleType: "fit_handle" }, { handleType: "none" })];
+  }
+  if (pouchStyle === "stand_up_pouch") {
+    return [chip("punch_side_handle"), chip("hang_hole")];
+  }
+  if (pouchStyle === "three_side_seal") {
+    return [
+      chip("add_tag", { toggleFeature: "tag" }, { toggleFeature: "tag" }),
+      chip("hang_hole"),
+      chip("tear_notch"),
+    ];
+  }
+  if (pouchStyle === "side_gusset") {
+    return [
+      chip("add_tag", { toggleFeature: "tag" }, { toggleFeature: "tag" }),
+      chip("one_way_valve"),
+      chip("offset_back_seal"),
+    ];
+  }
+  if (pouchStyle === "quad_seal") return [chip("one_way_valve")];
+  if (pouchStyle === "flat_bottom_pouch") return [chip("one_way_valve"), chip("tin_tie")];
+  return [chip("offset_back_seal"), chip("hang_hole"), chip("tear_notch")];
 }
 
 export function parseLayerChips(materialSpec: string): Record<string, string | null> {
@@ -261,7 +385,12 @@ export function formatQuotePouchSummary(spec: Record<string, unknown>, group: Pr
     parts.push(QUOTE_SEAL_TYPE_LABEL[spec.sealType] ?? spec.sealType);
   }
   if (typeof spec.closure === "string" && spec.closure !== "") {
-    parts.push(QUOTE_CLOSURE_LABEL[spec.closure] ?? spec.closure);
+    if (spec.closure === "spout") {
+      const mm = spec.spoutMm === 16 || spec.spoutMm === "16" ? "spout_16_corner" : "spout_10_center";
+      parts.push(labelFor("spout", mm as "spout_16_corner" | "spout_10_center"));
+    } else {
+      parts.push(QUOTE_CLOSURE_LABEL[spec.closure] ?? spec.closure);
+    }
   }
   if (typeof spec.handleType === "string" && spec.handleType !== "" && spec.handleType !== "none") {
     parts.push(QUOTE_HANDLE_LABEL[spec.handleType] ?? spec.handleType);
@@ -302,6 +431,7 @@ export type QuoteSpecDraft = {
   pouchStyle: string;
   sealType: string;
   closure: string;
+  spoutMm: string;
   features: string[];
   handleType: string;
   lengthMm: string;
@@ -341,9 +471,10 @@ export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
   if (group === "single_film_pouch") {
     return {
       materialSpec: "PE",
-      pouchStyle: "pillow_bag",
-      sealType: "back_center",
+      pouchStyle: "t_shirt_bag",
+      sealType: "none",
       closure: "open",
+      spoutMm: "",
       features: [],
       handleType: "none",
       lengthMm: "300",
@@ -361,6 +492,7 @@ export function defaultSpecForGroup(group: ProductGroup): QuoteSpecDraft {
     pouchStyle: "stand_up_pouch",
     sealType: "none",
     closure: "open",
+    spoutMm: "",
     features: [],
     handleType: "none",
     lengthMm: "220",
@@ -416,6 +548,7 @@ function lineFromView(line: QuotationView["lines"][number]): QuoteDraftLine {
     pouchStyle: String(line.spec.pouchStyle ?? "stand_up_pouch"),
     sealType: String(line.spec.sealType ?? "none"),
     closure: String(line.spec.closure ?? "open"),
+    spoutMm: line.spec.spoutMm === 10 || line.spec.spoutMm === "10" ? "10" : line.spec.spoutMm === 16 || line.spec.spoutMm === "16" ? "16" : "",
     features: Array.isArray(line.spec.features) ? line.spec.features.map(String) : [],
     handleType: String(line.spec.handleType ?? "none"),
     lengthMm: line.spec.lengthMm ? String(line.spec.lengthMm) : "",
@@ -450,6 +583,7 @@ export function quoteDraftFromView(view: QuotationView): QuoteDraft {
           pouchStyle: first.pouchStyle,
           sealType: first.sealType,
           closure: first.closure,
+          spoutMm: first.spoutMm,
           features: first.features,
           handleType: first.handleType,
           lengthMm: first.lengthMm,
@@ -509,6 +643,7 @@ function serializeSpecLine(
     pouchStyle: spec.pouchStyle,
     sealType: spec.sealType,
     closure: spec.closure,
+    spoutMm: spec.closure === "spout" && spec.spoutMm !== "" ? Number(spec.spoutMm) : null,
     features: spec.features,
     handleType: spec.handleType,
     lengthMm: spec.lengthMm || null,

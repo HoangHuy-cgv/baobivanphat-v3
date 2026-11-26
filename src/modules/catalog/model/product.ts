@@ -22,6 +22,8 @@ export const POUCH_STYLES = [
   "pillow_bag",
   "t_shirt_bag",
   "die_cut_handle",
+  "adhesive_tape_bag",
+  "flat_open_bag",
 ] as const;
 export type PouchStyle = (typeof POUCH_STYLES)[number];
 
@@ -62,6 +64,24 @@ const SIDE_GUSSET_STYLES: readonly PouchStyle[] = [
   "quad_seal",
 ];
 
+const LAMINATED_STYLES: readonly PouchStyle[] = [
+  "stand_up_pouch",
+  "three_side_seal",
+  "side_gusset",
+  "flat_bottom_pouch",
+  "quad_seal",
+  "pillow_bag",
+];
+
+const SINGLE_FILM_STYLES: readonly PouchStyle[] = [
+  "t_shirt_bag",
+  "die_cut_handle",
+  "adhesive_tape_bag",
+  "flat_open_bag",
+];
+
+const SPOUT_SIZES_MM: readonly number[] = [10, 16];
+
 export type ProductInput = {
   name: string;
   productGroup: ProductGroup;
@@ -69,6 +89,7 @@ export type ProductInput = {
   pouchStyle: PouchStyle | null;
   sealType: SealType | null;
   closure: Closure | null;
+  spoutMm: number | null;
   features: Feature[];
   handleType: HandleType;
   cutPitchMm: number | null;
@@ -110,6 +131,8 @@ type ProductErrorCode =
   | "invalid_product_group"
   | "invalid_print_type"
   | "invalid_pouch_style"
+  | "invalid_style_group"
+  | "invalid_spout_size"
   | "pouch_style_required"
   | "laminated_roll_has_no_pouch_style"
   | "invalid_seal_type"
@@ -173,6 +196,7 @@ export function physicalSpecsEqual(left: ProductSpec, right: ProductSpec): boole
     left.pouchStyle === right.pouchStyle &&
     left.sealType === right.sealType &&
     left.closure === right.closure &&
+    left.spoutMm === right.spoutMm &&
     left.handleType === right.handleType &&
     left.cutPitchMm === right.cutPitchMm &&
     left.webWidthMm === right.webWidthMm &&
@@ -261,6 +285,32 @@ function requireDimensions(input: ProductInput): void {
 }
 
 function assertGroupRules(input: ProductInput): void {
+  if (input.pouchStyle !== null) {
+    if (input.productGroup === "laminated_pouch" && !LAMINATED_STYLES.includes(input.pouchStyle)) {
+      throw new ProductError(
+        "invalid_style_group",
+        `${input.pouchStyle} is not a laminated_pouch style`,
+      );
+    }
+    if (input.productGroup === "single_film_pouch" && !SINGLE_FILM_STYLES.includes(input.pouchStyle)) {
+      throw new ProductError(
+        "invalid_style_group",
+        `${input.pouchStyle} is not a single_film_pouch style`,
+      );
+    }
+  }
+  if (input.spoutMm !== null) {
+    if (
+      input.closure !== "spout" ||
+      input.pouchStyle !== "stand_up_pouch" ||
+      !SPOUT_SIZES_MM.includes(input.spoutMm)
+    ) {
+      throw new ProductError(
+        "invalid_spout_size",
+        "a spout size is 10 or 16 mm on a stand_up_pouch with a spout closure",
+      );
+    }
+  }
   if (input.productGroup === "tui_ngcs") {
     if (input.pouchStyle !== "stand_up_pouch") {
       throw new ProductError("tui_ngcs_style_fixed", "a tui_ngcs product is a stand_up_pouch");
@@ -380,6 +430,7 @@ export function parseProductInput(raw: unknown): ProductInput {
     pouchStyle: parseStyle(record, productGroup),
     sealType,
     closure,
+    spoutMm: optionalInt(record.spoutMm, "invalid_spout_size", "spout size", 1),
     features: parseFeatures(record.features),
     handleType,
     cutPitchMm: optionalInt(record.cutPitchMm, "invalid_cut_pitch", "cut pitch", 1),
@@ -459,6 +510,7 @@ export function productChanges(before: ProductInput, after: ProductInput): Field
   push("pouch_style", before.pouchStyle, after.pouchStyle);
   push("seal_type", before.sealType, after.sealType);
   push("closure", before.closure, after.closure);
+  push("spout_mm", before.spoutMm, after.spoutMm);
   push("features", before.features.join(","), after.features.join(","));
   push("handle_type", before.handleType, after.handleType);
   push("cut_pitch_mm", before.cutPitchMm, after.cutPitchMm);
@@ -493,6 +545,7 @@ export function productStructureChanges(before: ProductInput, after: ProductInpu
   push("pouch_style", before.pouchStyle, after.pouchStyle);
   push("seal_type", before.sealType, after.sealType);
   push("closure", before.closure, after.closure);
+  push("spout_mm", before.spoutMm === null ? null : String(before.spoutMm), after.spoutMm === null ? null : String(after.spoutMm));
   push("handle_type", before.handleType, after.handleType);
   push("features", featuresKey(before.features), featuresKey(after.features));
   push("customer_id", before.customerId, after.customerId);

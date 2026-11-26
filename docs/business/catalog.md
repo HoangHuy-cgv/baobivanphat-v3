@@ -49,3 +49,59 @@
 - Kiểu dáng: Đáy đứng, 8 cạnh, 3 biên, Xếp hông, Cuộn màng.
 - Phụ kiện: Vòi chiết rót, Khóa zipper, Quai xách, Rãnh xé.
 - Hình thức: Có sẵn giao ngay vs. Đặt in ống đồng theo yêu cầu.
+
+---
+
+## 4. Ma trận tương thích & mặc định quy cách túi (Option A, đã chốt)
+
+Một túi là 5 trường (style, seal, closure, features, group). Huy chốt ma trận này ngày
+2026-11-26; màn hình `Xin giá` ép đúng ma trận này, model từ chối tổ hợp trái nhóm/kiểu,
+và không màn hình nào tự chế thêm tổ hợp. Nhãn Việt Nam của mọi mã lấy từ
+[glossary.md §5, §6, §30](glossary.md).
+
+### 4.1 Túi màng ghép (`laminated_pouch`) — 2 hàng chip: `Kiểu túi` + `Kiểu miệng`
+
+Hàng `Kiểu túi` có 6 chip: `Túi đáy đứng` (`stand_up_pouch`), `Túi 3 biên`
+(`three_side_seal`), `Túi xếp hông hàn lưng` (`side_gusset`), `Túi xếp hông 4 cạnh (4 biên)`
+(`quad_seal`), `Túi 8 cạnh` (`flat_bottom_pouch`), `Túi lưng giữa` (`pillow_bag`).
+`Zipper` và `Zipper kéo` gộp thành một kiểu miệng `Zipper` duy nhất trên `Xin giá`.
+
+| `Kiểu túi` | `Kiểu miệng` được chọn | Mặc định `seal_type` | Mặc định `handle_type` | Mặc định `features` |
+| :--- | :--- | :--- | :--- | :--- |
+| `stand_up_pouch` | `Miệng hở`, `Zipper`, `Vòi 10 mm`, `Vòi 16 mm` | `none` | `fit_handle` khi `Vòi 16 mm`, còn lại `none` | `[]` |
+| `three_side_seal` | `Miệng hở`, `Zipper` | `none` | `none` | `[]` |
+| `side_gusset` | `Miệng hở`, `Zipper` | `back_center` | `none` | `[]` |
+| `quad_seal` | `Miệng hở`, `Zipper` | `none` | `none` | `[]` |
+| `flat_bottom_pouch` | `Miệng hở`, `Zipper` | `none` | `none` | `[]` |
+| `pillow_bag` | `Miệng hở`, `Zipper` | `back_center` | `none` | `[]` |
+
+`Vòi 10 mm` gắn giữa (`spout = spout_10_center`), `Vòi 16 mm` gắn góc 45 độ
+(`spout = spout_16_corner`); không bán vòi 22 mm trên `Xin giá`. `Xin giá` ẩn các hàng
+chọn tay `Hàn lưng`, `Quai`, `Phụ kiện` và tự suy mặc định theo bảng trên.
+
+### 4.2 Túi màng đơn (`single_film_pouch`) — 1 hàng chip `Kiểu túi`, không có hàng `Kiểu miệng`
+
+| `Kiểu túi` | Mặc định `closure` | Mặc định `seal_type` | Mặc định `handle_type` | Mặc định `features` |
+| :--- | :--- | :--- | :--- | :--- |
+| `Túi quai thỏ` (`t_shirt_bag`) | `open` | `none` | `none` | `[]` |
+| `Túi hột xoài` (`die_cut_handle`) | `open` | `none` | `none` | `[]` |
+| `Túi dán miệng` (`adhesive_tape_bag`) | `adhesive_tape` | `none` | `none` | `[]` |
+| `Túi miệng bằng` (`flat_open_bag`) | `open` | `none` | `none` | `[]` |
+
+`pillow_bag` không thuộc `single_film_pouch`. `Miệng zipper` trên `Túi miệng bằng` là
+chip ngoại lệ (`closure` chuyển sang `zipper`).
+
+### 4.3 Chip ngoại lệ (`Chip ngoại lệ`) trên `Ghi chú` — theo từng cặp đã chọn
+
+- `stand_up_pouch` + `Vòi 16 mm`: `Đổi sang Không quai`, `Đổi sang Quai hông`.
+- `stand_up_pouch` + `Vòi 10 mm`: `Thêm Dập quai`.
+- `stand_up_pouch` + `Miệng hở`/`Zipper`: `Đục Quai hông`, `Đục lỗ treo`.
+- `three_side_seal`: `Có Dán tem`, `Đục lỗ treo`, `Rãnh xé`.
+- `side_gusset`: `Có Dán tem`, `Van 1 chiều (cà phê)`, `Hàn lưng lệch`.
+- `quad_seal`: `Van 1 chiều (cà phê)`.
+- `flat_bottom_pouch`: `Van 1 chiều (cà phê)`, `Nẹp thiếc`.
+- `pillow_bag`: `Hàn lưng lệch`, `Đục lỗ treo`, `Rãnh xé`.
+- `t_shirt_bag`: `Xếp hông sâu`.
+- `die_cut_handle`: `Xếp hông đáy đứng`.
+- `adhesive_tape_bag`: `Ép đầu gập`, `Đục lỗ treo`, `Đục lỗ thông hơi`.
+- `flat_open_bag`: `Miệng zipper`, `Xếp hông màng ống`.

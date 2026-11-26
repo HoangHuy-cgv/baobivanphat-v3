@@ -77,6 +77,7 @@ settled for an upcoming screen.
 | `production_badge` | stage card badges and row titles | §29; the board's cards, not a document state | shipped |
 | `purchase_order_state` | purchase order states | §2.3 | shipped |
 | `quotation_state` | quotation states | §2.1 | shipped |
+| `quote_exception` | quotation quick-exception chips | §30 | shipped |
 | `receipt_state` | receipt states | §2.3 | shipped |
 | `refusal` | refusal and status messages | §18, §23, §28 | shipped |
 | `return_reason` | return reasons | §2.5 | shipped |
@@ -86,7 +87,7 @@ settled for an upcoming screen.
 | `screen` | screens | §13; `sales` is a role and a screen | shipped |
 | `seal_type` | pouch seal values | §6 | shipped |
 | `size_class` | bulk pouch size classes | §27 | shipped |
-| `spout` | spout sizes | §6 | planned |
+| `spout` | spout sizes | §6 | shipped |
 | `stock_group` | stock groups | §14 | shipped |
 | `stock_move` | ledger movement kinds | §14 | shipped |
 | `stock_status` | stock balance states | §14 | shipped |
@@ -333,12 +334,14 @@ The pouch is five fields, not one. Full matrix and compatibility rules: `docs/bu
 | :--- | :--- | :--- |
 | `pouch_style/stand_up_pouch` | Túi đáy đứng | settled |
 | `pouch_style/three_side_seal` | Túi 3 biên | settled |
-| `pouch_style/side_gusset` | Túi xếp hông | settled |
+| `pouch_style/side_gusset` | Túi xếp hông hàn lưng | settled |
 | `pouch_style/flat_bottom_pouch` | Túi 8 cạnh | settled |
-| `pouch_style/quad_seal` | Túi 4 biên | settled |
+| `pouch_style/quad_seal` | Túi xếp hông 4 cạnh (4 biên) | settled |
 | `pouch_style/pillow_bag` | Túi lưng giữa | settled |
 | `pouch_style/t_shirt_bag` | Túi quai thỏ | settled |
 | `pouch_style/die_cut_handle` | Túi hột xoài | settled |
+| `pouch_style/adhesive_tape_bag` | Túi dán miệng | settled |
+| `pouch_style/flat_open_bag` | Túi miệng bằng | settled |
 
 `tui_ngcs` is fixed to `stand_up_pouch`. A pouch is five fields: style, seal, closure, features, and group. See `catalog.md`.
 
@@ -355,7 +358,7 @@ Three dimensions, deliberately separate from the style, plus the handle.
 | Code | Label |
 | :--- | :--- |
 | `closure/open` | Miệng hở |
-| `closure/zipper` | Zipper bấm |
+| `closure/zipper` | Zipper |
 | `closure/zipper_slider` | Zipper kéo |
 | `closure/adhesive_tape` | Dán keo |
 | `closure/spout` | Vòi |
@@ -377,9 +380,9 @@ Spouts are inner diameter. `spout_16_corner` is a corner spout set at 45 degrees
 
 | Code | Label | Note |
 | :--- | :--- | :--- |
-| `spout/spout_10_center` | Vòi 10 | 10 mm ID, centre |
-| `spout/spout_16_corner` | Vòi 16 góc | 16 mm ID, 18 mm OD, 52 mm flange, corner at 45 degrees |
-| `spout/spout_22` | Vòi 22 | 22 mm ID |
+| `spout/spout_10_center` | Vòi 10 mm | 10 mm ID, centre |
+| `spout/spout_16_corner` | Vòi 16 mm | 16 mm ID, 18 mm OD, 52 mm flange, corner at 45 degrees |
+| `spout/spout_22` | Vòi 22 mm | 22 mm ID |
 
 `tui_ngcs` requires a spout. A missing spout is a validation error, never a silent skip.
 
@@ -1072,9 +1075,10 @@ The product, print tool, and BOM forms. Field order follows the drawer.
 | `action/create_product` | Thêm sản phẩm | The button that opens the product drawer. |
 | `field/product_group` | Nhóm sản phẩm | The product group, one of the four §3 values. |
 | `field/print_type` | Kiểu in | The line's print type, one of the four §7 values. |
-| `field/pouch_style` | Kiểu túi | The pouch style, one of the eight §5 values. |
+| `field/pouch_style` | Kiểu túi | The pouch style, one of the ten §5 values. |
 | `field/seal_type` | Hàn dọc | The seal dimension, one of the three §6 values. |
-| `field/closure` | Miệng | The closure dimension, one of the five §6 values. |
+| `field/closure` | Kiểu miệng | The closure dimension, one of the five §6 values. |
+| `field/exception_chips` | Chip ngoại lệ | The context-sensitive quick-exception chips above `Ghi chú` on `Xin giá`, one of the §30 values. |
 | `field/features` | Tính năng | The feature dimension, one of the four §6 values. |
 | `field/handle_type` | Quai | The handle dimension, one of the two §6 values. |
 | `field/length_mm` | Chiều dài (mm) | Pouch length in millimetres. |
@@ -1195,3 +1199,29 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `production_badge/on` | Bật | The priority history value after the tag is attached. |
 | `production_badge/off` | Tắt | The priority history value after the tag is removed. |
 | `empty/work_orders` | Chưa có lệnh sản xuất | The sentence the board column shows when it holds no card. |
+
+## 30. Quotation quick-exception chips
+
+Option A chips on the `Xin giá` drawer, rendered right above `Ghi chú`. Each chip toggles one
+standardized note text, and the chips that change the physical spec also update the underlying
+spec flags (`zipper` closure on `flat_open_bag`, `tag` in `features`, handle overrides on spout
+pouches). Free-text notes stay allowed; the drawer never invents a chip outside this table.
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `quote_exception/no_handle` | Đổi sang Không quai | Drop the fitted handle on a 16 mm spout pouch; sets `handle_type` to `none`. |
+| `quote_exception/side_handle` | Đổi sang Quai hông | Punch the side handle hole instead of fitting a handle on a 16 mm spout pouch. |
+| `quote_exception/add_fit_handle` | Thêm Dập quai | Fit the plastic handle on a 10 mm spout pouch; sets `handle_type` to `fit_handle`. |
+| `quote_exception/punch_side_handle` | Đục Quai hông | Punch the side handle hole on a plain stand-up pouch. |
+| `quote_exception/hang_hole` | Đục lỗ treo | Punch the hanging hole for shelf display. |
+| `quote_exception/add_tag` | Có Dán tem | Add the dán tem workshop step; toggles `tag` in `features`. |
+| `quote_exception/tear_notch` | Rãnh xé | Cut the tear notch opener. |
+| `quote_exception/one_way_valve` | Van 1 chiều (cà phê) | Fit the one-way degassing valve for coffee. |
+| `quote_exception/offset_back_seal` | Hàn lưng lệch | Run the offset back seal instead of the centre seal. |
+| `quote_exception/tin_tie` | Nẹp thiếc | Fold the tin-tie reclosure on the mouth. |
+| `quote_exception/deep_side_gusset` | Xếp hông sâu | Blow the deeper side gusset on a vest bag. |
+| `quote_exception/standing_bottom_gusset` | Xếp hông đáy đứng | Add the standing bottom gusset on a die-cut bag. |
+| `quote_exception/folded_header` | Ép đầu gập | Heat-seal the folded header on a taped bag. |
+| `quote_exception/vent_holes` | Đục lỗ thông hơi | Punch vent holes so stacked bags do not balloon. |
+| `quote_exception/zipper_mouth` | Miệng zipper | Close with a zipper on a flat open bag; sets `closure` to `zipper`. |
+| `quote_exception/tube_side_gusset` | Xếp hông màng ống | Blow the tube-film side gusset on a flat open bag. |

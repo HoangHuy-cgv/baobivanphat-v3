@@ -130,7 +130,10 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await sales.getByTestId("quote-group-laminated_pouch").click();
     await sales.getByTestId("quote-style-stand_up_pouch").click();
     await sales.getByTestId("quote-closure-zipper").click();
-    await sales.getByTestId("quote-feature-tear_notch").click();
+    await expect(sales.getByTestId("quote-closure-spout_10")).toBeVisible();
+    await expect(sales.getByTestId("quote-closure-spout_16")).toBeVisible();
+    await sales.getByTestId("quote-exception-punch_side_handle").click();
+    await expect(sales.getByTestId("quote-note-input")).toHaveValue(/Đục Quai hông/);
     await sales.getByTestId("quote-print-rotogravure").click();
     await sales.getByTestId("quote-has-cyl-false").click();
     await sales.getByTestId("quote-color-count").fill("3");
@@ -204,8 +207,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(workshop.getByTestId("quote-spec-cockpit")).toBeVisible();
     await expect(workshop.getByTestId("quote-cockpit-material")).toHaveText("PET / MPET / PE Sữa");
     await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Túi đáy đứng");
-    await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Zipper bấm");
-    await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Rãnh xé");
+    await expect(workshop.getByTestId("quote-cockpit-pouch")).toContainText("Zipper");
     await expect(workshop.getByTestId("quote-cockpit-size")).toContainText("220 × 150");
     await expect(workshop.getByTestId("quote-workshop-price-form")).toBeVisible();
 
@@ -358,8 +360,8 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
           productName: `Túi Offset ${stamp}`,
           quantity: 15.5,
           materialSpec: "PE Trong",
-          pouchStyle: "pillow_bag",
-          sealType: "back_center",
+          pouchStyle: "flat_open_bag",
+          sealType: "none",
           closure: "open",
           features: [],
           handleType: "none",
@@ -592,6 +594,108 @@ test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls
     after.pageClientHeight,
   );
   await captureInto(sales, "q4-sticky-header-after");
+
+  await sales.context().close();
+});
+
+test("Q1 Option A pouch matrix: laminated spout defaults plus single-film one-row drawer", { tag: ["@Q1"] }, async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  const director = await newPage(browser, DIRECTOR_PHONE);
+  const sellerId = await salesIdOf(director, SALES_PHONE);
+  const customerRes = await api(director, "POST", "/api/catalog/partners", {
+    name: `Khach Ma Tran ${stamp}`,
+    brands: ["MaTran"],
+    roles: ["customer"],
+    customerPaymentMode: "prepaid",
+    salespersonId: sellerId,
+  });
+  expect(customerRes.status).toBe(201);
+  const customerId = must(customerRes.partner, "partner").id;
+
+  const sales = await newPage(browser, SALES_PHONE);
+  await sales.goto("/quotations");
+  await expect(sales.getByTestId("quote-create-open")).toBeVisible();
+  await sales.getByTestId("quote-create-open").click();
+
+  await sales.getByTestId("quote-customer-select").selectOption(customerId);
+  await sales.getByTestId("quote-brand-input").fill("MaTran");
+
+  await test.step("laminated stand_up exception chips follow the selected closure", async () => {
+    await sales.getByTestId("quote-group-laminated_pouch").click();
+    await sales.getByTestId("quote-style-stand_up_pouch").click();
+
+    await expect(sales.getByTestId("quote-closure-zipper")).toHaveText("Zipper");
+    await expect(sales.getByTestId("quote-style-quad_seal")).toHaveText("Túi xếp hông 4 cạnh (4 biên)");
+
+    await sales.getByTestId("quote-closure-open").click();
+    await expect(sales.getByTestId("quote-closure-open")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-closure-spout_16")).not.toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-hang_hole")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-no_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-side_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-add_fit_handle")).toHaveCount(0);
+
+    await sales.getByTestId("quote-closure-zipper").click();
+    await expect(sales.getByTestId("quote-closure-zipper")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-hang_hole")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-no_handle")).toHaveCount(0);
+
+    await sales.getByTestId("quote-closure-spout_10").click();
+    await expect(sales.getByTestId("quote-closure-spout_10")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-add_fit_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-no_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toHaveCount(0);
+
+    await sales.getByTestId("quote-closure-spout_16").click();
+    await expect(sales.getByTestId("quote-closure-spout_16")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-closure-open")).not.toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-closure-open")).toBeVisible();
+    await expect(sales.getByTestId("quote-closure-spout_10")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-no_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-side_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-exception-add_fit_handle")).toHaveCount(0);
+
+    await sales.getByTestId("quote-closure-open").click();
+    await expect(sales.getByTestId("quote-closure-open")).toHaveClass(/is-on/);
+    await expect(sales.getByTestId("quote-exception-punch_side_handle")).toBeVisible();
+    await captureInto(sales, "q3-laminated-spout-drawer");
+  });
+
+  await test.step("single-film drawer has one style row, no closure row, zipper exception on flat bag", async () => {
+    await sales.getByTestId("quote-group-single_film_pouch").click();
+    await expect(sales.getByTestId("quote-style-t_shirt_bag")).toBeVisible();
+    await expect(sales.getByTestId("quote-style-die_cut_handle")).toBeVisible();
+    await expect(sales.getByTestId("quote-style-adhesive_tape_bag")).toBeVisible();
+    await expect(sales.getByTestId("quote-style-flat_open_bag")).toBeVisible();
+    await expect(sales.getByText("---")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-closure-open")).toHaveCount(0);
+    await expect(sales.getByTestId("quote-closure-zipper")).toHaveCount(0);
+    await sales.getByTestId("quote-style-flat_open_bag").click();
+    await sales.getByTestId("quote-exception-zipper_mouth").click();
+    await expect(sales.getByTestId("quote-note-input")).toHaveValue(/Miệng zipper/);
+    await captureInto(sales, "q3-single-film-drawer");
+    await sales.getByTestId("quote-new-name").fill(`Tui mieng bang ${stamp}`);
+    await sales.getByTestId("quote-new-qty").fill("50");
+    await sales.getByTestId("quote-add-new-btn").click();
+    await expect(sales.getByTestId("quote-line-item-0")).toContainText(`Tui mieng bang ${stamp}`);
+    const [createRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === "/api/sales/quotations" && res.request().method() === "POST",
+      ),
+      sales.getByTestId("quote-form-submit").click(),
+    ]);
+    expect(createRes.status()).toBe(201);
+  });
 
   await sales.context().close();
 });
