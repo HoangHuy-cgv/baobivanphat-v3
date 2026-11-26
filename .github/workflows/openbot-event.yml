@@ -1,0 +1,124 @@
+name: openbot-event
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, review_requested, closed]
+  check_run:
+    types: [completed]
+  pull_request_review:
+    types: [submitted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  notify:
+    runs-on: [self-hosted, windows, pc]
+    timeout-minutes: 5
+    steps:
+      - name: Send signed event to OpenBot
+        shell: bash
+        env:
+          OPENBOT_WEBHOOK_URL: ${{ secrets.OPENBOT_WEBHOOK_URL }}
+          OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const { createHmac, randomUUID } = require("node:crypto");
+
+          (async () => {
+            const url = process.env.OPENBOT_WEBHOOK_URL;
+            const secret = process.env.OPENBOT_WEBHOOK_SECRET;
+            if (!url || !secret) {
+              console.log("OpenBot webhook secrets are not set; skipping.");
+              return;
+            }
+
+            const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+            const name = process.env.EVENT_NAME;
+
+            if (name === "check_run") {
+              const conclusion = event.check_run?.conclusion;
+              if (!["failure", "timed_out", "action_required"].includes(conclusion)) {
+                console.log(`check_run conclusion ${conclusion}; skipping.`);
+                return;
+              }
+            }
+
+            if (name === "pull_request_review") {
+              const state = event.review?.state;
+              if (!["changes_requested", "approved"].includes(state)) {
+                console.log(`review state ${state}; skipping.`);
+                return;
+              }
+            }
+
+            const data = {
+              event: name,
+              action: event.action ?? null,
+              repository: { full_name: event.repository?.full_name ?? "" },
+            };
+
+            if (name === "pull_request") {
+              Object.assign(data, {
+                number: event.pull_request?.number ?? event.number ?? null,
+                title: event.pull_request?.title ?? null,
+                draft: event.pull_request?.draft ?? null,
+                state: event.pull_request?.state ?? null,
+                merged: event.pull_request?.merged ?? null,
+                head_sha: event.pull_request?.head?.sha ?? null,
+                url: event.pull_request?.html_url ?? null,
+                author: event.pull_request?.user?.login ?? null,
+              });
+            } else if (name === "check_run") {
+              Object.assign(data, {
+                name: event.check_run?.name ?? null,
+                conclusion: event.check_run?.conclusion ?? null,
+                status: event.check_run?.status ?? null,
+                head_sha: event.check_run?.head_sha ?? null,
+                url: event.check_run?.html_url ?? null,
+                number: event.check_run?.pull_requests?.[0]?.number ?? null,
+              });
+            } else if (name === "pull_request_review") {
+              Object.assign(data, {
+                number: event.pull_request?.number ?? null,
+                state: event.review?.state ?? null,
+                url: event.review?.html_url ?? null,
+                reviewer: event.review?.user?.login ?? null,
+              });
+            }
+
+            const body = JSON.stringify({
+              type: `github.${name}`,
+              occurredAt: new Date().toISOString(),
+              data,
+            });
+            const deliveryId = randomUUID();
+            const timestamp = String(Math.floor(Date.now() / 1000));
+            const signature = createHmac("sha256", secret)
+              .update(`${timestamp}.${deliveryId}.${body}`)
+              .digest("hex");
+
+            const response = await fetch(url, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-OpenBot-Timestamp": timestamp,
+                "X-OpenBot-Delivery-Id": deliveryId,
+                "X-OpenBot-Signature": `sha256=${signature}`,
+              },
+              body,
+            });
+
+            if (response.status !== 200 && response.status !== 202) {
+              console.error("OpenBot rejected the event", response.status, await response.text());
+              process.exit(1);
+            }
+            console.log("OpenBot accepted the event", response.status);
+          })().catch((error) => {
+            console.error(error);
+            process.exit(1);
+          });
+          NODE
