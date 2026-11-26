@@ -101,3 +101,49 @@
   color: var(--text-muted);
   font-size: var(--text-compact);
 }
+
+.inventory-delivery__tabs {
+  flex-shrink: 0;
+}
+
+.inventory-delivery__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.inventory-delivery__line-name {
+  font-size: var(--text-compact);
+  font-weight: var(--weight-semibold);
+}
+
+.inventory-delivery__line .inventory-unit-input {
+  width: 180px;
+  flex-shrink: 0;
+}
+
+.inventory-delivery__photo-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--text-compact);
+}
+
+.inventory-delivery__photo {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+}
+
+.inventory-delivery__thumb {
+  display: block;
+  width: 40px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
