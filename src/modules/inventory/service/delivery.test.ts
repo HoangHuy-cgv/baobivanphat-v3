@@ -21,6 +21,8 @@ vi.mock("../../access/public.ts", async () => {
 
 import {
   cancelDeliveryDraft,
+  loadOrderView,
+  readDeliveryBoard,
   replaceDeliveryPhoto as replaceDeliveryPhotoRecord,
 } from "../../sales/public.ts";
 import { cancelDelivery, confirmDelivery, createDelivery, replaceDeliveryPhoto } from "./deliveries.ts";
@@ -557,5 +559,137 @@ describe("delivery stock guard", () => {
       .prepare("select state from delivery")
       .all() as { state: string }[];
     expect(states.map((row) => row.state).sort()).toEqual(["delivery_done", "delivery_draft"]);
+  });
+});
+
+describe("delivery board", () => {
+  it("lists a stock credit order once with its deliverable quantity and no blocker", async () => {
+    seedStockOrder("credit");
+    const board = await readDeliveryBoard(env);
+    const candidate = board.candidates.find((entry) => entry.orderId === STOCK_ORDER);
+    expect(candidate).toBeDefined();
+    expect(candidate?.paymentMode).toBe("credit");
+    expect(candidate?.blocked).toBeNull();
+    expect(candidate?.lines).toHaveLength(1);
+    expect(candidate?.lines[0]).toMatchObject({
+      lineId: STOCK_LINE,
+      source: "stock",
+      unit: "kg",
+      ordered: "600",
+      produced: "0",
+      delivered: "0",
+      deliverable: "600",
+    });
+  });
+
+  it("blocks an unpaid postpaid order with delivery_unpaid", async () => {
+    seedStockOrder("postpaid");
+    const board = await readDeliveryBoard(env);
+    const candidate = board.candidates.find((entry) => entry.orderId === STOCK_ORDER);
+    expect(candidate?.paymentMode).toBe("postpaid");
+    expect(candidate?.blocked).toBe("delivery_unpaid");
+  });
+
+  it("blocks a silk order whose print job line is still open", async () => {
+    seedProduct(SILK_PRODUCT, "SP-00003", "single_film_pouch", "silk_screen");
+    seedOrder({
+      id: SILK_ORDER,
+      code: "DH-2611-003",
+      lineId: SILK_LINE,
+      productId: SILK_PRODUCT,
+      productGroup: "single_film_pouch",
+      printType: "silk_screen",
+      quantityMicros: 500 * PIECE,
+      unitPrice: 10000,
+      paymentMode: "credit",
+    });
+    seedSilkJobs();
+    const board = await readDeliveryBoard(env);
+    const candidate = board.candidates.find((entry) => entry.orderId === SILK_ORDER);
+    expect(candidate?.blocked).toBe("silk_job_pending");
+    expect(candidate?.lines[0]).toMatchObject({
+      source: "production",
+      ordered: "500",
+      produced: "500",
+      delivered: "0",
+      deliverable: "500",
+    });
+  });
+
+  it("blocks a paid order whose accessory step is not done", async () => {
+    const product = "product-accessory";
+    const order = "order-accessory";
+    const line = "sol-accessory";
+    seedProduct(product, "SP-00004", "laminated_pouch", "rotogravure", { closure: "spout" });
+    seedOrder({
+      id: order,
+      code: "DH-2611-004",
+      lineId: line,
+      productId: product,
+      productGroup: "laminated_pouch",
+      printType: "rotogravure",
+      quantityMicros: 600 * PIECE,
+      unitPrice: 10000,
+      paymentMode: "postpaid",
+      route: "in_house",
+    });
+    seedProduction(line, 600 * PIECE);
+    seedStock(product, "piece", 1000 * PIECE);
+    seedPayment(order, 6_480_000);
+    seedAccessoryStage(order, line, product);
+    const board = await readDeliveryBoard(env);
+    const candidate = board.candidates.find((entry) => entry.orderId === order);
+    expect(candidate?.blocked).toBe("accessories_pending");
+    expect(candidate?.lines[0]?.deliverable).toBe("600");
+  });
+
+  it("keeps a production order on the board until its notes sum to produced output", async () => {
+    seedProduct(PRODUCTION_PRODUCT, "SP-00002", "laminated_roll", "rotogravure");
+    seedOrder({
+      id: PRODUCTION_ORDER,
+      code: "DH-2611-002",
+      lineId: PRODUCTION_LINE,
+      productId: PRODUCTION_PRODUCT,
+      productGroup: "laminated_roll",
+      printType: "rotogravure",
+      quantityMicros: 600 * PIECE,
+      unitPrice: 40000,
+      paymentMode: "credit",
+    });
+    seedProduction(PRODUCTION_LINE, 1100 * PIECE);
+    seedStock(PRODUCTION_PRODUCT, "meter", 1200 * PIECE);
+    seedPhoto(PHOTO_A);
+    signIn("accountant");
+
+    const initial = await readDeliveryBoard(env);
+    const candidate = initial.candidates.find((entry) => entry.orderId === PRODUCTION_ORDER);
+    expect(candidate?.lines[0]).toMatchObject({
+      source: "production",
+      unit: "meter",
+      ordered: "600",
+      produced: "1100",
+      delivered: "0",
+      deliverable: "1100",
+    });
+
+    const first = deliveryOf(await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 600, PHOTO_A));
+    expect((await answered(await confirmDelivery(env, req(), first.id))).status).toBe(200);
+    const second = deliveryOf(await draft(PRODUCTION_ORDER, PRODUCTION_LINE, 500, PHOTO_A));
+    expect((await answered(await confirmDelivery(env, req(), second.id))).status).toBe(200);
+
+    const order = await loadOrderView(env, PRODUCTION_ORDER);
+    expect(order?.full).toBe(true);
+    expect(order?.lines[0]?.ledger.delivered).toBe(1100);
+    expect(balance(PRODUCTION_PRODUCT)).toBe(100 * PIECE);
+
+    const after = await readDeliveryBoard(env);
+    expect(after.candidates.find((entry) => entry.orderId === PRODUCTION_ORDER)).toBeUndefined();
+    const notes = after.notes.filter((note) => note.orderCode === "DH-2611-002");
+    expect(notes).toHaveLength(2);
+    expect(notes.every((note) => note.state === "delivery_done")).toBe(true);
+    expect(notes.flatMap((note) => note.lines.map((line) => line.quantity)).sort()).toEqual([
+      "500",
+      "600",
+    ]);
   });
 });
