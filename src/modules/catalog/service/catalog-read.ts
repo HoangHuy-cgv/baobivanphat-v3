@@ -144,6 +144,7 @@ function toProduct(row: ProductRow, withBom: ReadonlySet<string>): CatalogProduc
     pouchStyle: row.pouch_style,
     sealType: row.seal_type,
     closure: row.closure,
+    spoutMm: null,
     features,
     handleType: row.handle_type,
     cutPitchMm: row.cut_pitch_mm,

@@ -95,6 +95,64 @@ describe("parseProductInput", () => {
     expect(refusal(() => parseProductInput(singleFilm))).toBe("tag_not_allowed");
   });
 
+  it("refuses a style from the other pouch family", () => {
+    expect(
+      refusal(() =>
+        parseProductInput({
+          name: "Màng ghép lạc kiểu",
+          productGroup: "laminated_pouch",
+          printType: "rotogravure",
+          pouchStyle: "t_shirt_bag",
+          sealType: "none",
+          closure: "open",
+          features: [],
+          lengthMm: 220,
+          widthMm: 150,
+          thicknessMic: 80,
+        }),
+      ),
+    ).toBe("invalid_style_group");
+    expect(
+      refusal(() =>
+        parseProductInput({
+          name: "Màng đơn lạc kiểu",
+          productGroup: "single_film_pouch",
+          printType: "no_print",
+          pouchStyle: "pillow_bag",
+          sealType: "none",
+          closure: "open",
+          features: [],
+          lengthMm: 300,
+          widthMm: 200,
+          thicknessMic: 50,
+        }),
+      ),
+    ).toBe("invalid_style_group");
+  });
+
+  it("refuses a spout size outside a stand_up spout spec", () => {
+    const spoutBase = {
+      name: "Túi đứng có vòi",
+      productGroup: "laminated_pouch",
+      printType: "rotogravure",
+      pouchStyle: "stand_up_pouch",
+      sealType: "none",
+      closure: "spout",
+      features: [],
+      lengthMm: 220,
+      widthMm: 150,
+      thicknessMic: 80,
+      bottomGussetMm: 40,
+    };
+    expect(parseProductInput({ ...spoutBase, spoutMm: 16 }).spoutMm).toBe(16);
+    expect(refusal(() => parseProductInput({ ...spoutBase, spoutMm: 22 }))).toBe(
+      "invalid_spout_size",
+    );
+    expect(
+      refusal(() => parseProductInput({ ...spoutBase, closure: "open", spoutMm: 10 })),
+    ).toBe("invalid_spout_size");
+  });
+
   it("refuses a tag on a tui_ngcs product", () => {
     expect(refusal(() => parseProductInput({ ...stockProduct, features: ["tag"] }))).toBe(
       "tag_not_allowed",
@@ -300,8 +358,8 @@ describe("derivation", () => {
           name: "Màng đơn 200",
           productGroup: "single_film_pouch",
           printType: "no_print",
-          pouchStyle: "pillow_bag",
-          sealType: "back_center",
+          pouchStyle: "flat_open_bag",
+          sealType: "none",
           closure: "open",
           features: [],
           lengthMm: 200,

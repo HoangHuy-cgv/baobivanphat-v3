@@ -173,7 +173,7 @@ export const product = sqliteTable(
     ),
     check(
       "product_pouch_style_allowed",
-      sql`${table.pouchStyle} is null or ${table.pouchStyle} in ('stand_up_pouch', 'three_side_seal', 'side_gusset', 'flat_bottom_pouch', 'quad_seal', 'pillow_bag', 't_shirt_bag', 'die_cut_handle')`,
+      sql`${table.pouchStyle} is null or ${table.pouchStyle} in ('stand_up_pouch', 'three_side_seal', 'side_gusset', 'flat_bottom_pouch', 'quad_seal', 'pillow_bag', 't_shirt_bag', 'die_cut_handle', 'adhesive_tape_bag', 'flat_open_bag')`,
     ),
     check(
       "product_pouch_style_shape",
