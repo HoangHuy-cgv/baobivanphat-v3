@@ -96,7 +96,7 @@ export {
   readFilmSaleRecord,
   updateFilmSaleRecord,
 } from "./service/film-sale.ts";
-export { resetSupplierAllocations } from "./service/reset.ts";
+export { resetBlowingMonthCloses, resetSupplierAllocations } from "./service/reset.ts";
 export { cancelTransferRecord, type CashTransferRow, createTransferRecord, listTransferRecords, readTransferRecord } from "./service/transfers.ts";
 export {
   type CashVoucherRow,

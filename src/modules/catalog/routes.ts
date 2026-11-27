@@ -1,5 +1,5 @@
 import { passwordGuard, seedEmployees } from "../access/public.ts";
-import { resetSupplierAllocations } from "../cash/public.ts";
+import { resetBlowingMonthCloses, resetSupplierAllocations } from "../cash/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { hasImportMarker, routeParam } from "../platform/public.ts";
 import { resetSupplierDocuments } from "../supply/public.ts";
@@ -138,6 +138,7 @@ export const routes: ApiRoute[] = [
       const seedKey = c.env.DEV_SEED_KEY;
       if (!seedKey) return c.notFound();
       if (c.req.header("x-seed-key") !== seedKey) return c.json({ error: "forbidden" }, 403);
+      const blowingClosesCleared = await resetBlowingMonthCloses(c.env);
       const productsCleared = await resetProductMaster(c.env);
       const printToolsCleared = await resetPrintToolMaster(c.env);
       const printToolsSeeded = await seedPrintToolBaseline(c.env);
@@ -148,6 +149,7 @@ export const routes: ApiRoute[] = [
       return c.json(
         {
           created: body.created,
+          blowingClosesCleared,
           productsCleared,
           printToolsCleared,
           printToolsSeeded,

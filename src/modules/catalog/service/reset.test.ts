@@ -3,7 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { freshDatabase } from "../../../testing/db.ts";
-import { resetSupplierAllocations } from "../../cash/public.ts";
+import { resetBlowingMonthCloses, resetSupplierAllocations } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listSupplierDocuments, resetSupplierDocuments } from "../../supply/public.ts";
 
@@ -78,5 +78,17 @@ describe("the dev seed supplier reset", () => {
     await expect(resetSupplierAllocations(env)).resolves.toBe(1);
 
     expect(db.prepare("select id from cash_voucher_line").all()).toEqual([{ id: "line-customer" }]);
+  });
+
+  it("clears blowing month-close rows so a closed month cannot leak into a later spec", async () => {
+    db.exec(
+      `insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values ` +
+        `('2026-11', 0, 0, 0, 0, 0, 'employee-director', 1)`,
+    );
+
+    await expect(resetBlowingMonthCloses(env)).resolves.toBe(1);
+
+    expect(count("blowing_month_close")).toBe(0);
+    await expect(resetBlowingMonthCloses(env)).resolves.toBe(0);
   });
 });

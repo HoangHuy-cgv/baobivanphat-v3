@@ -62,7 +62,8 @@ screen with data in it instead of emptying it. The baseline lives in
 `src/modules/catalog/service/reset.ts` and is the only fixture the seed invents. It also clears the supplier
 ledger: purchase orders and their receipts and lines, print jobs and their lines, and the cash voucher lines
 that allocate payments to those documents. Without that reset, a spec that creates a purchase order leaves a
-payable row for every later spec in the same shard.
+payable row for every later spec in the same shard. The seed also clears blowing month-close rows so a closed
+month cannot block a later spec.
 
 ## 2. Versions
 
