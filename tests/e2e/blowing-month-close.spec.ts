@@ -28,9 +28,21 @@ async function raw(page: Page, sql: string): Promise<Record<string, unknown>[]> 
     data: { sql },
   });
   expect(response.ok()).toBeTruthy();
-  const result = (await response.json()) as { result: { success: boolean; results: Record<string, unknown>[] }[] };
-  expect(result.result[0]?.success).toBeTruthy();
-  return result.result[0]?.results ?? [];
+  const rawPayload = (await response.json()) as {
+    result?: {
+      success?: boolean;
+      results?: Record<string, unknown>[] | { columns: string[]; rows: unknown[][] };
+    }[];
+    columns?: string[];
+    rows?: unknown[][];
+  };
+  if (rawPayload.result?.some((entry) => entry.success === false)) throw new Error("raw query failed");
+  const data = rawPayload.result?.[0]?.results;
+  if (Array.isArray(data)) return data;
+  const columns = data?.columns ?? rawPayload.columns;
+  const rows = data?.rows ?? rawPayload.rows;
+  if (columns === undefined || rows === undefined) throw new Error("raw query returned no rows");
+  return rows.map((row) => Object.fromEntries(columns.map((column, index) => [column, row[index]])));
 }
 
 async function closeDrawer(page: Page): Promise<void> {
