@@ -59,7 +59,10 @@ dev means setting that env entry to `undefined`.
 
 `POST /api/dev/seed` clears the print tool table and writes three baseline rows, so a test run leaves the
 screen with data in it instead of emptying it. The baseline lives in
-`src/modules/catalog/service/reset.ts` and is the only fixture the seed invents.
+`src/modules/catalog/service/reset.ts` and is the only fixture the seed invents. It also clears the supplier
+ledger: purchase orders and their receipts and lines, print jobs and their lines, and the cash voucher lines
+that allocate payments to those documents. Without that reset, a spec that creates a purchase order leaves a
+payable row for every later spec in the same shard.
 
 ## 2. Versions
 

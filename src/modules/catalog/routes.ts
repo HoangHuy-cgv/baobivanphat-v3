@@ -1,6 +1,8 @@
 import { passwordGuard, seedEmployees } from "../access/public.ts";
+import { resetSupplierAllocations } from "../cash/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { hasImportMarker, routeParam } from "../platform/public.ts";
+import { resetSupplierDocuments } from "../supply/public.ts";
 import {
   createMaterialMaster,
   deactivateMaterialMaster,
@@ -139,10 +141,19 @@ export const routes: ApiRoute[] = [
       const productsCleared = await resetProductMaster(c.env);
       const printToolsCleared = await resetPrintToolMaster(c.env);
       const printToolsSeeded = await seedPrintToolBaseline(c.env);
+      const supplierAllocationsCleared = await resetSupplierAllocations(c.env);
+      const supplierDocumentsCleared = await resetSupplierDocuments(c.env);
       const seeded = await seedEmployees(c.env);
       const body = (await seeded.json()) as { created: number };
       return c.json(
-        { created: body.created, productsCleared, printToolsCleared, printToolsSeeded },
+        {
+          created: body.created,
+          productsCleared,
+          printToolsCleared,
+          printToolsSeeded,
+          supplierAllocationsCleared,
+          supplierDocumentsCleared,
+        },
         200,
       );
     },
