@@ -16,3 +16,16 @@ export async function resetSupplierDocuments(env: Env): Promise<SupplierDocument
   await db.delete(printJob).run();
   return { purchaseOrders: orders.length, printJobs: jobs.length };
 }
+
+export async function resetStockLedgerEntries(env: Env): Promise<number> {
+  const row = await env.DB.prepare("select count(*) as total from stock_ledger_entry").first<{ total: number }>();
+  const total = Number(row?.total ?? 0);
+  await env.DB.batch([
+    env.DB.prepare("drop trigger if exists stock_ledger_entry_no_delete"),
+    env.DB.prepare("delete from stock_ledger_entry"),
+    env.DB.prepare(
+      "create trigger if not exists stock_ledger_entry_no_delete before delete on stock_ledger_entry begin select raise(abort, 'stock_ledger_entry is append only'); end",
+    ),
+  ]);
+  return total;
+}

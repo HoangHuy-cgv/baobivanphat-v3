@@ -1,8 +1,6 @@
-import { passwordGuard, seedEmployees } from "../access/public.ts";
-import { resetBlowingMonthCloses, resetSupplierAllocations } from "../cash/public.ts";
+import { passwordGuard } from "../access/public.ts";
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
-import { hasImportMarker, routeParam } from "../platform/public.ts";
-import { resetSupplierDocuments } from "../supply/public.ts";
+import { routeParam } from "../platform/public.ts";
 import {
   createMaterialMaster,
   deactivateMaterialMaster,
@@ -33,11 +31,6 @@ import {
   saveProductBom,
   updateProductMaster,
 } from "./service/products.ts";
-import {
-  resetPrintToolMaster,
-  resetProductMaster,
-  seedPrintToolBaseline,
-} from "./service/reset.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/catalog/*", handler: passwordGuard }];
 
@@ -128,36 +121,5 @@ export const routes: ApiRoute[] = [
     path: "/api/catalog/print-tools/:id",
     access: "employee",
     handler: (c) => updatePrintToolMaster(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "POST",
-    path: "/api/dev/seed",
-    access: "public",
-    handler: async (c) => {
-      if (await hasImportMarker(c.env)) return c.json({ error: "real_data_present" }, 409);
-      const seedKey = c.env.DEV_SEED_KEY;
-      if (!seedKey) return c.notFound();
-      if (c.req.header("x-seed-key") !== seedKey) return c.json({ error: "forbidden" }, 403);
-      const blowingClosesCleared = await resetBlowingMonthCloses(c.env);
-      const productsCleared = await resetProductMaster(c.env);
-      const printToolsCleared = await resetPrintToolMaster(c.env);
-      const printToolsSeeded = await seedPrintToolBaseline(c.env);
-      const supplierAllocationsCleared = await resetSupplierAllocations(c.env);
-      const supplierDocumentsCleared = await resetSupplierDocuments(c.env);
-      const seeded = await seedEmployees(c.env);
-      const body = (await seeded.json()) as { created: number };
-      return c.json(
-        {
-          created: body.created,
-          blowingClosesCleared,
-          productsCleared,
-          printToolsCleared,
-          printToolsSeeded,
-          supplierAllocationsCleared,
-          supplierDocumentsCleared,
-        },
-        200,
-      );
-    },
   },
 ];

@@ -57,13 +57,14 @@ screen stays usable for the browser specs. A production build carries no `DEV_AU
 answers 404, the call costs one request, and the wall returns with no code change. Bringing the wall back in
 dev means setting that env entry to `undefined`.
 
-`POST /api/dev/seed` clears the print tool table and writes three baseline rows, so a test run leaves the
-screen with data in it instead of emptying it. The baseline lives in
-`src/modules/catalog/service/reset.ts` and is the only fixture the seed invents. It also clears the supplier
-ledger: purchase orders and their receipts and lines, print jobs and their lines, and the cash voucher lines
-that allocate payments to those documents. Without that reset, a spec that creates a purchase order leaves a
-payable row for every later spec in the same shard. The seed also clears blowing month-close rows so a closed
-month cannot block a later spec.
+`POST /api/dev/seed` lives in `src/modules/fixture/routes.ts`. It clears the product and print-tool masters,
+then writes the three baseline print tools from `src/modules/catalog/service/reset.ts`. It clears supplier
+documents, cash voucher lines and vouchers, transfers, film sales, month closes, stock adjustments, blowing
+output, minimum-stock rows, and the stock ledger. Cash lines are deleted before their vouchers. The ledger
+and output resets drop only their no-delete triggers inside one atomic batch and recreate those triggers
+before returning, so normal app paths stay append-only. Without the reset, a document from one spec changes
+the next spec's payable, account, stock, or month-lock state. `api/dev-seed.test.ts` classifies every migrated
+table as reset-owned or deliberately preserved, so a new table needs an explicit owner.
 
 ## 2. Versions
 
