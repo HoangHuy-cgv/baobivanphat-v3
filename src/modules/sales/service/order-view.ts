@@ -69,12 +69,13 @@ function viewLine(
   line: StoredLine,
   products: Map<string, string>,
   production: LineProduction,
+  deliveredMicros: number,
 ): OrderLineView {
   const ordered = microsToQuantity(line.quantityMicros);
   const ledger = lineLedger(ordered, {
     received: [],
     produced: [microsToQuantity(production.producedMicros)],
-    delivered: [],
+    delivered: [microsToQuantity(deliveredMicros)],
   });
   const settledMicros = settledQuantityMicros(line.quantityMicros, production.producedMicros);
   const lineAmount =
@@ -110,6 +111,7 @@ export function buildOrderView(
     orderPaid?: number;
     hasPendingPlateFee?: boolean;
     production?: ReadonlyMap<string, LineProduction>;
+    delivered?: ReadonlyMap<string, number>;
   } = {},
 ): OrderView {
   const tool = {
@@ -125,6 +127,7 @@ export function buildOrderView(
   }));
   const productionOf = (lineId: string): LineProduction =>
     options.production?.get(lineId) ?? { producedMicros: 0, openWorkOrders: 0 };
+  const deliveredOf = (lineId: string): number => options.delivered?.get(lineId) ?? 0;
   const priced = lines.filter(
     (line): line is StoredLine & { unitPrice: number } => line.unitPrice !== null,
   );
@@ -150,7 +153,7 @@ export function buildOrderView(
   const bookedTotal = orderTotal(bookedGoods, toolAmount);
   const settlement = settlementTotal(settledLines, toolAmount);
   const views: OrderLineView[] = lines.map((line) =>
-    viewLine(line, products, productionOf(line.id)),
+    viewLine(line, products, productionOf(line.id), deliveredOf(line.id)),
   );
   const amountToCollect = settlement;
   const orderPaid = options.orderPaid ?? 0;

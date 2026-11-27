@@ -66,3 +66,12 @@ export const STOCK_MOVES = [
   "print_writeoff",
 ] as const;
 
+export type {
+  DeliveryBoard,
+  DeliveryCandidate,
+  DeliveryCandidateLine,
+  DeliveryNoteLine,
+  DeliveryNoteView,
+  DeliveryUnit,
+} from "../../sales/public.ts";
+

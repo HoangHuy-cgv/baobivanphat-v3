@@ -48,6 +48,7 @@ function view(
   production: Map<string, LineProduction>,
   paid = 0,
   lines: StoredLine[] = [line()],
+  delivered?: Map<string, number>,
 ): OrderView {
   return buildOrderView(
     ORDER,
@@ -55,7 +56,7 @@ function view(
     null,
     lines,
     new Map([["product-1", "SP-1"]]),
-    { orderPaid: paid, production },
+    { orderPaid: paid, production, ...(delivered === undefined ? {} : { delivered }) },
   );
 }
 
@@ -150,5 +151,19 @@ describe("production settlement on the order view", () => {
     );
     expect(built.amountToCollect).toBe(4_860_000);
     expect(built.refundDue).toBe(0);
+  });
+
+  it("reflects delivered micros in the line ledger and completes the order", () => {
+    const production = new Map([["line-1", { producedMicros: 1_100_000_000, openWorkOrders: 0 }]]);
+    const partial = view(production, 0, [line()], new Map([["line-1", 600_000_000]]));
+    expect(partial.lines[0]?.ledger.ordered).toBe(1000);
+    expect(partial.lines[0]?.ledger.produced).toBe(1100);
+    expect(partial.lines[0]?.ledger.delivered).toBe(600);
+    expect(partial.full).toBe(false);
+
+    const delivered = view(production, 0, [line()], new Map([["line-1", 1_100_000_000]]));
+    expect(delivered.lines[0]?.ledger.delivered).toBe(1100);
+    expect(delivered.lines[0]?.ledger.remaining).toBe(0);
+    expect(delivered.full).toBe(true);
   });
 });

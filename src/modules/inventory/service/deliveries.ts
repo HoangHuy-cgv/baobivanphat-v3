@@ -3,6 +3,7 @@ import {
   cancelDeliveryDraft,
   confirmDelivery as confirmDeliveryRecord,
   createDeliveryDraft,
+  readDeliveryBoard,
   replaceDeliveryPhoto as replaceDeliveryPhotoRecord,
   SalesError,
 } from "../../sales/public.ts";
@@ -26,6 +27,12 @@ function parseLines(raw: unknown): { lineId: string; quantity: string | number }
       throw new SalesError("invalid_quantity", "a delivery line carries a quantity");
     }
     return { lineId, quantity };
+  });
+}
+
+export function listDeliveries(env: Env, request: Request): Promise<Response> {
+  return withSession(env, request, { screen: true }, async () => {
+    return json(await readDeliveryBoard(env), 200);
   });
 }
 

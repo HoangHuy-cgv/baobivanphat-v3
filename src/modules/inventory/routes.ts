@@ -3,7 +3,13 @@ import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { adjustStock } from "./service/adjust.ts";
 import { stockBalance } from "./service/balances.ts";
-import { cancelDelivery, confirmDelivery, createDelivery, replaceDeliveryPhoto } from "./service/deliveries.ts";
+import {
+  cancelDelivery,
+  confirmDelivery,
+  createDelivery,
+  listDeliveries,
+  replaceDeliveryPhoto,
+} from "./service/deliveries.ts";
 import { stockCard } from "./service/stock-card.ts";
 import { readDeliveryPhoto, uploadDeliveryPhoto } from "./service/uploads.ts";
 
@@ -27,6 +33,12 @@ export const routes: ApiRoute[] = [
     path: "/api/inventory/adjust",
     access: "employee",
     handler: (c) => adjustStock(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/inventory/deliveries",
+    access: "employee",
+    handler: (c) => listDeliveries(c.env, c.req.raw),
   },
   {
     method: "POST",

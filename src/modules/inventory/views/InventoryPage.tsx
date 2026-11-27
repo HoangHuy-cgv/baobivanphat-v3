@@ -26,12 +26,19 @@ import {
   type StockGroup,
   type StockStatus,
 } from "../model/inventory.ts";
+import { DeliveryPanel } from "./DeliveryPanel.tsx";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
-import type { StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
+import type { DeliveryBoard, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
+
+export type InventoryView = "stock" | "delivery";
 
 export type InventoryLoaderData =
   | { allowed: false }
-  | { allowed: true; canAdjust: boolean; balance: StockBalanceView };
+  | { allowed: true; canAdjust: boolean; balance: StockBalanceView; board: DeliveryBoard | null };
+
+function readView(params: URLSearchParams): InventoryView {
+  return params.get("view") === "delivery" ? "delivery" : "stock";
+}
 
 function readPeriod(params: URLSearchParams): InventoryPeriod {
   const value = params.get("period");
@@ -58,10 +65,17 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
   const response = await apiFetch(`/api/inventory/stock-balance?${query.toString()}`);
   if (!response.ok) return { allowed: false };
   const balance = await readJson<StockBalanceView>(response);
+  const view = readView(url.searchParams);
+  let board: DeliveryBoard | null = null;
+  if (view === "delivery") {
+    const boardResponse = await apiFetch("/api/inventory/deliveries");
+    if (boardResponse.ok) board = await readJson<DeliveryBoard>(boardResponse);
+  }
   return {
     allowed: true,
     canAdjust: me.actions.includes("record_stock_adjustment"),
     balance,
+    board,
   };
 }
 
@@ -98,18 +112,23 @@ export default function InventoryPage() {
 
   const period = readPeriod(params);
   const group = readGroup(params);
+  const view = readView(params);
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
+  const board = data.allowed ? data.board : null;
   const rows = balance?.rows ?? [];
   const page = useTablePage(rows.length, `${period}:${group}:${search}`);
   const visible = rows.slice(page.start, page.start + page.pageSize);
   const busy = navigation.state === "loading" || openingCardId !== null;
 
-  function setView(next: { period?: InventoryPeriod; group?: StockGroup; search?: string }) {
+  function setView(next: { view?: InventoryView; period?: InventoryPeriod; group?: StockGroup; search?: string }) {
     const query = new URLSearchParams(params);
+    const nextView = next.view ?? view;
     const nextPeriod = next.period ?? period;
     const nextGroup = next.group ?? group;
     const nextSearch = next.search ?? search;
+    if (nextView === "stock") query.delete("view");
+    else query.set("view", nextView);
     if (nextPeriod === "month") query.delete("period");
     else query.set("period", nextPeriod);
     if (nextGroup === "material") query.delete("group");
@@ -151,6 +170,55 @@ export default function InventoryPage() {
     <main className="page page--inventory" data-testid="inventory-page">
       <div className="catalog-toolbar">
         <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
+          <button
+            type="button"
+            role="tab"
+            className="tabs__tab"
+            aria-selected={view === "stock"}
+            data-testid="inventory-view-stock"
+            onClick={() => setView({ view: "stock" })}
+          >
+            {labelFor("screen", "inventory")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            className="tabs__tab"
+            aria-selected={view === "delivery"}
+            data-testid="inventory-view-delivery"
+            onClick={() => setView({ view: "delivery" })}
+          >
+            {labelFor("screen", "delivery")}
+          </button>
+        </div>
+        {view === "stock" ? (
+          <div className="catalog-toolbar__actions">
+            <div className="seg-group" role="group" aria-label={labelFor("field", "stock_period")}>
+              {INVENTORY_PERIODS.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="seg-btn"
+                  aria-pressed={period === id}
+                  data-testid={`inventory-period-${id}`}
+                  onClick={() => setView({ period: id })}
+                >
+                  {labelFor("time_span", id)}
+                </button>
+              ))}
+            </div>
+            <SearchField
+              testId="inventory-search"
+              searchLabel={labelFor("field", "stock_search")}
+              placeholder={labelFor("field", "stock_search")}
+              query={search}
+              onQuery={(value) => setView({ search: value })}
+            />
+          </div>
+        ) : null}
+      </div>
+      {view === "stock" ? (
+        <div className="tabs" role="tablist" aria-label={labelFor("field", "product_group")}>
           {STOCK_GROUPS.map((id) => (
             <button
               key={id}
@@ -165,35 +233,20 @@ export default function InventoryPage() {
             </button>
           ))}
         </div>
-        <div className="catalog-toolbar__actions">
-          <div className="seg-group" role="group" aria-label={labelFor("field", "stock_period")}>
-            {INVENTORY_PERIODS.map((id) => (
-              <button
-                key={id}
-                type="button"
-                className="seg-btn"
-                aria-pressed={period === id}
-                data-testid={`inventory-period-${id}`}
-                onClick={() => setView({ period: id })}
-              >
-                {labelFor("time_span", id)}
-              </button>
-            ))}
-          </div>
-          <SearchField
-            testId="inventory-search"
-            searchLabel={labelFor("field", "stock_search")}
-            placeholder={labelFor("field", "stock_search")}
-            query={search}
-            onQuery={(value) => setView({ search: value })}
-          />
-        </div>
-      </div>
+      ) : null}
       {cardError === null ? null : (
         <p className="strip strip--danger" role="alert">
           {stockErrorLabel(cardError)}
         </p>
       )}
+      {view === "delivery" ? (
+        <DeliveryPanel
+          board={board ?? { candidates: [], notes: [] }}
+          onChanged={async () => {
+            revalidator.revalidate();
+          }}
+        />
+      ) : (
       <section className="catalog-section" aria-busy={busy}>
         <CatalogTable
           testId="inventory-table"
@@ -262,6 +315,7 @@ export default function InventoryPage() {
           testId="inventory-pagination"
         />
       </section>
+      )}
       {card === null ? null : (
         <StockCardDrawer
           key={`${card.item.id}|${card.warehouse}`}

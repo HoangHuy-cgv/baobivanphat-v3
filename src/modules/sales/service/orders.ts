@@ -37,6 +37,7 @@ import {
   type SalesErrorCode,
 } from "../model/order.ts";
 import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
+import { readDeliveredMicros } from "./delivered.ts";
 import { readLineProduction } from "./line-ledger.ts";
 import { liveChildrenForSalesOrders } from "./live-children.ts";
 import {
@@ -157,6 +158,10 @@ export async function viewOf(
     env,
     bundle.lines.map((line) => line.id),
   );
+  const delivered = await readDeliveredMicros(
+    env,
+    bundle.lines.map((line) => line.id),
+  );
   const quoteCodes = bundle.order.quotationId
     ? await quotationCodesFor(env, [bundle.order.quotationId])
     : new Map<string, string>();
@@ -175,6 +180,7 @@ export async function viewOf(
       quotationCode: bundle.order.quotationId ? (quoteCodes.get(bundle.order.quotationId) ?? null) : null,
       hasPendingPlateFee,
       production,
+      delivered,
     },
   );
 }
@@ -581,6 +587,10 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
     env,
     allLineRows.map((line) => line.id),
   );
+  const delivered = await readDeliveredMicros(
+    env,
+    allLineRows.map((line) => line.id),
+  );
   const linesByOrder = new Map<string, StoredLine[]>();
   for (const row of allLineRows) {
     const list = linesByOrder.get(row.orderId) ?? [];
@@ -613,6 +623,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
         quotationCode: order.quotationId ? (quoteCodes.get(order.quotationId) ?? null) : null,
         hasPendingPlateFee,
         production,
+        delivered,
       },
     );
   });

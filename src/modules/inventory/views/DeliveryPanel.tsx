@@ -1,0 +1,486 @@
+import { useState } from "react";
+
+import { labelFor } from "../../../labels/index.ts";
+import { apiFetch, CatalogTable, Drawer, SmartDate, tryReadJson } from "../../platform/public.ts";
+import type {
+  DeliveryBoard,
+  DeliveryCandidate,
+  DeliveryCandidateLine,
+  DeliveryNoteLine,
+  DeliveryNoteView,
+} from "./shapes.ts";
+
+export function deliveryErrorLabel(code: string): string {
+  switch (code) {
+    case "delivery_unpaid":
+      return labelFor("error", "delivery_unpaid");
+    case "silk_job_pending":
+      return labelFor("error", "silk_job_pending");
+    case "invalid_voucher_state":
+      return labelFor("error", "invalid_voucher_state");
+    case "invalid_quantity":
+      return labelFor("error", "invalid_quantity");
+    case "invalid_order_state":
+      return labelFor("error", "invalid_order_state");
+    case "invalid_order_type":
+      return labelFor("error", "invalid_order_type");
+    case "photo_required":
+      return labelFor("error", "photo_required");
+    case "missing_proof_photo":
+      return labelFor("error", "missing_proof_photo");
+    case "invalid_photo":
+      return labelFor("error", "invalid_photo");
+    case "photo_too_large":
+      return labelFor("error", "photo_too_large");
+    case "photo_upload_failed":
+      return labelFor("error", "photo_upload_failed");
+    case "negative_stock":
+      return labelFor("error", "negative_stock");
+    case "no_permission":
+      return labelFor("error", "no_permission");
+    case "unauthorized":
+      return labelFor("error", "unauthorized");
+    case "order_not_found":
+      return labelFor("error", "order_not_found");
+    case "line_not_found":
+      return labelFor("error", "line_not_found");
+    case "line_missing_price":
+      return labelFor("error", "line_missing_price");
+    default:
+      return labelFor("refusal", "unknown_error");
+  }
+}
+
+function formatMoney(value: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(value)} đ`;
+}
+
+function quantities(values: readonly string[]): string {
+  if (values.length === 1) return values[0] ?? "";
+  const total = values.reduce((sum, value) => sum + Number(value), 0);
+  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(total);
+}
+
+function lineProducts(lines: readonly DeliveryCandidateLine[]): string {
+  return [...new Set(lines.map((line) => line.productName))].join(" · ");
+}
+
+async function uploadPhoto(file: File): Promise<string> {
+  const response = await apiFetch("/api/inventory/uploads/delivery-photo", {
+    method: "POST",
+    headers: { "content-type": file.type },
+    body: await file.arrayBuffer(),
+  });
+  const body = await tryReadJson<{ key?: string; error?: string }>(response);
+  if (!response.ok || typeof body?.key !== "string") {
+    throw new Error(body?.error ?? "photo_upload_failed");
+  }
+  return body.key;
+}
+
+export function DeliveryPanel({
+  board,
+  onChanged,
+}: {
+  board: DeliveryBoard;
+  onChanged: () => Promise<void>;
+}) {
+  const [tab, setTab] = useState<"candidates" | "notes">("candidates");
+  const [draftOrderId, setDraftOrderId] = useState<string | null>(null);
+  const [noteId, setNoteId] = useState<string | null>(null);
+  const candidate = board.candidates.find((entry) => entry.orderId === draftOrderId) ?? null;
+  const note = board.notes.find((entry) => entry.id === noteId) ?? null;
+
+  return (
+    <>
+      <div className="tabs inventory-delivery__tabs" role="tablist" aria-label={labelFor("screen", "delivery")}>
+        <button
+          type="button"
+          role="tab"
+          className="tabs__tab"
+          aria-selected={tab === "candidates"}
+          data-testid="delivery-tab-candidates"
+          onClick={() => setTab("candidates")}
+        >
+          {labelFor("field", "delivery_candidates")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="tabs__tab"
+          aria-selected={tab === "notes"}
+          data-testid="delivery-tab-notes"
+          onClick={() => setTab("notes")}
+        >
+          {labelFor("field", "delivery_notes")}
+        </button>
+      </div>
+      {tab === "candidates" ? (
+        <section className="catalog-section">
+          <CatalogTable
+            testId="delivery-candidates-table"
+            total={board.candidates.length}
+            headers={[
+              <th key="order">{labelFor("field", "order_code")}</th>,
+              <th key="customer">{labelFor("entity", "customer")}</th>,
+              <th key="payment">{labelFor("field", "payment_mode")}</th>,
+              <th key="product">{labelFor("field", "product_name")}</th>,
+              <th key="ordered" className="num">{labelFor("field", "quantity")}</th>,
+              <th key="produced" className="num">{labelFor("field", "produced_quantity")}</th>,
+              <th key="delivered" className="num">{labelFor("field", "delivered_quantity")}</th>,
+              <th key="deliverable" className="num">{labelFor("field", "deliverable_quantity")}</th>,
+              <th key="blocked" className="center">{labelFor("field", "status")}</th>,
+            ]}
+          >
+            {board.candidates.map((entry) => (
+              <tr
+                key={entry.orderId}
+                className="catalog-table__row"
+                data-testid={`delivery-candidate-${entry.orderId}`}
+                data-blocked={entry.blocked ?? "ready"}
+                onClick={() => setDraftOrderId(entry.orderId)}
+              >
+                <td>{entry.orderCode}</td>
+                <td>{entry.customerName}</td>
+                <td>{labelFor("payment_mode", entry.paymentMode)}</td>
+                <td>{lineProducts(entry.lines)}</td>
+                <td className="num">{quantities(entry.lines.map((line) => line.ordered))}</td>
+                <td className="num">{quantities(entry.lines.map((line) => line.produced))}</td>
+                <td className="num">{quantities(entry.lines.map((line) => line.delivered))}</td>
+                <td className="num">{quantities(entry.lines.map((line) => line.deliverable))}</td>
+                <td className="center">
+                  <span
+                    className={`inventory-pill inventory-pill--${entry.blocked === null ? "success" : "danger"}`}
+                  >
+                    {entry.blocked === null
+                      ? labelFor("delivery_block", "ready")
+                      : labelFor("delivery_block", entry.blocked)}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </CatalogTable>
+        </section>
+      ) : (
+        <section className="catalog-section">
+          <CatalogTable
+            testId="delivery-notes-table"
+            total={board.notes.length}
+            headers={[
+              <th key="code">{labelFor("field", "delivery_code")}</th>,
+              <th key="order">{labelFor("field", "order_code")}</th>,
+              <th key="state">{labelFor("field", "status")}</th>,
+              <th key="created">{labelFor("field", "created_date")}</th>,
+              <th key="photo">{labelFor("field", "proof_photo")}</th>,
+            ]}
+          >
+            {board.notes.map((entry) => (
+              <tr
+                key={entry.id}
+                className="catalog-table__row"
+                data-testid={`delivery-note-${entry.id}`}
+                onClick={() => setNoteId(entry.id)}
+              >
+                <td>{entry.code}</td>
+                <td>{entry.orderCode}</td>
+                <td>{labelFor("delivery_state", entry.state)}</td>
+                <td>
+                  <SmartDate at={entry.createdAt} />
+                </td>
+                <td>
+                  {entry.photoKey === null ? (
+                    "—"
+                  ) : (
+                    <img
+                      className="inventory-delivery__thumb"
+                      src={"/api/inventory/photos/" + encodeURIComponent(entry.photoKey)}
+                      alt=""
+                    />
+                  )}
+                </td>
+              </tr>
+            ))}
+          </CatalogTable>
+        </section>
+      )}
+      {candidate === null ? null : (
+        <CandidateDrawer
+          key={candidate.orderId}
+          candidate={candidate}
+          onClose={() => setDraftOrderId(null)}
+          onSaved={async () => {
+            await onChanged();
+            setTab("notes");
+            setDraftOrderId(null);
+          }}
+        />
+      )}
+      {note === null ? null : (
+        <NoteDrawer
+          note={note}
+          onClose={() => setNoteId(null)}
+          onChanged={onChanged}
+        />
+      )}
+    </>
+  );
+}
+
+function CandidateDrawer({
+  candidate,
+  onClose,
+  onSaved,
+}: {
+  candidate: DeliveryCandidate;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const [amounts, setAmounts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(candidate.lines.map((line) => [line.lineId, line.deliverable])),
+  );
+  const [file, setFile] = useState<File | null>(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const save = async () => {
+    setPending(true);
+    setError(null);
+    let photoKey: string | null = null;
+    try {
+      if (file !== null) photoKey = await uploadPhoto(file);
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "photo_upload_failed");
+      setPending(false);
+      return;
+    }
+    const response = await apiFetch("/api/inventory/deliveries", {
+      method: "POST",
+      json: {
+        salesOrderId: candidate.orderId,
+        lines: candidate.lines.map((line) => ({
+          lineId: line.lineId,
+          quantity: amounts[line.lineId] ?? line.deliverable,
+        })),
+        photoKey,
+      },
+    });
+    const body = await tryReadJson<{ error?: string }>(response);
+    setPending(false);
+    if (!response.ok) {
+      setError(body?.error ?? "unknown_error");
+      return;
+    }
+    await onSaved();
+  };
+
+  return (
+    <Drawer
+      isOpen
+      title={candidate.orderCode}
+      status={
+        <span
+          className={`inventory-pill inventory-pill--${candidate.blocked === null ? "success" : "danger"}`}
+        >
+          {candidate.blocked === null
+            ? labelFor("delivery_block", "ready")
+            : labelFor("delivery_block", candidate.blocked)}
+        </span>
+      }
+      onClose={onClose}
+    >
+      <div className="drawer-view" data-testid="delivery-draft-drawer">
+        <div className="drawer-view__body">
+          {error === null ? null : (
+            <p className="strip strip--danger" role="alert" data-testid="delivery-error">
+              {deliveryErrorLabel(error)}
+            </p>
+          )}
+          <dl className="property-list">
+            <div className="property-item">
+              <dt>{labelFor("entity", "customer")}</dt>
+              <dd>{candidate.customerName}</dd>
+            </div>
+            <div className="property-item">
+              <dt>{labelFor("field", "payment_mode")}</dt>
+              <dd>{labelFor("payment_mode", candidate.paymentMode)}</dd>
+            </div>
+          </dl>
+          {candidate.lines.map((line) => (
+            <div className="inventory-delivery__line" key={line.lineId}>
+              <span className="inventory-delivery__line-name">{line.productName}</span>
+              <div className="inventory-unit-input">
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={amounts[line.lineId] ?? ""}
+                  aria-label={labelFor("field", "deliverable_quantity")}
+                  data-testid={`delivery-line-qty-${line.lineId}`}
+                  onChange={(event) =>
+                    setAmounts((current) => ({ ...current, [line.lineId]: event.target.value }))
+                  }
+                />
+                <span className="inventory-unit-input__unit">{labelFor("unit", line.unit)}</span>
+              </div>
+            </div>
+          ))}
+          <label className="inventory-delivery__photo-pick">
+            <span className="button button--secondary">{labelFor("action", "choose_photo")}</span>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              data-testid="delivery-photo-input"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)}
+            />
+            <span className="inventory-delivery__file-name">{file?.name ?? ""}</span>
+          </label>
+        </div>
+        <div className="drawer-footer">
+          <button type="button" className="button button--ghost" onClick={onClose}>
+            {labelFor("action", "cancel")}
+          </button>
+          <button
+            type="button"
+            className="button button--primary"
+            data-testid="delivery-save"
+            disabled={pending}
+            onClick={() => {
+              void save();
+            }}
+          >
+            {labelFor("action", "save_delivery_draft")}
+          </button>
+        </div>
+      </div>
+    </Drawer>
+  );
+}
+
+function NoteDrawer({
+  note,
+  onClose,
+  onChanged,
+}: {
+  note: DeliveryNoteView;
+  onClose: () => void;
+  onChanged: () => Promise<void>;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const mutate = async (action: "confirm" | "cancel"): Promise<boolean> => {
+    setPending(true);
+    setError(null);
+    const response = await apiFetch(`/api/inventory/deliveries/${note.id}/${action}`, {
+      method: "POST",
+    });
+    const body = await tryReadJson<{ error?: string }>(response);
+    setPending(false);
+    if (!response.ok) {
+      setError(body?.error ?? "unknown_error");
+      return false;
+    }
+    await onChanged();
+    return true;
+  };
+
+  return (
+    <Drawer
+      isOpen
+      title={note.code}
+      status={
+        <span className="inventory-pill inventory-pill--unit">{labelFor("delivery_state", note.state)}</span>
+      }
+      onClose={onClose}
+    >
+      <div className="drawer-view" data-testid="delivery-note-drawer">
+        <div className="drawer-view__body">
+          {error === null ? null : (
+            <p className="strip strip--danger" role="alert" data-testid="delivery-error">
+              {deliveryErrorLabel(error)}
+            </p>
+          )}
+          <dl className="property-list">
+            <div className="property-item">
+              <dt>{labelFor("field", "order_code")}</dt>
+              <dd>{note.orderCode}</dd>
+            </div>
+            <div className="property-item">
+              <dt>{labelFor("field", "status")}</dt>
+              <dd>{labelFor("delivery_state", note.state)}</dd>
+            </div>
+            <div className="property-item">
+              <dt>{labelFor("field", "created_date")}</dt>
+              <dd>
+                <SmartDate at={note.createdAt} />
+              </dd>
+            </div>
+          </dl>
+          <table className="catalog-table inventory-card-table">
+            <thead>
+              <tr>
+                <th>{labelFor("field", "product_name")}</th>
+                <th className="num">{labelFor("field", "quantity")}</th>
+                <th className="num">{labelFor("field", "unit_price")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {note.lines.length === 0 ? (
+                <tr>
+                  <td colSpan={3} className="catalog-table__empty">
+                    {labelFor("empty", "list")}
+                  </td>
+                </tr>
+              ) : (
+                note.lines.map((line: DeliveryNoteLine, index) => (
+                  <tr key={`${note.id}-${String(index)}`}>
+                    <td>{line.productName}</td>
+                    <td className="num">
+                      {line.quantity} {labelFor("unit", line.unit)}
+                    </td>
+                    <td className="num">{formatMoney(line.unitPrice)}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+          {note.photoKey === null ? null : (
+            <img
+              className="inventory-delivery__photo"
+              src={"/api/inventory/photos/" + encodeURIComponent(note.photoKey)}
+              alt={labelFor("field", "proof_photo")}
+              data-testid="delivery-photo"
+            />
+          )}
+        </div>
+        {note.state === "delivery_draft" ? (
+          <div className="drawer-footer">
+            <button
+              type="button"
+              className="button button--ghost"
+              data-testid="delivery-cancel"
+              disabled={pending}
+              onClick={() => {
+                void mutate("cancel").then((done) => {
+                  if (done) onClose();
+                });
+              }}
+            >
+              {labelFor("action", "cancel_voucher")}
+            </button>
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid="delivery-confirm"
+              disabled={pending}
+              onClick={() => {
+                void mutate("confirm");
+              }}
+            >
+              {labelFor("action", "desktop_delivery_confirm")}
+            </button>
+          </div>
+        ) : null}
+      </div>
+    </Drawer>
+  );
+}
