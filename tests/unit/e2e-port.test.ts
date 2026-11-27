@@ -39,6 +39,16 @@ describe("e2e port selection", () => {
     expect(JSON.parse(result.stdout)).toEqual({ first: 5117, reserved: 5174 });
   });
 
+  it("skips ports fetch and Chromium refuse (6665-6669) for the next safe one", () => {
+    const result = run(`
+      const free = await m.pickPort(6665, async () => true);
+      const base = await m.pickPort(5115, async () => true);
+      console.log(JSON.stringify({ free, base }));
+    `);
+    expect(result.status, result.stderr).toBe(0);
+    expect(JSON.parse(result.stdout)).toEqual({ free: 6670, base: 5115 });
+  });
+
   it("recognises the bind-failure lines a taken port prints", () => {
     const result = run(`
       console.log(JSON.stringify([

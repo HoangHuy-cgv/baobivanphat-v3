@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const baseURL = process.env.VERIFY_BASE_URL ?? "http://localhost:5173";
+const port = new URL(baseURL).port || "local";
 
 export default defineConfig({
   testDir: "tests/e2e",
-  outputDir: ".audit/playwright",
+  outputDir: `.audit/playwright/${port}`,
   fullyParallel: false,
   workers: 1,
   timeout: 120_000,
