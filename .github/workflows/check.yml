@@ -5,10 +5,10 @@ on:
     branches: [main]
     paths-ignore:
       - 'docs/**'
-      - '.github/**'
       - '**/*.md'
   pull_request:
     types: [opened, synchronize, reopened]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,6 +22,10 @@ concurrency:
 jobs:
   check:
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
     timeout-minutes: 20
     defaults:
       run:
@@ -48,6 +52,10 @@ jobs:
 
   browser:
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
     timeout-minutes: 25
     defaults:
       run:
@@ -72,13 +80,20 @@ jobs:
       - name: Decide whether this tree needs the browser suite
         id: scope
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "On main the pull request run already drove this tree."
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            base="${{ github.event.pull_request.base.sha }}"
+            changed=$(git diff --name-only "$base...HEAD")
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Manual dispatch runs both browser shards."
             exit 0
+          else
+            before="${{ github.event.before }}"
+            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
+              before="HEAD~1"
+            fi
+            changed=$(git diff --name-only "$before" "${{ github.sha }}")
           fi
-          base="${{ github.event.pull_request.base.sha }}"
-          changed=$(git diff --name-only "$base...HEAD")
           app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
           if [ -z "$app" ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -146,6 +161,7 @@ jobs:
       run:
         shell: bash
     outputs:
+      verify: ${{ steps.classify.outputs.verify }}
       deploy: ${{ steps.changed.outputs.deploy }}
     steps:
       - uses: actions/checkout@v7
@@ -164,9 +180,29 @@ jobs:
           else
             echo "deploy=false" >> "$GITHUB_OUTPUT"
           fi
+      - id: classify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq "map(select(.merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")) | length")
+          if [ "$merged" -gt 0 ]; then
+            echo "verify=false" >> "$GITHUB_OUTPUT"
+            echo "Push SHA belongs to a merged pull request."
+          else
+            echo "verify=true" >> "$GITHUB_OUTPUT"
+            echo "No merged pull request records this SHA; full verification will run."
+          fi
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.scope.outputs.deploy == 'true'
+    if: >-
+      !cancelled() &&
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      needs.scope.result == 'success' &&
+      needs.scope.outputs.deploy == 'true' &&
+      (needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.scope.outputs.verify == 'false')) &&
+      (needs.browser.result == 'success' || (needs.browser.result == 'skipped' && needs.scope.outputs.verify == 'false'))
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
     timeout-minutes: 25
     defaults:
