@@ -68,6 +68,7 @@ export {
   type VoucherView,
 } from "./model/voucher.ts";
 export { type BlowingCloseRow, createBlowingCloseRecord, listDraftBlowingCreatedAts, listPostedBlowingRows, listPostedBlowingSettlementRows, readCloseRow } from "./service/blowing-close.ts";
+export { resetSupplierAllocations } from "./service/reset.ts";
 export { cancelTransferRecord, type CashTransferRow, createTransferRecord, listTransferRecords, readTransferRecord } from "./service/transfers.ts";
 export {
   type CashVoucherRow,
