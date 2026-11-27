@@ -78,7 +78,7 @@ const ROLE_LABEL = {
   both: labelFor("partner_role", "both"),
 } as const satisfies Record<ReceivablePartner["role"], string>;
 
-type UiErrorCode = MoneyErrorCode | "no_permission" | "unauthorized";
+type UiErrorCode = MoneyErrorCode | "invalid_blowing_output" | "no_permission" | "unauthorized";
 
 const ERROR_LABEL: Record<UiErrorCode, string> = {
   invalid_voucher_amount: labelFor("error", "invalid_voucher_amount"),
@@ -110,7 +110,10 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   already_settled: labelFor("error", "already_settled"),
   draft_voucher_exists: labelFor("error", "draft_voucher_exists"),
   month_not_closed: labelFor("error", "month_not_closed"),
-  invalid_close_amount: labelFor("error", "invalid_close_amount"),
+  invalid_film_sale: labelFor("error", "invalid_film_sale"),
+  film_sale_not_found: labelFor("error", "film_sale_not_found"),
+  invalid_film_sale_state: labelFor("error", "invalid_film_sale_state"),
+  invalid_blowing_output: labelFor("error", "invalid_blowing_output"),
   payout_exceeds_share: labelFor("error", "payout_exceeds_share"),
   invalid_owner: labelFor("error", "invalid_owner"),
   no_permission: labelFor("error", "no_permission"),

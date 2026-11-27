@@ -30,10 +30,12 @@ async function referenceCodes(env: Env, rows: readonly StockLedgerRecord[]): Pro
   const receiptIds: string[] = [];
   const printJobIds: string[] = [];
   const adjustmentIds: string[] = [];
+  const outputIds: string[] = [];
   for (const row of rows) {
     if (row.referenceType === "receipt") receiptIds.push(row.referenceId);
     if (row.referenceType === "print_job") printJobIds.push(row.referenceId);
     if (row.referenceType === "adjustment") adjustmentIds.push(row.referenceId);
+    if (row.referenceType === "blowing_output") outputIds.push(row.referenceId);
   }
   const codes = await readSupplyCodes(env, [...new Set(receiptIds)], [...new Set(printJobIds)]);
   const uniqueAdjustments = [...new Set(adjustmentIds)];
@@ -43,6 +45,14 @@ async function referenceCodes(env: Env, rows: readonly StockLedgerRecord[]): Pro
       .bind(...uniqueAdjustments)
       .all<{ id: string; code: string }>();
     for (const row of result.results ?? []) codes.set(`adjustment:${row.id}`, row.code);
+  }
+  const uniqueOutputs = [...new Set(outputIds)];
+  if (uniqueOutputs.length > 0) {
+    const marks = uniqueOutputs.map(() => "?").join(",");
+    const result = await env.DB.prepare(`select id, code from blowing_output where id in (${marks})`)
+      .bind(...uniqueOutputs)
+      .all<{ id: string; code: string }>();
+    for (const row of result.results ?? []) codes.set(`blowing_output:${row.id}`, row.code);
   }
   return codes;
 }

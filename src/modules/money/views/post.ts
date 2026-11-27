@@ -1,13 +1,15 @@
 import { redirect, type ActionFunctionArgs, type LoaderFunctionArgs } from "react-router";
 
 import { loadEmployees, readScreenMe } from "../../access/public.ts";
+import type { MaterialRow } from "../../catalog/public.ts";
+import type { BlowingOutputView } from "../../inventory/public.ts";
 import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
 import {
   type MoneyRole,
   type VoucherKind,
   type VoucherState,
 } from "../../cash/public.ts";
-import { toPartyOptions, type MoneyBoardBody, type MoneyDesk, type PartyWire } from "./types.ts";
+import { toMaterialOptions, toPartyOptions, type BlowingDesk, type MoneyBoardBody, type MoneyDesk, type PartyWire } from "./types.ts";
 import { decodeLens, href } from "./lens.ts";
 import {
   routeAfter,
@@ -29,6 +31,26 @@ const COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "cancel",
   "allocate",
   "toggle-invoiced",
+  "record-blowing-output",
+  "create-film-sale",
+  "cancel-film-sale",
+  "close-blowing-month",
+]);
+
+const BLOWING_COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
+  "record-blowing-output",
+  "create-film-sale",
+  "cancel-film-sale",
+  "close-blowing-month",
+]);
+
+const CLEAR_MONTH_COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
+  "create-receipt",
+  "create-payment",
+  "create-refund",
+  "create-transfer",
+  "record-blowing-output",
+  "create-film-sale",
 ]);
 
 function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
@@ -42,7 +64,7 @@ function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
   }
 }
 
-function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>): { path: string; body: unknown } {
+function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>): { path: string; body: unknown; method?: "POST" | "PATCH" } {
   switch (command.kind) {
     case "create-receipt":
       return {
@@ -111,6 +133,30 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>
         path: `/api/money/vouchers/${command.voucherId}/allocate`,
         body: { orderId: command.orderId, allocatedAmount: command.allocatedAmount },
       };
+    case "record-blowing-output":
+      return {
+        path: "/api/inventory/blowing-output",
+        body: { materialId: command.materialId, quantity: command.quantity, note: command.note },
+      };
+    case "create-film-sale":
+      return {
+        path: "/api/money/blowing/sales",
+        body: {
+          buyer: command.buyer,
+          partnerId: command.partnerId,
+          materialId: command.materialId,
+          quantity: command.quantity,
+          unitPrice: command.unitPrice,
+          note: command.note,
+        },
+      };
+    case "cancel-film-sale":
+      return {
+        path: `/api/money/blowing/sales/${command.saleId}/cancel`,
+        body: { reason: command.reason },
+      };
+    case "close-blowing-month":
+      return { path: "/api/money/blowing/close", body: { month: command.month } };
     default: {
       const unreachable: never = command;
       return unreachable;
@@ -128,7 +174,7 @@ async function submitCommand(
 > {
   const target = commandPath(command);
   const response = await apiFetch(target.path, {
-    method: "POST",
+    method: target.method ?? "POST",
     json: target.body,
   });
   if (response.status === 401) return { status: "unauthorized" };
@@ -149,6 +195,18 @@ async function submitCommand(
         state: body.voucher.state,
       },
     };
+  }
+  if (command.kind === "record-blowing-output") {
+    const body = await readJson<{ output: { code: string } }>(response);
+    return { status: "ack", ack: { document: "output", code: body.output.code } };
+  }
+  if (command.kind === "create-film-sale" || command.kind === "cancel-film-sale") {
+    const body = await readJson<{ sale: { id: string; code: string } }>(response);
+    return { status: "ack", ack: { document: "film-sale", id: body.sale.id, code: body.sale.code } };
+  }
+  if (command.kind === "close-blowing-month") {
+    const body = await readJson<{ close: { month: string } }>(response);
+    return { status: "ack", ack: { document: "close", month: body.close.month } };
   }
   if (command.kind === "create-transfer") {
     const body = await readJson<{ transfer: { code: string } }>(response);
@@ -178,6 +236,14 @@ async function loadOk(path: string): Promise<Response> {
 function moneyRole(role: string): MoneyRole | null {
   if (role === "director" || role === "accountant") return role;
   return null;
+}
+
+function redirectForCommand(request: Request, command: MoneyCommand, path: string): Response {
+  const target = new URL(path, request.url);
+  const month = new URL(request.url).searchParams.get("month");
+  if (CLEAR_MONTH_COMMAND_KINDS.has(command.kind)) target.searchParams.delete("month");
+  else if (month !== null && month !== "") target.searchParams.set("month", month);
+  return redirect(target.pathname + target.search);
 }
 
 export async function moneyLoader({ request }: LoaderFunctionArgs): Promise<Response | MoneyDesk> {
@@ -214,6 +280,7 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
   const form = await request.formData();
   const command = parseCommand(form.get("command"));
   if (command === null) return { error: "invalid_voucher_amount" };
+  if (BLOWING_COMMAND_KINDS.has(command.kind)) return { error: "invalid_voucher_amount" };
   if (command.kind === "toggle-invoiced") {
     const response = await apiFetch(`/api/sales/orders/${command.orderId}/invoiced`, {
       method: "POST",
@@ -228,20 +295,25 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
   if (result.status === "unauthorized") return redirect("/sign-in");
   if (result.status === "password") return redirect("/change-password");
   if (result.status === "denied") return { error: result.code };
-  return redirect(href(routeAfter(decodeLens(new URL(request.url).searchParams), command, result.ack)));
+  const route = routeAfter(decodeLens(new URL(request.url).searchParams), command, result.ack);
+  return redirectForCommand(request, command, href(route));
 }
 
-export async function blowingLoader(): Promise<MoneyDesk> {
+export async function blowingLoader(): Promise<BlowingDesk> {
   const me = await readScreenMe("blowing");
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
   if (role === null) return { screen: "refused" };
-  const [boardResponse, partnerResponse, people] = await Promise.all([
+  const [boardResponse, partnerResponse, people, materialResponse, outputResponse] = await Promise.all([
     loadOk("/api/money/board"),
     loadOk("/api/catalog/partners"),
     loadEmployees(),
+    loadOk("/api/catalog/materials?active=true"),
+    loadOk("/api/inventory/blowing-output"),
   ]);
   const board = await readJson<MoneyBoardBody>(boardResponse);
+  const materials = await readJson<{ materials: MaterialRow[] }>(materialResponse);
+  const outputs = await readJson<{ outputs: BlowingOutputView[] }>(outputResponse);
   return {
     screen: "open",
     role,
@@ -249,6 +321,8 @@ export async function blowingLoader(): Promise<MoneyDesk> {
     transfers: board.transfers,
     parties: toPartyOptions((await readJson<{ partners: PartyWire[] }>(partnerResponse)).partners),
     people: people.map((person) => ({ id: person.id, name: person.name })),
+    materials: toMaterialOptions(materials.materials),
+    outputs: outputs.outputs,
   };
 }
 
@@ -263,11 +337,19 @@ export async function blowingAction({ request }: ActionFunctionArgs): Promise<Re
   if (result.status === "denied") return { error: result.code };
   const url = new URL(request.url);
   const target = new URL("/blowing", request.url);
-  const month = url.searchParams.get("month");
-  if (month !== null && month !== "") target.searchParams.set("month", month);
+  if (command.kind === "record-blowing-output" || command.kind === "create-film-sale" || command.kind === "cancel-film-sale") {
+    target.searchParams.set("view", "documents");
+  } else if (command.kind === "close-blowing-month") {
+    target.searchParams.set("view", url.searchParams.get("view") === "cash" ? "cash" : "documents");
+  } else {
+    target.searchParams.set("view", "cash");
+  }
   if (result.ack.document === "voucher") {
     target.searchParams.set("open", result.ack.id);
   }
-  return redirect(target.pathname + target.search);
+  if (result.ack.document === "film-sale" && command.kind === "create-film-sale") {
+    target.searchParams.set("sale", result.ack.id);
+  }
+  return redirectForCommand(request, command, target.pathname + target.search);
 }
 

@@ -1,3 +1,4 @@
+import type { FilmSaleView } from "./film-sale.ts";
 import type { TransferView } from "./transfer.ts";
 import {
   ACCOUNTS,
@@ -117,7 +118,7 @@ export type MoneyBoard = {
   payables: { total: number; partners: PayablePartner[] };
   accounts: AccountBoard;
   vouchers: LedgerRow[];
-  blowing: { fund: number; months: BlowingMonth[]; rows: BlowingLine[] };
+  blowing: { fund: number; months: BlowingMonth[]; rows: BlowingLine[]; sales: FilmSaleView[] };
 };
 
 export type ReceivableLine =
@@ -151,6 +152,7 @@ type BlowingSlice = {
   months: readonly string[];
   totals: { revenue: number; expense: number; result: number; fund: number };
   rows: readonly BlowingLine[];
+  sales: readonly FilmSaleView[];
 };
 
 const MONTH_PARTS = new Intl.DateTimeFormat("en-GB", {
@@ -168,7 +170,7 @@ function includesNeedle(needle: string, values: readonly (string | null)[]): boo
 }
 
 function sortMonths(ids: readonly string[]): string[] {
-  return [...ids].sort((left, right) => (left < right ? 1 : left > right ? -1 : 0));
+  return [...new Set(ids)].sort((left, right) => (left < right ? 1 : left > right ? -1 : 0));
 }
 
 export function hoChiMinhMonth(now: Date): string {
@@ -312,9 +314,15 @@ export function filterLedger(
   });
 }
 
-export function blowingMonthIds(rows: readonly BlowingLine[]): readonly string[] {
+export function blowingMonthIds(
+  rows: readonly BlowingLine[],
+  sales: readonly FilmSaleView[],
+): readonly string[] {
   const seen = new Set<string>();
   for (const row of rows) seen.add(row.month);
+  for (const sale of sales) {
+    if (sale.state === "posted") seen.add(sale.month);
+  }
   return sortMonths([...seen]);
 }
 
@@ -322,8 +330,9 @@ export function sliceBlowing(
   blowing: MoneyBoard["blowing"],
   month: string | null,
   now: Date,
+  extraMonths: readonly string[] = [],
 ): BlowingSlice {
-  const months = blowingMonthIds(blowing.rows);
+  const months = sortMonths([...blowingMonthIds(blowing.rows, blowing.sales), ...extraMonths]);
   const selected = month ?? months[0] ?? hoChiMinhMonth(now);
   const listed = months.includes(selected) ? months : sortMonths([selected, ...months]);
   const entry = blowing.months.find((item) => item.month === selected);
@@ -337,6 +346,7 @@ export function sliceBlowing(
       fund: blowing.fund,
     },
     rows: blowing.rows.filter((row) => row.month === selected),
+    sales: blowing.sales.filter((sale) => sale.month === selected),
   };
 }
 

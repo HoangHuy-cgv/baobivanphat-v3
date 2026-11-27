@@ -224,7 +224,12 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 * Loss share: each owner's half is a cash call of the same size. `Vạn Phát` has already advanced the operating cash, so its half is an internal `PT` that recognises the advance, and `Tuệ Nhi`'s half is a real `PT` collected from her. With an 80 triệu loss, each side contributes 40 triệu and `Tuệ Nhi` pays 40 triệu to `Vạn Phát`, which returns the fund to zero.
 * A payout or contribution never changes the closed result, and it cannot exceed the owner's remaining share.
 
-**Bridge until trade documents exist.** Revenue and cost come from the purchase and sales documents between the three parties. Those documents are not built yet, so the first close accepts revenue and cost entered by the accountant for the month and stores them. The target derives both numbers from documents; the manual entry is a bridge and is removed when the documents land.
+**Source documents replace the bridge.**
+
+* The accountant records daily blown film output on `/blowing`. Each entry stores one `blowing_output` row and exactly one `production_in` row in `blowing_machine`. It writes no `van_phat` ledger row.
+* A film sale posts when the accountant creates it. The Vạn Phát variant carries no partner. The Tuệ Nhi variant requires an active partner. Both store the entered price per kg, subtotal, fixed 8% VAT, and total. A film sale moves no stock in this flow.
+* Plastic, electricity, water, and salary each create one separate `cash_voucher` on `blowing_machine`. Plastic uses `raw_material_purchase`, electricity and water use `operations`, and salary uses `salary` with an employee.
+* `POST /api/money/blowing/close` accepts `{ month }`. It ignores any body `revenue` or `cost`. Revenue is the sum of posted film sale subtotals before VAT in the ICT month. Cost is the sum of posted non-settlement blowing payment vouchers in that month, including other operating costs. Payouts and contributions carry `settlement_month` and never change the result.
 
 ---
 
@@ -242,7 +247,10 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `400` | `gate2_receivable_unpaid` | An accessory stage report attempted on a `prepaid` or `postpaid` order that still has a receivable. |
 | `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
 | `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
-| `400` | `settled_month_locked` | Attempting to create/post/edit/cancel a `blowing_machine` voucher inside a settled month or settle twice, or closing a month while an `unapproved` voucher is dated in it. |
+| `400` | `settled_month_locked` | Attempting to create, post, edit, cancel, allocate, or unlink a `blowing_machine` document inside a settled month |
+| `400` | `invalid_film_sale` | Film sale buyer, material, kilogram quantity, price, or subtotal is invalid |
+| `404` | `film_sale_not_found` | Film sale ID does not exist |
+| `400` | `invalid_film_sale_state` | Editing or cancelling a film sale outside `posted` |
 | `400` | `invalid_account` | Account is not one of `cash`, `sacom`, `acb`, `vietcom`. |
 | `400` | `invalid_unit` | Accounting unit is not `van_phat` or `blowing_machine`. |
 | `400` | `invalid_category` | Category is not in the registry for this voucher kind. |

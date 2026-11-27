@@ -1,5 +1,6 @@
 import { allocateCode } from "../../platform/public.ts";
 import type { Env } from "../../platform/public.ts";
+import { assertBlowingMonthOpen } from "../../cash/public.ts";
 import {
   STOCK_WAREHOUSES,
   member,
@@ -31,6 +32,7 @@ export async function adjustStock(env: Env, request: Request, now: Date = new Da
       const itemId = optionalText(body.itemId);
       if (itemId === null) throw new InventoryError("item_not_found", "an adjustment names one item");
       const warehouse = parseWarehouse(optionalText(body.warehouse));
+      await assertBlowingMonthOpen(env, warehouse, now);
 
       const catalog = await loadItemCatalog(env);
       const item = resolveItem(catalog, itemId, { allowPair: true });

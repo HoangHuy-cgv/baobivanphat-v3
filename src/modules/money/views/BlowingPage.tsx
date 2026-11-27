@@ -7,10 +7,17 @@ import { SearchField } from "../../platform/public.ts";
 import { composeContext } from "./commands.ts";
 import { BlowingDrawer } from "./blowing/Drawer.tsx";
 import { BlowingTable } from "./blowing/Table.tsx";
+import { BlowingDocumentsTable } from "./blowing/DocumentsTable.tsx";
+import { FilmSaleDrawer } from "./blowing/FilmSaleDrawer.tsx";
+import { CloseMonthForm, ExpenseForm, FilmSaleForm, OutputForm } from "./blowing/DocumentForms.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
 import { resolveBlowing, type ComposeDocument } from "./lens.ts";
 import { formatDong, moneyErrorLabel } from "./labels.ts";
 import { blowingAction, blowingLoader } from "./post.ts";
+
+type BlowingPanel = "output" | "sale" | "expense" | "close";
+
+const PANELS = new Set<BlowingPanel>(["output", "sale", "expense", "close"]);
 
 export default function BlowingPage() {
   const desk = useLoaderData<typeof blowingLoader>();
@@ -28,6 +35,10 @@ export default function BlowingPage() {
   const monthParam = params.get("month");
   const openId = params.get("open");
   const composeParam = params.get("compose") as ComposeDocument | null;
+  const panelParam = params.get("panel") as BlowingPanel | null;
+  const panel = panelParam !== null && PANELS.has(panelParam) ? panelParam : null;
+  const saleId = params.get("sale");
+  const view = params.get("view") === "documents" ? "documents" : "cash";
 
   const focus =
     composeParam !== null
@@ -36,41 +47,97 @@ export default function BlowingPage() {
         ? ({ mode: "view", voucherId: openId } as const)
         : ({ mode: "shut" } as const);
 
-  const resolved = resolveBlowing(desk, monthParam, new Date(), focus);
+  const resolved = resolveBlowing(
+    desk,
+    monthParam,
+    new Date(),
+    focus,
+    desk.outputs.map((output) => output.month),
+  );
+  const outputs = desk.outputs.filter((output) => output.month === resolved.month);
+  const selectedSale = resolved.sales.find((sale) => sale.id === saleId);
 
-  function handleMonth(nextMonth: string) {
+  function updateParams(update: (next: URLSearchParams) => void): void {
     const next = new URLSearchParams(params);
-    next.set("month", nextMonth);
-    next.delete("open");
-    next.delete("compose");
+    update(next);
     setParams(next);
   }
 
-  function handleOpen(voucherId: string) {
-    const next = new URLSearchParams(params);
-    next.set("open", voucherId);
-    next.delete("compose");
-    setParams(next);
+  function handleMonth(nextMonth: string): void {
+    updateParams((next) => {
+      next.set("month", nextMonth);
+      next.delete("open");
+      next.delete("compose");
+      next.delete("panel");
+      next.delete("sale");
+    });
   }
 
-  function handleOpenCompose() {
-    const next = new URLSearchParams(params);
-    next.set("compose", "receive");
-    next.delete("open");
-    setParams(next);
+  function handleView(nextView: "cash" | "documents"): void {
+    updateParams((next) => {
+      if (nextView === "cash") next.delete("view");
+      else next.set("view", "documents");
+      next.delete("open");
+      next.delete("compose");
+      next.delete("panel");
+      next.delete("sale");
+    });
   }
 
-  function handleCloseDrawer() {
-    const next = new URLSearchParams(params);
-    next.delete("open");
-    next.delete("compose");
-    setParams(next);
+  function handleOpen(voucherId: string): void {
+    updateParams((next) => {
+      next.set("open", voucherId);
+      next.delete("view");
+      next.delete("compose");
+      next.delete("panel");
+      next.delete("sale");
+    });
   }
 
-  function handleDocChange(doc: ComposeDocument) {
-    const next = new URLSearchParams(params);
-    next.set("compose", doc);
-    setParams(next);
+  function handleOpenSale(id: string): void {
+    updateParams((next) => {
+      next.set("view", "documents");
+      next.set("sale", id);
+      next.delete("open");
+      next.delete("compose");
+      next.delete("panel");
+    });
+  }
+
+  function handleOpenCompose(): void {
+    updateParams((next) => {
+      next.set("compose", "receive");
+      next.delete("view");
+      next.delete("open");
+      next.delete("panel");
+      next.delete("sale");
+    });
+  }
+
+  function handlePanel(nextPanel: BlowingPanel): void {
+    updateParams((next) => {
+      next.set("panel", nextPanel);
+      next.delete("open");
+      next.delete("compose");
+      next.delete("sale");
+    });
+  }
+
+  function handleCloseDrawer(): void {
+    updateParams((next) => {
+      next.delete("open");
+      next.delete("compose");
+      next.delete("panel");
+      next.delete("sale");
+    });
+  }
+
+  function handleDocChange(doc: ComposeDocument): void {
+    updateParams((next) => {
+      next.set("compose", doc);
+      next.delete("panel");
+      next.delete("sale");
+    });
   }
 
   return (
@@ -84,12 +151,30 @@ export default function BlowingPage() {
             value={resolved.month}
             onChange={(event) => handleMonth(event.target.value)}
           >
-            {resolved.months.map((m) => (
-              <option key={m} value={m}>
-                {m}
+            {resolved.months.map((month) => (
+              <option key={month} value={month}>
+                {month}
               </option>
             ))}
           </select>
+          <button
+            type="button"
+            className="money-span__chip"
+            data-testid="blowing-view-cash"
+            aria-pressed={view === "cash"}
+            onClick={() => handleView("cash")}
+          >
+            Sổ quỹ
+          </button>
+          <button
+            type="button"
+            className="money-span__chip"
+            data-testid="blowing-view-documents"
+            aria-pressed={view === "documents"}
+            onClick={() => handleView("documents")}
+          >
+            Chứng từ
+          </button>
         </div>
         <div className="money-filter__tools">
           <SearchField
@@ -99,13 +184,20 @@ export default function BlowingPage() {
             query={query}
             onQuery={setQuery}
           />
-          <button
-            type="button"
-            className="button button--primary"
-            data-testid="blowing-open-compose"
-            onClick={handleOpenCompose}
-          >
+          <button type="button" className="button button--primary" data-testid="blowing-open-compose" onClick={handleOpenCompose}>
             {labelFor("action", "create_voucher")}
+          </button>
+          <button type="button" className="button" data-testid="blowing-open-output" onClick={() => handlePanel("output")}>
+            {labelFor("action", "record_blowing_output")}
+          </button>
+          <button type="button" className="button" data-testid="blowing-open-sale" onClick={() => handlePanel("sale")}>
+            {labelFor("action", "create_film_sale")}
+          </button>
+          <button type="button" className="button" data-testid="blowing-open-expense" onClick={() => handlePanel("expense")}>
+            {labelFor("action", "create_blowing_expense")}
+          </button>
+          <button type="button" className="button" data-testid="blowing-open-close" onClick={() => handlePanel("close")}>
+            {labelFor("action", "close_blowing_month")}
           </button>
         </div>
       </div>
@@ -127,17 +219,16 @@ export default function BlowingPage() {
           <span className="money-kpi__value">{formatDong(desk.board.blowing.fund)}</span>
         </div>
       </div>
-      {error !== null && resolved.focus.mode === "shut" ? (
+      {error !== null && resolved.focus.mode === "shut" && panel === null && selectedSale === undefined ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}
         </p>
       ) : null}
-      <BlowingTable
-        rows={resolved.rows}
-        query={query}
-        month={resolved.month}
-        onOpen={handleOpen}
-      />
+      {view === "cash" ? (
+        <BlowingTable rows={resolved.rows} query={query} month={resolved.month} onOpen={handleOpen} />
+      ) : (
+        <BlowingDocumentsTable outputs={outputs} sales={resolved.sales} query={query} onOpenSale={handleOpenSale} />
+      )}
       {resolved.focus.mode === "view" ? (
         <BlowingDrawer
           key={resolved.focus.row.id}
@@ -156,6 +247,40 @@ export default function BlowingPage() {
           defaultUnit="blowing_machine"
           onClose={handleCloseDrawer}
           onDocumentChange={handleDocChange}
+        />
+      ) : null}
+      {selectedSale !== undefined && panel === null && resolved.focus.mode === "shut" ? (
+        <FilmSaleDrawer
+          key={selectedSale.id}
+          sale={selectedSale}
+          submitting={submitting}
+          error={error}
+          onClose={handleCloseDrawer}
+        />
+      ) : null}
+      {panel === "output" ? (
+        <OutputForm materials={desk.materials} submitting={submitting} error={error} onClose={handleCloseDrawer} />
+      ) : null}
+      {panel === "sale" ? (
+        <FilmSaleForm
+          materials={desk.materials}
+          parties={desk.parties}
+          submitting={submitting}
+          error={error}
+          onClose={handleCloseDrawer}
+        />
+      ) : null}
+      {panel === "expense" ? (
+        <ExpenseForm people={desk.people} submitting={submitting} error={error} onClose={handleCloseDrawer} />
+      ) : null}
+      {panel === "close" ? (
+        <CloseMonthForm
+          month={resolved.month}
+          revenue={resolved.totals.revenue}
+          cost={resolved.totals.expense}
+          submitting={submitting}
+          error={error}
+          onClose={handleCloseDrawer}
         />
       ) : null}
     </main>

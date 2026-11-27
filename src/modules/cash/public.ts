@@ -33,6 +33,17 @@ export {
   TIME_SPAN_IDS,
   type TimeSpan,
 } from "./model/board.ts";
+export {
+  FILM_SALE_BUYERS,
+  FILM_SALE_STATES,
+  FILM_SALE_VAT_RATE,
+  filmSaleTotals,
+  type FilmBuyer,
+  type FilmSaleCreate,
+  type FilmSaleParty,
+  type FilmSaleState,
+  type FilmSaleView,
+} from "./model/film-sale.ts";
 export { type PageQuery, paginate, parsePageQuery } from "./model/page.ts";
 export { parseTransferInput, parseTransferLegs, type TransferState, type TransferView } from "./model/transfer.ts";
 export {
@@ -67,7 +78,24 @@ export {
   type VoucherState,
   type VoucherView,
 } from "./model/voucher.ts";
-export { type BlowingCloseRow, createBlowingCloseRecord, listDraftBlowingCreatedAts, listPostedBlowingRows, listPostedBlowingSettlementRows, readCloseRow } from "./service/blowing-close.ts";
+export {
+  type BlowingCloseRow,
+  type BlowingVoucherRaw,
+  assertBlowingMonthOpen,
+  createBlowingCloseRecord,
+  listDraftBlowingCreatedAts,
+  listPostedBlowingRows,
+  listPostedBlowingSettlementRows,
+  readCloseRow,
+} from "./service/blowing-close.ts";
+export {
+  type FilmSaleRow,
+  cancelFilmSaleRecord,
+  createFilmSaleRecord,
+  listFilmSaleRecords,
+  readFilmSaleRecord,
+  updateFilmSaleRecord,
+} from "./service/film-sale.ts";
 export { resetSupplierAllocations } from "./service/reset.ts";
 export { cancelTransferRecord, type CashTransferRow, createTransferRecord, listTransferRecords, readTransferRecord } from "./service/transfers.ts";
 export {

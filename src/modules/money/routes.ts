@@ -4,6 +4,7 @@ import { routeParam } from "../platform/public.ts";
 import { moneyBoard } from "./service/board.ts";
 import { closeBlowingMonth, readBlowingClose } from "./service/blowing-close.ts";
 import { createBlowingPayout } from "./service/blowing-payout.ts";
+import { cancelFilmSale, createFilmSale, listFilmSales, updateFilmSale } from "./service/blowing-sales.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./service/refunds.ts";
 import { cancelTransfer, createTransfer, listTransfers } from "./service/transfers.ts";
 import {
@@ -98,6 +99,30 @@ export const routes: ApiRoute[] = [
   },
 
   { method: "GET", path: "/api/money/transfers", access: "employee", handler: (c) => listTransfers(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/money/blowing/sales",
+    access: "employee",
+    handler: (c) => listFilmSales(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/money/blowing/sales",
+    access: "employee",
+    handler: (c) => createFilmSale(c.env, c.req.raw),
+  },
+  {
+    method: "PATCH",
+    path: "/api/money/blowing/sales/:id",
+    access: "employee",
+    handler: (c) => updateFilmSale(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/money/blowing/sales/:id/cancel",
+    access: "employee",
+    handler: (c) => cancelFilmSale(c.env, c.req.raw, routeParam(c, "id")),
+  },
   {
     method: "POST",
     path: "/api/money/blowing/close",

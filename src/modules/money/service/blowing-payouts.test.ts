@@ -110,6 +110,14 @@ describe("blowing payouts", () => {
       `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
         `('${TUE_NHI}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 1, 'prepaid', null, 0, 'active', 1, 1)`,
     );
+    db.exec(
+      `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+        `('film-1', 'NVL-00090', 'Mang thoi PE', 'mang thoi pe', 'film', 'kg', 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into blowing_film_sale (id, code, buyer, partner_id, material_id, quantity_micros, quantity_unit, unit, unit_price, subtotal, vat_rate, vat_amount, total, state, created_by, created_at, updated_at) values ` +
+        `('sale-1', 'BM-2609-001', 'van_phat', null, 'film-1', 3000000000, 'kg', 'blowing_machine', 30000, 90000000, 8, 7200000, 97200000, 'posted', 'employee-accountant', ${Math.floor(SEPT.getTime() / 1000)}, ${Math.floor(SEPT.getTime() / 1000)})`,
+    );
   });
 
   it("10. profit 90.000.000 pays 2.500.000 each with PC rows and the close untouched", async () => {
@@ -184,6 +192,7 @@ describe("blowing payouts", () => {
 
   it("11. loss 80.000.000 collects 40.000.000 each with PT rows and the fund back to zero", async () => {
     signIn("accountant");
+    db.exec("delete from blowing_film_sale");
     const cost = await readBody(
       await createCashPaymentVoucher(
         env,

@@ -93,6 +93,7 @@ const INVENTORY_ERROR_CODES = [
   "item_unit_missing",
   "invalid_window",
   "negative_book_balance",
+  "invalid_blowing_output",
 ] as const;
 export type InventoryErrorCode = (typeof INVENTORY_ERROR_CODES)[number];
 

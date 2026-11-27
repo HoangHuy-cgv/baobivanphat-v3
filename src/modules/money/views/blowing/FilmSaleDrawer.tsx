@@ -1,0 +1,127 @@
+import { useState } from "react";
+import { Form } from "react-router";
+
+import { Drawer, SmartDate } from "../../../platform/public.ts";
+import type { FilmSaleView } from "../../../cash/public.ts";
+import { labelFor } from "../../../../labels/index.ts";
+import type { MoneyCommand } from "../commands.ts";
+import { formatDong, moneyErrorLabel } from "../labels.ts";
+
+const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
+
+export function FilmSaleDrawer({
+  sale,
+  submitting,
+  error,
+  onClose,
+}: {
+  sale: FilmSaleView;
+  submitting: boolean;
+  error: string | null;
+  onClose: () => void;
+}) {
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [reason, setReason] = useState("");
+  const command: MoneyCommand = { kind: "cancel-film-sale", saleId: sale.id, reason: reason.trim() };
+  return (
+    <Drawer
+      isOpen
+      title={sale.code}
+      status={
+        <span className={`money-status ${sale.state === "cancel" ? "money-status--cancel" : "money-status--posted"}`}>
+          {labelFor("cash_voucher_state", sale.state)}
+        </span>
+      }
+      onClose={onClose}
+    >
+      <div className="drawer-view">
+        <div className="drawer-view__body">
+          <dl className="money-spec-grid">
+            <div className="money-spec-item">
+              <dt>{labelFor("field", "date")}</dt>
+              <dd className="num-tabular">{<SmartDate at={sale.createdAt} />}</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>{labelFor("field", "film_buyer")}</dt>
+              <dd>{labelFor("film_sale_buyer", sale.buyer)}</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>{labelFor("entity", "partner")}</dt>
+              <dd>{sale.partnerName ?? "—"}</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>{labelFor("entity", "material")}</dt>
+              <dd>{sale.materialName}</dd>
+            </div>
+            {sale.note === null ? null : (
+              <div className="money-spec-item">
+                <dt>Ghi chú</dt>
+                <dd>{sale.note}</dd>
+              </div>
+            )}
+            <div className="money-spec-item">
+              <dt>{labelFor("field", "quantity")}</dt>
+              <dd className="num-tabular">{QUANTITY.format(sale.quantity)} kg</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>{labelFor("field", "unit_price")}</dt>
+              <dd className="num-tabular">{formatDong(sale.unitPrice)}</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>{labelFor("money", "goods_amount")}</dt>
+              <dd className="num-tabular">{formatDong(sale.subtotal)}</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>{labelFor("money", "vat_amount")}</dt>
+              <dd className="num-tabular">{formatDong(sale.vat)}</dd>
+            </div>
+            <div className="money-spec-item">
+              <dt>{labelFor("money", "grand_total")}</dt>
+              <dd className="num-tabular">{formatDong(sale.total)}</dd>
+            </div>
+          </dl>
+          {error === null ? null : (
+            <p className="strip strip--danger" role="alert">
+              {moneyErrorLabel(error)}
+            </p>
+          )}
+        </div>
+        {sale.state !== "posted" ? null : (
+          <div className="drawer-footer">
+            {confirmingCancel ? (
+              <Form method="post" className="money-cancel-bar">
+                {reason.trim() === "" ? null : (
+                  <input type="hidden" name="command" value={JSON.stringify(command)} />
+                )}
+                <input
+                  className="field__input"
+                  aria-label="Lý do hủy phiếu bán màng"
+                  placeholder="Nhập lý do hủy phiếu bán màng..."
+                  value={reason}
+                  required
+                  autoFocus
+                  onChange={(event) => setReason(event.target.value)}
+                />
+                <button type="button" className="button button--ghost" onClick={() => setConfirmingCancel(false)}>
+                  Quay lại
+                </button>
+                <button type="submit" className="button button--danger" disabled={submitting || reason.trim() === ""}>
+                  {labelFor("action", "cancel_film_sale")}
+                </button>
+              </Form>
+            ) : (
+              <button
+                type="button"
+                className="button button--danger"
+                disabled={submitting}
+                onClick={() => setConfirmingCancel(true)}
+              >
+                {labelFor("action", "cancel_film_sale")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+    </Drawer>
+  );
+}

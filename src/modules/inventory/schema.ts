@@ -33,6 +33,28 @@ export const stockAdjustment = sqliteTable(
   ],
 );
 
+export const blowingOutput = sqliteTable(
+  "blowing_output",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    materialId: text("material_id").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    unit: text("unit").notNull().default("kg"),
+    warehouse: text("warehouse").notNull().default("blowing_machine"),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("blowing_output_created").on(table.createdAt),
+    index("blowing_output_material").on(table.materialId),
+    check("blowing_output_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check("blowing_output_unit", sql`${table.unit} = 'kg'`),
+    check("blowing_output_warehouse", sql`${table.warehouse} = 'blowing_machine'`),
+  ],
+);
+
 export const stockMinStock = sqliteTable(
   "stock_min_stock",
   {

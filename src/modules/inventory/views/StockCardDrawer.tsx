@@ -18,6 +18,10 @@ export function stockErrorLabel(code: string): string {
       return labelFor("error", "item_unit_missing");
     case "negative_book_balance":
       return labelFor("error", "negative_book_balance");
+    case "invalid_blowing_output":
+      return labelFor("error", "invalid_blowing_output");
+    case "settled_month_locked":
+      return labelFor("error", "settled_month_locked");
     case "invalid_quantity":
       return labelFor("error", "invalid_count_quantity");
     case "no_permission":

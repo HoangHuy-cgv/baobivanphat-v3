@@ -9,6 +9,7 @@ import {
   sliceBlowing,
   type BlowingAction,
   type BlowingLine,
+  type FilmSaleView,
   type FinancialAccount,
   type LedgerAction,
   type LedgerFilter,
@@ -412,11 +413,13 @@ export function resolveBlowing(
   month: string | null,
   now: Date,
   focus: { mode: "shut" } | { mode: "view"; voucherId: string } | { mode: "compose"; document: ComposeDocument },
+  extraMonths: readonly string[] = [],
 ): {
   month: string;
   months: readonly string[];
   totals: { revenue: number; expense: number; result: number; fund: number };
   rows: readonly BlowingLine[];
+  sales: readonly FilmSaleView[];
   focus: ResolvedBlowingFocus;
 } {
   if (desk.screen === "refused") {
@@ -425,15 +428,17 @@ export function resolveBlowing(
       months: [],
       totals: { revenue: 0, expense: 0, result: 0, fund: 0 },
       rows: [],
+      sales: [],
       focus: { mode: "shut" },
     };
   }
-  const slice = sliceBlowing(desk.board.blowing, month, now);
+  const slice = sliceBlowing(desk.board.blowing, month, now, extraMonths);
   return {
     month: slice.month,
     months: slice.months,
     totals: slice.totals,
     rows: slice.rows,
+    sales: slice.sales,
     focus: resolveBlowingFocus(desk.board.blowing.rows, focus),
   };
 }

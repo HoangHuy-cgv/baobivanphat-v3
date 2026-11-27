@@ -21,6 +21,7 @@ vi.mock("./session.ts", async () => {
 import {
   listOrderVouchers,
   listUnallocatedCustomerReceipts,
+  hoChiMinhMonth,
   parsePageQuery,
   readPaidAmountsForOrders,
 } from "../../cash/public.ts";
@@ -725,6 +726,39 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("invalid_span");
+  });
+
+  it("refuses blowing payment and refund creates in a settled month", async () => {
+    signIn("accountant");
+    const receipt = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, account: "cash", unit: "blowing_machine", amount: 5_000_000 }),
+      ),
+    );
+    expect(receipt.status).toBe(201);
+    const month = hoChiMinhMonth(new Date());
+    db.exec(
+      "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values " +
+        `('${month}', 0, 0, 0, 0, 0, 'employee-director', ${Math.floor(Date.now() / 1000)})`,
+    );
+    const before = db.prepare("select count(*) as total from cash_voucher").get();
+
+    const payment = await readJson(
+      await createCashPaymentVoucher(
+        env,
+        req({ category: "operations", account: "cash", unit: "blowing_machine", amount: 100_000 }),
+      ),
+    );
+    expect(payment).toMatchObject({ status: 400, error: "settled_month_locked" });
+    const refund = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, voucherId: receipt.voucher!.id, account: "cash", unit: "blowing_machine", amount: 100_000 }),
+      ),
+    );
+    expect(refund).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(db.prepare("select count(*) as total from cash_voucher").get()).toEqual(before);
   });
 
   it("refuses editing a draft that belongs to a settled month", async () => {

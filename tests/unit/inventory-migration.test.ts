@@ -89,6 +89,89 @@ describe("inventory migration", () => {
     });
   });
 
+  it("adds a real blowing output reference and keeps both tables append-only", () => {
+    const db = new DatabaseSync(":memory:");
+    through(db, 47);
+    ledger(db, { id: "ledger-keep", move: "receipt", referenceType: "receipt", referenceId: "receipt-1" });
+    applyFile(db, "0048_blowing_documents.sql");
+    db.exec(
+      "insert into blowing_output (id, code, material_id, quantity_micros, unit, warehouse, created_by, created_at) values " +
+        "('output-1', 'SL-2609-001', 'material-1', 120500000, 'kg', 'blowing_machine', 'employee-accountant', 10)",
+    );
+    db.exec(
+      "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values " +
+        "('ledger-output', 'production_in', 'material-1', null, 'blowing_machine', 'kg', 120500000, 'blowing_output', 'output-1', null, 'employee-accountant', 10)",
+    );
+    expect(db.prepare("select id, warehouse from stock_ledger_entry order by id").all()).toEqual([
+      { id: "ledger-keep", warehouse: "van_phat" },
+      { id: "ledger-output", warehouse: "blowing_machine" },
+    ]);
+    for (const id of ["ledger-keep", "ledger-output"]) {
+      expect(() => db.exec(`update stock_ledger_entry set quantity_micros = 1 where id = '${id}'`)).toThrow();
+      expect(() => db.exec(`delete from stock_ledger_entry where id = '${id}'`)).toThrow();
+    }
+    expect(() => db.exec("update blowing_output set quantity_micros = 1 where id = 'output-1'")).toThrow();
+    expect(() => db.exec("delete from blowing_output where id = 'output-1'")).toThrow();
+    expect(() =>
+      db.exec(
+        "insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values " +
+          "('ledger-bad', 'production_in', 'material-1', null, 'blowing_machine', 'kg', 1, 'unknown', 'output-1', null, 'employee-accountant', 10)",
+      ),
+    ).toThrow();
+  });
+
+  it("enforces the film sale party shape and derived amounts", () => {
+    const db = new DatabaseSync(":memory:");
+    through(db, 47);
+    applyFile(db, "0048_blowing_documents.sql");
+    db.exec(
+      "insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values " +
+        "('partner-vp', 'DT-00325', 'Van Phat', 'van phat', 1, 'prepaid', 0, 'active', 1, 1), " +
+        "('partner-tn', 'DT-00326', 'Tue Nhi', 'tue nhi', 1, 'prepaid', 0, 'active', 1, 1)",
+    );
+    function insertSale(input: {
+      id: string;
+      code: string;
+      buyer: "van_phat" | "tue_nhi";
+      partnerId: string | null;
+      quantityMicros?: number;
+      unitPrice?: number;
+      subtotal?: number;
+      vatRate?: number;
+      vatAmount?: number;
+      total?: number;
+    }): void {
+      const quantityMicros = input.quantityMicros ?? 1_000_000;
+      const unitPrice = input.unitPrice ?? 100_000;
+      const subtotal = input.subtotal ?? 100_000;
+      const vatAmount = input.vatAmount ?? 8_000;
+      db.prepare(
+        "insert into blowing_film_sale (id, code, buyer, partner_id, material_id, quantity_micros, quantity_unit, unit, unit_price, subtotal, vat_rate, vat_amount, total, state, created_by, created_at, updated_at) values (?, ?, ?, ?, 'material-1', ?, 'kg', 'blowing_machine', ?, ?, ?, ?, ?, 'posted', 'employee-accountant', 10, 10)",
+      ).run(
+        input.id,
+        input.code,
+        input.buyer,
+        input.partnerId,
+        quantityMicros,
+        unitPrice,
+        subtotal,
+        input.vatRate ?? 8,
+        vatAmount,
+        input.total ?? subtotal + vatAmount,
+      );
+    }
+
+    expect(() => insertSale({ id: "sale-vp", code: "BM-2609-001", buyer: "van_phat", partnerId: null })).not.toThrow();
+    expect(() => insertSale({ id: "sale-tn", code: "BM-2609-002", buyer: "tue_nhi", partnerId: "partner-tn" })).not.toThrow();
+    expect(() => insertSale({ id: "sale-vp-partner", code: "BM-2609-003", buyer: "van_phat", partnerId: "partner-tn" })).toThrow();
+    expect(() => insertSale({ id: "sale-tn-missing", code: "BM-2609-004", buyer: "tue_nhi", partnerId: null })).toThrow();
+    expect(() => insertSale({ id: "sale-vat-rate", code: "BM-2609-005", buyer: "van_phat", partnerId: null, vatRate: 10, vatAmount: 10_000, total: 110_000 })).toThrow();
+    expect(() => insertSale({ id: "sale-vat-amount", code: "BM-2609-006", buyer: "van_phat", partnerId: null, vatAmount: 8_001, total: 108_001 })).toThrow();
+    expect(() => insertSale({ id: "sale-subtotal", code: "BM-2609-007", buyer: "van_phat", partnerId: null, subtotal: 100_001 })).toThrow();
+    expect(() => insertSale({ id: "sale-total", code: "BM-2609-008", buyer: "van_phat", partnerId: null, total: 108_001 })).toThrow();
+    expect(db.prepare("select count(*) as total from blowing_film_sale").get()).toEqual({ total: 2 });
+  });
+
   it("moves min stock onto item x warehouse and makes a pair adjustable", () => {
     const db = new DatabaseSync(":memory:");
     through(db, 39);

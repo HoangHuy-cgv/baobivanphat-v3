@@ -127,6 +127,8 @@ settled for an upcoming screen.
 | `entity/bom` | Định mức vật tư | Material consumption per unit of one product, one layer per row. Lists layers; reserves no stock. | settled |
 | `entity/product_component` | Dòng định mức | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row. | settled |
 | `entity/material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
+| `entity/blowing_output` | Nhập sản lượng Máy thổi | One accountant-entered daily film output record in kilograms. | settled |
+| `entity/blowing_film_sale` | Phiếu bán màng | One posted film sale from Máy thổi to Vạn Phát or Tuệ Nhi, carrying 8% VAT. | settled |
 | `entity/print_tool` | Trục in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. Applied only on `rotogravure` (`new_print` / no existing cylinder). An offset `plate` (`Khuôn in`) is never a row here. | settled |
 | `entity/brand` | Thương hiệu | Single brand attribute on bulk stocked orders (`tui_ngcs`, `single_film_pouch`). One order/quotation carries one brand; `partner.brands_json` stores suggestions only. Never call it `nhãn hàng` or `nhãn hiệu`. | settled |
 | `entity/employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
@@ -262,8 +264,8 @@ The difference from a custom pouch, in one line: `tui_ngcs` is a standard factor
 | Unit code | Label | Used for | Quantity Precision |
 | :--- | :--- | :--- | :--- |
 | `unit/piece` | cái | counted pieces | Positive whole integer only (`quantity_micros % 1_000_000 === 0`) |
-| `unit/meter` | m | film and rolls, always metres (`laminated_roll`, `printed_film`, `laminate` cards) | Positive number (up to 6 decimals via `quantity_micros`) |
-| `unit/kg` | kg | `single_film_pouch` & `scrap` | Positive number (up to 6 decimals via `quantity_micros`) |
+| `unit/meter` | m | purchased film and rolls (`laminated_roll`, `printed_film`, `laminate` cards) | Positive number (up to 6 decimals via `quantity_micros`) |
+| `unit/kg` | kg | `single_film_pouch`, `scrap`, blown film output, and film sales | Positive number (up to 6 decimals via `quantity_micros`) |
 
 `cái` is banned as a code. It survives only as a label word. No product group uses a roll unit.
 
@@ -632,7 +634,7 @@ Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-acces
 | Code | Label | Triggered by |
 | :--- | :--- | :--- |
 | `stock_move/receipt` | Nhập hàng | Goods receipt posted |
-| `stock_move/production_in` | Nhập từ sản xuất | Finished converting output from `SX` (`laminate` on `laminated_roll` or terminal `cut`) |
+| `stock_move/production_in` | Nhập từ sản xuất | Finished converting output from `SX`, or accountant-entered blown film output in `blowing_machine` |
 | `stock_move/issue` | Xuất kho | Material consumed by a work order |
 | `stock_move/issue_return` | Nhập lại | Unused material returned from a work order |
 | `stock_move/scrap_in` | Nhập phế liệu | Scrap weighed at the end of a run |
@@ -720,6 +722,8 @@ Document prefixes:
 | `PC` | `cash_voucher` kind `pay` |
 | `TR` | `cash_transfer` (moving cash between two accounts) |
 | `KK` | `stock_adjustment` |
+| `BM` | `blowing_film_sale` |
+| `SL` | `blowing_output` |
 
 Never parse a code to infer an attribute. Read the stored field.
 
@@ -876,6 +880,34 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `accounting_unit/blowing_close` | Chốt sổ Máy thổi | The month lock that stores revenue, cost, result, and each owner's share, then blocks every `blowing_machine` document dated in that month. It creates no cash voucher and changes no fund. | shipped |
 | `accounting_unit/blowing_payout` | Rút lãi Máy thổi | A real cash event after the close: `PC` (`other`) tagged `blowing_machine` and `settlement_month`, one per owner, never above the remaining share. `Vạn Phát`'s part is an internal reallocation; `Tuệ Nhi`'s part is real cash. | shipped |
 
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `film_sale_buyer/van_phat` | Vạn Phát | Internal film sale with no partner. |
+| `film_sale_buyer/tue_nhi` | Tuệ Nhi | External film sale with a required partner. |
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `field/document` | Chứng từ | The stored document code on a blowing document row. |
+| `field/vat_amount` | VAT 8% | The VAT amount stored on a film sale document. |
+| `field/blowing_output` | Sản lượng màng (kg) | The accountant's daily blowing film output in kilograms. |
+| `field/film_buyer` | Người mua | Vạn Phát for the internal sale or Tuệ Nhi for the external partner sale. |
+| `field/expense_kind` | Loại chi phí | Plastic, electricity, water, or salary. Each submission stores one voucher. |
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `expense_kind/plastic` | Nhựa | One `raw_material_purchase` voucher. |
+| `expense_kind/electricity` | Điện | One `operations` voucher. |
+| `expense_kind/water` | Nước | One `operations` voucher. |
+| `expense_kind/salary` | Lương | One `salary` voucher with an employee. |
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `action/record_blowing_output` | Nhập sản lượng | Records one daily blowing film output entry on `/blowing`. |
+| `action/create_film_sale` | Bán màng | Opens the film sale drawer on `/blowing`. |
+| `action/create_blowing_expense` | Chi phí Máy thổi | Opens the four-kind blowing expense drawer on `/blowing`. |
+| `action/close_blowing_month` | Chốt tháng | Opens the derived blowing month close drawer. |
+| `action/cancel_film_sale` | Hủy phiếu bán màng | Cancels a posted film sale with a required reason. |
+
 ## 23. Screen refusal and unlock labels
 
 | Code | Label | Meaning |
@@ -1003,7 +1035,10 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/already_settled` | Tháng này đã kết sổ | A close row already exists for the month |
 | `error/draft_voucher_exists` | Còn phiếu nháp Máy thổi trong tháng, hãy xử lý trước khi kết sổ | A `draft` `blowing_machine` voucher exists in the month being closed |
 | `error/month_not_closed` | Tháng này chưa kết sổ | A close read or a payout names a month with no close row |
-| `error/invalid_close_amount` | Doanh thu và chi phí phải là số nguyên không âm | Close revenue or cost is not a non-negative integer |
+| `error/invalid_film_sale` | Phiếu bán màng không hợp lệ | Buyer, material, quantity, price, or sale subtotal is invalid |
+| `error/film_sale_not_found` | Không tìm thấy phiếu bán màng | Film sale ID does not exist |
+| `error/invalid_film_sale_state` | Trạng thái phiếu bán màng không cho phép thao tác | Film sale is cancelled or otherwise not editable |
+| `error/invalid_blowing_output` | Sản lượng Máy thổi không hợp lệ | Output must name an active film material in kilograms and a positive quantity |
 | `error/payout_exceeds_share` | Số tiền vượt quá phần còn lại của chủ sở hữu | Payout or contribution is above the owner's remaining share |
 | `error/invalid_owner` | Chủ sở hữu không hợp lệ | Owner is not `van_phat` or `tue_nhi` |
 | `error/invalid_account` | Tài khoản không hợp lệ | Account is not one of cash, sacom, acb, vietcom |

@@ -69,6 +69,7 @@ const board: MoneyBoard = {
         month: "2026-10",
       },
     ],
+    sales: [],
   },
 };
 
@@ -195,6 +196,11 @@ describe("resolve", () => {
     expect(cashbook.focus.grid.map((field) => field.label)).toContain("Còn chưa phân bổ");
     expect(blowing.focus.grid.map((field) => field.label)).not.toContain("Còn chưa phân bổ");
     expect(blowing.focus.row.state).toBe("posted");
+  });
+
+  it("lists a blowing month once when output and cash documents share it", () => {
+    const resolved = resolveBlowing(desk, "2026-10", NOW, { mode: "shut" }, ["2026-10", "2026-10"]);
+    expect(resolved.months).toEqual(["2026-10"]);
   });
 
   it("marks a missing id when voucher is not found", () => {

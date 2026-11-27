@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
+import { hoChiMinhMonth } from "../../cash/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
@@ -18,7 +19,7 @@ vi.mock("./session.ts", async () => {
   };
 });
 
-import { createTransfer } from "./transfers.ts";
+import { cancelTransfer, createTransfer } from "./transfers.ts";
 
 function signIn(role: Role, employeeId = `employee-${role}`): void {
   holders.session = {
@@ -86,5 +87,33 @@ describe("money transfer service", () => {
     expect(posted.transfer?.fromAccount).not.toBe(posted.transfer?.toAccount);
     const afterPost = db.prepare("select count(*) as n from cash_transfer").get() as { n: number };
     expect(Number(afterPost.n)).toBe(1);
+  });
+
+  it("refuses transfer create and cancel in a settled blowing month", async () => {
+    signIn("accountant");
+    const posted = await readJson(
+      await createTransfer(
+        env,
+        req({ fromAccount: "cash", toAccount: "sacom", unit: "blowing_machine", amount: 100_000 }),
+      ),
+    );
+    expect(posted.status).toBe(201);
+    const month = hoChiMinhMonth(new Date());
+    db.exec(
+      "insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values " +
+        `('${month}', 0, 0, 0, 0, 0, 'employee-director', ${Math.floor(Date.now() / 1000)})`,
+    );
+
+    const created = await readJson(
+      await createTransfer(
+        env,
+        req({ fromAccount: "sacom", toAccount: "acb", unit: "blowing_machine", amount: 200_000 }),
+      ),
+    );
+    expect(created).toMatchObject({ status: 400, error: "settled_month_locked" });
+    const cancelled = await readJson(await cancelTransfer(env, req({ reason: "sau chot" }), posted.transfer!.id));
+    expect(cancelled).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(db.prepare("select state from cash_transfer where id = ?").get(posted.transfer!.id)).toEqual({ state: "posted" });
+    expect(db.prepare("select count(*) as total from cash_transfer").get()).toEqual({ total: 1 });
   });
 });
