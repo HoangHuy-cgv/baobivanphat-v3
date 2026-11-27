@@ -34,6 +34,7 @@ const NEWEST = [
   "0045_delivery.sql",
   "0046_pouch_matrix_option_a.sql",
   "0047_stock_delivery_reference_and_delivery_immutability.sql",
+  "0048_blowing_documents.sql",
 ] as const;
 
 const QUERY_0030 = "select count(*) as n from sales_order_line where quantity_micros <= 0";

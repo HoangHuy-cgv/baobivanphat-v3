@@ -2,12 +2,13 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
-import { MoneyError } from "../model/voucher.ts";
+import { hoChiMinhMonth } from "../model/board.ts";
+import { MoneyError, type AccountingUnit } from "../model/voucher.ts";
 import { blowingMonthClose } from "../schema.ts";
 
 export type BlowingCloseRow = typeof blowingMonthClose.$inferSelect;
 
-type BlowingVoucherRaw = {
+export type BlowingVoucherRaw = {
   id: string;
   code: string;
   kind: string;
@@ -36,6 +37,18 @@ export async function readCloseRow(env: Env, month: string): Promise<BlowingClos
     .where(eq(blowingMonthClose.month, month))
     .get();
   return row ?? null;
+}
+
+export async function assertBlowingMonthOpen(
+  env: Env,
+  unit: AccountingUnit,
+  at: Date,
+): Promise<void> {
+  if (unit !== "blowing_machine") return;
+  const closed = await readCloseRow(env, hoChiMinhMonth(at));
+  if (closed) {
+    throw new MoneyError("settled_month_locked", `blowing month ${closed.month} is closed`);
+  }
 }
 
 export async function createBlowingCloseRecord(
@@ -87,7 +100,7 @@ export async function listPostedBlowingSettlementRows(
 
 export async function listDraftBlowingCreatedAts(env: Env): Promise<Date[]> {
   const drafts = await env.DB.prepare(
-    "select created_at from cash_voucher where unit = 'blowing_machine' and state = 'draft'",
+    "select created_at from cash_voucher where unit = 'blowing_machine' and state in ('draft', 'unapproved')",
   ).all<{ created_at: number }>();
   return (drafts.results ?? []).map((row) => new Date(Number(row.created_at) * 1000));
 }

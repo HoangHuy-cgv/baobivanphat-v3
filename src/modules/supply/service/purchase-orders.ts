@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { allocateCode, recordChange, recordFields, type Actor, type Env } from "../../platform/public.ts";
+import { assertBlowingMonthOpen } from "../../cash/public.ts";
 import {
   purchaseOrderAmount,
   purchaseOrderState,
@@ -283,6 +284,7 @@ export async function createPurchaseOrderRecord(
   input: PurchaseOrderInput,
   now: Date = new Date(),
 ): Promise<PurchaseOrderRecord> {
+  await assertBlowingMonthOpen(env, input.unit, now);
   const id = crypto.randomUUID();
   const allocated = await allocateCode(env, {
     request: { kind: "document", prefix: "PO" },
@@ -334,6 +336,7 @@ export async function editPurchaseOrderRecord(
   now: Date = new Date(),
 ): Promise<PurchaseOrderRecord> {
   assertOpenForEdit(record);
+  await assertBlowingMonthOpen(env, record.unit, record.createdAt);
   const db = dbFor(env);
   const kept = new Map(record.lines.map((line) => [line.id, line]));
   for (const line of edit.lines) {
@@ -449,6 +452,7 @@ export async function closePurchaseOrderRecord(
   if (record.state !== "partial_receipt") {
     throw new SupplyError("invalid_purchase_order_state", `${record.code} closes short only from partial_receipt`);
   }
+  await assertBlowingMonthOpen(env, record.unit, record.createdAt);
   await dbFor(env).update(purchaseOrder).set({ closedAt: now, updatedAt: now }).where(eq(purchaseOrder.id, record.id));
   await recordChange(env, actor, {
     entity: "purchase_order",
@@ -477,6 +481,10 @@ export async function cancelPurchaseOrderRecord(
   if (paidAmount > 0) {
     throw new SupplyError("po_has_payments", `${record.code} carries posted supplier payments`);
   }
+  await assertBlowingMonthOpen(env, record.unit, record.createdAt);
+  for (const entry of record.receipts.filter((item) => item.state === "receipt_draft")) {
+    await assertBlowingMonthOpen(env, record.unit, entry.createdAt);
+  }
   const db = dbFor(env);
   await db.update(purchaseOrder).set({ cancelledAt: now, updatedAt: now }).where(eq(purchaseOrder.id, record.id));
   for (const entry of record.receipts.filter((item) => item.state === "receipt_draft")) {
@@ -499,6 +507,7 @@ export async function setPurchaseOrderInvoiced(
   invoiced: boolean,
   now: Date = new Date(),
 ): Promise<void> {
+  await assertBlowingMonthOpen(env, record.unit, record.createdAt);
   await dbFor(env).update(purchaseOrder).set({ invoiced, updatedAt: now }).where(eq(purchaseOrder.id, record.id));
   await recordChange(env, actor, {
     entity: "purchase_order",
@@ -589,6 +598,7 @@ async function insertReceipt(
   },
   now: Date,
 ): Promise<ReceiptRecord> {
+  await assertBlowingMonthOpen(env, record.unit, now);
   const id = crypto.randomUUID();
   const allocated = await allocateCode(env, {
     request: { kind: "document", prefix: "PN" },
@@ -650,6 +660,7 @@ async function postReceipt(
   entry: ReceiptRecord,
   now: Date,
 ): Promise<void> {
+  await assertBlowingMonthOpen(env, record.unit, entry.createdAt);
   await appendStockMovements(env, postedBy, movementsFor(record, entry), now);
   await dbFor(env)
     .update(receipt)
@@ -740,6 +751,7 @@ export async function cancelDraftReceipt(
   if (entry.state !== "receipt_draft") {
     throw new SupplyError("invalid_receipt_state", `${entry.code} is posted or cancelled`);
   }
+  await assertBlowingMonthOpen(env, record.unit, entry.createdAt);
   await dbFor(env).update(receipt).set({ state: "cancel", updatedAt: now }).where(eq(receipt.id, entry.id));
   await recordChange(env, actor, { entity: "receipt", entityId: entry.id, field: "state", before: "receipt_draft", after: "cancel" });
 }

@@ -22,6 +22,7 @@ import { blowingBoard } from "./blowing.ts";
 import { closeBlowingMonth, readBlowingClose } from "./blowing-close.ts";
 import {
   approveVoucher,
+  allocateVoucherToOrder,
   cancelVoucher,
   createCashReceiptVoucher,
   unlinkVoucherLine,
@@ -102,6 +103,19 @@ function voucherCount(db: DatabaseSync): number {
   return Number(row.total);
 }
 
+function seedSaleTotal(db: DatabaseSync, subtotal: number): void {
+  const vat = Math.round((subtotal * 8) / 100);
+  db.prepare("update blowing_film_sale set quantity_micros = 1000000, unit_price = ?, subtotal = ?, vat_amount = ?, total = ? where id = 'sale-1'")
+    .run(subtotal, subtotal, vat, subtotal + vat);
+}
+
+function seedCost(db: DatabaseSync, amount: number, id: string, code: string): void {
+  db.prepare(
+    "insert into cash_voucher (id, code, kind, category, account, unit, amount, state, created_by, created_at, updated_at) values " +
+      "(?, ?, 'pay', 'operations', 'cash', 'blowing_machine', ?, 'posted', 'employee-accountant', ?, ?)",
+  ).run(id, code, amount, SEPT_EPOCH, SEPT_EPOCH);
+}
+
 describe("blowing month close", () => {
   let db: DatabaseSync;
   let env: Env;
@@ -116,6 +130,14 @@ describe("blowing month close", () => {
     db.exec(
       `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
         `('${ORDER_1}', 'DH-2609-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1)`,
+    );
+    db.exec(
+      `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+        `('film-1', 'NVL-00090', 'Mang thoi PE', 'mang thoi pe', 'film', 'kg', 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into blowing_film_sale (id, code, buyer, partner_id, material_id, quantity_micros, quantity_unit, unit, unit_price, subtotal, vat_rate, vat_amount, total, state, created_by, created_at, updated_at) values ` +
+        `('sale-1', 'BM-2609-001', 'van_phat', null, 'film-1', 3000000000, 'kg', 'blowing_machine', 30000, 90000000, 8, 7200000, 97200000, 'posted', 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH})`,
     );
   });
 
@@ -157,6 +179,7 @@ describe("blowing month close", () => {
 
   it("profit 90.000.001 gives Van Phat the odd dong", async () => {
     signIn("accountant");
+    seedSaleTotal(db, 90_000_001);
     const closed = await readClose(
       await closeBlowingMonth(
         env,
@@ -174,6 +197,8 @@ describe("blowing month close", () => {
 
   it("loss 80.000.000 stores negative shares", async () => {
     signIn("accountant");
+    db.exec("delete from blowing_film_sale");
+    seedCost(db, 80_000_000, "cost-80m", "PC-2609-920");
     const closed = await readClose(
       await closeBlowingMonth(
         env,
@@ -191,6 +216,8 @@ describe("blowing month close", () => {
 
   it("loss 80.000.001 gives Van Phat the odd dong", async () => {
     signIn("accountant");
+    db.exec("delete from blowing_film_sale");
+    seedCost(db, 80_000_001, "cost-80m-odd", "PC-2609-921");
     const closed = await readClose(
       await closeBlowingMonth(
         env,
@@ -208,6 +235,10 @@ describe("blowing month close", () => {
 
   it("result 0 still writes the close row and locks the month", async () => {
     signIn("accountant");
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, account, unit, amount, state, created_by, created_at, updated_at) values ` +
+        `('cost-1', 'PC-2609-900', 'pay', 'operations', 'cash', 'blowing_machine', 90000000, 'posted', 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH})`,
+    );
     const closed = await readClose(
       await closeBlowingMonth(
         env,
@@ -242,25 +273,28 @@ describe("blowing month close", () => {
     expect(second.error).toBe("already_settled");
   });
 
-  it("the current month and a malformed month refuse invalid_month", async () => {
+  it("the current month and malformed month refuse invalid_month while typed totals are ignored", async () => {
     signIn("accountant");
-    for (const month of ["2026-11", "2026-12", "2026-13", "sep-2026", ""]) {
+    for (const month of ["2026-11", "2026-12", "2026-13", "sep-2026", "0000-01", ""]) {
       const refused = await readClose(
         await closeBlowingMonth(env, postClose({ month, revenue: 1, cost: 0 }), NOW),
       );
       expect(refused.status).toBe(400);
       expect(refused.error).toBe("invalid_month");
     }
-    const badAmount = await readClose(
-      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: -1, cost: 0 }), NOW),
+    const ignored = await readClose(
+      await closeBlowingMonth(env, postClose({ month: "2026-09", revenue: -1, cost: "not-a-number" }), NOW),
     );
-    expect(badAmount.status).toBe(400);
-    expect(badAmount.error).toBe("invalid_close_amount");
+    expect(ignored.status).toBe(201);
+    expect(ignored.close).toMatchObject({ revenue: 90_000_000, cost: 0 });
 
     const missing = await readClose(await readBlowingClose(env, getClose(null)));
     expect(missing.status).toBe(400);
     expect(missing.error).toBe("invalid_month");
-    const unclosed = await readClose(await readBlowingClose(env, getClose("2026-09")));
+    const stored = await readClose(await readBlowingClose(env, getClose("2026-09")));
+    expect(stored.status).toBe(200);
+    expect(stored.close).toEqual(ignored.close);
+    const unclosed = await readClose(await readBlowingClose(env, getClose("2026-08")));
     expect(unclosed.status).toBe(404);
     expect(unclosed.error).toBe("month_not_closed");
   });
@@ -349,5 +383,50 @@ describe("blowing month close", () => {
       .prepare("select count(*) as total from cash_voucher_line where cash_voucher_id = ?")
       .get(voucherId) as { total: number };
     expect(Number(remaining.total)).toBe(1);
+  });
+
+  it("costs exactly the four separate expense vouchers and excludes cancelled, other-unit, and settlement payments", async () => {
+    signIn("accountant");
+    db.exec(
+      `insert into cash_voucher (id, code, kind, category, employee_id, account, unit, amount, state, settlement_month, note, created_by, created_at, updated_at) values ` +
+        `('expense-plastic', 'PC-2609-910', 'pay', 'raw_material_purchase', null, 'cash', 'blowing_machine', 200000, 'posted', null, 'Chi nhựa Máy thổi', 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH}), ` +
+        `('expense-electricity', 'PC-2609-911', 'pay', 'operations', null, 'cash', 'blowing_machine', 100000, 'posted', null, 'Chi điện Máy thổi', 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH}), ` +
+        `('expense-water', 'PC-2609-912', 'pay', 'operations', null, 'cash', 'blowing_machine', 50000, 'posted', null, 'Chi nước Máy thổi', 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH}), ` +
+        `('expense-salary', 'PC-2609-913', 'pay', 'salary', 'employee-salary', 'cash', 'blowing_machine', 300000, 'posted', null, 'Chi lương Máy thổi', 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH}), ` +
+        `('expense-cancel', 'PC-2609-914', 'pay', 'operations', null, 'cash', 'blowing_machine', 999, 'cancel', null, null, 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH}), ` +
+        `('expense-vp', 'PC-2609-915', 'pay', 'operations', null, 'cash', 'van_phat', 999, 'posted', null, null, 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH}), ` +
+        `('expense-settlement', 'PC-2609-916', 'pay', 'other', null, 'cash', 'blowing_machine', 999, 'posted', '2026-09', null, 'employee-accountant', ${SEPT_EPOCH}, ${SEPT_EPOCH})`,
+    );
+    const closed = await readClose(await closeBlowingMonth(env, postClose({ month: "2026-09" }), NOW));
+    expect(closed.status).toBe(201);
+    expect(closed.close).toMatchObject({ revenue: 90_000_000, cost: 650_000, result: 89_350_000 });
+    expect(db.prepare("select count(*) as total from cash_voucher where id like 'expense-%' and state = 'posted' and unit = 'blowing_machine' and settlement_month is null").get()).toEqual({ total: 4 });
+  });
+
+  it("allocation on a posted blowing voucher refuses settled_month_locked", async () => {
+    signIn("accountant");
+    const posted = await readVoucher(
+      await createCashReceiptVoucher(
+        env,
+        voucherReq({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 4_000_000, unit: "blowing_machine" }),
+        SEPT,
+      ),
+    );
+    expect(posted.status).toBe(201);
+    const voucherId = posted.voucher?.id ?? "";
+    expect((await readClose(await closeBlowingMonth(env, postClose({ month: "2026-09" }), NOW))).status).toBe(201);
+    const allocated = await readVoucher(
+      await allocateVoucherToOrder(env, voucherReq({ orderId: ORDER_1, allocatedAmount: 1_000_000 }), voucherId),
+    );
+    expect(allocated).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(db.prepare("select count(*) as total from cash_voucher_line where cash_voucher_id = ?").get(voucherId)).toEqual({ total: 1 });
+  });
+
+  it("closes a month with no source documents as zero", async () => {
+    signIn("accountant");
+    db.exec("delete from blowing_film_sale");
+    const closed = await readClose(await closeBlowingMonth(env, postClose({ month: "2026-09" }), NOW));
+    expect(closed.status).toBe(201);
+    expect(closed.close).toMatchObject({ revenue: 0, cost: 0, result: 0, vpShare: 0, tnShare: 0 });
   });
 });

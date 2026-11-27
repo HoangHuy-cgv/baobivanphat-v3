@@ -8,6 +8,7 @@ import {
   refundReceipts,
   type AccountingUnit,
   type FinancialAccount,
+  type FilmBuyer,
   type PayCategory,
   type ReceiveCategory,
   type VoucherKind,
@@ -138,6 +139,23 @@ export type MoneyCommand =
   | { kind: "post"; voucherId: string }
   | { kind: "cancel"; voucherId: string; reason: string | null }
   | { kind: "allocate"; voucherId: string; orderId: string; allocatedAmount: number }
+  | {
+      kind: "record-blowing-output";
+      materialId: string;
+      quantity: string;
+      note: string | null;
+    }
+  | {
+      kind: "create-film-sale";
+      buyer: FilmBuyer;
+      partnerId: string | null;
+      materialId: string;
+      quantity: string;
+      unitPrice: number;
+      note: string | null;
+    }
+  | { kind: "cancel-film-sale"; saleId: string; reason: string }
+  | { kind: "close-blowing-month"; month: string }
   | { kind: "toggle-invoiced"; orderId: string; invoiced: boolean };
 
 export type ComposeContext = {
@@ -163,7 +181,10 @@ type ComposeResult = { ok: true; command: MoneyCommand } | { ok: false };
 
 export type CommandAck =
   | { document: "voucher"; id: string; code: string; kind: VoucherKind; state: VoucherState }
-  | { document: "transfer"; code: string };
+  | { document: "transfer"; code: string }
+  | { document: "film-sale"; id: string; code: string }
+  | { document: "output"; code: string }
+  | { document: "close"; month: string };
 
 export type MoneyActionData = { error: string } | { ok: true };
 
@@ -359,6 +380,7 @@ export function routeAfter(current: MoneyRoute, command: MoneyCommand, ack: Comm
   if (ack.document === "transfer") {
     return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "moved", code: ack.code } };
   }
+  if (ack.document !== "voucher") return current;
   if (
     command.kind === "create-receipt" ||
     command.kind === "create-payment" ||

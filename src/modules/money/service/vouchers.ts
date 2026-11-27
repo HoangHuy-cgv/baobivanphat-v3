@@ -1,6 +1,7 @@
 import { listEmployeeNames, readEmployeeById } from "../../access/public.ts";
 import {
   assertAllocationsWithinAmount,
+  assertBlowingMonthOpen,
   categorySpec,
   computeUnallocatedAmount,
   createVoucherRecord,
@@ -51,13 +52,12 @@ import {
 import { listChanges, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import { readOrderCodes, readOrderSnapshot } from "../../sales/public.ts";
 import { readSupplierDocumentCodes } from "../../supply/public.ts";
-import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 
 export function moneyFail(error: MoneyError): Response {
-  if (error.code === "voucher_not_found" || error.code === "order_not_found") {
+  if (error.code === "voucher_not_found" || error.code === "order_not_found" || error.code === "film_sale_not_found") {
     return json({ error: error.code }, 404);
   }
   if (error.code === "no_permission_refund") return json({ error: error.code }, 403);
@@ -738,6 +738,7 @@ export async function allocateVoucherToOrder(
         "only posted customer receipts and supplier payments can be allocated",
       );
     }
+    await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
     const raw = (await readJson(request)) as Record<string, unknown> | null;
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_allocation", "allocation payload required");

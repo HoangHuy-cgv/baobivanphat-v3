@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
+import { hoChiMinhMonth } from "../../cash/public.ts";
 import { listChanges, type Env } from "../../platform/public.ts";
 
 const holders = vi.hoisted(() => ({
@@ -24,6 +25,7 @@ import {
   editPurchaseOrder,
   getPurchaseOrder,
   suggestForSalesOrder,
+  togglePurchaseOrderInvoiced,
 } from "./orders.ts";
 import { createPrintJob, returnPrintJob } from "./print-jobs.ts";
 import { cancelReceipt, createReceipt, createSupplierReturn, postReceipt } from "./receipts.ts";
@@ -172,7 +174,40 @@ async function receive(order: Po, quantity: number, draft = false): Promise<Po> 
 }
 
 function ledger(): { move: string; quantity_micros: number }[] {
-  return db.prepare("select move, quantity_micros from stock_ledger_entry order by rowid").all() as never;
+  return db.prepare("select move, quantity_micros from stock_ledger_entry order by rowid").all() as {
+    move: string;
+    quantity_micros: number;
+  }[];
+}
+
+async function blowingPurchase(): Promise<Po> {
+  const resin = "material-resin";
+  db.exec(
+    `insert into material (id, code, name, name_key, material_group, material_unit, kind, status, created_at, updated_at) values ` +
+      `('${resin}', 'NVL-00091', 'Hat nhua', 'hat nhua', 'chemical', 'kg', 'resin', 'active', 1, 1)`,
+  );
+  signIn("accountant");
+  const created = await answered(
+    await createPurchaseOrder(
+      env,
+      req({
+        origin: "stock",
+        supplierId: SUPPLIER,
+        lines: [{ kind: "accessory", materialId: resin, quantity: 10, unitPrice: 1_000 }],
+      }),
+    ),
+  );
+  expect(created.status).toBe(201);
+  return po(created);
+}
+
+function closeCurrentMonth(): string {
+  const month = hoChiMinhMonth(new Date());
+  db.exec(
+    `insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values ` +
+      `('${month}', 0, 0, 0, 0, 0, 'employee-director', ${Math.floor(Date.now() / 1000)})`,
+  );
+  return month;
 }
 
 describe("purchase screen access", () => {
@@ -594,5 +629,101 @@ describe("silk print jobs", () => {
     const stored = only.printJob as { state: string; lines: { returned: number; damaged: number }[] };
     expect(stored.state).toBe("partial");
     expect(stored.lines.map((line) => [line.returned, line.damaged])).toEqual([[100, 0], [0, 0]]);
+  });
+
+  it("refuses PO cancel when a draft receipt crosses into a closed month", async () => {
+    const order = await blowingPurchase();
+    const drafted = await receive(order, 5, true);
+    const receiptId = drafted.receipts[0]?.id ?? "";
+    const now = new Date();
+    const older = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 15, 3));
+    const olderAt = Math.floor(older.getTime() / 1000);
+    db.exec(`update purchase_order set created_at = ${olderAt}, updated_at = ${olderAt} where id = '${order.id}'`);
+    closeCurrentMonth();
+
+    const refused = await answered(await cancelPurchaseOrder(env, req({ reason: "huy" }), order.id));
+    expect(refused).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(db.prepare("select cancelled_at from purchase_order where id = ?").get(order.id)).toEqual({ cancelled_at: null });
+    expect(db.prepare("select state from receipt where id = ?").get(receiptId)).toEqual({ state: "receipt_draft" });
+  });
+
+  it("preflights the PO month before a short-close receipt writes", async () => {
+    const order = await blowingPurchase();
+    closeCurrentMonth();
+    const refused = await answered(
+      await createReceipt(
+        env,
+        req({ lines: [{ lineId: order.lines[0]?.id, quantity: 5 }], closeShort: true }),
+        order.id,
+      ),
+    );
+    expect(refused).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(db.prepare("select count(*) as total from receipt").get()).toEqual({ total: 0 });
+    expect(db.prepare("select count(*) as total from stock_ledger_entry").get()).toEqual({ total: 0 });
+    expect(db.prepare("select closed_at from purchase_order where id = ?").get(order.id)).toEqual({ closed_at: null });
+  });
+
+  it("refuses receipt and supplier-return creates in a settled blowing month", async () => {
+    const order = await blowingPurchase();
+    const received = await receive(order, 5);
+    const source = received.receipts[0]?.id ?? "";
+    signIn("accountant");
+    const photo = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: PNG })));
+    expect(photo.status).toBe(201);
+    closeCurrentMonth();
+
+    const receipt = await answered(
+      await createReceipt(env, req({ draft: true, lines: [{ lineId: order.lines[0]?.id, quantity: 1 }] }), order.id),
+    );
+    expect(receipt).toMatchObject({ status: 400, error: "settled_month_locked" });
+    const returned = await answered(
+      await createSupplierReturn(
+        env,
+        req({ reason: "damaged", proofPhotoKey: photo.key, lines: [{ lineId: order.lines[0]?.id, quantity: 1 }] }),
+        source,
+      ),
+    );
+    expect(returned).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(db.prepare("select count(*) as total from receipt").get()).toEqual({ total: 1 });
+    expect(db.prepare("select count(*) as total from receipt where is_return = 1").get()).toEqual({ total: 0 });
+    expect(ledger()).toHaveLength(1);
+  });
+
+  it("refuses settled_month_locked across blowing purchase and receipt mutations", async () => {
+    const created = await blowingPurchase();
+    const lineId = created.lines[0]?.id ?? "";
+    const receipt = po(
+      await answered(
+        await createReceipt(env, req({ draft: true, lines: [{ lineId, quantity: 5 }] }), created.id),
+      ),
+    );
+    const receiptId = receipt.receipts[0]?.id ?? "";
+
+    closeCurrentMonth();
+    const attempts = [
+      await answered(await createPurchaseOrder(env, req({
+        origin: "stock",
+        supplierId: SUPPLIER,
+        lines: [{ kind: "accessory", materialId: "material-resin", quantity: 10, unitPrice: 1_000 }],
+      }))),
+      await answered(
+        await editPurchaseOrder(
+          env,
+          req({
+            reason: "sua",
+            lines: [{ id: lineId, kind: "accessory", materialId: "material-resin", quantity: 11, unitPrice: 1_000 }],
+          }),
+          created.id,
+        ),
+      ),
+      await answered(await cancelPurchaseOrder(env, req({ reason: "huy" }), created.id)),
+      await answered(await togglePurchaseOrderInvoiced(env, req({ invoiced: true }), created.id)),
+      await answered(await postReceipt(env, req(), receiptId)),
+      await answered(await cancelReceipt(env, req(), receiptId)),
+    ];
+    for (const attempt of attempts) expect(attempt).toMatchObject({ status: 400, error: "settled_month_locked" });
+    expect(db.prepare("select state from receipt where id = ?").get(receiptId)).toEqual({ state: "receipt_draft" });
+    expect(db.prepare("select cancelled_at from purchase_order where id = ?").get(created.id)).toEqual({ cancelled_at: null });
+    expect(db.prepare("select invoiced from purchase_order where id = ?").get(created.id)).toEqual({ invoiced: 0 });
   });
 });

@@ -1,3 +1,4 @@
+import { assertBlowingMonthOpen } from "../../cash/public.ts";
 import type { Env } from "../../platform/public.ts";
 import {
   cancelDraftReceipt,
@@ -48,6 +49,7 @@ export function createReceipt(env: Env, request: Request, orderId: string): Prom
     if (body.closeShort === true && (!post || !allowed(session, originAction(record.origin)))) {
       return json({ error: "no_permission" }, 403);
     }
+    if (body.closeShort === true) await assertBlowingMonthOpen(env, record.unit, record.createdAt);
     const entry = await receiveGoods(env, session.actor, session.employeeId, record, {
       lines: parseReceiptLines(record, body.lines),
       note: optionalText(body.note),

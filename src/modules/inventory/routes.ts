@@ -3,6 +3,7 @@ import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
 import { routeParam } from "../platform/public.ts";
 import { adjustStock } from "./service/adjust.ts";
 import { stockBalance } from "./service/balances.ts";
+import { listBlowingOutputs, recordBlowingOutput } from "./service/blowing-output.ts";
 import {
   cancelDelivery,
   confirmDelivery,
@@ -33,6 +34,18 @@ export const routes: ApiRoute[] = [
     path: "/api/inventory/adjust",
     access: "employee",
     handler: (c) => adjustStock(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/blowing-output",
+    access: "employee",
+    handler: (c) => recordBlowingOutput(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/inventory/blowing-output",
+    access: "employee",
+    handler: (c) => listBlowingOutputs(c.env, c.req.raw),
   },
   {
     method: "GET",

@@ -102,6 +102,56 @@ export const blowingMonthClose = sqliteTable(
   ],
 );
 
+export const blowingFilmSale = sqliteTable(
+  "blowing_film_sale",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    buyer: text("buyer").notNull(),
+    partnerId: text("partner_id"),
+    materialId: text("material_id").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    quantityUnit: text("quantity_unit").notNull().default("kg"),
+    unit: text("unit").notNull().default("blowing_machine"),
+    unitPrice: integer("unit_price").notNull(),
+    subtotal: integer("subtotal").notNull(),
+    vatRate: integer("vat_rate").notNull().default(8),
+    vatAmount: integer("vat_amount").notNull(),
+    total: integer("total").notNull(),
+    state: text("state").notNull().default("posted"),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("blowing_film_sale_created").on(table.createdAt),
+    index("blowing_film_sale_material").on(table.materialId),
+    index("blowing_film_sale_partner").on(table.partnerId),
+    check("blowing_film_sale_buyer_allowed", sql`${table.buyer} in ('van_phat', 'tue_nhi')`),
+    check(
+      "blowing_film_sale_partner_shape",
+      sql`(${table.buyer} = 'van_phat' and ${table.partnerId} is null) or (${table.buyer} = 'tue_nhi' and ${table.partnerId} is not null)`,
+    ),
+    check("blowing_film_sale_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check("blowing_film_sale_quantity_unit", sql`${table.quantityUnit} = 'kg'`),
+    check("blowing_film_sale_unit", sql`${table.unit} = 'blowing_machine'`),
+    check("blowing_film_sale_price_positive", sql`${table.unitPrice} > 0`),
+    check("blowing_film_sale_subtotal_positive", sql`${table.subtotal} > 0`),
+    check(
+      "blowing_film_sale_subtotal_matches",
+      sql`${table.subtotal} = round(${table.quantityMicros} * ${table.unitPrice} / 1000000.0)`,
+    ),
+    check("blowing_film_sale_vat_rate", sql`${table.vatRate} = 8`),
+    check(
+      "blowing_film_sale_vat_matches",
+      sql`${table.vatAmount} = round(${table.subtotal} * 8 / 100.0)`,
+    ),
+    check("blowing_film_sale_total_matches", sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`),
+    check("blowing_film_sale_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+  ],
+);
+
 export const cashVoucherLine = sqliteTable(
   "cash_voucher_line",
   {

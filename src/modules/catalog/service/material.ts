@@ -128,7 +128,8 @@ export async function listMaterialMaster(env: Env, request: Request): Promise<Re
   if (!session) return unauthorized();
   if (!mayManageCatalog(session.role)) return forbidden();
   const rows = await dbFor(env).select().from(material).orderBy(asc(material.code));
-  return json({ materials: rows.map(toRow) }, 200);
+  const activeOnly = new URL(request.url).searchParams.get("active") === "true";
+  return json({ materials: rows.filter((row) => !activeOnly || row.status === "active").map(toRow) }, 200);
 }
 
 export async function createMaterialMaster(env: Env, request: Request): Promise<Response> {

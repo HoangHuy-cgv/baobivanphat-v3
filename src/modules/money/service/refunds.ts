@@ -1,5 +1,6 @@
 import { readCustomer } from "../../catalog/public.ts";
 import {
+  assertBlowingMonthOpen,
   createVoucherRecord,
   initialVoucherState,
   listUnallocatedCustomerReceipts,
@@ -15,7 +16,6 @@ import type { RefundTarget } from "../model/refund.ts";
 import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 import { buildVoucherView, moneyFail } from "./vouchers.ts";
-import { assertBlowingMonthOpen } from "./blowing-close.ts";
 
 type RefundSource = {
   referenceType: "sales_order" | "cash_voucher";

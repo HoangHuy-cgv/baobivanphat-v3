@@ -2,6 +2,7 @@ import { textOrNull, type Env } from "../../platform/public.ts";
 import {
   cancelTransferRecord,
   createTransferRecord,
+  assertBlowingMonthOpen,
   listTransferRecords,
   MoneyError,
   parseAccount,
@@ -12,7 +13,6 @@ import {
   type TransferState,
   type TransferView,
 } from "../../cash/public.ts";
-import { assertBlowingMonthOpen } from "./blowing-close.ts";
 import {
   forbidden,
   json,

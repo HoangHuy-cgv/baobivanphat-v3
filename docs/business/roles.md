@@ -47,6 +47,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Record money-in cash voucher (`PT`) | yes | no | yes | draft only | no |
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no |
 | Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`) | no | no |
+| Record blowing film output, film sale, expense, and derived month close | yes | no | yes | no | no |
 | Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no | no | no |
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no |

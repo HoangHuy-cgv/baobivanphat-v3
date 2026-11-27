@@ -3,11 +3,13 @@ import {
   createBlowingCloseRecord,
   hoChiMinhMonth,
   listDraftBlowingCreatedAts,
+  listFilmSaleRecords,
+  listPostedBlowingRows,
   MoneyError,
   readCloseRow,
-  type AccountingUnit,
   type BlowingCloseRow,
 } from "../../cash/public.ts";
+import { summarizeBlowing } from "../model/blowing.ts";
 import {
   forbidden,
   json,
@@ -23,18 +25,7 @@ function fail(error: MoneyError): Response {
 }
 
 export function isMonth(value: unknown): value is string {
-  return typeof value === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(value.trim());
-}
-
-function parseCloseAmount(value: unknown): number {
-  const amount = typeof value === "string" ? Number(value) : (value as number);
-  if (!Number.isInteger(amount) || amount < 0) {
-    throw new MoneyError(
-      "invalid_close_amount",
-      "revenue and cost must be non-negative integers",
-    );
-  }
-  return amount;
+  return typeof value === "string" && /^(?!0000)\d{4}-(0[1-9]|1[0-2])$/.test(value.trim());
 }
 
 type BlowingCloseView = {
@@ -61,16 +52,49 @@ function toView(row: BlowingCloseRow): BlowingCloseView {
   };
 }
 
-export async function assertBlowingMonthOpen(
+export async function closeBlowingMonthRecord(
   env: Env,
-  unit: AccountingUnit,
-  at: Date,
-): Promise<void> {
-  if (unit !== "blowing_machine") return;
-  const closed = await readCloseRow(env, hoChiMinhMonth(at));
-  if (closed) {
-    throw new MoneyError("settled_month_locked", `blowing month ${closed.month} is closed`);
+  month: string,
+  closedBy: string,
+  now: Date = new Date(),
+): Promise<BlowingCloseRow> {
+  if (!isMonth(month) || month >= hoChiMinhMonth(now)) {
+    throw new MoneyError("invalid_month", `${month} is not a closable month`);
   }
+  if (await readCloseRow(env, month)) {
+    throw new MoneyError("already_settled", `blowing month ${month} is already closed`);
+  }
+  const draftDates = await listDraftBlowingCreatedAts(env);
+  for (const draftAt of draftDates) {
+    if (hoChiMinhMonth(draftAt) === month) {
+      throw new MoneyError("draft_voucher_exists", `a draft or unapproved blowing voucher is still open in ${month}`);
+    }
+  }
+
+  const [sales, vouchers] = await Promise.all([listFilmSaleRecords(env), listPostedBlowingRows(env)]);
+  const summary = summarizeBlowing(
+    sales.map((sale) => ({
+      state: sale.state as "posted" | "cancel",
+      subtotal: Number(sale.subtotal),
+      month: hoChiMinhMonth(sale.createdAt),
+    })),
+    vouchers.map((voucher) => ({
+      kind: voucher.kind === "receive" ? ("receive" as const) : ("pay" as const),
+      amount: Number(voucher.amount),
+      settlementMonth: voucher.settlementMonth,
+      month: hoChiMinhMonth(new Date(Number(voucher.createdAtSec) * 1000)),
+    })),
+  );
+  const totals = summary.months.find((entry) => entry.month === month);
+  const revenue = totals?.revenue ?? 0;
+  const cost = totals?.expense ?? 0;
+  const result = revenue - cost;
+  const vpShare = Math.sign(result) * Math.ceil(Math.abs(result) / 2);
+  return createBlowingCloseRecord(
+    env,
+    { month, revenue, cost, result, vpShare, tnShare: result - vpShare, closedBy },
+    now,
+  );
 }
 
 export async function closeBlowingMonth(
@@ -84,41 +108,8 @@ export async function closeBlowingMonth(
 
   try {
     const raw = (await readJson(request)) as Record<string, unknown> | null;
-    const month = raw !== null && isMonth(raw.month) ? raw.month.trim() : null;
-    if (month === null || month >= hoChiMinhMonth(now)) {
-      throw new MoneyError("invalid_month", `${String(raw?.month)} is not a closable month`);
-    }
-    const revenue = parseCloseAmount(raw?.revenue);
-    const cost = parseCloseAmount(raw?.cost);
-
-    if (await readCloseRow(env, month)) {
-      throw new MoneyError("already_settled", `blowing month ${month} is already closed`);
-    }
-    const draftDates = await listDraftBlowingCreatedAts(env);
-    for (const draftAt of draftDates) {
-      if (hoChiMinhMonth(draftAt) === month) {
-        throw new MoneyError(
-          "draft_voucher_exists",
-          `a draft blowing voucher is still open in ${month}`,
-        );
-      }
-    }
-
-    const result = revenue - cost;
-    const vpShare = Math.sign(result) * Math.ceil(Math.abs(result) / 2);
-    const stored = await createBlowingCloseRecord(
-      env,
-      {
-        month,
-        revenue,
-        cost,
-        result,
-        vpShare,
-        tnShare: result - vpShare,
-        closedBy: session.employeeId,
-      },
-      now,
-    );
+    const month = raw !== null && isMonth(raw.month) ? raw.month.trim() : "";
+    const stored = await closeBlowingMonthRecord(env, month, session.employeeId, now);
     return json({ close: toView(stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return fail(error);

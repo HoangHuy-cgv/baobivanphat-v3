@@ -1,20 +1,55 @@
 # Blowing machine close and payout
 
-Status: implemented. The close and the payout are implemented (`POST` and `GET /api/money/blowing/close`, `POST /api/money/blowing/payouts`, the `blowing_month_close` row, and the month lock). One route writes both the profit payout and the loss contribution, and the voucher kind follows the sign of the owner's remaining share. The business rules are in [money.md §6](../business/money.md); this file owns the contract.
+Status: implemented. Daily film output, film sales, four expense voucher actions, the derived close, the month lock, payouts, and contributions are live. The business rules are in [money.md §6](../business/money.md). This file owns the contract.
 
-## 1. What the close stores
+## 1. Source documents and close row
 
-| Table | Columns |
-| :--- | :--- |
-| `blowing_month_close` | `month` text primary key `YYYY-MM`, `revenue` integer, `cost` integer, `result` integer, `vp_share` integer, `tn_share` integer, `closed_by` text, `closed_at` integer |
+| Table | Owner | Purpose |
+| :--- | :--- | :--- |
+| `blowing_output` | `inventory` | One accountant-entered daily film output record in kilograms |
+| `blowing_film_sale` | `cash` | One posted film sale to Vạn Phát or Tuệ Nhi with stored 8% VAT |
+| `cash_voucher` | `cash` | Money receipts, payments, expenses, payouts, and contributions |
+| `blowing_month_close` | `cash` | One locked monthly result and the two owner shares |
 
-`result = revenue - cost`, `vp_share = sign(result) × ceil(|result| / 2)`, `tn_share = result - vp_share` (scenario 4). Both shares are signed, so a loss stores negative shares. `revenue` and `cost` are non-negative integers; a value outside that range refuses `invalid_close_amount`.
+`blowing_month_close` stores `month`, `revenue`, `cost`, `result`, `vp_share`, `tn_share`, `closed_by`, and `closed_at`.
 
-A `blowing_machine` document belongs to the ICT month (`Asia/Ho_Chi_Minh`) of its `created_at`, and the month lock reads that month.
+`result = revenue - cost`. `vp_share = sign(result) × ceil(|result| / 2)`. `tn_share = result - vp_share`. Both shares are signed. Revenue and cost are non-negative because the close sums positive source amounts.
 
-The close writes one row and no `change_log` row; `closed_by` and `closed_at` are the audit trail. A document dated in the month is created, posted, edited, cancelled, or unlinked only while no close row exists for that month.
+A document belongs to the ICT month (`Asia/Ho_Chi_Minh`) of its `created_at`. New documents use their creation instant. Existing documents keep their original month when edited, posted, cancelled, or unlinked.
 
-The close does not create a voucher. Payouts and contributions are separate `cash_voucher` rows with `unit = 'blowing_machine'`, `settlement_month = month`, and `category = 'other'`:
+The close writes one row and no `change_log` row. `closed_by` and `closed_at` are its audit trail. It creates no voucher and changes no fund.
+
+## 2. Routes
+
+| Method | Path | Permission | Request / response |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/inventory/blowing-output` | `record_stock_adjustment` | `{ materialId, quantity, note? }` → `{ output }`, `201` |
+| `GET` | `/api/inventory/blowing-output` | `inventory` screen | `{ outputs }`, `200` |
+| `POST` | `/api/money/blowing/sales` | `record_payment_voucher` | `{ buyer, partnerId?, materialId, quantity, unitPrice, note? }` → `{ sale }`, `201` |
+| `GET` | `/api/money/blowing/sales` | `record_payment_voucher` | `{ sales }`, `200` |
+| `PATCH` | `/api/money/blowing/sales/:id` | `record_payment_voucher` | Sale fields plus `reason` → `{ sale }`, `200` |
+| `POST` | `/api/money/blowing/sales/:id/cancel` | `record_payment_voucher` | `{ reason }` → `{ sale }`, `200` |
+| `POST` | `/api/money/blowing/close` | `record_payment_voucher` | `{ month }` → `{ close }`, `201` |
+| `GET` | `/api/money/blowing/close?month=` | `record_payment_voucher` | `{ close }` or `404` |
+| `POST` | `/api/money/blowing/payouts` | `record_payment_voucher` | `{ month, owner, amount, account, partnerId? }` → `{ voucher }`, `201` |
+
+The close ignores body `revenue` and `cost`. Only `month` selects the close.
+
+A film sale posts on create. `buyer = 'van_phat'` forbids `partnerId`. `buyer = 'tue_nhi'` requires an active partner. The accountant enters the price per kilogram. The server stores `subtotal`, `vat_rate = 8`, `vat_amount`, and `total`. A posted sale supports reasoned edit and cancel. It writes no stock row.
+
+Each output command writes one `blowing_output` row and one `stock_ledger_entry` with `move = 'production_in'`, `warehouse = 'blowing_machine'`, `unit = 'kg'`, and `reference_type = 'blowing_output'` in one batch. It writes no `van_phat` row.
+
+The four expense actions each submit one ordinary payment voucher. Plastic uses `raw_material_purchase`. Electricity and water use `operations`. Salary uses `salary` and requires an employee.
+
+## 3. Derivation, fund, and settlement
+
+Revenue is the sum of posted film sale subtotals before VAT in the selected ICT month.
+
+Cost is the sum of posted `blowing_machine` payment vouchers in the selected ICT month where `settlement_month IS NULL`. This includes plastic, electricity, water, salary, and other operating costs. Draft and cancelled vouchers do not count.
+
+The fund is the running balance of every posted blowing receipt minus every posted blowing payment, including payouts and contributions. Cash receipts do not become monthly revenue.
+
+Payouts and contributions are separate `cash_voucher` rows with `unit = 'blowing_machine'`, `settlement_month = month`, and `category = 'other'`.
 
 | Event | Kind | Partner | Note |
 | :--- | :--- | :--- | :--- |
@@ -23,45 +58,40 @@ The close does not create a voucher. Payouts and contributions are separate `cas
 | Loss contribution, Vạn Phát | `receive` | none | `Nộp bù lỗ tháng YYYY-MM` |
 | Loss contribution, Tuệ Nhi | `receive` | Tuệ Nhi | `Nộp bù lỗ tháng YYYY-MM` |
 
-The amount still due to an owner is `share - payouts + contributions`. A profit share is positive and is paid down. A loss share is negative and is contributed up.
+The amount still due to an owner is `share - payouts + contributions`. A positive profit share is paid down. A negative loss share is contributed up. A settlement event never changes the closed result.
 
-## 2. Routes
+## 4. Month lock
 
-| Method | Path | Permission | Request / response |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/money/blowing/close` | `record_payment_voucher` | `{ month, revenue, cost }` → `{ close }`, `201` |
-| `GET` | `/api/money/blowing/close?month=` | `record_payment_voucher` | `{ close }` or `404` |
-| `POST` | `/api/money/blowing/payouts` | `record_payment_voucher` | `{ month, owner, amount, account, partnerId? }` → `{ voucher }`, `201` |
+`assertBlowingMonthOpen` lives in `cash` and reads the close row for the document's ICT month. Every real blowing mutation calls it.
 
-All three routes are live. `owner` is `van_phat` or `tue_nhi`.
+The lock covers voucher create, draft edit, approve, cancel, allocate, and unlink. It covers transfer and refund create or cancel. It covers output create, film sale create, edit, and cancel. It covers blowing stock adjustments. It covers blowing purchase create, edit, short close, cancel, invoice flag, receipt create, receipt post, return create, and draft receipt cancel.
 
-`partnerId` is required for `tue_nhi` and must resolve to a partner row, so the printed voucher carries her legal name. `van_phat` carries no partner. The partner field is what tells the two owners apart when a month's payouts and contributions are added up.
+Payouts and contributions keep their settlement path and remain allowed after close. Ordinary voucher actions still refuse settlement rows.
 
-The close writes one row and reads it back; a payout writes one voucher and nothing else, so a failure writes nothing.
-
-## 3. Refusals
+## 5. Refusals
 
 | HTTP | Error | When |
 | :--- | :--- | :--- |
-| `400` | `invalid_month` | `month` is not `YYYY-MM` on either route, or not earlier than the current ICT month on the close |
+| `400` | `invalid_month` | `month` is not `YYYY-MM` on either close route, or not earlier than the current ICT month on close |
 | `400` | `already_settled` | A close row already exists for the month |
 | `400` | `month_not_closed` | A payout names a month with no close row |
-| `400` | `draft_voucher_exists` | A `draft` `blowing_machine` voucher exists in the month |
-| `400` | `invalid_close_amount` | `revenue` or `cost` is not a non-negative integer |
+| `400` | `draft_voucher_exists` | A `draft` or `unapproved` `blowing_machine` voucher exists in the month |
+| `400` | `invalid_blowing_output` | Output material, unit, or quantity is invalid |
+| `400` | `invalid_film_sale` | Film sale buyer, material, quantity, price, or subtotal is invalid |
+| `400` | `invalid_partner` | A film sale buyer requires no partner, or Tuệ Nhi names no active partner |
+| `400` | `missing_reason` | A posted film sale edit or cancel has no reason |
+| `404` | `film_sale_not_found` | Film sale ID does not exist |
+| `400` | `invalid_film_sale_state` | Editing or cancelling a film sale outside `posted` |
+| `400` | `settled_month_locked` | Creating, posting, editing, cancelling, allocating, or unlinking a blowing document dated in a closed month |
 | `400` | `payout_exceeds_share` | The owner's remaining share is smaller than the amount |
 | `400` | `invalid_owner` | `owner` is not `van_phat` or `tue_nhi` |
-| `400` | `settled_month_locked` | Creating, posting, editing, cancelling, or unlinking a `blowing_machine` document dated in a closed month |
 | `400` | `invalid_account` | The account is not `cash`, `sacom`, `acb`, or `vietcom` |
 | `403` | `no_permission` | The role is not `director` or `accountant` |
 
-`settled_month_locked` already exists in `MONEY_ERROR_CODES`. The close and payout codes are live, with labels in `src/modules/money/views/labels.ts` and rows in [glossary §25](../business/glossary.md). `month_not_closed` answers the close read with `404` and the payout with `400`.
+`month_not_closed` answers the close read with `404` and the payout with `400`.
 
-## 4. Test scenarios
+## 6. Proof
 
-`src/modules/money/service/blowing-close.test.ts` pins the nine close scenarios and
-`src/modules/money/service/blowing-payouts.test.ts` the six payout and contribution scenarios. The
-amounts and expected shares live in those files.
+`src/modules/money/service/blowing-close.test.ts` pins close derivation, body-field removal, expense totals, and the existing month-lock scenarios. `src/modules/money/service/blowing-payouts.test.ts` keeps the payout and contribution scenarios. Output, sale, purchase-lock, and inventory-lock tests live beside their services.
 
-## 5. Bridge
-
-Until the purchase and sales documents between Vạn Phát, Máy thổi, and Tuệ Nhi exist, `POST /api/money/blowing/close` takes `revenue` and `cost` as accountant-entered numbers. When those documents land, the route derives both from them and ignores the body fields. This is the only planned manual input in the flow.
+`tests/e2e/blowing-month-close.spec.ts` drives the accountant workflow and reads back the stored close beside its source rows. `src/modules/money/service/blowing-close-proof.test.ts` prints one deterministic close row beside two film sales and four expense vouchers during `pnpm check`.

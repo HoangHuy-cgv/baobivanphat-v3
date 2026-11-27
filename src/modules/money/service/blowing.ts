@@ -3,49 +3,21 @@ import {
   hoChiMinhMonth,
   listPostedBlowingRows,
   parseAccount,
-  type FinancialAccount,
-  type VoucherCategory,
-  type VoucherKind,
-  type VoucherState,
+  type BlowingLine,
+  type MoneyBoard,
 } from "../../cash/public.ts";
+import { summarizeBlowing } from "../model/blowing.ts";
+import { filmSaleViews } from "./blowing-sales.ts";
 
-type BlowingRow = {
-  id: string;
-  code: string;
-  kind: VoucherKind;
-  category: VoucherCategory;
-  account: FinancialAccount;
-  unit: "blowing_machine";
-  amount: number;
-  note: string | null;
-  state: VoucherState;
-  settlement: boolean;
-  createdAt: string;
-  month: string;
-};
-
-export type BlowingMonth = {
-  month: string;
-  revenue: number;
-  expense: number;
-  result: number;
-};
-
-type BlowingBoard = {
-  fund: number;
-  months: BlowingMonth[];
-  rows: BlowingRow[];
-};
-
-export async function blowingBoard(env: Env): Promise<BlowingBoard> {
-  const rawRows = await listPostedBlowingRows(env);
-  const rows: BlowingRow[] = rawRows.map((raw) => {
+export async function blowingBoard(env: Env): Promise<MoneyBoard["blowing"]> {
+  const [rawRows, sales] = await Promise.all([listPostedBlowingRows(env), filmSaleViews(env)]);
+  const rows: BlowingLine[] = rawRows.map((raw) => {
     const createdAt = new Date(Number(raw.createdAtSec) * 1000);
     return {
       id: raw.id,
       code: raw.code,
       kind: raw.kind === "receive" ? "receive" : "pay",
-      category: raw.category as VoucherCategory,
+      category: raw.category as BlowingLine["category"],
       account: parseAccount(raw.account),
       unit: "blowing_machine",
       amount: Number(raw.amount),
@@ -56,22 +28,14 @@ export async function blowingBoard(env: Env): Promise<BlowingBoard> {
       month: raw.settlementMonth ?? hoChiMinhMonth(createdAt),
     };
   });
-
-  let fund = 0;
-  const byMonth = new Map<string, BlowingMonth>();
-  for (const row of rows) {
-    fund += row.kind === "receive" ? row.amount : -row.amount;
-    if (row.settlement) continue;
-    const entry = byMonth.get(row.month) ?? { month: row.month, revenue: 0, expense: 0, result: 0 };
-    if (row.kind === "receive") entry.revenue += row.amount;
-    else entry.expense += row.amount;
-    entry.result = entry.revenue - entry.expense;
-    byMonth.set(row.month, entry);
-  }
-
-  return {
-    fund,
-    months: [...byMonth.values()].sort((left, right) => right.month.localeCompare(left.month)),
-    rows,
-  };
+  const summary = summarizeBlowing(
+    sales.map((sale) => ({ state: sale.state, subtotal: sale.subtotal, month: sale.month })),
+    rawRows.map((raw) => ({
+      kind: raw.kind === "receive" ? ("receive" as const) : ("pay" as const),
+      amount: Number(raw.amount),
+      settlementMonth: raw.settlementMonth,
+      month: hoChiMinhMonth(new Date(Number(raw.createdAtSec) * 1000)),
+    })),
+  );
+  return { fund: summary.fund, months: summary.months, rows, sales };
 }

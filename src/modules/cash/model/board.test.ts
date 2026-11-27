@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { FilmSaleView } from "./film-sale.ts";
 import type { TransferView } from "./transfer.ts";
 import {
   accountBoard,
@@ -134,9 +135,28 @@ describe("blowing slice", () => {
     blowing({ id: "b1", month: "2026-09", settlement: true, amount: 999 }),
     blowing({ id: "b2", month: "2026-10", amount: 10 }),
   ];
+  const sale: FilmSaleView = {
+    id: "sale-1",
+    code: "BM-2609-001",
+    buyer: "van_phat",
+    partnerId: null,
+    partnerName: null,
+    materialId: "film-1",
+    materialName: "Mang thoi PE",
+    quantity: 100,
+    unitPrice: 10_000,
+    subtotal: 1_000_000,
+    vatRate: 8,
+    vat: 80_000,
+    total: 1_080_000,
+    state: "posted",
+    note: null,
+    createdAt: "2026-09-15T03:00:00.000Z",
+    month: "2026-09",
+  };
 
   it("lists months newest first, including a settlement-only month", () => {
-    expect(blowingMonthIds(rows)).toEqual(["2026-10", "2026-09"]);
+    expect(blowingMonthIds(rows, [])).toEqual(["2026-10", "2026-09"]);
   });
 
   it("copies the month totals and the fund instead of summing the rows", () => {
@@ -145,6 +165,7 @@ describe("blowing slice", () => {
         fund: 40,
         months: [{ month: "2026-10", revenue: 10, expense: 3, result: 7 }],
         rows,
+        sales: [],
       },
       "2026-09",
       NOW,
@@ -155,9 +176,20 @@ describe("blowing slice", () => {
   });
 
   it("uses the current Ho Chi Minh month when the board and the lens have none", () => {
-    const slice = sliceBlowing({ fund: 0, months: [], rows: [] }, null, NOW);
+    const slice = sliceBlowing({ fund: 0, months: [], rows: [], sales: [] }, null, NOW);
     expect(slice.month).toBe("2026-10");
     expect(slice.totals.fund).toBe(0);
+  });
+
+  it("lists and filters a sale-only month", () => {
+    expect(blowingMonthIds([], [sale])).toEqual(["2026-09"]);
+    const slice = sliceBlowing({ fund: 0, months: [], rows: [], sales: [sale] }, null, NOW);
+    expect(slice.month).toBe("2026-09");
+    expect(slice.sales).toEqual([sale]);
+  });
+
+  it("does not list a month whose only film sale is cancelled", () => {
+    expect(blowingMonthIds([], [{ ...sale, state: "cancel" }])).toEqual([]);
   });
 });
 

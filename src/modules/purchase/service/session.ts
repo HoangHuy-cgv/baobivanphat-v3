@@ -5,6 +5,7 @@ import {
   type ActionCode,
   type EmployeeSession,
 } from "../../access/public.ts";
+import { MoneyError } from "../../cash/public.ts";
 import { forbiddenResponse, jsonResponse, unauthorizedResponse, type Env } from "../../platform/public.ts";
 import { SupplyError } from "../../supply/public.ts";
 
@@ -34,6 +35,7 @@ export async function withSession(
     return await handler(session);
   } catch (error) {
     if (error instanceof SupplyError) return jsonResponse({ error: error.code }, error.status);
+    if (error instanceof MoneyError) return jsonResponse({ error: error.code }, 400);
     throw error;
   }
 }

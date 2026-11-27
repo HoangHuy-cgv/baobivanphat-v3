@@ -107,7 +107,9 @@ export const MONEY_ERROR_CODES = [
   "already_settled",
   "draft_voucher_exists",
   "month_not_closed",
-  "invalid_close_amount",
+  "invalid_film_sale",
+  "film_sale_not_found",
+  "invalid_film_sale_state",
   "payout_exceeds_share",
   "invalid_owner",
 ] as const;
