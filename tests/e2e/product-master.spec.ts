@@ -630,6 +630,6 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   expect(after?.name).toBe(stockValues.name);
   expect(after?.sellingPrice).toBeNull();
 
-  await resetFixture(request);
   await context.close();
+  await resetFixture(request);
 });
