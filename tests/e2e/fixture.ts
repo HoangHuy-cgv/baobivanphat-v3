@@ -90,12 +90,14 @@ async function devSeedKey(): Promise<string> {
   return value ? value.trim().replace(/^["']|["']$/g, "") : "";
 }
 
-export async function resetFixture(request: APIRequestContext): Promise<void> {
+export async function resetFixture(request: APIRequestContext, scope?: string): Promise<void> {
   const key = await devSeedKey();
   if (!key) throw new Error("tests/e2e: DEV_SEED_KEY is missing from .dev.vars; copy .dev.vars.example and fill it");
+  const headers: Record<string, string> = { "x-seed-key": key };
+  if (scope !== undefined) headers["x-e2e-scope"] = scope;
   let response;
   try {
-    response = await request.post("/api/dev/seed", { headers: { "x-seed-key": key } });
+    response = await request.post("/api/dev/seed", { headers });
   } catch (error) {
     const base = process.env.VERIFY_BASE_URL ?? "http://localhost:5173";
     throw new Error(`tests/e2e: the dev server does not answer at ${base}; start pnpm dev`, { cause: error });

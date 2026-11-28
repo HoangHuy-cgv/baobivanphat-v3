@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { Env } from "../../platform/public.ts";
-import { partner, printTool, product, productComponent } from "../schema.ts";
+import { partner, printTool } from "../schema.ts";
 
 type BaselineTool = {
   code: string;
@@ -17,21 +17,6 @@ const BASELINE_TOOLS: readonly BaselineTool[] = [
   { code: "Z437761", product: "Màng ghép 500g", customerCode: "DT-00036", location: "kien_tam" },
 ];
 
-export async function resetProductMaster(env: Env): Promise<number> {
-  const db = drizzle(env.DB, { schema: { product, productComponent } });
-  const rows = await db.select({ id: product.id }).from(product).all();
-  if (rows.length > 0) await db.delete(product).run();
-  await db.delete(productComponent).run();
-  return rows.length;
-}
-
-export async function resetPrintToolMaster(env: Env): Promise<number> {
-  const db = drizzle(env.DB, { schema: { printTool } });
-  const rows = await db.select({ id: printTool.id }).from(printTool).all();
-  if (rows.length > 0) await db.delete(printTool).run();
-  return rows.length;
-}
-
 export async function seedPrintToolBaseline(env: Env): Promise<number> {
   const db = drizzle(env.DB, { schema: { printTool, partner } });
   let created = 0;
@@ -45,16 +30,19 @@ export async function seedPrintToolBaseline(env: Env): Promise<number> {
             .where(eq(partner.code, tool.customerCode))
             .get();
     const now = new Date();
-    await db.insert(printTool).values({
-      id: crypto.randomUUID(),
-      code: tool.code,
-      product: tool.product,
-      partnerId: holder?.id ?? null,
-      location: tool.location,
-      createdAt: now,
-      updatedAt: now,
-    });
-    created += 1;
+    const inserted = await db
+      .insert(printTool)
+      .values({
+        id: crypto.randomUUID(),
+        code: tool.code,
+        product: tool.product,
+        partnerId: holder?.id ?? null,
+        location: tool.location,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing({ target: printTool.code });
+    created += inserted.meta.changes;
   }
   return created;
 }

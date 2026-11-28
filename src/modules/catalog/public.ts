@@ -29,4 +29,4 @@ export {
   readPartner,
   readProducts,
 } from "./service/catalog-read.ts";
-export { resetPrintToolMaster, resetProductMaster, seedPrintToolBaseline } from "./service/reset.ts";
+export { seedPrintToolBaseline } from "./service/reset.ts";
