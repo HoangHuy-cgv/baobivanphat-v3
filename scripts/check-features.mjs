@@ -85,7 +85,17 @@ function taggedIds(source) {
 
 function unitTagIds(source) {
   const ids = new Set();
-  for (const match of source.matchAll(/@([A-Z]\d+)\b/g)) ids.add(match[1]);
+  const lines = source.split(/\r?\n/);
+  for (const [index, line] of lines.entries()) {
+    if (!/^\s*(?:it|test)(?:\.\w+)?\s*\(/.test(line)) continue;
+    const inline = line.match(/\/\/[^\n]*@([A-Z]\d+)\b/);
+    if (inline) {
+      ids.add(inline[1]);
+      continue;
+    }
+    const above = (lines[index - 1] ?? "").match(/^\s*\/\/\s*@([A-Z]\d+)\b/);
+    if (above) ids.add(above[1]);
+  }
   return ids;
 }
 
@@ -111,7 +121,7 @@ for (const row of checkedRows) {
   const missingUnits = row.units.filter((unit) => !unitTagsOf(unit).has(row.id));
   if (missingUnits.length > 0) {
     failures.push(
-      `${row.where} ${row.id} has no unit test carrying the tag "@${row.id}" in ${missingUnits.join(", ")} - add an allowed comment containing "@${row.id}" to the test that asserts this row`,
+      `${row.where} ${row.id} has no unit test carrying the tag "@${row.id}" in ${missingUnits.join(", ")} - add "// @${row.id}" on or immediately above the it(...)/test(...) that asserts this row`,
     );
   }
 }
