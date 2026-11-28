@@ -6,11 +6,11 @@ that file — this page does not repeat them.
 
 | Phone | Role code | Vietnamese label |
 | :--- | :--- | :--- |
-| `0901000001` | `warehouse` | Kho |
+| `0901000001` | `warehouse` | Thủ kho |
 | `0901000002` | `accountant` | Kế toán |
 | `0901000003` | `director` | Giám đốc |
-| `0901000004` | `sales` | `Bán hàng` |
-| `0901000005` | `workshop_manager` | `Quản lý sản xuất` |
+| `0901000004` | `sales` | Kinh doanh |
+| `0901000005` | `workshop_manager` | Quản lý xưởng |
 
 Temporary password `VanPhat!2026` until changed.
 
