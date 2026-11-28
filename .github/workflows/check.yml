@@ -201,12 +201,15 @@ jobs:
           BROWSER_EXPECTED: ${{ needs.scope.outputs.browser }}
         run: |
           # A re-run adds a second check run for the same name, so read the newest.
+          # A skipped run says nothing, so the last real verdict for each name stands.
           checks=$(gh api "repos/$GH_REPO/commits/$HEAD/check-runs?per_page=100" \
             --jq '[.check_runs[] | select(.name | IN("check","browser","evidence"))
                    | {name, conclusion, started_at}]
                   | sort_by(.started_at)
                   | group_by(.name)
-                  | map({(.[0].name): .[-1].conclusion})
+                  | map({(.[0].name):
+                      (map(select(.conclusion != "skipped"))
+                       | if length > 0 then .[-1].conclusion else "skipped" end)})
                   | add')
           echo "$checks"
           for name in check evidence; do
