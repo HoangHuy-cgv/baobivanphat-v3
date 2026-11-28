@@ -136,6 +136,7 @@ jobs:
     outputs:
       verify: ${{ steps.classify.outputs.verify }}
       browser: ${{ steps.changed.outputs.browser }}
+      code-push: ${{ steps.changed.outputs.code-push }}
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -151,6 +152,7 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: |
           browser=false
+          code_push=false
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
             # A depth-one checkout has no merge base for the three-dot form.
@@ -177,7 +179,11 @@ jobs:
               echo "No app change, so the browser suite is skipped."
             fi
           fi
+          if [ "$EVENT_NAME" = "push" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
+            code_push=true
+          fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -196,4 +202,19 @@ jobs:
           else
             echo "verify=true" >> "$GITHUB_OUTPUT"
           fi
+
+  policy:
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      needs.scope.result == 'success' &&
+      needs.scope.outputs.code-push == 'true' &&
+      needs.scope.outputs.verify == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Refuse a direct code push to main
+        run: |
+          echo "::error::a push to main changed files outside docs/ and *.md, and no merged pull request records this SHA. Open a pull request instead." >&2
+          exit 1
 
