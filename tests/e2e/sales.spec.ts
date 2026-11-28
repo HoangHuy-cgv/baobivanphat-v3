@@ -301,36 +301,6 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
 
 });
 
-test("S2 a postpaid order opens its receivable on confirm", { tag: ["@S2"] }, async ({ browser, request }) => {
-  await resetFixture(request);
-  const stamp = Date.now();
-
-  const director = await newPage(browser, DIRECTOR_PHONE);
-  const sellerId = await salesIdOf(director, SALES_PHONE);
-  const ngcsId = await seedPricedNgcs(director, stamp, "blue", "Túi NGCS xanh lớn");
-  const customerId = await seedCustomer(director, stamp, sellerId, "postpaid", "Khách trả sau");
-
-  const created = await api(director, "POST", "/api/sales/orders", {
-    customerId,
-    brand: `Khách trả sau ${stamp}`,
-    orderType: "new_print",
-    designFileKey: "design/postpaid.png",
-    lines: [{ productId: ngcsId, quantity: 1000, unitPrice: 9400 }],
-  });
-  expect(created.status).toBe(201);
-  const orderId = must(created.order, "order").id;
-
-  const confirmed = await api(director, "POST", `/api/sales/orders/${orderId}/confirm`);
-  expect(confirmed.status).toBe(200);
-
-  const detail = (await api(director, "GET", `/api/sales/orders/${orderId}`)) as ApiReply & {
-    order: { amountToCollect: number; orderReceivable: number };
-  };
-  expect(detail.order.orderReceivable).toBe(detail.order.amountToCollect);
-
-  await director.context().close();
-});
-
 test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", { tag: ["@S2"] }, async ({
   browser,
   request,

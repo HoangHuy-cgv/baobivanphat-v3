@@ -1,11 +1,11 @@
 # V3 features
 
 One row per feature. `Goal` is why it exists. `Done when` is the end state a stranger can check.
-`Doc` is the file that owns the rule. Only a behavior with a browser spec has a row, and `Spec` holds
-the spec paths under `tests/e2e/`, comma separated when a row needs more than one. `pnpm check` fails
-when a row names a spec that does not exist, or when its id is not a `@<ID>` tag on a test in each
-spec it names. The tag is what makes `--grep "@<ID>"` run exactly that row. Work without a passing
-spec stays in [BACKLOG.md](BACKLOG.md), not here.
+`Doc` is the file that owns the rule. A row is carried by `Spec` paths under `tests/e2e/` or `Unit` paths
+under `src/`, comma separated when needed. Every named carrier must exist and carry the row's `@<ID>` tag.
+A unit-only row explains why it has no screen in `Why no UI`. `pnpm check` fails when both carrier cells
+are empty, when a named carrier is missing, or when its tag is missing. The matching tag token
+marks the tests for that row. Work without a passing test stays in [BACKLOG.md](BACKLOG.md), not here.
 
 The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4](business/catalog.md) own route/spec compatibility.
 
@@ -40,10 +40,10 @@ The `product_group` rules of [supply.md](business/supply.md) and [catalog.md §4
 
 ## Purchase
 
-| ID | Feature | Goal | Done when | Doc | Spec |
-| :--- | :--- | :--- | :--- | :--- | :--- |
+| ID | Feature | Goal | Done when | Doc | Spec | Unit | Why no UI |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | P1 | Order purchase | Buy what this order needs | Multi-line `origin=order` `PO` links to one confirmed `sales_order` (from `/purchase` queue or `/sales` shortcut), carries fixed 8% VAT and `unit`, scopes `printed_film` by `(material_id, product_id)` with product-specific display name and isolated stock, or links `product_id` (`pouch`) with BOM suggestion editable for supplier MOQ | [supply.md §1.1](business/supply.md) | tests/e2e/purchase.spec.ts |
-| P2 | Stock purchase | Replenish shared stock | Multi-line `origin=stock` `PO` carries no sales order (`material_id` or `product_id`), fixed 8% VAT, and a server-derived `unit`: film, accessory and packaging lines book to `van_phat`, resin and additive lines to `blowing_machine`, and a mixed stock `PO` is refused | [supply.md §1.1](business/supply.md) | tests/e2e/purchase.spec.ts |
+| P2 | Stock purchase | Replenish shared stock | Multi-line `origin=stock` `PO` carries no sales order (`material_id` or `product_id`), fixed 8% VAT, and a server-derived `unit`: film, accessory and packaging lines book to `van_phat`, resin and additive lines to `blowing_machine`, and a mixed stock `PO` is refused | [supply.md §1.1](business/supply.md) | | src/modules/purchase/service/purchase.test.ts | The service derives the stock warehouse and refuses mixed or declared units, with no screen of its own. |
 | P3 | Material need & PO edit | Show the BOM need on creation and allow pre-receipt updates | Suggested quantities pre-filled from BOM (+2% on `printed_film`); accountant edits lines directly at create or updates unreceived `PO` qty/price only with a mandatory reason | [supply.md §1.1](business/supply.md) | tests/e2e/purchase.spec.ts |
 | P4 | Goods receipt | Received quantity enters stock and settles payable | Desktop `accountant`/`director` posts `receipt_done` in 1 step (or approves a `receipt_draft` the warehouse saved) with unit price locked to `PO`; records actual received qty (including roll variances) and allows `Chốt nhận đủ` on minor shortfalls (cancelling the unreceived remainder completely so payable settles strictly on actual received qty) | [supply.md §1.2](business/supply.md), [money.md §5](business/money.md) | tests/e2e/purchase.spec.ts |
 | P5 | Supplier return | Wrong material goes back, payable shrinks | Warehouse drafts or Accountant posts via dedicated 540px `Phiếu trả hàng` drawer on Desktop with `Lý do trả` and mandatory R2 proof photo (`<= 5 MiB`); `receipt_done` reduces stock and parent `PO` payable | [supply.md §1.2](business/supply.md), [money.md §5](business/money.md) | tests/e2e/purchase.spec.ts |

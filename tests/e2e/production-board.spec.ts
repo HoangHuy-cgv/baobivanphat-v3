@@ -690,8 +690,30 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   await completeStage(page, orderId, "accessories", "0", "mono_film");
   await closeOrder(page, orderId);
   await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
-  await test.step("the finished stock drawer renders no action footer", async () => {
+  await test.step("the finished stock drawer ends at the panel bottom with no footer reserve", async () => {
     await expect(page.locator(".drawer-panel .drawer-footer")).toHaveCount(0);
+    const state = await page.locator(".drawer-panel").evaluate((panel) => {
+      const body = panel.querySelector(".drawer-view__body");
+      if (body === null) throw new Error("the drawer has no body");
+      const panelRect = panel.getBoundingClientRect();
+      const bodyRect = body.getBoundingClientRect();
+      return {
+        viewportHeight: window.innerHeight,
+        panelBottom: panelRect.bottom,
+        bodyBottom: bodyRect.bottom,
+      };
+    });
+    expect(Math.abs(state.panelBottom - state.viewportHeight)).toBeLessThanOrEqual(1);
+    expect(Math.abs(state.bodyBottom - state.panelBottom)).toBeLessThanOrEqual(1);
+
+    const viewport = page.viewportSize() ?? { width: 0, height: 0 };
+    const artifactDir = process.env.DEVMODE_ARTIFACT_DIR;
+    if (artifactDir !== undefined) {
+      await page.screenshot({
+        path: path.join(artifactDir, `devmode-production-drawer-finished-${viewport.width}x${viewport.height}.png`),
+      });
+    }
+    await page.screenshot({ path: path.join(test.info().outputDir, "devmode-production-drawer-finished.png") });
   });
   await closeDrawer(page);
 
