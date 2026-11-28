@@ -36,7 +36,7 @@ jobs:
         run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/cache@v4
         with:
           path: node_modules
@@ -81,7 +81,7 @@ jobs:
         run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/cache/restore@v4
         with:
           path: node_modules
@@ -155,33 +155,42 @@ jobs:
         run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
           browser=false
           deploy=false
           deploy_preview=false
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="${{ github.event.pull_request.base.sha }}"
-            changed=$(git diff --name-only "$base...HEAD")
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+            # A depth-one checkout has no merge base for the three-dot form.
+            changed=$(git diff --name-only "$PR_BASE_SHA" HEAD)
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             browser=true
             echo "Manual dispatch runs both browser shards."
           else
-            before="${{ github.event.before }}"
-            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
-              before="HEAD~1"
+            if [ -z "$PUSH_BEFORE_SHA" ] || [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              git fetch --no-tags --deepen=2 origin "$GITHUB_SHA"
+              before=HEAD~1
+            else
+              before="$PUSH_BEFORE_SHA"
+              git fetch --no-tags --depth=1 origin "$PUSH_BEFORE_SHA"
             fi
-            changed=$(git diff --name-only "$before" "${{ github.sha }}")
+            changed=$(git diff --name-only "$before" "$GITHUB_SHA")
           fi
-          if [ "${{ github.event_name }}" != "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
             app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
             if [ -n "$app" ]; then
               browser=true
             else
               echo "No app change, so the browser suite is skipped."
             fi
-            if [ "${{ github.event_name }}" = "push" ]; then
+            if [ "$EVENT_NAME" = "push" ]; then
               deploy_app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|scripts/d1-migrate-production\.mjs|scripts/db-migrate\.mjs)$' | head -n 1 || true)
               if [ -n "$deploy_app" ]; then
                 deploy=true
@@ -198,10 +207,11 @@ jobs:
           echo "deploy-preview=$deploy_preview" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
+          EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
+          if [ "$EVENT_NAME" = "push" ]; then
             merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq "map(select(.merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")) | length")
             if [ "$merged" -gt 0 ]; then
               echo "verify=false" >> "$GITHUB_OUTPUT"
