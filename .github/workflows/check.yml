@@ -218,16 +218,9 @@ jobs:
           fi
 
   deploy:
-    if: >-
-      !cancelled() &&
-      github.event_name == 'push' &&
-      github.ref == 'refs/heads/main' &&
-      needs.scope.result == 'success' &&
-      needs.scope.outputs.deploy == 'true' &&
-      (needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.scope.outputs.verify == 'false')) &&
-      (needs.browser.result == 'success' ||
-       (needs.browser.result == 'skipped' &&
-        (needs.scope.outputs.verify == 'false' || needs.scope.outputs.browser == 'false')))
+    # Cloudflare Workers Builds owns the production deploy. Keep the job for a
+    # one-line rollback until the Cloudflare path has run for a week.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 25
     defaults:
