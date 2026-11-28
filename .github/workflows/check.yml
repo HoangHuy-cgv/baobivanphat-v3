@@ -14,7 +14,6 @@ permissions:
   contents: read
   pull-requests: read
   checks: read
-  actions: write
 
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
@@ -47,16 +46,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Resolve pnpm store
-        id: pnpm-store
-        run: echo "PNPM_STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
-      - name: Cache pnpm store
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.PNPM_STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-node26-pnpm12.16.1-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-node26-pnpm12.16.1-
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
 
@@ -96,16 +85,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Resolve pnpm store
-        id: pnpm-store
-        run: echo "PNPM_STORE_PATH=$(pnpm store path --silent)" >> "$GITHUB_ENV"
-      - name: Cache pnpm store
-        uses: actions/cache@v4
-        with:
-          path: ${{ env.PNPM_STORE_PATH }}
-          key: ${{ runner.os }}-pnpm-store-node26-pnpm12.16.1-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: |
-            ${{ runner.os }}-pnpm-store-node26-pnpm12.16.1-
       - run: pnpm install --frozen-lockfile
       - name: Install the Playwright browser
         run: pnpm exec playwright install --with-deps --only-shell chromium
