@@ -203,13 +203,17 @@ jobs:
           # A re-run adds a second check run for the same name, so read the newest.
           # A skipped run says nothing, so the last real verdict for each name stands.
           checks=$(gh api "repos/$GH_REPO/commits/$HEAD/check-runs?per_page=100" \
-            --jq '[.check_runs[] | select(.name | IN("check","browser","evidence"))
+            --jq '[.check_runs[]
+                   | select(.name == "check" or .name == "evidence" or (.name | startswith("browser")))
                    | {name, conclusion, started_at}]
                   | sort_by(.started_at)
-                  | group_by(.name)
-                  | map({(.[0].name):
-                      (map(select(.conclusion != "skipped"))
-                       | if length > 0 then .[-1].conclusion else "skipped" end)})
+                  | group_by(.name | if startswith("browser") then "browser" else . end)
+                  | map({(.[0].name | if startswith("browser") then "browser" else . end):
+                      (map(select(.conclusion != "skipped") | .conclusion)
+                       | unique
+                       | if length == 0 then "skipped"
+                         elif . == ["success"] then "success"
+                         else "failure" end)})
                   | add')
           echo "$checks"
           for name in check evidence; do
