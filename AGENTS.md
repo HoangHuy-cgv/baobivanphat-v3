@@ -47,6 +47,7 @@ A rule only a document states is a rule that drifts.
 - Schema, migrations, permission enforcement, and money arithmetic are proved by types, checks, and tests that drive each role. No one reads the code to approve them; a failing check is the verdict.
 - At most 3 open PRs; warn at 60 PRs/month.
 - A PR that changes an interaction (`src/modules/*/views/`, `app/`, `public/`) needs the `ui-reviewed` label. Put the before/after image and one plain sentence in the PR first; Huy adds the label after viewing it, and the merge job waits for it.
+- The PR body is a gate, not a formality: `scripts/check-pr-evidence.mjs` fails without the confirmed done-check and one artifact, and fails an interaction PR without the before/after line and its checkbox. A body or label change re-runs only the light jobs, and the merge job re-reads the recorded check runs for the head before it merges.
 
 ## Pointers (read on demand)
 
