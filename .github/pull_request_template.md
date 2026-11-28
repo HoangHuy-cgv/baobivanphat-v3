@@ -1,13 +1,8 @@
 ## Bằng chứng (cho người không đọc code)
 
-- Mục tiêu (lấy từ brief):
-- Việc đã làm:
-- Trước:
-- Sau:
-- Lệnh + exit code:
-- Điều kiện đúng:
-
-Gửi ảnh trước/sau vào chat OpenBot (đính kèm file), rồi ghi path `.audit/evidence/<feature>/` ở đây. Không dán JSON, stack trace, hay diff làm bằng chứng duy nhất.
+- Điều kiện đúng đã chốt với Huy (từ brief):
+- Bằng chứng: ảnh/video đính kèm chat OpenBot + lệnh và exit code.
+- Trước/Sau (chỉ khi đổi tương tác):
 
 ## Tương tác
 

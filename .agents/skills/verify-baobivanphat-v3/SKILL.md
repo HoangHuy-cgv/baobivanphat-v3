@@ -108,14 +108,12 @@ The handover to the operator is visual. CI uploads screenshots of failing browse
 
 ## Handover to someone who does not read code
 
-The last message and the PR body carry four lines and one image:
+The last message and the PR body carry the confirmed done-check and one artifact:
 
-1. `Mục tiêu:` the target from the brief, in business words.
-2. `Việc đã làm:` one sentence, no file names.
-3. `Trước:` what the screen showed, `Sau:` what it shows now.
-4. `Kết quả:` pass or fail, with the command and its exit code, and the condition that makes it pass.
+1. `Điều kiện đúng đã chốt:` the done-check Huy confirmed in the brief.
+2. `Bằng chứng:` the command and exit code, plus the screenshot or video, attached to the OpenBot reply with `openbot.attach_files_to_response`.
 
-Attach the before/after PNG from `.audit/evidence/<feature>/` to the OpenBot reply with `openbot.attach_files_to_response`, and name the paths in the PR. Do not hand over a JSON tree, a stack trace, or a diff as the only evidence. A reader who cannot read code must be able to answer yes or no from the image and those four lines.
+For an interaction change, add the before/after image. A reader who cannot read code must be able to answer yes or no from those two lines and the artifact.
 
 ## What this does not prove
 
