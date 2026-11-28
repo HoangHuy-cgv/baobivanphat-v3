@@ -244,7 +244,7 @@ describe("order-driven purchase orders", () => {
     expect(silk).toEqual([expect.objectContaining({ kind: "order_line", unitPrice: 1000 })]);
   });
 
-  it("refuses foreign suppliers, wrong kinds, and sales staff", async () => {
+  it("refuses foreign suppliers, wrong kinds, and sales staff", async () => { // @P2 https://github.com/HoangHuy-cgv/baobivanphat-v3/pull/117
     signIn("accountant");
     const base = { origin: "order", salesOrderId: ORDER, supplierId: SUPPLIER };
     const silkSupplier = await answered(
@@ -434,7 +434,7 @@ describe("tui_ngcs never becomes an order need", () => {
 });
 
 describe("stock purchase unit", () => {
-  it("derives the warehouse from the lines and refuses a mixed document", async () => {
+  it("derives the warehouse from the lines and refuses a mixed document", async () => { // @P2 https://github.com/HoangHuy-cgv/baobivanphat-v3/pull/117
     db.exec(
       `insert into material (id, code, name, name_key, material_group, material_unit, kind, status, created_at, updated_at) values ` +
         `('resin-1', 'NVL-00009', 'Hat nhua', 'hat nhua', 'chemical', 'kg', 'resin', 'active', 1, 1)`,
