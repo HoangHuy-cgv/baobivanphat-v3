@@ -45,16 +45,19 @@ export async function seedPrintToolBaseline(env: Env): Promise<number> {
             .where(eq(partner.code, tool.customerCode))
             .get();
     const now = new Date();
-    await db.insert(printTool).values({
-      id: crypto.randomUUID(),
-      code: tool.code,
-      product: tool.product,
-      partnerId: holder?.id ?? null,
-      location: tool.location,
-      createdAt: now,
-      updatedAt: now,
-    });
-    created += 1;
+    const inserted = await db
+      .insert(printTool)
+      .values({
+        id: crypto.randomUUID(),
+        code: tool.code,
+        product: tool.product,
+        partnerId: holder?.id ?? null,
+        location: tool.location,
+        createdAt: now,
+        updatedAt: now,
+      })
+      .onConflictDoNothing({ target: printTool.code });
+    created += inserted.meta.changes;
   }
   return created;
 }
