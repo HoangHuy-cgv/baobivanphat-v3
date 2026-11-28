@@ -43,7 +43,8 @@ A rule only a document states is a rule that drifts.
 - Docs, typos, and comments: push directly to main. Do not open a PR with no verifier.
 - CI/workflow: open a PR only when the PR itself is the verifier (a gate change); otherwise push directly.
 - A small fix commits to the open branch; do not open a second PR.
-- Schema/D1, money, salary, stock, and permissions each get one PR and Huy's approval.
+- A business rule, a money outcome, a salary or stock policy, or who may do what each gets one PR, and Huy approves the business effect in plain language.
+- Schema, migrations, permission enforcement, and money arithmetic are proved by types, checks, and tests that drive each role. No one reads the code to approve them; a failing check is the verdict.
 - At most 3 open PRs; warn at 60 PRs/month.
 - A PR that changes an interaction (`src/modules/*/views/`, `app/`, `public/`) needs the `ui-reviewed` label. Put the before/after image and one plain sentence in the PR first; Huy adds the label after viewing it, and the merge job waits for it.
 

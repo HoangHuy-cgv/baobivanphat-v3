@@ -110,9 +110,10 @@ The handover to the operator is visual. CI uploads screenshots of failing browse
 
 The last message and the PR body carry three lines and one image:
 
-1. `Việc đã làm:` one sentence, no file names.
-2. `Trước:` what the screen showed, `Sau:` what it shows now.
-3. `Kết quả:` pass or fail, with the command and its exit code.
+1. `Mục tiêu:` the target from the brief, in business words.
+2. `Việc đã làm:` one sentence, no file names.
+3. `Trước:` what the screen showed, `Sau:` what it shows now.
+4. `Kết quả:` pass or fail, with the command and its exit code, and the condition that makes it pass.
 
 Attach the before/after PNG from `.audit/evidence/<feature>/` to the OpenBot reply with `openbot.attach_files_to_response`, and name the paths in the PR. Do not hand over a JSON tree, a stack trace, or a diff as the only evidence. A reader who cannot read code must be able to answer yes or no from the image and those three lines.
 
