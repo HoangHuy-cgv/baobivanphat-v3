@@ -2,17 +2,175 @@ import type { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { freshDatabase } from "../../../testing/db.ts";
-import { resetCashDocuments } from "../../cash/public.ts";
-import { resetInventoryDocuments } from "../../inventory/public.ts";
+import { seedEmployees } from "../../access/public.ts";
 import type { Env } from "../../platform/public.ts";
-import { listSupplierDocuments, resetStockLedgerEntries, resetSupplierDocuments } from "../../supply/public.ts";
+import { listSupplierDocuments } from "../../supply/public.ts";
+import { freshDatabase } from "../../../testing/db.ts";
+import { PRESERVED_TABLES, RESET_OWNED_TABLES, resetFixtureData } from "./reset.ts";
 
 let db: DatabaseSync;
 let env: Env;
 
+const FIRST_RESET_RESULT = {
+  stockLedgerEntriesCleared: 1,
+  cashDocumentsCleared: { voucherLines: 2, vouchers: 2, transfers: 1, filmSales: 1, monthCloses: 1 },
+  inventoryDocumentsCleared: { adjustments: 1, outputs: 1, minStocks: 1 },
+  productsCleared: 1,
+  printToolsCleared: 1,
+  printToolsSeeded: 3,
+  supplierDocumentsCleared: { purchaseOrders: 1, printJobs: 1 },
+};
+
+const SECOND_RESET_RESULT = {
+  stockLedgerEntriesCleared: 0,
+  cashDocumentsCleared: { voucherLines: 0, vouchers: 0, transfers: 0, filmSales: 0, monthCloses: 0 },
+  inventoryDocumentsCleared: { adjustments: 0, outputs: 0, minStocks: 0 },
+  productsCleared: 0,
+  printToolsCleared: 3,
+  printToolsSeeded: 3,
+  supplierDocumentsCleared: { purchaseOrders: 0, printJobs: 0 },
+};
+
+const DELETE_GUARD_NAMES = [
+  "blowing_output_no_delete",
+  "delivery_immutable_delete",
+  "delivery_line_immutable_delete",
+  "stock_ledger_entry_no_delete",
+];
+
 function count(table: string): number {
   return (db.prepare(`select count(*) as n from ${table}`).get() as { n: number }).n;
+}
+
+function snapshotTables(tables: readonly string[]): Record<string, unknown[]> {
+  return Object.fromEntries(
+    tables.map((table) => [table, db.prepare(`select * from ${table} order by rowid`).all() as unknown[]]),
+  );
+}
+
+function deleteGuardNames(): string[] {
+  const rows = db
+    .prepare(
+      "select name from sqlite_master where type = 'trigger' and name in " +
+        "('stock_ledger_entry_no_delete', 'blowing_output_no_delete', 'delivery_immutable_delete', 'delivery_line_immutable_delete') " +
+        "order by name",
+    )
+    .all() as { name: string }[];
+  return rows.map((row) => row.name);
+}
+
+function expectOwnedTablesCleared(): void {
+  for (const table of RESET_OWNED_TABLES) {
+    expect(count(table), table).toBe(table === "print_tool" ? 3 : 0);
+  }
+  expect(db.prepare("select code from print_tool order by code").all()).toEqual([
+    { code: "G4010806" },
+    { code: "G5021903" },
+    { code: "Z437761" },
+  ]);
+  expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
+}
+
+function seedMasters(): void {
+  db.exec(
+    `insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+      `('partner-35', 'DT-00035', 'An Phat', 1, 'prepaid', 0, 'active', 1, 1), ` +
+      `('partner-36', 'DT-00036', 'Binh Minh', 1, 'postpaid', 0, 'active', 1, 1)`,
+  );
+  db.exec(
+    `insert into material (id, code, name, created_at, updated_at) values ` +
+      `('material-1', 'MAT-1', 'Mang PET', 1, 1)`,
+  );
+}
+
+function seedCatalogRows(): void {
+  db.exec(
+    `insert into product (id, code, name, product_group, print_type, features, created_at, updated_at) values ` +
+      `('product-1', 'PRODUCT-1', 'Mang in', 'laminated_roll', 'no_print', '[]', 1, 1)`,
+  );
+  db.exec(
+    `insert into product_component (id, product_id, material_id, quantity_micros, created_at) values ` +
+      `('component-1', 'product-1', 'material-1', 1000000, 1)`,
+  );
+  db.exec(
+    `insert into print_tool (id, code, partner_id, product, location, created_at, updated_at) values ` +
+      `('tool-1', 'G9000001', 'partner-35', 'Tui mi goi', 'trang_tin', 1, 1)`,
+  );
+}
+
+function seedQuotationRows(): void {
+  db.exec(
+    `insert into quotation (id, code, customer_id, product_group, print_type, created_by, created_at, updated_at) values ` +
+      `('quote-1', 'BG-2611-001', 'customer-1', 'laminated_roll', 'no_print', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into quotation_line (id, quotation_id, product_name, quantity_micros, spec_json, created_at, updated_at) values ` +
+      `('quote-line-1', 'quote-1', 'Mang in', 1000000, '{}', 1, 1)`,
+  );
+}
+
+function seedSalesOrder(): void {
+  db.exec(
+    `insert into sales_order (id, code, customer_id, payment_mode, state, created_at, updated_at) values ` +
+      `('order-1', 'SO-2611-001', 'customer-1', 'prepaid', 'sale', 1, 1)`,
+  );
+  db.exec(
+    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+      `('order-line-1', 'order-1', 'product-1', 'Mang in', 'laminated_roll', 'no_print', 1, 1000000, 50000, '{}', 1, 1)`,
+  );
+}
+
+function seedDeliveryGraph(): void {
+  db.exec(
+    `insert into delivery (id, code, sales_order_id, state, created_by, created_at, updated_at) values ` +
+      `('delivery-1', 'GH-2611-001', 'order-1', 'delivery_draft', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into delivery_line (id, delivery_id, sales_order_line_id, product_id, quantity_micros, unit_price, created_at) values ` +
+      `('delivery-line-1', 'delivery-1', 'order-line-1', 'product-1', 1000000, 50000, 1)`,
+  );
+  db.exec(
+    `update delivery set state = 'delivery_done', posted_by = 'employee-accountant', posted_at = 1 where id = 'delivery-1'`,
+  );
+  db.exec(
+    `insert into delivery (id, code, sales_order_id, state, is_return, return_against, return_reason, photo_key, created_by, created_at, updated_at) values ` +
+      `('delivery-return-1', 'GH-2611-002', 'order-1', 'delivery_draft', 1, 'delivery-1', 'wrong_spec', 'returns/delivery-1.png', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into delivery_line (id, delivery_id, sales_order_line_id, product_id, quantity_micros, unit_price, created_at) values ` +
+      `('delivery-return-line-1', 'delivery-return-1', 'order-line-1', 'product-1', 1000000, 50000, 1)`,
+  );
+  db.exec(
+    `update delivery set state = 'delivery_done', posted_by = 'employee-accountant', posted_at = 1 where id = 'delivery-return-1'`,
+  );
+}
+
+function seedProductionRows(): void {
+  db.exec(
+    `insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, print_type, quantity_micros, state, created_by, created_at, updated_at) values ` +
+      `('work-1', 'WO-2611-001', 'sales', 'order-1', 'order-line-1', 'product-1', 'Mang in', 'laminated_roll', 'no_print', 1000000, 'ready', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(`insert into work_order_flag (work_order_id, updated_at) values ('work-1', 1)`);
+  db.exec(
+    `insert into work_order_material (id, work_order_id, material_id, unit, quantity_micros, created_at) values ` +
+      `('work-material-1', 'work-1', 'material-1', 'meter', 1000000, 1)`,
+  );
+  db.exec(
+    `insert into work_order_issue (id, work_order_id, kind, material_id, unit, quantity_micros, created_by, created_at) values ` +
+      `('work-issue-1', 'work-1', 'issue', 'material-1', 'meter', 1000000, 'employee-accountant', 1)`,
+  );
+  db.exec(
+    `insert into work_order_step (id, work_order_id, step, sequence) values ` +
+      `('work-step-1', 'work-1', 'laminate', 1)`,
+  );
+  db.exec(
+    `insert into work_order_step_scrap (id, step_id, kind, quantity_micros) values ` +
+      `('work-scrap-1', 'work-step-1', 'mono_film', 5)`,
+  );
+  db.exec(
+    `insert into work_order_stage (id, work_order_id, stage, sequence, created_at, updated_at) values ` +
+      `('work-stage-1', 'work-1', 'laminate', 1, 1, 1)`,
+  );
 }
 
 function seedSupplierLedger(): void {
@@ -86,69 +244,139 @@ function seedInventoryDocuments(): void {
   );
 }
 
+function seedAllOwnedRows(): void {
+  seedMasters();
+  seedCatalogRows();
+  seedQuotationRows();
+  seedSalesOrder();
+  db.exec(
+    `insert into sales_line_ledger (sales_order_line_id, produced_micros, open_work_orders, updated_at) values ` +
+      `('order-line-1', 0, 1, 1)`,
+  );
+  seedDeliveryGraph();
+  seedProductionRows();
+  seedSupplierLedger();
+  seedCashDocuments();
+  seedInventoryDocuments();
+  db.exec(
+    `insert into sign_in_attempt (phone, outcome, attempted_at) values ` +
+      `('0912345678', 'wrong_password', 1)`,
+  );
+}
+
+function seedGuardRows(): void {
+  db.exec(
+    `insert into blowing_output (id, code, material_id, quantity_micros, unit, warehouse, note, created_by, created_at) values ` +
+      `('output-guard', 'SL-2611-002', 'material-1', 1000000, 'kg', 'blowing_machine', null, 'employee-accountant', 1)`,
+  );
+  db.exec(
+    `insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values ` +
+      `('ledger-guard', 'production_in', 'material-1', null, 'blowing_machine', 'kg', 1000000, 'blowing_output', 'output-guard', null, 'employee-accountant', 1)`,
+  );
+  seedSalesOrder();
+  seedDeliveryGraph();
+}
+
 beforeEach(() => {
   ({ db, env } = freshDatabase("v3-seed-reset-"));
+  db.exec("pragma foreign_keys = on");
 });
 
-describe("the dev seed document reset", () => {
-  it("clears purchase orders, print jobs, and their children so the payable board reads empty", async () => {
-    seedSupplierLedger();
+describe("the dev seed fixture reset", () => {
+  it("wipes every owned table in dependency order and is idempotent", async () => {
+    seedAllOwnedRows();
+    for (const table of RESET_OWNED_TABLES) {
+      expect(count(table), table).toBeGreaterThan(0);
+    }
     expect(await listSupplierDocuments(env)).toHaveLength(2);
 
-    const cleared = await resetSupplierDocuments(env);
+    await expect(resetFixtureData(env)).resolves.toEqual(FIRST_RESET_RESULT);
 
-    expect(cleared).toEqual({ purchaseOrders: 1, printJobs: 1 });
     expect(await listSupplierDocuments(env)).toEqual([]);
-    for (const table of ["purchase_order", "purchase_order_line", "receipt", "receipt_line", "print_job", "print_job_line"]) {
-      expect(count(table), table).toBe(0);
-    }
-  });
+    expectOwnedTablesCleared();
+    await expect(resetFixtureData(env)).resolves.toEqual(SECOND_RESET_RESULT);
+    expectOwnedTablesCleared();
 
-  it("clears cash documents and is idempotent", async () => {
-    seedCashDocuments();
-
-    await expect(resetCashDocuments(env)).resolves.toEqual({
-      voucherLines: 2,
-      vouchers: 2,
-      transfers: 1,
-      filmSales: 1,
-      monthCloses: 1,
-    });
-    for (const table of ["cash_voucher_line", "cash_voucher", "cash_transfer", "blowing_film_sale", "blowing_month_close"]) {
-      expect(count(table), table).toBe(0);
-    }
-    await expect(resetCashDocuments(env)).resolves.toEqual({
-      voucherLines: 0,
-      vouchers: 0,
-      transfers: 0,
-      filmSales: 0,
-      monthCloses: 0,
-    });
-  });
-
-  it("clears inventory and ledger documents while restoring append-only guards", async () => {
-    seedInventoryDocuments();
-
-    await expect(resetStockLedgerEntries(env)).resolves.toBe(1);
-    await expect(resetInventoryDocuments(env)).resolves.toEqual({ adjustments: 1, outputs: 1, minStocks: 1 });
-    for (const table of ["stock_ledger_entry", "stock_adjustment", "blowing_output", "stock_min_stock"]) {
-      expect(count(table), table).toBe(0);
-    }
-    await expect(resetStockLedgerEntries(env)).resolves.toBe(0);
-    await expect(resetInventoryDocuments(env)).resolves.toEqual({ adjustments: 0, outputs: 0, minStocks: 0 });
-
-    expect(
-      db.prepare("select name from sqlite_master where type = 'trigger' and name in ('stock_ledger_entry_no_delete', 'blowing_output_no_delete') order by name").all(),
-    ).toEqual([{ name: "blowing_output_no_delete" }, { name: "stock_ledger_entry_no_delete" }]);
-    db.exec(
-      `insert into blowing_output (id, code, material_id, quantity_micros, unit, warehouse, note, created_by, created_at) values ` +
-        `('output-2', 'SL-2611-002', 'material-1', 1000000, 'kg', 'blowing_machine', null, 'employee-accountant', 1)`,
-    );
-    db.exec(
-      `insert into stock_ledger_entry (id, move, material_id, product_id, warehouse, unit, quantity_micros, reference_type, reference_id, reference_line_id, created_by, created_at) values ` +
-        `('ledger-2', 'production_in', 'material-1', null, 'blowing_machine', 'kg', 1000000, 'blowing_output', 'output-2', null, 'employee-accountant', 1)`,
-    );
+    seedGuardRows();
+    expect(deleteGuardNames()).toEqual(DELETE_GUARD_NAMES);
+    expect(() => db.exec("delete from delivery_line")).toThrow("a posted delivery line is immutable");
+    expect(() => db.exec("delete from delivery")).toThrow("a posted delivery is immutable");
     expect(() => db.exec("delete from blowing_output")).toThrow("blowing_output is append only");
     expect(() => db.exec("delete from stock_ledger_entry")).toThrow("stock_ledger_entry is append only");
+  });
+
+  it("rolls back every delete and guard drop when an owned delete aborts", async () => {
+    seedAllOwnedRows();
+    const before = snapshotTables(RESET_OWNED_TABLES);
+    db.exec(
+      `create trigger fixture_reset_blocker before delete on product begin select raise(abort, 'fixture reset blocked'); end`,
+    );
+
+    await expect(resetFixtureData(env)).rejects.toThrow("fixture reset blocked");
+
+    expect(snapshotTables(RESET_OWNED_TABLES)).toEqual(before);
+    expect(deleteGuardNames()).toEqual(DELETE_GUARD_NAMES);
+    db.exec("drop trigger fixture_reset_blocker");
+    await expect(resetFixtureData(env)).resolves.toEqual(FIRST_RESET_RESULT);
+    expectOwnedTablesCleared();
+  });
+
+  it("preserves every non-owned table exactly", async () => {
+    await seedEmployees(env);
+    db.exec(
+      `insert into partner (id, code, name, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+        `('partner-sentinel', 'KH-SENTINEL', 'Khach hang giu lai', 1, 'prepaid', 0, 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into material (id, code, name, created_at, updated_at) values ` +
+        `('material-sentinel', 'MAT-SENTINEL', 'Mang giu lai', 1, 1)`,
+    );
+    db.exec(
+      `insert into change_log (entity, entity_id, field, before, after, reason, actor_id, at) values ` +
+        `('partner', 'partner-sentinel', 'name', null, 'Khach hang giu lai', 'sentinel', 'employee-accountant', 1)`,
+    );
+    db.exec(
+      `insert into code_allocation (series, request_id, value, allocated_at) values ` +
+        `('TEST', 'sentinel', 1, 1)`,
+    );
+    db.exec(`insert into import_marker (id, source, imported_at) values (1, 'sentinel', 1)`);
+    const user = db.prepare("select id from user order by id limit 1").get() as { id: string };
+    db.exec(
+      `insert into session (id, expires_at, token, created_at, updated_at, user_id) values ` +
+        `('session-sentinel', 1, 'session-token-sentinel', 1, 1, '${user.id}')`,
+    );
+    db.exec(
+      `insert into verification (id, identifier, value, expires_at, created_at, updated_at) values ` +
+        `('verification-sentinel', 'sentinel@example.invalid', 'sentinel', 1, 1, 1)`,
+    );
+    for (const table of PRESERVED_TABLES) {
+      expect(count(table), table).toBeGreaterThan(0);
+    }
+    const before = snapshotTables(PRESERVED_TABLES);
+
+    await resetFixtureData(env);
+
+    expect(snapshotTables(PRESERVED_TABLES)).toEqual(before);
+    expect(db.prepare("pragma foreign_key_check").all()).toEqual([]);
+  });
+
+  it("classifies all migrated tables as a disjoint reset and preservation boundary", () => {
+    const tables = (
+      db.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name").all() as {
+        name: string;
+      }[]
+    ).map((table) => table.name);
+    const owned = [...RESET_OWNED_TABLES].sort();
+    const preserved = [...PRESERVED_TABLES].sort();
+    const preservedNames = new Set<string>(preserved);
+
+    expect(owned).toHaveLength(33);
+    expect(preserved).toHaveLength(10);
+    expect(new Set(owned).size).toBe(33);
+    expect(new Set(preserved).size).toBe(10);
+    expect(owned.filter((table) => preservedNames.has(table))).toEqual([]);
+    expect(new Set([...owned, ...preserved]).size).toBe(43);
+    expect(tables).toEqual([...owned, ...preserved].sort());
+    expect(tables).toHaveLength(43);
   });
 });

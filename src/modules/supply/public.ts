@@ -65,7 +65,6 @@ export {
   type ReceiptLineInput,
   type ReceiptRecord,
 } from "./service/purchase-orders.ts";
-export { resetStockLedgerEntries, resetSupplierDocuments } from "./service/reset.ts";
 export {
   appendStockMovements,
   assertStockCovers,

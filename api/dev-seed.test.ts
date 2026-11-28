@@ -11,55 +11,7 @@ import { createApp, type ModuleRoutes } from "./app.ts";
 const discovered = import.meta.glob<ModuleRoutes>("../src/modules/*/routes.ts", { eager: true });
 
 const root = path.resolve(import.meta.dirname, "..");
-
-const RESET_OWNED_TABLES = new Set([
-  "blowing_film_sale",
-  "blowing_month_close",
-  "blowing_output",
-  "cash_transfer",
-  "cash_voucher",
-  "cash_voucher_line",
-  "print_job",
-  "print_job_line",
-  "print_tool",
-  "product",
-  "product_component",
-  "purchase_order",
-  "purchase_order_line",
-  "receipt",
-  "receipt_line",
-  "stock_adjustment",
-  "stock_ledger_entry",
-  "stock_min_stock",
-]);
-
-const PRESERVED_TABLES = new Set([
-  "account",
-  "change_log",
-  "code_allocation",
-  "delivery",
-  "delivery_line",
-  "employee",
-  "import_marker",
-  "material",
-  "partner",
-  "quotation",
-  "quotation_line",
-  "sales_line_ledger",
-  "sales_order",
-  "sales_order_line",
-  "session",
-  "sign_in_attempt",
-  "user",
-  "verification",
-  "work_order",
-  "work_order_flag",
-  "work_order_issue",
-  "work_order_material",
-  "work_order_stage",
-  "work_order_step",
-  "work_order_step_scrap",
-]);
+let databaseSequence = 0;
 
 function applyMigrations(db: DatabaseSync): void {
   db.exec("begin");
@@ -74,6 +26,8 @@ function applyMigrations(db: DatabaseSync): void {
 }
 
 function envFor(db: DatabaseSync): Env {
+  const secret = `test-secret-test-secret-test-secret-${databaseSequence}`;
+  databaseSequence += 1;
   return {
     DB: {
       async batch(statements: { run(): Promise<unknown> }[]) {
@@ -125,7 +79,7 @@ function envFor(db: DatabaseSync): Env {
       },
     },
     BETTER_AUTH_URL: "http://localhost",
-    BETTER_AUTH_SECRET: "test-secret-test-secret-test-secret",
+    BETTER_AUTH_SECRET: secret,
     DEV_SEED_KEY: "test-key",
   } as unknown as Env;
 }
@@ -133,12 +87,62 @@ function envFor(db: DatabaseSync): Env {
 function openDatabase(): DatabaseSync {
   const directory = mkdtempSync(path.join(os.tmpdir(), "v3-seed-"));
   const db = new DatabaseSync(path.join(directory, "seed.sqlite"));
+  db.exec("pragma foreign_keys = on");
   applyMigrations(db);
   return db;
 }
 
 function count(db: DatabaseSync, table: string): number {
   return (db.prepare(`select count(*) as total from ${table}`).get() as { total: number }).total;
+}
+
+function expectOwnedGraphCleared(db: DatabaseSync): void {
+  for (const table of ["sales_order", "sales_order_line", "delivery", "delivery_line", "work_order", "quotation", "quotation_line", "sign_in_attempt"]) {
+    expect(count(db, table), table).toBe(0);
+  }
+  expect(db.prepare("select code from print_tool order by code").all()).toEqual([
+    { code: "G4010806" },
+    { code: "G5021903" },
+    { code: "Z437761" },
+  ]);
+}
+
+function seedOwnedGraph(db: DatabaseSync): void {
+  db.exec(
+    `insert into sales_order (id, code, customer_id, payment_mode, state, created_at, updated_at) values ` +
+      `('order-1', 'SO-2611-001', 'customer-1', 'prepaid', 'sale', 1, 1)`,
+  );
+  db.exec(
+    `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+      `('order-line-1', 'order-1', 'product-1', 'Tui in', 'laminated_pouch', 'no_print', 1, 1000000, 50000, '{}', 1, 1)`,
+  );
+  db.exec(
+    `insert into delivery (id, code, sales_order_id, state, created_by, created_at, updated_at) values ` +
+      `('delivery-1', 'GH-2611-001', 'order-1', 'delivery_draft', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into delivery_line (id, delivery_id, sales_order_line_id, product_id, quantity_micros, unit_price, created_at) values ` +
+      `('delivery-line-1', 'delivery-1', 'order-line-1', 'product-1', 1000000, 50000, 1)`,
+  );
+  db.exec(
+    `update delivery set state = 'delivery_done', posted_by = 'employee-accountant', posted_at = 1 where id = 'delivery-1'`,
+  );
+  db.exec(
+    `insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, print_type, quantity_micros, state, created_by, created_at, updated_at) values ` +
+      `('work-1', 'WO-2611-001', 'sales', 'order-1', 'order-line-1', 'product-1', 'Tui in', 'laminated_pouch', 'no_print', 1000000, 'ready', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into quotation (id, code, customer_id, product_group, print_type, created_by, created_at, updated_at) values ` +
+      `('quote-1', 'BG-2611-001', 'customer-1', 'laminated_pouch', 'no_print', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into quotation_line (id, quotation_id, product_name, quantity_micros, spec_json, created_at, updated_at) values ` +
+      `('quote-line-1', 'quote-1', 'Tui in', 1000000, '{}', 1, 1)`,
+  );
+  db.exec(
+    `insert into sign_in_attempt (phone, outcome, attempted_at) values ` +
+      `('0912345678', 'wrong_password', 1)`,
+  );
 }
 
 describe("dev seed guard", () => {
@@ -206,10 +210,46 @@ describe("dev seed reset", () => {
     db.close();
   });
 
-  it("classifies every migrated table as reset-owned or deliberately preserved", () => {
+  it("repeatedly clears newly owned rows through the route without changing its response shape", async () => {
     const db = openDatabase();
-    const tables = db.prepare("select name from sqlite_master where type = 'table' and name not like 'sqlite_%'").all() as { name: string }[];
-    expect(tables.map((table) => table.name).filter((name) => !RESET_OWNED_TABLES.has(name) && !PRESERVED_TABLES.has(name))).toEqual([]);
+    const app = appFor();
+    const env = envFor(db);
+    const request = { method: "POST", headers: { "x-seed-key": "test-key" } };
+    const responseKeys = [
+      "created",
+      "stockLedgerEntriesCleared",
+      "cashDocumentsCleared",
+      "inventoryDocumentsCleared",
+      "productsCleared",
+      "printToolsCleared",
+      "printToolsSeeded",
+      "supplierDocumentsCleared",
+    ].sort();
+    const cleared = {
+      stockLedgerEntriesCleared: 0,
+      cashDocumentsCleared: { voucherLines: 0, vouchers: 0, transfers: 0, filmSales: 0, monthCloses: 0 },
+      inventoryDocumentsCleared: { adjustments: 0, outputs: 0, minStocks: 0 },
+      productsCleared: 0,
+      supplierDocumentsCleared: { purchaseOrders: 0, printJobs: 0 },
+    };
+    seedOwnedGraph(db);
+
+    const firstResponse = await app.request("/api/dev/seed", request, env);
+
+    expect(firstResponse.status).toBe(200);
+    const firstBody = (await firstResponse.json()) as Record<string, unknown>;
+    expect(firstBody).toEqual({ created: 5, ...cleared, printToolsCleared: 0, printToolsSeeded: 3 });
+    expect(Object.keys(firstBody).sort()).toEqual(responseKeys);
+    expectOwnedGraphCleared(db);
+
+    seedOwnedGraph(db);
+    const secondResponse = await app.request("/api/dev/seed", request, env);
+
+    expect(secondResponse.status).toBe(200);
+    const secondBody = (await secondResponse.json()) as Record<string, unknown>;
+    expect(secondBody).toEqual({ created: 0, ...cleared, printToolsCleared: 3, printToolsSeeded: 3 });
+    expect(Object.keys(secondBody).sort()).toEqual(responseKeys);
+    expectOwnedGraphCleared(db);
     db.close();
   });
 });
