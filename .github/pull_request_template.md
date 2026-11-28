@@ -1,5 +1,6 @@
 ## Bằng chứng (cho người không đọc code)
 
+- Mục tiêu (lấy từ brief):
 - Việc đã làm:
 - Trước:
 - Sau:
