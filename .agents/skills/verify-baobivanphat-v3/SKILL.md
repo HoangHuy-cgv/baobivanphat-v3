@@ -104,7 +104,7 @@ Tool-specific evidence:
 - the action and the resulting state: use `--before --click` for a mutation; a single final frame is a state artifact, not action evidence;
 - the command, its exit code, the artifact path, and the auth mode.
 
-The handover to the operator is visual. CI uploads the final screen of every browser test as the `e2e-screenshots-<shard>` artifact on the PR (`AGENTS.md` `## Loop & Done`); point the operator at it. That final screen is a state artifact: for a mutation, attach the before/after pair or the second read-only view to the spec or the PR `## Evidence`. Use `snapshot` to inspect a screen while you work or to show one no spec reaches.
+The handover to the operator is visual. CI uploads screenshots of failing browser tests as the `e2e-screenshots-<shard>` artifact on the PR (`AGENTS.md` `## Loop & Done`); point the operator at it when a browser test fails. A screenshot is a state artifact. For a mutation, attach the before/after pair or the second read-only view to the spec or the PR `## Evidence`. Use `snapshot` to inspect a screen while you work or to show one no spec reaches.
 
 ## What this does not prove
 

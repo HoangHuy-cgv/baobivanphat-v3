@@ -95,7 +95,7 @@ jobs:
           printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$BETTER_AUTH_SECRET" "$DEV_SEED_KEY" > .dev.vars
       - name: Run the browser shard
         run: pnpm test:e2e -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
-      - name: Upload the screenshots of every browser test
+      - name: Upload screenshots of failing browser tests
         if: always() && needs.check.result == 'success' && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
