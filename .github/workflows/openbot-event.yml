@@ -3,6 +3,8 @@ name: openbot-event
 on:
   pull_request:
     types: [opened, synchronize, closed]
+  pull_request_review:
+    types: [submitted]
   check_run:
     types: [completed]
   workflow_dispatch:
@@ -16,6 +18,8 @@ jobs:
       !cancelled() &&
       (github.event_name == 'workflow_dispatch' ||
        github.event_name == 'pull_request' ||
+       (github.event_name == 'pull_request_review' &&
+        github.event.review.state == 'changes_requested') ||
        (github.event_name == 'check_run' &&
         (github.event.check_run.conclusion == 'failure' ||
          github.event.check_run.conclusion == 'timed_out' ||
@@ -55,7 +59,7 @@ jobs:
 
             if (name === "pull_request_review") {
               const state = event.review?.state;
-              if (!["changes_requested", "approved"].includes(state)) {
+              if (!["changes_requested"].includes(state)) {
                 console.log(`review state ${state}; skipping.`);
                 return;
               }
@@ -90,6 +94,7 @@ jobs:
             } else if (name === "pull_request_review") {
               Object.assign(data, {
                 number: event.pull_request?.number ?? null,
+                head_sha: event.pull_request?.head?.sha ?? null,
                 state: event.review?.state ?? null,
                 url: event.review?.html_url ?? null,
                 reviewer: event.review?.user?.login ?? null,
