@@ -54,8 +54,8 @@ jobs:
     needs: [scope, check]
     if: >-
       !cancelled() &&
-      (needs.scope.result != 'success' ||
-       (needs.check.result == 'success' && needs.scope.outputs.browser == 'true'))
+      needs.check.result == 'success' &&
+      (needs.scope.result != 'success' || needs.scope.outputs.browser == 'true')
     timeout-minutes: 25
     defaults:
       run:
@@ -176,14 +176,15 @@ jobs:
             changed=$(git diff --name-only "$before" "$GITHUB_SHA")
           fi
           if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
-            app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
+            runtime=$(printf '%s\n' "$changed" | grep -Ev '^src/.*\.(test|spec)\.[cm]?[jt]sx?$' || true)
+            app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
             if [ -n "$app" ]; then
               browser=true
             else
               echo "No app change, so the browser suite is skipped."
             fi
             if [ "$EVENT_NAME" = "push" ]; then
-              deploy_app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|scripts/d1-migrate-production\.mjs|scripts/db-migrate\.mjs)$' | head -n 1 || true)
+              deploy_app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|scripts/d1-migrate-production\.mjs|scripts/db-migrate\.mjs)$' | head -n 1 || true)
               if [ -n "$deploy_app" ]; then
                 deploy=true
               fi
