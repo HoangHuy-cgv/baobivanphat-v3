@@ -7,7 +7,7 @@ on:
       - 'docs/**'
       - '**/*.md'
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,9 @@ jobs:
     needs: [scope]
     if: >-
       !cancelled() &&
+      github.event.action != 'edited' &&
+      github.event.action != 'labeled' &&
+      github.event.action != 'unlabeled' &&
       (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
     timeout-minutes: 20
     defaults:
@@ -103,6 +106,30 @@ jobs:
         if: always()
         run: rm -f .dev.vars
 
+  evidence:
+    runs-on: ubuntu-latest
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      needs.scope.result == 'success'
+    timeout-minutes: 2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Require the confirmed done-check and one artifact
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_UI: ${{ needs.scope.outputs.ui }}
+        run: node scripts/check-pr-evidence.mjs
+
   ui_review:
     needs: [scope]
     if: >-
@@ -135,26 +162,89 @@ jobs:
       !cancelled() &&
       github.event_name == 'pull_request' &&
       needs.scope.result == 'success' &&
-      needs.check.result == 'success' &&
-      (needs.browser.result == 'success' ||
-       (needs.browser.result == 'skipped' && needs.scope.outputs.browser == 'false')) &&
-      (needs.ui_review.result == 'success' ||
-       needs.ui_review.result == 'skipped')
+      (
+        (needs.check.result == 'success' &&
+         needs.evidence.result == 'success' &&
+         (needs.browser.result == 'success' ||
+          (needs.browser.result == 'skipped' && needs.scope.outputs.browser == 'false')) &&
+         (needs.ui_review.result == 'success' || needs.ui_review.result == 'skipped'))
+        ||
+        (needs.scope.outputs.light == 'true' &&
+         needs.evidence.result == 'success' &&
+         (needs.ui_review.result == 'success' || needs.ui_review.result == 'skipped'))
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
         shell: bash
-    needs: [scope, check, browser, ui_review]
+    needs: [scope, check, browser, evidence, ui_review]
     concurrency:
       group: merge-main
       cancel-in-progress: false
     steps:
+      - name: Read the head
+        id: head
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
+          test -n "$head" || { echo "::error::cannot read the pull request head"; exit 1; }
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+      - name: Prove the head is green
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          HEAD: ${{ steps.head.outputs.sha }}
+          BROWSER_EXPECTED: ${{ needs.scope.outputs.browser }}
+        run: |
+          # A re-run adds a second check run for the same name, so read the newest.
+          checks=$(gh api "repos/$GH_REPO/commits/$HEAD/check-runs?per_page=100" \
+            --jq '[.check_runs[] | select(.name | IN("check","browser","evidence"))
+                   | {name, conclusion, started_at}]
+                  | sort_by(.started_at)
+                  | group_by(.name)
+                  | map({(.[0].name): .[-1].conclusion})
+                  | add')
+          echo "$checks"
+          for name in check evidence; do
+            got=$(printf '%s' "$checks" | jq -r --arg n "$name" '.[$n] // "missing"')
+            if [ "$got" != "success" ]; then
+              echo "::error::$name on $HEAD is $got, not success" >&2
+              exit 1
+            fi
+          done
+          browser=$(printf '%s' "$checks" | jq -r '.browser // "missing"')
+          if [ "$BROWSER_EXPECTED" = "true" ] && [ "$browser" != "success" ]; then
+            echo "::error::browser on $HEAD is $browser, but this change starts it" >&2
+            exit 1
+          fi
+          case "$browser" in
+            success|skipped) echo "browser on $HEAD is $browser." ;;
+            *) echo "::error::browser on $HEAD is $browser" >&2; exit 1 ;;
+          esac
+      - name: Require ui-reviewed when the change is an interaction
+        if: needs.scope.outputs.ui == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          labels=$(gh pr view "$PR" --json labels --jq '.labels[].name')
+          if printf '%s\n' "$labels" | grep -qx 'ui-reviewed'; then
+            echo "ui-reviewed label present."
+          else
+            echo "::error::This pull request changes an interaction. Attach the before/after image and one plain sentence, then add the ui-reviewed label after Huy views it." >&2
+            exit 1
+          fi
       - name: Merge the pull request when every gate is green
         env:
           GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch --match-head-commit "${{ github.event.pull_request.head.sha }}"
+          HEAD: ${{ steps.head.outputs.sha }}
+        run: gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch --match-head-commit "$HEAD"
 
   scope:
     runs-on: ubuntu-latest
@@ -167,6 +257,7 @@ jobs:
       browser: ${{ steps.changed.outputs.browser }}
       code-push: ${{ steps.changed.outputs.code-push }}
       ui: ${{ steps.changed.outputs.ui }}
+      light: ${{ steps.changed.outputs.light }}
     steps:
       - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -177,6 +268,7 @@ jobs:
       - id: changed
         env:
           EVENT_NAME: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           PUSH_BEFORE_SHA: ${{ github.event.before }}
           GITHUB_SHA: ${{ github.sha }}
@@ -184,6 +276,10 @@ jobs:
           browser=false
           code_push=false
           ui=false
+          light=false
+          case "$EVENT_NAME:$ACTION" in
+            pull_request:edited|pull_request:labeled|pull_request:unlabeled) light=true ;;
+          esac
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
             # A depth-one checkout has no merge base for the three-dot form.
@@ -219,6 +315,7 @@ jobs:
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
+          echo "light=$light" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
