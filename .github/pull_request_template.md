@@ -6,7 +6,7 @@
 - Lệnh + exit code:
 - Điều kiện đúng:
 
-Ảnh lấy từ `.audit/evidence/<feature>/`. Không dán JSON, stack trace, hay diff làm bằng chứng duy nhất.
+Gửi ảnh trước/sau vào chat OpenBot (đính kèm file), rồi ghi path `.audit/evidence/<feature>/` ở đây. Không dán JSON, stack trace, hay diff làm bằng chứng duy nhất.
 
 ## Tương tác
 
