@@ -117,7 +117,10 @@ deploy, `last_deployed_from=cf_cli` and normal builds pass.
    outputs from `.github/workflows/check.yml`. **Done 2026-11-28**, together with
    the `Dry-run the production deploy` step, which had no token to use.
 6. After the cutover merge, the push main triggers Workers Builds only.
-7. Update `vps-local.md` and the bot's deploy-status path.
+7. The bot state lives outside this repo: host facts and paths in
+   `Shared/host-runbook.md`, the project row in `Shared/projects.md`, and the
+   deploy-status skill in the agent library. There is no `vps-local.md` rule to
+   update.
 
 ## 3. Rollback
 
