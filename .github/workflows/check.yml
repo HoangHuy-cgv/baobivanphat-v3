@@ -103,6 +103,33 @@ jobs:
         if: always()
         run: rm -f .dev.vars
 
+  ui_review:
+    needs: [scope]
+    if: >-
+      !cancelled() &&
+      github.event_name == 'pull_request' &&
+      needs.scope.result == 'success' &&
+      needs.scope.outputs.ui == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Require the ui-reviewed label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          labels=$(gh pr view "$PR" --json labels --jq '.labels[].name')
+          if printf '%s\n' "$labels" | grep -qx 'ui-reviewed'; then
+            echo "ui-reviewed label present."
+          else
+            echo "::error::This pull request changes an interaction. Attach the before/after image and one plain sentence, then add the ui-reviewed label after Huy views it." >&2
+            exit 1
+          fi
+
   merge:
     if: >-
       !cancelled() &&
@@ -110,13 +137,15 @@ jobs:
       needs.scope.result == 'success' &&
       needs.check.result == 'success' &&
       (needs.browser.result == 'success' ||
-       (needs.browser.result == 'skipped' && needs.scope.outputs.browser == 'false'))
+       (needs.browser.result == 'skipped' && needs.scope.outputs.browser == 'false')) &&
+      (needs.ui_review.result == 'success' ||
+       needs.ui_review.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
         shell: bash
-    needs: [scope, check, browser]
+    needs: [scope, check, browser, ui_review]
     concurrency:
       group: merge-main
       cancel-in-progress: false
@@ -137,6 +166,7 @@ jobs:
       verify: ${{ steps.classify.outputs.verify }}
       browser: ${{ steps.changed.outputs.browser }}
       code-push: ${{ steps.changed.outputs.code-push }}
+      ui: ${{ steps.changed.outputs.ui }}
     steps:
       - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -153,6 +183,7 @@ jobs:
         run: |
           browser=false
           code_push=false
+          ui=false
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
             # A depth-one checkout has no merge base for the three-dot form.
@@ -179,11 +210,15 @@ jobs:
               echo "No app change, so the browser suite is skipped."
             fi
           fi
+          if [ "$EVENT_NAME" = "pull_request" ] && printf '%s\n' "$changed" | grep -qE '^(src/modules/[^/]+/views/|app/|public/)'; then
+            ui=true
+          fi
           if [ "$EVENT_NAME" = "push" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
             code_push=true
           fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
+          echo "ui=$ui" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}

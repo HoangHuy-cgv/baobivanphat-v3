@@ -45,6 +45,7 @@ A rule only a document states is a rule that drifts.
 - A small fix commits to the open branch; do not open a second PR.
 - Schema/D1, money, salary, stock, and permissions each get one PR and Huy's approval.
 - At most 3 open PRs; warn at 60 PRs/month.
+- A PR that changes an interaction (`src/modules/*/views/`, `app/`, `public/`) needs the `ui-reviewed` label. Put the before/after image and one plain sentence in the PR first; Huy adds the label after viewing it, and the merge job waits for it.
 
 ## Pointers (read on demand)
 
