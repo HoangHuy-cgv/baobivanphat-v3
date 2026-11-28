@@ -47,7 +47,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Dry-run the production deploy
@@ -93,7 +92,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - name: Install the Playwright browser
         run: pnpm exec playwright install --only-shell chromium
       - name: Write the dev bindings
@@ -260,7 +258,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          # No cache: a GitHub cache save took 13 minutes per job, and the local pnpm store already serves the install.
       - run: pnpm install --frozen-lockfile
         if: needs.check.result == 'skipped' && needs.scope.outputs.verify == 'false'
       - run: pnpm exec cf workers types

@@ -2,11 +2,9 @@ name: openbot-event
 
 on:
   pull_request:
-    types: [opened, reopened, synchronize, ready_for_review, review_requested, closed]
+    types: [opened, synchronize, closed]
   check_run:
     types: [completed]
-  pull_request_review:
-    types: [submitted]
   workflow_dispatch:
 
 permissions:
@@ -14,6 +12,14 @@ permissions:
 
 jobs:
   notify:
+    if: >-
+      !cancelled() &&
+      (github.event_name == 'workflow_dispatch' ||
+       github.event_name == 'pull_request' ||
+       (github.event_name == 'check_run' &&
+        (github.event.check_run.conclusion == 'failure' ||
+         github.event.check_run.conclusion == 'timed_out' ||
+         github.event.check_run.conclusion == 'action_required')))
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
     timeout-minutes: 5
     steps:
