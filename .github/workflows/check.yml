@@ -31,9 +31,9 @@ jobs:
       run:
         shell: bash
     steps:
-      - name: Refuse fork PRs on the self-hosted runner
+      - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
-        run: echo "fork PRs do not run on self-hosted runners" && exit 1
+        run: echo "fork PRs do not run here" && exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
@@ -70,9 +70,9 @@ jobs:
       # A base only: scripts/run-e2e.mjs adds a per-run offset and retries a taken port.
       E2E_PORT: 51${{ matrix.shardIndex }}5
     steps:
-      - name: Refuse fork PRs on the self-hosted runner
+      - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
-        run: echo "fork PRs do not run on self-hosted runners" && exit 1
+        run: echo "fork PRs do not run here" && exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
@@ -138,9 +138,9 @@ jobs:
       browser: ${{ steps.changed.outputs.browser }}
       code-push: ${{ steps.changed.outputs.code-push }}
     steps:
-      - name: Refuse fork PRs on the self-hosted runner
+      - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
-        run: echo "fork PRs do not run on self-hosted runners" && exit 1
+        run: echo "fork PRs do not run here" && exit 1
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
