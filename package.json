@@ -7,7 +7,6 @@
     "node": ">=22.18"
   },
   "scripts": {
-    "prepare": "git config core.hooksPath .githooks",
     "dev": "cf dev",
     "build": "cf build",
     "check": "node scripts/check.mjs",
