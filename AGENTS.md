@@ -39,8 +39,9 @@ A rule only a document states is a rule that drifts.
 
 ## PR policy (Huy, 2026-11-28)
 
-- One PR = one verifiable result.
-- Docs, CI, and typo changes batch into one PR or one CI PR per week.
+- One PR = one verifiable result, one verifier that runs the change like a user. Keep unrelated work out.
+- Docs, typos, and comments: push directly to main. Do not open a PR with no verifier.
+- CI/workflow: open a PR only when the PR itself is the verifier (a gate change); otherwise push directly.
 - A small fix commits to the open branch; do not open a second PR.
 - Schema/D1, money, salary, stock, and permissions each get one PR and Huy's approval.
 - At most 3 open PRs; warn at 60 PRs/month.
