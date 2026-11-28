@@ -72,8 +72,11 @@ copy it into a build secret: one source of truth.
 - Build caching: **on**
 - Build token: `openbot` (source: Vault `CLOUDFLARE_API_TOKEN`)
 
-The production build runs, in order: bookmark D1, apply D1 migrations, build,
-deploy, smoke. If the bookmark or migration fails, no deploy happens.
+The production build runs, in order: verify the tree with `pnpm check`,
+bookmark D1, apply D1 migrations, build, deploy, smoke. If the gate, the bookmark
+or a migration fails, no deploy happens. The gate costs about a minute of
+Cloudflare build minutes; that is the price of closing the direct-push path,
+where Cloudflare starts before the GitHub policy job can fail.
 
 The former test phase used `build-preview.sh` and `pnpm exec cf versions upload`
 before the production trigger was enabled; it is no longer the live path.

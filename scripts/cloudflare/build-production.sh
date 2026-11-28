@@ -9,6 +9,10 @@ else
 fi
 
 pnpm install --frozen-lockfile
+# Deploy gate: a push to main must never deploy a tree that fails the repo gate.
+# Cloudflare Builds has no earlier check hook, so this is the last point before
+# the D1 bookmark and the deploy. It is a production gate, not an agent re-run.
+pnpm check
 node scripts/cloudflare/d1-bookmark.mjs
 node scripts/d1-migrate-production.mjs
 pnpm exec cf build
