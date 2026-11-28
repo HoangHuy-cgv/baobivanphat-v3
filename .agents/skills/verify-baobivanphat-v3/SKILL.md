@@ -27,7 +27,7 @@ pnpm dev
 node scripts/control-v3.mjs doctor
 ```
 
-Readiness: `GET /api/access/me` answers `401` when the worker is up and you are anonymous. `doctor` exits `0` only when `usable` is `true` and `url` is `http://localhost:5173`.
+Readiness: `GET /api/access/me` answers `401` when the worker is up and you are anonymous. `doctor` exits `0` only when `usable` is `true`. Its default `url` is `http://localhost:5173`; `CONTROL_BASE_URL` or `VERIFY_BASE_URL` can select another running instance.
 
 `POST /api/dev/seed` answers `409 {"error":"real_data_present"}` on a database that carries the import marker, `404` when `DEV_SEED_KEY` is unset, and reseeds only when the `x-seed-key` header matches. A wipe of `.cloudflare/state` destroys imported data that is not reproducible. `pnpm test:e2e` uses its own `.cloudflare/state-e2e`; it never touches `.cloudflare/state`.
 
@@ -53,7 +53,7 @@ pnpm test:e2e tests/e2e/sales.spec.ts -g "@S1"
 
 Do not run the whole suite locally. A change that touches only `docs/`, `.github/`, `*.md`, `scripts/`, or a package script does not start the suite in CI.
 
-Ready signal: the log line `e2e server http://localhost:<port> state .cloudflare/state-e2e`, then `db:migrate on DB-baobivanphat-v3: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
+Ready signal: the log line `e2e server http://127.0.0.1:<port> state <repo>/.cloudflare/state-e2e`, then `db:migrate on <database-id>: <n> applied`. The last line is `e2e done in <n>s exit <code>`; exit `0` is the only pass. A boot that never answers prints `e2e server did not answer at ... within 120s`.
 
 Specs import `tests/e2e/fixture.ts`, which fails the test automatically on `pageerror`, HTTP 5xx, or `console.error`; do not add a duplicate guard or suppress it.
 
@@ -76,7 +76,7 @@ node scripts/control-v3.mjs session --phone 0901000004
 - `console` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
 - `network-log` prints every request that failed or answered `400` or worse, and exits `1` on any. A server that answers `200` with wrong rows leaves this command at `0`: the decode failure shows up in `console` and in the JSON, not here.
 - `auth` is `dev-session` when `control-v3` minted a session, `anonymous` for `--phone none`. A `dev-session` artifact cannot prove sign-in or role authorization; prove those through `/sign-in`.
-- `--out <dir>` collects a proof under `.audit/evidence/<feature>/`; a relative path resolves at the repo root. Every run writes `<stem>.json` and `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. A rerun adds a stem instead of overwriting one.
+- `--out <dir>` collects a proof under `.audit/evidence/<feature>/`; a relative path resolves at the repo root. Every `snapshot`, `console`, `network-log`, and `session` run writes `<stem>.json` and `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. `open` and `maintain` print JSON but write no evidence files. A rerun adds a stem instead of overwriting one.
 - `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for animations and network to go quiet. `--click` takes a testid only; never CSS, DOM position, or coordinates.
 - `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080`, or a custom `WxH`).
@@ -84,9 +84,9 @@ node scripts/control-v3.mjs session --phone 0901000004
 
 ### `maintain`
 
-`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens every screen that sidebar offers plus `/sign-in`. The list is discovered from the sidebar, never written down. It prints the screen each one lands on, the label the sidebar promised (`declared`), and whether the two agree. Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass.
+`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens `/`, every screen that sidebar offers, and `/sign-in`. The sidebar entries are discovered at runtime; `/` and `/sign-in` are fixed anchors. It prints the screen each one lands on and the label the sidebar promised (`declared`). Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass.
 
-`maintain` checks reachability and reports sidebar-label parity; it does not fail on a label mismatch, and it does not prove feature-map drift, business behavior, or a multi-step flow.
+`maintain` checks reachability and reports sidebar labels beside landed screens. It does not fail on a label mismatch, and it does not prove feature-map drift, business behavior, or a multi-step flow. It writes no evidence files, so redirect its JSON and record the exit code when the run is part of a handover.
 
 ### Exploration only: `agent-browser`
 
