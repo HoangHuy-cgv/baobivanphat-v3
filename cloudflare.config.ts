@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
         runWorkerFirst: ["/api/*"],
       },
       env: {
-        DB: bindings.d1({ name: "baobivanphat-v3", id: "54cacc79-0358-4364-9e1e-b4cadcfa0be0" }),
+        DB: bindings.d1({ id: "54cacc79-0358-4364-9e1e-b4cadcfa0be0" }),
         MEDIA: bindings.r2({ name: "baobivanphat-v3-media" }),
         BETTER_AUTH_URL: bindings.text(origin),
         BETTER_AUTH_SECRET: bindings.secret(),
