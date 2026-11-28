@@ -63,8 +63,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [1, 2]
-        shardTotal: [2]
+        # For multiple runners, set shardIndex to 1..M and shardTotal to M.
+        # The equivalent direct command is pnpm test:e2e -- --shard=N/M.
+        shardIndex: [1]
+        shardTotal: [1]
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
@@ -162,7 +164,7 @@ jobs:
             changed=$(git diff --name-only "$PR_BASE_SHA" HEAD)
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             browser=true
-            echo "Manual dispatch runs both browser shards."
+            echo "Manual dispatch runs the browser suite in one job."
           else
             if [ -z "$PUSH_BEFORE_SHA" ] || [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
               git fetch --no-tags --deepen=2 origin "$GITHUB_SHA"
