@@ -157,7 +157,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 ## 8. Open
 
 - CI runners read the repository variable `CI_RUNNER`, currently `["self-hosted","windows","pc"]`. Every workflow job reads it through `fromJSON`.
-- On main pushes, `scope` runs first and checks whether the SHA belongs to a merged PR. A merged PR skips `check` and browser, then runs deploy and smoke when the changed files need it. A direct push runs `check` and the scoped browser job. A manual dispatch runs `check` and both browser shards. Deploy rejects failed or cancelled runs and stays push-only. Workflow-only changes stay in the push filter so the post-merge classification is visible.
+- On main pushes, `scope` runs first and checks whether the SHA belongs to a merged PR. A merged PR skips `check` and browser, then runs deploy and smoke when the changed files need it. A direct push runs `check` and the scoped browser job. A manual dispatch runs `check` and the browser suite in one job. Deploy rejects failed or cancelled runs and stays push-only. Workflow-only changes stay in the push filter so the post-merge classification is visible.
 - Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#commands).
 - Local D1 migrations: `pnpm db:migrate` (listed in [AGENTS.md](../../AGENTS.md#commands)) applies `drizzle/*.sql` through the dev server. The `.sql` files are hand-written and applied in file order; `drizzle/meta` snapshots are not kept, so `drizzle-kit generate` is not the path. `cf d1 migrations apply`
   needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state

@@ -36,26 +36,26 @@ jobs:
         run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: pnpm/action-setup@v6
         with:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Dry-run the production deploy
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && needs.scope.outputs.deploy-preview == 'true'
         run: pnpm exec cf deploy --prebuilt --mode production --dry-run
 
   browser:
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
-    needs: [scope]
+    needs: [scope, check]
     if: >-
       !cancelled() &&
-      (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
+      (needs.scope.result != 'success' ||
+       (needs.check.result == 'success' && needs.scope.outputs.browser == 'true'))
     timeout-minutes: 25
     defaults:
       run:
@@ -63,8 +63,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shardIndex: [1, 2]
-        shardTotal: [2]
+        # For multiple runners, set shardIndex to 1..M and shardTotal to M.
+        # The equivalent direct command is pnpm test:e2e -- --shard=N/M.
+        shardIndex: [1]
+        shardTotal: [1]
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
@@ -76,56 +78,25 @@ jobs:
         run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-      - name: Decide whether this tree needs the browser suite
-        id: scope
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            base="${{ github.event.pull_request.base.sha }}"
-            changed=$(git diff --name-only "$base...HEAD")
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            echo "Manual dispatch runs both browser shards."
-            exit 0
-          else
-            before="${{ github.event.before }}"
-            if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
-              before="HEAD~1"
-            fi
-            changed=$(git diff --name-only "$before" "${{ github.sha }}")
-          fi
-          app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
-          if [ -z "$app" ]; then
-            echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No app change, so the browser suite is skipped."
-          else
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          fi
+          fetch-depth: 1
       - uses: pnpm/action-setup@v6
-        if: steps.scope.outputs.run == 'true'
         with:
           dest: ${{ runner.temp }}/setup-pnpm
       - uses: actions/setup-node@v7
-        if: steps.scope.outputs.run == 'true'
         with:
           node-version: 26
-          # The PC keeps its pnpm store on disk; a GitHub cache save here took 13 minutes per job.
       - run: pnpm install --frozen-lockfile
-        if: steps.scope.outputs.run == 'true'
       - name: Install the Playwright browser
-        if: steps.scope.outputs.run == 'true'
         run: pnpm exec playwright install --only-shell chromium
       - name: Write the dev bindings
-        if: steps.scope.outputs.run == 'true'
         run: |
           test -n "$BETTER_AUTH_SECRET" || { echo "missing repository secret BETTER_AUTH_SECRET"; exit 1; }
           test -n "$DEV_SEED_KEY" || { echo "missing repository secret DEV_SEED_KEY"; exit 1; }
           printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$BETTER_AUTH_SECRET" "$DEV_SEED_KEY" > .dev.vars
       - name: Run the browser shard
-        if: steps.scope.outputs.run == 'true'
         run: pnpm test:e2e -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
       - name: Upload the screenshots of every browser test
-        if: always() && steps.scope.outputs.run == 'true' && github.event_name == 'pull_request'
+        if: always() && needs.check.result == 'success' && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots-${{ matrix.shardIndex }}
@@ -139,14 +110,16 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
+      needs.scope.result == 'success' &&
       needs.check.result == 'success' &&
-      needs.browser.result == 'success'
+      (needs.browser.result == 'success' ||
+       (needs.browser.result == 'skipped' && needs.scope.outputs.browser == 'false'))
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
     timeout-minutes: 10
     defaults:
       run:
         shell: bash
-    needs: [check, browser]
+    needs: [scope, check, browser]
     concurrency:
       group: merge-main
       cancel-in-progress: false
@@ -158,7 +131,6 @@ jobs:
         run: gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch --match-head-commit "${{ github.event.pull_request.head.sha }}"
 
   scope:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
     timeout-minutes: 5
     defaults:
@@ -166,36 +138,82 @@ jobs:
         shell: bash
     outputs:
       verify: ${{ steps.classify.outputs.verify }}
+      browser: ${{ steps.changed.outputs.browser }}
       deploy: ${{ steps.changed.outputs.deploy }}
+      deploy-preview: ${{ steps.changed.outputs.deploy-preview }}
     steps:
+      - name: Refuse fork PRs on the self-hosted runner
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
+        run: echo "fork PRs do not run on self-hosted runners" && exit 1
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - id: changed
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
         run: |
-          before="${{ github.event.before }}"
-          if [ -z "$before" ] || [ "$before" = "0000000000000000000000000000000000000000" ]; then
-            before="HEAD~1"
-          fi
-          changed=$(git diff --name-only "$before" "${{ github.sha }}")
-          app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|scripts/d1-migrate-production\.mjs|scripts/db-migrate\.mjs)$' | head -n 1 || true)
-          if [ -n "$app" ]; then
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          browser=false
+          deploy=false
+          deploy_preview=false
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
+            # A depth-one checkout has no merge base for the three-dot form.
+            changed=$(git diff --name-only "$PR_BASE_SHA" HEAD)
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            browser=true
+            echo "Manual dispatch runs the browser suite in one job."
           else
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            if [ -z "$PUSH_BEFORE_SHA" ] || [ "$PUSH_BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              git fetch --no-tags --deepen=2 origin "$GITHUB_SHA"
+              before=HEAD~1
+            else
+              before="$PUSH_BEFORE_SHA"
+              git fetch --no-tags --depth=1 origin "$PUSH_BEFORE_SHA"
+            fi
+            changed=$(git diff --name-only "$before" "$GITHUB_SHA")
           fi
+          if [ "$EVENT_NAME" != "workflow_dispatch" ]; then
+            app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|tests/e2e/|drizzle/)|^(pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|playwright\.config\.ts|vitest\.config\.ts)$' | head -n 1 || true)
+            if [ -n "$app" ]; then
+              browser=true
+            else
+              echo "No app change, so the browser suite is skipped."
+            fi
+            if [ "$EVENT_NAME" = "push" ]; then
+              deploy_app=$(printf '%s\n' "$changed" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|scripts/d1-migrate-production\.mjs|scripts/db-migrate\.mjs)$' | head -n 1 || true)
+              if [ -n "$deploy_app" ]; then
+                deploy=true
+              fi
+            else
+              preview=$(printf '%s\n' "$changed" | grep -E '^(package\.json|pnpm-lock\.yaml|wrangler\.[a-z]+)$' | head -n 1 || true)
+              if [ -n "$preview" ]; then
+                deploy_preview=true
+              fi
+            fi
+          fi
+          echo "browser=$browser" >> "$GITHUB_OUTPUT"
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+          echo "deploy-preview=$deploy_preview" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
+          EVENT_NAME: ${{ github.event_name }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq "map(select(.merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")) | length")
-          if [ "$merged" -gt 0 ]; then
-            echo "verify=false" >> "$GITHUB_OUTPUT"
-            echo "Push SHA belongs to a merged pull request."
+          if [ "$EVENT_NAME" = "push" ]; then
+            merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq "map(select(.merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")) | length")
+            if [ "$merged" -gt 0 ]; then
+              echo "verify=false" >> "$GITHUB_OUTPUT"
+              echo "Push SHA belongs to a merged pull request."
+            else
+              echo "verify=true" >> "$GITHUB_OUTPUT"
+              echo "No merged pull request records this SHA; full verification will run."
+            fi
           else
             echo "verify=true" >> "$GITHUB_OUTPUT"
-            echo "No merged pull request records this SHA; full verification will run."
           fi
 
   deploy:
@@ -206,7 +224,9 @@ jobs:
       needs.scope.result == 'success' &&
       needs.scope.outputs.deploy == 'true' &&
       (needs.check.result == 'success' || (needs.check.result == 'skipped' && needs.scope.outputs.verify == 'false')) &&
-      (needs.browser.result == 'success' || (needs.browser.result == 'skipped' && needs.scope.outputs.verify == 'false'))
+      (needs.browser.result == 'success' ||
+       (needs.browser.result == 'skipped' &&
+        (needs.scope.outputs.verify == 'false' || needs.scope.outputs.browser == 'false')))
     runs-on: ${{ fromJSON(vars.CI_RUNNER) }}
     timeout-minutes: 25
     defaults:
@@ -226,7 +246,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          # No cache: a GitHub cache save took 13 minutes per job, and the local pnpm store already serves the install.
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec cf workers types
       - run: pnpm exec cf build
