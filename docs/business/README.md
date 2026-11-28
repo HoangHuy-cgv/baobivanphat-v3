@@ -16,4 +16,4 @@ Operational truth and domain boundary map for Bao bì Vạn Phát packaging fact
 | Cash vouchers, categories, gates, refunds, blowing machine | [money.md](money.md) |
 | Labels, units, and refusal text | [glossary.md](glossary.md) |
 
-The method is Musk Minimalism (question and subtract before adding) plus Lauren Tan (`pstack`: state machines, type-driven invariants, prove-it-works). ERPNext v16 `DocType` names are the vocabulary for the documents.
+The method is Musk Minimalism (question and subtract before adding) plus state machines, type-driven invariants, and prove-it-works. ERPNext v16 `DocType` names are the vocabulary for the documents.
