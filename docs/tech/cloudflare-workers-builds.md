@@ -57,10 +57,8 @@ Add under Settings → Build → Build variables and secrets:
 | `BETTER_AUTH_SECRET` | Secret | the production value from the Vault |
 | `NODE_VERSION` | Variable | `24` (the repo needs `>=22.18`; 24 is the build-image default) |
 
-Select the `openbot` user token in **Settings → Build → API token**. Do not also
-copy it into a build secret: one source of truth. The build token is
-`fec8b105-348f-4cae-bfba-281b627ca661`, backed by user token
-`7f5be25bd8f5e1f4b625838f0b39766f`.
+Select the `openbot` user token in **Settings → Build → API token** (source: Vault `CLOUDFLARE_API_TOKEN`). Do not also
+copy it into a build secret: one source of truth.
 
 `packageManager` is `pnpm@12.16.1`; the build scripts use corepack.
 
@@ -72,7 +70,7 @@ copy it into a build secret: one source of truth. The build token is
 - Deploy command: `bash scripts/cloudflare/deploy-production.sh`
 - Preview builds: **off**
 - Build caching: **on**
-- Build token: `openbot` (`fec8b105-348f-4cae-bfba-281b627ca661`)
+- Build token: `openbot` (source: Vault `CLOUDFLARE_API_TOKEN`)
 
 The production build runs, in order: bookmark D1, apply D1 migrations, build,
 deploy, smoke. If the bookmark or migration fails, no deploy happens.
@@ -126,7 +124,7 @@ deploy, `last_deployed_from=cf_cli` and normal builds pass.
 - Cloudflare: Version History → roll back to the previous deployment.
 - D1: `cf d1 time-travel restore <database-id> --bookmark <bookmark>` using the
   bookmark from `.audit/d1-bookmark.txt` / the build log.
-- If Workers Builds fails before cutover, do nothing; GitHub still deploys.
+- There is no backup deployer on GitHub; if Workers Builds fails, rollback is revert plus restoring the secret from the Vault (see below).
 - If it fails after cutover, restore the `deploy` job from git history (any commit
   before 2026-11-28), re-add the `CLOUDFLARE_API_TOKEN` repository secret from the
   Vault, and disable the Workers Builds production trigger. The job is no longer in
