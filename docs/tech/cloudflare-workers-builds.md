@@ -1,8 +1,13 @@
 # Cloudflare Workers Builds handoff
 
-Status: prepared, **not connected**. GitHub Actions still owns `deploy`. Do not
-connect Workers Builds until this handoff is complete and the preview build
-passes; do not run two deployers.
+Status: **live**. Cloudflare Workers Builds owns the production deploy. The
+GitHub `deploy` job is disabled with `if: false` in `.github/workflows/check.yml`
+(PR #199). One deployer only: do not re-enable the GitHub job without disabling
+the Workers Builds production trigger.
+
+The operator steps below are kept as the record of how the connection was made.
+The build now runs the production commands, with caching on and the API token
+selected in the Build settings instead of copied into a build secret.
 
 ## 1. What the operator does
 
@@ -47,28 +52,32 @@ Add under Settings → Build → Build variables and secrets:
 
 | Name | Type | Value |
 | :--- | :--- | :--- |
-| `CLOUDFLARE_API_TOKEN` | Secret | the custom token from 1.1 |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable | the account ID |
-| `BETTER_AUTH_SECRET` | Secret | the existing production value from the Vault |
-| `NODE_VERSION` | Variable | `22.18` (repo engines: `>=22.18`) |
+| `BETTER_AUTH_SECRET` | Secret | the production value from the Vault |
+| `NODE_VERSION` | Variable | `24` (the repo needs `>=22.18`; 24 is the build-image default) |
+
+Select the `openbot` user token in **Settings → Build → API token**. Do not also
+copy it into a build secret: one source of truth. The build token is
+`fec8b105-348f-4cae-bfba-281b627ca661`, backed by user token
+`7f5be25bd8f5e1f4b625838f0b39766f`.
 
 `packageManager` is `pnpm@12.16.1`; the build scripts use corepack.
 
 ### 1.4 Build settings
 
-**Test phase (no D1, no active deploy):**
-
-- Build command: `bash scripts/cloudflare/build-preview.sh`
-- Deploy command: `pnpm exec cf versions upload`
-- Preview builds: **off**
-
-**Production phase (after the test build passes):**
+**Live (production):**
 
 - Build command: `bash scripts/cloudflare/build-production.sh`
 - Deploy command: `bash scripts/cloudflare/deploy-production.sh`
+- Preview builds: **off**
+- Build caching: **on**
+- Build token: `openbot` (`fec8b105-348f-4cae-bfba-281b627ca661`)
 
 The production build runs, in order: bookmark D1, apply D1 migrations, build,
 deploy, smoke. If the bookmark or migration fails, no deploy happens.
+
+The former test phase used `build-preview.sh` and `pnpm exec cf versions upload`
+before the production trigger was enabled; it is no longer the live path.
 
 ### 1.5 Build watch paths
 
@@ -81,12 +90,18 @@ src/*, api/*, app/*, public/*, drizzle/*, package.json, pnpm-lock.yaml, cloudfla
 Exclude:
 
 ```text
-docs/*, .github/*, *.md, *.test.ts
+docs/*, .github/*, *.md, **/*.test.ts, **/*.spec.ts
 ```
 
 This skips docs, CI, and unit-test-only pushes. Preview builds stay off.
 
-## 2. Cutover sequence
+## 2. Cutover record
+
+Cutover completed 2026-11-28: steps 1–6 below are done; step 7 remains. The
+first live build used `openbot`, printed the D1 bookmark, deployed, and passed
+smoke (`ui=200 api=401`). One production build needed a one-time `cf` CLI
+bypass because the settings edit had set `last_deployed_from=api`; after that
+deploy, `last_deployed_from=cf_cli` and normal builds pass.
 
 1. Merge the scripts PR. It is inert while Workers Builds is disconnected.
 2. Operator completes 1.1–1.5 with the **test** commands.
