@@ -1,9 +1,10 @@
 # Cloudflare Workers Builds handoff
 
-Status: **live**. Cloudflare Workers Builds owns the production deploy. The
-GitHub `deploy` job is disabled with `if: false` in `.github/workflows/check.yml`
-(PR #199). One deployer only: do not re-enable the GitHub job without disabling
-the Workers Builds production trigger.
+Status: **live**. Cloudflare Workers Builds owns the production deploy, and it is
+the only deployer: the GitHub `deploy` job was removed from
+`.github/workflows/check.yml` on 2026-11-28 (it had been disabled with
+`if: false` in PR #199). Do not add a second deployer without disabling the
+Workers Builds production trigger.
 
 The operator steps below are kept as the record of how the connection was made.
 The build now runs the production commands, with caching on and the API token
@@ -114,9 +115,9 @@ deploy, `last_deployed_from=cf_cli` and normal builds pass.
    - `cf deploy` succeeds;
    - smoke check reports `ui=200 api=401`;
    - a Workers Builds check run appears on the commit.
-5. Open the cutover PR that removes the GitHub `deploy` job and the
-   `scope.deploy` branch from `.github/workflows/check.yml`. Keep the PR
-   `deploy-preview` dry-run.
+5. Remove the GitHub `deploy` job and the `scope.deploy` / `deploy-preview`
+   outputs from `.github/workflows/check.yml`. **Done 2026-11-28**, together with
+   the `Dry-run the production deploy` step, which had no token to use.
 6. After the cutover merge, the push main triggers Workers Builds only.
 7. Update `vps-local.md` and the bot's deploy-status path.
 
@@ -126,8 +127,10 @@ deploy, `last_deployed_from=cf_cli` and normal builds pass.
 - D1: `cf d1 time-travel restore <database-id> --bookmark <bookmark>` using the
   bookmark from `.audit/d1-bookmark.txt` / the build log.
 - If Workers Builds fails before cutover, do nothing; GitHub still deploys.
-- If it fails after cutover, re-enable the GitHub `deploy` job from git history
-  and disable the Workers Builds production deploy.
+- If it fails after cutover, restore the `deploy` job from git history (any commit
+  before 2026-11-28), re-add the `CLOUDFLARE_API_TOKEN` repository secret from the
+  Vault, and disable the Workers Builds production trigger. The job is no longer in
+  the current workflow, so this is a revert plus one secret, not a one-line flip.
 
 ## 4. Limits
 

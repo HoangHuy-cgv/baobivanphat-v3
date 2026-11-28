@@ -45,9 +45,6 @@ jobs:
           node-version: 26
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
-      - name: Dry-run the production deploy
-        if: github.event_name == 'pull_request' && needs.scope.outputs.deploy-preview == 'true'
-        run: pnpm exec cf deploy --prebuilt --mode production --dry-run
 
   browser:
     runs-on: ubuntu-latest
@@ -139,8 +136,6 @@ jobs:
     outputs:
       verify: ${{ steps.classify.outputs.verify }}
       browser: ${{ steps.changed.outputs.browser }}
-      deploy: ${{ steps.changed.outputs.deploy }}
-      deploy-preview: ${{ steps.changed.outputs.deploy-preview }}
     steps:
       - name: Refuse fork PRs on the self-hosted runner
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -156,8 +151,6 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: |
           browser=false
-          deploy=false
-          deploy_preview=false
           if [ "$EVENT_NAME" = "pull_request" ]; then
             git fetch --no-tags --depth=1 origin "$PR_BASE_SHA"
             # A depth-one checkout has no merge base for the three-dot form.
@@ -183,21 +176,8 @@ jobs:
             else
               echo "No app change, so the browser suite is skipped."
             fi
-            if [ "$EVENT_NAME" = "push" ]; then
-              deploy_app=$(printf '%s\n' "$runtime" | grep -E '^(src/|api/|app/|public/|drizzle/)|^(package\.json|pnpm-lock\.yaml|vite\.config\.[a-z]+|wrangler\.[a-z]+|tsconfig\.json|scripts/d1-migrate-production\.mjs|scripts/db-migrate\.mjs)$' | head -n 1 || true)
-              if [ -n "$deploy_app" ]; then
-                deploy=true
-              fi
-            else
-              preview=$(printf '%s\n' "$changed" | grep -E '^(package\.json|pnpm-lock\.yaml|wrangler\.[a-z]+)$' | head -n 1 || true)
-              if [ -n "$preview" ]; then
-                deploy_preview=true
-              fi
-            fi
           fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
-          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
-          echo "deploy-preview=$deploy_preview" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -216,55 +196,4 @@ jobs:
           else
             echo "verify=true" >> "$GITHUB_OUTPUT"
           fi
-
-  deploy:
-    # Cloudflare Workers Builds owns the production deploy. Keep the job for a
-    # one-line rollback until the Cloudflare path has run for a week.
-    if: false
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    defaults:
-      run:
-        shell: bash
-    needs: [scope, check, browser]
-    environment: production
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          dest: ${{ runner.temp }}/setup-pnpm
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec cf workers types
-      - run: pnpm exec cf build
-      - name: Migrate the production D1 database
-        run: node scripts/d1-migrate-production.mjs
-      - name: Write the production secret file
-        run: printf 'BETTER_AUTH_SECRET=%s\n' "$BETTER_AUTH_SECRET" > .dev.vars
-      - run: pnpm exec cf deploy --prebuilt --mode production --secrets-file .dev.vars
-      - name: Remove the secret file
-        if: always()
-        run: rm -f .dev.vars
-      - name: Smoke check the live production app
-        run: |
-          for attempt in 1 2 3 4 5; do
-            ui=$(curl -sS -o /dev/null -w "%{http_code}" https://app.vanphat.io.vn/sign-in || echo 000)
-            api=$(curl -sS -o /dev/null -w "%{http_code}" https://app.vanphat.io.vn/api/access/me || echo 000)
-            echo "attempt=$attempt ui=$ui api=$api"
-            if [ "$ui" = "200" ] && [ "$api" = "401" ]; then
-              exit 0
-            fi
-            sleep 3
-          done
-          echo "production smoke check failed (expected ui=200 api=401)" >&2
-          exit 1
 
