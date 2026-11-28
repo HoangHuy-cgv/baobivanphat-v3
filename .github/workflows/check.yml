@@ -51,7 +51,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - name: Dry-run the production deploy
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && needs.scope.outputs.deploy-preview == 'true'
         run: pnpm exec cf deploy --prebuilt --mode production --dry-run
 
   browser:
