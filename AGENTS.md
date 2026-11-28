@@ -37,6 +37,14 @@ A rule only a document states is a rule that drifts.
 - One pull request carries one behavior change plus the rows that describe it: its tests, the doc that owns the behavior, its `FEATURES` row, and its tag. A change with no behavior, such as docs, `FEATURES`, glossary, or tags, is one truth-pass change. Unrelated behaviors never share a pull request.
 - A push to `main` whose every changed file is under `docs/` or ends in `.md` needs no pull request; a push that changes `docs/FEATURES.md` or `docs/business/glossary.md` starts the `docs-check` workflow.
 
+## PR policy (Huy, 2026-11-28)
+
+- One PR = one verifiable result.
+- Docs, CI, and typo changes batch into one PR or one CI PR per week.
+- A small fix commits to the open branch; do not open a second PR.
+- Schema/D1, money, salary, stock, and permissions each get one PR and Huy's approval.
+- At most 3 open PRs; warn at 60 PRs/month.
+
 ## Pointers (read on demand)
 
 - UI components and module boundaries: `src/modules/platform/views/`, `docs/tech/module-spec.md`
