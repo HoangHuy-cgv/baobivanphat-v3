@@ -121,9 +121,8 @@ deploy, `last_deployed_from=cf_cli` and normal builds pass.
    the `Dry-run the production deploy` step, which had no token to use.
 6. After the cutover merge, the push main triggers Workers Builds only.
 7. The bot state lives outside this repo: host facts and paths in
-   `Shared/host-runbook.md`, the project row in `Shared/projects.md`, and the
-   deploy-status skill in the agent library. There is no `vps-local.md` rule to
-   update.
+   `Shared/knowledge/host.md`, the project pointer in Bin's memory, and the
+   deploy-status skill in the agent library.
 
 ## 3. Rollback
 
