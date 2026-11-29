@@ -118,6 +118,10 @@ function seedSalesOrder(): void {
     `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
       `('order-line-1', 'order-1', 'product-1', 'Mang in', 'laminated_roll', 'no_print', 1, 1000000, 50000, '{}', 1, 1)`,
   );
+  db.exec(
+    `insert into sales_tool_charge (id, code, sales_order_id, print_tool_id, amount, vat_rate, vat_amount, total, state, charge_month, note, created_by, created_at, updated_at) values ` +
+      `('tool-charge-1', 'TC-2611-001', 'order-1', 'print-tool-1', 1000000, 8, 80000, 1080000, 'draft', '2026-11', null, 'employee-accountant', 1, 1)`,
+  );
 }
 
 function seedDeliveryGraph(): void {
@@ -370,13 +374,13 @@ describe("the dev seed fixture reset", () => {
     const preserved = [...PRESERVED_TABLES].sort();
     const preservedNames = new Set<string>(preserved);
 
-    expect(owned).toHaveLength(33);
+    expect(owned).toHaveLength(34);
     expect(preserved).toHaveLength(10);
-    expect(new Set(owned).size).toBe(33);
+    expect(new Set(owned).size).toBe(34);
     expect(new Set(preserved).size).toBe(10);
     expect(owned.filter((table) => preservedNames.has(table))).toEqual([]);
-    expect(new Set([...owned, ...preserved]).size).toBe(43);
+    expect(new Set([...owned, ...preserved]).size).toBe(44);
     expect(tables).toEqual([...owned, ...preserved].sort());
-    expect(tables).toHaveLength(43);
+    expect(tables).toHaveLength(44);
   });
 });

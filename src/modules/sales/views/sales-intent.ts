@@ -1,7 +1,7 @@
 type SalesIntent = {
   intent: string;
   method: string;
-  path: (id: string) => string;
+  path: (id: string, form: FormData) => string;
   body?: (form: FormData) => string | undefined;
   historyBase?: string;
 };
@@ -91,6 +91,39 @@ export const salesIntents: SalesIntentTable = {
     historyBase: "/api/sales/orders",
     body: (form) => JSON.stringify({ key: String(form.get("key") ?? "") }),
   },
+  "create-tool-charge": {
+    intent: "create-tool-charge",
+    method: "POST",
+    path: (id) => `/api/sales/orders/${id}/tool-charges`,
+    body: (form) =>
+      JSON.stringify({
+        amount: String(form.get("amount") ?? ""),
+        printToolId: String(form.get("printToolId") ?? ""),
+        note: String(form.get("note") ?? ""),
+      }),
+  },
+  "update-tool-charge": {
+    intent: "update-tool-charge",
+    method: "PATCH",
+    path: (id, form) => `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}`,
+    body: (form) =>
+      JSON.stringify({
+        amount: String(form.get("amount") ?? ""),
+        printToolId: String(form.get("printToolId") ?? ""),
+        note: String(form.get("note") ?? ""),
+      }),
+  },
+  "approve-tool-charge": {
+    intent: "approve-tool-charge",
+    method: "POST",
+    path: (id, form) => `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}/approve`,
+  },
+  "cancel-tool-charge": {
+    intent: "cancel-tool-charge",
+    method: "POST",
+    path: (id, form) => `/api/sales/orders/${String(form.get("orderId") ?? "")}/tool-charges/${id}/cancel`,
+    body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
+  },
   "record-pt": {
     intent: "record-pt",
     method: "POST",
@@ -163,8 +196,7 @@ export const salesIntents: SalesIntentTable = {
     method: "POST",
     path: (id) => `/api/sales/quotations/${id}/cancel`,
     body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
-  },
-  "convert-quote": {
+  },  "convert-quote": {
     intent: "convert-quote",
     method: "POST",
     path: (id) => `/api/sales/quotations/${id}/convert`,

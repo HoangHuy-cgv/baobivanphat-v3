@@ -52,6 +52,8 @@ function order(patch: Partial<OrderView> & Pick<OrderView, "id">): OrderView {
     lines: [line(`${patch.id}-1`, "Tui ghep An Nhien")],
     goods: 1000,
     toolAmount: 0,
+    toolCharges: [],
+    toolChargeAmount: 0,
     orderTotal: 1000,
     settlementTotal: 1000,
     amountToCollect: 1000,

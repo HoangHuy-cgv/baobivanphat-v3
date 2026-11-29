@@ -26,6 +26,7 @@ import {
   type LiveChild,
   type Route,
 } from "../model/order.ts";
+import { approvedChargeBase, type ToolChargeView } from "../model/tool-charge.ts";
 
 export type StoredOrder = {
   id: string;
@@ -112,6 +113,7 @@ export function buildOrderView(
     hasPendingPlateFee?: boolean;
     production?: ReadonlyMap<string, LineProduction>;
     delivered?: ReadonlyMap<string, number>;
+    toolCharges?: readonly ToolChargeView[];
   } = {},
 ): OrderView {
   const tool = {
@@ -150,8 +152,11 @@ export function buildOrderView(
     };
   });
   const goods = linesGoodsTotal(settledLines);
-  const bookedTotal = orderTotal(bookedGoods, toolAmount);
-  const settlement = settlementTotal(settledLines, toolAmount);
+  const toolCharges = [...(options.toolCharges ?? [])];
+  const toolChargeAmount = approvedChargeBase(toolCharges);
+  const baseTool = toolAmount + toolChargeAmount;
+  const bookedTotal = orderTotal(bookedGoods, baseTool);
+  const settlement = settlementTotal(settledLines, baseTool);
   const views: OrderLineView[] = lines.map((line) =>
     viewLine(line, products, productionOf(line.id), deliveredOf(line.id)),
   );
@@ -192,6 +197,8 @@ export function buildOrderView(
     lines: views,
     goods,
     toolAmount,
+    toolCharges,
+    toolChargeAmount,
     orderTotal: bookedTotal,
     settlementTotal: settlement,
     amountToCollect,

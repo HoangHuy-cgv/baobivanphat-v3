@@ -1,3 +1,5 @@
+import type { ToolChargeView } from "./tool-charge.ts";
+
 const VAT_RATE = 8;
 
 export const QUANTITY_MICROS_SCALE = 1_000_000;
@@ -55,6 +57,9 @@ export type SalesErrorCode =
   | "price_locked_after_sale"
   | "invalid_order_type"
   | "invalid_tool_charge"
+  | "self_approval"
+  | "invalid_tool_charge_state"
+  | "tool_charge_not_found"
   | "empty_order"
   | "order_not_found"
   | "line_not_found"
@@ -80,7 +85,8 @@ export class SalesError extends Error {
     if (
       this.code === "product_not_found" ||
       this.code === "order_not_found" ||
-      this.code === "voucher_not_found"
+      this.code === "voucher_not_found" ||
+      this.code === "tool_charge_not_found"
     ) {
       return 404;
     }
@@ -552,6 +558,8 @@ export type OrderView = {
   lines: OrderLineView[];
   goods: number;
   toolAmount: number;
+  toolCharges: ToolChargeView[];
+  toolChargeAmount: number;
   orderTotal: number;
   settlementTotal: number;
   amountToCollect: number;

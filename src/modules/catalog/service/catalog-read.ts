@@ -2,6 +2,7 @@ import type { Env } from "../../platform/public.ts";
 
 import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
 import type { PaymentMode, SupplierKind } from "../model/partner.ts";
+import type { PrintToolLocation } from "../model/print-tool.ts";
 import type {
   Closure,
   Colour,
@@ -281,6 +282,60 @@ export async function listMaterials(env: Env): Promise<CatalogMaterial[]> {
       active: row.status === "active",
     };
   });
+}
+
+export type CatalogPrintTool = {
+  id: string;
+  code: string;
+  product: string;
+  partnerId: string | null;
+  location: PrintToolLocation;
+};
+
+type PrintToolReadRow = {
+  id: string;
+  code: string;
+  product: string;
+  partner_id: string | null;
+  location: PrintToolLocation;
+};
+
+export async function readPrintToolsByIds(
+  env: Env,
+  printToolIds: readonly string[],
+): Promise<Map<string, CatalogPrintTool>> {
+  const found = new Map<string, CatalogPrintTool>();
+  const unique = [...new Set(printToolIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return found;
+  const marks = unique.map(() => "?").join(",");
+  const result = await env.DB.prepare(
+    `select id, code, product, partner_id, location from print_tool where id in (${marks})`,
+  )
+    .bind(...unique)
+    .all<PrintToolReadRow>();
+  for (const row of result.results ?? []) {
+    found.set(row.id, {
+      id: row.id,
+      code: row.code,
+      product: row.product,
+      partnerId: row.partner_id,
+      location: row.location,
+    });
+  }
+  return found;
+}
+
+export async function listPrintTools(env: Env): Promise<CatalogPrintTool[]> {
+  const result = await env.DB.prepare(
+    "select id, code, product, partner_id, location from print_tool order by code",
+  ).all<PrintToolReadRow>();
+  return (result.results ?? []).map((row) => ({
+    id: row.id,
+    code: row.code,
+    product: row.product,
+    partnerId: row.partner_id,
+    location: row.location,
+  }));
 }
 
 export async function readBomLines(
