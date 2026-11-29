@@ -65,8 +65,8 @@ jobs:
       matrix:
         # For multiple runners, set shardIndex to 1..M and shardTotal to M.
         # The equivalent direct command is pnpm test:e2e -- --shard=N/M.
-        shardIndex: [1]
-        shardTotal: [1]
+        shardIndex: [1, 2, 3]
+        shardTotal: [3]
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}

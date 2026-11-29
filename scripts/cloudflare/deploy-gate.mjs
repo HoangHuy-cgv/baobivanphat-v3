@@ -39,13 +39,45 @@ try {
 
   const data = await get(`/repos/${owner}/${repo}/commits/${pr.head.sha}/check-runs?per_page=100`);
   const runs = data.check_runs || [];
-  const required = ["scope", "check", "browser", "ui_review"];
-  const failed = required.filter((name) => {
+  const green = (run) => ["success", "skipped"].includes(run.conclusion);
+  const failed = ["scope", "check", "ui_review"].filter((name) => {
     const run = runs.find((entry) => entry.name === name);
     if (!run) return true;
     if (name === "check") return run.conclusion !== "success";
-    return !["success", "skipped"].includes(run.conclusion);
+    return !green(run);
   });
+  // The browser job is a matrix: one check run per shard, named "browser (i, M)"
+  // (or plain "browser" when the matrix has a single shard). A re-run adds a
+  // second run for the same name, so read the newest. Fail closed: no shard may
+  // be missing or off-green, or the deploy runs the check instead of skipping it.
+  const shards = runs.filter((entry) => entry.name === "browser" || entry.name.startsWith("browser ("));
+  if (!shards.length) {
+    failed.push("browser");
+  } else {
+    const newest = new Map();
+    for (const entry of shards) {
+      const prev = newest.get(entry.name);
+      if (!prev || entry.started_at >= prev.started_at) newest.set(entry.name, entry);
+    }
+    const exact = newest.get("browser");
+    if (exact && !green(exact)) failed.push("browser");
+    const numbered = [...newest.values()].filter((entry) => entry.name !== "browser");
+    const parsed = numbered.map((entry) => {
+      const match = /^browser \((\d+), (\d+)\)$/.exec(entry.name);
+      return { entry, index: match ? Number(match[1]) : 0, total: match ? Number(match[2]) : 0 };
+    });
+    if (parsed.some((part) => !part.index || !part.total)) {
+      failed.push("browser");
+    } else if (parsed.length) {
+      const total = parsed[0].total;
+      const indices = parsed.map((part) => part.index).sort((a, b) => a - b);
+      const complete =
+        parsed.length === total &&
+        parsed.every((part) => part.total === total) &&
+        indices.every((value, position) => value === position + 1);
+      if (!complete || parsed.some((part) => !green(part.entry))) failed.push("browser");
+    }
+  }
   if (failed.length) {
     runCheck(`deploy gate: ${failed.join(", ")} not green on ${pr.head.sha}; run pnpm check`);
   }

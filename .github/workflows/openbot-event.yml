@@ -22,6 +22,7 @@ jobs:
        (github.event_name == 'pull_request_review' &&
         github.event.review.state == 'changes_requested') ||
        (github.event_name == 'check_run' &&
+        github.event.check_run.name != 'ui_review' &&
         (github.event.check_run.conclusion == 'failure' ||
          github.event.check_run.conclusion == 'timed_out' ||
          github.event.check_run.conclusion == 'action_required')))
