@@ -37,5 +37,8 @@ jobs:
         shell: bash
         env:
           OPENBOT_WEBHOOK_URL: ${{ secrets.OPENBOT_WEBHOOK_URL }}
+          OPENBOT_PR_MERGED_URL: ${{ secrets.OPENBOT_PR_MERGED_URL }}
+          OPENBOT_CHECK_FAILED_URL: ${{ secrets.OPENBOT_CHECK_FAILED_URL }}
+          OPENBOT_REVIEW_URL: ${{ secrets.OPENBOT_REVIEW_URL }}
           OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
         run: node scripts/notify-openbot.mjs
