@@ -9,7 +9,7 @@ export { createCredentialUser, handleAuth, readSession, resetCredentialPassword 
 export type { ChangeRecord } from "./service/change-log.ts";
 export { CatalogTable } from "./views/CatalogTable.tsx";
 export { ChangeLog } from "./views/ChangeLog.tsx";
-export { Drawer } from "./views/Drawer.tsx";
+export { Drawer, DrawerFooter } from "./views/Drawer.tsx";
 export { Pagination, getPageItems } from "./views/Pagination.tsx";
 export { SearchField } from "./views/SearchField.tsx";
 export { formatDocumentDate, formatSmartDate } from "./views/date.ts";

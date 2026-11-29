@@ -2,7 +2,7 @@ import { Form } from "react-router";
 
 import type { PartnerRow } from "../../model/partner.ts";
 import type { ProductRow } from "../../model/product.ts";
-import { labelFor } from "../../../../labels/index.ts";
+import { DrawerFooter } from "../../../platform/public.ts";
 import { TERM } from "../labels.ts";
 import { ProductFields } from "./Fields.tsx";
 
@@ -27,22 +27,11 @@ export function ProductForm({
       <div className="drawer-form__body">
         <ProductFields scope={scope} product={product} partners={partners} />
       </div>
-      <div className="drawer-footer">
-        {onCancel ? (
-          <button type="button" className="button button--ghost" onClick={onCancel}>
-            {labelFor("action", "cancel")}
-          </button>
-        ) : null}
-        <button
-          className="button button--primary"
-          type="submit"
-          aria-label={creating ? TERM.create_product : TERM.save}
-          title={creating ? TERM.create_product : TERM.save}
-          data-testid={creating ? "create-product-submit" : "save-product"}
-        >
-          {creating ? TERM.create_product : TERM.save}
-        </button>
-      </div>
+      <DrawerFooter
+        onCancel={onCancel}
+        submitLabel={creating ? TERM.create_product : TERM.save}
+        submitTestId={creating ? "create-product-submit" : "save-product"}
+      />
     </Form>
   );
 }

@@ -11,6 +11,7 @@ import {
   type MaterialRow,
 } from "../../model/material.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import { DrawerFooter } from "../../../platform/public.ts";
 import {
   MATERIAL_GROUP_LABEL,
   MATERIAL_UNIT_LABEL,
@@ -454,22 +455,11 @@ export function MaterialForm({
         />
       </div>
 
-      <div className="drawer-footer">
-        {onCancel ? (
-          <button type="button" className="button button--ghost" onClick={onCancel}>
-            {labelFor("action", "cancel")}
-          </button>
-        ) : null}
-        <button
-          className="button button--primary"
-          type="submit"
-          aria-label={creating ? TERM.create_material : TERM.save}
-          title={creating ? TERM.create_material : TERM.save}
-          data-testid={creating ? "create-material-submit" : "save-material"}
-        >
-          {creating ? TERM.create_material : TERM.save}
-        </button>
-      </div>
+      <DrawerFooter
+        onCancel={onCancel}
+        submitLabel={creating ? TERM.create_material : TERM.save}
+        submitTestId={creating ? "create-material-submit" : "save-material"}
+      />
     </Form>
   );
 }
