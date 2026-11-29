@@ -1,4 +1,4 @@
-import { readSession, type Actor, type Env } from "../../platform/public.ts";
+import { type Actor, type Env, readSession } from "../../platform/public.ts";
 import type { Role } from "../model/roles.ts";
 import { readEmployeeByUserId } from "./employee.ts";
 
@@ -14,5 +14,3 @@ export async function resolveEmployeeSession(
   if (!employee) return null;
   return { actor, role: employee.role, employeeId: employee.id };
 }
-
-// probe-b: code trigger comment, no behavior change
