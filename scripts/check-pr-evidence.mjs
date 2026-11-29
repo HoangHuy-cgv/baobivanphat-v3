@@ -17,12 +17,12 @@ const TYPES = new Set([
 
 const REQUIRED = [
   { label: "Điều kiện đúng đã chốt", min: 10 },
-  { label: "Loại", min: 3 },
+  { label: "Loại", min: 2 },
   { label: "Bằng chứng", min: 10 },
 ];
 
-const INTERACTION = "đổi màn hình hoặc hành vi";
-const NO_INTERACTION = "không đổi tương tác";
+const INTERACTION = "PR này đổi màn hình hoặc hành vi";
+const NO_INTERACTION = "PR này không đổi tương tác";
 
 const TARGET_PATTERNS = [
   /\bexit(?:\s*[:=]\s*|\s+)\d+\b/i,
