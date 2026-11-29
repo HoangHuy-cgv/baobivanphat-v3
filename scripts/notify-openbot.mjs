@@ -157,10 +157,22 @@ export async function deliver({
   return { ok: false, attempts, status: null, deliveryId };
 }
 
+export function targetFor(eventName) {
+  const specific = {
+    pull_request: "OPENBOT_PR_MERGED_URL",
+    check_run: "OPENBOT_CHECK_FAILED_URL",
+    pull_request_review: "OPENBOT_REVIEW_URL",
+  }[eventName];
+
+  return {
+    url: (specific ? process.env[specific] : undefined) ?? process.env.OPENBOT_WEBHOOK_URL,
+    secret: process.env.OPENBOT_WEBHOOK_SECRET,
+  };
+}
+
 async function main() {
-  const url = process.env.OPENBOT_WEBHOOK_URL;
-  const secret = process.env.OPENBOT_WEBHOOK_SECRET;
   const eventName = process.env.GITHUB_EVENT_NAME ?? process.env.EVENT_NAME;
+  const { url, secret } = targetFor(eventName);
 
   if (!url || !secret) {
     console.log("OpenBot webhook secrets are not set; skipping.");
