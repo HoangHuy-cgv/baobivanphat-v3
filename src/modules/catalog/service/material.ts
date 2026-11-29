@@ -12,6 +12,7 @@ import {
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
+  MATERIAL_ATTRIBUTE_KEYS,
   MaterialError,
   materialChanges,
   parseMaterialInput,
@@ -78,26 +79,13 @@ function inputOf(row: typeof material.$inferSelect): MaterialInput {
   };
 }
 
-const ATTRIBUTE_KEYS = [
-  "widthMm",
-  "thicknessMic",
-  "kind",
-  "packKg",
-  "mixNote",
-  "sizeMm",
-  "colour",
-  "lengthMm",
-  "heightMm",
-  "ply",
-] as const;
-
 function patchOver(row: typeof material.$inferSelect, raw: unknown): unknown {
   if (raw === null || typeof raw !== "object") return raw;
   const patch = raw as Record<string, unknown>;
   const base: Record<string, unknown> = { ...inputOf(row) };
   const nextGroup = "group" in patch ? patch.group || null : row.materialGroup;
   if (nextGroup !== row.materialGroup) {
-    for (const key of ATTRIBUTE_KEYS) delete base[key];
+    for (const key of MATERIAL_ATTRIBUTE_KEYS) delete base[key];
   }
   return { ...base, ...patch };
 }

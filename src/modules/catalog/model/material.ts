@@ -1,7 +1,5 @@
 import { displayName } from "./name.ts";
 
-export { parseMaterialSpec, planMaterialSpecBackfill } from "../../../../scripts/lib/parse-material-spec.mjs";
-
 export const MATERIAL_GROUPS = [
   "film",
   "chemical",
@@ -86,7 +84,7 @@ export class MaterialError extends Error {
 export const NAME_LIMIT = 200;
 export const SPEC_LIMIT = 200;
 
-const STRUCTURED_KEYS = [
+export const MATERIAL_ATTRIBUTE_KEYS = [
   "widthMm",
   "thicknessMic",
   "kind",
@@ -99,7 +97,7 @@ const STRUCTURED_KEYS = [
   "ply",
 ] as const;
 
-type StructuredKey = (typeof STRUCTURED_KEYS)[number];
+type StructuredKey = (typeof MATERIAL_ATTRIBUTE_KEYS)[number];
 
 const GROUP_ATTRS: Record<MaterialGroup, readonly StructuredKey[]> = {
   film: ["widthMm", "thicknessMic"],
@@ -239,7 +237,7 @@ function structuredValue(input: MaterialInput, key: StructuredKey): unknown {
 }
 
 function assertGroupAttrs(group: MaterialGroup | null, input: MaterialInput): void {
-  const setKeys = STRUCTURED_KEYS.filter((key) => structuredValue(input, key) !== null);
+  const setKeys = MATERIAL_ATTRIBUTE_KEYS.filter((key) => structuredValue(input, key) !== null);
   if (group === null) {
     if (setKeys.length > 0) {
       attrError("structured attributes need a material group");
