@@ -17,7 +17,7 @@ export default function HomePage() {
         {me.screens.map((screen) => {
           const path = SCREEN_PATH[screen];
           return path === undefined ? (
-            <span key={screen} className="card card--off" data-screen={screen} aria-disabled="true">
+            <span key={screen} className="card card--off" aria-disabled="true" data-screen={screen}>
               <span className="card__icon">
                 <ScreenIcon screen={screen} />
               </span>
