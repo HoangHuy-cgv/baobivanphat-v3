@@ -14,3 +14,6 @@ export async function resolveEmployeeSession(
   if (!employee) return null;
   return { actor, role: employee.role, employeeId: employee.id };
 }
+
+// probe-c: intentional lint breakage
+export const __probeUnused = 1;
