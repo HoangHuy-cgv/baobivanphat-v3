@@ -13,7 +13,3 @@ export async function readScreenMe(screen: ScreenCode): Promise<Me | null> {
   const me = await readJson<Me>(response);
   return me.screens.includes(screen) ? me : null;
 }
-
-export async function screenIsOpen(screen: ScreenCode): Promise<boolean> {
-  return (await readScreenMe(screen)) !== null;
-}

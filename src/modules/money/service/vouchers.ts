@@ -576,9 +576,6 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
   }
 }
 
-export const postVoucher = approveVoucher;
-export const postCashVoucher = approveVoucher;
-
 export async function approveVoucher(
   env: Env,
   request: Request,
