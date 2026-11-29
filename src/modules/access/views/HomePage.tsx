@@ -36,3 +36,5 @@ export default function HomePage() {
     </main>
   );
 }
+
+// probe-a: ui trigger comment, no behavior change
