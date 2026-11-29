@@ -200,8 +200,12 @@ jobs:
           HEAD: ${{ steps.head.outputs.sha }}
           BROWSER_EXPECTED: ${{ needs.scope.outputs.browser }}
         run: |
-          # A re-run adds a second check run for the same name, so read the newest.
-          # A skipped run says nothing, so the last real verdict for each name stands.
+          # A cancelled run is not a verdict: concurrency cancelled a superseded
+          # attempt, it never judged the code. Drop it, keep every other vote.
+          # This is safe because the merge job only runs when this run's own
+          # scope, check, browser and ui_review jobs are green, so dropping a
+          # cancelled vote cannot hide a real signal. Fail closed: a name left
+          # with no verdict at all is missing, and missing is not success.
           checks=$(gh api "repos/$GH_REPO/commits/$HEAD/check-runs?per_page=100" \
             --jq '[.check_runs[]
                    | select(.name == "check" or .name == "evidence" or (.name | startswith("browser")))
@@ -209,10 +213,11 @@ jobs:
                   | sort_by(.started_at)
                   | group_by(.name | if startswith("browser") then "browser" else . end)
                   | map({(.[0].name | if startswith("browser") then "browser" else . end):
-                      (map(select(.conclusion != "skipped") | .conclusion)
+                      (map(select(.conclusion != "cancelled") | .conclusion)
                        | unique
-                       | if length == 0 then "skipped"
+                       | if length == 0 then "missing"
                          elif . == ["success"] then "success"
+                         elif . == ["skipped"] then "skipped"
                          else "failure" end)})
                   | add')
           echo "$checks"
