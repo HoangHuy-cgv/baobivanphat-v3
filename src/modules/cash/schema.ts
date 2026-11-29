@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { check, index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { check, index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const cashVoucher = sqliteTable(
   "cash_voucher",
@@ -149,6 +149,98 @@ export const blowingFilmSale = sqliteTable(
     ),
     check("blowing_film_sale_total_matches", sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`),
     check("blowing_film_sale_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+  ],
+);
+
+export const filmPurchase = sqliteTable(
+  "film_purchase",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull(),
+    seller: text("seller").notNull(),
+    partnerId: text("partner_id"),
+    filmSaleId: text("film_sale_id"),
+    materialId: text("material_id").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    quantityUnit: text("quantity_unit").notNull().default("kg"),
+    unit: text("unit").notNull().default("blowing_machine"),
+    unitPrice: integer("unit_price").notNull(),
+    subtotal: integer("subtotal").notNull(),
+    vatRate: integer("vat_rate").notNull().default(8),
+    vatAmount: integer("vat_amount").notNull(),
+    total: integer("total").notNull(),
+    warehouse: text("warehouse").notNull().default("van_phat"),
+    state: text("state").notNull().default("posted"),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("film_purchase_code_unique").on(table.code),
+    uniqueIndex("film_purchase_sale_unique").on(table.filmSaleId),
+    index("film_purchase_created").on(table.createdAt),
+    index("film_purchase_material").on(table.materialId),
+    index("film_purchase_partner").on(table.partnerId),
+    check("film_purchase_seller_allowed", sql`${table.seller} in ('blowing_machine', 'tue_nhi')`),
+    check(
+      "film_purchase_partner_shape",
+      sql`(${table.seller} = 'blowing_machine' and ${table.partnerId} is null and ${table.filmSaleId} is not null) or (${table.seller} = 'tue_nhi' and ${table.partnerId} is not null and ${table.filmSaleId} is null)`,
+    ),
+    check("film_purchase_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check("film_purchase_quantity_unit", sql`${table.quantityUnit} = 'kg'`),
+    check("film_purchase_unit", sql`${table.unit} = 'blowing_machine'`),
+    check("film_purchase_price_positive", sql`${table.unitPrice} > 0`),
+    check("film_purchase_subtotal_positive", sql`${table.subtotal} > 0`),
+    check(
+      "film_purchase_subtotal_matches",
+      sql`${table.subtotal} = round(${table.quantityMicros} * ${table.unitPrice} / 1000000.0)`,
+    ),
+    check("film_purchase_vat_rate", sql`${table.vatRate} = 8`),
+    check("film_purchase_vat_matches", sql`${table.vatAmount} = round(${table.subtotal} * 8 / 100.0)`),
+    check("film_purchase_total_matches", sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`),
+    check("film_purchase_warehouse", sql`${table.warehouse} = 'van_phat'`),
+    check("film_purchase_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+  ],
+);
+
+export const tueNhiFilmSale = sqliteTable(
+  "tue_nhi_film_sale",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull(),
+    partnerId: text("partner_id").notNull(),
+    materialId: text("material_id").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    quantityUnit: text("quantity_unit").notNull().default("kg"),
+    unitPrice: integer("unit_price").notNull(),
+    subtotal: integer("subtotal").notNull(),
+    vatRate: integer("vat_rate").notNull().default(8),
+    vatAmount: integer("vat_amount").notNull(),
+    total: integer("total").notNull(),
+    state: text("state").notNull().default("posted"),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("tue_nhi_film_sale_code_unique").on(table.code),
+    index("tue_nhi_film_sale_created").on(table.createdAt),
+    index("tue_nhi_film_sale_material").on(table.materialId),
+    index("tue_nhi_film_sale_partner").on(table.partnerId),
+    check("tue_nhi_film_sale_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check("tue_nhi_film_sale_quantity_unit", sql`${table.quantityUnit} = 'kg'`),
+    check("tue_nhi_film_sale_price_positive", sql`${table.unitPrice} > 0`),
+    check("tue_nhi_film_sale_subtotal_positive", sql`${table.subtotal} > 0`),
+    check(
+      "tue_nhi_film_sale_subtotal_matches",
+      sql`${table.subtotal} = round(${table.quantityMicros} * ${table.unitPrice} / 1000000.0)`,
+    ),
+    check("tue_nhi_film_sale_vat_rate", sql`${table.vatRate} = 8`),
+    check("tue_nhi_film_sale_vat_matches", sql`${table.vatAmount} = round(${table.subtotal} * 8 / 100.0)`),
+    check("tue_nhi_film_sale_total_matches", sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`),
+    check("tue_nhi_film_sale_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
   ],
 );
 

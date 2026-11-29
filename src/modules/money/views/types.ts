@@ -1,6 +1,6 @@
 import type { MaterialRow } from "../../catalog/public.ts";
 import type { BlowingOutputView } from "../../inventory/public.ts";
-import type { MoneyBoard, MoneyRole, TransferView } from "../../cash/public.ts";
+import type { FilmTradeView, MoneyBoard, MoneyRole, TransferView } from "../../cash/public.ts";
 
 export type PartyOption = {
   id: string;
@@ -54,4 +54,5 @@ export type BlowingDesk =
   | (Extract<MoneyDesk, { screen: "open" }> & {
       materials: readonly MaterialOption[];
       outputs: readonly BlowingOutputView[];
+      trades: readonly FilmTradeView[];
     });

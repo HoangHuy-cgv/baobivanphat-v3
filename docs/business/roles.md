@@ -30,7 +30,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Convert `priced` `Xin giá` -> `Product` + `Đơn hàng` (`CONVERT_TO_ORDER`) | yes | no | yes | own | no |
 | Create / edit `Đơn hàng` (`draft`, catalog items only) | yes | no | yes | own (`tui_ngcs >= list`) | no |
 | Confirm / Submit `Đơn hàng` (`draft -> sale` after Gate 1) | yes | no | yes | own | no |
-| Create / edit partner customer role (`Đối tác`) | yes | no | no | own | no |
+| Create / edit partner customer role (`Đối tác`) | yes | no | yes | own | no |
 | Create / edit supplier role / material | yes | no | yes (supplier + identity) | no | no |
 | Create / edit product, spec, or BOM | yes | yes | yes | no | no |
 | Set product selling price & `tui_ngcs` silk print price | yes | no | yes | no | no |
@@ -48,6 +48,8 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no |
 | Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`) | no | no |
 | Record blowing film output, film sale, expense, and derived month close | yes | no | yes | no | no |
+| Record / cancel a Vạn Phát film purchase (`film_purchase`, including the Tuệ Nhi-to-Vạn Phát direction) | yes | no | yes | no | no |
+| Record / cancel a Tuệ Nhi customer film sale (`tue_nhi_film_sale`) | yes | no | yes | no | no |
 | Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no | no | no |
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no |

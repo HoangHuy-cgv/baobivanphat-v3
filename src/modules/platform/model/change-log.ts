@@ -12,6 +12,8 @@ const CHANGE_ENTITIES = [
   "cash_voucher_line",
   "cash_transfer",
   "blowing_film_sale",
+  "film_purchase",
+  "tue_nhi_film_sale",
   "purchase_order",
   "purchase_order_line",
   "receipt",

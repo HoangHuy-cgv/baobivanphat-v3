@@ -9,15 +9,17 @@ import { BlowingDrawer } from "./blowing/Drawer.tsx";
 import { BlowingTable } from "./blowing/Table.tsx";
 import { BlowingDocumentsTable } from "./blowing/DocumentsTable.tsx";
 import { FilmSaleDrawer } from "./blowing/FilmSaleDrawer.tsx";
+import { FilmTradeDrawer } from "./blowing/FilmTradeDrawer.tsx";
 import { CloseMonthForm, ExpenseForm, FilmSaleForm, OutputForm } from "./blowing/DocumentForms.tsx";
+import { FilmPurchaseForm, TueNhiSaleForm } from "./blowing/FilmTradeForms.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
 import { resolveBlowing, type ComposeDocument } from "./lens.ts";
 import { formatDong, moneyErrorLabel } from "./labels.ts";
 import { blowingAction, blowingLoader } from "./post.ts";
 
-type BlowingPanel = "output" | "sale" | "expense" | "close";
+type BlowingPanel = "output" | "sale" | "purchase" | "customer-sale" | "expense" | "close";
 
-const PANELS = new Set<BlowingPanel>(["output", "sale", "expense", "close"]);
+const PANELS = new Set<BlowingPanel>(["output", "sale", "purchase", "customer-sale", "expense", "close"]);
 
 export default function BlowingPage() {
   const desk = useLoaderData<typeof blowingLoader>();
@@ -38,6 +40,7 @@ export default function BlowingPage() {
   const panelParam = params.get("panel") as BlowingPanel | null;
   const panel = panelParam !== null && PANELS.has(panelParam) ? panelParam : null;
   const saleId = params.get("sale");
+  const tradeId = params.get("trade");
   const view = params.get("view") === "documents" ? "documents" : "cash";
 
   const focus =
@@ -56,6 +59,7 @@ export default function BlowingPage() {
   );
   const outputs = desk.outputs.filter((output) => output.month === resolved.month);
   const selectedSale = resolved.sales.find((sale) => sale.id === saleId);
+  const selectedTrade = desk.trades.find((trade) => trade.id === tradeId);
 
   function updateParams(update: (next: URLSearchParams) => void): void {
     const next = new URLSearchParams(params);
@@ -70,6 +74,7 @@ export default function BlowingPage() {
       next.delete("compose");
       next.delete("panel");
       next.delete("sale");
+      next.delete("trade");
     });
   }
 
@@ -81,6 +86,7 @@ export default function BlowingPage() {
       next.delete("compose");
       next.delete("panel");
       next.delete("sale");
+      next.delete("trade");
     });
   }
 
@@ -91,6 +97,7 @@ export default function BlowingPage() {
       next.delete("compose");
       next.delete("panel");
       next.delete("sale");
+      next.delete("trade");
     });
   }
 
@@ -101,6 +108,18 @@ export default function BlowingPage() {
       next.delete("open");
       next.delete("compose");
       next.delete("panel");
+      next.delete("trade");
+    });
+  }
+
+  function handleOpenTrade(id: string): void {
+    updateParams((next) => {
+      next.set("view", "documents");
+      next.set("trade", id);
+      next.delete("open");
+      next.delete("compose");
+      next.delete("panel");
+      next.delete("sale");
     });
   }
 
@@ -111,6 +130,7 @@ export default function BlowingPage() {
       next.delete("open");
       next.delete("panel");
       next.delete("sale");
+      next.delete("trade");
     });
   }
 
@@ -120,6 +140,7 @@ export default function BlowingPage() {
       next.delete("open");
       next.delete("compose");
       next.delete("sale");
+      next.delete("trade");
     });
   }
 
@@ -129,6 +150,7 @@ export default function BlowingPage() {
       next.delete("compose");
       next.delete("panel");
       next.delete("sale");
+      next.delete("trade");
     });
   }
 
@@ -137,6 +159,7 @@ export default function BlowingPage() {
       next.set("compose", doc);
       next.delete("panel");
       next.delete("sale");
+      next.delete("trade");
     });
   }
 
@@ -193,6 +216,22 @@ export default function BlowingPage() {
           <button type="button" className="button" data-testid="blowing-open-sale" onClick={() => handlePanel("sale")}>
             {labelFor("action", "create_film_sale")}
           </button>
+          <button
+            type="button"
+            className="button"
+            data-testid="blowing-open-purchase"
+            onClick={() => handlePanel("purchase")}
+          >
+            {labelFor("action", "record_film_purchase")}
+          </button>
+          <button
+            type="button"
+            className="button"
+            data-testid="blowing-open-customer-sale"
+            onClick={() => handlePanel("customer-sale")}
+          >
+            {labelFor("action", "record_tue_nhi_film_sale")}
+          </button>
           <button type="button" className="button" data-testid="blowing-open-expense" onClick={() => handlePanel("expense")}>
             {labelFor("action", "create_blowing_expense")}
           </button>
@@ -227,7 +266,14 @@ export default function BlowingPage() {
       {view === "cash" ? (
         <BlowingTable rows={resolved.rows} query={query} month={resolved.month} onOpen={handleOpen} />
       ) : (
-        <BlowingDocumentsTable outputs={outputs} sales={resolved.sales} query={query} onOpenSale={handleOpenSale} />
+        <BlowingDocumentsTable
+          outputs={outputs}
+          sales={resolved.sales}
+          trades={desk.trades}
+          query={query}
+          onOpenSale={handleOpenSale}
+          onOpenTrade={handleOpenTrade}
+        />
       )}
       {resolved.focus.mode === "view" ? (
         <BlowingDrawer
@@ -258,11 +304,38 @@ export default function BlowingPage() {
           onClose={handleCloseDrawer}
         />
       ) : null}
+      {selectedTrade !== undefined && panel === null && resolved.focus.mode === "shut" ? (
+        <FilmTradeDrawer
+          key={selectedTrade.id}
+          trade={selectedTrade}
+          submitting={submitting}
+          error={error}
+          onClose={handleCloseDrawer}
+        />
+      ) : null}
       {panel === "output" ? (
         <OutputForm materials={desk.materials} submitting={submitting} error={error} onClose={handleCloseDrawer} />
       ) : null}
       {panel === "sale" ? (
         <FilmSaleForm
+          materials={desk.materials}
+          parties={desk.parties}
+          submitting={submitting}
+          error={error}
+          onClose={handleCloseDrawer}
+        />
+      ) : null}
+      {panel === "purchase" ? (
+        <FilmPurchaseForm
+          materials={desk.materials}
+          parties={desk.parties}
+          submitting={submitting}
+          error={error}
+          onClose={handleCloseDrawer}
+        />
+      ) : null}
+      {panel === "customer-sale" ? (
+        <TueNhiSaleForm
           materials={desk.materials}
           parties={desk.parties}
           submitting={submitting}
