@@ -14,3 +14,5 @@ export async function resolveEmployeeSession(
   if (!employee) return null;
   return { actor, role: employee.role, employeeId: employee.id };
 }
+
+export const __probeFail: any = 1;
