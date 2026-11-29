@@ -39,6 +39,7 @@ export default function SignInPage() {
           <input
             className="field__input"
             id="phoneNumber"
+            autoFocus
             name="phoneNumber"
             type="tel"
             autoComplete="username"
