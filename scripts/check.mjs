@@ -3,13 +3,24 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 
+const flags = new Set(["--docs-only"]);
+for (const arg of process.argv.slice(2)) {
+  if (!flags.has(arg)) {
+    console.error(`unknown flag: ${arg}\nusage: node scripts/check.mjs [--docs-only]`);
+    process.exit(2);
+  }
+}
+// A docs-only change cannot break the compiler, the linter, the build or vitest,
+// so it runs the four checks that read files and prose.
+const docsOnly = process.argv.includes("--docs-only");
+
 const steps = [
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
-  { name: "features", command: "node scripts/check-features.mjs" },
-  { name: "decisions", command: "node scripts/check-decisions.mjs" },
-  { name: "labels", command: "node scripts/gen-labels.mjs --check" },
-  { name: "refusal codes", command: "node scripts/check-refusals.mjs" },
+  { name: "features", command: "node scripts/check-features.mjs", docsOnly: true },
+  { name: "decisions", command: "node scripts/check-decisions.mjs", docsOnly: true },
+  { name: "labels", command: "node scripts/gen-labels.mjs --check", docsOnly: true },
+  { name: "refusal codes", command: "node scripts/check-refusals.mjs", docsOnly: true },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
@@ -17,8 +28,10 @@ const steps = [
   { name: "unit tests", command: "pnpm exec vitest run" },
 ];
 
+const selected = docsOnly ? steps.filter((step) => step.docsOnly === true) : steps;
+
 const results = [];
-for (const step of steps) {
+for (const step of selected) {
   console.log(`\n== ${step.name}\n$ ${step.command}`);
   const startedAt = performance.now();
   const run = spawnSync(step.command, {

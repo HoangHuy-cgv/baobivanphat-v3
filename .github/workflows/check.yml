@@ -46,8 +46,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      # Markdown cannot break the compiler, the linter, the build or vitest, so a
+      # docs-only pull request runs the four doc checks that can catch it.
+      - if: needs.scope.outputs.docs-only != 'true'
+        run: pnpm install --frozen-lockfile
+      - if: needs.scope.outputs.docs-only != 'true'
+        run: pnpm check
+      - if: needs.scope.outputs.docs-only == 'true'
+        run: node scripts/check.mjs --docs-only
 
   browser:
     runs-on: ubuntu-latest
@@ -121,9 +127,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 1
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 26
       - name: Require the confirmed done-check and one artifact
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
@@ -201,11 +204,14 @@ jobs:
           BROWSER_EXPECTED: ${{ needs.scope.outputs.browser }}
         run: |
           # A cancelled run is not a verdict: concurrency cancelled a superseded
-          # attempt, it never judged the code. Drop it, keep every other vote.
-          # This is safe because the merge job only runs when this run's own
-          # scope, check, browser and ui_review jobs are green, so dropping a
-          # cancelled vote cannot hide a real signal. Fail closed: a name left
-          # with no verdict at all is missing, and missing is not success.
+          # attempt, it never judged the code. A skipped run is not a verdict
+          # either: a label edit re-runs only the light jobs, so the same head
+          # carries a skipped `check` next to the successful one, and letting
+          # `skipped` vote would turn a green head into a failure. Drop both and
+          # keep every remaining vote. This is safe because the merge job only
+          # runs when this run's own scope, check, browser and ui_review jobs are
+          # green, and a skipped-only head is refused further down: a name with
+          # nothing left to vote becomes `skipped`, which is not `success`.
           checks=$(gh api "repos/$GH_REPO/commits/$HEAD/check-runs?per_page=100" \
             --jq '[.check_runs[]
                    | select(.name == "check" or .name == "evidence" or (.name | startswith("browser")))
@@ -213,11 +219,10 @@ jobs:
                   | sort_by(.started_at)
                   | group_by(.name | if startswith("browser") then "browser" else . end)
                   | map({(.[0].name | if startswith("browser") then "browser" else . end):
-                      (map(select(.conclusion != "cancelled") | .conclusion)
+                      (map(select(.conclusion != "cancelled" and .conclusion != "skipped") | .conclusion)
                        | unique
-                       | if length == 0 then "missing"
+                       | if length == 0 then "skipped"
                          elif . == ["success"] then "success"
-                         elif . == ["skipped"] then "skipped"
                          else "failure" end)})
                   | add')
           echo "$checks"
@@ -270,6 +275,7 @@ jobs:
       code-push: ${{ steps.changed.outputs.code-push }}
       ui: ${{ steps.changed.outputs.ui }}
       light: ${{ steps.changed.outputs.light }}
+      docs-only: ${{ steps.changed.outputs.docs-only }}
     steps:
       - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -289,6 +295,7 @@ jobs:
           code_push=false
           ui=false
           light=false
+          docs_only=false
           case "$EVENT_NAME:$ACTION" in
             pull_request:edited|pull_request:labeled|pull_request:unlabeled) light=true ;;
           esac
@@ -324,10 +331,16 @@ jobs:
           if [ "$EVENT_NAME" = "push" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
             code_push=true
           fi
+          # Every changed path is markdown, so the compiler, the linter, the build
+          # and vitest have nothing to judge: the check job runs the doc checks only.
+          if [ "$EVENT_NAME" = "pull_request" ] && [ -n "$changed" ] && ! printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then
+            docs_only=true
+          fi
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "code-push=$code_push" >> "$GITHUB_OUTPUT"
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
           echo "light=$light" >> "$GITHUB_OUTPUT"
+          echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}
