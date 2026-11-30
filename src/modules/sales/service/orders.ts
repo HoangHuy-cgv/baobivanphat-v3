@@ -40,6 +40,7 @@ import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.
 import { readDeliveredMicros } from "./delivered.ts";
 import { readLineProduction } from "./line-ledger.ts";
 import { liveChildrenForSalesOrders } from "./live-children.ts";
+import { readChargesForOrders } from "./tool-charge-read.ts";
 import {
   allowed,
   forbidden,
@@ -165,6 +166,7 @@ export async function viewOf(
   const quoteCodes = bundle.order.quotationId
     ? await quotationCodesFor(env, [bundle.order.quotationId])
     : new Map<string, string>();
+  const charges = (await readChargesForOrders(env, [bundle.order.id])).get(bundle.order.id) ?? [];
   return buildOrderView(
     bundle.order,
     {
@@ -181,6 +183,7 @@ export async function viewOf(
       hasPendingPlateFee,
       production,
       delivered,
+      toolCharges: charges,
     },
   );
 }
@@ -599,6 +602,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
   }
   const productCodes = new Map<string, string>();
   for (const [id, product] of allProducts) productCodes.set(id, product.code);
+  const chargesByOrder = await readChargesForOrders(env, orderIds);
 
   const out: OrderView[] = visible.map((row) => {
     const order = asOrder(row, childrenByOrder.get(row.id) ?? []);
@@ -624,6 +628,7 @@ export async function listOrderViews(env: Env, onlySalesperson?: string): Promis
         hasPendingPlateFee,
         production,
         delivered,
+        toolCharges: chargesByOrder.get(order.id) ?? [],
       },
     );
   });

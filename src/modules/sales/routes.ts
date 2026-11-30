@@ -13,6 +13,12 @@ import {
 } from "./service/extras.ts";
 import { createOrder, getOrder, listOrders } from "./service/orders.ts";
 import {
+  approveToolCharge,
+  cancelToolCharge,
+  createToolCharge,
+  updateToolCharge,
+} from "./service/tool-charges.ts";
+import {
   cancelQuotation,
   convertQuotation,
   createQuotation,
@@ -136,5 +142,31 @@ export const routes: ApiRoute[] = [
     path: "/api/sales/orders/:id/history",
     access: "employee",
     handler: (c) => orderHistory(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "POST",
+    path: "/api/sales/orders/:id/tool-charges",
+    access: "employee",
+    handler: (c) => createToolCharge(c.env, c.req.raw, routeParam(c, "id")),
+  },
+  {
+    method: "PATCH",
+    path: "/api/sales/orders/:id/tool-charges/:chargeId",
+    access: "employee",
+    handler: (c) => updateToolCharge(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "chargeId")),
+  },
+  {
+    method: "POST",
+    path: "/api/sales/orders/:id/tool-charges/:chargeId/approve",
+    access: "employee",
+    handler: (c) =>
+      approveToolCharge(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "chargeId")),
+  },
+  {
+    method: "POST",
+    path: "/api/sales/orders/:id/tool-charges/:chargeId/cancel",
+    access: "employee",
+    handler: (c) =>
+      cancelToolCharge(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "chargeId")),
   },
 ];

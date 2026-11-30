@@ -25,6 +25,14 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant", "sales"],
     scoped: [{ role: "sales", note: "own customer book" }],
   },
+  create_tool_charge: {
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
+  approve_tool_charge: {
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
   create_or_edit_partner_customer_role: {
     allow: ["director", "sales"],
     scoped: [{ role: "sales", note: "own customer book" }],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { LineProduction, OrderView } from "../model/order.ts";
+import type { ToolChargeView } from "../model/tool-charge.ts";
 import { buildOrderView, type StoredLine, type StoredOrder } from "./order-view.ts";
 
 const ORDER: StoredOrder = {
@@ -58,6 +59,29 @@ function view(
     new Map([["product-1", "SP-1"]]),
     { orderPaid: paid, production, ...(delivered === undefined ? {} : { delivered }) },
   );
+}
+
+function charge(overrides: Partial<ToolChargeView> = {}): ToolChargeView {
+  return {
+    id: "charge-1",
+    code: "TC-2611-001",
+    orderId: "order-1",
+    printToolId: "tool-1",
+    printToolCode: "TR-1",
+    printToolProduct: "Trục A",
+    amount: 1_000_000,
+    vatRate: 8,
+    vatAmount: 80_000,
+    total: 1_080_000,
+    state: "approved",
+    chargeMonth: "2026-11",
+    note: null,
+    createdBy: "accountant",
+    approvedBy: "director",
+    approvedAt: "2026-11-15T00:00:00.000Z",
+    createdAt: "2026-11-15T00:00:00.000Z",
+    ...overrides,
+  };
 }
 
 describe("production settlement on the order view", () => {
@@ -165,5 +189,45 @@ describe("production settlement on the order view", () => {
     expect(delivered.lines[0]?.ledger.delivered).toBe(1100);
     expect(delivered.lines[0]?.ledger.remaining).toBe(0);
     expect(delivered.full).toBe(true);
+  });
+
+  it("adds only approved post-sale charges to the order base, VAT once, and Gate 2", () => {
+    const built = buildOrderView(
+      ORDER,
+      { id: "customer-1", code: "KH-1", name: "Khách" },
+      null,
+      [line()],
+      new Map([["product-1", "SP-1"]]),
+      {
+        orderPaid: 0,
+        production: new Map(),
+        toolCharges: [
+          charge({ id: "approved", state: "approved", amount: 1_000_000 }),
+          charge({ id: "draft", state: "draft", amount: 500_000 }),
+          charge({ id: "cancel", state: "cancel", amount: 700_000 }),
+        ],
+      },
+    );
+    expect(built.toolChargeAmount).toBe(1_000_000);
+    expect(built.goods).toBe(5_000_000);
+    expect(built.amountToCollect).toBe(6_480_000);
+    expect(built.settlementTotal).toBe(6_480_000);
+    expect(built.orderTotal).toBe(6_480_000);
+    expect(built.orderReceivable).toBe(6_480_000);
+    expect(built.completed).toBe(false);
+  });
+
+  it("keeps the drafted charge out of the order total and receivable", () => {
+    const built = buildOrderView(
+      ORDER,
+      { id: "customer-1", code: "KH-1", name: "Khách" },
+      null,
+      [line()],
+      new Map([["product-1", "SP-1"]]),
+      { orderPaid: 5_400_000, production: new Map(), toolCharges: [charge({ state: "draft" })] },
+    );
+    expect(built.toolChargeAmount).toBe(0);
+    expect(built.amountToCollect).toBe(5_400_000);
+    expect(built.orderReceivable).toBe(0);
   });
 });

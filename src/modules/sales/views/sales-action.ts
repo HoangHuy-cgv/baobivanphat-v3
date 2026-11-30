@@ -37,7 +37,7 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
   const spec = salesIntents[intent];
   if (spec === undefined) return { status: 400, intent, orderId, error: "unknown_intent" };
   const body = spec.body === undefined ? undefined : spec.body(form);
-  const response = await apiFetch(spec.path(id), {
+  const response = await apiFetch(spec.path(id, form), {
     method: spec.method,
     ...(body === undefined
       ? {}

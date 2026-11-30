@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { can } from "../../access/public.ts";
-import { listCustomers, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
+import { listCustomers, listPrintTools, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
 import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/public.ts";
 import { listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
@@ -212,12 +212,20 @@ export async function getOrderWorkspace(
   const unallocatedReceipts = canAllocateAdvance
     ? await listUnallocatedCustomerReceipts(env, order.customer.id)
     : [];
+  const printTools = can(session.role, "create_tool_charge") === "allow"
+    ? await listPrintTools(env)
+    : [];
+  const canCreateToolCharge =
+    can(session.role, "create_tool_charge") === "allow" &&
+    order.state === "sale" &&
+    !order.completed;
 
   return json(
     {
       order,
       vouchers,
       unallocatedReceipts,
+      printTools,
       nextStep: resolveNextStep(order),
       permissions: {
         employeeId: session.employeeId,
@@ -233,6 +241,9 @@ export async function getOrderWorkspace(
         canToggleInvoiced:
           (session.role === "director" || session.role === "accountant") && order.state === "sale",
         canConfirm: can(session.role, "confirm_sales_order") === "allow" && order.state === "draft",
+        canCreateToolCharge,
+        canApproveToolCharge:
+          can(session.role, "approve_tool_charge") === "allow" && order.state === "sale",
       },
     },
     200,
