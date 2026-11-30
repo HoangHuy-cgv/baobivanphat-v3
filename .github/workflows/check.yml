@@ -114,6 +114,25 @@ jobs:
         if: always()
         run: rm -f .dev.vars
 
+  # A matrix job skipped for a docs-only change leaves no check run under its
+  # shard names, and the branch rule reads a missing check as unsettled. One job
+  # with a fixed name carries the verdict: a failed shard fails it, a skipped
+  # suite passes it.
+  browser_gate:
+    runs-on: ubuntu-latest
+    needs: [scope, check, browser]
+    if: always()
+    steps:
+      - name: Carry the browser verdict
+        env:
+          BROWSER: ${{ needs.browser.result }}
+        run: |
+          echo "browser: $BROWSER"
+          case "$BROWSER" in
+            success|skipped) ;;
+            *) exit 1 ;;
+          esac
+
   evidence:
     runs-on: ubuntu-latest
     needs: [scope]
