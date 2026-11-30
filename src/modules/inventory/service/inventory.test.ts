@@ -409,6 +409,28 @@ describe("stock card", () => {
   });
 });
 
+describe("inactive stock item", () => {
+  it("keeps the card readable, marks it inactive, and refuses a count", async () => {
+    material("m-1", "Mang PET", "meter");
+    ledger({ materialId: "m-1", unit: "meter", micros: 10_000_000, at: T });
+    db.exec("update material set status = 'inactive' where id = 'm-1'");
+    signIn("accountant");
+
+    const card = await answered(await stockCard(env, request("?warehouse=van_phat", { itemId: "m-1" }), "m-1"));
+    expect(card.error).toBeUndefined();
+    expect((card.item as { active: boolean }).active).toBe(false);
+    expect(card.rows as CardRow[]).toHaveLength(1);
+
+    const refused = await answered(
+      await adjustStock(env, request("", { body: { itemId: "m-1", warehouse: "van_phat", actualQuantity: 12 } })),
+    );
+    expect(refused.error).toBe("item_inactive");
+    expect(
+      db.prepare("select count(*) as total from stock_adjustment").get(),
+    ).toEqual({ total: 0 });
+  });
+});
+
 describe("item identity", () => {
   it("refuses an item whose catalog and ledger both carry no unit", () => {
     let code = "";

@@ -269,6 +269,7 @@ export const LABELS = {
     invalid_voucher_state: "Trạng thái phiếu không cho phép thao tác này",
     invalid_warehouse: "Kho không hợp lệ",
     invalid_work_order_state: "Lệnh sản xuất không cho phép thao tác này",
+    item_inactive: "Mặt hàng đã ngừng dùng, không kiểm kê được",
     item_unit_missing: "Hàng này chưa có đơn vị tính",
     line_locked_by_child: "Dòng đơn hàng đã phát sinh lệnh SX, PO, gửi in hoặc giao hàng",
     line_missing_price: "Dòng hàng chưa có đơn giá",
