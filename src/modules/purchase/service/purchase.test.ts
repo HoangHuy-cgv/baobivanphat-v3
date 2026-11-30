@@ -210,6 +210,49 @@ function closeCurrentMonth(): string {
   return month;
 }
 
+describe("purchase order refusals", () => {
+  it("refuses an id that names no purchase order", async () => {
+    signIn("accountant");
+    const read = await answered(await getPurchaseOrder(env, req(), "po-missing"));
+    expect(read).toMatchObject({ status: 404, error: "purchase_order_not_found" });
+    const invoiced = await answered(
+      await togglePurchaseOrderInvoiced(env, req({ invoiced: true }), "po-missing"),
+    );
+    expect(invoiced).toMatchObject({ status: 404, error: "purchase_order_not_found" });
+  });
+
+  it("refuses a non-boolean invoiced flag and any toggle on a cancelled order", async () => {
+    const order = await blowingPurchase();
+    const notBoolean = await answered(
+      await togglePurchaseOrderInvoiced(env, req({ invoiced: "yes" }), order.id),
+    );
+    expect(notBoolean).toMatchObject({ status: 400, error: "invalid_purchase_order_state" });
+
+    const cancelled = po(
+      await answered(await cancelPurchaseOrder(env, req({ reason: "nha cung cap dung" }), order.id)),
+    );
+    expect(cancelled.state).toBe("cancel");
+    const again = await answered(
+      await togglePurchaseOrderInvoiced(env, req({ invoiced: true }), order.id),
+    );
+    expect(again).toMatchObject({ status: 400, error: "invalid_purchase_order_state" });
+    const stored = db.prepare("select invoiced, cancelled_at from purchase_order where id = ?").get(order.id) as {
+      invoiced: number;
+      cancelled_at: number | null;
+    };
+    expect(stored.invoiced).toBe(0);
+    expect(stored.cancelled_at).not.toBeNull();
+  });
+
+  it("refuses an id that names no receipt", async () => {
+    signIn("accountant");
+    const posted = await answered(await postReceipt(env, req(), "receipt-missing"));
+    expect(posted).toMatchObject({ status: 404, error: "receipt_not_found" });
+    const cancelled = await answered(await cancelReceipt(env, req(), "receipt-missing"));
+    expect(cancelled).toMatchObject({ status: 404, error: "receipt_not_found" });
+  });
+});
+
 describe("purchase screen access", () => {
   it("opens the board to director and accountant only", async () => {
     for (const role of ["director", "accountant"] as const) {
