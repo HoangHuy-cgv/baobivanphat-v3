@@ -34,24 +34,6 @@ function eventData(name, event) {
       url: event.pull_request?.html_url ?? null,
       author: event.pull_request?.user?.login ?? null,
     });
-  } else if (name === "check_run") {
-    Object.assign(data, {
-      name: event.check_run?.name ?? null,
-      conclusion: event.check_run?.conclusion ?? null,
-      status: event.check_run?.status ?? null,
-      head_sha: event.check_run?.head_sha ?? null,
-      url: event.check_run?.html_url ?? null,
-      number: event.check_run?.pull_requests?.[0]?.number ?? null,
-    });
-  } else if (name === "workflow_run") {
-    Object.assign(data, {
-      name: event.workflow_run?.name ?? null,
-      conclusion: event.workflow_run?.conclusion ?? null,
-      status: event.workflow_run?.status ?? null,
-      head_sha: event.workflow_run?.head_sha ?? null,
-      url: event.workflow_run?.html_url ?? null,
-      number: event.workflow_run?.pull_requests?.[0]?.number ?? null,
-    });
   } else if (name === "pull_request_review") {
     Object.assign(data, {
       number: event.pull_request?.number ?? null,
@@ -66,14 +48,6 @@ function eventData(name, event) {
 }
 
 function shouldSend(name, event) {
-  if (name === "check_run" || name === "workflow_run") {
-    const conclusion = (name === "workflow_run" ? event.workflow_run : event.check_run)?.conclusion;
-    if (!["failure", "timed_out", "action_required"].includes(conclusion)) {
-      console.log(`check_run conclusion ${conclusion}; skipping.`);
-      return false;
-    }
-  }
-
   if (name === "pull_request_review") {
     const state = event.review?.state;
     if (state !== "changes_requested") {
@@ -86,15 +60,6 @@ function shouldSend(name, event) {
 }
 
 export function deliveryKeyFor(eventName, event) {
-  if ((eventName === "check_run" || eventName === "workflow_run") || eventName === "workflow_run") {
-    const run = eventName === "workflow_run" ? event.workflow_run : event.check_run;
-    const parts = [run?.name, run?.head_sha, run?.conclusion];
-    if (parts.every((part) => typeof part === "string" && part !== "")) {
-      return `${run.name}:${run.head_sha}:${run.conclusion}`;
-    }
-    return null;
-  }
-
   if (eventName === "pull_request") {
     const number = event.pull_request?.number ?? event.number;
     const headSha = event.pull_request?.head?.sha;
@@ -212,7 +177,6 @@ export async function deliver({
 export function targetFor(eventName) {
   const specific = {
     pull_request: "OPENBOT_PR_MERGED_URL",
-    check_run: "OPENBOT_CHECK_FAILED_URL",
     pull_request_review: "OPENBOT_REVIEW_URL",
   }[eventName];
 
