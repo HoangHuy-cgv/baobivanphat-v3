@@ -86,6 +86,7 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   allocation_exceeds_payable: labelFor("error", "allocation_exceeds_payable"),
   over_refund_exceeds_credit: labelFor("error", "over_refund_exceeds_credit"),
   no_permission_refund: labelFor("error", "no_permission_refund"),
+  self_approval: labelFor("error", "self_approval"),
   invalid_voucher_state: labelFor("error", "invalid_voucher_state"),
   settled_month_locked: labelFor("error", "settled_month_locked"),
   invalid_customer: labelFor("error", "invalid_customer"),
@@ -210,6 +211,7 @@ export const UNIT_CHOICES = ACCOUNTING_UNITS;
 export const LEDGER_FILTERS = [
   { id: "all", label: labelFor("time_span", "all") },
   { id: "draft", label: labelFor("cash_voucher_state", "draft") },
+  { id: "unapproved", label: labelFor("cash_voucher_state", "unapproved") },
   { id: "posted", label: labelFor("cash_voucher_state", "posted") },
   { id: "cancel", label: labelFor("cash_voucher_state", "cancel") },
 ] as const;

@@ -125,7 +125,7 @@ export type ReceivableLine =
   | { level: "partner"; partner: ReceivablePartner }
   | { level: "order"; partnerId: string; order: ReceivableOrder };
 
-export const LEDGER_FILTER_STATES = ["draft", "posted", "cancel"] as const;
+export const LEDGER_FILTER_STATES = ["draft", "unapproved", "posted", "cancel"] as const;
 
 export type LedgerFilter = "all" | (typeof LEDGER_FILTER_STATES)[number];
 
@@ -377,6 +377,14 @@ export function ledgerActions(
   orders: readonly ReceivableOrder[],
 ): readonly LedgerAction[] {
   if (row.state === "cancel") return [];
+  if (row.state === "unapproved") {
+    const actions: LedgerAction[] = [];
+    if (role === "director") {
+      actions.push({ type: "post", voucherId: row.id });
+      actions.push({ type: "cancel", voucherId: row.id, reason: "required" });
+    }
+    return actions;
+  }
   if (row.state === "draft") {
     const actions: LedgerAction[] = [];
     if (row.category !== "customer_refund" || role === "director") {

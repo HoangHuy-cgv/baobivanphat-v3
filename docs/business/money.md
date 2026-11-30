@@ -22,7 +22,7 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 | `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
 | `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
 | `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
-| `state` | `enum` | State: `draft` \| `posted` \| `cancel`, plus `unapproved` for the Director approval gate; §2.1 owns the approval and today's bridge. |
+| `state` | `enum` | State: `draft` \| `posted` \| `cancel`, plus `unapproved`: an accountant `PC` waits there until the Director approves it (§2.1); editing it is refused. |
 | `note` | `string` | Narrative explanation of transaction. |
 
 ### 1.2 Allocation lines (`cash_voucher_line`)
@@ -126,7 +126,7 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
          │
          ├───> Accountant creates PT ─────────────────> posted (Immediate ledger posting)
          │
-         ├───> Accountant creates any PC ─────────────> unapproved (today: posted)
+         ├───> Accountant creates any PC ─────────────> unapproved
          │
          └───> Director creates any PT / PC ──────────> posted (Immediate ledger posting)
 ```
@@ -135,24 +135,22 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 | From | Action / Event | To | Required Authority |
 | :--- | :--- | :--- | :--- |
-| `draft` | `APPROVE_VOUCHER` | `posted` | Accountant or Director (for a Sales `PT`, the only `PT` that waits in `draft`). Refuses cancelled orders. |
+| `draft` | `APPROVE_VOUCHER` | `posted` | Accountant or Director (for a Sales `PT`, the only `PT` that waits in `draft`). Refuses cancelled orders. The approver is never the creator (`400 self_approval`). |
 | `draft` | `CANCEL_DRAFT` | `cancel` | Creator (`sales` on own `Đơn hàng` draft), Accountant, or Director. |
-| `unapproved` | `APPROVE_VOUCHER` | `posted` | Director only. |
+| `unapproved` | `APPROVE_VOUCHER` | `posted` | Director only, and never the creator (`400 self_approval`). Moves the money: totals, fund, result, and receivables update on posting. |
 | `unapproved` | `CANCEL_VOUCHER` | `cancel` | Director only, with a reason in `change_log`; the correction is a new voucher. |
 | `posted` | `CANCEL_POSTED` | `cancel` | `Accountant` or `Director` only; writes reason to `change_log`. Permanently forbidden on `blowing_machine` vouchers in settled months and on `50/50` settlement vouchers. |
 
 *Correction on posted vouchers is by cancellation (`state = cancel`) or explicit `cash_voucher_line` unlink/re-allocation on `posted` `PT` (`Accountant`/`Director` only, freeing allocated funds back to `unallocated_amount`, logged in `change_log`); never negative vouchers or hard deletes.*
 
-### 2.1 Spend before approval
+### 2.1 Spend before approval (live since the gate landed)
 
-With the approval gate, every `PC` an accountant records leaves the safe and lands `unapproved`, and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until the approval gate lands, an accountant `PC` posts on create (the bridge below).
+Every `PC` an accountant records leaves the safe and lands `unapproved`, and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once.
 
 * `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
-* `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
+* `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval. An accountant `PC` that is still `unapproved` never satisfies a gate and never counts as paid.
 * Month close refuses while an `unapproved` voucher is dated in the month (§6).
-* The refund guard counts draft and posted refunds (§1.2, §4).
-
-**Bridge.** `/money` gains `unapproved` when an accountant's payment waits for Director approval. Until then an accountant `PC` posts on create.
+* The refund guard counts draft, unapproved, and posted refunds (§1.2, §4).
 
 ---
 
@@ -192,7 +190,7 @@ With the approval gate, every `PC` an accountant records leaves the safe and lan
 
 When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) or short output/customer return creates overpayment (`order_paid > amount_to_collect`, `Cần hoàn khách`):
 1. **Unlink / Re-allocate (`Accountant` / `Director`)**: `cash_voucher_line` references can be unlinked/re-allocated (on cancel or by `PT` line unlink/cancellation), leaving freed amounts on `unallocated_amount` to offset another order from that customer. Sales never unlinks a posted `PT`: a salesperson cancelling a draft that already carries one asks the accountant or the Director to release the money first, and the order screen shows that hand-off instead of an unlink action.
-2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`unapproved -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. A `draft` refund already counts against the overpaid balance, so the guard cannot be passed twice; `order_paid` drops only when the Director posts it.
+2. **Refund Action (`Hoàn khách`)**: If cash/bank return is requested, Accountant or Director creates a `PC` (`customer_refund`) referencing the overpaid `sales_order` or `PT`; strictly `Director` approves (`unapproved -> posted`), which immediately decrements `PT.unallocated_amount` / `order_paid`. A `draft` or `unapproved` refund already counts against the overpaid balance, so the guard cannot be passed twice; `order_paid` drops only when the Director posts it.
 
 ---
 

@@ -1011,7 +1011,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/invalid_quantity` | Số lượng phải lớn hơn 0 (túi phải là số nguyên) | Quantity `<= 0` or fractional on integer `piece` group |
 | `error/invalid_unit_price` | Đơn giá phải là số nguyên lớn hơn 0 và không thấp hơn giá niêm yết (với Túi NGCS của Kinh doanh) | Invalid unit price or `tui_ngcs` below `selling_price` |
 | `error/invalid_tool_charge` | Phí trục hoặc khuôn in không hợp lệ cho loại đơn này | Cylinder/plate fee invalid for current `print_type` / `order_type` |
-| `error/self_approval` | Người tạo phiếu phí trục không được tự duyệt | The approver is the same employee who created the draft |
+| `error/self_approval` | Người tạo phiếu không được tự duyệt | The approver is the same employee who created the voucher or charge |
 | `error/invalid_tool_charge_state` | Trạng thái phí trục không cho phép thao tác này | A tool charge outside `draft` cannot be edited, approved, or cancelled |
 | `error/tool_charge_not_found` | Không tìm thấy phiếu phí trục | A tool charge ID names no charge on the order |
 | `error/mixed_product_group` | Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm | Lines mix incompatible `product_group` values |

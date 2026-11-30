@@ -350,6 +350,7 @@ describe("blowing month close", () => {
     expect(created.status).toBe(400);
     expect(created.error).toBe("settled_month_locked");
 
+    signIn("director");
     const approved = await readVoucher(await approveVoucher(env, voucherReq(), "draft-9", SEPT));
     expect(approved.status).toBe(400);
     expect(approved.error).toBe("settled_month_locked");

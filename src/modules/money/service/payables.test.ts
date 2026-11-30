@@ -17,7 +17,7 @@ vi.mock("./session.ts", async () => {
 });
 
 import { moneyBoard } from "./board.ts";
-import { allocateVoucherToOrder, createCashPaymentVoucher } from "./vouchers.ts";
+import { allocateVoucherToOrder, approveVoucher, createCashPaymentVoucher } from "./vouchers.ts";
 
 const SUPPLIER = "supplier-film";
 const OTHER = "supplier-other";
@@ -45,6 +45,19 @@ async function answered(response: Response): Promise<{ status: number; error?: s
 
 function pay(amount: number, allocations: unknown[], partnerId = SUPPLIER) {
   return createCashPaymentVoucher(env, req({ category: "supplier_payment", partnerId, account: "cash", amount, allocations }));
+}
+
+async function postedPay(amount: number, allocations: unknown[], partnerId = SUPPLIER): Promise<string> {
+  signIn("accountant");
+  const created = (await (await pay(amount, allocations, partnerId)).json()) as {
+    voucher?: { id: string; state: string };
+  };
+  if (created.voucher?.state !== "unapproved") throw new Error("expected an unapproved payment");
+  signIn("director");
+  const approved = await answered(await approveVoucher(env, req({}), created.voucher.id));
+  if (approved.status !== 200) throw new Error(`expected approval, got ${approved.status}`);
+  signIn("accountant");
+  return created.voucher.id;
 }
 
 beforeEach(() => {
@@ -83,7 +96,12 @@ describe("supplier payables", () => {
     signIn("accountant");
     expect((await answered(await pay(400_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 400_000 }]))).status).toBe(201);
     const response = await moneyBoard(env, req(undefined, "GET"));
-    const body = (await response.json()) as MoneyBoard;
+    const draftBody = (await response.json()) as MoneyBoard;
+    expect(draftBody.payables.total).toBe(5_000_000 + 490_000 + 400_000);
+
+    await postedPay(400_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 400_000 }]);
+    const posted = await moneyBoard(env, req(undefined, "GET"));
+    const body = (await posted.json()) as MoneyBoard;
     expect(body.payables.total).toBe(5_000_000 + 490_000);
     const film = body.payables.partners.find((partner) => partner.partnerId === SUPPLIER);
     expect(film).toEqual(
@@ -107,7 +125,11 @@ describe("supplier payables", () => {
     const missing = await answered(await pay(10_000, [{ referenceType: "purchase_order", referenceId: "po-x", allocatedAmount: 10_000 }]));
     expect(missing.error).toBe("invalid_reference");
 
-    expect((await answered(await pay(5_000_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 5_000_000 }]))).status).toBe(201);
+    const full = await answered(await pay(5_000_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 5_000_000 }]));
+    expect(full.status).toBe(201);
+    signIn("director");
+    expect((await answered(await approveVoucher(env, req({}), (full.voucher as { id: string }).id))).status).toBe(200);
+    signIn("accountant");
     const second = await answered(await pay(500_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 500_000 }]));
     expect(second.error).toBe("allocation_exceeds_payable");
   });
@@ -125,7 +147,14 @@ describe("supplier payables", () => {
     const created = await answered(await pay(300_000, []));
     expect(created.status).toBe(201);
     const voucher = created.voucher as { id: string; state: string };
-    expect(voucher.state).toBe("posted");
+    expect(voucher.state).toBe("unapproved");
+    const blocked = await answered(
+      await allocateVoucherToOrder(env, req({ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 300_000 }), voucher.id),
+    );
+    expect(blocked.error).toBe("invalid_voucher_state");
+    signIn("director");
+    expect((await answered(await approveVoucher(env, req({}), voucher.id))).status).toBe(200);
+    signIn("accountant");
     const allocated = await answered(
       await allocateVoucherToOrder(env, req({ referenceType: "print_job", referenceId: "in-1", allocatedAmount: 300_000 }), voucher.id),
     );

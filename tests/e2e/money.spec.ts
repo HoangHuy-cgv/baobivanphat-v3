@@ -267,6 +267,56 @@ test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"
   await expect(page.getByRole("dialog")).toContainText("+500.000 đ");
 });
 
+test("accountant PC waits in Chờ duyệt and posts only on director approval", { tag: ["@Y10"] }, async ({
+  browser,
+  request,
+}) => {
+  await resetFixture(request);
+
+  const accountantContext = await browser.newContext();
+  const accountant = await accountantContext.newPage();
+  await establishSession(accountant, ACCOUNTANT);
+
+  const created = await accountant.request.post("/api/money/payments", {
+    data: { category: "operations", account: "cash", amount: 250000 },
+  });
+  expect(created.status()).toBe(201);
+  const { voucher } = (await created.json()) as { voucher: { id: string; state: string } };
+  expect(voucher.state).toBe("unapproved");
+
+  await accountant.goto("/money?status=unapproved");
+  const pendingRow = accountant
+    .getByTestId("money-ledger-table")
+    .getByRole("row")
+    .filter({ hasText: "250.000" });
+  await expect(pendingRow).toBeVisible();
+  await expect(
+    accountant.getByTestId("money-ledger-table").getByRole("row").filter({ hasText: "250.000" }),
+  ).toHaveCount(1);
+  await pendingRow.click();
+  await expect(accountant.getByRole("dialog")).toContainText("Chờ duyệt");
+  await expect(
+    accountant.getByRole("dialog").getByRole("button", { name: "Ghi sổ", exact: true }),
+  ).toHaveCount(0);
+  await accountant.screenshot({ path: `${test.info().outputDir}/pc-unapproved.png`, fullPage: true });
+  await accountant.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
+
+  const directorContext = await browser.newContext();
+  const director = await directorContext.newPage();
+  await establishSession(director, DIRECTOR);
+  const approved = await director.request.post(`/api/money/vouchers/${voucher.id}/approve`);
+  expect(approved.status()).toBe(200);
+  expect(((await approved.json()) as { voucher: { state: string } }).voucher.state).toBe("posted");
+
+  await director.goto("/money?status=posted");
+  await expect(
+    director.getByTestId("money-ledger-table").getByRole("row").filter({ hasText: "250.000" }),
+  ).toBeVisible();
+  await director.screenshot({ path: `${test.info().outputDir}/pc-posted.png`, fullPage: true });
+  await accountant.context().close();
+  await director.context().close();
+});
+
 test("sales and warehouse are refused on both /money and /blowing, and accountant sees both", { tag: ["@Y10"] }, async ({
   browser,
   request,
@@ -306,6 +356,41 @@ test("sales and warehouse are refused on both /money and /blowing, and accountan
   await expect(page.getByTestId("blowing-month")).toBeVisible();
   await expect(page.locator(".money-kpi--static")).toHaveCount(4);
   await context.close();
+});
+
+test("accountant PC waits in Chờ duyệt and posts only on director approval", { tag: ["@Y10"] }, async ({
+  page,
+  request,
+}) => {
+  await resetFixture(request);
+  await establishSession(page, ACCOUNTANT);
+
+  const created = await page.request.post("/api/money/payments", {
+    data: { category: "operations", account: "cash", amount: 250000 },
+  });
+  expect(created.status()).toBe(201);
+  const { voucher } = (await created.json()) as { voucher: { id: string; state: string } };
+  expect(voucher.state).toBe("unapproved");
+
+  await page.goto("/money?status=unapproved");
+  const pendingRow = page.getByTestId("money-ledger-table").getByRole("row").filter({ hasText: "250.000" });
+  await expect(pendingRow).toBeVisible();
+  await pendingRow.click();
+  await expect(page.getByRole("dialog")).toContainText("Chờ duyệt");
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Ghi sổ", exact: true })).toHaveCount(0);
+  await page.screenshot({ path: `${test.info().outputDir}/pc-unapproved.png`, fullPage: true });
+  await page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
+
+  await establishSession(page, DIRECTOR);
+  const approved = await page.request.post(`/api/money/vouchers/${voucher.id}/approve`);
+  expect(approved.status()).toBe(200);
+  expect(((await approved.json()) as { voucher: { state: string } }).voucher.state).toBe("posted");
+
+  await page.goto("/money?status=posted");
+  await expect(
+    page.getByTestId("money-ledger-table").getByRole("row").filter({ hasText: "250.000" }),
+  ).toBeVisible();
+  await page.screenshot({ path: `${test.info().outputDir}/pc-posted.png`, fullPage: true });
 });
 
 test("dual-role partner supplier_refund hides unallocated amount and allocation controls and is excluded from Hoàn khách", { tag: ["@Y10"] }, async ({

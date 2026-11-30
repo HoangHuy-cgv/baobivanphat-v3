@@ -165,6 +165,32 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(paidAfter.get(ORDER_1)).toBe(5_000_000);
   });
 
+  it("parks an accountant PC as unapproved, moves nothing, and posts only on director approval", async () => {
+    signIn("accountant");
+    const created = await readJson(
+      await createCashPaymentVoucher(
+        env,
+        req({ category: "operations", account: "cash", unit: "van_phat", amount: 100_000 }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    expect(created.voucher?.state).toBe("unapproved");
+
+    const stored = db.prepare("select posted_by, posted_at from cash_voucher where id = ?").get(
+      created.voucher!.id,
+    ) as { posted_by: string | null; posted_at: number | null };
+    expect(stored).toEqual({ posted_by: null, posted_at: null });
+
+    signIn("director");
+    const approved = await readJson(await approveVoucher(env, req(), created.voucher!.id));
+    expect(approved.status).toBe(200);
+    expect(approved.voucher?.state).toBe("posted");
+    const posted = db.prepare("select posted_by from cash_voucher where id = ?").get(
+      created.voucher!.id,
+    ) as { posted_by: string | null };
+    expect(posted.posted_by).not.toBeNull();
+  });
+
   it("lets sales cancel only own draft PT and blocks sales from cancelling posted PT", async () => {
     signIn("sales", SELLER);
     const drafted = await readJson(
@@ -432,7 +458,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       ),
     );
     expect(refund.status).toBe(201);
-    expect(refund.voucher?.state).toBe("draft");
+    expect(refund.voucher?.state).toBe("unapproved");
     db.exec(`update partner set status = 'inactive' where id = '${CUSTOMER}'`);
 
     signIn("director");
@@ -816,7 +842,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
     expect(refund.status).toBe(201);
     expect(refund.voucher?.category).toBe("customer_refund");
-    expect(refund.voucher?.state).toBe("draft");
+    expect(refund.voucher?.state).toBe("unapproved");
     expect(refund.voucher?.lines[0]?.referenceCode).toBe("DH-2611-001");
 
     signIn("director");
@@ -865,7 +891,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect((await readPaidAmountsForOrders(env, [ORDER_1])).get(ORDER_1)).toBe(2_000_000);
   });
 
-  it("edits a refund draft only up to the remaining credit", async () => {
+  it("keeps an unapproved refund immutable: no edit, director cancel then a new voucher", async () => {
     signIn("accountant");
     await createCashReceiptVoucher(
       env,
@@ -882,14 +908,26 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     const edited = await readJson(
       await updateDraftVoucher(env, req({ amount: 4_000_000 }), refund.voucher!.id),
     );
-    expect(edited.status).toBe(200);
-    expect(edited.voucher?.amount).toBe(4_000_000);
+    expect(edited.status).toBe(400);
+    expect(edited.error).toBe("voucher_not_editable");
 
-    const over = await readJson(
-      await updateDraftVoucher(env, req({ amount: 6_000_000 }), refund.voucher!.id),
+    signIn("director");
+    const cancelled = await readJson(
+      await cancelVoucher(env, req({ reason: "sai so tien, lap phieu moi" }), refund.voucher!.id),
     );
-    expect(over.status).toBe(400);
-    expect(over.error).toBe("over_refund_exceeds_credit");
+    expect(cancelled.status).toBe(200);
+    expect(cancelled.voucher?.state).toBe("cancel");
+
+    signIn("accountant");
+    const replacement = await readJson(
+      await createCashRefund(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 4_000_000 }),
+      ),
+    );
+    expect(replacement.status).toBe(201);
+    expect(replacement.voucher?.state).toBe("unapproved");
+    expect(replacement.voucher?.amount).toBe(4_000_000);
   });
 
   it("refuses a zero and a fractional receipt amount as invalid_voucher_amount", async () => {
@@ -960,16 +998,21 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       ),
     );
     expect(refund.status).toBe(201);
-    expect(refund.voucher?.state).toBe("draft");
+    expect(refund.voucher?.state).toBe("unapproved");
+
+    signIn("accountant", "employee-accountant-2");
+    const otherPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    expect(otherPost.status).toBe(403);
+    expect(otherPost.error).toBe("no_permission_refund");
 
     signIn("accountant");
-    const accountantPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
-    expect(accountantPost.status).toBe(403);
-    expect(accountantPost.error).toBe("no_permission_refund");
+    const ownPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
+    expect(ownPost.status).toBe(400);
+    expect(ownPost.error).toBe("self_approval");
     const stored = db
       .prepare("select state from cash_voucher where id = ?")
       .get(refund.voucher!.id) as { state: string };
-    expect(stored.state).toBe("draft");
+    expect(stored.state).toBe("unapproved");
 
     signIn("director");
     const directorPost = await readJson(await approveVoucher(env, req(), refund.voucher!.id));
@@ -1038,7 +1081,7 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
     expect(created.status).toBe(201);
     expect(created.voucher?.category).toBe("other");
-    expect(created.voucher?.state).toBe("posted");
+    expect(created.voucher?.state).toBe("unapproved");
 
     const refund = await readJson(
       await createCashPaymentVoucher(

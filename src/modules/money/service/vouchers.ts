@@ -325,7 +325,7 @@ export async function createCashReceiptVoucher(
       throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
     }
 
-    const state = initialVoucherState(session.role, category);
+    const state = initialVoucherState(session.role, "receive", category);
     const stored = await createVoucherRecord(
       env,
       session.actor,
@@ -598,15 +598,16 @@ export async function approveVoucher(
   try {
     const current = await readVoucherRow(env, voucherId);
     if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
-    if (current.state !== "draft") {
-      throw new MoneyError("invalid_voucher_state", "only draft vouchers can be posted");
+    if (current.state !== "draft" && current.state !== "unapproved") {
+      throw new MoneyError("invalid_voucher_state", "only a draft or unapproved voucher can be posted");
+    }
+    if (current.createdBy === session.employeeId) {
+      throw new MoneyError("self_approval", "the creator never approves their own voucher");
     }
     if (current.category === "customer_refund" && permissionLevel(session, "approve_cash_refund") !== "allow") {
       throw new MoneyError("no_permission_refund", "only director approves customer refund");
     }
-    if (current.settlementMonth !== null) {
-      throw new MoneyError("settled_month_locked", "settlement voucher is locked");
-    }
+    if (current.state === "unapproved" && session.role !== "director") return forbidden();
     await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
     if (current.category === "customer_refund") {
       const lines = await listVoucherLines(env, current.id);
@@ -643,7 +644,7 @@ export async function approveVoucher(
       entity: "cash_voucher",
       entityId: current.id,
       field: "state",
-      before: "draft",
+      before: current.state,
       after: "posted",
     });
     const updated = await readVoucherRow(env, current.id);
@@ -678,6 +679,12 @@ export async function cancelVoucher(
     const body = (await readJson(request)) as Record<string, unknown> | null;
     const reason = body !== null && typeof body === "object" ? textOrNull(body.reason) : null;
 
+    if (current.state === "unapproved") {
+      if (session.role !== "director") return forbidden();
+      if (reason === null) {
+        throw new MoneyError("missing_reason", "cancelling an unapproved voucher requires a reason");
+      }
+    }
     if (current.state === "draft") {
       const perm = permissionLevel(session, "cancel_draft_voucher");
       if (perm === "deny") return forbidden();
@@ -920,7 +927,7 @@ export async function createCashPaymentVoucher(
       throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
     }
 
-    const state = initialVoucherState(session.role, category);
+    const state = initialVoucherState(session.role, "pay", category);
     const stored = await createVoucherRecord(
       env,
       session.actor,

@@ -323,7 +323,7 @@ export const LABELS = {
     refund_target_missing: "Vui lòng chọn đơn hàng hoặc phiếu thu cần hoàn",
     scrap_item_missing: "Chưa có vật tư phế liệu cho loại này",
     second_role: "Mỗi nhân viên chỉ được giữ đúng 1 vai trò",
-    self_approval: "Người tạo phiếu phí trục không được tự duyệt",
+    self_approval: "Người tạo phiếu không được tự duyệt",
     settled_month_locked: "Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại",
     silk_job_pending: "Hàng in lụa chưa về hết, chưa được giao",
     silk_supplier_missing: "Chưa có nhà in lụa đang hoạt động",
