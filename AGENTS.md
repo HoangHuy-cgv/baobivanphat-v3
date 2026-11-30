@@ -15,7 +15,7 @@ A rule only a document states is a rule that drifts.
 - `pnpm check` - the local gate. It runs every step, prints a summary, and exits non-zero if any step failed.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
 - `node scripts/check-refusals.mjs` - one message per refusal code, and a code nothing emits is a label nobody can see. It also holds the shrinking list of codes no test names.
-- `pnpm test:e2e [spec]` - browser suite. CI runs it on every pull request that changes app code: `src/`, `api/`, `app/`, `public/`, `tests/e2e/`, `drizzle/`, a dependency lock, or a build config. Run the one affected spec locally before pushing.
+- `pnpm test:e2e [spec]` - browser suite. CI runs it on every pull request that changes app code: `src/`, `api/`, `app/`, `public/`, `tests/e2e/`, `drizzle/`, a dependency lock, or a build config. Run the one affected spec locally before pushing. On the VPS, leave the browser suite to CI: two cores, and its three shards already run there; reproduce a CI failure here only when the artifact does not explain it.
 - `pnpm db:migrate` - apply `drizzle/*.sql` in order to local dev DB.
 - `node scripts/control-v3.mjs doctor` - verify dev instance before driving UI.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` - runtime evidence artifacts.
