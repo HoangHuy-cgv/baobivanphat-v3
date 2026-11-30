@@ -251,6 +251,24 @@ describe("employee master", () => {
     expect(refused.status).toBe(403);
   });
 
+  it("refuses employee ids that name no employee", async () => {
+    signIn("user-director");
+    const moved = await updateEmployeeRole(
+      env,
+      request("PATCH", "http://local/api/access/employees/employee-missing", { role: "accountant" }),
+      "employee-missing",
+    );
+    expect(await moved.json()).toEqual({ error: "employee_not_found" });
+    expect(moved.status).toBe(404);
+    const offboarded = await deactivateEmployeeMaster(
+      env,
+      request("POST", "http://local/api/access/employees/employee-missing/deactivate", {}),
+      "employee-missing",
+    );
+    expect(await offboarded.json()).toEqual({ error: "employee_not_found" });
+    expect(offboarded.status).toBe(404);
+  });
+
   it("history shows the hire, the move, and the offboard", async () => {
     signIn("user-director");
     await updateEmployeeRole(

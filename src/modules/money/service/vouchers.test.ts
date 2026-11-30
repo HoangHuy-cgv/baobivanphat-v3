@@ -1058,4 +1058,30 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
       ).status,
     ).toBe(403);
   });
+  it("refuses an account outside the supported set and writes no voucher", async () => {
+    signIn("accountant");
+    const before = (db.prepare("select count(*) as total from cash_voucher").get() as { total: number }).total;
+    const refused = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "bogus", amount: 5_000_000 }),
+      ),
+    );
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("invalid_account");
+    const after = (db.prepare("select count(*) as total from cash_voucher").get() as { total: number }).total;
+    expect(after).toBe(before);
+  });
+
+  it("refuses a voucher list whose kind is neither receive nor pay", async () => {
+    signIn("accountant");
+    const refused = await listVouchersRoute(
+      env,
+      new Request("http://local/api/money/vouchers?kind=bogus"),
+    );
+    const body = (await refused.json()) as { error?: string };
+    expect(refused.status).toBe(400);
+    expect(body.error).toBe("invalid_kind");
+  });
+
 });

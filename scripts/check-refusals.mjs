@@ -22,8 +22,6 @@ const IN_BOTH = new Set(["no_permission"]);
 
 // Emitted today, named by no test. Only delete from this list.
 const UNTESTED = new Set([
-  "ask_accountant_release_deposit", "change_password_failed", "current_password_wrong",
-  "employee_not_found", "invalid_account", "invalid_count_quantity", "invalid_kind",
   "invalid_owner", "invalid_page",
   "invalid_stock_window",
   "line_not_found",

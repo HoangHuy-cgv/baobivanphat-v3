@@ -23,6 +23,36 @@ test("A1 first sign-in: refuse access until the temporary password is changed", 
     expect(await refused.json()).toEqual({ error: "must_change_password" });
     await expect(page).toHaveURL(/\/change-password$/);
 
+    await test.step("current_password_wrong: a wrong current password stays on the form", async () => {
+      await page.locator("#currentPassword").fill(`${TEMP_PASSWORD}-sai`);
+      await page.locator("#newPassword").fill(NEW_PASSWORD);
+      await page.locator("#confirmPassword").fill(NEW_PASSWORD);
+      const [refused] = await Promise.all([
+        page.waitForResponse(
+          (response) => new URL(response.url()).pathname === "/api/auth/change-password",
+        ),
+        page.locator('button[type="submit"]').click(),
+      ]);
+      expect(refused.status()).toBe(400);
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(page).toHaveURL(/\/change-password$/);
+    });
+
+    await test.step("change_password_failed: a rejected new password stays on the form", async () => {
+      await page.locator("#currentPassword").fill(TEMP_PASSWORD);
+      await page.locator("#newPassword").fill("abc");
+      await page.locator("#confirmPassword").fill("abc");
+      const [refused] = await Promise.all([
+        page.waitForResponse(
+          (response) => new URL(response.url()).pathname === "/api/auth/change-password",
+        ),
+        page.locator('button[type="submit"]').click(),
+      ]);
+      expect(refused.status()).toBe(400);
+      await expect(page.getByRole("alert")).toBeVisible();
+      await expect(page).toHaveURL(/\/change-password$/);
+    });
+
     await page.locator("#currentPassword").fill(TEMP_PASSWORD);
     await page.locator("#newPassword").fill(NEW_PASSWORD);
     await page.locator("#confirmPassword").fill(NEW_PASSWORD);

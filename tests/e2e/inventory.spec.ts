@@ -113,6 +113,12 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
   await expect(page.getByTestId("inventory-card-error")).toContainText(
     "Số thực tế trùng với số sổ sách",
   );
+  await test.step("invalid_count_quantity: a count that is not a number keeps the drawer open on its error", async () => {
+    await page.getByTestId("inventory-adjust-input").fill("abc");
+    await page.getByTestId("inventory-adjust-save").click();
+    await expect(page.getByTestId("inventory-card-error")).toBeVisible();
+    await expect(page.getByTestId("inventory-adjust-input")).toBeVisible();
+  });
   await page.getByTestId("inventory-adjust-cancel").click();
   await page.getByRole("button", { name: "Đóng" }).click();
 
