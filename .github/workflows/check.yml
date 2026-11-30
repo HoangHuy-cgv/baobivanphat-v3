@@ -207,24 +207,13 @@ jobs:
           # attempt, it never judged the code. A skipped run is not a verdict
           # either: a label edit re-runs only the light jobs, so the same head
           # carries a skipped `check` next to the successful one, and letting
-          # `skipped` vote would turn a green head into a failure. Drop both and
-          # keep every remaining vote. This is safe because the merge job only
-          # runs when this run's own scope, check, browser and ui_review jobs are
-          # green, and a skipped-only head is refused further down: a name with
-          # nothing left to vote becomes `skipped`, which is not `success`.
+          # `skipped` vote would turn a green head into a failure. A rerun on the
+          # same head, for example after the pull request body was fixed, adds a
+          # second run under the same name, so only the newest surviving run of
+          # each name counts and an older failure cannot outvote it. Each browser
+          # shard keeps its own name and its own vote.
           checks=$(gh api "repos/$GH_REPO/commits/$HEAD/check-runs?per_page=100" \
-            --jq '[.check_runs[]
-                   | select(.name == "check" or .name == "evidence" or (.name | startswith("browser")))
-                   | {name, conclusion, started_at}]
-                  | sort_by(.started_at)
-                  | group_by(.name | if startswith("browser") then "browser" else . end)
-                  | map({(.[0].name | if startswith("browser") then "browser" else . end):
-                      (map(select(.conclusion != "cancelled" and .conclusion != "skipped") | .conclusion)
-                       | unique
-                       | if length == 0 then "skipped"
-                         elif . == ["success"] then "success"
-                         else "failure" end)})
-                  | add')
+            | node scripts/merge-gate.mjs)
           echo "$checks"
           for name in check evidence; do
             got=$(printf '%s' "$checks" | jq -r --arg n "$name" '.[$n] // "missing"')
@@ -233,15 +222,23 @@ jobs:
               exit 1
             fi
           done
-          browser=$(printf '%s' "$checks" | jq -r '.browser // "missing"')
-          if [ "$BROWSER_EXPECTED" = "true" ] && [ "$browser" != "success" ]; then
-            echo "::error::browser on $HEAD is $browser, but this change starts it" >&2
+          shards=$(printf '%s' "$checks" | jq -r 'keys[] | select(startswith("browser"))')
+          if [ "$BROWSER_EXPECTED" = "true" ] && [ -z "$shards" ]; then
+            echo "::error::no browser shard reported on $HEAD, but this change starts the suite" >&2
             exit 1
           fi
-          case "$browser" in
-            success|skipped) echo "browser on $HEAD is $browser." ;;
-            *) echo "::error::browser on $HEAD is $browser" >&2; exit 1 ;;
-          esac
+          while IFS= read -r shard; do
+            [ -n "$shard" ] || continue
+            got=$(printf '%s' "$checks" | jq -r --arg n "$shard" '.[$n]')
+            if [ "$got" != "success" ] && [ "$BROWSER_EXPECTED" = "true" ]; then
+              echo "::error::$shard on $HEAD is $got, but this change starts the suite" >&2
+              exit 1
+            fi
+            case "$got" in
+              success|skipped) echo "$shard on $HEAD is $got." ;;
+              *) echo "::error::$shard on $HEAD is $got" >&2; exit 1 ;;
+            esac
+          done <<< "$shards"
       - name: Require ui-reviewed when the change is an interaction
         if: needs.scope.outputs.ui == 'true'
         env:
