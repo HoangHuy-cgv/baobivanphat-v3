@@ -196,6 +196,46 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await page.getByTestId("return-reason-wrong-spec").click();
 
+  await test.step("a return draft saves without a photo and posting it is refused", async () => {
+    const qty = page.locator('input[data-testid^="return-qty-input-"]').first();
+    await qty.fill("10");
+    const [drafted] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith("/return") &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("return-draft-btn").click(),
+    ]);
+    expect(drafted.status()).toBe(201);
+    const draftedBody = (await drafted.json()) as {
+      order: { receipts: { id: string; isReturn: boolean; state: string; proofPhotoKey: string | null }[] };
+    };
+    const draft = draftedBody.order.receipts.find((entry) => entry.isReturn && entry.state === "receipt_draft");
+    expect(draft?.proofPhotoKey).toBeNull();
+    const blocked = await page.request.post(`/api/purchase/receipts/${draft?.id ?? ""}/post`);
+    expect(blocked.status()).toBe(400);
+    expect(((await blocked.json()) as { error?: string }).error).toBe("missing_proof_photo");
+    const uploaded = await page.request.post("/api/purchase/uploads/return-photo", {
+      multipart: {
+        file: { name: "return-proof.png", mimeType: "image/png", buffer: TINY_PNG },
+      },
+    });
+    expect(uploaded.status()).toBe(201);
+    const uploadBody = (await uploaded.json()) as { key: string };
+    const posted = await page.request.post(`/api/purchase/receipts/${draft?.id ?? ""}/post`, {
+      data: { proofPhotoKey: uploadBody.key },
+    });
+    expect(posted.status()).toBe(200);
+    const postedBody = (await posted.json()) as {
+      order: { receipts: { id: string; state: string }[] };
+    };
+    expect(postedBody.order.receipts.find((entry) => entry.id === draft?.id)?.state).toBe("receipt_done");
+    await page.getByTestId("po-return-open-btn").click();
+    await expect(page.getByTestId("return-submit-btn")).toBeVisible();
+    await page.getByTestId("return-reason-wrong-spec").click();
+  });
+
   await test.step("photo_upload_failed: a failed upload keeps the drawer on its error and stores no photo", async () => {
     const upload = "**/api/purchase/uploads/return-photo";
     await page.route(upload, (route) =>

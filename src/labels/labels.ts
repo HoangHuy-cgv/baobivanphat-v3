@@ -76,6 +76,7 @@ export const LABELS = {
     save: "Lưu",
     save_delivery_draft: "Lưu nháp giao",
     save_materials: "Lưu vật tư",
+    save_return_draft: "Lưu nháp trả",
     sign_in: "Đăng nhập",
     sign_out: "Đăng xuất",
     stock_count: "Kiểm kê",

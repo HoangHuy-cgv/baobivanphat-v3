@@ -21,6 +21,7 @@ export function PurchaseReturnDrawer({
     proofPhotoKey: string;
     note?: string;
     lines: Array<{ lineId: string; quantity: number }>;
+    draft: boolean;
   }) => Promise<void>;
 }) {
   const availableReceipts = (order?.receipts ?? []).filter(
@@ -94,9 +95,9 @@ export function PurchaseReturnDrawer({
     }
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (draft: boolean) => {
     if (!activeReceipt) return;
-    if (!photoKey) {
+    if (!draft && !photoKey) {
       setErrorMsg(labelFor("error", "photo_required"));
       return;
     }
@@ -123,6 +124,7 @@ export function PurchaseReturnDrawer({
         proofPhotoKey: photoKey,
         note: note.trim() || undefined,
         lines,
+        draft,
       });
       onClose();
     } catch (err: unknown) {
@@ -270,8 +272,17 @@ export function PurchaseReturnDrawer({
         </button>
         <button
           type="button"
+          className="button button--secondary"
+          onClick={() => handleSubmit(true)}
+          disabled={submitting || uploading}
+          data-testid="return-draft-btn"
+        >
+          {labelFor("action", "save_return_draft")}
+        </button>
+        <button
+          type="button"
           className="button button--primary"
-          onClick={handleSubmit}
+          onClick={() => handleSubmit(false)}
           disabled={submitting || uploading}
           data-testid="return-submit-btn"
         >

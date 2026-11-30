@@ -6,6 +6,7 @@ import {
   findPurchaseOrderIdForReceipt,
   member,
   parseMicros,
+  attachReturnPhoto,
   postDraftReceipt,
   receiveGoods,
   RETURN_REASONS,
@@ -79,8 +80,11 @@ export function createSupplierReturn(env: Env, request: Request, receiptId: stri
       throw new SupplyError("invalid_return_reason", "reason is wrong_spec, damaged, or print_error");
     }
     const proofPhotoKey = optionalText(body.proofPhotoKey);
-    if (proofPhotoKey === null) throw new SupplyError("missing_proof_photo", "a supplier return carries its photo");
-    await assertPhotoStored(env, proofPhotoKey);
+    if (proofPhotoKey === null) {
+      if (post) throw new SupplyError("missing_proof_photo", "a supplier return needs its proof photo before posting");
+    } else {
+      await assertPhotoStored(env, proofPhotoKey);
+    }
     const entry = await returnGoods(env, session.actor, session.employeeId, record, {
       lines: parseReceiptLines(record, body.lines),
       note: optionalText(body.note),
@@ -99,10 +103,20 @@ async function recordForReceipt(env: Env, receiptId: string): Promise<PurchaseOr
 
 export function postReceipt(env: Env, request: Request, receiptId: string): Promise<Response> {
   return withSession(env, request, { screen: true }, async (session) => {
-    const record = await recordForReceipt(env, receiptId);
+    let record = await recordForReceipt(env, receiptId);
     const entry = record.receipts.find((item) => item.id === receiptId);
     if (!allowed(session, entry?.isReturn === true ? "post_supplier_return" : "post_receipt")) {
       return json({ error: "no_permission" }, 403);
+    }
+    if (entry?.isReturn === true && entry.proofPhotoKey === null) {
+      const body = await readBody(request);
+      const proofPhotoKey = optionalText(body.proofPhotoKey);
+      if (proofPhotoKey === null) {
+        throw new SupplyError("missing_proof_photo", "a supplier return needs its proof photo before posting");
+      }
+      await assertPhotoStored(env, proofPhotoKey);
+      await attachReturnPhoto(env, session.actor, record, receiptId, proofPhotoKey);
+      record = await recordForReceipt(env, receiptId);
     }
     await postDraftReceipt(env, session.actor, session.employeeId, record, receiptId);
     return respond(env, session, record, receiptId, 200);

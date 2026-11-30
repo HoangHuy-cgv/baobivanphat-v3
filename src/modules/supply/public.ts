@@ -46,6 +46,7 @@ export {
   type PrintReturnInput,
 } from "./service/print-jobs.ts";
 export {
+  attachReturnPhoto,
   cancelDraftReceipt,
   cancelPurchaseOrderRecord,
   closePurchaseOrderRecord,

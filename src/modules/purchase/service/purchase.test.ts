@@ -395,6 +395,49 @@ describe("order-driven purchase orders", () => {
     expect(ledger().map((row) => row.quantity_micros)).toEqual([1_000_000_000, -100_000_000]);
   });
 
+  it("saves a return draft without a photo, blocks posting it, and posts once a photo is attached", async () => {
+    const order = await orderPurchase();
+    const received = await receive(order, 100);
+    const source = received.receipts[0]?.id ?? "";
+    signIn("accountant");
+
+    const drafted = po(
+      await answered(
+        await createSupplierReturn(
+          env,
+          req({
+            draft: true,
+            reason: "damaged",
+            lines: [{ lineId: order.lines[0]?.id, quantity: 40 }],
+          }),
+          source,
+        ),
+      ),
+    );
+    const draftReturn = drafted.receipts.find((entry) => entry.isReturn);
+    expect(draftReturn?.state).toBe("receipt_draft");
+    expect(
+      db.prepare("select proof_photo_key from receipt where id = ?").get(draftReturn?.id ?? ""),
+    ).toEqual({ proof_photo_key: null });
+
+    const blocked = await answered(await postReceipt(env, req(), draftReturn?.id ?? ""));
+    expect(blocked).toMatchObject({ status: 400, error: "missing_proof_photo" });
+    expect(
+      db.prepare("select state from receipt where id = ?").get(draftReturn?.id ?? ""),
+    ).toEqual({ state: "receipt_draft" });
+
+    const photo = await answered(
+      await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: PNG })),
+    );
+    const posted = po(
+      await answered(await postReceipt(env, req({ proofPhotoKey: photo.key }), draftReturn?.id ?? "")),
+    );
+    expect(posted.receipts.find((entry) => entry.id === draftReturn?.id)?.state).toBe("receipt_done");
+    expect(db.prepare("select state from receipt where id = ?").get(draftReturn?.id ?? "")).toEqual({
+      state: "receipt_done",
+    });
+  });
+
   it("closes short on the receipt itself and refuses a cancel with no reason", async () => {
     const order = await orderPurchase();
     expect((await answered(await cancelPurchaseOrder(env, req({}), order.id))).error).toBe("missing_reason");

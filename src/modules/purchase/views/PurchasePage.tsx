@@ -167,12 +167,14 @@ export default function PurchasePage() {
     proofPhotoKey: string;
     note?: string;
     lines: Array<{ lineId: string; quantity: number }>;
+    draft: boolean;
   }) => {
     const res = await apiFetch(`/api/purchase/receipts/${payload.receiptId}/return`, {
       method: "POST",
       json: {
+        draft: payload.draft,
         reason: payload.reason,
-        proofPhotoKey: payload.proofPhotoKey,
+        ...(payload.proofPhotoKey === "" ? {} : { proofPhotoKey: payload.proofPhotoKey }),
         note: payload.note,
         lines: payload.lines,
       },

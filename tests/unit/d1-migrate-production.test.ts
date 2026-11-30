@@ -38,6 +38,7 @@ const NEWEST = [
   "0049_sales_tool_charge.sql",
   "0050_film_trades.sql",
   "0051_stock_ledger_film_purchase.sql",
+  "0052_receipt_draft_photo.sql",
 ] as const;
 
 const QUERY_0030 = "select count(*) as n from sales_order_line where quantity_micros <= 0";
