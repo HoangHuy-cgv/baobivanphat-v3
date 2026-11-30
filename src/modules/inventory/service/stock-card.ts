@@ -93,6 +93,9 @@ export async function stockCard(env: Env, request: Request, itemId: string): Pro
 
     const latest = history.length === 0 ? null : (history[history.length - 1]?.unit ?? null);
     const identity = identityOf(catalog, item.materialId, item.productId, warehouse, latest);
+    const material = item.materialId === null ? undefined : catalog.materials.get(item.materialId);
+    const product = item.productId === null ? undefined : catalog.products.get(item.productId);
+    const active = (material?.active ?? true) && (product?.active ?? true);
 
     return json(
       {
@@ -101,6 +104,7 @@ export async function stockCard(env: Env, request: Request, itemId: string): Pro
           name: identity.name === "" ? identity.id : identity.name,
           unit: identity.unit,
           group: identity.group,
+          active,
         },
         warehouse,
         from: from === null ? null : from.toISOString(),

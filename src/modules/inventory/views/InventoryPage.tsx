@@ -34,7 +34,14 @@ export type InventoryView = "stock" | "delivery";
 
 export type InventoryLoaderData =
   | { allowed: false }
-  | { allowed: true; canAdjust: boolean; balance: StockBalanceView; board: DeliveryBoard | null };
+  | {
+      allowed: true;
+      canAdjust: boolean;
+      balance: StockBalanceView;
+      board: DeliveryBoard | null;
+      card: StockCardView | null;
+      cardError: string | null;
+    };
 
 function readView(params: URLSearchParams): InventoryView {
   return params.get("view") === "delivery" ? "delivery" : "stock";
@@ -71,11 +78,27 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
     const boardResponse = await apiFetch("/api/inventory/deliveries");
     if (boardResponse.ok) board = await readJson<DeliveryBoard>(boardResponse);
   }
+  let card: StockCardView | null = null;
+  let cardError: string | null = null;
+  const cardId = (url.searchParams.get("card") ?? "").trim();
+  if (cardId !== "") {
+    const warehouse = url.searchParams.get("warehouse") ?? "van_phat";
+    const cardResponse = await apiFetch(
+      `/api/inventory/stock-card/${encodeURIComponent(cardId)}?warehouse=${encodeURIComponent(warehouse)}`,
+    );
+    if (cardResponse.ok) card = await readJson<StockCardView>(cardResponse);
+    else {
+      const body = await tryReadJson<{ error?: string }>(cardResponse);
+      cardError = body?.error ?? "unknown_error";
+    }
+  }
   return {
     allowed: true,
     canAdjust: me.actions.includes("record_stock_adjustment"),
     balance,
     board,
+    card,
+    cardError,
   };
 }
 
@@ -106,8 +129,8 @@ export default function InventoryPage() {
   const revalidator = useRevalidator();
   const navigation = useNavigation();
   const [params, setParams] = useSearchParams();
-  const [card, setCard] = useState<StockCardView | null>(null);
-  const [cardError, setCardError] = useState<string | null>(null);
+  const [card, setCard] = useState<StockCardView | null>(data.allowed ? data.card : null);
+  const [cardError, setCardError] = useState<string | null>(data.allowed ? data.cardError : null);
   const [openingCardId, setOpeningCardId] = useState<string | null>(null);
 
   const period = readPeriod(params);
