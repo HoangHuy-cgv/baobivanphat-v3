@@ -11,7 +11,6 @@ reader, and `src/labels/labels.ts` is generated from that file.
 | `scripts/gen-labels.mjs` | Reads the glossary and writes the registry. `pnpm labels` runs it; `pnpm check` fails when the two differ. |
 | `src/labels/labels.ts` | Generated. Do not edit it by hand. |
 | `src/labels/index.ts` | The only import surface: `labelFor`, `labelMap`, and their types. |
-| `docs/decisions.tsv` | The reason a label was renamed. |
 
 A row whose Label cell is `-` declares a concept with no printed text and produces no
 registry entry.

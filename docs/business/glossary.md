@@ -2,7 +2,7 @@
 
 One concept, one English code, one Vietnamese label. Backend and agent text use the code. The UI shows the label.
 
-A row is the only place a name is decided. Renaming anything here needs a new row in `docs/decisions.tsv`.
+A row is the only place a name is decided.
 Every label row follows §0, which is what makes this file the machine-readable source of the UI text.
 
 Read this file before naming anything. Do not invent a second label for a concept that already has a row.
