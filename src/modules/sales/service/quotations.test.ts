@@ -607,4 +607,112 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(cancelled.status).toBe(200);
     expect(cancelled.quotation?.state).toBe("cancel");
   });
+
+  it("refuses an empty quotation and an id that names no quotation", async () => {
+    signIn("sales", SELLER);
+    const empty = await read(
+      await createQuotation(
+        env,
+        req({
+          customerId: CUSTOMER_POSTPAID,
+          productGroup: "laminated_pouch",
+          printType: "no_print",
+          lines: [],
+        }),
+      ),
+    );
+    expect(empty).toMatchObject({ status: 400, error: "empty_order" });
+
+    const missing = await read(await getQuotation(env, req(), "quote-missing"));
+    expect(missing).toMatchObject({ status: 404, error: "quotation_not_found" });
+    const patched = await read(
+      await updateQuotation(
+        env,
+        req(
+          {
+            customerId: CUSTOMER_POSTPAID,
+            productGroup: "laminated_pouch",
+            printType: "no_print",
+            lines: [],
+          },
+          "PATCH",
+        ),
+        "quote-missing",
+      ),
+    );
+    expect(patched).toMatchObject({ status: 404, error: "quotation_not_found" });
+  });
+
+  it("refuses to edit or price a cancelled quotation", async () => {
+    signIn("sales", SELLER);
+    const created = await read(
+      await createQuotation(
+        env,
+        req({
+          customerId: CUSTOMER_POSTPAID,
+          productGroup: "single_film_pouch",
+          printType: "no_print",
+          lines: [
+            {
+              productName: "Tui mang don 30kg",
+              quantity: 30,
+              pouchStyle: "flat_open_bag",
+              sealType: "none",
+              closure: "open",
+              features: [],
+              lengthMm: 400,
+              widthMm: 250,
+              thicknessMic: 70,
+            },
+          ],
+        }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    const quote = must(created.quotation, "quotation");
+    const cancelled = await read(
+      await cancelQuotation(env, req({ reason: "khach ngung" }), quote.id),
+    );
+    expect(cancelled.quotation?.state).toBe("cancel");
+
+    const edited = await read(
+      await updateQuotation(
+        env,
+        req(
+          {
+            customerId: CUSTOMER_POSTPAID,
+            productGroup: "single_film_pouch",
+            printType: "no_print",
+            lines: [
+              {
+                productName: "Tui mang don 35kg",
+                quantity: 35,
+                pouchStyle: "flat_open_bag",
+                sealType: "none",
+                closure: "open",
+                features: [],
+                lengthMm: 400,
+                widthMm: 250,
+                thicknessMic: 70,
+              },
+            ],
+          },
+          "PATCH",
+        ),
+        quote.id,
+      ),
+    );
+    expect(edited).toMatchObject({ status: 400, error: "invalid_quotation_state" });
+
+    signIn("workshop_manager");
+    const priced = await read(
+      await priceQuotation(
+        env,
+        req({ lines: [{ lineId: quote.lines[0]?.id, unitPrice: 5000, moq: 1000 }] }),
+        quote.id,
+      ),
+    );
+    expect(priced).toMatchObject({ status: 400, error: "invalid_quotation_state" });
+    expect(db.prepare("select state from quotation where id = ?").get(quote.id)).toEqual({ state: "cancel" });
+  });
 });
