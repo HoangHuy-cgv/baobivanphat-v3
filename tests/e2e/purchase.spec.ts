@@ -217,9 +217,8 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
     expect(blocked.status()).toBe(400);
     expect(((await blocked.json()) as { error?: string }).error).toBe("missing_proof_photo");
     const uploaded = await page.request.post("/api/purchase/uploads/return-photo", {
-      multipart: {
-        file: { name: "return-proof.png", mimeType: "image/png", buffer: TINY_PNG },
-      },
+      headers: { "content-type": "image/png" },
+      data: TINY_PNG,
     });
     expect(uploaded.status()).toBe(201);
     const uploadBody = (await uploaded.json()) as { key: string };
