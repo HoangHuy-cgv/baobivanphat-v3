@@ -1031,6 +1031,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/live_children` | Cần hủy các chứng từ con đang hoạt động trước khi hủy đơn | Confirmed `sale` order cannot cancel while live children exist |
 | `error/negative_stock` | Tồn kho không đủ để xuất | Stock balance cannot go negative |
 | `error/stock_item_not_found` | Không tìm thấy hàng trong kho | A stock card names no material and no product |
+| `error/item_inactive` | Mặt hàng đã ngừng dùng, không kiểm kê được | A count names an item whose catalog row left the active list; its history stays readable |
 | `error/invalid_warehouse` | Kho không hợp lệ | Warehouse is not `van_phat` or `blowing_machine` |
 | `error/invalid_stock_window` | Thời gian xem thẻ kho không hợp lệ | A stock card bound is not an instant |
 | `error/no_stock_change` | Số thực tế trùng với số sổ sách | A count matches the ledger balance, so it posts no zero row |

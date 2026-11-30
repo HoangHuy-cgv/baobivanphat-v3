@@ -13,10 +13,12 @@ describe("notify-openbot target", () => {
     process.env.OPENBOT_WEBHOOK_URL = "https://fallback";
     process.env.OPENBOT_PR_MERGED_URL = "https://merged";
     process.env.OPENBOT_REVIEW_URL = "https://review";
+    process.env.OPENBOT_CHECK_FAILED_URL = "https://check-failed";
     process.env.OPENBOT_WEBHOOK_SECRET = "secret";
 
     expect(targetFor("pull_request").url).toBe("https://merged");
     expect(targetFor("pull_request_review").url).toBe("https://review");
+    expect(targetFor("workflow_run").url).toBe("https://check-failed");
     expect(targetFor("workflow_dispatch").url).toBe("https://fallback");
     expect(targetFor("pull_request").secret).toBe("secret");
   });

@@ -47,7 +47,7 @@ export type StockCardRow = {
 };
 
 export type StockCardView = {
-  item: { id: string; name: string; unit: StockUnit; group: StockGroup };
+  item: { id: string; name: string; unit: StockUnit; group: StockGroup; active: boolean };
   warehouse: StockWarehouse;
   from: string | null;
   to: string | null;

@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { establishSession, expect, resetFixture, test, type Page } from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
@@ -136,6 +138,19 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
 
   await page.getByTestId("inventory-tab-material").click();
   await expect(filmRow).toBeVisible();
+
+  await test.step("an inactive item keeps a read-only stock card, and an unknown link still reports stock_item_not_found", async () => {
+    await api(page, "POST", `/api/catalog/materials/${filmId}/deactivate`, {});
+    await page.goto(`/inventory?card=${filmId}&warehouse=van_phat`);
+    await expect(page.getByTestId("inventory-card-table")).toBeVisible();
+    await expect(page.getByTestId("inventory-card-table")).toContainText("100");
+    await expect(page.getByTestId("inventory-adjust-open")).toHaveCount(0);
+    await page.screenshot({ path: path.join(test.info().outputDir, "inactive-stock-card.png"), fullPage: true });
+
+    await page.goto("/inventory?card=khong-co&warehouse=van_phat");
+    await expect(page.getByTestId("inventory-card-error")).toBeVisible();
+    await expect(page.getByTestId("inventory-adjust-open")).toHaveCount(0);
+  });
 });
 
 test("I-access the warehouse role is refused", { tag: ["@A3"] }, async ({ page }) => {
