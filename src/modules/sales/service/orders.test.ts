@@ -884,4 +884,50 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("line_missing_price");
   });
+
+  it("refuses an order with no line and refuses to empty a draft", async () => {
+    signIn("sales", SELLER);
+    const empty = await answered(
+      await createOrder(
+        env,
+        request({
+          customerId: CUSTOMER_PREPAID,
+          brand: "An Nhien",
+          orderType: "new_print",
+          designFileKey: "design/a.png",
+          lines: [],
+        }),
+      ),
+    );
+    expect(empty).toMatchObject({ status: 400, error: "empty_order" });
+
+    const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 10, unitPrice: 9400 }]);
+    const cleared = await answered(await updateOrder(env, request({ lines: [] }), draft.id));
+    expect(cleared).toMatchObject({ status: 400, error: "empty_order" });
+    expect(db.prepare("select count(*) as total from sales_order_line where order_id = ?").get(draft.id)).toEqual({
+      total: 1,
+    });
+  });
+
+  it("refuses an order id that names no order", async () => {
+    signIn("sales", SELLER);
+    const read = await answered(await getOrder(env, request({}), "order-missing"));
+    expect(read).toMatchObject({ status: 404, error: "order_not_found" });
+    signIn("director");
+    const route = await answered(
+      await selectOrderRoute(env, request({ route: "in_house" }), "order-missing"),
+    );
+    expect(route).toMatchObject({ status: 404, error: "order_not_found" });
+  });
+
+  it("refuses to save a route when none is chosen", async () => {
+    const draft = await draftOf([{ productId: POUCH_ROTO, quantity: 100, unitPrice: 5000 }]);
+    seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 2_700_000, 1);
+    expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
+    signIn("director");
+    const refused = await answered(
+      await selectOrderRoute(env, request({ route: "" }), draft.id),
+    );
+    expect(refused).toMatchObject({ status: 400, error: "missing_route" });
+  });
 });
