@@ -23,7 +23,6 @@ const IN_BOTH = new Set(["no_permission"]);
 // Emitted today, named by no test. Only delete from this list.
 const UNTESTED = new Set([
   "price_refused",
-  "stock_item_not_found",
 ]);
 
 const walk = (dir, out = []) => {
