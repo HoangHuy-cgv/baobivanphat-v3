@@ -24,13 +24,13 @@ const IN_BOTH = new Set(["no_permission"]);
 const UNTESTED = new Set([
   "ask_accountant_release_deposit", "change_password_failed", "current_password_wrong",
   "employee_not_found", "invalid_account", "invalid_count_quantity", "invalid_kind",
-  "invalid_material", "invalid_owner", "invalid_page",
+  "invalid_owner", "invalid_page",
   "invalid_stock_window",
-  "item_unit_missing", "line_not_found", "material_not_found",
+  "line_not_found",
   "missing_print_price", "no_stock_change",
-  "partner_not_found", "photo_too_large",
+  "photo_too_large",
   "photo_upload_failed", "price_refused",
-  "print_tool_not_found", "product_not_found", "product_not_saleable",
+  "print_tool_not_found",
   "stock_count_saved", "stock_item_not_found",
   "unknown_error", "unknown_intent", "unlock_not_locked", "voucher_not_found",
 ]);

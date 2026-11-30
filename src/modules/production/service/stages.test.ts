@@ -26,7 +26,7 @@ vi.mock("./board.ts", async (importOriginal) => {
 });
 
 import { productionBoard } from "./board.ts";
-import { approveWorkOrder, cancelWorkOrder, closeWorkOrder, createWorkOrder } from "./orders.ts";
+import { approveWorkOrder, cancelWorkOrder, closeWorkOrder, createWorkOrder, issueMaterial } from "./orders.ts";
 import {
   addStageOutput,
   completeStage,
@@ -434,6 +434,17 @@ describe("work order refusals", () => {
     expect(db.prepare("select count(*) as total from stock_ledger_entry where move = 'scrap_in'").get()).toEqual({
       total: 0,
     });
+  });
+
+  it("refuses a supplementary issue that names no active material", async () => {
+    const id = seedOrder();
+    const ghost = await answered(
+      await issueMaterial(env, request({ materialId: "material-ghost", quantity: 1 }), id),
+    );
+    expect(ghost).toMatchObject({ status: 400, error: "invalid_material" });
+    const unnamed = await answered(await issueMaterial(env, request({ quantity: 1 }), id));
+    expect(unnamed).toMatchObject({ status: 400, error: "invalid_material" });
+    expect(db.prepare("select count(*) as total from stock_ledger_entry").get()).toEqual({ total: 0 });
   });
 });
 
