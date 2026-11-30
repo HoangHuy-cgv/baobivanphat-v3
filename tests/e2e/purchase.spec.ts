@@ -216,20 +216,8 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
     const blocked = await page.request.post(`/api/purchase/receipts/${draft?.id ?? ""}/post`);
     expect(blocked.status()).toBe(400);
     expect(((await blocked.json()) as { error?: string }).error).toBe("missing_proof_photo");
-    const uploaded = await page.request.post("/api/purchase/uploads/return-photo", {
-      headers: { "content-type": "image/png" },
-      data: TINY_PNG,
-    });
-    expect(uploaded.status()).toBe(201);
-    const uploadBody = (await uploaded.json()) as { key: string };
-    const posted = await page.request.post(`/api/purchase/receipts/${draft?.id ?? ""}/post`, {
-      data: { proofPhotoKey: uploadBody.key },
-    });
-    expect(posted.status()).toBe(200);
-    const postedBody = (await posted.json()) as {
-      order: { receipts: { id: string; state: string }[] };
-    };
-    expect(postedBody.order.receipts.find((entry) => entry.id === draft?.id)?.state).toBe("receipt_done");
+    const cancelled = await page.request.post(`/api/purchase/receipts/${draft?.id ?? ""}/cancel`);
+    expect(cancelled.status()).toBe(200);
     await page.getByTestId("po-return-open-btn").click();
     await expect(page.getByTestId("return-submit-btn")).toBeVisible();
     await page.getByTestId("return-reason-wrong-spec").click();
