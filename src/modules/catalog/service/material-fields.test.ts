@@ -278,4 +278,16 @@ describe("material detail fields", () => {
     expect(clash.status).toBe(409);
     expect(await readError(clash)).toBe("duplicate_name");
   });
+
+  it("refuses an id that names no material", async () => {
+    const { env } = openDatabase();
+    signIn("accountant");
+    const edited = await updateMaterialMaster(
+      env,
+      patch("material-missing", { name: "Không có" }),
+      "material-missing",
+    );
+    expect(edited.status).toBe(404);
+    expect(await readError(edited)).toBe("material_not_found");
+  });
 });

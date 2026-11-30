@@ -18,6 +18,7 @@ vi.mock("../../access/public.ts", async () => {
 import { createPurchaseOrderRecord, receiveGoods } from "../../supply/public.ts";
 import { adjustStock } from "./adjust.ts";
 import { stockBalance } from "./balances.ts";
+import { identityOf } from "./items.ts";
 import { stockCard } from "./stock-card.ts";
 
 type BalanceRow = {
@@ -403,6 +404,18 @@ describe("stock card", () => {
     const card = await answered(await stockCard(env, request("?warehouse=van_phat", { itemId: "m-1" }), "m-1"));
     expect((card.rows as CardRow[]).map((row) => row.move)).toEqual(["issue_return", "issue", "receipt"]);
     expect((card.rows as CardRow[]).map((row) => row.runningBalance)).toEqual([9, 7, 10]);
+  });
+});
+
+describe("item identity", () => {
+  it("refuses an item whose catalog and ledger both carry no unit", () => {
+    let code = "";
+    try {
+      identityOf({ materials: new Map(), products: new Map() }, null, "product-ghost", "van_phat", null);
+    } catch (error) {
+      code = (error as { code?: string }).code ?? "";
+    }
+    expect(code).toBe("item_unit_missing");
   });
 });
 

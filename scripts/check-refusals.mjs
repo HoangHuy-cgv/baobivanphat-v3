@@ -23,15 +23,14 @@ const IN_BOTH = new Set(["no_permission"]);
 // Emitted today, named by no test. Only delete from this list.
 const UNTESTED = new Set([
   "ask_accountant_release_deposit", "change_password_failed", "current_password_wrong",
-  "employee_not_found", "empty_order", "invalid_account", "invalid_count_quantity", "invalid_kind",
-  "invalid_material", "invalid_owner", "invalid_page",
-  "invalid_quotation_state", "invalid_stock_window",
-  "item_unit_missing", "line_not_found", "material_not_found",
-  "missing_print_price", "missing_route", "no_stock_change",
-  "order_not_found", "partner_not_found", "photo_too_large",
+  "employee_not_found", "invalid_account", "invalid_count_quantity", "invalid_kind",
+  "invalid_owner", "invalid_page",
+  "invalid_stock_window",
+  "line_not_found",
+  "missing_print_price", "no_stock_change",
+  "photo_too_large",
   "photo_upload_failed", "price_refused",
-  "print_tool_not_found", "product_not_found", "product_not_saleable",
-  "quotation_not_found",
+  "print_tool_not_found",
   "stock_count_saved", "stock_item_not_found",
   "unknown_error", "unknown_intent", "unlock_not_locked", "voucher_not_found",
 ]);

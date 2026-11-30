@@ -22,6 +22,7 @@ import {
   createPartnerMaster,
   listPartnerMaster,
   partnerHistory,
+  deactivatePartnerMaster,
   updatePartnerMaster,
 } from "./partners.ts";
 
@@ -320,5 +321,16 @@ describe("sales partner scoping and partial PATCH preservation", () => {
       createdOwn.partner.id,
     );
     expect(reassignRefused.status).toBe(403);
+  });
+
+  it("refuses an id that names no active partner", async () => {
+    const { env } = openDatabase();
+    signIn("director");
+    const edited = await updatePartnerMaster(env, request({ name: "Không có" }), "partner-missing");
+    expect(edited.status).toBe(404);
+    expect(await readError(edited)).toBe("partner_not_found");
+    const deactivated = await deactivatePartnerMaster(env, request({}), "partner-missing");
+    expect(deactivated.status).toBe(404);
+    expect(await readError(deactivated)).toBe("partner_not_found");
   });
 });
