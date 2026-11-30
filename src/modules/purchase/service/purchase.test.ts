@@ -382,6 +382,8 @@ describe("order-driven purchase orders", () => {
     expect((await answered(await createSupplierReturn(env, req(body), source))).error).toBe("missing_proof_photo");
     expect((await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: "return-photo-00000000-0000-0000-0000-000000000000.png" }), source))).error).toBe("missing_proof_photo");
     expect((await answered(await createSupplierReturn(env, req({ ...body, reason: "late", proofPhotoKey: photo.key }), source))).error).toBe("invalid_return_reason");
+    const ghostLine = { ...body, proofPhotoKey: photo.key, lines: [{ lineId: "line-ghost", quantity: 10 }] };
+    expect((await answered(await createSupplierReturn(env, req(ghostLine), source))).error).toBe("line_not_found");
     const tooMany = { ...body, proofPhotoKey: photo.key, lines: [{ lineId: order.lines[0]?.id, quantity: 1001 }] };
     expect((await answered(await createSupplierReturn(env, req(tooMany), source))).error).toBe("invalid_return_qty");
 
@@ -641,6 +643,36 @@ describe("silk print jobs", () => {
     const done = await answered(await returnPrintJob(env, req({ lines: [{ lineId: job.lines[0]?.id, returned: 190 }] }), job.id));
     expect((done.printJob as { state: string }).state).toBe("closed");
     expect(ledger().find((row) => row.move === "print_writeoff")?.quantity_micros).toBe(-10_000_000);
+  });
+
+  it("refuses a return line whose unit price is still missing", async () => {
+    db.exec(
+      `insert into product (id, code, name, name_key, product_group, print_type, features, handle_type, status, created_at, updated_at) values ` +
+        `('product-film-silk', 'SP-00019', 'Tui mang don in lua', 'tui mang don in lua', 'single_film_pouch', 'silk_screen', '[]', 'none', 'active', 9, 9)`,
+    );
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
+        `('order-silk', 'DH-2611-019', '${CUSTOMER}', 'postpaid', 8, 'sale', 9, 9)`,
+    );
+    db.exec(
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+        `('sol-silk', 'order-silk', 'product-film-silk', 'Tui mang don in lua', 'single_film_pouch', 'silk_screen', 100, 100000000, 55000, '{}', 9, 9)`,
+    );
+    signIn("accountant");
+    const created = await answered(
+      await createPrintJob(env, req({ lines: [{ salesOrderLineId: "sol-silk", quantity: 10 }] })),
+    );
+    expect(created.status).toBe(201);
+    const job = created.printJob as { id: string; lines: { id: string }[] };
+    const lineId = job.lines[0]?.id ?? "";
+
+    const refused = await answered(
+      await returnPrintJob(env, req({ lines: [{ lineId, returned: 5 }] }), job.id),
+    );
+    expect(refused).toMatchObject({ status: 400, error: "missing_print_price" });
+    expect(db.prepare("select returned_micros from print_job_line where id = ?").get(lineId)).toEqual({
+      returned_micros: 0,
+    });
   });
 
   it("returns one line of a two-line job and leaves the other line untouched", async () => {
