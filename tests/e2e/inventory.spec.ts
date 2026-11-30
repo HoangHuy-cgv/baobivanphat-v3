@@ -95,11 +95,13 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
   await expect(cardTable).toContainText("+100");
   await expect(cardTable).toContainText("100");
 
-  await page.getByTestId("inventory-adjust-open").click();
-  await page.getByTestId("inventory-adjust-input").fill("95");
-  await page.getByTestId("inventory-adjust-note").fill("Kiểm kê cuối ngày");
-  await page.getByTestId("inventory-adjust-save").click();
-  await expect(page.getByTestId("inventory-adjust-success")).toBeVisible();
+  await test.step("stock_count_saved: a real count saves and shows the success strip", async () => {
+    await page.getByTestId("inventory-adjust-open").click();
+    await page.getByTestId("inventory-adjust-input").fill("95");
+    await page.getByTestId("inventory-adjust-note").fill("Kiểm kê cuối ngày");
+    await page.getByTestId("inventory-adjust-save").click();
+    await expect(page.getByTestId("inventory-adjust-success")).toBeVisible();
+  });
   await expect(cardTable).toContainText("-5");
   await expect(cardTable).toContainText("95");
   await page.getByRole("button", { name: "Đóng" }).click();

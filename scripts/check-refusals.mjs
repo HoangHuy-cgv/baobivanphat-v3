@@ -28,10 +28,8 @@ const UNTESTED = new Set([
   "invalid_stock_window",
   "line_not_found",
   "missing_print_price", "no_stock_change",
-  "photo_too_large",
-  "photo_upload_failed", "price_refused",
-  "print_tool_not_found",
-  "stock_count_saved", "stock_item_not_found",
+  "price_refused",
+  "stock_item_not_found",
   "unknown_error", "unknown_intent", "unlock_not_locked", "voucher_not_found",
 ]);
 

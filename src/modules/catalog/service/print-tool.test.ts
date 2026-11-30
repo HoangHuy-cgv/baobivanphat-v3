@@ -574,4 +574,16 @@ describe("print tool master", () => {
     expect(codes).toEqual(["G4010801", "G4010802", "G4010803"]);
     expect(count(db, "print_tool")).toBe(3);
   });
+  it("refuses an id that names no print tool", async () => {
+    const { env } = openDatabase();
+    signIn("director");
+    const refused = await updatePrintToolMaster(
+      env,
+      request("PATCH", "http://local/api/catalog/print-tools/print-tool-missing", {}),
+      "print-tool-missing",
+    );
+    expect(refused.status).toBe(404);
+    expect((await refused.json()) as { error?: string }).toEqual({ error: "print_tool_not_found" });
+  });
+
 });
