@@ -371,6 +371,7 @@ describe("order-driven purchase orders", () => {
     expect(bad.error).toBe("invalid_photo");
     const big = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: new Uint8Array(5 * 1024 * 1024 + 1) })));
     expect(big.status).toBe(413);
+    expect(big.error).toBe("photo_too_large");
     const photo = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: PNG })));
     expect(photo.status).toBe(201);
     expect(String(photo.key)).toMatch(/^return-photo-[0-9a-f-]{36}\.png$/);
