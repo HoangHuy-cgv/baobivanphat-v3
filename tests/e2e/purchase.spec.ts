@@ -196,6 +196,21 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await page.getByTestId("return-reason-wrong-spec").click();
 
+  await test.step("photo_upload_failed: a failed upload keeps the drawer on its error and stores no photo", async () => {
+    const upload = "**/api/purchase/uploads/return-photo";
+    await page.route(upload, (route) =>
+      route.fulfill({ status: 400, contentType: "application/json", body: "{}" }),
+    );
+    await page.getByTestId("return-photo-file-input").setInputFiles({
+      name: "proof.png",
+      mimeType: "image/png",
+      buffer: TINY_PNG,
+    });
+    await expect(page.locator(".drawer-panel").getByRole("alert")).toBeVisible();
+    await expect(page.getByTestId("return-photo-preview")).toHaveCount(0);
+    await page.unroute(upload);
+  });
+
   await page.getByTestId("return-photo-file-input").setInputFiles({
     name: "proof.png",
     mimeType: "image/png",
