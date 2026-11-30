@@ -46,6 +46,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: pnpm
       # Markdown cannot break the compiler, the linter, the build or vitest, so a
       # docs-only pull request runs the four doc checks that can catch it.
       - if: needs.scope.outputs.docs-only != 'true'
@@ -91,6 +92,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
+          cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: Install the Playwright browser
         run: pnpm exec playwright install --with-deps --only-shell chromium
@@ -159,109 +161,6 @@ jobs:
             echo "::error::This pull request changes an interaction. Attach the before/after image and one plain sentence, then add the ui-reviewed label after Huy views it." >&2
             exit 1
           fi
-
-  merge:
-    if: >-
-      !cancelled() &&
-      github.event_name == 'pull_request' &&
-      needs.scope.result == 'success' &&
-      (
-        (needs.check.result == 'success' &&
-         needs.evidence.result == 'success' &&
-         (needs.browser.result == 'success' ||
-          (needs.browser.result == 'skipped' && needs.scope.outputs.browser == 'false')) &&
-         (needs.ui_review.result == 'success' || needs.ui_review.result == 'skipped'))
-        ||
-        (needs.scope.outputs.light == 'true' &&
-         needs.evidence.result == 'success' &&
-         (needs.ui_review.result == 'success' || needs.ui_review.result == 'skipped'))
-      )
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        shell: bash
-    needs: [scope, check, browser, evidence, ui_review]
-    concurrency:
-      group: merge-main
-      cancel-in-progress: false
-    steps:
-      - name: Read the head
-        id: head
-        env:
-          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          head=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
-          test -n "$head" || { echo "::error::cannot read the pull request head"; exit 1; }
-          echo "sha=$head" >> "$GITHUB_OUTPUT"
-      - name: Prove the head is green
-        env:
-          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          HEAD: ${{ steps.head.outputs.sha }}
-          BROWSER_EXPECTED: ${{ needs.scope.outputs.browser }}
-        run: |
-          # A cancelled run is not a verdict: concurrency cancelled a superseded
-          # attempt, it never judged the code. A skipped run is not a verdict
-          # either: a label edit re-runs only the light jobs, so the same head
-          # carries a skipped `check` next to the successful one, and letting
-          # `skipped` vote would turn a green head into a failure. Drop both and
-          # keep every remaining vote. This is safe because the merge job only
-          # runs when this run's own scope, check, browser and ui_review jobs are
-          # green, and a skipped-only head is refused further down: a name with
-          # nothing left to vote becomes `skipped`, which is not `success`.
-          checks=$(gh api "repos/$GH_REPO/commits/$HEAD/check-runs?per_page=100" \
-            --jq '[.check_runs[]
-                   | select(.name == "check" or .name == "evidence" or (.name | startswith("browser")))
-                   | {name, conclusion, started_at}]
-                  | sort_by(.started_at)
-                  | group_by(.name | if startswith("browser") then "browser" else . end)
-                  | map({(.[0].name | if startswith("browser") then "browser" else . end):
-                      (map(select(.conclusion != "cancelled" and .conclusion != "skipped") | .conclusion)
-                       | unique
-                       | if length == 0 then "skipped"
-                         elif . == ["success"] then "success"
-                         else "failure" end)})
-                  | add')
-          echo "$checks"
-          for name in check evidence; do
-            got=$(printf '%s' "$checks" | jq -r --arg n "$name" '.[$n] // "missing"')
-            if [ "$got" != "success" ]; then
-              echo "::error::$name on $HEAD is $got, not success" >&2
-              exit 1
-            fi
-          done
-          browser=$(printf '%s' "$checks" | jq -r '.browser // "missing"')
-          if [ "$BROWSER_EXPECTED" = "true" ] && [ "$browser" != "success" ]; then
-            echo "::error::browser on $HEAD is $browser, but this change starts it" >&2
-            exit 1
-          fi
-          case "$browser" in
-            success|skipped) echo "browser on $HEAD is $browser." ;;
-            *) echo "::error::browser on $HEAD is $browser" >&2; exit 1 ;;
-          esac
-      - name: Require ui-reviewed when the change is an interaction
-        if: needs.scope.outputs.ui == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          labels=$(gh pr view "$PR" --json labels --jq '.labels[].name')
-          if printf '%s\n' "$labels" | grep -qx 'ui-reviewed'; then
-            echo "ui-reviewed label present."
-          else
-            echo "::error::This pull request changes an interaction. Attach the before/after image and one plain sentence, then add the ui-reviewed label after Huy views it." >&2
-            exit 1
-          fi
-      - name: Merge the pull request when every gate is green
-        env:
-          GH_TOKEN: ${{ secrets.MERGE_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          HEAD: ${{ steps.head.outputs.sha }}
-        run: gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch --match-head-commit "$HEAD"
 
   scope:
     runs-on: ubuntu-latest
