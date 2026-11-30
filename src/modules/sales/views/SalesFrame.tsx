@@ -20,6 +20,7 @@ import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
+import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
   FACE_LABEL,
   SALES_TABS,
@@ -139,6 +140,7 @@ export function SalesFrame({
   const [designEdit, setDesignEdit] = useState(false);
   const [designKeyInput, setDesignKeyInput] = useState("");
   const [zoomKey, setZoomKey] = useState<string | null>(null);
+  const [toolChargeOpen, setToolChargeOpen] = useState(false);
 
   const [workspaceState, setWorkspaceState] = useState<{
     orderId: string;
@@ -187,6 +189,12 @@ export function SalesFrame({
       } else if (actionData.intent === "design") {
         setDesignEdit(false);
       }
+      if (
+        actionData.intent === "create-tool-charge" ||
+        actionData.intent === "update-tool-charge"
+      ) {
+        setToolChargeOpen(false);
+      }
       if (actionData.workspace) {
         setWorkspaceState({
           orderId: actionData.workspace.order.id,
@@ -209,6 +217,7 @@ export function SalesFrame({
     setSubView(null);
     setDesignEdit(false);
     setZoomKey(null);
+    setToolChargeOpen(false);
     setWorkspaceState(null);
     setHistoryState(null);
     const target = orders.find((entry) => entry.id === orderId);
@@ -505,6 +514,14 @@ export function SalesFrame({
                 </tbody>
               </table>
 
+              <ToolChargeDrawer
+                order={activeOrder}
+                workspace={activeWorkspace}
+                pending={pending}
+                open={toolChargeOpen}
+                onOpenChange={setToolChargeOpen}
+              />
+
               <div className="order-summary">
                 {activeOrder.printed ? (
                   <div className="sales-design-col">
@@ -657,6 +674,7 @@ export function SalesFrame({
                 setEditDraft(draftFromOrder(activeOrder));
                 setDrawer({ kind: "edit", orderId: activeOrder.id });
               }}
+              onToolCharge={() => setToolChargeOpen(true)}
             />
           </div>
         ) : null}

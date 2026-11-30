@@ -14,6 +14,7 @@ const CHANGE_ENTITIES = [
   "blowing_film_sale",
   "film_purchase",
   "tue_nhi_film_sale",
+  "sales_tool_charge",
   "purchase_order",
   "purchase_order_line",
   "receipt",

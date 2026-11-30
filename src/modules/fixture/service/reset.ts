@@ -6,6 +6,7 @@ const WIPE_GROUPS = [
   ["stock_ledger_entry"],
   ["delivery_line", "delivery"],
   ["work_order_step_scrap", "work_order_step", "work_order_stage", "work_order_material", "work_order_issue", "work_order_flag", "work_order"],
+  ["sales_tool_charge"],
   ["sales_line_ledger", "sales_order_line", "sales_order"],
   ["quotation_line", "quotation"],
   ["receipt_line", "receipt", "purchase_order_line", "purchase_order"],

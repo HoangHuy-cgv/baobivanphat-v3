@@ -185,6 +185,54 @@ export const salesOrderLine = sqliteTable(
   ],
 );
 
+export const salesToolCharge = sqliteTable(
+  "sales_tool_charge",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    salesOrderId: text("sales_order_id")
+      .notNull()
+      .references(() => salesOrder.id),
+    printToolId: text("print_tool_id").notNull(),
+    amount: integer("amount").notNull(),
+    vatRate: integer("vat_rate").notNull().default(8),
+    vatAmount: integer("vat_amount").notNull(),
+    total: integer("total").notNull(),
+    state: text("state").notNull().default("draft"),
+    chargeMonth: text("charge_month").notNull(),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    approvedBy: text("approved_by"),
+    approvedAt: integer("approved_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    index("sales_tool_charge_order_state").on(table.salesOrderId, table.state),
+    index("sales_tool_charge_print_tool").on(table.printToolId),
+    check("sales_tool_charge_amount_positive", sql`${table.amount} > 0`),
+    check("sales_tool_charge_vat_rate", sql`${table.vatRate} = 8`),
+    check(
+      "sales_tool_charge_vat_matches",
+      sql`${table.vatAmount} = round(${table.amount} * 8 / 100.0)`,
+    ),
+    check("sales_tool_charge_total_matches", sql`${table.total} = ${table.amount} + ${table.vatAmount}`),
+    check(
+      "sales_tool_charge_state_allowed",
+      sql`${table.state} in ('draft', 'approved', 'cancel')`,
+    ),
+    check("sales_tool_charge_month", sql`length(${table.chargeMonth}) = 7`),
+    check(
+      "sales_tool_charge_approval_shape",
+      sql`(${table.state} = 'approved') = (${table.approvedBy} is not null and ${table.approvedAt} is not null)`,
+    ),
+    check(
+      "sales_tool_charge_self_approval",
+      sql`${table.approvedBy} is null or ${table.approvedBy} <> ${table.createdBy}`,
+    ),
+  ],
+);
+
 export const delivery = sqliteTable(
   "delivery",
   {

@@ -7,6 +7,7 @@ import type {
   SalesErrorCode,
 } from "../model/order.ts";
 import type { QuotationErrorCode, QuotationState } from "../model/quotation.ts";
+import type { ToolChargeState } from "../model/tool-charge.ts";
 import type { FinancialAccount } from "../../cash/public.ts";
 
 export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = labelMap("quotation_state");
@@ -25,8 +26,10 @@ export const ACCOUNT_LABEL = labelMap("account") satisfies Record<FinancialAccou
 
 export const ORDER_TYPE_LABEL = labelMap("order_type");
 
+export const TOOL_CHARGE_STATE_LABEL: Record<ToolChargeState, string> = labelMap("tool_charge_state");
+
 export const SALES_ERROR_LABEL: Record<
-  SalesErrorCode | QuotationErrorCode | "unknown_intent" | "no_permission" | "allocation_exceeds_amount" | "invalid_voucher_amount" | "missing_reason",
+  SalesErrorCode | QuotationErrorCode | "unknown_intent" | "no_permission" | "allocation_exceeds_amount" | "invalid_voucher_amount" | "missing_reason" | "settled_month_locked",
   string
 > = {
   quotation_not_found: labelFor("error", "quotation_not_found"),
@@ -62,6 +65,10 @@ export const SALES_ERROR_LABEL: Record<
   price_locked_after_sale: labelFor("error", "price_locked_after_sale"),
   invalid_order_type: labelFor("error", "invalid_order_type"),
   invalid_tool_charge: labelFor("error", "invalid_tool_charge"),
+  self_approval: labelFor("error", "self_approval"),
+  invalid_tool_charge_state: labelFor("error", "invalid_tool_charge_state"),
+  tool_charge_not_found: labelFor("error", "tool_charge_not_found"),
+  settled_month_locked: labelFor("error", "settled_month_locked"),
   empty_order: labelFor("error", "empty_order"),
   order_not_found: labelFor("error", "order_not_found"),
   line_not_found: labelFor("error", "line_not_found"),
