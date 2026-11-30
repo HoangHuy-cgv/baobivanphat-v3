@@ -53,6 +53,7 @@ async function start() {
   const child = spawn("pnpm", ["exec", "vite", "--host", "127.0.0.1", "--port", String(state.port), "--strictPort"], {
     cwd: root,
     shell,
+    detached: process.platform !== "win32",
     stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env,
@@ -156,17 +157,24 @@ async function test(args) {
   return r.status ?? 1;
 }
 async function stop(child) {
-  if (!child || child.exitCode !== null) return;
+  if (!child || child.pid === undefined) return;
   if (process.platform === "win32") {
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     return;
   }
-  try { child.kill("SIGTERM"); } catch {}
+  // pnpm -> vite -> workerd share a process group. Killing the leader alone leaves
+  // vite and workerd holding the port, their rss and their swap until reboot.
+  const groupAlive = () => {
+    try { process.kill(-child.pid, 0); return true; } catch { return false; }
+  };
+  const signalGroup = (sig) => {
+    try { process.kill(-child.pid, sig); } catch {}
+    try { child.kill(sig); } catch {}
+  };
+  signalGroup("SIGTERM");
   const deadline = Date.now() + 8000;
-  while (child.exitCode === null && Date.now() < deadline) await sleep(250);
-  if (child.exitCode === null) {
-    try { child.kill("SIGKILL"); } catch {}
-  }
+  while (Date.now() < deadline && (child.exitCode === null || groupAlive())) await sleep(250);
+  signalGroup("SIGKILL");
 }
 const argv = process.argv.slice(2);
 const separator = argv.indexOf("--");
