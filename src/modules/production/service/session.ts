@@ -5,7 +5,7 @@ import {
   type ActionCode,
   type EmployeeSession,
 } from "../../access/public.ts";
-import { forbiddenResponse, jsonResponse, unauthorizedResponse, type Env } from "../../platform/public.ts";
+import { forbiddenResponse, jsonResponse, readBody, textOrNull, unauthorizedResponse, type Env } from "../../platform/public.ts";
 import { SupplyError } from "../../supply/public.ts";
 import { ProductionError } from "../model/production.ts";
 
@@ -36,21 +36,6 @@ export async function withSession(
   }
 }
 
-export async function readBody(request: Request): Promise<Record<string, unknown>> {
-  try {
-    const parsed: unknown = await request.json();
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
-  } catch {
-    return {};
-  }
-}
-
-export function optionalText(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed === "" ? null : trimmed;
-}
+export { readBody, textOrNull as optionalText };
 
 export { jsonResponse as json };

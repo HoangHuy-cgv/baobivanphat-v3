@@ -56,6 +56,24 @@ import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables
 import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 
+export async function remainingRefundCredit(
+  env: Env,
+  partnerId: string | null,
+  reference: { referenceType: string; referenceId: string },
+  excludeVoucherId = "",
+): Promise<number> {
+  if (partnerId === null) {
+    throw new MoneyError("invalid_partner", "the refund has no customer");
+  }
+  return refundCreditFor(
+    env,
+    partnerId,
+    reference.referenceType as VoucherLineInput["referenceType"],
+    reference.referenceId,
+    excludeVoucherId,
+  );
+}
+
 export function moneyFail(error: MoneyError): Response {
   if (error.code === "voucher_not_found" || error.code === "order_not_found" || error.code === "film_sale_not_found") {
     return json({ error: error.code }, 404);
@@ -424,16 +442,7 @@ export async function updateDraftVoucher(
       const line = lines[0];
       if (!line) throw new MoneyError("refund_target_missing", "the refund target is missing");
       if (amount !== current.amount) {
-        if (current.partnerId === null) {
-          throw new MoneyError("invalid_partner", "the refund has no customer");
-        }
-        const credit = await refundCreditFor(
-          env,
-          current.partnerId,
-          line.referenceType as VoucherLineInput["referenceType"],
-          line.referenceId,
-          current.id,
-        );
+        const credit = await remainingRefundCredit(env, current.partnerId, line, current.id);
         if (amount > credit) {
           throw new MoneyError(
             "over_refund_exceeds_credit",
@@ -576,9 +585,6 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
   }
 }
 
-export const postVoucher = approveVoucher;
-export const postCashVoucher = approveVoucher;
-
 export async function approveVoucher(
   env: Env,
   request: Request,
@@ -606,16 +612,7 @@ export async function approveVoucher(
       const lines = await listVoucherLines(env, current.id);
       const line = lines[0];
       if (!line) throw new MoneyError("refund_target_missing", "the refund target is missing");
-      if (current.partnerId === null) {
-        throw new MoneyError("invalid_partner", "the refund has no customer");
-      }
-      const credit = await refundCreditFor(
-        env,
-        current.partnerId,
-        line.referenceType as VoucherLineInput["referenceType"],
-        line.referenceId,
-        current.id,
-      );
+      const credit = await remainingRefundCredit(env, current.partnerId, line, current.id);
       if (current.amount > credit) {
         throw new MoneyError(
           "over_refund_exceeds_credit",

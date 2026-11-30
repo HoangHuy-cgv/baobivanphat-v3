@@ -13,36 +13,22 @@ import {
 import { textOrNull, type Env } from "../../platform/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import type { RefundTarget } from "../model/refund.ts";
-import { refundCreditFor } from "./refund-credit.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
-import { buildVoucherView, moneyFail } from "./vouchers.ts";
+import { buildVoucherView, moneyFail, remainingRefundCredit } from "./vouchers.ts";
 
 type RefundSource = {
   referenceType: "sales_order" | "cash_voucher";
   referenceId: string;
-  credit: number;
 };
 
-async function resolveTarget(
-  env: Env,
-  raw: Record<string, unknown>,
-  customerId: string,
-): Promise<RefundSource> {
+function resolveTarget(raw: Record<string, unknown>): RefundSource {
   const orderId = textOrNull(raw.orderId) ?? "";
   const voucherId = textOrNull(raw.voucherId) ?? "";
   if (orderId !== "") {
-    return {
-      referenceType: "sales_order",
-      referenceId: orderId,
-      credit: await refundCreditFor(env, customerId, "sales_order", orderId),
-    };
+    return { referenceType: "sales_order", referenceId: orderId };
   }
   if (voucherId !== "") {
-    return {
-      referenceType: "cash_voucher",
-      referenceId: voucherId,
-      credit: await refundCreditFor(env, customerId, "cash_voucher", voucherId),
-    };
+    return { referenceType: "cash_voucher", referenceId: voucherId };
   }
   throw new MoneyError("refund_target_missing", "a refund names the order or receipt it pays back");
 }
@@ -122,11 +108,12 @@ export async function createCashRefund(
     const unit = parseAccountingUnit(raw.unit);
     const note = textOrNull(raw.note);
     await assertBlowingMonthOpen(env, unit, now);
-    const target = await resolveTarget(env, raw, customer.id);
-    if (amount > target.credit) {
+    const target = resolveTarget(raw);
+    const credit = await remainingRefundCredit(env, customer.id, target);
+    if (amount > credit) {
       throw new MoneyError(
         "over_refund_exceeds_credit",
-        `refunding ${amount} exceeds the ${target.credit} this customer may still be refunded`,
+        `refunding ${amount} exceeds the ${credit} this customer may still be refunded`,
       );
     }
 

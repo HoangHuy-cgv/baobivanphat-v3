@@ -6,7 +6,7 @@ import {
   PRINT_TOOL_PRODUCT_LIMIT,
   type PrintToolRow,
 } from "../../model/print-tool.ts";
-import { labelFor } from "../../../../labels/index.ts";
+import { DrawerFooter } from "../../../platform/public.ts";
 import { LABEL, PRINT_TOOL_LOCATION_LABEL, TERM } from "../labels.ts";
 
 export function printToolCustomers(
@@ -157,22 +157,11 @@ export function PrintToolForm({
         </div>
       </div>
 
-      <div className="drawer-footer">
-        {onCancel ? (
-          <button type="button" className="button button--ghost" onClick={onCancel}>
-            {labelFor("action", "cancel")}
-          </button>
-        ) : null}
-        <button
-          className="button button--primary"
-          type="submit"
-          aria-label={creating ? TERM.create_print_tool : TERM.save}
-          title={creating ? TERM.create_print_tool : TERM.save}
-          data-testid={creating ? "create-print-tool-submit" : "save-print-tool"}
-        >
-          {creating ? TERM.create_print_tool : TERM.save}
-        </button>
-      </div>
+      <DrawerFooter
+        onCancel={onCancel}
+        submitLabel={creating ? TERM.create_print_tool : TERM.save}
+        submitTestId={creating ? "create-print-tool-submit" : "save-print-tool"}
+      />
     </Form>
   );
 }

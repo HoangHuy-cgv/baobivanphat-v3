@@ -11,6 +11,7 @@ import {
   type SupplierKind,
 } from "../../model/partner.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import { DrawerFooter } from "../../../platform/public.ts";
 import { LABEL, PAYMENT_LABEL, SUPPLIER_KIND_LABEL, TERM } from "../labels.ts";
 
 function PartnerIdentityFields({ scope, partner }: { scope: string; partner: PartnerRow | null }) {
@@ -380,22 +381,11 @@ export function PartnerForm({
         ) : null}
       </div>
 
-      <div className="drawer-footer">
-        {onCancel ? (
-          <button type="button" className="button button--ghost" onClick={onCancel}>
-            {labelFor("action", "cancel")}
-          </button>
-        ) : null}
-        <button
-          className="button button--primary"
-          type="submit"
-          aria-label={creating ? "Thêm" : TERM.save}
-          title={creating ? "Thêm" : TERM.save}
-          data-testid={creating ? "create-partner-submit" : "save-partner"}
-        >
-          {creating ? "Thêm" : TERM.save}
-        </button>
-      </div>
+      <DrawerFooter
+        onCancel={onCancel}
+        submitLabel={creating ? "Thêm" : TERM.save}
+        submitTestId={creating ? "create-partner-submit" : "save-partner"}
+      />
     </Form>
   );
 }

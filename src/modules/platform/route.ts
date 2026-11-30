@@ -39,6 +39,13 @@ export async function readRequestJson(request: Request): Promise<unknown> {
   }
 }
 
+export async function readBody(request: Request): Promise<Record<string, unknown>> {
+  const parsed = await readRequestJson(request);
+  return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
+    ? (parsed as Record<string, unknown>)
+    : {};
+}
+
 export function routeParam(context: ApiContext, name: string): string {
   const value = context.req.param(name);
   if (value === undefined) throw new Error(`route ${context.req.path} carries no "${name}" parameter`);

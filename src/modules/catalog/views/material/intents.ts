@@ -1,17 +1,5 @@
+import { MATERIAL_ATTRIBUTE_KEYS } from "../../model/material.ts";
 import type { CatalogIntentTable } from "../catalog-intent.ts";
-
-const STRUCTURED_ATTRS = [
-  "widthMm",
-  "thicknessMic",
-  "kind",
-  "packKg",
-  "mixNote",
-  "sizeMm",
-  "colour",
-  "lengthMm",
-  "heightMm",
-  "ply",
-] as const;
 
 function materialPayload(form: FormData): string {
   const payload: Record<string, unknown> = {
@@ -21,7 +9,7 @@ function materialPayload(form: FormData): string {
     spec: String(form.get("spec") ?? ""),
     unit: String(form.get("unit") ?? ""),
   };
-  for (const key of STRUCTURED_ATTRS) {
+  for (const key of MATERIAL_ATTRIBUTE_KEYS) {
     const raw = form.get(key);
     payload[key] = raw === null ? "" : String(raw);
   }

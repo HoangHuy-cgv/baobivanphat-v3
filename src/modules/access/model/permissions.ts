@@ -269,8 +269,6 @@ export const ACTION_MATRIX = {
 
 export type ActionCode = keyof typeof ACTION_MATRIX;
 
-export const ACTION_CODES = Object.keys(ACTION_MATRIX) as readonly ActionCode[];
-
 export function can(role: Role, action: ActionCode): "allow" | "deny" | "scoped" {
   const row = ACTION_MATRIX[action];
   const granted = row.allow as readonly Role[];

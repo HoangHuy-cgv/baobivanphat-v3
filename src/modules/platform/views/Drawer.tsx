@@ -105,3 +105,32 @@ export function Drawer({
     </div>
   );
 }
+
+export function DrawerFooter({
+  onCancel,
+  submitLabel,
+  submitTestId,
+}: {
+  onCancel?: () => void;
+  submitLabel: string;
+  submitTestId: string;
+}) {
+  return (
+    <div className="drawer-footer">
+      {onCancel ? (
+        <button type="button" className="button button--ghost" onClick={onCancel}>
+          {labelFor("action", "cancel")}
+        </button>
+      ) : null}
+      <button
+        className="button button--primary"
+        type="submit"
+        aria-label={submitLabel}
+        title={submitLabel}
+        data-testid={submitTestId}
+      >
+        {submitLabel}
+      </button>
+    </div>
+  );
+}
