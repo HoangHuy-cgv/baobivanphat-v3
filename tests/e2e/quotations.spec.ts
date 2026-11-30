@@ -502,7 +502,7 @@ function readQueueScroll(page: Page): Promise<QueueScrollProbe> {
   });
 }
 
-test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", async ({
+test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", { tag: ["@Q4"] }, async ({
   browser,
   request,
 }) => {

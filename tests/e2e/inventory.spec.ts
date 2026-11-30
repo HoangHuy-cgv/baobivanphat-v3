@@ -129,7 +129,7 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
   await expect(filmRow).toBeVisible();
 });
 
-test("I-access the warehouse role is refused", async ({ page }) => {
+test("I-access the warehouse role is refused", { tag: ["@A3"] }, async ({ page }) => {
   await resetFixture(page.request);
   await establishSession(page, WAREHOUSE);
   await page.goto("/inventory");
