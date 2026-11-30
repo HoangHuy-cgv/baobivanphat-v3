@@ -31,6 +31,13 @@ export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
       </>
     );
   }
+  if (actionData.error === "price_refused") {
+    return (
+      <p className="strip strip--danger" role="status" data-testid="price-refused">
+        {TERM.price_refused}
+      </p>
+    );
+  }
   if (actionData.status === 403) {
     return (
       <p className="strip strip--danger" role="status" data-testid="action-strip">

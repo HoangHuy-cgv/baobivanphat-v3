@@ -21,9 +21,7 @@ const INTERNAL = new Set(["bad_request", "forbidden", "not_dev", "dev_seed_missi
 const IN_BOTH = new Set(["no_permission"]);
 
 // Emitted today, named by no test. Only delete from this list.
-const UNTESTED = new Set([
-  "price_refused",
-]);
+const UNTESTED = new Set([]);
 
 const walk = (dir, out = []) => {
   const full = path.join(root, dir);

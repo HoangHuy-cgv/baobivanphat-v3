@@ -319,22 +319,20 @@ export async function updateProductMaster(
       spec: allowed(session, SPEC_ACTION),
       price: allowed(session, PRICE_ACTION),
     });
+    if (plan.priceRefused) return json({ error: "price_refused" }, 400);
     if (plan.specRefused) return forbidden();
     if (plan.changes.length === 0) {
       return json(
         {
           product: toRow(current, await bomForProduct(env, productId)),
           changed: 0,
-          ...(plan.priceIgnored ? { priceRefused: true } : {}),
         },
         200,
       );
     }
     await assertCustomerOwner(env, input.customerId);
     await assertNoStockDuplicate(env, input, productId);
-    const toStore: ProductInput = plan.priceIgnored
-      ? { ...input, sellingPrice: current.sellingPrice, silkPrintPrice: current.silkPrintPrice }
-      : input;
+    const toStore: ProductInput = input;
     try {
       await db
         .update(product)
@@ -351,7 +349,6 @@ export async function updateProductMaster(
       {
         product: updated ? toRow(updated, await bomForProduct(env, productId)) : null,
         changed: plan.changes.length,
-        ...(plan.priceIgnored ? { priceRefused: true } : {}),
       },
       200,
     );
