@@ -27,7 +27,7 @@ jobs:
          github.event.check_run.conclusion == 'timed_out' ||
          github.event.check_run.conclusion == 'action_required')))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 2
     steps:
       - uses: actions/checkout@v7
         with:
@@ -41,4 +41,7 @@ jobs:
           OPENBOT_CHECK_FAILED_URL: ${{ secrets.OPENBOT_CHECK_FAILED_URL }}
           OPENBOT_REVIEW_URL: ${{ secrets.OPENBOT_REVIEW_URL }}
           OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
+          OPENBOT_NOTIFY_ATTEMPTS: "4"
+          OPENBOT_NOTIFY_BASE_MS: "5000"
+          OPENBOT_NOTIFY_CAP_MS: "20000"
         run: node scripts/notify-openbot.mjs

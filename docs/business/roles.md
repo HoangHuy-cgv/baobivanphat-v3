@@ -30,7 +30,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Convert `priced` `Xin giá` -> `Product` + `Đơn hàng` (`CONVERT_TO_ORDER`) | yes | no | yes | own | no |
 | Create / edit `Đơn hàng` (`draft`, catalog items only) | yes | no | yes | own (`tui_ngcs >= list`) | no |
 | Confirm / Submit `Đơn hàng` (`draft -> sale` after Gate 1) | yes | no | yes | own | no |
-| Create / edit partner customer role (`Đối tác`) | yes | no | no | own | no |
+| Create / edit partner customer role (`Đối tác`) | yes | no | yes | own | no |
 | Create / edit supplier role / material | yes | no | yes (supplier + identity) | no | no |
 | Create / edit product, spec, or BOM | yes | yes | yes | no | no |
 | Set product selling price & `tui_ngcs` silk print price | yes | no | yes | no | no |
@@ -39,7 +39,8 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Hire / move role / deactivate employee (non-director) | yes | yes | yes | no | no |
 | Attach / replace design file (before child `PO`/`IN`/`SX` or on `draft`) | yes | no | yes | own | no |
 | Edit confirmed `sale` order (before live child `PO`/`SX`/`IN`/`PX`) | yes | no | yes | no | no |
-| Approve the post-sale cylinder charge on a `sale` order (not built; [BACKLOG.md](../BACKLOG.md)) | yes | no | yes | no | no |
+| Create / edit a post-sale cylinder charge (`sales_tool_charge`, `draft` on a `sale` order) | yes | no | yes | no | no |
+| Approve the post-sale cylinder charge on a `sale` order (never by its creator) | yes | no | yes | no | no |
 | Set / switch `Tuyến` (`laminated_pouch` before live `PO`/`SX`) | yes | yes | no | no | no |
 | Cancel `draft` `DH` / Cancel `draft` `SX` | yes | `SX` only | `DH` only | own `DH` | no |
 | Cancel confirmed `sale` order (`DH`) | yes | no | no | no | no |
@@ -48,6 +49,8 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no |
 | Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`) | no | no |
 | Record blowing film output, film sale, expense, and derived month close | yes | no | yes | no | no |
+| Record / cancel a Vạn Phát film purchase (`film_purchase`, including the Tuệ Nhi-to-Vạn Phát direction) | yes | no | yes | no | no |
+| Record / cancel a Tuệ Nhi customer film sale (`tue_nhi_film_sale`) | yes | no | yes | no | no |
 | Approve cash out voucher (`PC`) `unapproved -> posted` | yes | no | no | no | no |
 | Create cash refund (`PC` `customer_refund`) | yes | no | yes | no | no |
 | Approve cash refund (`PC` `customer_refund`) | yes | no | no | no | no |
@@ -68,7 +71,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no |
 | Unlock locked employee account | yes | no | no | no | no |
 
-Cash-out approval is the `unapproved` cell, not built yet; until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed, and the direct adjustment that records one follows [supply.md §2](supply.md). Replacing a delivery proof photo follows [flow.md §4.1](flow.md). Approving the post-sale cylinder charge follows [money.md §3.1](money.md). The charge document and approval path are not built; [BACKLOG.md](../BACKLOG.md) tracks them.
+Cash-out approval is the `unapproved` cell, not built yet; until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed, and the direct adjustment that records one follows [supply.md §2](supply.md). Replacing a delivery proof photo follows [flow.md §4.1](flow.md). Approving the post-sale cylinder charge follows [money.md §3.1](money.md): the creator never approves their own draft.
 
 ---
 

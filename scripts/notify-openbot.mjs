@@ -10,7 +10,7 @@
 // down longer than that, the job fails and GitHub's own failed-run notification
 // is the backstop.
 
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
@@ -76,6 +76,47 @@ function shouldSend(name, event) {
   return true;
 }
 
+export function deliveryKeyFor(eventName, event) {
+  if (eventName === "check_run") {
+    const run = event.check_run;
+    const parts = [run?.name, run?.head_sha, run?.conclusion];
+    if (parts.every((part) => typeof part === "string" && part !== "")) {
+      return `${run.name}:${run.head_sha}:${run.conclusion}`;
+    }
+    return null;
+  }
+
+  if (eventName === "pull_request") {
+    const number = event.pull_request?.number ?? event.number;
+    const headSha = event.pull_request?.head?.sha;
+    if (number != null && typeof headSha === "string" && headSha !== "") {
+      return `merged:${number}:${headSha}`;
+    }
+    return null;
+  }
+
+  if (eventName === "pull_request_review") {
+    const reviewId = event.review?.id;
+    return reviewId != null ? `review:${reviewId}` : null;
+  }
+
+  return null;
+}
+
+export function deliveryIdFor(eventName, event) {
+  const key = deliveryKeyFor(eventName, event);
+  if (key === null) return randomUUID();
+
+  const hex = createHash("sha256").update(key).digest("hex");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20, 32),
+  ].join("-");
+}
+
 function signed(secret, deliveryId, body, nowMs) {
   const timestamp = String(Math.floor(nowMs / 1000));
   const signature = createHmac("sha256", secret)
@@ -94,16 +135,16 @@ export async function deliver({
   secret,
   eventName,
   event,
-  attempts = 7,
-  baseMs = 15_000,
-  capMs = 300_000,
+  attempts = 4,
+  baseMs = 5_000,
+  capMs = 20_000,
   sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   fetchImpl = fetch,
   now = () => Date.now(),
   log = console.log,
   error = console.error,
 }) {
-  const deliveryId = randomUUID();
+  const deliveryId = deliveryIdFor(eventName, event);
   const payload = eventData(eventName, event);
   const body = JSON.stringify({
     type: `github.${eventName}`,
@@ -153,7 +194,9 @@ export async function deliver({
     await sleep(waitMs);
   }
 
-  error(`OpenBot did not accept the event after ${attempts} attempts: ${lastFailure}`);
+  error(
+    `OpenBot did not accept the event after ${attempts} attempts: ${lastFailure} (delivery ${deliveryId})`,
+  );
   return { ok: false, attempts, status: null, deliveryId };
 }
 
@@ -185,12 +228,21 @@ async function main() {
   const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
   if (!shouldSend(eventName, event)) return;
 
+  const numberFromEnv = (name) => {
+    const raw = process.env[name];
+    if (raw === undefined || raw === "") return undefined;
+    const value = Number(raw);
+    return Number.isFinite(value) ? value : undefined;
+  };
+
   const result = await deliver({
     url,
     secret,
     eventName,
     event,
-    attempts: Number(process.env.OPENBOT_NOTIFY_ATTEMPTS ?? 7),
+    attempts: numberFromEnv("OPENBOT_NOTIFY_ATTEMPTS"),
+    baseMs: numberFromEnv("OPENBOT_NOTIFY_BASE_MS"),
+    capMs: numberFromEnv("OPENBOT_NOTIFY_CAP_MS"),
   });
 
   if (!result.ok) process.exit(1);

@@ -81,6 +81,7 @@ type ViewActions = {
   cancelDraft: boolean;
   cancelConfirmed: boolean;
   design: boolean;
+  toolCharge: boolean;
 };
 
 type MoneyLine = {
@@ -262,7 +263,7 @@ export function canEditOrder(
 }
 
 export function viewActions(
-  order: Pick<OrderView, "state" | "hasLiveChildren" | "lines" | "printed">,
+  order: Pick<OrderView, "state" | "hasLiveChildren" | "lines" | "printed" | "completed">,
   actions: readonly string[],
 ): ViewActions {
   return {
@@ -278,6 +279,10 @@ export function viewActions(
       !(order.state === "sale" && order.hasLiveChildren) &&
       order.printed &&
       actions.includes("attach_or_replace_design_file"),
+    toolCharge:
+      order.state === "sale" &&
+      !order.completed &&
+      actions.includes("create_tool_charge"),
   };
 }
 
@@ -301,6 +306,7 @@ export function drawerMoney(
     OrderView,
     | "goods"
     | "toolAmount"
+    | "toolChargeAmount"
     | "printType"
     | "settlementTotal"
     | "orderPaid"
@@ -308,13 +314,21 @@ export function drawerMoney(
     | "refundDue"
   >,
 ): MoneyLine[] {
-  const preVat = order.goods + order.toolAmount;
+  const preVat = order.goods + order.toolAmount + order.toolChargeAmount;
   const vat = order.settlementTotal - preVat;
   const rows: MoneyLine[] = [
     { label: "Tiền hàng", value: formatAmount(order.goods), strong: false, testId: "sales-money-goods" },
   ];
   if (order.toolAmount > 0) {
     rows.push({ label: toolRowLabel(order.printType), value: formatAmount(order.toolAmount), strong: false });
+  }
+  if (order.toolChargeAmount > 0) {
+    rows.push({
+      label: labelFor("entity", "sales_tool_charge"),
+      value: formatAmount(order.toolChargeAmount),
+      strong: false,
+      testId: "sales-money-tool-charge",
+    });
   }
   rows.push(
     { label: "VAT 8%", value: formatAmount(vat), strong: false, underline: true },

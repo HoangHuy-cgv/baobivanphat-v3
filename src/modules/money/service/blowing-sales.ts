@@ -24,6 +24,7 @@ import { recordChange, recordFields, textOrNull, type Env } from "../../platform
 import { parseMicros, parsePrice, SupplyError } from "../../supply/public.ts";
 import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
+import { syncFilmPurchaseForSale } from "./film-trades.ts";
 
 function saleView(
   row: FilmSaleRow,
@@ -119,6 +120,7 @@ export async function createFilmSale(env: Env, request: Request, now: Date = new
     const input = await parseSaleCreate(env, raw);
     await assertBlowingMonthOpen(env, "blowing_machine", now);
     const stored = await createFilmSaleRecord(env, input, session.employeeId, now);
+    await syncFilmPurchaseForSale(env, stored, session.employeeId, now);
     const created = (await filmSaleViews(env)).find((view) => view.id === stored.id);
     if (!created) throw new MoneyError("film_sale_not_found", stored.id);
     return json({ sale: created }, 201);
@@ -155,6 +157,7 @@ export async function updateFilmSale(
     if (reason === null) throw new MoneyError("missing_reason", "editing a posted film sale requires a reason");
     const input = await parseSaleCreate(env, raw);
     const stored = await updateFilmSaleRecord(env, saleId, input, now);
+    await syncFilmPurchaseForSale(env, stored, session.employeeId, now);
     await recordFields(
       env,
       session.actor,
@@ -197,6 +200,7 @@ export async function cancelFilmSale(
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (reason === null) throw new MoneyError("missing_reason", "cancelling a posted film sale requires a reason");
     const stored = await cancelFilmSaleRecord(env, saleId, now);
+    await syncFilmPurchaseForSale(env, stored, session.employeeId, now);
     await recordChange(env, session.actor, {
       entity: "blowing_film_sale",
       entityId: saleId,

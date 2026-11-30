@@ -94,6 +94,7 @@ settled for an upcoming screen.
 | `stock_status` | stock balance states | §14 | shipped |
 | `supplier_kind` | material and silk suppliers | §11 | shipped |
 | `time_span` | ledger time filters | §10 | shipped |
+| `tool_charge_state` | post-sale tool charge states | §2.2 | shipped |
 | `unit` | measurement units | §3, shared by BOM and material | shipped |
 | `work_order_origin` | work order origins | §4 | shipped |
 | `work_order_state` | work order states | §2.3 | shipped |
@@ -129,7 +130,10 @@ settled for an upcoming screen.
 | `entity/material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
 | `entity/blowing_output` | Nhập sản lượng Máy thổi | One accountant-entered daily film output record in kilograms. | settled |
 | `entity/blowing_film_sale` | Phiếu bán màng | One posted film sale from Máy thổi to Vạn Phát or Tuệ Nhi, carrying 8% VAT. | settled |
+| `entity/film_purchase` | Phiếu mua màng | One Vạn Phát film purchase from Máy thổi (a live copy of its film sale) or from Tuệ Nhi (recorded directly); the only film trade that enters Vạn Phát stock. | shipped |
+| `entity/tue_nhi_film_sale` | Phiếu bán màng cho khách Tuệ Nhi | One Tuệ Nhi film sale to her own customer from the shared partner catalog, carrying 8% VAT and moving no stock. | shipped |
 | `entity/print_tool` | Trục in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. Applied only on `rotogravure` (`new_print` / no existing cylinder). An offset `plate` (`Khuôn in`) is never a row here. | settled |
+| `entity/sales_tool_charge` | Phí trục sau chốt đơn | A cylinder needed after `Chốt đơn`, stored on its own `TC` document and linked to one `print_tool`. Only `approved` charges add to the order base; a `draft` is not money. | settled |
 | `entity/brand` | Thương hiệu | Single brand attribute on bulk stocked orders (`tui_ngcs`, `single_film_pouch`). One order/quotation carries one brand; `partner.brands_json` stores suggestions only. Never call it `nhãn hàng` or `nhãn hiệu`. | settled |
 | `entity/employee` | Nhân viên | One person, at most one role. A floor helper has none. | settled |
 
@@ -164,6 +168,14 @@ A rejected quotation carries one reason:
 | `sales_order_state/not_full` | Chưa giao đủ | **Computed, never stored.** The opposite of `full`: delivered quantity is still below the settled quantity, including an order that delivered part of it. |
 | `sales_order_state/completed` | Hoàn thành | **Computed, never stored.** The order is `full` **and** `order_receivable === 0`, including `credit`. Only this closes it. |
 | `sales_order_state/cancel` | Đã hủy | Terminal. |
+
+### 2.2a Post-sale tool charge (`Phí trục sau chốt đơn`)
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
+| `tool_charge_state/draft` | Chờ duyệt | Created by an accountant or the director; carries the amount but never changes an order total. |
+| `tool_charge_state/approved` | Đã duyệt | Approved by a different accountant or the director; the pre-VAT amount joins the order base once, and the charge is immutable. |
+| `tool_charge_state/cancel` | Đã hủy | Terminal. Only a `draft` charge is cancelled, with a reason. |
 
 A rejected or unconverted customer inquiry stays on `Xin giá` (`quotation`) and never creates a `sales_order`.
 
@@ -724,6 +736,7 @@ Document prefixes:
 | `KK` | `stock_adjustment` |
 | `BM` | `blowing_film_sale` |
 | `SL` | `blowing_output` |
+| `TC` | `sales_tool_charge` |
 
 Never parse a code to infer an attribute. Read the stored field.
 
@@ -887,10 +900,16 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
+| `film_purchase_seller/blowing_machine` | Máy thổi | A Vạn Phát film purchase copied from the blowing machine's film sale. |
+| `film_purchase_seller/tue_nhi` | Tuệ Nhi | A Vạn Phát film purchase recorded directly from Tuệ Nhi. |
+
+| Code | Label | Meaning |
+| :--- | :--- | :--- |
 | `field/document` | Chứng từ | The stored document code on a blowing document row. |
 | `field/vat_amount` | VAT 8% | The VAT amount stored on a film sale document. |
 | `field/blowing_output` | Sản lượng màng (kg) | The accountant's daily blowing film output in kilograms. |
 | `field/film_buyer` | Người mua | Vạn Phát for the internal sale or Tuệ Nhi for the external partner sale. |
+| `field/film_seller` | Người bán | Máy thổi or Tuệ Nhi as the seller on a Vạn Phát film purchase. |
 | `field/expense_kind` | Loại chi phí | Plastic, electricity, water, or salary. Each submission stores one voucher. |
 
 | Code | Label | Meaning |
@@ -907,6 +926,10 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `action/create_blowing_expense` | Chi phí Máy thổi | Opens the four-kind blowing expense drawer on `/blowing`. |
 | `action/close_blowing_month` | Chốt tháng | Opens the derived blowing month close drawer. |
 | `action/cancel_film_sale` | Hủy phiếu bán màng | Cancels a posted film sale with a required reason. |
+| `action/record_film_purchase` | Mua màng | Opens the direct Vạn Phát film purchase drawer on `/blowing`. |
+| `action/cancel_film_purchase` | Hủy phiếu mua màng | Cancels a posted film purchase, reversing its Vạn Phát stock receipt. |
+| `action/record_tue_nhi_film_sale` | Bán cho khách Tuệ Nhi | Opens the Tuệ Nhi customer film sale drawer on `/blowing`. |
+| `action/cancel_tue_nhi_film_sale` | Hủy phiếu bán cho khách | Cancels a posted Tuệ Nhi customer film sale. |
 
 ## 23. Screen refusal and unlock labels
 
@@ -988,6 +1011,9 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/invalid_quantity` | Số lượng phải lớn hơn 0 (túi phải là số nguyên) | Quantity `<= 0` or fractional on integer `piece` group |
 | `error/invalid_unit_price` | Đơn giá phải là số nguyên lớn hơn 0 và không thấp hơn giá niêm yết (với Túi NGCS của Kinh doanh) | Invalid unit price or `tui_ngcs` below `selling_price` |
 | `error/invalid_tool_charge` | Phí trục hoặc khuôn in không hợp lệ cho loại đơn này | Cylinder/plate fee invalid for current `print_type` / `order_type` |
+| `error/self_approval` | Người tạo phiếu phí trục không được tự duyệt | The approver is the same employee who created the draft |
+| `error/invalid_tool_charge_state` | Trạng thái phí trục không cho phép thao tác này | A tool charge outside `draft` cannot be edited, approved, or cancelled |
+| `error/tool_charge_not_found` | Không tìm thấy phiếu phí trục | A tool charge ID names no charge on the order |
 | `error/mixed_product_group` | Một đơn hàng hoặc phiếu xin giá chỉ gồm sản phẩm cùng nhóm | Lines mix incompatible `product_group` values |
 | `error/mixed_print_type` | Một đơn hàng hoặc phiếu xin giá chỉ dùng duy nhất một kiểu in | Lines mix incompatible `print_type` values |
 | `error/mixed_spec` | Hàng đặt riêng trong cùng phiếu phải cùng một quy cách (chỉ khác mẫu in) | Custom `laminated_pouch`/`laminated_roll` lines mix incompatible physical specs |

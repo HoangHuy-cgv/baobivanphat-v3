@@ -118,6 +118,10 @@ function seedSalesOrder(): void {
     `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
       `('order-line-1', 'order-1', 'product-1', 'Mang in', 'laminated_roll', 'no_print', 1, 1000000, 50000, '{}', 1, 1)`,
   );
+  db.exec(
+    `insert into sales_tool_charge (id, code, sales_order_id, print_tool_id, amount, vat_rate, vat_amount, total, state, charge_month, note, created_by, created_at, updated_at) values ` +
+      `('tool-charge-1', 'TC-2611-001', 'order-1', 'print-tool-1', 1000000, 8, 80000, 1080000, 'draft', '2026-11', null, 'employee-accountant', 1, 1)`,
+  );
 }
 
 function seedDeliveryGraph(): void {
@@ -218,6 +222,14 @@ function seedCashDocuments(): void {
   db.exec(
     `insert into blowing_film_sale (id, code, buyer, partner_id, material_id, quantity_micros, unit_price, subtotal, vat_amount, total, created_by, created_at, updated_at) values ` +
       `('sale-1', 'SALE-1', 'van_phat', null, 'material-1', 1000000, 1000, 1000, 80, 1080, 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into film_purchase (id, code, seller, partner_id, film_sale_id, material_id, quantity_micros, unit_price, subtotal, vat_amount, total, created_by, created_at, updated_at) values ` +
+      `('purchase-1', 'BM-2611-001', 'blowing_machine', null, 'sale-1', 'material-1', 1000000, 1000, 1000, 80, 1080, 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into tue_nhi_film_sale (id, code, partner_id, material_id, quantity_micros, unit_price, subtotal, vat_amount, total, created_by, created_at, updated_at) values ` +
+      `('tue-nhi-sale-1', 'BM-2611-002', 'partner-35', 'material-1', 1000000, 1000, 1000, 80, 1080, 'employee-accountant', 1, 1)`,
   );
   db.exec(
     `insert into blowing_month_close (month, revenue, cost, result, vp_share, tn_share, closed_by, closed_at) values ` +
@@ -370,13 +382,13 @@ describe("the dev seed fixture reset", () => {
     const preserved = [...PRESERVED_TABLES].sort();
     const preservedNames = new Set<string>(preserved);
 
-    expect(owned).toHaveLength(33);
+    expect(owned).toHaveLength(36);
     expect(preserved).toHaveLength(10);
-    expect(new Set(owned).size).toBe(33);
+    expect(new Set(owned).size).toBe(36);
     expect(new Set(preserved).size).toBe(10);
     expect(owned.filter((table) => preservedNames.has(table))).toEqual([]);
-    expect(new Set([...owned, ...preserved]).size).toBe(43);
+    expect(new Set([...owned, ...preserved]).size).toBe(46);
     expect(tables).toEqual([...owned, ...preserved].sort());
-    expect(tables).toHaveLength(43);
+    expect(tables).toHaveLength(46);
   });
 });

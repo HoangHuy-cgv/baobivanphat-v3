@@ -60,6 +60,13 @@ export type OrderWorkspaceBody = {
     note: string | null;
     createdAt: string;
   }[];
+  printTools: {
+    id: string;
+    code: string;
+    product: string;
+    partnerId: string | null;
+    location: string;
+  }[];
   nextStep: string;
   permissions: {
     employeeId: string;
@@ -70,6 +77,8 @@ export type OrderWorkspaceBody = {
     canSelectRoute: boolean;
     canToggleInvoiced: boolean;
     canConfirm: boolean;
+    canCreateToolCharge: boolean;
+    canApproveToolCharge: boolean;
   };
 };
 

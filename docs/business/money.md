@@ -165,9 +165,10 @@ With the approval gate, every `PC` an accountant records leaves the safe and lan
   $$\text{VAT 8\%} = \text{round}\big(\text{Tổng tiền} \times 0.08\big)$$
   $$\text{Tổng cần thanh toán} = \text{Tổng tiền} + \text{VAT 8\%}$$
   So accounting (`Kế toán`) always sees the exact full collectible amount without separate hidden charges.
+  An approved post-sale tool charge adds its pre-VAT amount to `Tổng tiền` before the one VAT step; a `draft` charge adds nothing.
 * **Rotogravure Cylinders (`print_tool`: `Trục in`).** Charged ONLY when `print_type === 'rotogravure'` and `order_type === 'new_print'` (converted from `Xin giá` `Chưa có trục` or entered by `accountant`/`director`). `reprint` and `reprint_edit` always add zero cylinder cost (`0`).
 * **Offset Plates (`plate`: `Khuôn in`).** Charged ONCE as a lump-sum fee on the **first `offset` order** converted from `Xin giá` (preserved via `product.pending_plate_fee` until confirmed to `sale`, preventing cancel-and-reorder fee bypass). Confirming the order to `sale` consumes the fee. Cancelling a `sale` order before any live child document does not restore the fee, and only a new priced `Xin giá` charges it again. A reorder created directly on `Đơn hàng` carries `plate_fee = 0`, so it is never charged the plate fee again.
-* **A cylinder added after `Chốt đơn`.** Planned, not built: the order's tool charge is frozen at `Chốt đơn` ([flow.md §2.3](flow.md)) and will not be edited, so a cylinder needed after `sale` will be a separate tool charge on that same order, approved before it posts by either the `director` or the `accountant` ([roles.md §2](roles.md) owns the approval row). It is not the order's `cylinder_quantity`, `cylinder_unit_price`, or `plate_fee`. No charge document or approval path exists yet; [BACKLOG.md](../BACKLOG.md) tracks it.
+* **A cylinder added after `Chốt đơn`.** The order's tool charge is frozen at `Chốt đơn` ([flow.md §2.3](flow.md)) and is never edited afterwards, so a cylinder needed after `sale` is a separate `sales_tool_charge` (`TC-YYMM-NNN`) on that same order, linked to one `print_tool`. It never touches the order's `cylinder_quantity`, `cylinder_unit_price`, or `plate_fee`. An accountant or the director creates the `draft`; a different accountant or the director approves it (the creator never approves their own draft). A `draft` changes no money. Only an `approved` charge joins the order base before VAT, so VAT is computed once over goods + order tool + approved charge base by `orderTotal`, never per charge. An approved charge is immutable, and no charge is created or approved on a completed order (`isCompleted`, [order.ts](../../src/modules/sales/model/order.ts)) or in a settled `blowing_machine` month.
 * **`silk_screen` & `no_print`**: Always `0` tool cost.
 
 ### 3.2 Gate 1: order submit & work / procurement start
@@ -227,7 +228,11 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 **Source documents replace the bridge.**
 
 * The accountant records daily blown film output on `/blowing`. Each entry stores one `blowing_output` row and exactly one `production_in` row in `blowing_machine`. It writes no `van_phat` ledger row.
-* A film sale posts when the accountant creates it. The Vạn Phát variant carries no partner. The Tuệ Nhi variant requires an active partner. Both store the entered price per kg, subtotal, fixed 8% VAT, and total. A film sale moves no stock in this flow.
+* A film sale posts when the accountant creates it. The Vạn Phát variant carries no partner. The Tuệ Nhi variant requires an active partner. Both store the entered price per kg, subtotal, fixed 8% VAT, and total.
+* A `van_phat` film sale writes exactly one `film_purchase` copy (`seller = blowing_machine`, unique `film_sale_id`) and one positive `receipt` row in `van_phat` stock. The stock row takes the sale's `createdAt`, so the stock month and the locked blowing month are the same. Editing the sale rewrites the copy and appends a reversal plus the new receipt; cancelling appends the reversal and marks the copy `cancel`.
+* Tuệ Nhi selling to Vạn Phát is a direct `film_purchase` with `seller = tue_nhi` and her active customer partner. It writes the same one `receipt` row and reverses on cancel. It carries no `purchase_order`, no supplier payable, no `cash_voucher`, and no approval step.
+* Tuệ Nhi selling to her own customer is a `tue_nhi_film_sale` against the shared partner catalog. It stores subtotal, 8% VAT and total, moves no stock, and creates no cash voucher.
+* Neither table has a price list: both copy the same `filmSaleTotals` arithmetic as the film sale, and the purchase copy copies the sale's money fields. Revenue of the Tuệ Nhi customer sale and the Tuệ Nhi-to-Vạn Phát purchase stays on those documents; the close below still reads only `blowing_film_sale`.
 * Plastic, electricity, water, and salary each create one separate `cash_voucher` on `blowing_machine`. Plastic uses `raw_material_purchase`, electricity and water use `operations`, and salary uses `salary` with an employee.
 * `POST /api/money/blowing/close` accepts `{ month }`. It ignores any body `revenue` or `cost`. Revenue is the sum of posted film sale subtotals before VAT in the ICT month. Cost is the sum of posted non-settlement blowing payment vouchers in that month, including other operating costs. Payouts and contributions carry `settlement_month` and never change the result.
 
@@ -264,6 +269,9 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 | `400` | `invalid_employee` | A salary voucher names no employee. |
 | `400` | `refund_target_missing` | A refund names neither an overpaid order nor an unallocated receipt. |
 | `400` | `missing_reason` | A posted cancel or unlink carries no reason. |
-| `400` | `invalid_order_state` | Allocation or refund targets a cancelled order. |
+| `400` | `invalid_order_state` | Allocation or refund targets a cancelled order, or a post-sale tool charge targets a completed order. |
+| `400` | `self_approval` | The creator of a post-sale tool charge attempts to approve their own draft. |
+| `400` | `invalid_tool_charge_state` | A post-sale tool charge outside `draft` is edited, approved, or cancelled. |
+| `404` | `tool_charge_not_found` | A post-sale charge ID names no charge on the order. |
 | `404` | `order_not_found` | An allocation or refund names a missing sales order. |
 | `404` | `voucher_not_found` | A detail, edit, or allocation names a missing voucher. |
