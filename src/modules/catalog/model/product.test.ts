@@ -481,7 +481,7 @@ describe("productSavePlan", () => {
     expect(productSavePlan(before, after, { spec: false, price: true })).toEqual({
       changes: [],
       specRefused: true,
-      priceIgnored: false,
+      priceRefused: false,
     });
   });
 
@@ -490,8 +490,8 @@ describe("productSavePlan", () => {
     const after: ProductInput = { ...before, name: "Tên mới", sellingPrice: 9400 };
     expect(productSavePlan(before, after, { spec: true, price: false })).toEqual({
       changes: [],
-      specRefused: true,
-      priceIgnored: false,
+      specRefused: false,
+      priceRefused: true,
     });
   });
 
@@ -501,7 +501,17 @@ describe("productSavePlan", () => {
     expect(productSavePlan(before, after, { spec: false, price: true })).toEqual({
       changes: [{ field: "selling_price", before: null, after: "9400" }],
       specRefused: false,
-      priceIgnored: false,
+      priceRefused: false,
+    });
+  });
+
+  it("saves a spec-only change when the actor cannot touch the price", () => {
+    const before = productInput();
+    const after: ProductInput = { ...before, name: "Tên mới" };
+    expect(productSavePlan(before, after, { spec: true, price: false })).toEqual({
+      changes: [{ field: "name", before: before.name, after: "Tên mới" }],
+      specRefused: false,
+      priceRefused: false,
     });
   });
 

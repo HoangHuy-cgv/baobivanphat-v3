@@ -609,6 +609,7 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   const editForm = page.getByTestId("edit-product");
   await editForm.locator('input[name="name"]').fill(editedName);
   await editForm.locator('input[name="sellingPrice"]').fill("9400");
+  await shot(page, "56-price-before-save", editForm);
   const [priceResponse] = await Promise.all([
     page.waitForResponse(
       (candidate) =>
@@ -617,12 +618,13 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
     ),
     page.getByTestId("save-product").click(),
   ]);
-  expect(priceResponse.status()).toBe(403);
+  expect(priceResponse.status()).toBe(400);
   const priceBody = (await priceResponse.json()) as { error?: string };
-  expect(priceBody.error).toBe("no_permission");
-  await shot(page, "56-price-set", page.getByTestId("action-strip"));
+  expect(priceBody.error).toBe("price_refused");
+  await expect(page.getByTestId("price-refused")).toBeVisible();
+  await shot(page, "56-price-refused", page.getByTestId("price-refused"));
   console.log(
-    `56: workshop manager price change refused whole with 403 no_permission`,
+    "56: workshop manager price change refused whole with 400 price_refused",
   );
 
   await page.reload();

@@ -71,7 +71,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | View supplier prices & payables | yes | no | yes | no | no |
 | Unlock locked employee account | yes | no | no | no | no |
 
-Cash-out approval is the `unapproved` cell, not built yet; until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed, and the direct adjustment that records one follows [supply.md §2](supply.md). Replacing a delivery proof photo follows [flow.md §4.1](flow.md). Approving the post-sale cylinder charge follows [money.md §3.1](money.md): the creator never approves their own draft.
+Cash-out approval is the `unapproved` cell, not built yet; until then an accountant `PC` posts on create ([money.md §2.1](money.md)). A count stays optional and untimed, and the direct adjustment that records one follows [supply.md §2](supply.md). Replacing a delivery proof photo follows [flow.md §4.1](flow.md). Approving the post-sale cylinder charge follows [money.md §3.1](money.md): the creator never approves their own draft. A product save that changes `selling_price` or `silk_print_price` is refused whole for a role in the `no` cell of the price row: nothing is stored, not even a spec field typed in the same save, and the refusal is `price_refused`.
 
 ---
 
