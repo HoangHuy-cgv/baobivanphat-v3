@@ -258,7 +258,7 @@ export default function InventoryPage() {
         </div>
       ) : null}
       {cardError === null ? null : (
-        <p className="strip strip--danger" role="alert">
+        <p className="strip strip--danger" role="alert" data-testid="inventory-card-error">
           {stockErrorLabel(cardError)}
         </p>
       )}
