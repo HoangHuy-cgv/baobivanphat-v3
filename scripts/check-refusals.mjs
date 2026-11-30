@@ -26,15 +26,14 @@ const UNTESTED = new Set([
   "employee_not_found", "empty_order", "invalid_account", "invalid_count_quantity", "invalid_kind",
   "invalid_material", "invalid_owner", "invalid_page",
   "invalid_purchase_order_state", "invalid_quotation_state", "invalid_stock_window",
-  "invalid_work_order_state", "item_unit_missing", "line_not_found", "material_not_found",
-  "missing_print_price", "missing_route", "missing_scrap_weigh", "no_stock_change",
-  "no_work_steps", "order_not_found", "partner_not_found", "photo_too_large",
+  "item_unit_missing", "line_not_found", "material_not_found",
+  "missing_print_price", "missing_route", "no_stock_change",
+  "order_not_found", "partner_not_found", "photo_too_large",
   "photo_upload_failed", "price_refused",
   "print_tool_not_found", "product_not_found", "product_not_saleable", "purchase_lines_required",
   "purchase_order_not_found", "quantity_required", "quotation_not_found", "receipt_not_found",
-  "scrap_item_missing", "stage_not_found", "stock_count_saved", "stock_item_not_found",
+  "stock_count_saved", "stock_item_not_found",
   "supplier_required", "unknown_error", "unknown_intent", "unlock_not_locked", "voucher_not_found",
-  "work_order_has_output",
 ]);
 
 const walk = (dir, out = []) => {
