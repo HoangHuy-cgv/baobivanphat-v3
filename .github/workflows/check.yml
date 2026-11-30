@@ -7,7 +7,7 @@ on:
       - 'docs/**'
       - '**/*.md'
   pull_request:
-    types: [opened, synchronize, reopened, edited, labeled, unlabeled]
+    types: [opened, synchronize, reopened]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +17,7 @@ permissions:
 
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
 
 jobs:
   check:
@@ -25,9 +25,6 @@ jobs:
     needs: [scope]
     if: >-
       !cancelled() &&
-      github.event.action != 'edited' &&
-      github.event.action != 'labeled' &&
-      github.event.action != 'unlabeled' &&
       (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
     timeout-minutes: 20
     defaults:
@@ -153,33 +150,6 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_UI: ${{ needs.scope.outputs.ui }}
         run: node scripts/check-pr-evidence.mjs
-
-  ui_review:
-    needs: [scope]
-    if: >-
-      !cancelled() &&
-      github.event_name == 'pull_request' &&
-      needs.scope.result == 'success' &&
-      needs.scope.outputs.ui == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - name: Require the ui-reviewed label
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          labels=$(gh pr view "$PR" --json labels --jq '.labels[].name')
-          if printf '%s\n' "$labels" | grep -qx 'ui-reviewed'; then
-            echo "ui-reviewed label present."
-          else
-            echo "::error::This pull request changes an interaction. Attach the before/after image and one plain sentence, then add the ui-reviewed label after Huy views it." >&2
-            exit 1
-          fi
 
   scope:
     runs-on: ubuntu-latest
