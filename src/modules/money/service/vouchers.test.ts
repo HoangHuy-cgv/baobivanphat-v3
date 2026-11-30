@@ -1084,4 +1084,11 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(body.error).toBe("invalid_kind");
   });
 
+  it("refuses to read a voucher id that names no voucher", async () => {
+    signIn("accountant");
+    const refused = await readJson(await getVoucher(env, req(undefined, "GET"), "voucher-missing"));
+    expect(refused.status).toBe(404);
+    expect(refused.error).toBe("voucher_not_found");
+  });
+
 });

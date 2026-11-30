@@ -1,3 +1,4 @@
+import { checkAction } from "./employee.ts";
 import { DatabaseSync } from "node:sqlite";
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -249,6 +250,15 @@ describe("employee master", () => {
       "target",
     );
     expect(refused.status).toBe(403);
+  });
+
+  it("refuses an action name outside the matrix", async () => {
+    const refused = await checkAction(
+      env,
+      request("POST", "http://local/api/access/check", { action: "khong_co" }),
+    );
+    expect(refused.status).toBe(400);
+    expect(await refused.json()).toEqual({ error: "unknown_intent" });
   });
 
   it("refuses employee ids that name no employee", async () => {
