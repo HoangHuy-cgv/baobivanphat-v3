@@ -2,15 +2,16 @@ import { describe, expect, it } from "vitest";
 
 import { deliver, deliveryIdFor } from "../../scripts/notify-openbot.mjs";
 
-function checkRunEvent(overrides: Record<string, string> = {}) {
+function mergedPullRequestEvent(overrides: { headSha?: string; number?: number } = {}) {
+  const number = overrides.number ?? 12;
   return {
-    action: "completed",
+    action: "closed",
+    number,
     repository: { full_name: "HoangHuy-cgv/baobivanphat-v3" },
-    check_run: {
-      name: "check",
-      head_sha: "a".repeat(40),
-      conclusion: "failure",
-      ...overrides,
+    pull_request: {
+      number,
+      merged: true,
+      head: { sha: overrides.headSha ?? "a".repeat(40) },
     },
   };
 }
@@ -27,18 +28,18 @@ const quiet = {
 };
 
 describe("notify-openbot delivery id", () => {
-  it("keeps the same id when the same check_run is delivered twice", () => {
-    expect(deliveryIdFor("check_run", checkRunEvent())).toBe(
-      deliveryIdFor("check_run", checkRunEvent()),
+  it("keeps the same id when the same merged pull request is delivered twice", () => {
+    expect(deliveryIdFor("pull_request", mergedPullRequestEvent())).toBe(
+      deliveryIdFor("pull_request", mergedPullRequestEvent()),
     );
   });
 
-  it("uses a different id for a different conclusion, head_sha or check name", () => {
-    const base = deliveryIdFor("check_run", checkRunEvent());
+  it("uses a different id for a different head_sha or pull request number", () => {
+    const base = deliveryIdFor("pull_request", mergedPullRequestEvent());
 
-    expect(deliveryIdFor("check_run", checkRunEvent({ conclusion: "timed_out" }))).not.toBe(base);
-    expect(deliveryIdFor("check_run", checkRunEvent({ head_sha: "b".repeat(40) }))).not.toBe(base);
-    expect(deliveryIdFor("check_run", checkRunEvent({ name: "browser" }))).not.toBe(base);
+    const otherHeadSha = mergedPullRequestEvent({ headSha: "b".repeat(40) });
+    expect(deliveryIdFor("pull_request", otherHeadSha)).not.toBe(base);
+    expect(deliveryIdFor("pull_request", mergedPullRequestEvent({ number: 13 }))).not.toBe(base);
   });
 });
 
@@ -47,8 +48,8 @@ describe("notify-openbot deliver", () => {
     const result = await deliver({
       url: "https://openbot.test",
       secret: "secret",
-      eventName: "check_run",
-      event: checkRunEvent(),
+      eventName: "pull_request",
+      event: mergedPullRequestEvent(),
       fetchImpl: async () => response(202),
       ...quiet,
     });
@@ -63,8 +64,8 @@ describe("notify-openbot deliver", () => {
     const result = await deliver({
       url: "https://openbot.test",
       secret: "secret",
-      eventName: "check_run",
-      event: checkRunEvent(),
+      eventName: "pull_request",
+      event: mergedPullRequestEvent(),
       fetchImpl: async (_url: string, init: { headers: Record<string, string> }) => {
         deliveryIds.push(init.headers["X-OpenBot-Delivery-Id"] ?? "");
         return response(statuses.shift() ?? 500);
@@ -83,8 +84,8 @@ describe("notify-openbot deliver", () => {
     const result = await deliver({
       url: "https://openbot.test",
       secret: "secret",
-      eventName: "check_run",
-      event: checkRunEvent(),
+      eventName: "pull_request",
+      event: mergedPullRequestEvent(),
       fetchImpl: async () => response(503),
       ...quiet,
       error: (line: string) => errors.push(line),

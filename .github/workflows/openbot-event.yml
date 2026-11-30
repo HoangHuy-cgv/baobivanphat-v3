@@ -5,9 +5,6 @@ on:
     types: [closed]
   pull_request_review:
     types: [submitted]
-  workflow_run:
-    workflows: ["check"]
-    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -21,11 +18,7 @@ jobs:
        (github.event_name == 'pull_request' &&
         github.event.pull_request.merged == true) ||
        (github.event_name == 'pull_request_review' &&
-        github.event.review.state == 'changes_requested') ||
-       (github.event_name == 'workflow_run' &&
-        (github.event.workflow_run.conclusion == 'failure' ||
-         github.event.workflow_run.conclusion == 'timed_out' ||
-         github.event.workflow_run.conclusion == 'action_required')))
+        github.event.review.state == 'changes_requested'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -38,7 +31,6 @@ jobs:
         env:
           OPENBOT_WEBHOOK_URL: ${{ secrets.OPENBOT_WEBHOOK_URL }}
           OPENBOT_PR_MERGED_URL: ${{ secrets.OPENBOT_PR_MERGED_URL }}
-          OPENBOT_CHECK_FAILED_URL: ${{ secrets.OPENBOT_CHECK_FAILED_URL }}
           OPENBOT_REVIEW_URL: ${{ secrets.OPENBOT_REVIEW_URL }}
           OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
           OPENBOT_NOTIFY_ATTEMPTS: "4"
