@@ -107,6 +107,13 @@ test("A1 unlock control: the director unlocks from the catalog screen and the ac
   await expect(lockedRow).toContainText(EMPLOYEE_LABEL.locked);
   const control = lockedRow.getByTestId("unlock-account");
   await expect(control).toBeVisible();
+
+  const stalePage = await directorContext.newPage();
+  await stalePage.goto("/catalog");
+  await stalePage.getByTestId("catalog-tab-employee").click();
+  const staleRow = stalePage.getByTestId("employee-row").filter({ hasText: WAREHOUSE_PHONE });
+  const staleControl = staleRow.getByTestId("unlock-account");
+  await expect(staleControl).toBeVisible();
   await director
     .getByTestId("unlock-section")
     .screenshot({ path: path.join(test.info().outputDir, "48-unlock-control.png") });
@@ -123,6 +130,12 @@ test("A1 unlock control: the director unlocks from the catalog screen and the ac
   await expect(lockedRow).toContainText(EMPLOYEE_LABEL.active);
   await expect(lockedRow.getByTestId("unlock-account")).toHaveCount(0);
   await expect(director.locator(".drawer-panel")).toHaveCount(0);
+
+  await test.step("unlock_not_locked: a stale tab asks to unlock an already unlocked phone", async () => {
+    await staleControl.click();
+    await expect(stalePage.getByTestId("unlock-result")).toHaveText(EMPLOYEE_LABEL.unlock_not_locked);
+  });
+  await stalePage.close();
 
   await lockedRow.click();
   const panel = director.locator(".drawer-panel");
