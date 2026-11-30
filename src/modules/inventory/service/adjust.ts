@@ -36,6 +36,11 @@ export async function adjustStock(env: Env, request: Request, now: Date = new Da
 
       const catalog = await loadItemCatalog(env);
       const item = resolveItem(catalog, itemId, { allowPair: true });
+      const material = item.materialId === null ? undefined : catalog.materials.get(item.materialId);
+      const product = item.productId === null ? undefined : catalog.products.get(item.productId);
+      if ((material !== undefined && !material.active) || (product !== undefined && !product.active)) {
+        throw new InventoryError("item_inactive", `${itemId} left the active list`);
+      }
       const latest = await readStockLatestUnit(env, item.materialId, item.productId);
       const identity = identityOf(catalog, item.materialId, item.productId, warehouse, latest);
 
