@@ -27,7 +27,7 @@ import {
   suggestForSalesOrder,
   togglePurchaseOrderInvoiced,
 } from "./orders.ts";
-import { createPrintJob, returnPrintJob } from "./print-jobs.ts";
+import { cancelPrintJob, createPrintJob, getPrintJob, returnPrintJob, togglePrintJobInvoiced } from "./print-jobs.ts";
 import { cancelReceipt, createReceipt, createSupplierReturn, postReceipt } from "./receipts.ts";
 import { readReturnPhoto, uploadReturnPhoto } from "./uploads.ts";
 
@@ -725,5 +725,45 @@ describe("silk print jobs", () => {
     expect(db.prepare("select state from receipt where id = ?").get(receiptId)).toEqual({ state: "receipt_draft" });
     expect(db.prepare("select cancelled_at from purchase_order where id = ?").get(created.id)).toEqual({ cancelled_at: null });
     expect(db.prepare("select invoiced from purchase_order where id = ?").get(created.id)).toEqual({ invoiced: 0 });
+  });
+
+  async function sentJob(): Promise<{ id: string; lines: { id: string }[] }> {
+    db.exec(`insert into stock_ledger_entry (id, move, product_id, unit, quantity_micros, reference_type, reference_id, created_by, created_at) values ('seed-refusal', 'adjustment', '${NGCS}', 'piece', 500000000, 'receipt', 'seed', 'x', 1)`);
+    signIn("accountant");
+    const created = await answered(await createPrintJob(env, req({ lines: [{ salesOrderLineId: NGCS_LINE, quantity: 100 }] })));
+    expect(created.status).toBe(201);
+    return created.printJob as { id: string; lines: { id: string }[] };
+  }
+
+  it("refuses an id that names no print job", async () => {
+    signIn("accountant");
+    const read = await answered(await getPrintJob(env, req(), "print-job-missing"));
+    expect(read).toMatchObject({ status: 404, error: "print_job_not_found" });
+    const cancelled = await answered(await cancelPrintJob(env, req({ reason: "huy" }), "print-job-missing"));
+    expect(cancelled).toMatchObject({ status: 404, error: "print_job_not_found" });
+  });
+
+  it("refuses a non-boolean invoiced flag and every action on a cancelled job", async () => {
+    const job = await sentJob();
+    const notBoolean = await answered(await togglePrintJobInvoiced(env, req({ invoiced: "yes" }), job.id));
+    expect(notBoolean).toMatchObject({ status: 400, error: "invalid_print_job_state" });
+
+    const cancelled = await answered(await cancelPrintJob(env, req({ reason: "huy" }), job.id));
+    expect(cancelled.status).toBe(200);
+    const again = await answered(await cancelPrintJob(env, req({ reason: "huy" }), job.id));
+    expect(again).toMatchObject({ status: 400, error: "invalid_print_job_state" });
+    const invoiced = await answered(await togglePrintJobInvoiced(env, req({ invoiced: true }), job.id));
+    expect(invoiced).toMatchObject({ status: 400, error: "invalid_print_job_state" });
+    expect(db.prepare("select state, invoiced from print_job where id = ?").get(job.id)).toEqual({ state: "cancel", invoiced: 0 });
+  });
+
+  it("refuses to cancel a print job that already recorded returns", async () => {
+    const job = await sentJob();
+    const returned = await answered(await returnPrintJob(env, req({ lines: [{ lineId: job.lines[0]?.id, returned: 50 }] }), job.id));
+    expect(returned.status).toBe(200);
+
+    const refused = await answered(await cancelPrintJob(env, req({ reason: "huy" }), job.id));
+    expect(refused).toMatchObject({ status: 400, error: "print_job_has_returns" });
+    expect(db.prepare("select state from print_job where id = ?").get(job.id)).toEqual({ state: "partial" });
   });
 });
