@@ -24,7 +24,7 @@ const IN_BOTH = new Set(["no_permission"]);
 const UNTESTED = new Set([
   "price_refused",
   "stock_item_not_found",
-  "unknown_error", "unknown_intent", "unlock_not_locked", "voucher_not_found",
+  "unlock_not_locked",
 ]);
 
 const walk = (dir, out = []) => {

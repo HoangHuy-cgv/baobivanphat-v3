@@ -420,6 +420,15 @@ describe("item identity", () => {
   });
 });
 
+describe("unknown wire codes", () => {
+  it("maps unknown_error for a wire code outside the stock card set", () => {
+    const fallback = stockErrorLabel("ma_khong_co_trong_switch");
+    expect(fallback).not.toBe("");
+    expect(stockErrorLabel("ma_khac_nua")).toBe(fallback);
+    expect(fallback).not.toBe(stockErrorLabel("item_not_found"));
+  });
+});
+
 describe("stock card error labels", () => {
   it("maps invalid_stock_window to its own label, not the default", async () => {
     material("m-1", "Mang PET", "meter");
