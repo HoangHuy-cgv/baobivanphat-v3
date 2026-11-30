@@ -3,16 +3,22 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 
-const flags = new Set(["--docs-only"]);
+const flags = new Set(["--docs-only", "--fast"]);
 for (const arg of process.argv.slice(2)) {
   if (!flags.has(arg)) {
-    console.error(`unknown flag: ${arg}\nusage: node scripts/check.mjs [--docs-only]`);
+    console.error(`unknown flag: ${arg}\nusage: node scripts/check.mjs [--docs-only|--fast]`);
     process.exit(2);
   }
+}
+if (process.argv.includes("--docs-only") && process.argv.includes("--fast")) {
+  console.error("--docs-only and --fast are different subsets; pass one");
+  process.exit(2);
 }
 // A docs-only change cannot break the compiler, the linter, the build or vitest,
 // so it runs the four checks that read files and prose.
 const docsOnly = process.argv.includes("--docs-only");
+// A fast pass on a small VPS skips the unit suite, which CI always runs.
+const fast = process.argv.includes("--fast");
 
 const steps = [
   { name: "comments", command: "node scripts/check-comments.mjs" },
@@ -24,10 +30,14 @@ const steps = [
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
   { name: "build", command: "pnpm build" },
-  { name: "unit tests", command: "pnpm exec vitest run" },
+  { name: "unit tests", command: "pnpm exec vitest run", heavy: true },
 ];
 
-const selected = docsOnly ? steps.filter((step) => step.docsOnly === true) : steps;
+const selected = docsOnly
+  ? steps.filter((step) => step.docsOnly === true)
+  : fast
+    ? steps.filter((step) => step.heavy !== true)
+    : steps;
 
 const results = [];
 for (const step of selected) {

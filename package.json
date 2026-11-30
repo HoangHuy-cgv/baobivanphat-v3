@@ -10,6 +10,7 @@
     "dev": "cf dev",
     "build": "cf build",
     "check": "node scripts/check.mjs",
+    "check:fast": "node scripts/check.mjs --fast",
     "labels": "node scripts/gen-labels.mjs",
     "lint": "eslint src app api tests",
     "db:migrate": "node scripts/db-migrate.mjs",
