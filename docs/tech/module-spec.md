@@ -5,7 +5,7 @@ Technical specification for `src/modules/*` components, view conventions, and UI
 ## 1. Cloudflare runtime context
 
 * **Runtime**: Single Cloudflare Worker serving React SPA + `/api/*` Hono routes (`cloudflare.config.ts`).
-* **Database & Storage**: Cloudflare D1 (SQLite via Drizzle ORM). Cloudflare R2 (`baobivanphat-v3-media`) is bound as `MEDIA`; `Phiếu trả hàng` photos use it, and [BACKLOG.md](../BACKLOG.md) tracks the uploads that are not built.
+* **Database & Storage**: Cloudflare D1 (SQLite via Drizzle ORM). Cloudflare R2 (`baobivanphat-v3-media`) is bound as `MEDIA`; `Phiếu trả hàng` photos and delivery photos use it, and delivery photos expire after 90 days. Design files store only a key, with no upload path yet.
 * **Auth**: `better-auth` phone sign-in.
 * **Stack**: versions, free-tier limits, vendor skills, and official docs live in [stack.md](stack.md).
 

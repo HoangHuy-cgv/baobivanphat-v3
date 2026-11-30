@@ -19,7 +19,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | :--- | :--- | :--- | :--- |
 | **1. Infrastructure** | Edge Gateway & Routing | Cloudflare Edge + Static Assets | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker |
 | **1. Infrastructure** | Relational Database | Cloudflare D1 (SQLite; free-tier limits in §3) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for this factory |
-| **1. Infrastructure** | Object Storage | Cloudflare R2 (bound as `MEDIA`; free-tier limits in §3) | Chosen for the return-photo upload that ships today, and for delivery photos (60-day lifecycle) and print design files (2-year lifecycle) so they never bloat the database. The bucket is `baobivanphat-v3-media` in `cloudflare.config.ts`; the delivery photos and design-file uploads are not built. |
+| **1. Infrastructure** | Object Storage | Cloudflare R2 (bound as `MEDIA`; free-tier limits in §3) | Chosen for the return-photo and delivery-photo uploads that ship today, so photos never bloat the database. Delivery photos carry a 90-day lifecycle on `delivery-photo-*` objects; print design files have no upload path yet (the order stores only a key), so no lifecycle rule applies to them. The bucket is `baobivanphat-v3-media` in `cloudflare.config.ts`. |
 | **1. Infrastructure** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
 | **2. Backend** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
 | **2. Backend** | ORM & Migrations | Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead |
@@ -31,7 +31,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | Compute | Cloudflare Workers + Static Assets |
 | Database | D1, one database, one region |
 | ORM and migrations | Drizzle, including the better-auth tables |
-| Files | R2 bound as `MEDIA`: return photos today; delivery photos 60 days and design files 2 years are not built |
+| Files | R2 bound as `MEDIA`: return photos and delivery photos ship today (delivery photos expire after 90 days); design files store only a key, with no upload path yet |
 | Auth | better-auth, phone number plus password, lockout in the app |
 | UI | React, React Router data mode, plain CSS |
 | API router | Hono |
@@ -90,7 +90,7 @@ to pnpm 9.10.0, so the pin is what keeps CI on 12.16.1
 | Workers | 100 000 requests/day, 10 ms CPU each, 64 MiB script | no SSR; every request stays thin |
 | Static Assets | free, 20 000 files | the SPA costs no Worker request |
 | D1 | 500 MB per database, 5 GB total, 5 M rows read/day, 100 000 written/day | every filtered column needs an index |
-| R2 | 10 GB-month, egress free (bound as `MEDIA`) | lifecycle rules before the delivery-photo and design-file uploads land |
+| R2 | 10 GB-month, egress free (bound as `MEDIA`) | `delivery-photo-*` objects expire after 90 days; design files have no upload path to bill |
 | Cron | 5 triggers | one nightly purge |
 
 Source: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/),
@@ -149,7 +149,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 1. **10 ms CPU.** No SSR and no heavy per-request work. Measure a cold request before adding middleware.
 2. **D1 reads.** The stock ledger is the largest table. Every filter gets an index; a report without one is a
    defect, not a slow page.
-3. **R2 lifecycle (when the remaining uploads land).** A missing rule would turn 60-day photos into a permanent bill. The binding is in `cloudflare.config.ts`; the lifecycle rules are not configured.
+3. **R2 lifecycle.** `delivery-photo-*` objects expire after 90 days (Huy locked 90, not 60). Design files have no upload path yet: an order stores only `design_file_key`, so no lifecycle rule applies until one lands. The binding is in `cloudflare.config.ts`.
 4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
 5. **pnpm build scripts.** pnpm may block a dependency's install script. Approve only the package that needs
    it; never allow all. A blocked native binary shows up as a build error, not an install warning.
