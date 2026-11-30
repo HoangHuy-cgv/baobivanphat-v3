@@ -199,7 +199,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await test.step("photo_upload_failed: a failed upload keeps the drawer on its error and stores no photo", async () => {
     const upload = "**/api/purchase/uploads/return-photo";
     await page.route(upload, (route) =>
-      route.fulfill({ status: 500, contentType: "application/json", body: "{}" }),
+      route.fulfill({ status: 400, contentType: "application/json", body: "{}" }),
     );
     await page.getByTestId("return-photo-file-input").setInputFiles({
       name: "proof.png",
