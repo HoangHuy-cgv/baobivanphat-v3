@@ -230,7 +230,7 @@ export function StockCardDrawer({
               {labelFor("action", "save")}
             </button>
           </div>
-        ) : canAdjust ? (
+        ) : canAdjust && card.item.active !== false ? (
           <div className="drawer-footer">
             <div className="drawer-footer__actions">
               <button
