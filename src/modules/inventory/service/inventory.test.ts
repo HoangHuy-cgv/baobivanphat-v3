@@ -20,6 +20,7 @@ import { adjustStock } from "./adjust.ts";
 import { stockBalance } from "./balances.ts";
 import { identityOf } from "./items.ts";
 import { stockCard } from "./stock-card.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { stockErrorLabel } from "../views/StockCardDrawer.tsx";
 
 type BalanceRow = {
@@ -444,6 +445,13 @@ describe("stock card error labels", () => {
     const fallback = stockErrorLabel("khong_co_ma_nay");
     expect(stockErrorLabel("invalid_window")).not.toBe(fallback);
     expect(stockErrorLabel("item_not_found")).not.toBe(fallback);
+  });
+
+  it("maps stock_item_not_found to its own label, not the default", () => {
+    const label = stockErrorLabel("item_not_found");
+    expect(label).toBe(labelFor("error", "stock_item_not_found"));
+    expect(label).not.toBe(stockErrorLabel("khong_co_ma_nay"));
+    expect(stockErrorLabel("item_not_found")).toBe(label);
   });
 });
 
