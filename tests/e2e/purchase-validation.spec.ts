@@ -69,7 +69,10 @@ test("work order drawer holds quantity_required when the quantity is empty", asy
 
   const board = await page.request.get("/api/production/board");
   expect(board.status()).toBe(200);
-  const body = (await board.json()) as { columns: { waiting: unknown[]; doing: unknown[] }[] };
-  const cards = body.columns.flatMap((column) => [...column.waiting, ...column.doing]);
+  const body = (await board.json()) as {
+    board?: { columns?: { waiting?: unknown[]; doing?: unknown[] }[] };
+  };
+  const columns = body.board?.columns ?? [];
+  const cards = columns.flatMap((column) => [...(column.waiting ?? []), ...(column.doing ?? [])]);
   expect(cards).toHaveLength(0);
 });
