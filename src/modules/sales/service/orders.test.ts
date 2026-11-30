@@ -930,4 +930,23 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     );
     expect(refused).toMatchObject({ status: 400, error: "missing_route" });
   });
+
+  it("refuses an unknown product and a product that left the active list", async () => {
+    signIn("sales", SELLER);
+    const orderBody = (productId: string) => ({
+      customerId: CUSTOMER_PREPAID,
+      brand: "An Nhien",
+      orderType: "new_print",
+      designFileKey: "design/a.png",
+      lines: [{ productId, quantity: 10, unitPrice: 9400 }],
+    });
+
+    const ghost = await answered(await createOrder(env, request(orderBody("product-ghost"))));
+    expect(ghost).toMatchObject({ status: 404, error: "product_not_found" });
+
+    db.prepare("update product set status = 'inactive' where id = ?").run(PRICED_NGCS);
+    const retired = await answered(await createOrder(env, request(orderBody(PRICED_NGCS))));
+    expect(retired).toMatchObject({ status: 400, error: "product_not_saleable" });
+    expect(db.prepare("select count(*) as total from sales_order").get()).toEqual({ total: 0 });
+  });
 });
