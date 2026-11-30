@@ -20,6 +20,7 @@ import { adjustStock } from "./adjust.ts";
 import { stockBalance } from "./balances.ts";
 import { identityOf } from "./items.ts";
 import { stockCard } from "./stock-card.ts";
+import { stockErrorLabel } from "../views/StockCardDrawer.tsx";
 
 type BalanceRow = {
   id: string;
@@ -416,6 +417,24 @@ describe("item identity", () => {
       code = (error as { code?: string }).code ?? "";
     }
     expect(code).toBe("item_unit_missing");
+  });
+});
+
+describe("stock card error labels", () => {
+  it("maps invalid_stock_window to its own label, not the default", async () => {
+    material("m-1", "Mang PET", "meter");
+    signIn("accountant");
+    const badWindow = await answered(
+      await stockCard(env, request("?warehouse=van_phat&from=khong-phai-ngay", { itemId: "m-1" }), "m-1"),
+    );
+    expect(badWindow.error).toBe("invalid_window");
+    const missingItem = await answered(
+      await stockCard(env, request("?warehouse=van_phat", { itemId: "nope" }), "nope"),
+    );
+    expect(missingItem.error).toBe("item_not_found");
+    const fallback = stockErrorLabel("khong_co_ma_nay");
+    expect(stockErrorLabel("invalid_window")).not.toBe(fallback);
+    expect(stockErrorLabel("item_not_found")).not.toBe(fallback);
   });
 });
 

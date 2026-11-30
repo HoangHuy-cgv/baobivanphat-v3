@@ -22,7 +22,13 @@ describe("money page query", () => {
 
   it("refuses a non-integer, a zero page, and a limit above the cap", () => {
     for (const search of ["page=0", "page=1.5", "limit=0", `limit=${String(PAGE_MAX + 1)}`]) {
-      expect(() => parsePageQuery(new URLSearchParams(search))).toThrow(MoneyError);
+      let code = "";
+      try {
+        parsePageQuery(new URLSearchParams(search));
+      } catch (error) {
+        code = error instanceof MoneyError ? error.code : String(error);
+      }
+      expect(code).toBe("invalid_page");
     }
   });
 
