@@ -16,6 +16,7 @@ import {
   parseAccount,
   parseVoucherAmount,
 } from "./voucher.ts";
+import { parseOwner } from "./blowing-payout.ts";
 
 describe("money voucher model", () => {
   it("rejects zero or negative voucher amounts", () => {
@@ -94,5 +95,18 @@ describe("money voucher model", () => {
     expect(() => parseCategoryOf("pay", "cash_transfer")).toThrow(MoneyError);
     expect(() => parseCategoryOf("pay", "customer_refund", true)).toThrow(MoneyError);
     expect(parseCategoryOf("receive", "advance_return", true)).toBe("advance_return");
+  });
+});
+
+describe("blowing owner", () => {
+  it("refuses an owner outside the two Blowing owners", () => {
+    let code = "";
+    try {
+      parseOwner("khach");
+    } catch (error) {
+      code = error instanceof MoneyError ? error.code : String(error);
+    }
+    expect(code).toBe("invalid_owner");
+    expect(parseOwner("van_phat")).toBe("van_phat");
   });
 });

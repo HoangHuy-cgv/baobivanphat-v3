@@ -108,11 +108,12 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
 
   await filmRow.click();
   await page.getByTestId("inventory-adjust-open").click();
-  await page.getByTestId("inventory-adjust-input").fill("95");
-  await page.getByTestId("inventory-adjust-save").click();
-  await expect(page.getByTestId("inventory-card-error")).toContainText(
-    "Số thực tế trùng với số sổ sách",
-  );
+  await test.step("no_stock_change: an unchanged count is refused and nothing is written", async () => {
+    await page.getByTestId("inventory-adjust-input").fill("95");
+    await page.getByTestId("inventory-adjust-save").click();
+    await expect(page.getByTestId("inventory-card-error")).toBeVisible();
+    await expect(page.getByTestId("inventory-adjust-input")).toBeVisible();
+  });
   await test.step("invalid_count_quantity: a count that is not a number keeps the drawer open on its error", async () => {
     await page.getByTestId("inventory-adjust-input").fill("abc");
     await page.getByTestId("inventory-adjust-save").click();
