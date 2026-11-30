@@ -1,5 +1,14 @@
 export declare function deliveryKeyFor(eventName: string, event: unknown): string | null;
 
+export declare function shouldSend(
+  eventName: string,
+  event: unknown,
+  options?: {
+    pullRequestState?: string;
+    log?: (line: string) => void;
+  },
+): boolean;
+
 export declare function deliveryIdFor(eventName: string, event: unknown): string;
 
 export declare function deliver(options: {

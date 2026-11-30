@@ -34,6 +34,20 @@ function eventData(name, event) {
       url: event.pull_request?.html_url ?? null,
       author: event.pull_request?.user?.login ?? null,
     });
+  } else if (name === "workflow_run") {
+    const run = event.workflow_run ?? {};
+    Object.assign(data, {
+      name: run.name ?? null,
+      conclusion: run.conclusion ?? null,
+      status: run.status ?? null,
+      event: run.event ?? null,
+      run_id: run.id ?? null,
+      run_attempt: run.run_attempt ?? null,
+      head_branch: run.head_branch ?? null,
+      head_sha: run.head_sha ?? null,
+      url: run.html_url ?? null,
+      number: run.pull_requests?.[0]?.number ?? null,
+    });
   } else if (name === "pull_request_review") {
     Object.assign(data, {
       number: event.pull_request?.number ?? null,
@@ -47,11 +61,35 @@ function eventData(name, event) {
   return data;
 }
 
-function shouldSend(name, event) {
+// A failed check run on an open pull request is worth waking OpenBot. Anything
+// else is not: a closed or merged pull request already has its own event, a fork
+// run is refused rather than broken, and a run that is not tied to a pull request
+// is main's own build.
+export function shouldSend(name, event, { pullRequestState, log = console.log } = {}) {
+  if (name === "workflow_run") {
+    const run = event.workflow_run ?? {};
+    if (run.conclusion !== "failure") {
+      log(`workflow run conclusion ${run.conclusion}; skipping.`);
+      return false;
+    }
+    if (run.event !== "pull_request") {
+      log(`workflow run was started by ${run.event}; skipping.`);
+      return false;
+    }
+    if (run.head_repository?.fork === true) {
+      log("workflow run is from a fork; skipping.");
+      return false;
+    }
+    if (pullRequestState !== "open") {
+      log(`pull request state ${pullRequestState ?? "unknown"}; skipping.`);
+      return false;
+    }
+  }
+
   if (name === "pull_request_review") {
     const state = event.review?.state;
     if (state !== "changes_requested") {
-      console.log(`review state ${state}; skipping.`);
+      log(`review state ${state}; skipping.`);
       return false;
     }
   }
@@ -60,6 +98,13 @@ function shouldSend(name, event) {
 }
 
 export function deliveryKeyFor(eventName, event) {
+  if (eventName === "workflow_run") {
+    const runId = event.workflow_run?.id;
+    // One notification per workflow run: a retry, a re-delivery and a re-run all
+    // reuse the id, so OpenBot answers 200 and does not start a second run.
+    return runId != null ? `ci-failure:${runId}` : null;
+  }
+
   if (eventName === "pull_request") {
     const number = event.pull_request?.number ?? event.number;
     const headSha = event.pull_request?.head?.sha;
@@ -178,6 +223,7 @@ export function targetFor(eventName) {
   const specific = {
     pull_request: "OPENBOT_PR_MERGED_URL",
     pull_request_review: "OPENBOT_REVIEW_URL",
+    workflow_run: "OPENBOT_CHECK_FAILED_URL",
   }[eventName];
 
   return {
@@ -199,14 +245,25 @@ async function main() {
   }
 
   const event = JSON.parse(fs.readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
-  if (!shouldSend(eventName, event)) return;
-
   const numberFromEnv = (name) => {
     const raw = process.env[name];
     if (raw === undefined || raw === "") return undefined;
     const value = Number(raw);
     return Number.isFinite(value) ? value : undefined;
   };
+
+  if (!shouldSend(eventName, event, { pullRequestState: process.env.OPENBOT_CI_PR_STATE })) {
+    return;
+  }
+
+  // GitHub sometimes leaves workflow_run.pull_requests empty even for a pull
+  // request run. The workflow resolves the number with the API and passes it, so
+  // the payload still names the pull request it is about.
+  const run = event.workflow_run;
+  const pullRequestNumber = numberFromEnv("OPENBOT_CI_PR_NUMBER");
+  if (eventName === "workflow_run" && run && !run.pull_requests?.length && pullRequestNumber != null) {
+    event.workflow_run = { ...run, pull_requests: [{ number: pullRequestNumber }] };
+  }
 
   const result = await deliver({
     url,
