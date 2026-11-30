@@ -1305,6 +1305,7 @@ State labels stay in §2.3 and the refusal labels in §25.
 | `field/delivered_quantity` | Đã giao | The quantity already posted on `delivery_done` notes. |
 | `field/proof_photo` | Ảnh phiếu giao | The photo of the signed paper slip. |
 | `action/save_delivery_draft` | Lưu nháp giao | Stores the candidate quantities and photo as a `delivery_draft`. |
+| `action/save_return_draft` | Lưu nháp trả | Stores a supplier return without its proof photo as a `receipt_draft`; posting it needs the photo. |
 | `action/choose_photo` | Chọn ảnh | Opens the file picker for the signed-slip photo. |
 
 | Code | Label | Meaning |

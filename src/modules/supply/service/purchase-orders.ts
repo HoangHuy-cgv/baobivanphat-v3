@@ -523,7 +523,7 @@ export type ReceiptLineInput = { purchaseOrderLineId: string; quantityMicros: nu
 type ReturnInput = {
   returnAgainst: string;
   reason: ReturnReason;
-  proofPhotoKey: string;
+  proofPhotoKey: string | null;
 };
 
 function stockKey(line: PurchaseLineRecord): { materialId: string | null; productId: string | null } {
@@ -717,6 +717,32 @@ export async function returnGoods(
   return entry;
 }
 
+export async function attachReturnPhoto(
+  env: Env,
+  actor: Actor,
+  record: PurchaseOrderRecord,
+  receiptId: string,
+  proofPhotoKey: string,
+): Promise<void> {
+  const entry = record.receipts.find((item) => item.id === receiptId);
+  if (!entry || !entry.isReturn) throw new SupplyError("receipt_not_found", receiptId);
+  if (entry.state !== "receipt_draft") {
+    throw new SupplyError("invalid_receipt_state", `${entry.code} is not a draft`);
+  }
+  const now = new Date();
+  await dbFor(env)
+    .update(receipt)
+    .set({ proofPhotoKey, updatedAt: now })
+    .where(eq(receipt.id, receiptId));
+  await recordChange(env, actor, {
+    entity: "receipt",
+    entityId: receiptId,
+    field: "proof_photo_key",
+    before: entry.proofPhotoKey,
+    after: proofPhotoKey,
+  });
+}
+
 export async function postDraftReceipt(
   env: Env,
   actor: Actor,
@@ -732,6 +758,9 @@ export async function postDraftReceipt(
   }
   if (entry.isReturn) {
     if (record.state === "cancel") throw new SupplyError("invalid_purchase_order_state", record.code);
+    if (entry.proofPhotoKey === null) {
+      throw new SupplyError("missing_proof_photo", `${entry.code} needs its proof photo before posting`);
+    }
     assertReturnFits(record, entry.returnAgainst ?? "", entry.lines);
   } else {
     assertReceivable(record);
