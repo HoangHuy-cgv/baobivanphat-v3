@@ -5,20 +5,30 @@ on:
     types: [closed]
   pull_request_review:
     types: [submitted]
+  workflow_run:
+    workflows: [check]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   notify:
+    # A failed check run starts this job, but only a failure on an open pull
+    # request is sent: a closed pull request already has its own event, and a run
+    # that is not about a pull request is main's own build.
     if: >-
       !cancelled() &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'pull_request' &&
         github.event.pull_request.merged == true) ||
        (github.event_name == 'pull_request_review' &&
-        github.event.review.state == 'changes_requested'))
+        github.event.review.state == 'changes_requested') ||
+       (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.conclusion == 'failure' &&
+        github.event.workflow_run.event == 'pull_request'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -26,13 +36,40 @@ jobs:
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 1
+      # The workflow_run payload often has an empty pull_requests array, and it
+      # never says whether the pull request is still open. Ask the API, so a
+      # failure that arrives after the pull request closed wakes nobody.
+      - name: Resolve the pull request this run checked
+        id: pr
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          REF_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+        run: |
+          number="$REF_NUMBER"
+          if [ -z "$number" ]; then
+            number=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" \
+              --jq 'map(select(.state == "open")) | .[0].number // empty')
+          fi
+          state=""
+          if [ -n "$number" ]; then
+            state=$(gh api "repos/$GH_REPO/pulls/$number" --jq .state)
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "workflow run ${{ github.event.workflow_run.id }}: pull request #${number:-none} state ${state:-none}"
       - name: Send signed event to OpenBot
         shell: bash
         env:
           OPENBOT_WEBHOOK_URL: ${{ secrets.OPENBOT_WEBHOOK_URL }}
           OPENBOT_PR_MERGED_URL: ${{ secrets.OPENBOT_PR_MERGED_URL }}
           OPENBOT_REVIEW_URL: ${{ secrets.OPENBOT_REVIEW_URL }}
+          OPENBOT_CHECK_FAILED_URL: ${{ secrets.OPENBOT_CHECK_FAILED_URL }}
           OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
+          OPENBOT_CI_PR_STATE: ${{ steps.pr.outputs.state }}
+          OPENBOT_CI_PR_NUMBER: ${{ steps.pr.outputs.number }}
           OPENBOT_NOTIFY_ATTEMPTS: "4"
           OPENBOT_NOTIFY_BASE_MS: "5000"
           OPENBOT_NOTIFY_CAP_MS: "20000"
