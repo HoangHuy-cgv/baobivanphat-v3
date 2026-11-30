@@ -92,7 +92,7 @@ export const receipt = sqliteTable(
     check("receipt_state_allowed", sql`${table.state} in ('receipt_draft', 'receipt_done', 'cancel')`),
     check(
       "receipt_return_fields",
-      sql`(${table.isReturn} = 1) = (${table.returnAgainst} is not null and ${table.returnReason} is not null) and (${table.isReturn} = 1 or ${table.proofPhotoKey} is null) and (${table.isReturn} = 0 or ${table.state} = 'receipt_draft' or ${table.proofPhotoKey} is not null)`,
+      sql`(${table.isReturn} = 1) = (${table.returnAgainst} is not null and ${table.returnReason} is not null) and (${table.isReturn} = 1 or ${table.proofPhotoKey} is null) and (${table.isReturn} = 0 or ${table.state} in ('receipt_draft', 'cancel') or ${table.proofPhotoKey} is not null)`,
     ),
     check(
       "receipt_return_reason_allowed",

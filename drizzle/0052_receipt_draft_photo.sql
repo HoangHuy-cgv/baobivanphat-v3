@@ -16,7 +16,7 @@ CREATE TABLE `__new_receipt` (
 	`created_at` integer NOT NULL,
 	`updated_at` integer NOT NULL,
 	CONSTRAINT "receipt_state_allowed" CHECK("state" in ('receipt_draft', 'receipt_done', 'cancel')),
-	CONSTRAINT "receipt_return_fields" CHECK((("is_return" = 1) = ("return_against" is not null and "return_reason" is not null)) and ("is_return" = 1 or "proof_photo_key" is null) and ("is_return" = 0 or "state" = 'receipt_draft' or "proof_photo_key" is not null)),
+	CONSTRAINT "receipt_return_fields" CHECK((("is_return" = 1) = ("return_against" is not null and "return_reason" is not null)) and ("is_return" = 1 or "proof_photo_key" is null) and ("is_return" = 0 or "state" in ('receipt_draft', 'cancel') or "proof_photo_key" is not null)),
 	CONSTRAINT "receipt_return_reason_allowed" CHECK("return_reason" is null or "return_reason" in ('wrong_spec', 'damaged', 'print_error')),
 	CONSTRAINT "receipt_posted_fields" CHECK(("state" = 'receipt_done') = ("posted_at" is not null))
 );
