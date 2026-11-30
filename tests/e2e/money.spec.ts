@@ -308,7 +308,7 @@ test("sales and warehouse are refused on both /money and /blowing, and accountan
   await context.close();
 });
 
-test("dual-role partner supplier_refund hides unallocated amount and allocation controls and is excluded from Hoàn khách", async ({
+test("dual-role partner supplier_refund hides unallocated amount and allocation controls and is excluded from Hoàn khách", { tag: ["@Y10"] }, async ({
   page,
   request,
 }) => {
