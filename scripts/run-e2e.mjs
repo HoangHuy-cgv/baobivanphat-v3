@@ -4,6 +4,10 @@ import net from "node:net";
 import path from "node:path";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 import { isPortTaken, pickPort, portOffset } from "./e2e-port.mjs";
+if (process.platform === "linux" && !process.env.CI && process.env.ALLOW_LOCAL_E2E !== "1") {
+  console.error("e2e is left to GitHub CI on Linux/VPS; pass ALLOW_LOCAL_E2E=1 to override.");
+  process.exit(2);
+}
 const root = path.resolve(import.meta.dirname, "..");
 const databaseName = resolveDatabaseName();
 const begun = Date.now();

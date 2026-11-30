@@ -1,11 +1,6 @@
 name: docs-check
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "docs/FEATURES.md"
-      - "docs/business/glossary.md"
   workflow_dispatch:
 
 permissions:
