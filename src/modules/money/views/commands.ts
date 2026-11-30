@@ -155,6 +155,24 @@ export type MoneyCommand =
       note: string | null;
     }
   | { kind: "cancel-film-sale"; saleId: string; reason: string }
+  | {
+      kind: "create-film-purchase";
+      partnerId: string;
+      materialId: string;
+      quantity: string;
+      unitPrice: number;
+      note: string | null;
+    }
+  | { kind: "cancel-film-purchase"; purchaseId: string; reason: string }
+  | {
+      kind: "create-tue-nhi-film-sale";
+      partnerId: string;
+      materialId: string;
+      quantity: string;
+      unitPrice: number;
+      note: string | null;
+    }
+  | { kind: "cancel-tue-nhi-film-sale"; saleId: string; reason: string }
   | { kind: "close-blowing-month"; month: string }
   | { kind: "toggle-invoiced"; orderId: string; invoiced: boolean };
 
@@ -183,6 +201,8 @@ export type CommandAck =
   | { document: "voucher"; id: string; code: string; kind: VoucherKind; state: VoucherState }
   | { document: "transfer"; code: string }
   | { document: "film-sale"; id: string; code: string }
+  | { document: "film-purchase"; id: string; code: string }
+  | { document: "tue-nhi-sale"; id: string; code: string }
   | { document: "output"; code: string }
   | { document: "close"; month: string };
 

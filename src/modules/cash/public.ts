@@ -44,6 +44,15 @@ export {
   type FilmSaleState,
   type FilmSaleView,
 } from "./model/film-sale.ts";
+export {
+  FILM_PURCHASE_SELLERS,
+  type FilmPurchaseCreate,
+  type FilmPurchaseDirect,
+  type FilmPurchaseFromSale,
+  type FilmPurchaseSeller,
+  type FilmTradeView,
+  type TueNhiFilmSaleCreate,
+} from "./model/film-trade.ts";
 export { type PageQuery, paginate, parsePageQuery } from "./model/page.ts";
 export { parseTransferInput, parseTransferLegs, type TransferState, type TransferView } from "./model/transfer.ts";
 export {
@@ -96,6 +105,20 @@ export {
   readFilmSaleRecord,
   updateFilmSaleRecord,
 } from "./service/film-sale.ts";
+export {
+  type FilmPurchaseRow,
+  type TueNhiFilmSaleRow,
+  cancelFilmPurchaseRecord,
+  cancelTueNhiFilmSaleRecord,
+  createFilmPurchaseRecord,
+  createTueNhiFilmSaleRecord,
+  listFilmPurchaseRecords,
+  listTueNhiFilmSaleRecords,
+  readFilmPurchaseBySale,
+  readFilmPurchaseRecord,
+  readTueNhiFilmSaleRecord,
+  updateFilmPurchaseRecord,
+} from "./service/film-trade.ts";
 export { cancelTransferRecord, type CashTransferRow, createTransferRecord, listTransferRecords, readTransferRecord } from "./service/transfers.ts";
 export {
   type CashVoucherRow,

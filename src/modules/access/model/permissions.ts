@@ -34,7 +34,7 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   create_or_edit_partner_customer_role: {
-    allow: ["director", "sales"],
+    allow: ["director", "accountant", "sales"],
     scoped: [{ role: "sales", note: "own customer book" }],
   },
   create_or_edit_partner_supplier_role_or_material: {
@@ -206,6 +206,14 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   record_payment_voucher: {
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
+  record_film_purchase: {
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
+  record_tue_nhi_film_sale: {
     allow: ["director", "accountant"],
     scoped: [],
   },

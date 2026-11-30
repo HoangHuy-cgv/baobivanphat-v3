@@ -96,7 +96,14 @@ describe("blowing film sales", () => {
       total: 540_000,
       state: "posted",
     });
-    expect(db.prepare("select count(*) as total from stock_ledger_entry").get()).toEqual({ total: 0 });
+    expect(db.prepare("select move, warehouse, quantity_micros, reference_type from stock_ledger_entry").all()).toEqual([
+      {
+        move: "receipt",
+        warehouse: "van_phat",
+        quantity_micros: 100_000_000,
+        reference_type: "film_purchase",
+      },
+    ]);
   });
 
   it("refuses invalid_film_sale and invalid_partner without writing a sale", async () => {

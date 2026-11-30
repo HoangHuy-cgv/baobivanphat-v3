@@ -45,6 +45,7 @@ const STOCK_MOVES = [
   "supplier_return",
   "adjustment",
   "print_writeoff",
+  "film_purchase_cancel",
 ] as const;
 export type StockMove = (typeof STOCK_MOVES)[number];
 

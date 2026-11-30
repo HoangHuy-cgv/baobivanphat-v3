@@ -45,6 +45,14 @@ function readPartner(page: Page, id: string): Promise<Partner | null> {
   }, id);
 }
 
+function readPartnerByCode(page: Page, code: string): Promise<Partner | null> {
+  return page.evaluate(async (partnerCode) => {
+    const response = await fetch("/api/catalog/partners");
+    const body = (await response.json()) as { partners?: Partner[] };
+    return (body.partners ?? []).find((entry) => entry.code === partnerCode) ?? null;
+  }, code);
+}
+
 function historyFields(page: Page, id: string): Promise<string[]> {
   return page.evaluate(async (partnerId) => {
     const response = await fetch(`/api/catalog/partners/${partnerId}/history`);
@@ -186,12 +194,15 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   await establishSession(accountant, ACCOUNTANT_PHONE);
   await accountant.goto("/catalog");
 
-  const refusedAccountantCustomer = await createPartnerRequest(accountant, {
+  const accountantCustomerCreate = await createPartnerRequest(accountant, {
     name: "Kế toán tạo khách",
     roles: ["customer"],
   });
-  expect(refusedAccountantCustomer.status).toBe(403);
-  expect(refusedAccountantCustomer.error).toBe("no_permission");
+  expect(accountantCustomerCreate.status).toBe(201);
+  const createdByAccountant = await readPartnerByCode(accountant, accountantCustomerCreate.code ?? "");
+  expect(createdByAccountant?.customer).not.toBeNull();
+  expect(createdByAccountant?.supplier).toBeNull();
+  expect(createdByAccountant?.status).toBe("active");
 
   const refusedAccountantBoth = await createPartnerRequest(accountant, {
     name: "Kế toán tạo hai vai",
@@ -210,7 +221,7 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   await accountant.getByTestId("catalog-search").fill(customerOnly.code);
   await expect(rowOf(accountant, customerOnly.code)).toBeVisible();
   console.log(
-    `accountant: customer create ${refusedAccountantCustomer.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
+    `accountant: customer create ${accountantCustomerCreate.status}, both-role create ${refusedAccountantBoth.status}, deactivate ${refusedDeactivate.status}, row stays in the active list`,
   );
 
   const bothRolesInput = {
@@ -314,7 +325,7 @@ test("C2 partner role authority: a save that touches a field the actor may not c
   });
   expect(supplierOnly.status).toBe(201);
   expect(Number(supplierOnly.code?.replace(/^DT-/, ""))).toBe(
-    Number((directorBoth.code ?? "").replace(/^DT-/, "")) + 1,
+    Number((directorBoth.code ?? "").replace(/^DT-/, "")) + 2,
   );
   await accountant.reload();
   const supplierCode = supplierOnly.code;

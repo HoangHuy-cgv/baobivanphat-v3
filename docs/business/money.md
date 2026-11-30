@@ -228,7 +228,11 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 **Source documents replace the bridge.**
 
 * The accountant records daily blown film output on `/blowing`. Each entry stores one `blowing_output` row and exactly one `production_in` row in `blowing_machine`. It writes no `van_phat` ledger row.
-* A film sale posts when the accountant creates it. The Vạn Phát variant carries no partner. The Tuệ Nhi variant requires an active partner. Both store the entered price per kg, subtotal, fixed 8% VAT, and total. A film sale moves no stock in this flow.
+* A film sale posts when the accountant creates it. The Vạn Phát variant carries no partner. The Tuệ Nhi variant requires an active partner. Both store the entered price per kg, subtotal, fixed 8% VAT, and total.
+* A `van_phat` film sale writes exactly one `film_purchase` copy (`seller = blowing_machine`, unique `film_sale_id`) and one positive `receipt` row in `van_phat` stock. The stock row takes the sale's `createdAt`, so the stock month and the locked blowing month are the same. Editing the sale rewrites the copy and appends a reversal plus the new receipt; cancelling appends the reversal and marks the copy `cancel`.
+* Tuệ Nhi selling to Vạn Phát is a direct `film_purchase` with `seller = tue_nhi` and her active customer partner. It writes the same one `receipt` row and reverses on cancel. It carries no `purchase_order`, no supplier payable, no `cash_voucher`, and no approval step.
+* Tuệ Nhi selling to her own customer is a `tue_nhi_film_sale` against the shared partner catalog. It stores subtotal, 8% VAT and total, moves no stock, and creates no cash voucher.
+* Neither table has a price list: both copy the same `filmSaleTotals` arithmetic as the film sale, and the purchase copy copies the sale's money fields. Revenue of the Tuệ Nhi customer sale and the Tuệ Nhi-to-Vạn Phát purchase stays on those documents; the close below still reads only `blowing_film_sale`.
 * Plastic, electricity, water, and salary each create one separate `cash_voucher` on `blowing_machine`. Plastic uses `raw_material_purchase`, electricity and water use `operations`, and salary uses `salary` with an employee.
 * `POST /api/money/blowing/close` accepts `{ month }`. It ignores any body `revenue` or `cost`. Revenue is the sum of posted film sale subtotals before VAT in the ICT month. Cost is the sum of posted non-settlement blowing payment vouchers in that month, including other operating costs. Payouts and contributions carry `settlement_month` and never change the result.
 

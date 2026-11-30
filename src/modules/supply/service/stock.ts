@@ -9,7 +9,8 @@ export type StockReferenceType =
   | "adjustment"
   | "work_order"
   | "delivery"
-  | "blowing_output";
+  | "blowing_output"
+  | "film_purchase";
 
 export type StockMovement = {
   move: StockMove;
