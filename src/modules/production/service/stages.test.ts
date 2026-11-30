@@ -26,7 +26,7 @@ vi.mock("./board.ts", async (importOriginal) => {
 });
 
 import { productionBoard } from "./board.ts";
-import { approveWorkOrder, closeWorkOrder, createWorkOrder } from "./orders.ts";
+import { approveWorkOrder, cancelWorkOrder, closeWorkOrder, createWorkOrder } from "./orders.ts";
 import {
   addStageOutput,
   completeStage,
@@ -342,6 +342,98 @@ describe("stage completion", () => {
       await completeStage(env, request({ scrapKind: "laminated_film", scrapQuantity: "0" }), id, "cut"),
     );
     expect(again.error).toBe("stage_done");
+  });
+});
+
+describe("work order refusals", () => {
+  it("refuses a stage report on a cancelled work order and leaves the output alone", async () => {
+    const id = seedOrder({ state: "cancel" });
+    seedStage(id, "cut", 2, 100_000_000);
+    const refused = await answered(await addStageOutput(env, request({ quantity: "10" }), id, "cut"));
+    expect(refused).toMatchObject({ status: 400, error: "invalid_work_order_state" });
+    const stage = db
+      .prepare("select output_micros from work_order_stage where work_order_id = ? and stage = 'cut'")
+      .get(id) as { output_micros: number };
+    expect(stage.output_micros).toBe(100_000_000);
+  });
+
+  it("refuses to cancel a work order once a stage reported output", async () => {
+    const id = seedOrder();
+    seedStage(id, "cut", 2, 100_000_000);
+    const refused = await answered(await cancelWorkOrder(env, request({ reason: "huy" }), id));
+    expect(refused).toMatchObject({ status: 400, error: "work_order_has_output" });
+    expect(db.prepare("select state from work_order where id = ?").get(id)).toEqual({ state: "ready" });
+  });
+
+  it("refuses a single film pouch instead of opening a work order with no step", async () => {
+    db.prepare(
+      "insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) " +
+        "values ('material-1', 'NVL-00001', 'PET 12 mic', 'pet 12 mic', 'film', 'kg', 'active', 1, 1)",
+    ).run();
+    db.prepare(
+      "insert into product (id, code, name, name_key, product_group, print_type, features, status, created_at, updated_at) " +
+        "values ('product-sfp', 'SP-00009', 'Tui mot lop', 'tui mot lop', 'single_film_pouch', 'silk_screen', '[]', 'active', 1, 1)",
+    ).run();
+    db.prepare(
+      "insert into product_component (id, product_id, material_id, quantity_micros, created_at) values ('bom-sfp', 'product-sfp', 'material-1', 1000000, 1)",
+    ).run();
+
+    const line = { id: "line-sfp", productId: "product-sfp", route: null, quantityMicros: 10_000_000 };
+    const view = {
+      id: "sales-order-1",
+      code: "DH-2611-001",
+      state: "sale",
+      paymentMode: "paid",
+      orderReceivable: 0,
+      customer: { id: "customer-1", code: "DT-00001", name: "Khach mot" },
+      lines: [line],
+    };
+    holders.sales = {
+      orders: [view],
+      byOrderId: new Map([[view.id, view]]),
+      byLineId: new Map([[line.id, { order: view, line }]]),
+    };
+
+    const refused = await answered(
+      await createWorkOrder(env, request({ origin: "sales", salesOrderLineId: "line-sfp" })),
+    );
+    expect(refused).toMatchObject({ status: 400, error: "no_work_steps" });
+    expect(db.prepare("select count(*) as total from work_order").get()).toEqual({ total: 0 });
+  });
+
+  it("refuses a stage name the order does not run", async () => {
+    const id = seedOrder();
+    seedStage(id, "cut", 2, 100_000_000);
+    const missing = await answered(
+      await completeStage(env, request({ scrapKind: "laminated_film", scrapQuantity: "0" }), id, "laminate"),
+    );
+    expect(missing).toMatchObject({ status: 400, error: "stage_not_found" });
+    expect(db.prepare("select done_at from work_order_stage where work_order_id = ? and stage = 'cut'").get(id)).toEqual({
+      done_at: null,
+    });
+  });
+
+  it("refuses a stage close that carries no scrap weigh", async () => {
+    const id = seedOrder();
+    seedStage(id, "cut", 2, 100_000_000);
+    const refused = await answered(await completeStage(env, request({ scrapQuantity: "1" }), id, "cut"));
+    expect(refused).toMatchObject({ status: 400, error: "missing_scrap_weigh" });
+    expect(db.prepare("select done_at from work_order_stage where work_order_id = ? and stage = 'cut'").get(id)).toEqual({
+      done_at: null,
+    });
+  });
+
+  it("refuses a scrap weigh when its kind has no active scrap item", async () => {
+    seedScrapMaterial();
+    const id = seedOrder();
+    seedStage(id, "cut", 2, 100_000_000);
+    const refused = await answered(
+      await completeStage(env, request({ scrapKind: "mono_film", scrapQuantity: "1" }), id, "cut"),
+    );
+    expect(refused).toMatchObject({ status: 400, error: "scrap_item_missing" });
+    expect(db.prepare("select count(*) as total from stock_ledger_entry where move = 'scrap_in'").get()).toEqual({
+      total: 0,
+    });
   });
 });
 
