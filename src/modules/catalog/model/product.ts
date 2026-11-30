@@ -568,7 +568,7 @@ type ProductActions = { spec: boolean; price: boolean };
 type ProductSavePlan = {
   changes: FieldChange[];
   specRefused: boolean;
-  priceIgnored: boolean;
+  priceRefused: boolean;
 };
 
 export function productSavePlan(
@@ -579,10 +579,13 @@ export function productSavePlan(
   const changes = productChanges(before, after);
   const specChanges = changes.filter((change) => !PRICE_FIELDS.has(change.field));
   const priceChanged = changes.some((change) => PRICE_FIELDS.has(change.field));
-  if ((specChanges.length > 0 && !actions.spec) || (priceChanged && !actions.price)) {
-    return { changes: [], specRefused: true, priceIgnored: false };
+  if (priceChanged && !actions.price) {
+    return { changes: [], specRefused: false, priceRefused: true };
   }
-  return { changes, specRefused: false, priceIgnored: false };
+  if (specChanges.length > 0 && !actions.spec) {
+    return { changes: [], specRefused: true, priceRefused: false };
+  }
+  return { changes, specRefused: false, priceRefused: false };
 }
 
 export function isDuplicateStockProduct(
