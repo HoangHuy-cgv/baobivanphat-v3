@@ -6,7 +6,7 @@ User-POV map of the screens a person touches in Bao Bì Vạn Phát v3. One file
 
 - `pnpm dev` serves the app at `http://localhost:5173`.
 - `node scripts/control-v3.mjs doctor` exits `0` with `usable` true before any drive.
-- Demo data is seeded, including the five staff phones in [references/fixtures.md](../references/fixtures.md).
+- `DEV_SEED_KEY="$(grep DEV_SEED_KEY .dev.vars | cut -d= -f2)" node .agents/skills/verify-baobivanphat-v3/scripts/fixture-sales.mjs`
 - Drive each screen as a role that owns it; anonymous drives pass `--phone none`.
 
 ## Driving conventions

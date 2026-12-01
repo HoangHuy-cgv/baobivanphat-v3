@@ -138,7 +138,7 @@ For an interaction change, add the before/after image. A reader who cannot read 
 
 ## Helpers
 
-Signatures and behavior of the helpers are in [references/helpers.md](references/helpers.md). Fixture employees, the temporary password, and route aliases are in [references/fixtures.md](references/fixtures.md).
+Signatures and behavior of the helpers are in [references/helpers.md](references/helpers.md). Fixture employees, the temporary password, and route aliases are in [references/fixtures.md](references/fixtures.md). Seed the sales-journey fixture (reseed plus material, postpaid partner, priced product, BOM) with exactly one command: `DEV_SEED_KEY="$(grep DEV_SEED_KEY .dev.vars | cut -d= -f2)" node .agents/skills/verify-baobivanphat-v3/scripts/fixture-sales.mjs`.
 
 ## Feature map
 
