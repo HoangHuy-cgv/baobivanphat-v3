@@ -33,6 +33,8 @@ The close writes one row and no `change_log` row. `closed_by` and `closed_at` ar
 | `GET` | `/api/money/blowing/close?month=` | `record_payment_voucher` | `{ close }` or `404` |
 | `POST` | `/api/money/blowing/payouts` | `record_payment_voucher` | `{ month, owner, amount, account, partnerId? }` → `{ voucher }`, `201` |
 
+Screens: `/blowing` is the cash surface (Sổ quỹ: fund, receivables, payables, result); `/blowing-documents` is the document surface (Chứng từ: outputs, sales, purchases with kind tabs and a seller filter). Nav groups both under Máy thổi. Voucher compose on either screen pre-locks `unit = blowing_machine`.
+
 The close ignores body `revenue` and `cost`. Only `month` selects the close.
 
 A film sale posts on create. `seller = 'van_phat'` takes an optional customer (absent = `Vạn Phát (nội bộ)` stock-in, present = a Vạn Phát resell); `seller = 'tue_nhi'` requires an active partner for a Tuệ Nhi resell. The accountant enters the price per kilogram. The server stores `subtotal`, `vat_rate = 8`, `vat_amount`, and `total`. Old `buyer`/`partnerId` names are accepted as aliases. A posted sale supports reasoned edit and cancel. Only the partner-less Vạn Phát sale writes a `film_purchase` copy and a `van_phat` receipt; resells move no stock. A `film_sale_receipt` `PT` allocates to posted sales of the same customer (`reference_type = 'film_sale'`); over-allocation is refused with `allocation_exceeds_payable`.

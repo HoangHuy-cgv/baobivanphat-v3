@@ -134,7 +134,12 @@ export function ReceiveFields({
           onChange={setEmployeeId}
         />
       ) : null}
-      <AccountUnit fields={fields} onChange={setFields} testId="money-receive" />
+      <AccountUnit
+        fields={fields}
+        onChange={setFields}
+        testId="money-receive"
+        lockUnit={defaultUnit !== undefined}
+      />
       {orders.length > 0 ? (
         <div className="money-section">
           <div className="money-alloc-list">

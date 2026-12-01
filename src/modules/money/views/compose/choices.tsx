@@ -142,10 +142,12 @@ export function AccountUnit({
   fields,
   onChange,
   testId,
+  lockUnit = false,
 }: {
   fields: MoneyFields;
   onChange: (fields: MoneyFields) => void;
   testId: string;
+  lockUnit?: boolean;
 }) {
   return (
     <>
@@ -156,6 +158,7 @@ export function AccountUnit({
         options={ACCOUNT_CHOICES.map((id) => ({ id, label: accountLabel(id) }))}
         onChange={(account: FinancialAccount) => onChange({ ...fields, account })}
       />
+      {lockUnit ? null : (
       <ChoiceButtons
         label={labelFor("accounting_unit", "unit")}
         testId={`${testId}-unit`}
@@ -163,6 +166,7 @@ export function AccountUnit({
         options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
         onChange={(unit: AccountingUnit) => onChange({ ...fields, unit })}
       />
+      )}
       <AmountBox
         label={labelFor("field", "amount")}
         prefix={labelFor("field", "amount")}

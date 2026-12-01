@@ -83,10 +83,11 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
   const partnerId = (partner.partner as { id: string }).id;
 
   await establishSession(page, ACCOUNTANT);
-  await page.goto("/blowing");
+  await page.goto("/blowing-documents");
   await expectViewportFit(page);
-  await page.getByTestId("blowing-open-output").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   let dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-doc-kind-output").click();
   await dialog.getByTestId("blowing-output-material").selectOption(materialId);
   await dialog.getByTestId("blowing-output-quantity").fill("120.5");
   await dialog.getByTestId("blowing-output-note").fill("Sản lượng cuối ngày");
@@ -114,8 +115,9 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
     ),
   ).toEqual([{ total: 0 }]);
 
-  await page.getByTestId("blowing-open-sale").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-doc-kind-sale").click();
   await dialog.getByTestId("blowing-sale-material").selectOption(materialId);
   await dialog.getByTestId("blowing-sale-quantity").fill("100");
   await dialog.getByTestId("blowing-sale-price").fill("10000");
@@ -124,8 +126,9 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
   await expect(dialog).toContainText("1.080.000 đ");
   await closeDrawer(page);
 
-  await page.getByTestId("blowing-open-sale").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-doc-kind-sale").click();
   await dialog.getByTestId("blowing-sale-buyer").getByRole("button", { name: "Tuệ Nhi", exact: true }).click();
   await dialog.getByTestId("blowing-sale-partner").selectOption(partnerId);
   await dialog.getByTestId("blowing-sale-material").selectOption(materialId);
@@ -147,18 +150,20 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
   ]);
   expect(await raw(page, "select count(*) as total from stock_ledger_entry where reference_type = 'blowing_output'")).toEqual([{ total: 1 }]);
 
+  await page.goto("/blowing");
   for (const expense of [
-    { kind: "Nhựa", amount: "200000", note: "Chi nhựa Máy thổi" },
-    { kind: "Điện", amount: "100000", note: "Chi điện Máy thổi" },
-    { kind: "Nước", amount: "50000", note: "Chi nước Máy thổi" },
-    { kind: "Lương", amount: "300000", note: "Chi lương Máy thổi" },
+    { category: "Mua NVL", salary: false, amount: "200000", note: "Chi nhựa Máy thổi" },
+    { category: "Chi phí xưởng", salary: false, amount: "100000", note: "Chi điện Máy thổi" },
+    { category: "Chi phí xưởng", salary: false, amount: "50000", note: "Chi nước Máy thổi" },
+    { category: "Lương", salary: true, amount: "300000", note: "Chi lương Máy thổi" },
   ]) {
-    await page.getByTestId("blowing-open-expense").click();
+    await page.getByTestId("blowing-open-compose").click();
     dialog = page.getByRole("dialog");
-    await dialog.getByTestId("blowing-expense-kind").getByRole("button", { name: expense.kind, exact: true }).click();
-    if (expense.kind === "Lương") await dialog.getByTestId("blowing-expense-employee").selectOption({ index: 1 });
-    await dialog.getByTestId("blowing-expense-amount").fill(expense.amount);
-    await dialog.getByTestId("blowing-expense-note").fill(expense.note);
+    await dialog.getByTestId("money-document").getByRole("button", { name: "Chi", exact: true }).click();
+    await dialog.getByTestId("money-pay-category").getByRole("button", { name: expense.category }).click();
+    if (expense.salary) await dialog.getByTestId("money-pay-employee").selectOption({ index: 1 });
+    await dialog.getByTestId("money-pay-amount").fill(expense.amount);
+    await dialog.getByTestId("money-pay-note").fill(expense.note);
     await dialog.getByRole("button", { name: "Tạo phiếu chi", exact: true }).click();
     await expect(dialog).toBeVisible();
     await closeDrawer(page);
@@ -180,10 +185,12 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
     `update cash_voucher set created_at = ${AT}, updated_at = ${AT}, posted_at = ${AT} where unit = 'blowing_machine' and state = 'posted' and settlement_month is null and note in ('Chi nhựa Máy thổi', 'Chi điện Máy thổi', 'Chi nước Máy thổi', 'Chi lương Máy thổi')`,
   );
   await page.reload();
+  await page.goto("/blowing");
+  await page.getByTestId("blowing-tab-result").click();
   await page.getByTestId("blowing-month").selectOption(MONTH);
-  await expect(page.locator(".money-kpi--static").nth(0)).toContainText("1.500.000 đ");
-  await expect(page.locator(".money-kpi--static").nth(1)).toContainText("650.000 đ");
-  await expect(page.locator(".money-kpi--static").nth(2)).toContainText("850.000 đ");
+  await expect(page.getByTestId("blowing-result-table")).toContainText("1.500.000 đ");
+  await expect(page.getByTestId("blowing-result-table")).toContainText("650.000 đ");
+  await expect(page.getByTestId("blowing-result-table")).toContainText("850.000 đ");
 
   const ignoredTotals = await api(page, "POST", "/api/money/blowing/close", {
     month: "2026-08",

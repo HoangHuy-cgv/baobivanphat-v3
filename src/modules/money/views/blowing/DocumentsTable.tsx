@@ -11,10 +11,13 @@ type DocumentRow =
   | { kind: "sale"; row: FilmSaleView }
   | { kind: "trade"; row: FilmTradeView };
 
+export type BlowingDocTab = "all" | "output" | "sale" | "purchase";
+
 export function BlowingDocumentsTable({
   outputs,
   sales,
   trades,
+  docTab = "all",
   query,
   onOpenSale,
   onOpenTrade,
@@ -22,6 +25,7 @@ export function BlowingDocumentsTable({
   outputs: readonly BlowingOutputView[];
   sales: readonly FilmSaleView[];
   trades: readonly FilmTradeView[];
+  docTab?: BlowingDocTab;
   query: string;
   onOpenSale: (saleId: string) => void;
   onOpenTrade: (tradeId: string) => void;
@@ -32,6 +36,9 @@ export function BlowingDocumentsTable({
     ...trades.map((row) => ({ kind: "trade" as const, row })),
   ].sort((left, right) => right.row.createdAt.localeCompare(left.row.createdAt));
   const filtered = rows.filter((entry) => {
+    if (docTab === "output" && entry.kind !== "output") return false;
+    if (docTab === "sale" && entry.kind !== "sale") return false;
+    if (docTab === "purchase" && entry.kind !== "trade") return false;
     if (entry.kind === "output") {
       return matchesQuery(query, [entry.row.code, entry.row.materialName, entry.row.note]);
     }
@@ -53,10 +60,10 @@ export function BlowingDocumentsTable({
       labelFor("film_purchase_seller", entry.row.seller),
     ]);
   });
-  const page = useTablePage(filtered.length, `blowing-documents-${query}`);
+  const page = useTablePage(filtered.length, `blowing-documents-${docTab}-${query}`);
   const visible = filtered.slice(page.start, page.start + page.pageSize);
   return (
-    <section className="catalog-section money-sheet" data-testid="blowing-documents-wrap">
+    <section className="catalog-section" data-testid="blowing-documents-wrap">
       <CatalogTable
         testId="blowing-documents-table"
         wrapRef={page.wrapRef}
@@ -67,19 +74,21 @@ export function BlowingDocumentsTable({
           <th key="document">{labelFor("field", "document")}</th>,
           <th key="content">Nội dung</th>,
           <th key="quantity" className="num">{labelFor("field", "quantity")}</th>,
+          <th key="kind" className="center">{labelFor("field", "status")}</th>,
           <th key="price" className="num">{labelFor("field", "unit_price")}</th>,
           <th key="vat" className="num">{labelFor("field", "vat_amount")}</th>,
           <th key="total" className="num">{labelFor("field", "amount")}</th>,
         ]}
         colgroup={
           <colgroup>
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "10%" }} />
             <col style={{ width: "11%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "25%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "9%" }} />
             <col style={{ width: "11%" }} />
-            <col style={{ width: "12%" }} />
-            <col style={{ width: "12%" }} />
-            <col style={{ width: "13%" }} />
           </colgroup>
         }
       >
@@ -92,14 +101,16 @@ export function BlowingDocumentsTable({
                 <td>{row.code}</td>
                 <td>{row.materialName}{row.note === null ? "" : ` · ${row.note}`}</td>
                 <td className="num">{QUANTITY.format(row.quantity)} kg</td>
-                <td className="cell-faint">—</td>
-                <td className="cell-faint">—</td>
-                <td className="cell-faint">—</td>
+                <td className="center"><span className="doc-pill">Sản lượng</span></td>
+                <td className="num cell-faint">—</td>
+                <td className="num cell-faint">—</td>
+                <td className="num cell-faint">—</td>
               </tr>
             );
           }
           if (entry.kind === "trade") {
             const row = entry.row;
+            const canceled = row.state === "cancel";
             return (
               <tr
                 key={`trade-${row.id}`}
@@ -115,9 +126,13 @@ export function BlowingDocumentsTable({
                   {row.partnerName === null ? "" : ` · ${row.partnerName}`}
                   {` · ${row.materialName}`}
                   {row.note === null ? "" : ` · ${row.note}`}
-                  {row.state === "cancel" ? ` · ${labelFor("cash_voucher_state", "cancel")}` : ""}
                 </td>
                 <td className="num">{QUANTITY.format(row.quantity)} kg</td>
+                <td className="center">
+                  <span className={`doc-pill ${canceled ? "doc-pill--cancel" : "doc-pill--purchase"}`}>
+                    {canceled ? labelFor("cash_voucher_state", "cancel") : labelFor("action", "record_film_purchase")}
+                  </span>
+                </td>
                 <td className="num">{formatDong(row.unitPrice)}</td>
                 <td className="num">{formatDong(row.vat)}</td>
                 <td className="num">{formatDong(row.total)}</td>
@@ -125,6 +140,7 @@ export function BlowingDocumentsTable({
             );
           }
           const row = entry.row;
+          const canceled = row.state === "cancel";
           return (
             <tr
               key={`sale-${row.id}`}
@@ -141,9 +157,13 @@ export function BlowingDocumentsTable({
                 <br />
                 Khách hàng: {(row.customerName ?? row.partnerName) ?? "Vạn Phát (nội bộ)"}
                 {row.note === null ? "" : ` · ${row.note}`}
-                {row.state === "cancel" ? ` · ${labelFor("cash_voucher_state", "cancel")}` : ""}
               </td>
               <td className="num">{QUANTITY.format(row.quantity)} kg</td>
+              <td className="center">
+                <span className={`doc-pill ${canceled ? "doc-pill--cancel" : "doc-pill--sale"}`}>
+                  {canceled ? labelFor("cash_voucher_state", "cancel") : labelFor("action", "create_film_sale")}
+                </span>
+              </td>
               <td className="num">{formatDong(row.unitPrice)}</td>
               <td className="num">{formatDong(row.vat)}</td>
               <td className="num">{formatDong(row.total)}</td>

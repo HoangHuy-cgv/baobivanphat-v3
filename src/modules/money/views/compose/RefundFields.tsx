@@ -63,7 +63,12 @@ export function RefundFields({
         }))}
         onChange={setVoucherId}
       />
-      <AccountUnit fields={fields} onChange={setFields} testId="money-refund" />
+      <AccountUnit
+        fields={fields}
+        onChange={setFields}
+        testId="money-refund"
+        lockUnit={defaultUnit !== undefined}
+      />
     </ComposeShell>
   );
 }

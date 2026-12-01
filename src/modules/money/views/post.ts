@@ -371,20 +371,16 @@ export async function blowingAction({ request }: ActionFunctionArgs): Promise<Re
   if (result.status === "password") return redirect("/change-password");
   if (result.status === "denied") return { error: result.code };
   const url = new URL(request.url);
-  const target = new URL("/blowing", request.url);
-  if (
+  const target = new URL(
     command.kind === "record-blowing-output" ||
-    command.kind === "create-film-sale" ||
-    command.kind === "cancel-film-sale" ||
-    command.kind === "create-film-purchase" ||
-    command.kind === "cancel-film-purchase"
-  ) {
-    target.searchParams.set("view", "documents");
-  } else if (command.kind === "close-blowing-month") {
-    target.searchParams.set("view", url.searchParams.get("view") === "cash" ? "cash" : "documents");
-  } else {
-    target.searchParams.set("view", "cash");
-  }
+      command.kind === "create-film-sale" ||
+      command.kind === "cancel-film-sale" ||
+      command.kind === "create-film-purchase" ||
+      command.kind === "cancel-film-purchase"
+      ? "/blowing-documents"
+      : url.pathname,
+    request.url,
+  );
   if (result.ack.document === "voucher") {
     target.searchParams.set("open", result.ack.id);
   }

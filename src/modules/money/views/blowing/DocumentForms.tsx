@@ -7,6 +7,7 @@ import type { MaterialOption, PartyOption, PersonOption } from "../types.ts";
 import type { MoneyCommand } from "../commands.ts";
 import { ACCOUNT_CHOICES, accountLabel, formatDong, moneyErrorLabel } from "../labels.ts";
 import { AmountBox, ChoiceButtons, ComposeShell, NoteInput, Picker } from "../compose/choices.tsx";
+import { FilmPurchaseBody } from "./FilmTradeForms.tsx";
 
 type FormProps = {
   submitting: boolean;
@@ -22,7 +23,7 @@ function ErrorStrip({ error }: { error: string | null }) {
   );
 }
 
-export function OutputForm({
+export function OutputBody({
   materials,
   submitting,
   error,
@@ -36,7 +37,6 @@ export function OutputForm({
       ? null
       : { kind: "record-blowing-output", materialId, quantity: quantity.trim(), note: note.trim() || null };
   return (
-    <Drawer isOpen title={labelFor("action", "record_blowing_output")} onClose={onClose}>
       <ComposeShell
         command={command}
         disabled={submitting}
@@ -62,11 +62,18 @@ export function OutputForm({
         />
         <NoteInput value={note} onChange={setNote} testId="blowing-output-note" />
       </ComposeShell>
+  );
+}
+
+export function OutputForm(props: FormProps & { materials: readonly MaterialOption[] }) {
+  return (
+    <Drawer isOpen title={labelFor("action", "record_blowing_output")} onClose={props.onClose}>
+      <OutputBody {...props} />
     </Drawer>
   );
 }
 
-export function FilmSaleForm({
+export function FilmSaleBody({
   materials,
   parties,
   submitting,
@@ -95,7 +102,6 @@ export function FilmSaleForm({
           note: note.trim() || null,
         };
   return (
-    <Drawer isOpen title={labelFor("action", "create_film_sale")} onClose={onClose}>
       <ComposeShell
         command={command}
         disabled={submitting}
@@ -149,6 +155,74 @@ export function FilmSaleForm({
         />
         <NoteInput value={note} onChange={setNote} testId="blowing-sale-note" />
       </ComposeShell>
+  );
+}
+
+export function FilmSaleForm(props: FormProps & { materials: readonly MaterialOption[]; parties: readonly PartyOption[] }) {
+  return (
+    <Drawer isOpen title={labelFor("action", "create_film_sale")} onClose={props.onClose}>
+      <FilmSaleBody {...props} />
+    </Drawer>
+  );
+}
+
+export type BlowingDocumentKind = "sale" | "purchase" | "output";
+
+export function BlowingDocumentDrawer({
+  kind,
+  materials,
+  parties,
+  submitting,
+  error,
+  onKindChange,
+  onClose,
+}: FormProps & {
+  kind: BlowingDocumentKind;
+  materials: readonly MaterialOption[];
+  parties: readonly PartyOption[];
+  onKindChange: (next: BlowingDocumentKind) => void;
+}) {
+  return (
+    <Drawer isOpen title="Tạo chứng từ" onClose={onClose}>
+      <div className="seg-group" role="tablist" aria-label="Loại chứng từ">
+        <button
+          type="button"
+          role="tab"
+          className="seg-btn"
+          aria-selected={kind === "sale"}
+          data-testid="blowing-doc-kind-sale"
+          onClick={() => onKindChange("sale")}
+        >
+          {labelFor("action", "create_film_sale")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="seg-btn"
+          aria-selected={kind === "purchase"}
+          data-testid="blowing-doc-kind-purchase"
+          onClick={() => onKindChange("purchase")}
+        >
+          {labelFor("action", "record_film_purchase")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          className="seg-btn"
+          aria-selected={kind === "output"}
+          data-testid="blowing-doc-kind-output"
+          onClick={() => onKindChange("output")}
+        >
+          {labelFor("action", "record_blowing_output")}
+        </button>
+      </div>
+      {kind === "sale" ? (
+        <FilmSaleBody materials={materials} parties={parties} submitting={submitting} error={error} onClose={onClose} />
+      ) : kind === "purchase" ? (
+        <FilmPurchaseBody materials={materials} parties={parties} submitting={submitting} error={error} onClose={onClose} />
+      ) : (
+        <OutputBody materials={materials} submitting={submitting} error={error} onClose={onClose} />
+      )}
     </Drawer>
   );
 }
