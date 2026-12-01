@@ -3,10 +3,13 @@ import path from "node:path";
 
 // Structure gate for the user-POV feature map in
 // .agents/skills/verify-baobivanphat-v3/features/. It checks shape only:
-// one README plus five to eight screen files, each with exactly four H2s,
+// one README plus a floor of screen files, each with exactly four H2s,
 // the screen files in Lauren Tan order, each naming a real control-v3
-// command, and no implementation internals (endpoints, schema language)
-// leaking into the map. Run: node scripts/check-features.mjs [repo-root].
+// command, every Sub-features bullet carrying a backtick ID, and no
+// implementation internals (endpoints, schema language) leaking into the
+// map. The file floor is map coverage, not a seed list: more screens may
+// land without touching this gate.
+// Run: node scripts/check-features.mjs [repo-root].
 
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const LEGACY_TABLE = ["docs", "FEATURES" + ".md"].join("/");
@@ -20,6 +23,18 @@ const SCREEN_HEADS = [
   "Driving it with control-v3",
   "Gotchas",
 ];
+
+function sectionBullets(source, head) {
+  const lines = source.split(/\r?\n/);
+  const start = lines.findIndex((line) => line === `## ${head}`);
+  if (start === -1) return [];
+  const out = [];
+  for (const line of lines.slice(start + 1)) {
+    if (line.startsWith("## ")) break;
+    if (line.startsWith("- ")) out.push(line.slice(2));
+  }
+  return out;
+}
 
 function h2s(source) {
   return source
@@ -36,8 +51,8 @@ if (!existsSync(dir)) {
     .sort();
   if (!files.includes("README.md")) failures.push("features/README.md is missing");
   const screens = files.filter((entry) => entry !== "README.md");
+  // Coverage floor, not a seed list: the map may grow without touching this gate.
   if (screens.length < 5) failures.push(`features/ has ${screens.length} screen file(s), want at least 5`);
-  if (screens.length > 8) failures.push(`features/ has ${screens.length} screen file(s), want at most 8`);
   for (const file of files) {
     const source = readFileSync(path.join(dir, file), "utf8");
     const heads = h2s(source);
@@ -53,6 +68,11 @@ if (!existsSync(dir)) {
       }
       if (!source.includes("node scripts/control-v3.mjs")) {
         failures.push(`${file} names no control-v3 command`);
+      }
+      for (const bullet of sectionBullets(source, "Sub-features")) {
+        if (!/^`[a-z0-9]+(?:-[a-z0-9]+)*` \S/.test(bullet)) {
+          failures.push(`${file} Sub-features bullet has no backtick ID: "${bullet.slice(0, 60)}"`);
+        }
       }
     }
     if (source.includes("/api/")) failures.push(`${file} names an internal endpoint; keep endpoints out of the map`);
