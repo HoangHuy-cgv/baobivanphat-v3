@@ -7,11 +7,8 @@ import { createBlowingPayout } from "./service/blowing-payout.ts";
 import { cancelFilmSale, createFilmSale, listFilmSales, updateFilmSale } from "./service/blowing-sales.ts";
 import {
   cancelFilmPurchase,
-  cancelTueNhiFilmSale,
   createFilmPurchase,
-  createTueNhiFilmSale,
   listFilmPurchases,
-  listTueNhiFilmSales,
 } from "./service/film-trades.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./service/refunds.ts";
 import { cancelTransfer, createTransfer, listTransfers } from "./service/transfers.ts";
@@ -148,24 +145,6 @@ export const routes: ApiRoute[] = [
     path: "/api/money/blowing/purchases/:id/cancel",
     access: "employee",
     handler: (c) => cancelFilmPurchase(c.env, c.req.raw, routeParam(c, "id")),
-  },
-  {
-    method: "GET",
-    path: "/api/money/blowing/tue-nhi-sales",
-    access: "employee",
-    handler: (c) => listTueNhiFilmSales(c.env, c.req.raw),
-  },
-  {
-    method: "POST",
-    path: "/api/money/blowing/tue-nhi-sales",
-    access: "employee",
-    handler: (c) => createTueNhiFilmSale(c.env, c.req.raw),
-  },
-  {
-    method: "POST",
-    path: "/api/money/blowing/tue-nhi-sales/:id/cancel",
-    access: "employee",
-    handler: (c) => cancelTueNhiFilmSale(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",

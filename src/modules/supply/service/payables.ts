@@ -7,6 +7,7 @@ export type SupplierDocument = {
   referenceType: "purchase_order" | "print_job";
   code: string;
   supplierId: string;
+  unit: "van_phat" | "blowing_machine";
   createdAt: string;
   summary: string;
   received: boolean;
@@ -29,6 +30,7 @@ export async function listSupplierDocuments(env: Env): Promise<SupplierDocument[
       referenceType: "purchase_order" as const,
       code: order.code,
       supplierId: order.supplierId,
+      unit: order.unit,
       createdAt: order.createdAt.toISOString(),
       summary: summaryOf(order.lines.map((line) => line.name)),
       received: order.state === "received",
@@ -41,6 +43,7 @@ export async function listSupplierDocuments(env: Env): Promise<SupplierDocument[
       referenceType: "print_job" as const,
       code: job.code,
       supplierId: job.supplierId,
+      unit: "van_phat" as const,
       createdAt: job.createdAt.toISOString(),
       summary: summaryOf(job.lines.map((line) => line.name)),
       received: job.state === "closed",

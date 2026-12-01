@@ -26,6 +26,7 @@ export type MoneyFields = {
 
 export const RECEIVE_CHOICE_ORDER = [
   "customer_receipt",
+  "film_sale_receipt",
   "scrap_sale",
   "advance_return",
   "bank_interest",
@@ -164,15 +165,6 @@ export type MoneyCommand =
       note: string | null;
     }
   | { kind: "cancel-film-purchase"; purchaseId: string; reason: string }
-  | {
-      kind: "create-tue-nhi-film-sale";
-      partnerId: string;
-      materialId: string;
-      quantity: string;
-      unitPrice: number;
-      note: string | null;
-    }
-  | { kind: "cancel-tue-nhi-film-sale"; saleId: string; reason: string }
   | { kind: "close-blowing-month"; month: string }
   | { kind: "toggle-invoiced"; orderId: string; invoiced: boolean };
 
@@ -202,7 +194,6 @@ export type CommandAck =
   | { document: "transfer"; code: string }
   | { document: "film-sale"; id: string; code: string }
   | { document: "film-purchase"; id: string; code: string }
-  | { document: "tue-nhi-sale"; id: string; code: string }
   | { document: "output"; code: string }
   | { document: "close"; month: string };
 

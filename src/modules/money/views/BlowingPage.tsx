@@ -11,15 +11,15 @@ import { BlowingDocumentsTable } from "./blowing/DocumentsTable.tsx";
 import { FilmSaleDrawer } from "./blowing/FilmSaleDrawer.tsx";
 import { FilmTradeDrawer } from "./blowing/FilmTradeDrawer.tsx";
 import { CloseMonthForm, ExpenseForm, FilmSaleForm, OutputForm } from "./blowing/DocumentForms.tsx";
-import { FilmPurchaseForm, TueNhiSaleForm } from "./blowing/FilmTradeForms.tsx";
+import { FilmPurchaseForm } from "./blowing/FilmTradeForms.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
 import { resolveBlowing, type ComposeDocument } from "./lens.ts";
 import { formatDong, moneyErrorLabel } from "./labels.ts";
 import { blowingAction, blowingLoader } from "./post.ts";
 
-type BlowingPanel = "output" | "sale" | "purchase" | "customer-sale" | "expense" | "close";
+type BlowingPanel = "output" | "sale" | "purchase" | "expense" | "close";
 
-const PANELS = new Set<BlowingPanel>(["output", "sale", "purchase", "customer-sale", "expense", "close"]);
+const PANELS = new Set<BlowingPanel>(["output", "sale", "purchase", "expense", "close"]);
 
 export default function BlowingPage() {
   const desk = useLoaderData<typeof blowingLoader>();
@@ -224,14 +224,6 @@ export default function BlowingPage() {
           >
             {labelFor("action", "record_film_purchase")}
           </button>
-          <button
-            type="button"
-            className="button"
-            data-testid="blowing-open-customer-sale"
-            onClick={() => handlePanel("customer-sale")}
-          >
-            {labelFor("action", "record_tue_nhi_film_sale")}
-          </button>
           <button type="button" className="button" data-testid="blowing-open-expense" onClick={() => handlePanel("expense")}>
             {labelFor("action", "create_blowing_expense")}
           </button>
@@ -327,15 +319,6 @@ export default function BlowingPage() {
       ) : null}
       {panel === "purchase" ? (
         <FilmPurchaseForm
-          materials={desk.materials}
-          parties={desk.parties}
-          submitting={submitting}
-          error={error}
-          onClose={handleCloseDrawer}
-        />
-      ) : null}
-      {panel === "customer-sale" ? (
-        <TueNhiSaleForm
           materials={desk.materials}
           parties={desk.parties}
           submitting={submitting}

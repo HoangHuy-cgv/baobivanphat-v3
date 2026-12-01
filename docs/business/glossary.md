@@ -129,9 +129,8 @@ settled for an upcoming screen.
 | `entity/product_component` | Dòng định mức | One material row on the product's current BOM. Links a `material` row and stores the quantity per unit. The unit comes from the product group and is not stored on the row. | settled |
 | `entity/material` | Vật tư | Something bought and consumed. Film, accessories, packaging. | settled |
 | `entity/blowing_output` | Nhập sản lượng Máy thổi | One accountant-entered daily film output record in kilograms. | settled |
-| `entity/blowing_film_sale` | Phiếu bán màng | One posted film sale from Máy thổi to Vạn Phát or Tuệ Nhi, carrying 8% VAT. | settled |
+| `entity/blowing_film_sale` | Phiếu bán màng | One posted film sale from Máy thổi: stock-in for Vạn Phát with no partner, or a resell to a catalog partner attributed to Vạn Phát or Tuệ Nhi, carrying 8% VAT. | settled |
 | `entity/film_purchase` | Phiếu mua màng | One Vạn Phát film purchase from Máy thổi (a live copy of its film sale) or from Tuệ Nhi (recorded directly); the only film trade that enters Vạn Phát stock. | shipped |
-| `entity/tue_nhi_film_sale` | Phiếu bán màng cho khách Tuệ Nhi | One Tuệ Nhi film sale to her own customer from the shared partner catalog, carrying 8% VAT and moving no stock. | shipped |
 | `entity/print_tool` | Trục in | The customer's rotogravure cylinder, bought outside the app. Keeps its last location only. Applied only on `rotogravure` (`new_print` / no existing cylinder). An offset `plate` (`Khuôn in`) is never a row here. | settled |
 | `entity/sales_tool_charge` | Phí trục sau chốt đơn | A cylinder needed after `Chốt đơn`, stored on its own `TC` document and linked to one `print_tool`. Only `approved` charges add to the order base; a `draft` is not money. | settled |
 | `entity/brand` | Thương hiệu | Single brand attribute on bulk stocked orders (`tui_ngcs`, `single_film_pouch`). One order/quotation carries one brand; `partner.brands_json` stores suggestions only. Never call it `nhãn hàng` or `nhãn hiệu`. | settled |
@@ -502,6 +501,7 @@ Voucher prefixes: `PT` for money in, `PC` for money out.
 | Cash category | Label |
 | :--- | :--- |
 | `cash_category/customer_receipt` | Thu khách |
+| `cash_category/film_sale_receipt` | Thu tiền màng |
 | `cash_category/supplier_payment` | Trả tiền NCC |
 | `cash_category/customer_refund` | Hoàn khách |
 | `cash_category/scrap_sale` | Bán phế liệu |
@@ -895,8 +895,8 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `film_sale_buyer/van_phat` | Vạn Phát | Internal film sale with no partner. |
-| `film_sale_buyer/tue_nhi` | Tuệ Nhi | External film sale with a required partner. |
+| `film_sale_buyer/van_phat` | Vạn Phát | Stock-in with no partner, or a resell to a catalog partner attributed to Vạn Phát. |
+| `film_sale_buyer/tue_nhi` | Tuệ Nhi | A resell to a catalog partner attributed to Tuệ Nhi. |
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
@@ -908,7 +908,7 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `field/document` | Chứng từ | The stored document code on a blowing document row. |
 | `field/vat_amount` | VAT 8% | The VAT amount stored on a film sale document. |
 | `field/blowing_output` | Sản lượng màng (kg) | The accountant's daily blowing film output in kilograms. |
-| `field/film_buyer` | Người mua | Vạn Phát for the internal sale or Tuệ Nhi for the external partner sale. |
+| `field/film_buyer` | Người mua | Vạn Phát or Tuệ Nhi as the attributed channel on a film sale. |
 | `field/film_seller` | Người bán | Máy thổi or Tuệ Nhi as the seller on a Vạn Phát film purchase. |
 | `field/expense_kind` | Loại chi phí | Plastic, electricity, water, or salary. Each submission stores one voucher. |
 
@@ -928,8 +928,6 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `action/cancel_film_sale` | Hủy phiếu bán màng | Cancels a posted film sale with a required reason. |
 | `action/record_film_purchase` | Mua màng | Opens the direct Vạn Phát film purchase drawer on `/blowing`. |
 | `action/cancel_film_purchase` | Hủy phiếu mua màng | Cancels a posted film purchase, reversing its Vạn Phát stock receipt. |
-| `action/record_tue_nhi_film_sale` | Bán cho khách Tuệ Nhi | Opens the Tuệ Nhi customer film sale drawer on `/blowing`. |
-| `action/cancel_tue_nhi_film_sale` | Hủy phiếu bán cho khách | Cancels a posted Tuệ Nhi customer film sale. |
 
 ## 23. Screen refusal and unlock labels
 

@@ -10,9 +10,7 @@ import { formatDong, moneyErrorLabel } from "../labels.ts";
 const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
 
 function sellerText(trade: FilmTradeView): string {
-  return trade.kind === "purchase"
-    ? labelFor("film_purchase_seller", trade.seller)
-    : labelFor("entity", "customer");
+  return labelFor("film_purchase_seller", trade.seller);
 }
 
 export function FilmTradeDrawer({
@@ -28,10 +26,7 @@ export function FilmTradeDrawer({
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const [reason, setReason] = useState("");
-  const command: MoneyCommand =
-    trade.kind === "purchase"
-      ? { kind: "cancel-film-purchase", purchaseId: trade.id, reason: reason.trim() }
-      : { kind: "cancel-tue-nhi-film-sale", saleId: trade.id, reason: reason.trim() };
+  const command: MoneyCommand = { kind: "cancel-film-purchase", purchaseId: trade.id, reason: reason.trim() };
   return (
     <Drawer
       isOpen
@@ -113,9 +108,7 @@ export function FilmTradeDrawer({
                   Quay lại
                 </button>
                 <button type="submit" className="button button--danger" disabled={submitting || reason.trim() === ""}>
-                  {trade.kind === "purchase"
-                    ? labelFor("action", "cancel_film_purchase")
-                    : labelFor("action", "cancel_tue_nhi_film_sale")}
+                  {labelFor("action", "cancel_film_purchase")}
                 </button>
               </Form>
             ) : (
@@ -125,9 +118,7 @@ export function FilmTradeDrawer({
                 disabled={submitting}
                 onClick={() => setConfirmingCancel(true)}
               >
-                {trade.kind === "purchase"
-                  ? labelFor("action", "cancel_film_purchase")
-                  : labelFor("action", "cancel_tue_nhi_film_sale")}
+                {labelFor("action", "cancel_film_purchase")}
               </button>
             )}
           </div>

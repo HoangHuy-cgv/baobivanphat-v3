@@ -56,9 +56,10 @@ describe("money voucher model", () => {
     expect(parseAccount("cash")).toBe("cash");
     expect(() => parseAccount("momo")).toThrow(MoneyError);
   });
-  it("keeps the 6 receipt and 14 payment categories with their reference accounts", () => {
+  it("keeps the 7 receipt and 14 payment categories with their reference accounts", () => {
     expect(RECEIPT_CATEGORY_SPECS.map((spec) => [spec.code, spec.accountCode, spec.party])).toEqual([
       ["customer_receipt", "131", "customer"],
+      ["film_sale_receipt", "131", "customer"],
       ["scrap_sale", "711", "none"],
       ["advance_return", "141", "employee_optional"],
       ["bank_interest", "515", "none"],
@@ -81,7 +82,7 @@ describe("money voucher model", () => {
       ["office_expense", "642", "partner_optional"],
       ["other", "811", "partner_optional"],
     ]);
-    expect(VOUCHER_CATEGORIES).toHaveLength(19);
+    expect(VOUCHER_CATEGORIES).toHaveLength(20);
     expect(PAY_CATEGORIES).toHaveLength(13);
     expect(PAY_CATEGORIES).not.toContain("customer_refund");
   });

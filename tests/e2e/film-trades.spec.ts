@@ -236,23 +236,40 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
   });
   expect(missingPartner).toMatchObject({ status: 400, error: "invalid_partner" });
 
-  await page.getByTestId("blowing-open-customer-sale").click();
+  await page.getByTestId("blowing-open-sale").click();
   dialog = page.getByRole("dialog");
-  await dialog.getByTestId("tue-nhi-sale-partner").selectOption(customerId);
-  await dialog.getByTestId("tue-nhi-sale-material").selectOption(materialId);
-  await dialog.getByTestId("tue-nhi-sale-quantity").fill("25");
-  await dialog.getByTestId("tue-nhi-sale-price").fill("12000");
-  await dialog.getByTestId("tue-nhi-sale-note").fill("Tuệ Nhi bán cho khách");
-  await dialog.getByRole("button", { name: "Bán cho khách Tuệ Nhi", exact: true }).click();
-  await expect(page.getByTestId("tue-nhi-sale-row")).toHaveCount(1);
+  await expect(dialog).toHaveCount(0);
+  const channel = await api(page, "POST", "/api/money/blowing/sales", {
+    buyer: "tue_nhi",
+    partnerId: customerId,
+    materialId,
+    quantity: 25,
+    unitPrice: 12000,
+  });
+  expect(channel.status).toBe(201);
+  expect(channel.sale).toMatchObject({
+    buyer: "tue_nhi",
+    partnerId: customerId,
+    subtotal: 300_000,
+    vat: 24_000,
+    total: 324_000,
+    state: "posted",
+  });
+  const channelCode = (channel.sale as { id: string; code: string }).code;
+  await page.goto("/blowing");
+  await page.getByTestId("blowing-view-documents").click();
+  await expect(page.getByText(channelCode).first()).toBeVisible();
   await page.screenshot({ path: path.join(test.info().outputDir, "film-trades-customer-sale.png"), fullPage: true });
   expect(
     await raw(
       page,
-      "select partner_id, quantity_micros, subtotal, vat_amount, total, state from tue_nhi_film_sale",
+      "select buyer, partner_id, quantity_micros, subtotal, vat_amount, total, state from blowing_film_sale where id = '" +
+        (channel.sale as { id: string }).id +
+        "'",
     ),
   ).toEqual([
     {
+      buyer: "tue_nhi",
       partner_id: customerId,
       quantity_micros: 25_000_000,
       subtotal: 300_000,
@@ -267,9 +284,7 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
       "select sum(quantity_micros) as total from stock_ledger_entry where reference_type = 'film_purchase'",
     ),
   ).toEqual([{ total: 50_000_000 }]);
-  const customerSaleId = (
-    (await raw(page, "select id from tue_nhi_film_sale"))[0] as { id: string }
-  ).id;
+  const customerSaleId = (channel.sale as { id: string }).id;
 
   const extra = await api(page, "POST", "/api/money/blowing/sales", {
     buyer: "van_phat",
@@ -303,7 +318,8 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
     }),
   ).toMatchObject({ status: 400, error: "settled_month_locked" });
   expect(
-    await api(page, "POST", "/api/money/blowing/tue-nhi-sales", {
+    await api(page, "POST", "/api/money/blowing/sales", {
+      buyer: "tue_nhi",
       partnerId: customerId,
       materialId,
       quantity: 1,
@@ -326,7 +342,7 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
     await api(page, "POST", `/api/money/blowing/purchases/${directId}/cancel`, { reason: "Hủy trong tháng khóa" }),
   ).toMatchObject({ status: 400, error: "settled_month_locked" });
   expect(
-    await api(page, "POST", `/api/money/blowing/tue-nhi-sales/${customerSaleId}/cancel`, {
+    await api(page, "POST", `/api/money/blowing/sales/${customerSaleId}/cancel`, {
       reason: "Hủy trong tháng khóa",
     }),
   ).toMatchObject({ status: 400, error: "settled_month_locked" });

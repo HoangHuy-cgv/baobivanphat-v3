@@ -2,25 +2,20 @@ import { listMaterials, listPartners, partnerLegalName, readPartner } from "../.
 import {
   assertBlowingMonthOpen,
   cancelFilmPurchaseRecord,
-  cancelTueNhiFilmSaleRecord,
   createFilmPurchaseRecord,
-  createTueNhiFilmSaleRecord,
   filmSaleTotals,
   FILM_SALE_VAT_RATE,
   hoChiMinhMonth,
   listFilmPurchaseRecords,
-  listTueNhiFilmSaleRecords,
   MoneyError,
   readFilmPurchaseBySale,
   readFilmPurchaseRecord,
   readFilmSaleRecord,
-  readTueNhiFilmSaleRecord,
   updateFilmPurchaseRecord,
   type FilmPurchaseFromSale,
   type FilmPurchaseRow,
   type FilmSaleRow,
   type FilmTradeView,
-  type TueNhiFilmSaleRow,
 } from "../../cash/public.ts";
 import { recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import {
@@ -67,34 +62,6 @@ function purchaseView(
   };
 }
 
-function saleView(
-  row: TueNhiFilmSaleRow,
-  materialName: string,
-  partnerName: string | null,
-): FilmTradeView {
-  return {
-    id: row.id,
-    kind: "tue_nhi_sale",
-    code: row.code,
-    seller: "tue_nhi",
-    partnerId: row.partnerId,
-    partnerName,
-    filmSaleId: null,
-    materialId: row.materialId,
-    materialName,
-    quantity: quantityOf(row.quantityMicros),
-    unitPrice: Number(row.unitPrice),
-    subtotal: Number(row.subtotal),
-    vatRate: FILM_SALE_VAT_RATE,
-    vat: Number(row.vatAmount),
-    total: Number(row.total),
-    state: row.state as FilmTradeView["state"],
-    note: row.note,
-    createdAt: row.createdAt.toISOString(),
-    month: hoChiMinhMonth(row.createdAt),
-  };
-}
-
 export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
   const [rows, materials, partners] = await Promise.all([
     listFilmPurchaseRecords(env),
@@ -112,26 +79,8 @@ export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
   );
 }
 
-export async function tueNhiFilmSaleViews(env: Env): Promise<FilmTradeView[]> {
-  const [rows, materials, partners] = await Promise.all([
-    listTueNhiFilmSaleRecords(env),
-    listMaterials(env),
-    listPartners(env),
-  ]);
-  const materialNames = new Map(materials.map((material) => [material.id, material.name]));
-  const partnerNames = new Map(partners.map((partner) => [partner.id, partnerLegalName(partner)]));
-  return rows.map((row) =>
-    saleView(
-      row,
-      materialNames.get(row.materialId) ?? row.materialId,
-      partnerNames.get(row.partnerId) ?? row.partnerId,
-    ),
-  );
-}
-
 export async function filmTradeViews(env: Env): Promise<FilmTradeView[]> {
-  const trades = [...(await filmPurchaseViews(env)), ...(await tueNhiFilmSaleViews(env))];
-  return trades.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+  return filmPurchaseViews(env);
 }
 
 async function assertFilmMaterial(env: Env, materialId: string | null): Promise<string> {
@@ -212,7 +161,7 @@ export async function syncFilmPurchaseForSale(
   now: Date,
 ): Promise<void> {
   const existing = await readFilmPurchaseBySale(env, sale.id);
-  const wanted = sale.buyer === "van_phat" && sale.state === "posted";
+  const wanted = sale.buyer === "van_phat" && sale.partnerId === null && sale.state === "posted";
 
   if (!wanted) {
     if (existing === null || existing.state !== "posted") return;
@@ -365,82 +314,6 @@ export async function cancelFilmPurchase(
     const view = (await filmPurchaseViews(env)).find((row) => row.id === stored.id);
     if (!view) throw new MoneyError("film_sale_not_found", stored.id);
     return json({ purchase: view }, 200);
-  } catch (error) {
-    if (error instanceof MoneyError) return moneyFail(error);
-    throw error;
-  }
-}
-
-export async function createTueNhiFilmSale(
-  env: Env,
-  request: Request,
-  now: Date = new Date(),
-): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (permissionLevel(session, "record_tue_nhi_film_sale") !== "allow") return forbidden();
-  try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    if (raw === null || typeof raw !== "object") {
-      throw new MoneyError("invalid_film_sale", "Tuệ Nhi film sale payload required");
-    }
-    const partnerId = await assertCustomerPartner(env, textOrNull(raw.partnerId));
-    const materialId = await assertFilmMaterial(env, textOrNull(raw.materialId));
-    const { quantityMicros, unitPrice } = parseAmounts(raw);
-    await assertBlowingMonthOpen(env, "blowing_machine", now);
-    const stored = await createTueNhiFilmSaleRecord(
-      env,
-      { partnerId, materialId, quantityMicros, unitPrice, note: textOrNull(raw.note) },
-      session.employeeId,
-      now,
-    );
-    const view = (await tueNhiFilmSaleViews(env)).find((row) => row.id === stored.id);
-    if (!view) throw new MoneyError("film_sale_not_found", stored.id);
-    return json({ sale: view }, 201);
-  } catch (error) {
-    if (error instanceof MoneyError) return moneyFail(error);
-    throw error;
-  }
-}
-
-export async function listTueNhiFilmSales(env: Env, request: Request): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (permissionLevel(session, "record_tue_nhi_film_sale") !== "allow") return forbidden();
-  return json({ sales: await tueNhiFilmSaleViews(env) }, 200);
-}
-
-export async function cancelTueNhiFilmSale(
-  env: Env,
-  request: Request,
-  saleId: string,
-  now: Date = new Date(),
-): Promise<Response> {
-  const session = await sessionFor(env, request);
-  if (!session) return unauthorized();
-  if (permissionLevel(session, "record_tue_nhi_film_sale") !== "allow") return forbidden();
-  try {
-    const current = await readTueNhiFilmSaleRecord(env, saleId);
-    if (current === null) throw new MoneyError("film_sale_not_found", saleId);
-    if (current.state !== "posted") {
-      throw new MoneyError("invalid_film_sale_state", `${current.code} is not cancellable`);
-    }
-    await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
-    if (reason === null) throw new MoneyError("missing_reason", "cancelling a Tuệ Nhi film sale requires a reason");
-    const stored = await cancelTueNhiFilmSaleRecord(env, current.id, now);
-    await recordChange(env, session.actor, {
-      entity: "tue_nhi_film_sale",
-      entityId: current.id,
-      field: "state",
-      before: current.state,
-      after: stored.state,
-      reason,
-    });
-    const view = (await tueNhiFilmSaleViews(env)).find((row) => row.id === stored.id);
-    if (!view) throw new MoneyError("film_sale_not_found", stored.id);
-    return json({ sale: view }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
     throw error;

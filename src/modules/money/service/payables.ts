@@ -41,6 +41,7 @@ function groupPayables(
     const row: PayableDocument = {
       id: document.id,
       referenceType: document.referenceType,
+      unit: document.unit,
       createdAt: document.createdAt,
       summary: document.summary,
       received: document.received,
@@ -71,6 +72,19 @@ export async function payablesByPartner(env: Env): Promise<PayableBoard> {
     listPartners(env),
   ]);
   return groupPayables(documents, allocations, partners);
+}
+
+export async function blowingPayablesByPartner(env: Env): Promise<PayableBoard> {
+  const [documents, allocations, partners] = await Promise.all([
+    listSupplierDocuments(env),
+    listSupplierAllocations(env),
+    listPartners(env),
+  ]);
+  return groupPayables(
+    documents.filter((document) => document.unit === "blowing_machine"),
+    allocations,
+    partners,
+  );
 }
 
 export function parseSupplierAllocations(raw: Record<string, unknown>): VoucherLineInput[] {

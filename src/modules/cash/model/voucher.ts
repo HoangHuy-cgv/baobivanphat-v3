@@ -8,7 +8,7 @@ type CategoryParty =
   | "employee_optional"
   | "partner_optional"
   | "none";
-type CategoryAllocation = "sales_order" | "supplier_document" | "refund" | "none";
+type CategoryAllocation = "sales_order" | "supplier_document" | "refund" | "film_sale" | "none";
 
 export type CategorySpec = {
   code: string;
@@ -21,6 +21,7 @@ export type CategorySpec = {
 
 export const RECEIPT_CATEGORY_SPECS = [
   { code: "customer_receipt", kind: "receive", party: "customer", allocation: "sales_order", manual: true, accountCode: "131" },
+  { code: "film_sale_receipt", kind: "receive", party: "customer", allocation: "film_sale", manual: true, accountCode: "131" },
   { code: "scrap_sale", kind: "receive", party: "none", allocation: "none", manual: true, accountCode: "711" },
   { code: "advance_return", kind: "receive", party: "employee_optional", allocation: "none", manual: true, accountCode: "141" },
   { code: "bank_interest", kind: "receive", party: "none", allocation: "none", manual: true, accountCode: "515" },
@@ -74,6 +75,7 @@ const VOUCHER_REF_TYPES = [
   "receipt",
   "print_job",
   "cash_voucher",
+  "film_sale",
 ] as const;
 export type VoucherRefType = (typeof VOUCHER_REF_TYPES)[number];
 

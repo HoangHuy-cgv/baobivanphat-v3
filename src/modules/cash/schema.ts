@@ -28,7 +28,7 @@ export const cashVoucher = sqliteTable(
     check("cash_voucher_kind_allowed", sql`${table.kind} in ('receive', 'pay')`),
     check(
       "cash_voucher_category_allowed",
-      sql`${table.category} in ('customer_receipt', 'scrap_sale', 'advance_return', 'bank_interest', 'supplier_refund', 'other', 'supplier_payment', 'customer_refund', 'salary', 'staff_advance', 'raw_material_purchase', 'tools_purchase', 'machinery_purchase', 'tax_payment', 'social_insurance', 'operations', 'loan_interest', 'logistics', 'office_expense')`,
+      sql`${table.category} in ('customer_receipt', 'film_sale_receipt', 'scrap_sale', 'advance_return', 'bank_interest', 'supplier_refund', 'other', 'supplier_payment', 'customer_refund', 'salary', 'staff_advance', 'raw_material_purchase', 'tools_purchase', 'machinery_purchase', 'tax_payment', 'social_insurance', 'operations', 'loan_interest', 'logistics', 'office_expense')`,
     ),
     check(
       "cash_voucher_account_allowed",
@@ -43,7 +43,7 @@ export const cashVoucher = sqliteTable(
     ),
     check(
       "cash_voucher_partner_required",
-      sql`${table.category} not in ('customer_receipt', 'customer_refund', 'supplier_payment', 'supplier_refund') or ${table.partnerId} is not null`,
+      sql`${table.category} not in ('customer_receipt', 'film_sale_receipt', 'customer_refund', 'supplier_payment', 'supplier_refund') or ${table.partnerId} is not null`,
     ),
   ],
 );
@@ -131,7 +131,7 @@ export const blowingFilmSale = sqliteTable(
     check("blowing_film_sale_buyer_allowed", sql`${table.buyer} in ('van_phat', 'tue_nhi')`),
     check(
       "blowing_film_sale_partner_shape",
-      sql`(${table.buyer} = 'van_phat' and ${table.partnerId} is null) or (${table.buyer} = 'tue_nhi' and ${table.partnerId} is not null)`,
+      sql`${table.buyer} = 'van_phat' or (${table.buyer} = 'tue_nhi' and ${table.partnerId} is not null)`,
     ),
     check("blowing_film_sale_quantity_positive", sql`${table.quantityMicros} > 0`),
     check("blowing_film_sale_quantity_unit", sql`${table.quantityUnit} = 'kg'`),
@@ -204,46 +204,6 @@ export const filmPurchase = sqliteTable(
   ],
 );
 
-export const tueNhiFilmSale = sqliteTable(
-  "tue_nhi_film_sale",
-  {
-    id: text("id").primaryKey(),
-    code: text("code").notNull(),
-    partnerId: text("partner_id").notNull(),
-    materialId: text("material_id").notNull(),
-    quantityMicros: integer("quantity_micros").notNull(),
-    quantityUnit: text("quantity_unit").notNull().default("kg"),
-    unitPrice: integer("unit_price").notNull(),
-    subtotal: integer("subtotal").notNull(),
-    vatRate: integer("vat_rate").notNull().default(8),
-    vatAmount: integer("vat_amount").notNull(),
-    total: integer("total").notNull(),
-    state: text("state").notNull().default("posted"),
-    note: text("note"),
-    createdBy: text("created_by").notNull(),
-    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
-  },
-  (table) => [
-    uniqueIndex("tue_nhi_film_sale_code_unique").on(table.code),
-    index("tue_nhi_film_sale_created").on(table.createdAt),
-    index("tue_nhi_film_sale_material").on(table.materialId),
-    index("tue_nhi_film_sale_partner").on(table.partnerId),
-    check("tue_nhi_film_sale_quantity_positive", sql`${table.quantityMicros} > 0`),
-    check("tue_nhi_film_sale_quantity_unit", sql`${table.quantityUnit} = 'kg'`),
-    check("tue_nhi_film_sale_price_positive", sql`${table.unitPrice} > 0`),
-    check("tue_nhi_film_sale_subtotal_positive", sql`${table.subtotal} > 0`),
-    check(
-      "tue_nhi_film_sale_subtotal_matches",
-      sql`${table.subtotal} = round(${table.quantityMicros} * ${table.unitPrice} / 1000000.0)`,
-    ),
-    check("tue_nhi_film_sale_vat_rate", sql`${table.vatRate} = 8`),
-    check("tue_nhi_film_sale_vat_matches", sql`${table.vatAmount} = round(${table.subtotal} * 8 / 100.0)`),
-    check("tue_nhi_film_sale_total_matches", sql`${table.total} = ${table.subtotal} + ${table.vatAmount}`),
-    check("tue_nhi_film_sale_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
-  ],
-);
-
 export const cashVoucherLine = sqliteTable(
   "cash_voucher_line",
   {
@@ -262,7 +222,7 @@ export const cashVoucherLine = sqliteTable(
     index("cash_voucher_line_ref").on(table.referenceType, table.referenceId),
     check(
       "cash_voucher_line_ref_allowed",
-      sql`${table.referenceType} in ('sales_order', 'purchase_order', 'receipt', 'print_job', 'cash_voucher')`,
+      sql`${table.referenceType} in ('sales_order', 'purchase_order', 'receipt', 'print_job', 'cash_voucher', 'film_sale')`,
     ),
     check("cash_voucher_line_amount_positive", sql`${table.allocatedAmount} > 0`),
   ],

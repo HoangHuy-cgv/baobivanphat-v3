@@ -25,17 +25,9 @@ export type FilmPurchaseDirect = {
 
 export type FilmPurchaseCreate = FilmPurchaseFromSale | FilmPurchaseDirect;
 
-export type TueNhiFilmSaleCreate = {
-  partnerId: string;
-  materialId: string;
-  quantityMicros: number;
-  unitPrice: number;
-  note: string | null;
-};
-
 export type FilmTradeView = {
   id: string;
-  kind: "purchase" | "tue_nhi_sale";
+  kind: "purchase";
   code: string;
   seller: FilmPurchaseSeller;
   partnerId: string | null;

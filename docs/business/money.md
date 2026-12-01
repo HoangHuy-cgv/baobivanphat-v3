@@ -70,6 +70,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 | Kind | Code | Vietnamese label | Reference account | Party | Allocation |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `receive` | `customer_receipt` | Thu khách | `131` | Customer required and active | `sales_order` allowed |
+| `receive` | `film_sale_receipt` | Thu tiền màng | `131` | Customer required and active | `film_sale` allowed |
 | `receive` | `scrap_sale` | Bán phế liệu | `711` | None | None |
 | `receive` | `advance_return` | Hoàn ứng | `141` | Employee optional, no partner | None |
 | `receive` | `bank_interest` | Lãi ngân hàng | `515` | None | None |
@@ -91,7 +92,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 | `pay` | `other` | Chi khác | `811` | Partner optional | None |
 
 * `customer_receipt` may carry no line at all: the posted `PT` then holds an unallocated advance for that customer. Sales may create it as a draft on an order in its own customer book; the accountant or Director posts it.
-* Every other receipt category is created by the accountant or Director, never by Sales, and never allocates.
+* Every other receipt category except `film_sale_receipt` is created by the accountant or Director, never by Sales, and never allocates. A `film_sale_receipt` allocates to posted film sales of the same customer and never to anything else.
 * `scrap_sale` carries no partner and no allocation; it is the money half of the stock adjustment in [supply.md](supply.md) section 2.
 * A category whose party is None refuses a partner and an employee. A Partner optional category refuses an employee. An Employee optional category refuses a partner.
 * `other` is a manual reason on both sides. It never allocates, and its partner is optional because some cash movements have no counterparty document.
@@ -228,12 +229,13 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 **Source documents replace the bridge.**
 
 * The accountant records daily blown film output on `/blowing`. Each entry stores one `blowing_output` row and exactly one `production_in` row in `blowing_machine`. It writes no `van_phat` ledger row.
-* A film sale posts when the accountant creates it. The Vạn Phát variant carries no partner. The Tuệ Nhi variant requires an active partner. Both store the entered price per kg, subtotal, fixed 8% VAT, and total.
-* A `van_phat` film sale writes exactly one `film_purchase` copy (`seller = blowing_machine`, unique `film_sale_id`) and one positive `receipt` row in `van_phat` stock. The stock row takes the sale's `createdAt`, so the stock month and the locked blowing month are the same. Editing the sale rewrites the copy and appends a reversal plus the new receipt; cancelling appends the reversal and marks the copy `cancel`.
+* A film sale posts when the accountant creates it. One shared flow, one shared price: every sale stores the entered price per kg, subtotal, fixed 8% VAT, and total from the same arithmetic. Three situations: (a) Vạn Phát self-buy with no partner, stock into Vạn Phát, no receivable; (b) Vạn Phát resell to a catalog partner, attributed to Vạn Phát, no stock move; (c) Tuệ Nhi resell to a catalog partner, attributed to Tuệ Nhi, no stock move and no cash voucher. A resell to a credit-mode partner produces a `blowing_machine` receivable for the full total on its channel.
+* A situation (a) sale writes exactly one `film_purchase` copy (`seller = blowing_machine`, unique `film_sale_id`) and one positive `receipt` row in `van_phat` stock. The stock row takes the sale's `createdAt`, so the stock month and the locked blowing month are the same. Editing the sale rewrites the copy and appends a reversal plus the new receipt; cancelling appends the reversal and marks the copy `cancel`. Resell situations (b) and (c) write no purchase copy and move no stock.
 * Tuệ Nhi selling to Vạn Phát is a direct `film_purchase` with `seller = tue_nhi` and her active customer partner. It writes the same one `receipt` row and reverses on cancel. It carries no `purchase_order`, no supplier payable, no `cash_voucher`, and no approval step.
-* Tuệ Nhi selling to her own customer is a `tue_nhi_film_sale` against the shared partner catalog. It stores subtotal, 8% VAT and total, moves no stock, and creates no cash voucher.
-* Neither table has a price list: both copy the same `filmSaleTotals` arithmetic as the film sale, and the purchase copy copies the sale's money fields. Revenue of the Tuệ Nhi customer sale and the Tuệ Nhi-to-Vạn Phát purchase stays on those documents; the close below still reads only `blowing_film_sale`.
+* Neither flow has a price list: the purchase copy copies the sale's money fields. Revenue of every posted film sale stays on `blowing_film_sale`; the close below still reads only that table. A partner `PT` receipt voucher of category `film_sale_receipt` allocates to posted film sales of the same partner and clears the blowing receivable line by line; an over-allocation is refused.
 * Plastic, electricity, water, and salary each create one separate `cash_voucher` on `blowing_machine`. Plastic uses `raw_material_purchase`, electricity and water use `operations`, and salary uses `salary` with an employee.
+* **Blowing debt on the boards.** A resell to a credit-mode partner opens a `blowing_machine` receivable for the full total on its channel (`van_phat` for situation (b), `tue_nhi` for situation (c)); prepaid and postpaid partners open none. A `film_sale_receipt` `PT` from the same partner allocates to posted sales and clears the receivable line by line. Blowing payables read purchase orders with `unit = blowing_machine`, net of received quantity, posted supplier payments, and allocated `supplier_payment` lines; direct cash costs never enter the payable because they are vouchers, not supplier documents.
+* `GET /api/money/board` carries both next to the factory boards: `blowingReceivables: { total, partners[] }` with per-partner `code, name, role, paymentMode, channel, totalBilled, totalPaid, receivable` and per-sale `id, code, createdAt, daysOwed, state, quantity, amountToCollect, paid, receivable`, and `blowingPayables: { total, partners[] }` with the same partner shape as `payables` plus `unit` on each document.
 * `POST /api/money/blowing/close` accepts `{ month }`. It ignores any body `revenue` or `cost`. Revenue is the sum of posted film sale subtotals before VAT in the ICT month. Cost is the sum of posted non-settlement blowing payment vouchers in that month, including other operating costs. Payouts and contributions carry `settlement_month` and never change the result.
 
 ---

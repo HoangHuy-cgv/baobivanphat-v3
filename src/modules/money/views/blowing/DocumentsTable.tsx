@@ -103,16 +103,14 @@ export function BlowingDocumentsTable({
               <tr
                 key={`trade-${row.id}`}
                 className="catalog-table__row"
-                data-testid={row.kind === "purchase" ? "film-purchase-row" : "tue-nhi-sale-row"}
+                data-testid="film-purchase-row"
                 data-trade-id={row.id}
                 onClick={() => onOpenTrade(row.id)}
               >
                 <td>{<SmartDate at={row.createdAt} />}</td>
                 <td>{row.code}</td>
                 <td>
-                  {row.kind === "purchase"
-                    ? labelFor("film_purchase_seller", row.seller)
-                    : labelFor("entity", "customer")}
+                  {labelFor("film_purchase_seller", row.seller)}
                   {row.partnerName === null ? "" : ` · ${row.partnerName}`}
                   {` · ${row.materialName}`}
                   {row.note === null ? "" : ` · ${row.note}`}

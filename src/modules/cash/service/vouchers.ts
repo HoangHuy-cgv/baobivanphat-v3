@@ -391,3 +391,33 @@ export async function listSupplierAllocations(env: Env): Promise<SupplierAllocat
     .all<SupplierAllocation>();
   return (rows.results ?? []).map((row) => ({ ...row, allocatedAmount: Number(row.allocatedAmount) }));
 }
+
+export type FilmSaleAllocation = {
+  voucherId: string;
+  state: "draft" | "posted";
+  referenceType: "film_sale";
+  referenceId: string;
+  allocatedAmount: number;
+};
+
+export function postedFilmSalePaid(allocations: readonly FilmSaleAllocation[]): Map<string, number> {
+  const paid = new Map<string, number>();
+  for (const line of allocations) {
+    if (line.state !== "posted") continue;
+    paid.set(line.referenceId, (paid.get(line.referenceId) ?? 0) + line.allocatedAmount);
+  }
+  return paid;
+}
+
+export async function listFilmSaleAllocations(env: Env): Promise<FilmSaleAllocation[]> {
+  const rows = await env.DB.prepare(
+    "select cv.id as voucherId, cv.state as state, cvl.reference_type as referenceType, " +
+      "cvl.reference_id as referenceId, cvl.allocated_amount as allocatedAmount " +
+      "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
+      "where cv.kind = 'receive' and cv.category = 'film_sale_receipt' and cv.state in ('draft', 'posted') " +
+      "and cvl.reference_type = 'film_sale'",
+  )
+    .bind()
+    .all<FilmSaleAllocation>();
+  return (rows.results ?? []).map((row) => ({ ...row, allocatedAmount: Number(row.allocatedAmount) }));
+}
