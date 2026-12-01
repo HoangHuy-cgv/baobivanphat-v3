@@ -159,7 +159,7 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
   ]) {
     await page.getByTestId("blowing-open-compose").click();
     dialog = page.getByRole("dialog");
-    await dialog.getByTestId("money-document").getByRole("button", { name: "Chi", exact: true }).click();
+    await dialog.getByTestId("money-document").getByRole("button", { name: "Phiếu chi", exact: true }).click();
     await dialog.getByTestId("money-pay-category").getByRole("button", { name: expense.category }).click();
     if (expense.salary) await dialog.getByTestId("money-pay-employee").selectOption({ index: 1 });
     await dialog.getByTestId("money-pay-amount").fill(expense.amount);
