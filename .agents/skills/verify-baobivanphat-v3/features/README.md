@@ -16,12 +16,14 @@ User-POV map of the screens a person touches in Bao Bì Vạn Phát v3. One file
 - A `control-v3` dev session proves the screen loads, not sign-in or role rights; prove those through `/sign-in` with the form.
 - `snapshot` writes a PNG plus an ARIA JSON tree; `console` fails on page errors; `network-log` fails on failed or `4xx`/`5xx` requests.
 - Collect evidence under `.audit/evidence/<feature>/` with `--out`; that tree is gitignored, so hand over the CI artifact or the exact file paths.
+- Every Driving bullet runs in order on a fresh dev instance (`pnpm dev`, seeded demo data) with no hidden steps: the command names every click, fill, select, and press it performs.
+- A step the harness cannot drive is marked `verified-unreachable` with a `Missing:` note naming the blocking condition.
 
 ## Proof and skip reporting
 
 - A proof names the command, its exit code, and the artifact path, and pairs the action with the state it produced.
 - For a mutation attach the before/after pair, not a single final frame.
-- A screen no drive reaches is reported as a skip with the reason; work without proof lives in [docs/BACKLOG.md](../../../docs/BACKLOG.md).
+- A screen no drive reaches is marked `verified-unreachable` with the reason as a `Missing:` note; work without proof lives in [docs/BACKLOG.md](../../../docs/BACKLOG.md).
 
 ## Feature list
 

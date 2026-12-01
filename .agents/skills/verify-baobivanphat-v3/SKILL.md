@@ -65,14 +65,19 @@ Specs import `tests/e2e/fixture.ts`, which fails the test automatically on `page
 node scripts/control-v3.mjs open /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền"
 node scripts/control-v3.mjs open /sign-in --phone none --expect-heading "Đăng nhập"
 node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --click sales-create-open --before
+node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --click sales-create-open --fill sales-brand-input="An Nhiên" --press Enter --before
 node scripts/control-v3.mjs console /sales --phone 0901000003 --expect-screen "Đơn hàng"
 node scripts/control-v3.mjs network-log /sales --phone 0901000003
 node scripts/control-v3.mjs session --phone 0901000004
 ```
 
+- A Driving bullet is a runnable script: its command runs as written, in map order, on a fresh dev instance (`pnpm dev` plus seed), with no hidden steps — a click, fill, select, or press the command does not name did not happen.
+- Form verbs apply in command-line order: repeatable `--click <testid>`, `--fill <testid=value>`, `--select <testid=value>`, `--press <key>` on the focused element. `--before` captures before the first action and the snapshot lands after the last one; expectations retry briefly after actions, then fail.
+- When the harness cannot drive a step, mark the bullet `verified-unreachable` and name the blocking condition as `Missing: ...`. A guess is not evidence.
+
 - `open` prints `{route, url, screen, screenSource, heading, auth}`. `--expect-screen` and `--expect-heading` exit `1` when the landing screen or the `main h1` differs. Use `--expect-screen` by default; most hubs identify through the current nav item, not a `main h1`.
 - A role refusal can keep the same heading and nav and add an alert `Không có quyền`. `--expect-heading` alone will not catch it. A run that lands on `Không có quyền` fails by default; pass `--expect-text "Không có quyền"` only when the refusal is the behavior under test. Prove authorized access with `--expect-no-text "Không có quyền"`. `--expect-text` and `--expect-no-text` read the rendered body text.
-- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, source, heading, auth, viewport, timestamp), plus the run's `.exit`. `--before` adds `<stem>.before.png` before the click, so a mutation has a before/after pair.
+- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, source, heading, auth, viewport, timestamp), plus the run's `.exit`. `--before` adds `<stem>.before.png` before the first action, so a mutation has a before/after pair. `--fill`, `--select`, and `--press` drive form fields and keys in order; every one of them settles before the next.
 - `console` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
 - `network-log` prints every request that failed or answered `400` or worse, and exits `1` on any. A server that answers `200` with wrong rows leaves this command at `0`: the decode failure shows up in `console` and in the JSON, not here.
 - `auth` is `dev-session` when `control-v3` minted a session, `anonymous` for `--phone none`. A `dev-session` artifact cannot prove sign-in or role authorization; prove those through `/sign-in`.

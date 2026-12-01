@@ -36,10 +36,10 @@ export function printHelp(stream = process.stdout) {
 
 Usage
   node scripts/control-v3.mjs doctor
-  node scripts/control-v3.mjs open <route> [--phone <phone>] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>] [--before] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs open <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--before] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--dry-run]
   node scripts/control-v3.mjs session [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs --help
@@ -48,8 +48,11 @@ Commands
   doctor       Probe the app, the browser, and the database schema, print one JSON report.
                Exit 0 when usable and no migration in drizzle/ is unapplied.
   open         Sign in as the given role phone (default ${DEFAULT_PHONE}) and navigate to <route>.
-  snapshot     Navigate to <route>, optionally click a [data-testid] control, and write
-               a PNG screenshot plus a JSON ARIA snapshot. --before adds a pre-click PNG.
+               Form verbs (--click, --fill, --select, --press) may follow; they apply in
+               command-line order and the landed screen is read after the last one.
+  snapshot     Navigate to <route>, drive it with the form verbs in command-line order, and write
+               a PNG screenshot plus a JSON ARIA snapshot. --before writes <stem>.before.png
+               before the first action, so the artifact pairs the action and the resulting state.
   console      Navigate to <route> and print the console messages and page errors it logged.
                Exit 1 when the page logged an error, because a correct screenshot is not a correct screen.
   network-log  Navigate to <route> and print every request that failed or answered 400 or worse.
@@ -69,9 +72,18 @@ A rerun adds a stem; nothing is overwritten.
 Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
                     pass "none" for anonymous /sign-in checks).
-  --click <testid>  Click [data-testid="<testid>"] before capturing a snapshot.
-  --before          With --click, write <stem>.before.png before the click, so the artifact
-                    shows the action and the resulting state as a pair.
+  --click <testid>  Repeatable. Click [data-testid="<testid>"] when its turn comes.
+  --fill <testid=value>
+                    Repeatable. Type <value> into [data-testid="<testid>"], replacing its content.
+  --select <testid=value>
+                    Repeatable. Choose <value> in the <select> [data-testid="<testid>"].
+  --press <key>     Repeatable. Press <key> ("Enter", "Tab", "Shift+Tab", "Escape", ...)
+                    on the focused element.
+  Actions apply in command-line order on every drive command; snapshot captures
+  after the last one. With no action the drive behaves as before.
+  --before          With an action, write <stem>.before.png before the first action, so the
+                    artifact shows the action and the resulting state as a pair.
+                    Snapshot only; --before requires --click or another action.
   --expect-screen <name>   Exit 1 when the landed screen name differs from <name>.
   --expect-heading <text>  Exit 1 when the main h1 differs from <text>.
   --expect-text <text>     Exit 1 when the page body does not contain <text>.
@@ -91,6 +103,7 @@ export function parseArgs(rest, command) {
   const options = {
     phone: DEFAULT_PHONE,
     click: null,
+    actions: [],
     before: false,
     expectScreen: null,
     expectHeading: null,
@@ -113,7 +126,27 @@ export function parseArgs(rest, command) {
     } else if (arg === "--click") {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--click requires a data-testid value");
-      options.click = next;
+      if (options.click === null) options.click = next;
+      options.actions.push({ type: "click", testid: next });
+      i += 1;
+    } else if (arg === "--fill") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--fill requires testid=value");
+      const cut = next.indexOf("=");
+      if (cut <= 0) throw new ControlError("--fill requires testid=value");
+      options.actions.push({ type: "fill", testid: next.slice(0, cut), value: next.slice(cut + 1) });
+      i += 1;
+    } else if (arg === "--select") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--select requires testid=value");
+      const cut = next.indexOf("=");
+      if (cut <= 0) throw new ControlError("--select requires testid=value");
+      options.actions.push({ type: "select", testid: next.slice(0, cut), value: next.slice(cut + 1) });
+      i += 1;
+    } else if (arg === "--press") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError('--press requires a key ("Enter", "Tab", "Escape", ...)');
+      options.actions.push({ type: "press", key: next });
       i += 1;
     } else if (arg === "--before") {
       options.before = true;
