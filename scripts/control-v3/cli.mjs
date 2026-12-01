@@ -36,10 +36,10 @@ export function printHelp(stream = process.stdout) {
 
 Usage
   node scripts/control-v3.mjs doctor
-  node scripts/control-v3.mjs open <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--dry-run]
-  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--before] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
-  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>]... [--fill <testid=value>]... [--select <testid=value>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs open <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs snapshot <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--before] [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--dry-run]
   node scripts/control-v3.mjs session [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs --help
@@ -73,10 +73,22 @@ Options
   --phone <phone>   Employee phone for POST /api/dev/session (default ${DEFAULT_PHONE};
                     pass "none" for anonymous /sign-in checks).
   --click <testid>  Repeatable. Click [data-testid="<testid>"] when its turn comes.
+  --click-role <role> with --name <text>
+                    Repeatable pair. Click the element with ARIA role <role> and
+                    accessible name <text>; the --name must follow its --click-role.
+                    Stable across reseeds: no testid, no coordinates, no tab order.
   --fill <testid=value>
                     Repeatable. Type <value> into [data-testid="<testid>"], replacing its content.
+  --fill-label <label=value>
+                    Repeatable. Type <value> into the field labelled <label>
+                    (aria-label or <label> text), replacing its content.
   --select <testid=value>
                     Repeatable. Choose <value> in the <select> [data-testid="<testid>"].
+  --select <testid> with --option <text>
+                    Repeatable pair. Choose the visible option <text> in the
+                    <select> [data-testid="<testid>"]; the --option must follow
+                    its bare --select. Stable across reseeds: the option text,
+                    not its database id.
   --press <key>     Repeatable. Press <key> ("Enter", "Tab", "Shift+Tab", "Escape", ...)
                     on the focused element.
   Actions apply in command-line order on every drive command; snapshot captures
@@ -104,6 +116,8 @@ export function parseArgs(rest, command) {
     phone: DEFAULT_PHONE,
     click: null,
     actions: [],
+    pendingClickRole: null,
+    pendingSelect: null,
     before: false,
     expectScreen: null,
     expectHeading: null,
@@ -129,6 +143,21 @@ export function parseArgs(rest, command) {
       if (options.click === null) options.click = next;
       options.actions.push({ type: "click", testid: next });
       i += 1;
+    } else if (arg === "--click-role") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--click-role requires an ARIA role");
+      if (options.pendingClickRole !== null) {
+        throw new ControlError(`--click-role ${options.pendingClickRole} is missing its --name text`);
+      }
+      options.pendingClickRole = next;
+      i += 1;
+    } else if (arg === "--name") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--name requires the accessible name text");
+      if (options.pendingClickRole === null) throw new ControlError("--name needs a preceding --click-role");
+      options.actions.push({ type: "click-role", role: options.pendingClickRole, name: next });
+      options.pendingClickRole = null;
+      i += 1;
     } else if (arg === "--fill") {
       const next = rest[i + 1];
       if (!next) throw new ControlError("--fill requires testid=value");
@@ -136,12 +165,34 @@ export function parseArgs(rest, command) {
       if (cut <= 0) throw new ControlError("--fill requires testid=value");
       options.actions.push({ type: "fill", testid: next.slice(0, cut), value: next.slice(cut + 1) });
       i += 1;
+    } else if (arg === "--fill-label") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--fill-label requires label=value");
+      const cut = next.indexOf("=");
+      if (cut <= 0) throw new ControlError("--fill-label requires label=value");
+      options.actions.push({ type: "fill-label", label: next.slice(0, cut), value: next.slice(cut + 1) });
+      i += 1;
     } else if (arg === "--select") {
       const next = rest[i + 1];
-      if (!next) throw new ControlError("--select requires testid=value");
+      if (!next) throw new ControlError("--select requires testid=value or a bare testid with --option");
       const cut = next.indexOf("=");
-      if (cut <= 0) throw new ControlError("--select requires testid=value");
-      options.actions.push({ type: "select", testid: next.slice(0, cut), value: next.slice(cut + 1) });
+      if (cut > 0) {
+        options.actions.push({ type: "select", testid: next.slice(0, cut), value: next.slice(cut + 1) });
+      } else {
+        if (options.pendingSelect !== null) {
+          throw new ControlError(`--select ${options.pendingSelect} is missing its --option text`);
+        }
+        options.pendingSelect = next;
+      }
+      i += 1;
+    } else if (arg === "--option") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--option requires the visible option text");
+      if (options.pendingSelect === null) {
+        throw new ControlError("--option needs a preceding bare --select testid");
+      }
+      options.actions.push({ type: "select", testid: options.pendingSelect, option: next });
+      options.pendingSelect = null;
       i += 1;
     } else if (arg === "--press") {
       const next = rest[i + 1];
@@ -188,6 +239,12 @@ export function parseArgs(rest, command) {
     } else {
       positionals.push(arg);
     }
+  }
+  if (options.pendingClickRole !== null) {
+    throw new ControlError(`--click-role ${options.pendingClickRole} requires its --name text`);
+  }
+  if (options.pendingSelect !== null) {
+    throw new ControlError(`--select ${options.pendingSelect} requires its --option text`);
   }
   return { flags, options, positionals };
 }
