@@ -20,7 +20,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 - A behavior change updates the document that owns that behavior.
 - Never weaken an assertion or skip a check.
 - `.cloudflare/state` holds imported real data; never wipe it. `.cloudflare/state-e2e` is disposable.
-- Save the command real output to the proof file. A summary is not a log.
+- Save the command's real output to the proof file. A summary is not a log.
 
 ## Pointers
 
