@@ -4,9 +4,9 @@ The stock hub: one signed movement per item and warehouse, manual counts that st
 
 ## Sub-features
 
-- Stock ledger with one signed movement per item and warehouse and a visible balance ([supply.md §2](../../../docs/business/supply.md)).
-- Manual count with the observed quantity and the signed difference kept on record ([supply.md §2](../../../docs/business/supply.md)).
-- Delivery note per order with readiness guards and the signed slip on file ([flow.md §4](../../../docs/business/flow.md)).
+- `stock-ledger` track one signed movement per item and warehouse with a visible balance ([supply.md §2](../../../docs/business/supply.md)).
+- `stock-count` count manually with the observed quantity and the signed difference kept on record ([supply.md §2](../../../docs/business/supply.md)).
+- `stock-delivery` deliver per order with readiness guards and the signed slip on file ([flow.md §4](../../../docs/business/flow.md)).
 
 ## How to get to it (user POV)
 

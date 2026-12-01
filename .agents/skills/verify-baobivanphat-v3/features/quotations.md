@@ -4,9 +4,9 @@ The pricing queue for items with no catalog price: sales or accounting requests,
 
 ## Sub-features
 
-- Multi-line request strictly for uncataloged or unpriced items in one group and one print type ([flow.md §1](../../../docs/business/flow.md)).
-- Workshop or director prices each line with quantity, or rejects it ([flow.md §1](../../../docs/business/flow.md)).
-- Accepted quote converts to a product plus a draft sales order ([flow.md §1.2](../../../docs/business/flow.md)).
+- `quote-request` request pricing in multiple lines strictly for uncataloged or unpriced items in one group and one print type ([flow.md §1](../../../docs/business/flow.md)).
+- `quote-price` price each line with quantity as workshop or director, or reject it ([flow.md §1](../../../docs/business/flow.md)).
+- `quote-convert` convert an accepted quote to a product plus a draft sales order ([flow.md §1.2](../../../docs/business/flow.md)).
 
 ## How to get to it (user POV)
 

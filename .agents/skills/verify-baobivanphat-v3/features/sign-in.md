@@ -4,9 +4,9 @@ The only anonymous screen that matters: phone number plus password, lockout afte
 
 ## Sub-features
 
-- Sign in with phone number and password ([roles.md §2](../../../docs/business/roles.md)).
-- Five wrong passwords lock the account and the next correct password is refused; the director unlocks it ([roles.md §2](../../../docs/business/roles.md)).
-- First access requires a password change before any other screen opens ([glossary.md §18](../../../docs/business/glossary.md)).
+- `sign-in-form` sign in with phone number and password ([roles.md §2](../../../docs/business/roles.md)).
+- `sign-in-lockout` five wrong passwords lock the account and the next correct password is refused; the director unlocks it ([roles.md §2](../../../docs/business/roles.md)).
+- `sign-in-first-change` first access requires a password change before any other screen opens ([glossary.md §18](../../../docs/business/glossary.md)).
 
 ## How to get to it (user POV)
 

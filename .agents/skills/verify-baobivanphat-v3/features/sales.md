@@ -4,10 +4,10 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 
 ## Sub-features
 
-- Draft order from catalog items within one group, print type, and customer ownership ([flow.md §2](../../../docs/business/flow.md)).
-- Confirm to sale after the commercial checks and Gate 1 ([flow.md §2.2](../../../docs/business/flow.md)).
-- Cylinder gate: a rotogravure order confirms only after its cylinder money posts ([flow.md §2.2](../../../docs/business/flow.md)).
-- Post-sale cylinder charge approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)).
+- `sales-draft` draft an order from catalog items within one group, print type, and customer ownership ([flow.md §2](../../../docs/business/flow.md)).
+- `sales-confirm` confirm to sale after the commercial checks and Gate 1 ([flow.md §2.2](../../../docs/business/flow.md)).
+- `sales-cylinder-gate` hold a rotogravure order until its cylinder money posts ([flow.md §2.2](../../../docs/business/flow.md)).
+- `sales-tool-charge` charge a post-sale cylinder cost approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)).
 
 ## How to get to it (user POV)
 
@@ -19,6 +19,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 - Capture state evidence: `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --out .audit/evidence/sales` — exits `0`, writes a PNG plus an ARIA JSON tree (measured 2026-12-01).
 - Check for page errors: `node scripts/control-v3.mjs console /sales --phone 0901000003 --expect-screen "Đơn hàng" --out .audit/evidence/sales` — exits `0` with no console errors and no page errors (measured 2026-12-01).
 - Check for failed requests: `node scripts/control-v3.mjs network-log /sales --phone 0901000003 --out .audit/evidence/sales` — exits `0` with no failed requests (measured 2026-12-01).
+- Open the create drawer: `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --click sales-create-open --before --out /srv/dev/artifacts/feature-map-fixes-2026-12-01` — exits `0`; the before frame shows the order list, the after frame shows the Tạo đơn hàng drawer (measured 2026-12-01).
 
 ## Gotchas
 

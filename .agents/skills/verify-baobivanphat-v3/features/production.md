@@ -4,10 +4,10 @@ The floor board: work orders per sales line or for stock, material issue on appr
 
 ## Sub-features
 
-- Sales work order from a confirmed line with a chosen run size ([flow.md §3](../../../docs/business/flow.md)).
-- Stock work order rebuilding inventory with no customer order ([flow.md §3.1](../../../docs/business/flow.md)).
-- Issue on approve moves the order forward only when stock covers every line ([flow.md §3.2](../../../docs/business/flow.md)).
-- Stage board shows work per stage with completion ticks, pause, and rework as a new order ([flow.md §3.3](../../../docs/business/flow.md)).
+- `wo-sales` open a sales work order from a confirmed line with a chosen run size ([flow.md §3](../../../docs/business/flow.md)).
+- `wo-stock` rebuild inventory with a stock work order carrying no customer order ([flow.md §3.1](../../../docs/business/flow.md)).
+- `wo-issue` issue on approve and move the order forward only when stock covers every line ([flow.md §3.2](../../../docs/business/flow.md)).
+- `wo-board` report per stage with completion ticks, pause, and rework as a new order ([flow.md §3.3](../../../docs/business/flow.md)).
 
 ## How to get to it (user POV)
 

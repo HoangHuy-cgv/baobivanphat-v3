@@ -4,11 +4,11 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 
 ## Sub-features
 
-- Order purchase linked to confirmed sales lines, with the material need suggested from the bill of materials ([supply.md §1.1](../../../docs/business/supply.md)).
-- Stock purchase for shared stock with the warehouse derived by the line ([supply.md §1.1](../../../docs/business/supply.md)).
-- Goods receipt into stock with actual received quantity and short-close ([supply.md §1.2](../../../docs/business/supply.md)).
-- Supplier return through a drawer with a reason and a small proof photo ([supply.md §1.2](../../../docs/business/supply.md)).
-- Silk-screen print jobs to the outside shop with dispatch slip, returns, and payable on good returns ([supply.md §3](../../../docs/business/supply.md)).
+- `po-order` buy against confirmed sales lines, with the material need suggested from the bill of materials ([supply.md §1.1](../../../docs/business/supply.md)).
+- `po-stock` replenish shared stock with the warehouse derived by the line ([supply.md §1.1](../../../docs/business/supply.md)).
+- `po-receipt` receive goods into stock with the actual received quantity and short-close ([supply.md §1.2](../../../docs/business/supply.md)).
+- `po-return` send wrong goods back through a drawer with a reason and a small proof photo ([supply.md §1.2](../../../docs/business/supply.md)).
+- `po-silk-job` run silk-screen print jobs to the outside shop with dispatch slip, returns, and payable on good returns ([supply.md §3](../../../docs/business/supply.md)).
 
 ## How to get to it (user POV)
 
@@ -17,6 +17,7 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 ## Driving it with control-v3
 
 - Open the hub authorized: `node scripts/control-v3.mjs open /purchase --phone 0901000003 --expect-screen "Mua hàng" --expect-no-text "Không có quyền"` — exits `0`, lands on Mua hàng through the sidebar with a dev session (measured 2026-12-01).
+- Switch to the stock tab: `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003 --expect-screen "Mua hàng" --expect-no-text "Không có quyền" --click purchase-tab-stock --before --out /srv/dev/artifacts/feature-map-fixes-2026-12-01` — exits `0`; the before frame shows the order-driven queue, the after frame shows the Mua vật tư kho view (measured 2026-12-01).
 
 ## Gotchas
 
