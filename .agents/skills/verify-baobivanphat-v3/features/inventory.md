@@ -15,6 +15,7 @@ The stock hub: one signed movement per item and warehouse, manual counts that st
 ## Driving it with control-v3
 
 - Open the hub authorized: `node scripts/control-v3.mjs open /inventory --phone 0901000003 --expect-screen "Kho" --expect-no-text "Không có quyền"` — exits `0`, lands on Kho through the sidebar with a dev session (measured 2026-12-01).
+- Switch to the delivery notes tab: `node scripts/control-v3.mjs snapshot "/inventory?view=delivery" --phone 0901000003 --expect-screen "Kho" --expect-no-text "Không có quyền" --click delivery-tab-notes --before --out .audit/evidence/inventory` — exits `0`; the before frame shows the Chờ giao candidate queue, the after frame shows the Phiếu giao notes tab (measured 2026-12-01).
 
 ## Gotchas
 

@@ -15,6 +15,7 @@ The pricing queue for items with no catalog price: sales or accounting requests,
 ## Driving it with control-v3
 
 - Open the hub authorized: `node scripts/control-v3.mjs open /quotations --phone 0901000003 --expect-screen "Xin giá" --expect-no-text "Không có quyền"` — exits `0`, lands on Xin giá through the sidebar with a dev session (measured 2026-12-01).
+- Open the create drawer: `node scripts/control-v3.mjs snapshot /quotations --phone 0901000003 --expect-screen "Xin giá" --expect-no-text "Không có quyền" --click quote-create-open --before --out .audit/evidence/quotations` — exits `0`; the before frame shows the pending-price queue, the after frame shows the Tạo xin giá drawer (measured 2026-12-01).
 
 ## Gotchas
 

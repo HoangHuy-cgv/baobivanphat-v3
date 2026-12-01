@@ -16,6 +16,7 @@ The floor board: work orders per sales line or for stock, material issue on appr
 ## Driving it with control-v3
 
 - Open the hub authorized: `node scripts/control-v3.mjs open /production --phone 0901000003 --expect-screen "Sản xuất" --expect-no-text "Không có quyền"` — exits `0`, lands on Sản xuất through the main heading with a dev session (measured 2026-12-01).
+- Open the create drawer: `node scripts/control-v3.mjs snapshot /production --phone 0901000003 --expect-screen "Sản xuất" --expect-no-text "Không có quyền" --click production-create-open --before --out .audit/evidence/production` — exits `0`; the before frame shows the three stage columns, the after frame shows the Tạo lệnh drawer (measured 2026-12-01).
 
 ## Gotchas
 
