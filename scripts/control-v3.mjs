@@ -75,7 +75,7 @@ async function runDoctor(rest) {
 async function runOpen(rest) {
   const { flags, options, positionals } = parseArgs(rest, "open");
   if (flags.has("help")) return printHelp();
-  if (options.before) throw new ControlError("--before is only valid with snapshot --click");
+  if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
   const target = resolveTarget(positionals[0]);
   if (flags.has("dry-run")) {
     console.log(JSON.stringify(plan(target, options, ["print route, url, and screen name"]), null, 2));
@@ -88,8 +88,10 @@ async function runOpen(rest) {
 async function runSnapshot(rest) {
   const { flags, options, positionals } = parseArgs(rest, "snapshot");
   if (flags.has("help")) return printHelp();
-  if (options.before && !options.click) {
-    throw new ControlError("--before requires --click: the pair is before-click and after-click");
+  if (options.before && options.actions.length === 0) {
+    throw new ControlError(
+      "--before requires --click or another action (--fill, --select, --press): the pair is before-action and after-action",
+    );
   }
   const target = resolveTarget(positionals[0]);
   return record({
@@ -122,7 +124,7 @@ async function runSnapshot(rest) {
 async function runConsole(rest) {
   const { flags, options, positionals } = parseArgs(rest, "console");
   if (flags.has("help")) return printHelp();
-  if (options.before) throw new ControlError("--before is only valid with snapshot --click");
+  if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
   const target = resolveTarget(positionals[0]);
   return record({
     dir: outDir(options),
@@ -157,7 +159,7 @@ async function runConsole(rest) {
 async function runNetworkLog(rest) {
   const { flags, options, positionals } = parseArgs(rest, "network-log");
   if (flags.has("help")) return printHelp();
-  if (options.before) throw new ControlError("--before is only valid with snapshot --click");
+  if (options.before) throw new ControlError("--before is only valid with snapshot plus an action (--click, --fill, --select, --press)");
   const target = resolveTarget(positionals[0]);
   return record({
     dir: outDir(options),
@@ -222,7 +224,7 @@ async function runMaintain(rest) {
   if (!reached.reachable) throw new ControlError(unreachableMessage());
   const offered = await withScreen(
     resolveTarget("/"),
-    { phone: options.phone, click: null, viewport: options.viewport },
+    { phone: options.phone, click: null, actions: [], viewport: options.viewport },
     async (page) => shellScreens(page),
   );
   const home = MAINTAIN_ANCHORS.filter((entry) => entry.route === "/");
@@ -240,7 +242,7 @@ async function runMaintain(rest) {
     const target = resolveTarget(entry.route);
     const landed = await withScreen(
       target,
-      { phone: entry.phone, click: null, viewport: options.viewport },
+      { phone: entry.phone, click: null, actions: [], viewport: options.viewport },
       async (
       _page,
       result,

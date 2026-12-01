@@ -12,6 +12,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 - `pnpm db:migrate` - apply `drizzle/*.sql` in order to the local dev database.
 - `node scripts/control-v3.mjs doctor` - check the dev instance before driving the UI.
 - `node scripts/control-v3.mjs snapshot|console|network-log --out <dir>` - runtime evidence.
+- `node scripts/control-v3.mjs snapshot <route> --click|--fill|--select|--press ...` - drive a form with repeatable actions in command-line order.
 
 ## Boundaries
 

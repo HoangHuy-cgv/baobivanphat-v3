@@ -67,6 +67,14 @@ export function browserMessage() {
 export function plan(target, options, extra) {
   const entry = new URL(target.entryPath, baseUrl).href;
   const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
+  const actions = options.actions ?? (options.click ? [{ type: "click", testid: options.click }] : []);
+  const actionSteps = actions.map((action) => {
+    if (action.type === "fill") return `fill [data-testid="${action.testid}"] with ${JSON.stringify(action.value)}`;
+    if (action.type === "select")
+      return `select [data-testid="${action.testid}"] option ${JSON.stringify(action.value)}`;
+    if (action.type === "press") return `press "${action.key}"`;
+    return `click [data-testid="${action.testid}"]`;
+  });
   return {
     dryRun: true,
     route: target.entryPath,
@@ -87,7 +95,7 @@ export function plan(target, options, extra) {
         : `POST ${baseUrl}/api/dev/session as ${options.phone}`,
       `open ${entry}`,
       ...(options.before ? ["capture before-click screenshot"] : []),
-      ...(options.click ? [`click [data-testid="${options.click}"]`] : []),
+      ...actionSteps,
       ...extra,
     ],
   };
@@ -151,6 +159,36 @@ async function screenIdentity(page) {
   return { name: title === "" ? "unknown" : title, source: "title", heading: headingText };
 }
 
+async function readLanded(page, options, retry) {
+  const read = async () => {
+    const identity = await screenIdentity(page);
+    const bodyText = await page.locator("body").innerText();
+    return {
+      result: {
+        url: page.url(),
+        screen: identity.name,
+        screenSource: identity.source,
+        heading: identity.heading,
+        auth: options.phone === "none" ? "anonymous" : "dev-session",
+      },
+      bodyText,
+    };
+  };
+  if (!retry) return read();
+  const deadline = Date.now() + 10000;
+  for (;;) {
+    const landed = await read();
+    try {
+      assertExpectations(landed.result, options, landed.bodyText);
+      return landed;
+    } catch (error) {
+      if (!(error instanceof ControlError) || Date.now() >= deadline) throw error;
+      if (String(error.message).startsWith("refusal screen at")) throw error;
+      await page.waitForTimeout(250);
+    }
+  }
+}
+
 function sameText(left, right) {
   return String(left ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase() ===
     String(right ?? "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
@@ -202,6 +240,25 @@ export async function shellScreens(page) {
     screens.push({ route: href.split("?")[0], screen: listed, label });
   }
   return screens;
+}
+
+async function drive(page, action) {
+  if (action.type === "fill") {
+    const field = page.getByTestId(action.testid).first();
+    await field.waitFor({ state: "visible", timeout: 10000 });
+    await field.fill(action.value);
+  } else if (action.type === "select") {
+    const field = page.getByTestId(action.testid).first();
+    await field.waitFor({ state: "visible", timeout: 10000 });
+    await field.selectOption(action.value);
+  } else if (action.type === "press") {
+    await page.keyboard.press(action.key);
+  } else {
+    const trigger = page.getByTestId(action.testid).first();
+    await trigger.waitFor({ state: "visible", timeout: 10000 });
+    await trigger.click();
+  }
+  await settle(page);
 }
 
 async function settle(page) {
@@ -269,26 +326,19 @@ export async function withScreen(target, options, run) {
     const url = new URL(target.entryPath, baseUrl).href;
     await page.goto(url, { waitUntil: "networkidle" });
     await page.evaluate(() => document.fonts.ready);
-    if (options.before && options.click && options.beforePath) {
+    const actions = options.actions ?? (options.click ? [{ type: "click", testid: options.click }] : []);
+    if (options.before && actions.length > 0 && options.beforePath) {
       await page.screenshot({ path: options.beforePath });
     }
-    if (options.click) {
-      const trigger = page.getByTestId(options.click).first();
-      await trigger.waitFor({ state: "visible", timeout: 10000 });
-      await trigger.click();
+    for (const action of actions) {
+      await drive(page, action);
+    }
+    if (actions.length > 0) {
       await settle(page);
     }
-    const identity = await screenIdentity(page);
-    const bodyText = await page.locator("body").innerText();
-    const landed = {
-      url: page.url(),
-      screen: identity.name,
-      screenSource: identity.source,
-      heading: identity.heading,
-      auth: options.phone === "none" ? "anonymous" : "dev-session",
-    };
-    assertExpectations(landed, options, bodyText);
-    return await run(page, landed, sink);
+    const landed = await readLanded(page, options, actions.length > 0);
+    assertExpectations(landed.result, options, landed.bodyText);
+    return await run(page, landed.result, sink);
   } finally {
     await browser.close();
   }

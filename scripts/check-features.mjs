@@ -5,11 +5,14 @@ import path from "node:path";
 // .agents/skills/verify-baobivanphat-v3/features/. It checks shape only:
 // one README plus a floor of screen files, each with exactly four H2s,
 // the screen files in Lauren Tan order, each naming a real control-v3
-// command, every Sub-features bullet carrying a backtick ID, and no
-// implementation internals (endpoints, schema language) leaking into the
-// map. The file floor is map coverage, not a seed list: more screens may
+// command, every Sub-features bullet carrying a backtick ID, every Driving
+// bullet runnable as written (or marked verified-unreachable with Missing:),
+// and no implementation internals (endpoints, schema language) leaking into
+// the map. The file floor is map coverage, not a seed list: more screens may
 // land without touching this gate.
 // Run: node scripts/check-features.mjs [repo-root].
+
+const ACTION_WORD = /\b(open|snapshot|console|network-log|click|fill|select|press)\b/;
 
 const root = path.resolve(process.argv[2] ?? path.join(import.meta.dirname, ".."));
 const LEGACY_TABLE = ["docs", "FEATURES" + ".md"].join("/");
@@ -72,6 +75,23 @@ if (!existsSync(dir)) {
       for (const bullet of sectionBullets(source, "Sub-features")) {
         if (!/^`[a-z0-9]+(?:-[a-z0-9]+)*` \S/.test(bullet)) {
           failures.push(`${file} Sub-features bullet has no backtick ID: "${bullet.slice(0, 60)}"`);
+        }
+      }
+      const driving = sectionBullets(source, "Driving it with control-v3");
+      const namesAction = driving.some((bullet) =>
+        bullet
+          .split("`")
+          .filter((span, index) => index % 2 === 1)
+          .some((span) => span.includes("control-v3.mjs") && ACTION_WORD.test(span)),
+      );
+      if (!namesAction) {
+        failures.push(`${file} names no control-v3 action (open, snapshot, click, fill, select, press)`);
+      }
+      for (const line of source.split(/\r?\n/)) {
+        if (!line.startsWith("- ")) continue;
+        const bullet = line.slice(2);
+        if (bullet.includes("verified-unreachable") && !bullet.includes("Missing:")) {
+          failures.push(`${file} marks verified-unreachable without Missing:: "${bullet.slice(0, 60)}"`);
         }
       }
     }
