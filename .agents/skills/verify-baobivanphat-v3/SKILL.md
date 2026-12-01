@@ -7,7 +7,7 @@ description: "Launch, health-check, and drive the Bao Bì Vạn Phát v3 app (Re
 
 Office web app for a flexible-packaging factory: orders, buying, stock, production, delivery, money. Vietnamese labels, English codes. The surface a user touches is the browser UI at `http://localhost:5173`; every screen also talks to the worker API under `/api/*`. This skill drives the browser and verifies **one executed user path**.
 
-Read `docs/FEATURES.md` for the map. A row names the browser spec that proves it and the doc that owns the rule.
+Read `features/README.md` for the map. Each screen file names the exact `control-v3` command that drives it.
 
 ## Where this sits
 
@@ -137,4 +137,4 @@ Signatures and behavior of the helpers are in [references/helpers.md](references
 
 ## Feature map
 
-Read [docs/FEATURES.md](../../../docs/FEATURES.md) before driving any screen. Each row names the doc that owns the rule and the browser specs that assert it. Work without a passing spec lives in `docs/BACKLOG.md`. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the map.
+Read [features/README.md](features/README.md) before driving any screen. Each screen file names the doc that owns the rule and the exact command that drives it. Work without a passing spec lives in `docs/BACKLOG.md`. Keep implementation internals (tables, column names, internal APIs, stage checklists) out of the map.

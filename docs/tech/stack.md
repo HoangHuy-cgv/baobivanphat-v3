@@ -37,7 +37,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | API router | Hono |
 | Package manager | pnpm 12.16.1, pinned in `package.json` |
 | Deploy | `cf` CLI |
-| Browser acceptance | Playwright Test (`tests/e2e/`), aligned with the feature IDs in `docs/FEATURES.md` |
+| Browser acceptance | Playwright Test (`tests/e2e/`), driven screen by screen from the user-POV map in `.agents/skills/verify-baobivanphat-v3/features/` |
 
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit, or self-hosted VPS/Docker/Postgres/Redis. Add one only with a decision row that names the need.
 

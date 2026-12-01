@@ -1,0 +1,23 @@
+# Sign in (Đăng nhập)
+
+The only anonymous screen that matters: phone number plus password, lockout after repeated failures, and a forced password change on first access. Proving specs: `tests/e2e/first-sign-in.spec.ts`, `tests/e2e/sign-in-lockout.spec.ts`.
+
+## Sub-features
+
+- Sign in with phone number and password ([roles.md §2](../../../docs/business/roles.md)).
+- Five wrong passwords lock the account and the next correct password is refused; the director unlocks it ([roles.md §2](../../../docs/business/roles.md)).
+- First access requires a password change before any other screen opens ([glossary.md §18](../../../docs/business/glossary.md)).
+
+## How to get to it (user POV)
+
+- Open `/sign-in` with no session; type the phone number and password and submit.
+
+## Driving it with control-v3
+
+- Open the anonymous screen: `node scripts/control-v3.mjs open /sign-in --phone none --expect-heading "Đăng nhập"` — exits `0`, lands on Đăng nhập with an anonymous session (measured 2026-12-01).
+- Prove lockout and first-password-change through the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do; a dev session cannot prove them.
+
+## Gotchas
+
+- A dev session bypasses the form, so it never proves sign-in, lockout, or role rights.
+- An inactive employee cannot sign in even with the right password.
