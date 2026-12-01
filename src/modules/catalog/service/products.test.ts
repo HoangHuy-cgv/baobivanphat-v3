@@ -57,7 +57,7 @@ beforeEach(() => {
       "seal_type, closure, features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, " +
       "length_mm, width_mm, thickness_mic, bottom_gusset_mm, size_class, colour, selling_price, " +
       "pending_plate_fee, status, created_at, updated_at) values (?, 'SP-00001', 'Tui mot lop', " +
-      "'tui mot lop', 'single_film_pouch', 'silk_screen', 'flat_open_bag', 'back_center', 'open', " +
+      "'tui mot lop', 'single_film_pouch', 'silk_screen', 'flat_open_bag', 'none', 'open', " +
       "'[]', 'none', 200, 700, 350, 240, 160, 60, 40, null, null, 9500, 0, 'active', 1, 1)",
   ).run(PRODUCT);
 });
