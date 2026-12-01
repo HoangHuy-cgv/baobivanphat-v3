@@ -33,6 +33,7 @@ const CASH_KIND_LABEL = labelMap("cash_kind");
 
 const RECEIPT_CATEGORY_LABEL = {
   customer_receipt: labelFor("cash_category", "customer_receipt"),
+  film_sale_receipt: labelFor("cash_category", "film_sale_receipt"),
   scrap_sale: labelFor("cash_category", "scrap_sale"),
   advance_return: labelFor("cash_category", "advance_return"),
   bank_interest: labelFor("cash_category", "bank_interest"),

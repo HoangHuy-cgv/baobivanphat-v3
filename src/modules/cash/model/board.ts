@@ -83,6 +83,7 @@ export type ReceivablePartner = {
 export type PayableDocument = {
   id: string;
   referenceType: "purchase_order" | "print_job";
+  unit: "van_phat" | "blowing_machine";
   createdAt: string;
   summary: string;
   received: boolean;
@@ -113,9 +114,36 @@ export type AccountBalance = {
 
 export type AccountBoard = { total: number; items: AccountBalance[] };
 
+export type BlowingReceivableSale = {
+  id: string;
+  code: string;
+  createdAt: string;
+  daysOwed: number;
+  state: string;
+  quantity: number;
+  amountToCollect: number;
+  paid: number;
+  receivable: number;
+};
+
+export type BlowingReceivablePartner = {
+  partnerId: string;
+  code: string;
+  name: string;
+  role: "customer" | "supplier" | "both";
+  paymentMode: PartnerPaymentMode;
+  channel: "van_phat" | "tue_nhi";
+  totalBilled: number;
+  totalPaid: number;
+  receivable: number;
+  sales: BlowingReceivableSale[];
+};
+
 export type MoneyBoard = {
   receivables: { total: number; partners: ReceivablePartner[] };
   payables: { total: number; partners: PayablePartner[] };
+  blowingReceivables: { total: number; partners: BlowingReceivablePartner[] };
+  blowingPayables: { total: number; partners: PayablePartner[] };
   accounts: AccountBoard;
   vouchers: LedgerRow[];
   blowing: { fund: number; months: BlowingMonth[]; rows: BlowingLine[]; sales: FilmSaleView[] };

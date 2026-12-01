@@ -213,10 +213,6 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
-  record_tue_nhi_film_sale: {
-    allow: ["director", "accountant"],
-    scoped: [],
-  },
   record_cash_transfer: {
     allow: ["director", "accountant"],
     scoped: [],

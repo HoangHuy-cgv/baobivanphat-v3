@@ -120,6 +120,28 @@ describe("supplier payables", () => {
     expect(bad.error).toBe("invalid_allocation");
   });
 
+  it("scopes blowing payables to blowing_machine purchase orders net of payments", async () => {
+    signIn("accountant");
+    db.exec(
+      `insert into purchase_order (id, code, origin, supplier_id, unit, vat_rate, invoiced, created_by, created_at, updated_at) values ` +
+        `('po-3', 'PO-2611-003', 'stock', '${SUPPLIER}', 'blowing_machine', 8, 0, 'employee-accountant', 3, 3)`,
+    );
+    db.exec(
+      `insert into purchase_order_line (id, purchase_order_id, position, kind, material_id, name, unit, quantity_micros, unit_price, created_at, updated_at) values ` +
+        `('pol-3', 'po-3', 1, 'plain_film', 'm3', 'Hat nhua', 'kg', 500000000, 20000, 3, 3)`,
+    );
+    const response = await moneyBoard(env, req(undefined, "GET"));
+    const body = (await response.json()) as MoneyBoard;
+    expect(body.blowingPayables.total).toBe(10_800_000);
+    const resin = body.blowingPayables.partners.find((partner) => partner.partnerId === SUPPLIER);
+    expect(resin?.documents).toEqual([
+      expect.objectContaining({ id: "po-3", referenceType: "purchase_order", unit: "blowing_machine", amount: 10_800_000, paid: 0, payable: 10_800_000 }),
+    ]);
+    expect((await answered(await pay(800_000, [{ referenceType: "purchase_order", referenceId: "po-3", allocatedAmount: 800_000 }]))).status).toBe(201);
+    const after = (await (await moneyBoard(env, req(undefined, "GET"))).json()) as MoneyBoard;
+    expect(after.blowingPayables.total).toBe(10_000_000);
+  });
+
   it("allocates a posted unallocated supplier payment later", async () => {
     signIn("accountant");
     const created = await answered(await pay(300_000, []));

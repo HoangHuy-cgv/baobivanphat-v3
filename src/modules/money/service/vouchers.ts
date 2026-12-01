@@ -11,6 +11,7 @@ import {
   insertVoucherLine,
   listAllVoucherLines,
   listAllVoucherRows,
+  listFilmSaleAllocations,
   listUnallocatedCustomerReceipts,
   listVoucherLines,
   MoneyError,
@@ -21,6 +22,7 @@ import {
   parsePageQuery,
   parseVoucherAmount,
   parseVoucherState,
+  readFilmSaleRecord,
   readVoucherLine,
   readVoucherRow,
   refundedByVoucherMap,
@@ -227,6 +229,65 @@ async function assertOrderTargetsValid(
   }
 }
 
+export function parseFilmSaleAllocations(raw: Record<string, unknown>): VoucherLineInput[] {
+  if (raw.allocations === undefined) return [];
+  if (!Array.isArray(raw.allocations)) {
+    throw new MoneyError("invalid_allocation", "allocations is a list");
+  }
+  return raw.allocations.map((entry) => {
+    if (entry === null || typeof entry !== "object") {
+      throw new MoneyError("invalid_allocation", "an allocation line must be an object");
+    }
+    const item = entry as Record<string, unknown>;
+    const referenceId = typeof item.referenceId === "string" ? item.referenceId.trim() : "";
+    if (item.referenceType !== "film_sale" || referenceId === "") {
+      throw new MoneyError("invalid_allocation", "a film receipt allocates to a film sale");
+    }
+    const amount = item.allocatedAmount;
+    if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
+      throw new MoneyError("invalid_voucher_amount", "an allocation is a whole amount above zero");
+    }
+    return { referenceType: "film_sale", referenceId, allocatedAmount: amount };
+  });
+}
+
+export async function assertFilmSaleTargetsValid(
+  env: Env,
+  partnerId: string,
+  allocations: readonly VoucherLineInput[],
+  excludeVoucherId: string | null,
+): Promise<void> {
+  const targets = allocations.filter((line) => line.referenceType === "film_sale");
+  if (targets.length === 0) return;
+  const [sales, posted] = await Promise.all([
+    Promise.all(targets.map((line) => readFilmSaleRecord(env, line.referenceId))),
+    listFilmSaleAllocations(env),
+  ]);
+  const committed = new Map<string, number>();
+  for (const line of posted) {
+    if (line.voucherId === excludeVoucherId) continue;
+    committed.set(line.referenceId, (committed.get(line.referenceId) ?? 0) + line.allocatedAmount);
+  }
+  for (const [index, line] of targets.entries()) {
+    const sale = sales[index];
+    if (!sale) throw new MoneyError("film_sale_not_found", `${line.referenceId} names no film sale`);
+    if (sale.state !== "posted") {
+      throw new MoneyError("invalid_film_sale_state", `${sale.code} is not posted`);
+    }
+    if (sale.partnerId !== partnerId) {
+      throw new MoneyError("invalid_allocation", `${sale.code} belongs to another partner`);
+    }
+    const used = committed.get(line.referenceId) ?? 0;
+    if (used + line.allocatedAmount > Number(sale.total)) {
+      throw new MoneyError(
+        "allocation_exceeds_payable",
+        `${sale.code} has ${Math.max(0, Number(sale.total) - used)} left to collect`,
+      );
+    }
+    committed.set(line.referenceId, used + line.allocatedAmount);
+  }
+}
+
 async function resolveCounterparty(
   env: Env,
   spec: CategorySpec,
@@ -318,6 +379,11 @@ export async function createCashReceiptVoucher(
       assertAllocationsWithinAmount(amount, allocations);
       if (partnerId === null) throw new MoneyError("invalid_customer", "voucher needs a partner");
       await assertOrderTargetsValid(env, partnerId, allocations);
+    } else if (spec.allocation === "film_sale") {
+      allocations = parseFilmSaleAllocations(raw);
+      assertAllocationsWithinAmount(amount, allocations);
+      if (partnerId === null) throw new MoneyError("invalid_customer", "voucher needs a partner");
+      await assertFilmSaleTargetsValid(env, partnerId, allocations, null);
     } else if (
       (typeof raw.orderId === "string" && raw.orderId.trim() !== "") ||
       (Array.isArray(raw.allocations) && raw.allocations.length > 0)
@@ -420,6 +486,23 @@ export async function updateDraftVoucher(
         assertAllocationsWithinAmount(amount, next);
         if (current.partnerId === null) throw new MoneyError("invalid_customer", "voucher needs a partner");
         await assertOrderTargetsValid(env, current.partnerId, next);
+        await replaceVoucherLines(env, current.id, next, now);
+        linesChanged = true;
+      } else {
+        const allocated = lines.reduce((sum, line) => sum + line.allocatedAmount, 0);
+        if (allocated > amount) {
+          throw new MoneyError(
+            "allocation_exceeds_amount",
+            `existing allocations ${allocated} exceed the new amount ${amount}`,
+          );
+        }
+      }
+    } else if (kind === "receive" && category === "film_sale_receipt") {
+      if (Object.hasOwn(raw, "allocations") || Object.hasOwn(raw, "orderId")) {
+        const next = parseFilmSaleAllocations(raw);
+        assertAllocationsWithinAmount(amount, next);
+        if (current.partnerId === null) throw new MoneyError("invalid_customer", "voucher needs a partner");
+        await assertFilmSaleTargetsValid(env, current.partnerId, next, current.id);
         await replaceVoucherLines(env, current.id, next, now);
         linesChanged = true;
       } else {
@@ -632,6 +715,7 @@ export async function approveVoucher(
       }));
       await assertOrderTargetsValid(env, current.partnerId, lines);
       await assertSupplierTargetsValid(env, current.partnerId, lines, current.id);
+      await assertFilmSaleTargetsValid(env, current.partnerId, lines, current.id);
     }
     await updateVoucherStateRow(
       env,
@@ -728,11 +812,12 @@ export async function allocateVoucherToOrder(
     const current = await readVoucherRow(env, voucherId);
     if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
     const customerReceipt = current.kind === "receive" && current.category === "customer_receipt";
+    const filmReceipt = current.kind === "receive" && current.category === "film_sale_receipt";
     const supplierPayment = current.kind === "pay" && current.category === "supplier_payment";
-    if (current.state !== "posted" || !(customerReceipt || supplierPayment) || current.partnerId === null) {
+    if (current.state !== "posted" || !(customerReceipt || filmReceipt || supplierPayment) || current.partnerId === null) {
       throw new MoneyError(
         "invalid_voucher_state",
-        "only posted customer receipts and supplier payments can be allocated",
+        "only posted customer receipts, film sale receipts, and supplier payments can be allocated",
       );
     }
     await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
@@ -746,6 +831,12 @@ export async function allocateVoucherToOrder(
       const orderId = typeof raw.orderId === "string" ? raw.orderId.trim() : "";
       if (orderId === "") throw new MoneyError("invalid_allocation", "target orderId required");
       target = { referenceType: "sales_order", referenceId: orderId, allocatedAmount };
+    } else if (filmReceipt) {
+      const [parsed] = parseFilmSaleAllocations({
+        allocations: [{ referenceType: "film_sale", referenceId: raw.referenceId, allocatedAmount }],
+      });
+      if (!parsed) throw new MoneyError("invalid_allocation", "target film sale required");
+      target = parsed;
     } else {
       const [parsed] = parseSupplierAllocations({
         allocations: [{ referenceType: raw.referenceType, referenceId: raw.referenceId, allocatedAmount }],
@@ -762,6 +853,7 @@ export async function allocateVoucherToOrder(
       );
     }
     if (customerReceipt) await assertOrderTargetsValid(env, current.partnerId, [target]);
+    else if (filmReceipt) await assertFilmSaleTargetsValid(env, current.partnerId, [target], null);
     else await assertSupplierTargetsValid(env, current.partnerId, [target], null);
 
     await insertVoucherLine(env, current.id, target);

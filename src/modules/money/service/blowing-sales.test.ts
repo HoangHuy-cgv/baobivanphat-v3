@@ -107,11 +107,16 @@ describe("blowing film sales", () => {
   });
 
   it("refuses invalid_film_sale and invalid_partner without writing a sale", async () => {
-    const vpWithPartner = await answered(
+    const vpResell = await answered(
       await createFilmSale(env, request({ buyer: "van_phat", partnerId: PARTNER, materialId: FILM, quantity: 1, unitPrice: 1 }), NOW),
     );
-    expect(vpWithPartner).toMatchObject({ status: 400, error: "invalid_partner" });
+    expect(vpResell.status).toBe(201);
+    expect(vpResell.sale).toMatchObject({ buyer: "van_phat", partnerId: PARTNER });
     db.exec("update partner set status = 'inactive' where id = 'partner-tue-nhi'");
+    const inactiveVpPartner = await answered(
+      await createFilmSale(env, request({ buyer: "van_phat", partnerId: PARTNER, materialId: FILM, quantity: 1, unitPrice: 1 }), NOW),
+    );
+    expect(inactiveVpPartner).toMatchObject({ status: 400, error: "invalid_partner" });
     const inactivePartner = await answered(
       await createFilmSale(env, request({ buyer: "tue_nhi", partnerId: PARTNER, materialId: FILM, quantity: 1, unitPrice: 1 }), NOW),
     );
@@ -134,7 +139,7 @@ describe("blowing film sales", () => {
         error: "invalid_film_sale",
       });
     }
-    expect(db.prepare("select count(*) as total from blowing_film_sale").get()).toEqual({ total: 0 });
+    expect(db.prepare("select count(*) as total from blowing_film_sale").get()).toEqual({ total: 1 });
   });
 
   it("edits with a reason, records changed fields, and cancels as a terminal state", async () => {

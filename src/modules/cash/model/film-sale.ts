@@ -8,7 +8,7 @@ export const FILM_SALE_VAT_RATE = 8;
 const MICROS = 1_000_000;
 
 export type FilmSaleParty =
-  | { buyer: "van_phat"; partnerId: null }
+  | { buyer: "van_phat"; partnerId: string | null }
   | { buyer: "tue_nhi"; partnerId: string };
 
 export type FilmSaleCreate = FilmSaleParty & {

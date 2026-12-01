@@ -6,16 +6,14 @@ import { FILM_SALE_VAT_RATE, filmSaleTotals } from "../model/film-sale.ts";
 import type {
   FilmPurchaseCreate,
   FilmPurchaseFromSale,
-  TueNhiFilmSaleCreate,
 } from "../model/film-trade.ts";
 import { MoneyError } from "../model/voucher.ts";
-import { filmPurchase, tueNhiFilmSale } from "../schema.ts";
+import { filmPurchase } from "../schema.ts";
 
 export type FilmPurchaseRow = typeof filmPurchase.$inferSelect;
-export type TueNhiFilmSaleRow = typeof tueNhiFilmSale.$inferSelect;
 
 function dbFor(env: Env) {
-  return drizzle(env.DB, { schema: { filmPurchase, tueNhiFilmSale } });
+  return drizzle(env.DB, { schema: { filmPurchase } });
 }
 
 export async function createFilmPurchaseRecord(
@@ -118,66 +116,4 @@ export async function readFilmPurchaseBySale(
 
 export async function listFilmPurchaseRecords(env: Env): Promise<FilmPurchaseRow[]> {
   return dbFor(env).select().from(filmPurchase).orderBy(desc(filmPurchase.createdAt)).all();
-}
-
-export async function createTueNhiFilmSaleRecord(
-  env: Env,
-  input: TueNhiFilmSaleCreate,
-  createdBy: string,
-  now: Date,
-): Promise<TueNhiFilmSaleRow> {
-  const id = crypto.randomUUID();
-  const allocated = await allocateCode(env, {
-    request: { kind: "document", prefix: "BM" },
-    requestId: `tue-nhi-film-sale:${id}`,
-    at: now,
-  });
-  const totals = filmSaleTotals(input.quantityMicros, input.unitPrice);
-  await dbFor(env)
-    .insert(tueNhiFilmSale)
-    .values({
-      id,
-      code: allocated.code,
-      partnerId: input.partnerId,
-      materialId: input.materialId,
-      quantityMicros: input.quantityMicros,
-      quantityUnit: "kg",
-      unitPrice: input.unitPrice,
-      ...totals,
-      vatRate: FILM_SALE_VAT_RATE,
-      state: "posted",
-      note: input.note,
-      createdBy,
-      createdAt: now,
-      updatedAt: now,
-    });
-  const stored = await readTueNhiFilmSaleRecord(env, id);
-  if (!stored) throw new MoneyError("film_sale_not_found", id);
-  return stored;
-}
-
-export async function cancelTueNhiFilmSaleRecord(
-  env: Env,
-  id: string,
-  now: Date,
-): Promise<TueNhiFilmSaleRow> {
-  await dbFor(env)
-    .update(tueNhiFilmSale)
-    .set({ state: "cancel", updatedAt: now })
-    .where(eq(tueNhiFilmSale.id, id));
-  const stored = await readTueNhiFilmSaleRecord(env, id);
-  if (!stored) throw new MoneyError("film_sale_not_found", id);
-  return stored;
-}
-
-export async function readTueNhiFilmSaleRecord(
-  env: Env,
-  id: string,
-): Promise<TueNhiFilmSaleRow | null> {
-  const row = await dbFor(env).select().from(tueNhiFilmSale).where(eq(tueNhiFilmSale.id, id)).get();
-  return row ?? null;
-}
-
-export async function listTueNhiFilmSaleRecords(env: Env): Promise<TueNhiFilmSaleRow[]> {
-  return dbFor(env).select().from(tueNhiFilmSale).orderBy(desc(tueNhiFilmSale.createdAt)).all();
 }

@@ -37,8 +37,6 @@ const COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "cancel-film-sale",
   "create-film-purchase",
   "cancel-film-purchase",
-  "create-tue-nhi-film-sale",
-  "cancel-tue-nhi-film-sale",
   "close-blowing-month",
 ]);
 
@@ -48,8 +46,6 @@ const BLOWING_COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "cancel-film-sale",
   "create-film-purchase",
   "cancel-film-purchase",
-  "create-tue-nhi-film-sale",
-  "cancel-tue-nhi-film-sale",
   "close-blowing-month",
 ]);
 
@@ -61,7 +57,6 @@ const CLEAR_MONTH_COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "record-blowing-output",
   "create-film-sale",
   "create-film-purchase",
-  "create-tue-nhi-film-sale",
 ]);
 
 function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
@@ -183,22 +178,6 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>
         path: `/api/money/blowing/purchases/${command.purchaseId}/cancel`,
         body: { reason: command.reason },
       };
-    case "create-tue-nhi-film-sale":
-      return {
-        path: "/api/money/blowing/tue-nhi-sales",
-        body: {
-          partnerId: command.partnerId,
-          materialId: command.materialId,
-          quantity: command.quantity,
-          unitPrice: command.unitPrice,
-          note: command.note,
-        },
-      };
-    case "cancel-tue-nhi-film-sale":
-      return {
-        path: `/api/money/blowing/tue-nhi-sales/${command.saleId}/cancel`,
-        body: { reason: command.reason },
-      };
     case "close-blowing-month":
       return { path: "/api/money/blowing/close", body: { month: command.month } };
     default: {
@@ -251,10 +230,6 @@ async function submitCommand(
   if (command.kind === "create-film-purchase" || command.kind === "cancel-film-purchase") {
     const body = await readJson<{ purchase: { id: string; code: string } }>(response);
     return { status: "ack", ack: { document: "film-purchase", id: body.purchase.id, code: body.purchase.code } };
-  }
-  if (command.kind === "create-tue-nhi-film-sale" || command.kind === "cancel-tue-nhi-film-sale") {
-    const body = await readJson<{ sale: { id: string; code: string } }>(response);
-    return { status: "ack", ack: { document: "tue-nhi-sale", id: body.sale.id, code: body.sale.code } };
   }
   if (command.kind === "close-blowing-month") {
     const body = await readJson<{ close: { month: string } }>(response);
@@ -356,7 +331,7 @@ export async function blowingLoader(): Promise<BlowingDesk> {
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
   if (role === null) return { screen: "refused" };
-  const [boardResponse, partnerResponse, people, materialResponse, outputResponse, purchaseResponse, tueNhiSaleResponse] =
+  const [boardResponse, partnerResponse, people, materialResponse, outputResponse, purchaseResponse] =
     await Promise.all([
       loadOk("/api/money/board"),
       loadOk("/api/catalog/partners"),
@@ -364,13 +339,11 @@ export async function blowingLoader(): Promise<BlowingDesk> {
       loadOk("/api/catalog/materials?active=true"),
       loadOk("/api/inventory/blowing-output"),
       loadOk("/api/money/blowing/purchases"),
-      loadOk("/api/money/blowing/tue-nhi-sales"),
     ]);
   const board = await readJson<MoneyBoardBody>(boardResponse);
   const materials = await readJson<{ materials: MaterialRow[] }>(materialResponse);
   const outputs = await readJson<{ outputs: BlowingOutputView[] }>(outputResponse);
   const purchases = await readJson<{ purchases: FilmTradeView[] }>(purchaseResponse);
-  const tueNhiSales = await readJson<{ sales: FilmTradeView[] }>(tueNhiSaleResponse);
   return {
     screen: "open",
     role,
@@ -380,7 +353,7 @@ export async function blowingLoader(): Promise<BlowingDesk> {
     people: people.map((person) => ({ id: person.id, name: person.name })),
     materials: toMaterialOptions(materials.materials),
     outputs: outputs.outputs,
-    trades: [...purchases.purchases, ...tueNhiSales.sales].sort((left, right) =>
+    trades: [...purchases.purchases].sort((left, right) =>
       right.createdAt.localeCompare(left.createdAt),
     ),
   };
@@ -402,9 +375,7 @@ export async function blowingAction({ request }: ActionFunctionArgs): Promise<Re
     command.kind === "create-film-sale" ||
     command.kind === "cancel-film-sale" ||
     command.kind === "create-film-purchase" ||
-    command.kind === "cancel-film-purchase" ||
-    command.kind === "create-tue-nhi-film-sale" ||
-    command.kind === "cancel-tue-nhi-film-sale"
+    command.kind === "cancel-film-purchase"
   ) {
     target.searchParams.set("view", "documents");
   } else if (command.kind === "close-blowing-month") {

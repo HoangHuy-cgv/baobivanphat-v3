@@ -73,10 +73,12 @@ async function parseSaleCreate(env: Env, raw: Record<string, unknown>): Promise<
   const buyer = raw.buyer;
   let party: FilmSaleParty;
   if (buyer === "van_phat") {
-    if (raw.partnerId !== undefined && raw.partnerId !== null && raw.partnerId !== "") {
-      throw new MoneyError("invalid_partner", "Van Phat film sale carries no partner");
+    const partnerId = textOrNull(raw.partnerId);
+    if (partnerId !== null) {
+      const partner = await readPartner(env, partnerId);
+      if (!partner?.active) throw new MoneyError("invalid_partner", `${partnerId} names no active partner`);
     }
-    party = { buyer, partnerId: null };
+    party = { buyer, partnerId };
   } else if (buyer === "tue_nhi") {
     const partnerId = textOrNull(raw.partnerId);
     if (partnerId === null) throw new MoneyError("invalid_partner", "Tue Nhi film sale requires a partner");

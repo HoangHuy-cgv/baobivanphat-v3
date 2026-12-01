@@ -11,6 +11,8 @@ export {
   hoChiMinhMonth,
   ictDaysSince,
   inSpan,
+  type BlowingReceivablePartner,
+  type BlowingReceivableSale,
   type LedgerAction,
   ledgerActions,
   LEDGER_FILTER_STATES,
@@ -51,7 +53,6 @@ export {
   type FilmPurchaseFromSale,
   type FilmPurchaseSeller,
   type FilmTradeView,
-  type TueNhiFilmSaleCreate,
 } from "./model/film-trade.ts";
 export { type PageQuery, paginate, parsePageQuery } from "./model/page.ts";
 export { parseTransferInput, parseTransferLegs, type TransferState, type TransferView } from "./model/transfer.ts";
@@ -107,29 +108,27 @@ export {
 } from "./service/film-sale.ts";
 export {
   type FilmPurchaseRow,
-  type TueNhiFilmSaleRow,
   cancelFilmPurchaseRecord,
-  cancelTueNhiFilmSaleRecord,
   createFilmPurchaseRecord,
-  createTueNhiFilmSaleRecord,
   listFilmPurchaseRecords,
-  listTueNhiFilmSaleRecords,
   readFilmPurchaseBySale,
   readFilmPurchaseRecord,
-  readTueNhiFilmSaleRecord,
   updateFilmPurchaseRecord,
 } from "./service/film-trade.ts";
 export { cancelTransferRecord, type CashTransferRow, createTransferRecord, listTransferRecords, readTransferRecord } from "./service/transfers.ts";
 export {
   type CashVoucherRow,
+  type FilmSaleAllocation,
   type SupplierAllocation,
   createVoucherRecord,
   deleteVoucherLineById,
   insertVoucherLine,
   listAllVoucherLines,
   listAllVoucherRows,
+  listFilmSaleAllocations,
   listOrderVouchers,
   listSupplierAllocations,
+  postedFilmSalePaid,
   postedSupplierPaid,
   listUnallocatedCustomerReceipts,
   listVoucherLines,

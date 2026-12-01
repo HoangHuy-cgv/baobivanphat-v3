@@ -7,7 +7,7 @@ Status: implemented. Daily film output, film sales, four expense voucher actions
 | Table | Owner | Purpose |
 | :--- | :--- | :--- |
 | `blowing_output` | `inventory` | One accountant-entered daily film output record in kilograms |
-| `blowing_film_sale` | `cash` | One posted film sale to Vạn Phát or Tuệ Nhi with stored 8% VAT |
+| `blowing_film_sale` | `cash` | One posted film sale: Vạn Phát stock-in, or a resell to a catalog partner attributed to Vạn Phát or Tuệ Nhi, with stored 8% VAT |
 | `cash_voucher` | `cash` | Money receipts, payments, expenses, payouts, and contributions |
 | `blowing_month_close` | `cash` | One locked monthly result and the two owner shares |
 
@@ -35,7 +35,9 @@ The close writes one row and no `change_log` row. `closed_by` and `closed_at` ar
 
 The close ignores body `revenue` and `cost`. Only `month` selects the close.
 
-A film sale posts on create. `buyer = 'van_phat'` forbids `partnerId`. `buyer = 'tue_nhi'` requires an active partner. The accountant enters the price per kilogram. The server stores `subtotal`, `vat_rate = 8`, `vat_amount`, and `total`. A posted sale supports reasoned edit and cancel. It writes no stock row.
+A film sale posts on create. `buyer = 'van_phat'` takes an optional catalog partner (absent for stock-in, present for a Vạn Phát resell); `buyer = 'tue_nhi'` requires an active partner for a Tuệ Nhi resell. The accountant enters the price per kilogram. The server stores `subtotal`, `vat_rate = 8`, `vat_amount`, and `total`. A posted sale supports reasoned edit and cancel. Only the partner-less Vạn Phát sale writes a `film_purchase` copy and a `van_phat` receipt; resells move no stock. A `film_sale_receipt` `PT` allocates to posted sales of the same partner (`reference_type = 'film_sale'`); over-allocation is refused with `allocation_exceeds_payable`.
+
+`GET /api/money/board` also returns `blowingReceivables` (credit-mode partner sales minus posted receipt allocations, grouped by partner and channel) and `blowingPayables` (supplier documents with `unit = 'blowing_machine'`, same netting as `payables`).
 
 Each output command writes one `blowing_output` row and one `stock_ledger_entry` with `move = 'production_in'`, `warehouse = 'blowing_machine'`, `unit = 'kg'`, and `reference_type = 'blowing_output'` in one batch. It writes no `van_phat` row.
 
@@ -78,7 +80,7 @@ Payouts and contributions keep their settlement path and remain allowed after cl
 | `400` | `draft_voucher_exists` | A `draft` or `unapproved` `blowing_machine` voucher exists in the month |
 | `400` | `invalid_blowing_output` | Output material, unit, or quantity is invalid |
 | `400` | `invalid_film_sale` | Film sale buyer, material, quantity, price, or subtotal is invalid |
-| `400` | `invalid_partner` | A film sale buyer requires no partner, or Tuệ Nhi names no active partner |
+| `400` | `invalid_partner` | A film sale names no active partner, or a `film_sale_receipt` names a different partner than its sale |
 | `400` | `missing_reason` | A posted film sale edit or cancel has no reason |
 | `404` | `film_sale_not_found` | Film sale ID does not exist |
 | `400` | `invalid_film_sale_state` | Editing or cancelling a film sale outside `posted` |
