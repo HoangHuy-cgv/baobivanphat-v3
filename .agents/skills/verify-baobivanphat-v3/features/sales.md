@@ -1,0 +1,27 @@
+# Sales orders (Đơn hàng)
+
+The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstanding and Nháp otherwise, and confirming moves it to sale once the checks pass. Proving spec: `tests/e2e/sales.spec.ts`.
+
+## Sub-features
+
+- Draft order from catalog items within one group, print type, and customer ownership ([flow.md §2](../../../docs/business/flow.md)).
+- Confirm to sale after the commercial checks and Gate 1 ([flow.md §2.2](../../../docs/business/flow.md)).
+- Cylinder gate: a rotogravure order confirms only after its cylinder money posts ([flow.md §2.2](../../../docs/business/flow.md)).
+- Post-sale cylinder charge approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)).
+
+## How to get to it (user POV)
+
+- Sign in as director, sales, or accountant; open the Đơn hàng sidebar entry; the list of drafts and sales appears.
+
+## Driving it with control-v3
+
+- Open the hub authorized: `node scripts/control-v3.mjs open /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền"` — exits `0`, lands on Đơn hàng through the sidebar with a dev session (measured 2026-12-01).
+- Capture state evidence: `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --out .audit/evidence/sales` — exits `0`, writes a PNG plus an ARIA JSON tree (measured 2026-12-01).
+- Check for page errors: `node scripts/control-v3.mjs console /sales --phone 0901000003 --expect-screen "Đơn hàng" --out .audit/evidence/sales` — exits `0` with no console errors and no page errors (measured 2026-12-01).
+- Check for failed requests: `node scripts/control-v3.mjs network-log /sales --phone 0901000003 --out .audit/evidence/sales` — exits `0` with no failed requests (measured 2026-12-01).
+
+## Gotchas
+
+- A refusal keeps the same sidebar and adds a Không có quyền alert, so `--expect-heading` alone will not catch it.
+- The workshop manager cannot create, edit, confirm, or cancel an order.
+- A short run bills short and an overrun bills the overrun; the produced quantity, not the ordered one, drives the collectible amount.

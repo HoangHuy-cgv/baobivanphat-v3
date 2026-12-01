@@ -15,7 +15,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 
 ## Boundaries
 
-- Business rules come only from `docs/business/` and `docs/FEATURES.md`; never invent a rule in code.
+- Business rules come only from `docs/business/` and the feature map in `.agents/skills/verify-baobivanphat-v3/features/`; never invent a rule in code.
 - Reproduce a failure before fixing it; never patch blindly a run that did not fail locally.
 - A behavior change updates the document that owns that behavior.
 - Never weaken an assertion or skip a check.
@@ -24,7 +24,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 ## Pointers
 
 - Business rules: `docs/business/`
-- Feature map and tags: `docs/FEATURES.md`
+- Feature map: `.agents/skills/verify-baobivanphat-v3/features/` (`@ID` tags left in tests are history)
 - Labels: `docs/tech/labels.md`, `docs/business/glossary.md`
 - UI and module boundaries: `docs/tech/module-spec.md`, `src/modules/platform/views/`
 - Stack, limits, risks: `docs/tech/stack.md`

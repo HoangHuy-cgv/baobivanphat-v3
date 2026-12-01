@@ -23,7 +23,6 @@ const fast = process.argv.includes("--fast");
 const steps = [
   { name: "comments", command: "node scripts/check-comments.mjs" },
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
-  { name: "features", command: "node scripts/check-features.mjs", docsOnly: true },
   { name: "labels", command: "node scripts/gen-labels.mjs --check", docsOnly: true },
   { name: "refusal codes", command: "node scripts/check-refusals.mjs", docsOnly: true },
   { name: "binding types", command: "pnpm exec cf workers types" },
