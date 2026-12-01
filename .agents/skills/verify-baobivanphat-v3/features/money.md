@@ -15,7 +15,7 @@ The cash hub: ledger, receivables, payables, and accounts on one screen, with vo
 ## Driving it with control-v3
 
 - Open the hub authorized: `node scripts/control-v3.mjs open /money --phone 0901000003 --expect-screen "Tài chính" --expect-no-text "Không có quyền"` — exits `0`, lands on Tài chính through the sidebar with a dev session (measured 2026-12-01).
-- Open the vouchering drawer: `node scripts/control-v3.mjs snapshot /money --phone 0901000003 --expect-screen "Tài chính" --expect-no-text "Không có quyền" --click money-open-compose --before --out /srv/dev/artifacts/feature-map-fixes-2026-12-01` — exits `0`; the before frame shows the ledger, the after frame shows the Lập phiếu drawer (measured 2026-12-01).
+- Open the vouchering drawer: `node scripts/control-v3.mjs snapshot /money --phone 0901000003 --expect-screen "Tài chính" --expect-no-text "Không có quyền" --click money-open-compose --before --out .audit/evidence/money` — exits `0`; the before frame shows the ledger, the after frame shows the Lập phiếu drawer (measured 2026-12-01).
 
 ## Gotchas
 

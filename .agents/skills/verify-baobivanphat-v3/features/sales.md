@@ -19,7 +19,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 - Capture state evidence: `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --out .audit/evidence/sales` — exits `0`, writes a PNG plus an ARIA JSON tree (measured 2026-12-01).
 - Check for page errors: `node scripts/control-v3.mjs console /sales --phone 0901000003 --expect-screen "Đơn hàng" --out .audit/evidence/sales` — exits `0` with no console errors and no page errors (measured 2026-12-01).
 - Check for failed requests: `node scripts/control-v3.mjs network-log /sales --phone 0901000003 --out .audit/evidence/sales` — exits `0` with no failed requests (measured 2026-12-01).
-- Open the create drawer: `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --click sales-create-open --before --out /srv/dev/artifacts/feature-map-fixes-2026-12-01` — exits `0`; the before frame shows the order list, the after frame shows the Tạo đơn hàng drawer (measured 2026-12-01).
+- Open the create drawer: `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --click sales-create-open --before --out .audit/evidence/sales` — exits `0`; the before frame shows the order list, the after frame shows the Tạo đơn hàng drawer (measured 2026-12-01).
 
 ## Gotchas
 
