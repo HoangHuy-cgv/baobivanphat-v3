@@ -437,14 +437,11 @@ describe("pouch spec matrix (catalog.md §4)", () => {
     sideGussetMm: null,
   };
 
-  it("rolls still need a finished width, and printed rolls need a cut pitch", () => {
+  it("rolls still need a finished width, but a cut pitch stays optional", () => {
     expect(refusal(() => parseProductInput({ ...roll, finishedWidthMm: null }))).toBe(
       "missing_dimension",
     );
-    expect(refusal(() => parseProductInput({ ...roll, cutPitchMm: null }))).toBe(
-      "missing_dimension",
-    );
-    expect(parseProductInput({ ...roll, printType: "no_print", cutPitchMm: null }).cutPitchMm).toBeNull();
+    expect(parseProductInput({ ...roll, cutPitchMm: null }).cutPitchMm).toBeNull();
   });
 
   it("rolls carry no closure, seal, or handle", () => {
@@ -460,7 +457,7 @@ describe("pouch spec matrix (catalog.md §4)", () => {
     expect(parseProductInput({ ...roll, closure: "open" }).closure).toBe("open");
   });
 
-  it("keeps back seals to pillow and side-gusset bags", () => {
+  it("keeps back seals to pillow and side-gusset bags on laminated pouches (single-film keeps any seal)", () => {
     expect(
       parseProductInput({ ...pouchBase, pouchStyle: "pillow_bag", sealType: "back_center" }).sealType,
     ).toBe("back_center");
@@ -468,6 +465,21 @@ describe("pouch spec matrix (catalog.md §4)", () => {
       parseProductInput({ ...pouchBase, pouchStyle: "side_gusset", sealType: "back_offset", sideGussetMm: 40 })
         .sealType,
     ).toBe("back_offset");
+    expect(
+      parseProductInput({
+        name: "Túi màng đơn",
+        productGroup: "single_film_pouch",
+        printType: "no_print",
+        pouchStyle: "flat_open_bag",
+        sealType: "back_center",
+        closure: "open",
+        features: [],
+        handleType: "none",
+        lengthMm: 400,
+        widthMm: 250,
+        thicknessMic: 70,
+      }).sealType,
+    ).toBe("back_center");
     for (const pouchStyle of ["stand_up_pouch", "three_side_seal", "flat_bottom_pouch", "quad_seal"]) {
       expect(
         refusal(() => parseProductInput({ ...pouchBase, pouchStyle, sealType: "back_center", sideGussetMm: 40 })),
@@ -475,17 +487,20 @@ describe("pouch spec matrix (catalog.md §4)", () => {
     }
   });
 
-  it("requires a 10 or 16 mm spout with every spout closure", () => {
+  it("sizes a spout when given, keeps spouts on stand-up pouches, and refuses off-style spouts", () => {
     const spoutBase = {
       ...pouchBase,
       pouchStyle: "stand_up_pouch",
       closure: "spout",
     };
     expect(parseProductInput({ ...spoutBase, spoutMm: 10 }).spoutMm).toBe(10);
-    expect(refusal(() => parseProductInput(spoutBase))).toBe("invalid_spout_size");
+    expect(parseProductInput(spoutBase).closure).toBe("spout");
     expect(refusal(() => parseProductInput({ ...spoutBase, closure: "open", spoutMm: 10 }))).toBe(
       "invalid_spout_size",
     );
+    expect(
+      refusal(() => parseProductInput({ ...pouchBase, pouchStyle: "three_side_seal", closure: "spout" })),
+    ).toBe("invalid_closure");
   });
 
   it("lets each style close only with its own mouths", () => {

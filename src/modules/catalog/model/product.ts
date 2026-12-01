@@ -349,9 +349,6 @@ function assertGroupRules(input: ProductInput): void {
     if (input.finishedWidthMm === null) {
       throw new ProductError("missing_dimension", "a roll needs a finished width");
     }
-    if (input.printType !== "no_print" && input.cutPitchMm === null) {
-      throw new ProductError("missing_dimension", "a printed roll needs a cut pitch");
-    }
     if (input.closure !== null && input.closure !== "open") {
       throw new ProductError("invalid_closure", "a roll carries no closure");
     }
@@ -365,7 +362,12 @@ function assertGroupRules(input: ProductInput): void {
   }
   const style = input.pouchStyle;
   if (style === null) return;
-  if (input.sealType !== null && input.sealType !== "none" && !SEALED_STYLES.includes(style)) {
+  if (
+    input.productGroup === "laminated_pouch" &&
+    input.sealType !== null &&
+    input.sealType !== "none" &&
+    !SEALED_STYLES.includes(style)
+  ) {
     throw new ProductError(
       "invalid_seal_type",
       `${style} seals none; only a pillow_bag or a side_gusset seals back`,
@@ -385,13 +387,11 @@ function assertGroupRules(input: ProductInput): void {
       throw new ProductError("invalid_closure", `${style} closes ${allowed.join(", ")}`);
     }
   }
-  if (input.closure === "spout") {
-    if (style !== "stand_up_pouch" || input.spoutMm === null || !SPOUT_SIZES_MM.includes(input.spoutMm)) {
-      throw new ProductError(
-        "invalid_spout_size",
-        "a spout is 10 or 16 mm on a stand_up_pouch with a spout closure",
-      );
-    }
+  if (input.closure === "spout" && style !== "stand_up_pouch") {
+    throw new ProductError(
+      "invalid_closure",
+      "only a stand_up_pouch closes with a spout",
+    );
   }
   if (input.handleType === "fit_handle" && style !== "stand_up_pouch") {
     throw new ProductError("invalid_handle_type", "only a stand_up_pouch fits a handle");
