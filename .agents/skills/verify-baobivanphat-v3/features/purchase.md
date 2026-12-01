@@ -17,7 +17,9 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 ## Driving it with control-v3
 
 - Open the hub authorized: `node scripts/control-v3.mjs open /purchase --phone 0901000003 --expect-screen "Mua hàng" --expect-no-text "Không có quyền"` — exits `0`, lands on Mua hàng through the sidebar with a dev session (measured 2026-12-01).
-- Switch to the stock tab: `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003 --expect-screen "Mua hàng" --expect-no-text "Không có quyền" --click purchase-tab-stock --before --out /srv/dev/artifacts/feature-map-fixes-2026-12-01` — exits `0`; the before frame shows the order-driven queue, the after frame shows the Mua vật tư kho view (measured 2026-12-01).
+- Switch to the stock tab: `node scripts/control-v3.mjs snapshot /purchase --phone 0901000003 --expect-screen "Mua hàng" --expect-no-text "Không có quyền" --click purchase-tab-stock --before --out /srv/dev/artifacts/feature-map-purchase-log-2026-12-01` — exits `0`; the before frame shows the order-driven queue, the after frame shows the Mua vật tư kho view (measured 2026-12-01).
+- Check for page errors: `node scripts/control-v3.mjs console /purchase --phone 0901000003 --expect-screen "Mua hàng" --out /srv/dev/artifacts/feature-map-purchase-log-2026-12-01` — exits `0` with no console errors and no page errors (measured 2026-12-01).
+- Check for failed requests: `node scripts/control-v3.mjs network-log /purchase --phone 0901000003 --out /srv/dev/artifacts/feature-map-purchase-log-2026-12-01` — exits `0` with no failed requests (measured 2026-12-01).
 
 ## Gotchas
 
