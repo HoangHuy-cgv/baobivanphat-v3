@@ -54,6 +54,7 @@ const roll = {
   closure: null,
   features: [],
   handleType: "none",
+  cutPitchMm: 200,
   webWidthMm: 700,
   finishedWidthMm: 350,
 } as const;
@@ -165,6 +166,8 @@ describe("parseProductInput", () => {
       productGroup: "laminated_pouch",
       sizeClass: null,
       colour: null,
+      sealType: "none",
+      spoutMm: 16,
       features: ["tag"],
     });
     expect(parsed.features).toEqual(["tag"]);
@@ -188,6 +191,7 @@ describe("parseProductInput", () => {
       ...stockProduct,
       productGroup: "laminated_pouch",
       pouchStyle: "quad_seal",
+      sealType: "none",
       closure: "zipper",
       sizeClass: null,
       colour: null,
@@ -202,6 +206,7 @@ describe("parseProductInput", () => {
       ...stockProduct,
       productGroup: "laminated_pouch",
       pouchStyle: "quad_seal",
+      sealType: "none",
       closure: "zipper",
       sizeClass: null,
       colour: null,
@@ -298,6 +303,8 @@ describe("parseProductInput", () => {
     const pouch = {
       ...stockProduct,
       productGroup: "laminated_pouch",
+      sealType: "none",
+      spoutMm: 16,
       sizeClass: "large",
       colour: "red",
     };
@@ -412,13 +419,157 @@ describe("duplicate stocked products", () => {
   });
 });
 
+describe("pouch spec matrix (catalog.md §4)", () => {
+  const pouchBase = {
+    name: "Túi ghép",
+    productGroup: "laminated_pouch",
+    printType: "rotogravure",
+    sealType: "none",
+    features: [],
+    handleType: "none",
+    cutPitchMm: 200,
+    webWidthMm: 700,
+    finishedWidthMm: 350,
+    lengthMm: 220,
+    widthMm: 150,
+    thicknessMic: 60,
+    bottomGussetMm: 40,
+    sideGussetMm: null,
+  };
+
+  it("rolls still need a finished width, and printed rolls need a cut pitch", () => {
+    expect(refusal(() => parseProductInput({ ...roll, finishedWidthMm: null }))).toBe(
+      "missing_dimension",
+    );
+    expect(refusal(() => parseProductInput({ ...roll, cutPitchMm: null }))).toBe(
+      "missing_dimension",
+    );
+    expect(parseProductInput({ ...roll, printType: "no_print", cutPitchMm: null }).cutPitchMm).toBeNull();
+  });
+
+  it("rolls carry no closure, seal, or handle", () => {
+    expect(refusal(() => parseProductInput({ ...roll, closure: "zipper" }))).toBe(
+      "invalid_closure",
+    );
+    expect(refusal(() => parseProductInput({ ...roll, sealType: "back_center" }))).toBe(
+      "invalid_seal_type",
+    );
+    expect(refusal(() => parseProductInput({ ...roll, handleType: "fit_handle" }))).toBe(
+      "invalid_handle_type",
+    );
+    expect(parseProductInput({ ...roll, closure: "open" }).closure).toBe("open");
+  });
+
+  it("keeps back seals to pillow and side-gusset bags", () => {
+    expect(
+      parseProductInput({ ...pouchBase, pouchStyle: "pillow_bag", sealType: "back_center" }).sealType,
+    ).toBe("back_center");
+    expect(
+      parseProductInput({ ...pouchBase, pouchStyle: "side_gusset", sealType: "back_offset", sideGussetMm: 40 })
+        .sealType,
+    ).toBe("back_offset");
+    for (const pouchStyle of ["stand_up_pouch", "three_side_seal", "flat_bottom_pouch", "quad_seal"]) {
+      expect(
+        refusal(() => parseProductInput({ ...pouchBase, pouchStyle, sealType: "back_center", sideGussetMm: 40 })),
+      ).toBe("invalid_seal_type");
+    }
+  });
+
+  it("requires a 10 or 16 mm spout with every spout closure", () => {
+    const spoutBase = {
+      ...pouchBase,
+      pouchStyle: "stand_up_pouch",
+      closure: "spout",
+    };
+    expect(parseProductInput({ ...spoutBase, spoutMm: 10 }).spoutMm).toBe(10);
+    expect(refusal(() => parseProductInput(spoutBase))).toBe("invalid_spout_size");
+    expect(refusal(() => parseProductInput({ ...spoutBase, closure: "open", spoutMm: 10 }))).toBe(
+      "invalid_spout_size",
+    );
+  });
+
+  it("lets each style close only with its own mouths", () => {
+    const gusset = { sideGussetMm: 40 };
+    expect(
+      parseProductInput({ ...pouchBase, pouchStyle: "stand_up_pouch", closure: "spout", spoutMm: 16 })
+        .closure,
+    ).toBe("spout");
+    expect(
+      refusal(() => parseProductInput({ ...pouchBase, pouchStyle: "stand_up_pouch", closure: "adhesive_tape" })),
+    ).toBe("invalid_closure");
+    expect(
+      refusal(() => parseProductInput({ ...pouchBase, pouchStyle: "three_side_seal", closure: "spout", spoutMm: 10 })),
+    ).toBe("invalid_spout_size");
+    expect(
+      parseProductInput({ ...pouchBase, pouchStyle: "three_side_seal", closure: "zipper_slider", ...gusset }).closure,
+    ).toBe("zipper_slider");
+  });
+
+  it("lets single-film bags close only with their own mouth", () => {
+    const singleBase = {
+      name: "Túi màng đơn",
+      productGroup: "single_film_pouch",
+      printType: "no_print",
+      sealType: "none",
+      features: [],
+      handleType: "none",
+      lengthMm: 400,
+      widthMm: 250,
+      thicknessMic: 70,
+    };
+    expect(
+      parseProductInput({ ...singleBase, pouchStyle: "t_shirt_bag", closure: "open" }).closure,
+    ).toBe("open");
+    expect(
+      parseProductInput({ ...singleBase, pouchStyle: "flat_open_bag", closure: "zipper" }).closure,
+    ).toBe("zipper");
+    expect(
+      parseProductInput({ ...singleBase, pouchStyle: "adhesive_tape_bag", closure: "adhesive_tape" }).closure,
+    ).toBe("adhesive_tape");
+    expect(
+      refusal(() => parseProductInput({ ...singleBase, pouchStyle: "flat_open_bag", closure: "adhesive_tape" })),
+    ).toBe("invalid_closure");
+    expect(
+      refusal(() => parseProductInput({ ...singleBase, pouchStyle: "t_shirt_bag", closure: "zipper" })),
+    ).toBe("invalid_closure");
+  });
+
+  it("fits a handle only on a stand-up pouch", () => {
+    expect(
+      parseProductInput({ ...pouchBase, pouchStyle: "stand_up_pouch", handleType: "fit_handle" }).handleType,
+    ).toBe("fit_handle");
+    for (const pouchStyle of ["three_side_seal", "pillow_bag", "side_gusset"]) {
+      expect(
+        refusal(() => parseProductInput({ ...pouchBase, pouchStyle, handleType: "fit_handle", sideGussetMm: 40 })),
+      ).toBe("invalid_handle_type");
+    }
+    expect(
+      refusal(() =>
+        parseProductInput({
+          name: "Túi quai",
+          productGroup: "single_film_pouch",
+          printType: "no_print",
+          pouchStyle: "t_shirt_bag",
+          sealType: "none",
+          closure: "open",
+          features: [],
+          handleType: "fit_handle",
+          lengthMm: 400,
+          widthMm: 250,
+          thicknessMic: 70,
+        }),
+      ),
+    ).toBe("invalid_handle_type");
+  });
+});
+
 describe("product structure immutability", () => {
   const pouchBase = parseProductInput({
     ...stockProduct,
     productGroup: "laminated_pouch",
     printType: "rotogravure",
     pouchStyle: "stand_up_pouch",
-    sealType: "back_center",
+    sealType: "none",
     closure: "zipper",
     sizeClass: null,
     colour: null,
@@ -525,6 +676,8 @@ describe("productSavePlan", () => {
     const base = parseProductInput({
       ...stockProduct,
       name: "Túi cà phê - Vạn Phát",
+      sealType: "none",
+      spoutMm: 16,
       productGroup: "laminated_pouch",
       sizeClass: null,
       colour: null,
@@ -533,6 +686,8 @@ describe("productSavePlan", () => {
     const variant = parseProductInput({
       ...stockProduct,
       name: "Túi trà xanh - Vạn Phát",
+      sealType: "none",
+      spoutMm: 16,
       productGroup: "laminated_pouch",
       sizeClass: null,
       colour: null,

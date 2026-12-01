@@ -80,6 +80,19 @@ const SINGLE_FILM_STYLES: readonly PouchStyle[] = [
   "flat_open_bag",
 ];
 
+const SEALED_STYLES: readonly PouchStyle[] = ["pillow_bag", "side_gusset"];
+
+const STAND_UP_CLOSURES: readonly Closure[] = ["open", "zipper", "zipper_slider", "spout"];
+
+const LAMINATED_CLOSURES: readonly Closure[] = ["open", "zipper", "zipper_slider"];
+
+const SINGLE_FILM_CLOSURES: Partial<Record<PouchStyle, readonly Closure[]>> = {
+  t_shirt_bag: ["open"],
+  die_cut_handle: ["open"],
+  adhesive_tape_bag: ["adhesive_tape"],
+  flat_open_bag: ["open", "zipper"],
+};
+
 const SPOUT_SIZES_MM: readonly number[] = [10, 16];
 
 export type ProductInput = {
@@ -331,6 +344,57 @@ function assertGroupRules(input: ProductInput): void {
       throw new ProductError("tag_not_allowed", "a tui_ngcs product never carries a tag");
     }
     return;
+  }
+  if (input.productGroup === "laminated_roll") {
+    if (input.finishedWidthMm === null) {
+      throw new ProductError("missing_dimension", "a roll needs a finished width");
+    }
+    if (input.printType !== "no_print" && input.cutPitchMm === null) {
+      throw new ProductError("missing_dimension", "a printed roll needs a cut pitch");
+    }
+    if (input.closure !== null && input.closure !== "open") {
+      throw new ProductError("invalid_closure", "a roll carries no closure");
+    }
+    if (input.sealType !== null && input.sealType !== "none") {
+      throw new ProductError("invalid_seal_type", "a roll carries no seal type");
+    }
+    if (input.handleType === "fit_handle") {
+      throw new ProductError("invalid_handle_type", "a roll carries no handle");
+    }
+    return;
+  }
+  const style = input.pouchStyle;
+  if (style === null) return;
+  if (input.sealType !== null && input.sealType !== "none" && !SEALED_STYLES.includes(style)) {
+    throw new ProductError(
+      "invalid_seal_type",
+      `${style} seals none; only a pillow_bag or a side_gusset seals back`,
+    );
+  }
+  if (input.productGroup === "single_film_pouch") {
+    const allowed = SINGLE_FILM_CLOSURES[style] ?? [];
+    if (input.closure !== null && !allowed.includes(input.closure)) {
+      throw new ProductError(
+        "invalid_closure",
+        `${style} closes ${allowed.length > 0 ? allowed.join(" or ") : "nothing"}`,
+      );
+    }
+  } else if (input.productGroup === "laminated_pouch") {
+    const allowed = style === "stand_up_pouch" ? STAND_UP_CLOSURES : LAMINATED_CLOSURES;
+    if (input.closure !== null && !allowed.includes(input.closure)) {
+      throw new ProductError("invalid_closure", `${style} closes ${allowed.join(", ")}`);
+    }
+  }
+  if (input.closure === "spout") {
+    if (style !== "stand_up_pouch" || input.spoutMm === null || !SPOUT_SIZES_MM.includes(input.spoutMm)) {
+      throw new ProductError(
+        "invalid_spout_size",
+        "a spout is 10 or 16 mm on a stand_up_pouch with a spout closure",
+      );
+    }
+  }
+  if (input.handleType === "fit_handle" && style !== "stand_up_pouch") {
+    throw new ProductError("invalid_handle_type", "only a stand_up_pouch fits a handle");
   }
   if (input.productGroup === "single_film_pouch" && input.features.includes("tag")) {
     throw new ProductError("tag_not_allowed", "a single_film_pouch product never carries a tag");
