@@ -7,7 +7,7 @@ on:
       - 'docs/**'
       - '**/*.md'
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
@@ -25,6 +25,7 @@ jobs:
     needs: [scope]
     if: >-
       !cancelled() &&
+      github.event.action != 'edited' &&
       (needs.scope.result != 'success' || needs.scope.outputs.verify != 'false')
     timeout-minutes: 20
     defaults:
@@ -58,6 +59,7 @@ jobs:
     needs: [scope]
     if: >-
       !cancelled() &&
+      github.event.action != 'edited' &&
       needs.scope.result == 'success' &&
       needs.scope.outputs.browser == 'true' 
     timeout-minutes: 25
@@ -261,6 +263,7 @@ jobs:
     needs: [scope]
     if: >-
       !cancelled() &&
+      github.event.action != 'edited' &&
       needs.scope.result == 'success' &&
       needs.scope.outputs.code-push == 'true' &&
       needs.scope.outputs.verify == 'true'

@@ -72,7 +72,7 @@ node scripts/control-v3.mjs session --phone 0901000004
 ```
 
 - A Driving bullet is a runnable script: its command runs as written, in map order, on a fresh dev instance (`pnpm dev` plus seed), with no hidden steps — a click, fill, select, or press the command does not name did not happen.
-- Form verbs apply in command-line order: repeatable `--click <testid>`, `--fill <testid=value>`, `--select <testid=value>`, `--press <key>` on the focused element. `--before` captures before the first action and the snapshot lands after the last one; expectations retry briefly after actions, then fail.
+- Form verbs apply in command-line order: repeatable `--click <testid>`, `--click-role <role>` with `--name <text>`, `--fill <testid=value>`, `--fill-label <label=value>`, `--select <testid=value>` or bare `--select <testid>` with `--option <text>`, `--press <key>` on the focused element. Prefer role plus accessible name, field label, and visible option text — they survive reseeds; testid clicks stay for controls with no stable name. `--before` captures before the first action and the snapshot lands after the last one; expectations retry briefly after actions, then fail.
 - When the harness cannot drive a step, mark the bullet `verified-unreachable` and name the blocking condition as `Missing: ...`. A guess is not evidence.
 
 - `open` prints `{route, url, screen, screenSource, heading, auth}`. `--expect-screen` and `--expect-heading` exit `1` when the landing screen or the `main h1` differs. Use `--expect-screen` by default; most hubs identify through the current nav item, not a `main h1`.

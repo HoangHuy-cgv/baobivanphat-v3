@@ -70,9 +70,13 @@ export function plan(target, options, extra) {
   const actions = options.actions ?? (options.click ? [{ type: "click", testid: options.click }] : []);
   const actionSteps = actions.map((action) => {
     if (action.type === "fill") return `fill [data-testid="${action.testid}"] with ${JSON.stringify(action.value)}`;
+    if (action.type === "fill-label") return `fill label ${JSON.stringify(action.label)} with ${JSON.stringify(action.value)}`;
+    if (action.type === "select" && "option" in action)
+      return `select [data-testid="${action.testid}"] visible option ${JSON.stringify(action.option)}`;
     if (action.type === "select")
       return `select [data-testid="${action.testid}"] option ${JSON.stringify(action.value)}`;
     if (action.type === "press") return `press "${action.key}"`;
+    if (action.type === "click-role") return `click role="${action.role}" name=${JSON.stringify(action.name)}`;
     return `click [data-testid="${action.testid}"]`;
   });
   return {
@@ -247,12 +251,21 @@ async function drive(page, action) {
     const field = page.getByTestId(action.testid).first();
     await field.waitFor({ state: "visible", timeout: 10000 });
     await field.fill(action.value);
+  } else if (action.type === "fill-label") {
+    const field = page.getByLabel(action.label).first();
+    await field.waitFor({ state: "visible", timeout: 10000 });
+    await field.fill(action.value);
   } else if (action.type === "select") {
     const field = page.getByTestId(action.testid).first();
     await field.waitFor({ state: "visible", timeout: 10000 });
-    await field.selectOption(action.value);
+    if ("option" in action) await field.selectOption({ label: action.option });
+    else await field.selectOption(action.value);
   } else if (action.type === "press") {
     await page.keyboard.press(action.key);
+  } else if (action.type === "click-role") {
+    const trigger = page.getByRole(action.role, { name: action.name }).first();
+    await trigger.waitFor({ state: "visible", timeout: 10000 });
+    await trigger.click();
   } else {
     const trigger = page.getByTestId(action.testid).first();
     await trigger.waitFor({ state: "visible", timeout: 10000 });
