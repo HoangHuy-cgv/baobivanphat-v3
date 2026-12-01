@@ -149,7 +149,9 @@ export type MoneyCommand =
   | {
       kind: "create-film-sale";
       buyer: FilmBuyer;
+      seller?: FilmBuyer;
       partnerId: string | null;
+      customerId?: string | null;
       materialId: string;
       quantity: string;
       unitPrice: number;

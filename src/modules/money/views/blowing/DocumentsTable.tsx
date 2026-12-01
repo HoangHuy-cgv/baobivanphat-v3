@@ -40,6 +40,7 @@ export function BlowingDocumentsTable({
         entry.row.code,
         entry.row.materialName,
         entry.row.partnerName,
+        entry.row.customerName,
         entry.row.note,
         labelFor("film_sale_buyer", entry.row.buyer),
       ]);
@@ -135,9 +136,10 @@ export function BlowingDocumentsTable({
               <td>{<SmartDate at={row.createdAt} />}</td>
               <td>{row.code}</td>
               <td>
-                {labelFor("film_sale_buyer", row.buyer)}
-                {row.partnerName === null ? "" : ` · ${row.partnerName}`}
+                {labelFor("field", "film_seller")}: {labelFor("film_sale_buyer", row.seller ?? row.buyer)}
                 {` · ${row.materialName}`}
+                <br />
+                Khách hàng: {(row.customerName ?? row.partnerName) ?? "Vạn Phát (nội bộ)"}
                 {row.note === null ? "" : ` · ${row.note}`}
                 {row.state === "cancel" ? ` · ${labelFor("cash_voucher_state", "cancel")}` : ""}
               </td>

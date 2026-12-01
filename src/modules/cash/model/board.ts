@@ -139,11 +139,28 @@ export type BlowingReceivablePartner = {
   sales: BlowingReceivableSale[];
 };
 
+export type BlowingInternalDebtSale = {
+  id: string;
+  code: string;
+  createdAt: string;
+  customerId: string | null;
+  customerName: string | null;
+  quantity: number;
+  amountToCollect: number;
+};
+
+export type BlowingInternalDebtSeller = {
+  seller: "van_phat" | "tue_nhi";
+  total: number;
+  sales: BlowingInternalDebtSale[];
+};
+
 export type MoneyBoard = {
   receivables: { total: number; partners: ReceivablePartner[] };
   payables: { total: number; partners: PayablePartner[] };
   blowingReceivables: { total: number; partners: BlowingReceivablePartner[] };
   blowingPayables: { total: number; partners: PayablePartner[] };
+  blowingInternalDebts: { total: number; sellers: BlowingInternalDebtSeller[] };
   accounts: AccountBoard;
   vouchers: LedgerRow[];
   blowing: { fund: number; months: BlowingMonth[]; rows: BlowingLine[]; sales: FilmSaleView[] };

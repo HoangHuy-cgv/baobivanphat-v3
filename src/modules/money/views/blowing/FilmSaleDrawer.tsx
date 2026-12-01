@@ -42,12 +42,12 @@ export function FilmSaleDrawer({
               <dd className="num-tabular">{<SmartDate at={sale.createdAt} />}</dd>
             </div>
             <div className="money-spec-item">
-              <dt>{labelFor("field", "film_buyer")}</dt>
-              <dd>{labelFor("film_sale_buyer", sale.buyer)}</dd>
+              <dt>{labelFor("field", "film_seller")}</dt>
+              <dd>{labelFor("film_sale_buyer", sale.seller ?? sale.buyer)}</dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("entity", "partner")}</dt>
-              <dd>{sale.partnerName ?? "—"}</dd>
+              <dd>{(sale.customerName ?? sale.partnerName) ?? "Vạn Phát (nội bộ)"}</dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("entity", "material")}</dt>

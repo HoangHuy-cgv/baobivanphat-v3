@@ -20,7 +20,7 @@ import {
   cancelFilmPurchase,
   createFilmPurchase,
 } from "./film-trades.ts";
-import { blowingReceivablesByPartner } from "./receivables.ts";
+import { blowingInternalDebtsBySeller, blowingReceivablesByPartner } from "./receivables.ts";
 import { createCashReceiptVoucher } from "./vouchers.ts";
 
 const NOW = new Date("2026-09-15T03:00:00.000Z");
@@ -381,5 +381,36 @@ describe("film trade documents", () => {
     ).toMatchObject({ status: 400, error: "settled_month_locked" });
     expect(db.prepare("select count(*) as total from film_purchase where state = 'posted'").get()).toEqual({ total: 2 });
     expect(db.prepare("select count(*) as total from stock_ledger_entry").get()).toEqual({ total: 2 });
+  });
+
+  it("routes two-tier debts: seller owes May thoi, credit customer owes seller", async () => {
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+        `('partner-credit', 'DT-00328', 'Cong no', 'cong no', 1, 'credit', 0, 'active', 1, 1)`,
+    );
+    const internal = await answered(
+      await createFilmSale(env, request({ seller: "van_phat", customerId: null, materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+    );
+    expect(internal.status).toBe(201);
+    const resell = await answered(
+      await createFilmSale(env, request({ seller: "van_phat", customerId: "partner-credit", materialId: FILM, quantity: 25, unitPrice: 12_000 }), NOW),
+    );
+    expect(resell.status).toBe(201);
+    const tn = await answered(
+      await createFilmSale(env, request({ seller: "tue_nhi", customerId: "partner-credit", materialId: FILM, quantity: 10, unitPrice: 11_000 }), NOW),
+    );
+    expect(tn.status).toBe(201);
+
+    const debts = await blowingInternalDebtsBySeller(env);
+    expect(debts.total).toBe(1_080_000 + 324_000 + 118_800);
+    expect(debts.sellers).toEqual([
+      expect.objectContaining({ seller: "van_phat", total: 1_080_000 + 324_000 }),
+      expect.objectContaining({ seller: "tue_nhi", total: 118_800 }),
+    ]);
+    const vp = debts.sellers.find((entry) => entry.seller === "van_phat");
+    expect(vp?.sales.map((sale) => sale.customerName)).toContain("Vạn Phát (nội bộ)");
+
+    const receivables = await blowingReceivablesByPartner(env);
+    expect(receivables.total).toBe(324_000 + 118_800);
   });
 });

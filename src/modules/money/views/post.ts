@@ -148,8 +148,10 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>
       return {
         path: "/api/money/blowing/sales",
         body: {
-          buyer: command.buyer,
-          partnerId: command.partnerId,
+          buyer: command.seller ?? command.buyer,
+          seller: command.seller ?? command.buyer,
+          partnerId: command.customerId ?? command.partnerId,
+          customerId: command.customerId ?? command.partnerId,
           materialId: command.materialId,
           quantity: command.quantity,
           unitPrice: command.unitPrice,

@@ -1,4 +1,4 @@
-import { ictDaysSince, type ReceivablePartner } from "../../cash/public.ts";
+import { ictDaysSince, type BlowingInternalDebtSeller, type ReceivablePartner } from "../../cash/public.ts";
 import {
   listFilmSaleAllocations,
   listFilmSaleRecords,
@@ -78,6 +78,39 @@ export function groupReceivables(
 export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
   const [orders, partners] = await Promise.all([listOrderViews(env), listPartners(env)]);
   return groupReceivables(orders, partners, new Date());
+}
+
+export async function blowingInternalDebtsBySeller(
+  env: Env,
+): Promise<{ total: number; sellers: BlowingInternalDebtSeller[] }> {
+  const [sales, partners] = await Promise.all([listFilmSaleRecords(env), listPartners(env)]);
+  const byId = new Map(partners.map((partner) => [partner.id, partner]));
+  const grouped = new Map<string, BlowingInternalDebtSeller>();
+  for (const sale of sales) {
+    if (sale.state !== "posted") continue;
+    const seller = sale.buyer as "van_phat" | "tue_nhi";
+    const entry = grouped.get(seller) ?? { seller, total: 0, sales: [] };
+    const total = Number(sale.total);
+    entry.total += total;
+    const partner = sale.partnerId === null ? undefined : byId.get(sale.partnerId);
+    entry.sales.push({
+      id: sale.id,
+      code: sale.code,
+      createdAt: sale.createdAt.toISOString(),
+      customerId: sale.partnerId,
+      customerName: sale.partnerId === null ? "Vạn Phát (nội bộ)" : (partner?.name ?? sale.partnerId),
+      quantity: Number(sale.quantityMicros) / 1_000_000,
+      amountToCollect: total,
+    });
+    grouped.set(seller, entry);
+  }
+  const sellers = [...grouped.values()]
+    .map((entry) => ({
+      ...entry,
+      sales: entry.sales.sort((left, right) => left.createdAt.localeCompare(right.createdAt)),
+    }))
+    .sort((left, right) => right.total - left.total);
+  return { total: sellers.reduce((sum, row) => sum + row.total, 0), sellers };
 }
 
 export async function blowingReceivablesByPartner(

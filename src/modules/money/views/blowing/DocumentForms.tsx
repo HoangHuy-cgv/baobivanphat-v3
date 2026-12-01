@@ -73,20 +73,22 @@ export function FilmSaleForm({
   error,
   onClose,
 }: FormProps & { materials: readonly MaterialOption[]; parties: readonly PartyOption[] }) {
-  const [buyer, setBuyer] = useState<FilmBuyer>("van_phat");
-  const [partnerId, setPartnerId] = useState("");
+  const [seller, setSeller] = useState<FilmBuyer>("van_phat");
+  const [customerId, setCustomerId] = useState("");
   const [materialId, setMaterialId] = useState(materials[0]?.id ?? "");
   const [quantity, setQuantity] = useState("");
   const [unitPrice, setUnitPrice] = useState("");
   const [note, setNote] = useState("");
   const price = Number(unitPrice);
   const command: MoneyCommand | null =
-    materialId === "" || quantity.trim() === "" || !Number.isInteger(price) || price <= 0 || (buyer === "tue_nhi" && partnerId === "")
+    materialId === "" || quantity.trim() === "" || !Number.isInteger(price) || price <= 0 || (seller === "tue_nhi" && customerId === "")
       ? null
       : {
           kind: "create-film-sale",
-          buyer,
-          partnerId: buyer === "tue_nhi" ? partnerId : null,
+          buyer: seller,
+          seller,
+          partnerId: seller === "van_phat" && customerId === "" ? null : customerId === "" ? null : customerId,
+          customerId: seller === "van_phat" && customerId === "" ? null : customerId === "" ? null : customerId,
           materialId,
           quantity: quantity.trim(),
           unitPrice: price,
@@ -102,27 +104,27 @@ export function FilmSaleForm({
       >
         <ErrorStrip error={error} />
         <ChoiceButtons
-          label={labelFor("field", "film_buyer")}
+          label={labelFor("field", "film_seller")}
           testId="blowing-sale-buyer"
-          value={buyer}
+          value={seller}
           options={[
             { id: "van_phat", label: labelFor("film_sale_buyer", "van_phat") },
             { id: "tue_nhi", label: labelFor("film_sale_buyer", "tue_nhi") },
           ]}
           onChange={(next) => {
-            setBuyer(next);
-            if (next === "van_phat") setPartnerId("");
+            setSeller(next);
           }}
         />
-        {buyer === "tue_nhi" ? (
-          <Picker
-            label={labelFor("entity", "partner")}
-            testId="blowing-sale-partner"
-            value={partnerId}
-            options={parties.map((party) => ({ id: party.id, label: `${party.code} · ${party.name}` }))}
-            onChange={setPartnerId}
-          />
-        ) : null}
+        <Picker
+          label={labelFor("entity", "partner")}
+          testId="blowing-sale-partner"
+          value={customerId}
+          options={[
+            ...(seller === "van_phat" ? [{ id: "", label: "Vạn Phát (nội bộ)" }] : []),
+            ...parties.map((party) => ({ id: party.id, label: `${party.code} · ${party.name}` })),
+          ]}
+          onChange={setCustomerId}
+        />
         <Picker
           label={labelFor("entity", "material")}
           testId="blowing-sale-material"

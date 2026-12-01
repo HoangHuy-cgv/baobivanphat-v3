@@ -38,6 +38,8 @@ export default function BlowingPage() {
   const openId = params.get("open");
   const composeParam = params.get("compose") as ComposeDocument | null;
   const panelParam = params.get("panel") as BlowingPanel | null;
+  const sellerParam = params.get("seller");
+  const sellerFilter = sellerParam === "van_phat" || sellerParam === "tue_nhi" ? sellerParam : null;
   const panel = panelParam !== null && PANELS.has(panelParam) ? panelParam : null;
   const saleId = params.get("sale");
   const tradeId = params.get("trade");
@@ -58,6 +60,16 @@ export default function BlowingPage() {
     desk.outputs.map((output) => output.month),
   );
   const outputs = desk.outputs.filter((output) => output.month === resolved.month);
+  const visibleSales =
+    sellerFilter === null ? resolved.sales : resolved.sales.filter((sale) => (sale.seller ?? sale.buyer) === sellerFilter);
+  const visibleTrades =
+    sellerFilter === null
+      ? desk.trades
+      : desk.trades.filter((trade) =>
+          trade.seller === "blowing_machine"
+            ? sellerFilter === "van_phat"
+            : trade.partnerId !== null && sellerFilter === "tue_nhi",
+        );
   const selectedSale = resolved.sales.find((sale) => sale.id === saleId);
   const selectedTrade = desk.trades.find((trade) => trade.id === tradeId);
 
@@ -87,6 +99,16 @@ export default function BlowingPage() {
       next.delete("panel");
       next.delete("sale");
       next.delete("trade");
+    });
+  }
+
+  function handleSeller(next: "van_phat" | "tue_nhi" | null): void {
+    updateParams((params) => {
+      if (next === null) params.delete("seller");
+      else params.set("seller", next);
+      params.delete("open");
+      params.delete("sale");
+      params.delete("trade");
     });
   }
 
@@ -198,6 +220,33 @@ export default function BlowingPage() {
           >
             Chứng từ
           </button>
+          <button
+            type="button"
+            className="money-span__chip"
+            data-testid="blowing-seller-all"
+            aria-pressed={sellerFilter === null}
+            onClick={() => handleSeller(null)}
+          >
+            Tất cả
+          </button>
+          <button
+            type="button"
+            className="money-span__chip"
+            data-testid="blowing-seller-van-phat"
+            aria-pressed={sellerFilter === "van_phat"}
+            onClick={() => handleSeller(sellerFilter === "van_phat" ? null : "van_phat")}
+          >
+            Vạn Phát
+          </button>
+          <button
+            type="button"
+            className="money-span__chip"
+            data-testid="blowing-seller-tue-nhi"
+            aria-pressed={sellerFilter === "tue_nhi"}
+            onClick={() => handleSeller(sellerFilter === "tue_nhi" ? null : "tue_nhi")}
+          >
+            Tuệ Nhi
+          </button>
         </div>
         <div className="money-filter__tools">
           <SearchField
@@ -249,7 +298,27 @@ export default function BlowingPage() {
           <span className="money-kpi__label">{labelFor("accounting_unit", "blowing_fund")}</span>
           <span className="money-kpi__value">{formatDong(desk.board.blowing.fund)}</span>
         </div>
+        <div className="money-kpi money-kpi--static" data-tone="receivable">
+          <span className="money-kpi__label">Người bán nợ Máy thổi</span>
+          <span className="money-kpi__value">{formatDong(desk.board.blowingInternalDebts.total)}</span>
+        </div>
+        <div className="money-kpi money-kpi--static" data-tone="payable">
+          <span className="money-kpi__label">Khách hàng nợ người bán</span>
+          <span className="money-kpi__value">{formatDong(desk.board.blowingReceivables.total)}</span>
+        </div>
       </div>
+      {desk.board.blowingInternalDebts.sellers.length === 0 ? null : (
+        <div className="money-kpis" role="region" aria-label="Nợ hai tầng Máy thổi">
+          {desk.board.blowingInternalDebts.sellers.map((entry) => (
+            <div key={entry.seller} className="money-kpi money-kpi--static" data-tone="accounts">
+              <span className="money-kpi__label">
+                {labelFor("film_sale_buyer", entry.seller)} nợ Máy thổi
+              </span>
+              <span className="money-kpi__value">{formatDong(entry.total)}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {error !== null && resolved.focus.mode === "shut" && panel === null && selectedSale === undefined ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}
@@ -260,8 +329,8 @@ export default function BlowingPage() {
       ) : (
         <BlowingDocumentsTable
           outputs={outputs}
-          sales={resolved.sales}
-          trades={desk.trades}
+          sales={visibleSales}
+          trades={visibleTrades}
           query={query}
           onOpenSale={handleOpenSale}
           onOpenTrade={handleOpenTrade}
