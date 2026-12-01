@@ -186,11 +186,10 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
   );
   await page.reload();
   await page.goto("/blowing");
-  await page.getByTestId("blowing-tab-result").click();
   await page.getByTestId("blowing-month").selectOption(MONTH);
-  await expect(page.getByTestId("blowing-result-table")).toContainText("1.500.000 đ");
-  await expect(page.getByTestId("blowing-result-table")).toContainText("650.000 đ");
-  await expect(page.getByTestId("blowing-result-table")).toContainText("850.000 đ");
+  await expect(page.locator(".money-kpi--static").nth(0)).toContainText("1.500.000 đ");
+  await expect(page.locator(".money-kpi--static").nth(1)).toContainText("650.000 đ");
+  await expect(page.locator(".money-kpi--static").nth(2)).toContainText("850.000 đ");
 
   const ignoredTotals = await api(page, "POST", "/api/money/blowing/close", {
     month: "2026-08",

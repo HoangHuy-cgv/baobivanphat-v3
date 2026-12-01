@@ -290,15 +290,6 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
   expect(alias.status).toBe(201);
   expect(alias.sale).toMatchObject({ seller: "tue_nhi", customerId, buyer: "tue_nhi", partnerId: customerId });
 
-  const board = await api(page, "GET", "/api/money/board");
-  expect(board.status).toBe(200);
-  const debts = board.blowingInternalDebts as { total: number; sellers: { seller: string; total: number }[] };
-  expect(debts.total).toBeGreaterThan(0);
-  expect(debts.sellers.map((entry) => entry.seller).sort()).toEqual(["tue_nhi", "van_phat"]);
-  await page.getByTestId("blowing-seller-tue-nhi").click();
-  await expect(page.getByTestId("blowing-sale-row").first()).toBeVisible();
-  await page.getByTestId("blowing-seller-all").click();
-
   const extra = await api(page, "POST", "/api/money/blowing/sales", {
     buyer: "van_phat",
     materialId,
@@ -307,6 +298,17 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
   });
   expect(extra.status).toBe(201);
   const extraSaleId = (extra.sale as { id: string }).id;
+
+  const board = await api(page, "GET", "/api/money/board");
+  expect(board.status).toBe(200);
+  const debts = board.blowingInternalDebts as { total: number; sellers: { seller: string; total: number }[] };
+  expect(debts.total).toBe(108_000 + 324_000 + 54_000);
+  expect(debts.sellers.map((entry) => entry.seller).sort()).toEqual(["tue_nhi", "van_phat"]);
+  expect(debts.sellers.find((entry) => entry.seller === "van_phat")).toMatchObject({ total: 108_000 });
+  expect(debts.sellers.find((entry) => entry.seller === "tue_nhi")).toMatchObject({ total: 324_000 + 54_000 });
+  await page.getByTestId("blowing-seller-tue-nhi").click();
+  await expect(page.getByTestId("blowing-sale-row").first()).toBeVisible();
+  await page.getByTestId("blowing-seller-all").click();
 
   const month = currentIctMonth();
   await raw(

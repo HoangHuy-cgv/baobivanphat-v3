@@ -30,6 +30,12 @@
   color: var(--danger);
 }
 
+.blowing-debt-memo {
+  margin: 0;
+  font-size: var(--text-compact);
+  color: var(--text-muted);
+}
+
 .money-filter {
   display: flex;
   flex-wrap: wrap;
