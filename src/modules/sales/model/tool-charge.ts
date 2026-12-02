@@ -54,7 +54,7 @@ export function approvedChargeBase(charges: readonly Pick<ToolChargeView, "state
 }
 
 export function parseChargeAmount(value: unknown): number {
-  const amount = typeof value === "string" ? Number(value.trim()) : (value as number);
+  const amount: unknown = typeof value === "string" ? Number(value.trim()) : value;
   if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
     throw new Error("invalid_tool_charge");
   }

@@ -113,8 +113,8 @@ export function parseQuoteUnitPrice(value: unknown): number {
 
 export function parseNonNegIntTool(value: unknown, label: string): number {
   if (value === null || value === undefined || value === "") return 0;
-  const parsed = typeof value === "string" ? Number(value) : (value as number);
-  if (!Number.isInteger(parsed) || parsed < 0) {
+  const parsed: unknown = typeof value === "string" ? Number(value) : value;
+  if (typeof parsed !== "number" || !Number.isInteger(parsed) || parsed < 0) {
     throw new QuotationError("invalid_tool_charge", `${label} must be a non-negative integer`);
   }
   return parsed;
@@ -128,14 +128,14 @@ export function parseColorCount(
   if (printType !== "rotogravure") return null;
   if (hasCylinder === true) {
     if (rawColorCount === null || rawColorCount === undefined || rawColorCount === "") return null;
-    const count = typeof rawColorCount === "string" ? Number(rawColorCount) : (rawColorCount as number);
-    if (!Number.isInteger(count) || count < 1) {
+    const count: unknown = typeof rawColorCount === "string" ? Number(rawColorCount) : rawColorCount;
+    if (typeof count !== "number" || !Number.isInteger(count) || count < 1) {
       throw new QuotationError("invalid_color_count", "color count must be >= 1 when supplied");
     }
     return count;
   }
-  const count = typeof rawColorCount === "string" ? Number(rawColorCount) : (rawColorCount as number);
-  if (!Number.isInteger(count) || count < 1) {
+  const count: unknown = typeof rawColorCount === "string" ? Number(rawColorCount) : rawColorCount;
+  if (typeof count !== "number" || !Number.isInteger(count) || count < 1) {
     throw new QuotationError("invalid_color_count", "rotogravure quote without cylinder requires >= 1 colors");
   }
   return count;
