@@ -1,7 +1,6 @@
 import type { Env } from "../../platform/public.ts";
 import { prepareChangeStatement } from "../../platform/public.ts";
 import { listMaterials } from "../../catalog/public.ts";
-import type { StockUnit } from "../../supply/public.ts";
 import {
   isStage,
   parseQuantityMicros,
@@ -11,6 +10,7 @@ import {
   type ScrapKind,
   type Stage,
 } from "../model/production.ts";
+import { isOneOf } from "../model/record.ts";
 import { loadContext, postMovements, workOrderMovement, type ProductionContext } from "./context.ts";
 import { lineLedgerStatements } from "./ledger.ts";
 import { viewOf } from "./orders.ts";
@@ -22,10 +22,6 @@ import {
 } from "./board.ts";
 import { json, optionalText, readBody, withSession } from "./session.ts";
 import type { StageRow } from "./store.ts";
-
-function member<T extends string>(values: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (values as readonly string[]).includes(value);
-}
 
 function stageOf(context: ProductionContext, name: string): StageRow {
   if (!isStage(name)) throw new ProductionError("stage_not_found", `${name} names no stage`);
@@ -96,7 +92,7 @@ export function addStageOutput(env: Env, request: Request, id: string, stageName
             materialId: null,
             productId: context.order.productId,
             warehouse: "van_phat",
-            unit: unit as StockUnit,
+            unit,
             quantityMicros,
             workOrderId: id,
             lineId: stage.id,
@@ -166,7 +162,7 @@ export function correctStageOutput(env: Env, request: Request, id: string, stage
             materialId: null,
             productId: context.order.productId,
             warehouse: "van_phat",
-            unit: unit as StockUnit,
+            unit,
             quantityMicros: delta,
             workOrderId: id,
             lineId: stage.id,
@@ -191,7 +187,7 @@ type ScrapInput = { kind: ScrapKind; quantityMicros: number };
 
 function parseScrap(body: Record<string, unknown>): ScrapInput {
   const kind = optionalText(body.scrapKind);
-  if (!member(SCRAP_KINDS, kind)) {
+  if (!isOneOf(SCRAP_KINDS, kind)) {
     throw new ProductionError("missing_scrap_weigh", "a stage closes with one scrap weigh");
   }
   return { kind, quantityMicros: parseQuantityMicros(body.scrapQuantity, "kg", true) };
@@ -238,7 +234,7 @@ export function completeStage(env: Env, request: Request, id: string, stageName:
             materialId,
             productId: null,
             warehouse: "van_phat",
-            unit: "kg" as StockUnit,
+            unit: "kg",
             quantityMicros: scrap.quantityMicros,
             workOrderId: id,
             lineId: stage.id,

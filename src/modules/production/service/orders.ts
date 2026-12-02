@@ -11,6 +11,7 @@ import {
   ProductionError,
   type WorkOrderOrigin,
 } from "../model/production.ts";
+import { isOneOf, isRecord } from "../model/record.ts";
 import {
   planFor,
   readSalesIndex,
@@ -26,9 +27,6 @@ import { readWorkOrderRow } from "./store.ts";
 import { workOrderView } from "./views.ts";
 
 type MaterialPlan = { materialId: string; unit: StockUnit; quantityMicros: number };
-function member<T extends string>(values: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (values as readonly string[]).includes(value);
-}
 
 function unitOf(material: CatalogMaterial | undefined): StockUnit {
   return material?.unit ?? "kg";
@@ -87,7 +85,7 @@ async function creationOf(
   body: Record<string, unknown>,
   sales: SalesIndex | null,
 ): Promise<Creation> {
-  if (!member(WORK_ORDER_ORIGINS, body.origin)) {
+  if (!isOneOf(WORK_ORDER_ORIGINS, body.origin)) {
     throw new ProductionError("invalid_origin", "origin is sales or stock");
   }
   if (body.origin === "sales") {
@@ -241,7 +239,7 @@ export function editWorkOrder(env: Env, request: Request, id: string): Promise<R
     const seconds = Math.floor(Date.now() / 1000);
     if (Array.isArray(body.lines)) {
       const parsed = body.lines.map((entry) => {
-        const item = entry !== null && typeof entry === "object" ? (entry as Record<string, unknown>) : {};
+        const item = isRecord(entry) ? entry : {};
         const materialId = optionalText(item.materialId);
         if (materialId === null) throw new ProductionError("invalid_material", "a material line names its material");
         const material = catalog.get(materialId);
@@ -283,7 +281,7 @@ export function approveWorkOrder(env: Env, request: Request, id: string): Promis
         materialId: line.materialId,
         productId: line.productId,
         warehouse: "van_phat" as const,
-        unit: line.unit as StockUnit,
+        unit: line.unit,
         quantityMicros: -line.quantityMicros,
       })),
       "insufficient_raw_material",
@@ -299,7 +297,7 @@ export function approveWorkOrder(env: Env, request: Request, id: string): Promis
           materialId: line.materialId,
           productId: line.productId,
           warehouse: "van_phat",
-          unit: line.unit as StockUnit,
+          unit: line.unit,
           quantityMicros: -line.quantityMicros,
           workOrderId: id,
           lineId: line.id,

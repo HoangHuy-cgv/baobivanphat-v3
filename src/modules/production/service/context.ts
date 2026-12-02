@@ -116,7 +116,7 @@ export function workOrderMovement(input: {
     warehouse: input.warehouse,
     unit: input.unit,
     quantityMicros: input.quantityMicros,
-    referenceType: "work_order" as StockMovement["referenceType"],
+    referenceType: "work_order",
     referenceId: input.workOrderId,
     referenceLineId: input.lineId,
   };
