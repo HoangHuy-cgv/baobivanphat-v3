@@ -22,6 +22,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 - Never weaken an assertion or skip a check.
 - `.cloudflare/state` holds imported real data; never wipe it. `.cloudflare/state-e2e` is disposable.
 - Save the command's real output to the proof file. A summary is not a log.
+- One job, one PR: behavior/test, its feature-map row and its BACKLOG row together; a standalone docs change is its own small PR.
 
 ## Pointers
 
