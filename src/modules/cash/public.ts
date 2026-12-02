@@ -1,4 +1,4 @@
-export { ownerOfPartner, ownerShare, parseOwner, settlementEvent, settlementNote, settlementOf } from "./model/blowing-payout.ts";
+export { ownerOfPartner, ownerShare, parseOwner, settlementEvent, settlementNote, settlementOf, type SettlementRow } from "./model/blowing-payout.ts";
 export {
   accountBoard,
   type AccountBalance,

@@ -3,6 +3,7 @@ import {
   hoChiMinhMonth,
   listLedgerBlowingRows,
   parseAccount,
+  parseCategoryOf,
   type BlowingLine,
   type MoneyBoard,
 } from "../../cash/public.ts";
@@ -13,11 +14,12 @@ export async function blowingBoard(env: Env): Promise<MoneyBoard["blowing"]> {
   const [rawRows, sales] = await Promise.all([listLedgerBlowingRows(env), filmSaleViews(env)]);
   const rows: BlowingLine[] = rawRows.map((raw) => {
     const createdAt = new Date(Number(raw.createdAtSec) * 1000);
+    const kind = raw.kind === "receive" ? "receive" : "pay";
     return {
       id: raw.id,
       code: raw.code,
-      kind: raw.kind === "receive" ? "receive" : "pay",
-      category: raw.category as BlowingLine["category"],
+      kind,
+      category: parseCategoryOf(kind, raw.category),
       account: parseAccount(raw.account),
       unit: "blowing_machine",
       amount: Number(raw.amount),

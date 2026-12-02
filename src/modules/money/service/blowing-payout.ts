@@ -14,6 +14,7 @@ import {
   settlementEvent,
   settlementNote,
   settlementOf,
+  type SettlementRow,
 } from "../../cash/public.ts";
 import { textOrNull } from "../../platform/public.ts";
 import {
@@ -54,9 +55,9 @@ export async function createBlowingPayout(
     }
 
     const settled = await listPostedBlowingSettlementRows(env, month);
-    const rows = settled.map((row) => ({
+    const rows: SettlementRow[] = settled.map((row) => ({
       owner: ownerOfPartner(row.partnerId),
-      kind: (row.kind === "receive" ? "receive" : "pay") as "receive" | "pay",
+      kind: row.kind === "receive" ? "receive" : "pay",
       amount: Number(row.amount),
     }));
     const state = settlementOf(owner, ownerShare(close, owner), rows);

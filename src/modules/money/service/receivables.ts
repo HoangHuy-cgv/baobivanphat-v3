@@ -2,6 +2,7 @@ import { hoChiMinhMonth, ictDaysSince, type BlowingInternalDebtSeller, type Rece
 import {
   listFilmSaleAllocations,
   listFilmSaleRecords,
+  parseFilmBuyer,
   postedFilmSalePaid,
   type BlowingReceivablePartner,
 } from "../../cash/public.ts";
@@ -90,7 +91,7 @@ export async function blowingInternalDebtsBySeller(
   for (const sale of sales) {
     if (sale.state !== "posted") continue;
     if (hoChiMinhMonth(sale.createdAt) !== month) continue;
-    const seller = sale.buyer as "van_phat" | "tue_nhi";
+    const seller = parseFilmBuyer(sale.buyer);
     const entry = grouped.get(seller) ?? { seller, total: 0, sales: [] };
     const total = Number(sale.total);
     entry.total += total;
@@ -138,7 +139,7 @@ export async function blowingReceivablesByPartner(
       name: partner?.name ?? "",
       role: partner === undefined ? "customer" : roleOf(partner),
       paymentMode: partner?.paymentMode ?? "credit",
-      channel: sale.buyer as BlowingReceivablePartner["channel"],
+      channel: parseFilmBuyer(sale.buyer),
       totalBilled: 0,
       totalPaid: 0,
       receivable: 0,

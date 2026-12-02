@@ -21,6 +21,7 @@ import {
   parseCategoryOf,
   parsePageQuery,
   parseVoucherAmount,
+  parseVoucherRefType,
   parseVoucherState,
   readFilmSaleRecord,
   readVoucherLine,
@@ -39,7 +40,6 @@ import {
   type LedgerRow,
   type PageQuery,
   type TimeSpan,
-  type VoucherCategory,
   type VoucherHistoryEntry,
   type VoucherKind,
   type VoucherLineInput,
@@ -70,7 +70,7 @@ export async function remainingRefundCredit(
   return refundCreditFor(
     env,
     partnerId,
-    reference.referenceType as VoucherLineInput["referenceType"],
+    parseVoucherRefType(reference.referenceType),
     reference.referenceId,
     excludeVoucherId,
   );
@@ -108,6 +108,7 @@ export async function buildVoucherView(
   env: Env,
   row: CashVoucherRow,
 ): Promise<VoucherView> {
+  const kind = row.kind === "receive" ? "receive" : "pay";
   const lines = await listVoucherLines(env, row.id);
   const allocatedAmount = lines.reduce((sum, entry) => sum + entry.allocatedAmount, 0);
   const refunded = row.kind === "receive" ? await refundedForVoucher(env, row.id) : 0;
@@ -121,7 +122,7 @@ export async function buildVoucherView(
     resolveReferenceCodes(env, lines),
   ]);
   const lineViews = lines.map((line) => {
-    const referenceType = line.referenceType as VoucherLineInput["referenceType"];
+    const referenceType = parseVoucherRefType(line.referenceType);
     return {
       id: line.id,
       referenceType,
@@ -144,8 +145,8 @@ export async function buildVoucherView(
   return {
     id: row.id,
     code: row.code,
-    kind: row.kind === "receive" ? "receive" : "pay",
-    category: row.category as VoucherView["category"],
+    kind,
+    category: parseCategoryOf(kind, row.category),
     partnerId: row.partnerId,
     partnerCode: partner?.code ?? null,
     partnerName: partner?.name ?? null,
@@ -462,9 +463,8 @@ export async function updateDraftVoucher(
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_voucher_amount", "edit payload must be an object");
     }
-    const category = current.category as VoucherCategory;
     const kind = current.kind === "receive" ? "receive" : "pay";
-    categorySpec(kind, category);
+    const category = parseCategoryOf(kind, current.category);
     const amount = Object.hasOwn(raw, "amount") ? parseVoucherAmount(raw.amount) : current.amount;
     const account = Object.hasOwn(raw, "account") ? parseAccount(raw.account) : parseAccount(current.account);
     const unit = Object.hasOwn(raw, "unit")
@@ -645,19 +645,25 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
     const rawState = url.searchParams.get("state") ?? "all";
     let state: LedgerFilter = "all";
     if (rawState !== "all") {
-      if (!(LEDGER_FILTER_STATES as readonly string[]).includes(rawState)) {
+      for (const candidate of LEDGER_FILTER_STATES) {
+        if (rawState === candidate) state = candidate;
+      }
+      if (state === "all") {
         throw new MoneyError("invalid_voucher_state", `${rawState} is not a voucher state`);
       }
-      state = rawState as LedgerFilter;
     }
     const page = parsePageQuery(url.searchParams);
     const query = url.searchParams.get("q")?.trim() ?? "";
     const rawSpan = url.searchParams.get("span") ?? "all";
-    if (!(TIME_SPAN_IDS as readonly string[]).includes(rawSpan)) {
+    let span: TimeSpan | null = null;
+    for (const candidate of TIME_SPAN_IDS) {
+      if (rawSpan === candidate) span = candidate;
+    }
+    if (span === null) {
       throw new MoneyError("invalid_span", `${rawSpan} is not a time span`);
     }
     return json(
-      await listVoucherPage(env, rawKind, state, query, page, rawSpan as TimeSpan),
+      await listVoucherPage(env, rawKind, state, query, page, span),
       200,
     );
   } catch (error) {
@@ -716,7 +722,7 @@ export async function approveVoucher(
         throw new MoneyError("invalid_partner", `${current.partnerId} is no active partner`);
       }
       const lines = (await listVoucherLines(env, current.id)).map((line) => ({
-        referenceType: line.referenceType as VoucherLineInput["referenceType"],
+        referenceType: parseVoucherRefType(line.referenceType),
         referenceId: line.referenceId,
         allocatedAmount: line.allocatedAmount,
       }));
@@ -962,7 +968,7 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
 
   return [...rows]
     .sort((left, right) => right.createdAt.getTime() - left.createdAt.getTime())
-    .map((row) => {
+    .map((row): VoucherRow => {
       const allocatedAmount = lines
         .filter((line) => line.cashVoucherId === row.id)
         .reduce((sum, line) => sum + line.allocatedAmount, 0);
@@ -977,14 +983,14 @@ export async function listCashVouchers(env: Env): Promise<VoucherRow[]> {
       return {
         id: row.id,
         code: row.code,
-        kind: row.kind === "receive" ? ("receive" as const) : ("pay" as const),
-        category: row.category as VoucherCategory,
+        kind: row.kind === "receive" ? "receive" : "pay",
+        category: parseCategoryOf(row.kind === "receive" ? "receive" : "pay", row.category),
         partnerId: row.partnerId,
         partnerName: row.partnerId === null ? null : (partners.get(row.partnerId) ?? null),
         employeeId: row.employeeId,
         employeeName: row.employeeId === null ? null : (people.get(row.employeeId) ?? null),
         account: parseAccount(row.account),
-        unit: parseAccountingUnit(row.unit) as "van_phat" | "blowing_machine",
+        unit: parseAccountingUnit(row.unit),
         amount: row.amount,
         allocatedAmount,
         unallocatedAmount,

@@ -6,6 +6,7 @@ import {
   listFilmSaleRecords,
   listPostedBlowingRows,
   MoneyError,
+  parseFilmSaleState,
   readCloseRow,
   type BlowingCloseRow,
 } from "../../cash/public.ts";
@@ -74,7 +75,7 @@ export async function closeBlowingMonthRecord(
   const [sales, vouchers] = await Promise.all([listFilmSaleRecords(env), listPostedBlowingRows(env)]);
   const summary = summarizeBlowing(
     sales.map((sale) => ({
-      state: sale.state as "posted" | "cancel",
+      state: parseFilmSaleState(sale.state),
       subtotal: Number(sale.subtotal),
       month: hoChiMinhMonth(sale.createdAt),
     })),

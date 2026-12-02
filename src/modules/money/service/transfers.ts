@@ -8,9 +8,9 @@ import {
   parseAccount,
   parseAccountingUnit,
   parseTransferInput,
+  parseTransferState,
   readTransferRecord,
   type CashTransferRow,
-  type TransferState,
   type TransferView,
 } from "../../cash/public.ts";
 import {
@@ -32,7 +32,7 @@ function toView(row: CashTransferRow): TransferView {
     unit: parseAccountingUnit(row.unit),
     amount: row.amount,
     note: row.note,
-    state: row.state as TransferState,
+    state: parseTransferState(row.state),
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
   };
