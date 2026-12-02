@@ -37,8 +37,9 @@ import {
   allowed,
   forbidden,
   json,
+  jsonRecord,
   mayOpen,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
   type SalesSession,
@@ -70,10 +71,10 @@ type ResolvedLine = {
 };
 
 function parseRawLine(raw: unknown): RawIncomingLine {
-  if (raw === null || typeof raw !== "object") {
+  const body = jsonRecord(raw);
+  if (body === null) {
     throw new SalesError("invalid_quantity", "a line names a product and a quantity");
   }
-  const body = raw as Record<string, unknown>;
   return {
     id: textOrNull(body.id),
     productId: typeof body.productId === "string" ? body.productId.trim() : "",
@@ -270,8 +271,7 @@ export async function updateOrder(env: Env, request: Request, orderId: string): 
     if (bundle.order.state === "cancel") {
       return fail(new SalesError("invalid_order_state", "a cancelled order is never edited back to life"));
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    const body = raw !== null && typeof raw === "object" ? raw : {};
+    const body = (await readJsonRecord(request)) ?? {};
     return await editSaleOrDraft(env, session, bundle, body, bundle.order.state === "sale" ? "sale" : "draft");
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
@@ -404,7 +404,7 @@ async function editSaleOrDraft(
   if (cohesion) throw new SalesError(cohesion, cohesion);
 
   const isCustomGroup = resolvedLines.some((line) =>
-    (CUSTOM_OWNED_GROUPS as readonly string[]).includes(line.product.productGroup),
+    CUSTOM_OWNED_GROUPS.includes(line.product.productGroup),
   );
   if (isCustomGroup && hasMixedPhysicalSpecs(resolvedLines.map((line) => line.product.spec))) {
     throw new SalesError("mixed_spec", "custom order lines must share one physical spec");

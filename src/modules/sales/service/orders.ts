@@ -25,6 +25,7 @@ import {
   parsePrintType,
   parseProductGroup,
   parseQuantityMicros,
+  parseRoute,
   parseUnitPrice,
   validateOrderCohesion,
   validateToolCharge,
@@ -46,8 +47,9 @@ import {
   allowed,
   forbidden,
   json,
+  jsonRecord,
   mayOpen,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -99,7 +101,7 @@ function asLine(row: typeof salesOrderLine.$inferSelect): StoredLine {
     productName: row.productName,
     productGroup: parseProductGroup(row.productGroup),
     printType: parsePrintType(row.printType),
-    route: row.route === null ? null : (row.route as StoredLine["route"]),
+    route: parseRoute(row.route),
     quantity: microsToQuantity(row.quantityMicros),
     quantityMicros: row.quantityMicros,
     unitPrice: row.unitPrice,
@@ -247,8 +249,8 @@ type ParsedLine = {
 
 export function parseToolAmount(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
-  const amount = typeof value === "string" ? Number(value) : (value as number);
-  if (!Number.isInteger(amount) || amount < 0) {
+  const amount: unknown = typeof value === "string" ? Number(value) : value;
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount < 0) {
     throw new SalesError("invalid_tool_charge", "a tool amount is a whole number at zero or above");
   }
   return amount;
@@ -295,10 +297,10 @@ function parseLineInput(
   products: Map<string, CatalogProduct>,
   role: string,
 ): ParsedLine {
-  if (raw === null || typeof raw !== "object") {
+  const body = jsonRecord(raw);
+  if (body === null) {
     throw new SalesError("invalid_quantity", "a line names a product and a quantity");
   }
-  const body = raw as Record<string, unknown>;
   const productId = typeof body.productId === "string" ? body.productId : "";
   const product = products.get(productId);
   if (!product) throw new SalesError("product_not_found", `${productId} names no stored product`);
@@ -366,7 +368,7 @@ async function parseCreateInput(
   const group = parsed[0]?.product.productGroup;
   if (
     group &&
-    (CUSTOM_OWNED_GROUPS as readonly string[]).includes(group) &&
+    CUSTOM_OWNED_GROUPS.includes(group) &&
     hasMixedPhysicalSpecs(parsed.map((line) => line.product.spec))
   ) {
     throw new SalesError("mixed_spec", "custom order lines must share one physical spec");
@@ -668,8 +670,8 @@ export async function createOrder(env: Env, request: Request): Promise<Response>
   if (!session) return unauthorized();
   if (!allowed(session, DRAFT_ACTION)) return forbidden();
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    if (!raw || typeof raw !== "object") {
+    const raw = await readJsonRecord(request);
+    if (raw === null) {
       throw new SalesError("invalid_customer", "an order names its customer");
     }
     let input: CreateInput;

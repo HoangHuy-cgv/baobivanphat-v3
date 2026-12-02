@@ -40,8 +40,9 @@ import {
   allowedOnQuotations,
   forbidden,
   json,
+  jsonRecord,
   mayOpenQuotations,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -55,9 +56,8 @@ function quotationFail(error: QuotationError): Response {
 function parseJsonSpec(raw: string): Record<string, unknown> {
   try {
     const parsed: unknown = JSON.parse(raw);
-    return parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)
-      ? (parsed as Record<string, unknown>)
-      : {};
+    if (Array.isArray(parsed)) return {};
+    return jsonRecord(parsed) ?? {};
   } catch {
     return {};
   }
@@ -224,8 +224,8 @@ export async function createQuotation(env: Env, request: Request): Promise<Respo
   if (!allowedOnQuotations(session, "create_or_edit_quotation")) return forbidden();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    if (!raw || typeof raw !== "object") {
+    const raw = await readJsonRecord(request);
+    if (raw === null) {
       throw new QuotationError("invalid_customer", "quotation payload must be an object");
     }
     if (session.role === "sales" && typeof raw.customerId === "string") {
@@ -312,8 +312,8 @@ export async function updateQuotation(
     if (bundle.row.state !== "pending_price") {
       throw new QuotationError("invalid_quotation_state", "only pending_price quotations can be edited");
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    if (!raw || typeof raw !== "object") {
+    const raw = await readJsonRecord(request);
+    if (raw === null) {
       throw new QuotationError("invalid_spec", "quotation payload must be an object");
     }
     if (session.role === "sales" && typeof raw.customerId === "string") {
@@ -386,8 +386,8 @@ export async function priceQuotation(
     if (bundle.row.state !== "pending_price") {
       throw new QuotationError("invalid_quotation_state", "only pending_price quotations can be priced");
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    if (!raw || typeof raw !== "object") {
+    const raw = await readJsonRecord(request);
+    if (raw === null) {
       throw new QuotationError("line_missing_price", "pricing payload must be an object");
     }
     const productGroup: ProductGroup = parseQuoteProductGroup(bundle.row.productGroup);
@@ -404,7 +404,7 @@ export async function priceQuotation(
     } else {
       for (const item of rawLines) {
         if (item === null || typeof item !== "object") continue;
-        const line = item as Record<string, unknown>;
+        const line = jsonRecord(item) ?? {};
         const lineId = typeof line.lineId === "string" ? line.lineId : typeof line.id === "string" ? line.id : "";
         if (lineId === "") continue;
         byLineId.set(lineId, {
@@ -541,8 +541,8 @@ export async function rejectQuotation(
     } else {
       throw new QuotationError("invalid_quotation_state", "quotation cannot be rejected in current state");
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
+    const raw = await readJsonRecord(request);
+    const reason = raw === null ? null : textOrNull(raw.reason);
     if (reason === null) {
       throw new QuotationError("missing_reason", "rejection requires a reason");
     }
@@ -587,8 +587,8 @@ export async function cancelQuotation(
     if (bundle.row.state !== "pending_price" && bundle.row.state !== "priced") {
       throw new QuotationError("invalid_quotation_state", "only unconverted quotations can cancel");
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
+    const raw = await readJsonRecord(request);
+    const reason = raw === null ? null : textOrNull(raw.reason);
     const now = new Date();
     await dbFor(env)
       .update(quotation)
@@ -634,7 +634,7 @@ export async function convertQuotation(
       throw new QuotationError("quotation_not_convertible", "quotation must be priced and unexpired to convert");
     }
 
-    const raw = ((await readJson(request)) as Record<string, unknown> | null) ?? {};
+    const raw = (await readJsonRecord(request)) ?? {};
     const productGroup = parseQuoteProductGroup(bundle.row.productGroup);
     const printType = parseQuotePrintType(bundle.row.printType);
     const isCustomGroup = isCustomOwnedGroup(productGroup);
@@ -643,10 +643,7 @@ export async function convertQuotation(
       throw new QuotationError("missing_brand", "bulk stock quotation needs brand before conversion");
     }
 
-    const qtyOverrides =
-      raw.quantities !== null && typeof raw.quantities === "object" && !Array.isArray(raw.quantities)
-        ? (raw.quantities as Record<string, unknown>)
-        : {};
+    const qtyOverrides = Array.isArray(raw.quantities) ? {} : (jsonRecord(raw.quantities) ?? {});
     const lineQuantities = new Map<string, number>();
     for (const line of bundle.lines) {
       if (line.unitPrice === null || line.moqMicros === null) {
@@ -705,12 +702,9 @@ export async function convertQuotation(
       printType === "rotogravure" && bundle.row.hasCylinder === false ? bundle.row.cylinderUnitPrice : 0;
     const plateFee = printType === "offset" ? bundle.row.plateFee : 0;
 
-    const lineDesignOverrides =
-      raw.designFileKeys !== null &&
-      typeof raw.designFileKeys === "object" &&
-      !Array.isArray(raw.designFileKeys)
-        ? (raw.designFileKeys as Record<string, unknown>)
-        : {};
+    const lineDesignOverrides = Array.isArray(raw.designFileKeys)
+      ? {}
+      : (jsonRecord(raw.designFileKeys) ?? {});
     const { id: orderId, code: orderCode } = await persistOrderRecord(
       env,
       {

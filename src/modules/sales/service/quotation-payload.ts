@@ -18,6 +18,7 @@ import {
   parseQuoteQuantityMicros,
 } from "../model/quotation.ts";
 import { hasMixedPhysicalSpecs, ownOrder } from "./orders.ts";
+import { jsonRecord } from "./session.ts";
 import { resolveDesignFileKey } from "./uploads.ts";
 
 type ParsedQuoteLine = {
@@ -75,11 +76,10 @@ export async function parseQuotePayload(
   }
 
   const existingIds = rawLines
-    .map((line) =>
-      line !== null && typeof line === "object" && typeof (line as Record<string, unknown>).productId === "string"
-        ? ((line as Record<string, unknown>).productId as string).trim()
-        : "",
-    )
+    .map((line) => {
+      const record = jsonRecord(line);
+      return record !== null && typeof record.productId === "string" ? record.productId.trim() : "";
+    })
     .filter((id) => id !== "");
   const catalogProducts = await readProducts(env, existingIds);
 
@@ -89,7 +89,7 @@ export async function parseQuotePayload(
     if (item === null || typeof item !== "object") {
       throw new QuotationError("invalid_spec", "quotation line must be an object");
     }
-    const line = item as Record<string, unknown>;
+    const line = jsonRecord(item) ?? {};
     const quantityMicros = parseQuoteQuantityMicros(line.quantity, productGroup);
     const productId =
       typeof line.productId === "string" && line.productId.trim() !== ""
@@ -135,7 +135,7 @@ export async function parseQuotePayload(
     const rawName = typeof line.productName === "string" ? line.productName.trim() : "";
     const specRaw =
       line.spec !== null && typeof line.spec === "object" && !Array.isArray(line.spec)
-        ? (line.spec as Record<string, unknown>)
+        ? (jsonRecord(line.spec) ?? line)
         : line;
     let specInput: ProductInput;
     try {
