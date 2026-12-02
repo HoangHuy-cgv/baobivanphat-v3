@@ -10,6 +10,7 @@ import {
   type MaterialGroup,
   type MaterialRow,
 } from "../../model/material.ts";
+import { isOneOf } from "../../model/record.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { DrawerFooter } from "../../../platform/public.ts";
 import {
@@ -407,11 +408,7 @@ export function MaterialForm({
             value={group ?? ""}
             onChange={(event) => {
               const next = event.target.value;
-              setGroup(
-                (MATERIAL_GROUPS as readonly string[]).includes(next)
-                  ? (next as MaterialGroup)
-                  : null,
-              );
+              setGroup(isOneOf(MATERIAL_GROUPS, next) ? next : null);
             }}
             aria-label={TERM.material_group}
             data-testid={`${scope}-group`}
