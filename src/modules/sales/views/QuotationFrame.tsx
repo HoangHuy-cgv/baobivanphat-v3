@@ -135,8 +135,7 @@ export function QuotationFrame({
       const body = await readJson<OrderHistoryBody>(res);
       if (seqRef.current !== seq) return;
       setHistoryState({ quoteId, entries: body.history });
-    } catch (error) {
-      console.warn("quotation history load failed", { quoteId, error });
+    } catch {
       if (seqRef.current === seq) setHistoryState({ quoteId, entries: [] });
     }
   }

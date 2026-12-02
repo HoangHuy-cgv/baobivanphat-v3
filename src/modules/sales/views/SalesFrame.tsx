@@ -261,8 +261,7 @@ export function SalesFrame({
         ];
         if (viewSeq.current === token) setHistoryState({ orderId, entries: combined });
       }
-    } catch (error) {
-      console.warn("sales workspace/history load failed", { orderId, error });
+    } catch {
       if (viewSeq.current === token) setHistoryState({ orderId, entries: [] });
     }
   }
