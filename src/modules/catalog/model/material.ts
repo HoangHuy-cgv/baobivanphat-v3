@@ -1,4 +1,5 @@
 import { displayName } from "./name.ts";
+import { isOneOf, isRecord } from "./record.ts";
 
 export const MATERIAL_GROUPS = [
   "film",
@@ -116,11 +117,11 @@ const GROUP_KINDS: Record<MaterialGroup, readonly string[] | null> = {
 };
 
 function isGroup(value: string): value is MaterialGroup {
-  return (MATERIAL_GROUPS as readonly string[]).includes(value);
+  return isOneOf(MATERIAL_GROUPS, value);
 }
 
 function isUnit(value: string): value is MaterialUnit {
-  return (MATERIAL_UNITS as readonly string[]).includes(value);
+  return isOneOf(MATERIAL_UNITS, value);
 }
 
 function attrError(message: string): never {
@@ -207,7 +208,7 @@ function parsePositiveInt(value: unknown): number | null {
 function parsePly(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
   const parsed = typeof value === "number" ? value : Number(value);
-  if (!Number.isInteger(parsed) || !(PLY_VALUES as readonly number[]).includes(parsed)) {
+  if (!Number.isInteger(parsed) || !isOneOf(PLY_VALUES, parsed)) {
     attrError("ply is 3, 5, or empty");
   }
   return parsed;
@@ -266,10 +267,10 @@ function parseField(
 }
 
 export function parseMaterialInput(raw: unknown): MaterialInput {
-  if (raw === null || typeof raw !== "object") {
+  if (!isRecord(raw)) {
     throw new MaterialError("invalid_name", "a material is an object");
   }
-  const record = raw as Record<string, unknown>;
+  const record = raw;
   const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
     throw new MaterialError("invalid_name", `a material name is 1 to ${NAME_LIMIT} characters`);
@@ -277,6 +278,7 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
 
   const group = "group" in record ? parseGroup(record.group) : undefined;
   const parsed: MaterialInput = { name };
+  const extra: Record<string, unknown> = parsed;
 
   const optional = [
     parseField(record, "fullName", parseFullName),
@@ -293,7 +295,7 @@ export function parseMaterialInput(raw: unknown): MaterialInput {
     parseField(record, "ply", parsePly),
   ];
   for (const entry of optional) {
-    if (entry) (parsed as Record<string, unknown>)[entry.key] = entry.value;
+    if (entry) extra[entry.key] = entry.value;
   }
   if ("group" in record) parsed.group = group ?? null;
   if ("kind" in record) {
@@ -321,7 +323,7 @@ export function materialChanges(
   after: MaterialInput,
 ): FieldChange[] {
   const changes: FieldChange[] = [];
-  const pairs: [string, unknown, unknown][] = [
+  const pairs: [string, string | number | null, string | number | null][] = [
     ["name", before.name, after.name],
     ["full_name", before.fullName ?? null, after.fullName ?? null],
     ["group", before.group ?? null, after.group ?? null],
@@ -342,8 +344,8 @@ export function materialChanges(
     if (left !== right) {
       changes.push({
         field,
-        before: logValue(left as string | number | null),
-        after: logValue(right as string | number | null),
+        before: logValue(left),
+        after: logValue(right),
       });
     }
   }

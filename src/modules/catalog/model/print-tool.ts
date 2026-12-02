@@ -1,3 +1,5 @@
+import { isOneOf, isRecord } from "./record.ts";
+
 export const PRINT_TOOL_LOCATIONS = [
   "vanphat",
   "trang_tin",
@@ -66,7 +68,7 @@ export class PrintToolError extends Error {
 }
 
 function isLocation(value: string): value is PrintToolLocation {
-  return (PRINT_TOOL_LOCATIONS as readonly string[]).includes(value);
+  return isOneOf(PRINT_TOOL_LOCATIONS, value);
 }
 
 function carriesPlate(record: Record<string, unknown>): boolean {
@@ -75,10 +77,10 @@ function carriesPlate(record: Record<string, unknown>): boolean {
 }
 
 function asRecord(raw: unknown): Record<string, unknown> {
-  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+  if (!isRecord(raw)) {
     throw new PrintToolError("invalid_print_tool_product", "a print tool is an object");
   }
-  return raw as Record<string, unknown>;
+  return raw;
 }
 
 function owns(record: Record<string, unknown>, key: string): boolean {
@@ -171,11 +173,9 @@ export function printToolChanges(before: PrintToolRow, after: PrintToolEditInput
 }
 
 export function refusePrintToolStockDocument(raw: unknown): never {
-  const document =
-    raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>).document : null;
+  const document = isRecord(raw) ? raw.document : null;
   const named =
-    typeof document === "string" &&
-    (PRINT_TOOL_STOCK_DOCUMENTS as readonly string[]).includes(document)
+    typeof document === "string" && isOneOf(PRINT_TOOL_STOCK_DOCUMENTS, document)
       ? document
       : "stock document";
   throw new PrintToolError("print_tool_not_stock", `a print tool writes no ${named}`);
