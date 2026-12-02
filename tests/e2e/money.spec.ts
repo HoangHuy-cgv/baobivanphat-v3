@@ -637,6 +637,7 @@ test("M2 accountant PC waits Chờ duyệt, director approval posts and moves th
     const approveReply = await page.request.post(`/api/money/vouchers/${voucher.id}/approve`);
     expect(approveReply.status()).toBe(200);
 
+    await page.goto("/money");
     await page.reload();
     const ledger = page.getByTestId("money-ledger-table");
     await expect(ledger.getByTestId("money-ledger-row").filter({ hasText: note }).first()).toContainText(
