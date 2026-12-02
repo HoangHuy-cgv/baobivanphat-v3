@@ -15,7 +15,7 @@ if (process.argv.includes("--docs-only") && process.argv.includes("--fast")) {
   process.exit(2);
 }
 // A docs-only change cannot break the compiler, the linter, the build or vitest,
-// so it runs the four checks that read files and prose.
+// so it runs the five checks that read files and prose.
 const docsOnly = process.argv.includes("--docs-only");
 // A fast pass on a small VPS skips the unit suite, which CI always runs.
 const fast = process.argv.includes("--fast");
@@ -25,6 +25,7 @@ const steps = [
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "labels", command: "node scripts/gen-labels.mjs --check", docsOnly: true },
   { name: "refusal codes", command: "node scripts/check-refusals.mjs", docsOnly: true },
+  { name: "features", command: "node scripts/check-features.mjs", docsOnly: true },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },
