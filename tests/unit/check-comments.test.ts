@@ -33,7 +33,6 @@ console.log("deploy");
 // @ts-expect-error -- the upstream type omits the field the worker reads
 const field = ({} as { field: number }).field;
 // https://github.com/HoangHuy-cgv/baobivanphat-v3/issues/42 the request body stream reads once
-// https://developer.mozilla.org/en-US/docs/Web/API/ReadableStream the body stream reads once
 `;
 
 const REFUSED = `// this explains the next line
@@ -52,7 +51,7 @@ const e = 5;
 `;
 
 describe("check-comments", () => {
-  it("passes a comment carrying one of the five allowed reasons", () => {
+  it("passes a comment carrying one of the four allowed reasons", () => {
     const result = run({ "src/allowed.ts": ALLOWED });
     expect(result.status, result.stderr).toBe(0);
   });
@@ -72,6 +71,5 @@ describe("check-comments", () => {
     expect(result.stderr).toContain("a JSDoc contract on an exported declaration");
     expect(result.stderr).toContain("a lint/type suppression with a reason");
     expect(result.stderr).toContain("an issue link explaining the constraint");
-    expect(result.stderr).toContain("a link to the external source that forces the code");
   });
 });

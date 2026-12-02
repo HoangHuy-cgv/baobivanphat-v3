@@ -12,7 +12,6 @@ const ALLOWED_REASONS = [
   { name: "a JSDoc contract on an exported declaration", test: isJsDocOnExport },
   { name: "prettier-ignore or a lint/type suppression with a reason", test: isJustifiedSuppression },
   { name: "an issue link explaining the constraint", test: (comment) => ISSUE_LINK.test(comment.value) },
-  { name: "a link to the external source that forces the code", test: (comment) => EXTERNAL_LINK.test(comment.value) },
 ];
 
 const LEGAL = [
@@ -22,7 +21,6 @@ const LEGAL = [
   /^Copyright\s+(?:\(c\)\s*)?\d{4}/i,
 ];
 const ISSUE_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|discussions|pull)\/\d+/;
-const EXTERNAL_LINK = /https:\/\/[\w.-]+\.[a-z]{2,}\/\S*/i;
 const JUSTIFIED_ESLINT = /^eslint-disable(?:-next-line|-line)?\b[\s\S]*?\s--\s+\S[\s\S]{9,}/;
 const JUSTIFIED_TYPESCRIPT = /^@ts-expect-error\b[\s\S]*?(?:--|:)\s+\S[\s\S]{9,}/;
 
