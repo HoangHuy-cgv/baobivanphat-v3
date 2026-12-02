@@ -17,7 +17,7 @@ vi.mock("./session.ts", async () => {
 });
 
 import { moneyBoard } from "./board.ts";
-import { allocateVoucherToOrder, createCashPaymentVoucher } from "./vouchers.ts";
+import { allocateVoucherToOrder, approveVoucher, createCashPaymentVoucher } from "./vouchers.ts";
 
 const SUPPLIER = "supplier-film";
 const OTHER = "supplier-other";
@@ -81,7 +81,14 @@ beforeEach(() => {
 describe("supplier payables", () => {
   it("lists live PO and IN payables by supplier and nets posted payments", async () => {
     signIn("accountant");
-    expect((await answered(await pay(400_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 400_000 }]))).status).toBe(201);
+    const created = await answered(
+      await pay(400_000, [{ referenceType: "purchase_order", referenceId: "po-1", allocatedAmount: 400_000 }]),
+    );
+    expect(created.status).toBe(201);
+    signIn("director");
+    expect(
+      (await answered(await approveVoucher(env, req(), (created.voucher as { id: string }).id))).status,
+    ).toBe(200);
     const response = await moneyBoard(env, req(undefined, "GET"));
     const body = (await response.json()) as MoneyBoard;
     expect(body.payables.total).toBe(5_000_000 + 490_000);
@@ -138,6 +145,19 @@ describe("supplier payables", () => {
       expect.objectContaining({ id: "po-3", referenceType: "purchase_order", unit: "blowing_machine", amount: 10_800_000, paid: 0, payable: 10_800_000 }),
     ]);
     expect((await answered(await pay(800_000, [{ referenceType: "purchase_order", referenceId: "po-3", allocatedAmount: 800_000 }]))).status).toBe(201);
+    signIn("director");
+    const blowingPaid = await answered(
+      await approveVoucher(
+        env,
+        req(),
+        (
+          db.prepare("select id from cash_voucher where category = 'supplier_payment' order by rowid desc").get() as {
+            id: string;
+          }
+        ).id,
+      ),
+    );
+    expect(blowingPaid.status).toBe(200);
     const after = (await (await moneyBoard(env, req(undefined, "GET"))).json()) as MoneyBoard;
     expect(after.blowingPayables.total).toBe(10_000_000);
   });
@@ -147,7 +167,9 @@ describe("supplier payables", () => {
     const created = await answered(await pay(300_000, []));
     expect(created.status).toBe(201);
     const voucher = created.voucher as { id: string; state: string };
-    expect(voucher.state).toBe("posted");
+    expect(voucher.state).toBe("unapproved");
+    signIn("director");
+    expect((await answered(await approveVoucher(env, req(), voucher.id))).status).toBe(200);
     const allocated = await answered(
       await allocateVoucherToOrder(env, req({ referenceType: "print_job", referenceId: "in-1", allocatedAmount: 300_000 }), voucher.id),
     );

@@ -229,9 +229,24 @@ describe("money actions", () => {
 
   it("drops every action on a cancelled row and on a settlement blowing row", () => {
     expect(ledgerActions(voucher({ id: "c", kind: "receive", state: "cancel" }), "director", [])).toEqual([]);
-    expect(blowingActions(blowing({ id: "s", month: "2026-10", settlement: true }))).toEqual([]);
-    expect(blowingActions(blowing({ id: "n", month: "2026-10" }))).toEqual([
+    expect(blowingActions(blowing({ id: "s", month: "2026-10", settlement: true }), "director")).toEqual([]);
+    expect(blowingActions(blowing({ id: "n", month: "2026-10" }), "director")).toEqual([
       { type: "cancel", voucherId: "n", reason: "required" },
+    ]);
+  });
+
+  it("offers post plus required cancel on an unapproved row to the director only", () => {
+    const unapproved = voucher({ id: "u", kind: "pay", state: "unapproved" });
+    expect(ledgerActions(unapproved, "accountant", []).map((action) => action.type)).toEqual([]);
+    expect(ledgerActions(unapproved, "director", []).map((action) => action.type)).toEqual([
+      "post",
+      "cancel",
+    ]);
+    const blowingRow = blowing({ id: "b", month: "2026-10", state: "unapproved" });
+    expect(blowingActions(blowingRow, "accountant").map((action) => action.type)).toEqual([]);
+    expect(blowingActions(blowingRow, "director").map((action) => action.type)).toEqual([
+      "post",
+      "cancel",
     ]);
   });
 

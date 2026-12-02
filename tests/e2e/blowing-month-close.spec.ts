@@ -55,6 +55,21 @@ async function closeDrawer(page: Page): Promise<void> {
   await expect(page.getByTestId("blowing-search")).toBeEnabled({ timeout: 15000 });
 }
 
+async function approveExpenses(page: Page, notes: readonly string[]): Promise<void> {
+  await establishSession(page, DIRECTOR);
+  const ids = await raw(
+    page,
+    `select id from cash_voucher where unit = 'blowing_machine' and state = 'unapproved' and note in (${notes.map((note) => `'${note}'`).join(", ")})`,
+  );
+  expect(ids.length).toBe(notes.length);
+  for (const row of ids) {
+    const id = row.id;
+    if (typeof id !== "string") throw new Error("expense voucher id missing");
+    const approved = await api(page, "POST", `/api/money/vouchers/${id}/approve`, {});
+    expect(approved).toMatchObject({ status: 200 });
+  }
+}
+
 function currentIctMonth(): string {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Ho_Chi_Minh",
@@ -171,6 +186,12 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
     await expect(dialog).toBeVisible();
     await closeDrawer(page);
   }
+  await approveExpenses(page, [
+    "Chi nhựa Máy thổi",
+    "Chi điện Máy thổi",
+    "Chi nước Máy thổi",
+    "Chi lương Máy thổi",
+  ]);
   const expenses = await raw(
     page,
     "select category, employee_id, amount, note from cash_voucher where unit = 'blowing_machine' and state = 'posted' and settlement_month is null and note in ('Chi nhựa Máy thổi', 'Chi điện Máy thổi', 'Chi nước Máy thổi', 'Chi lương Máy thổi') order by amount",

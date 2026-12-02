@@ -1,9 +1,11 @@
 import { useState } from "react";
+import { Form } from "react-router";
 
 import { Drawer, SmartDate } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
+import type { MoneyCommand } from "../commands.ts";
 import type { ResolvedBlowingFocus } from "../lens.ts";
-import { categoryLabel, moneyErrorLabel } from "../labels.ts";
+import { categoryLabel, moneyErrorLabel, stateLabel } from "../labels.ts";
 import { CancelBar } from "../compose/choices.tsx";
 
 const AMOUNT_LABEL = labelFor("field", "amount");
@@ -21,6 +23,7 @@ export function BlowingDrawer({
 }) {
   const [confirmingCancel, setConfirmingCancel] = useState(false);
   const cancel = focus.actions.find((action) => action.type === "cancel");
+  const postAction = focus.actions.find((action) => action.type === "post");
   const title =
     focus.row.note !== null && focus.row.note.trim() !== ""
       ? focus.row.note.trim()
@@ -31,8 +34,8 @@ export function BlowingDrawer({
       isOpen
       title={title}
       status={
-        <span className="money-status money-status--posted">
-          {labelFor("cash_voucher_state", "posted")}
+        <span className={`money-status money-status--${focus.row.state}`}>
+          {stateLabel(focus.row.state)}
         </span>
       }
       onClose={onClose}
@@ -66,9 +69,9 @@ export function BlowingDrawer({
             </p>
           )}
         </div>
-        {cancel === undefined ? null : (
+        {cancel === undefined && postAction === undefined ? null : (
           <div className="drawer-footer">
-            {confirmingCancel ? (
+            {confirmingCancel && cancel !== undefined ? (
               <CancelBar
                 voucherId={cancel.voucherId}
                 required
@@ -76,14 +79,38 @@ export function BlowingDrawer({
                 onBack={() => setConfirmingCancel(false)}
               />
             ) : (
-              <button
-                type="button"
-                className="button button--danger"
-                disabled={submitting}
-                onClick={() => setConfirmingCancel(true)}
-              >
-                {labelFor("action", "cancel_voucher")}
-              </button>
+              <>
+                {cancel === undefined ? null : (
+                  <button
+                    type="button"
+                    className="button button--danger"
+                    disabled={submitting}
+                    onClick={() => setConfirmingCancel(true)}
+                  >
+                    {labelFor("action", "cancel_voucher")}
+                  </button>
+                )}
+                {postAction === undefined ? null : (
+                  <Form method="post">
+                    <input
+                      type="hidden"
+                      name="command"
+                      value={JSON.stringify({
+                        kind: "post",
+                        voucherId: postAction.voucherId,
+                      } satisfies MoneyCommand)}
+                    />
+                    <button
+                      type="submit"
+                      className="button button--primary"
+                      disabled={submitting}
+                      data-testid="blowing-approve-voucher"
+                    >
+                      Ghi sổ
+                    </button>
+                  </Form>
+                )}
+              </>
             )}
           </div>
         )}

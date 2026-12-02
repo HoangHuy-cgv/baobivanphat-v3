@@ -94,7 +94,7 @@ export const ACTION_MATRIX = {
     scoped: [],
   },
   approve_payment_voucher: {
-    allow: ["director", "accountant"],
+    allow: ["director"],
     scoped: [],
   },
   record_scrap_sale: {

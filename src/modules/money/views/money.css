@@ -680,6 +680,10 @@ th.center {
   color: var(--success);
 }
 
+.money-status--unapproved {
+  color: var(--warning);
+}
+
 .money-status--draft,
 .money-status--cancel {
   color: var(--danger);

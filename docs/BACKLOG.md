@@ -6,4 +6,3 @@ its proof lands; do not mark a row done.
 | Item | Open because | Proof it closed |
 | :--- | :--- | :--- |
 | Production return photo on a silk return | `cloudflare.config.ts:22` binds `MEDIA` and `uploads.ts:38` writes return photos, but nobody has confirmed a real production upload, so the bucket's production objects are unknown; the path is exercised only locally | one production `return-photo-*` object, or one production return voucher whose photo reads through `/api/purchase/photos/<key>` |
-| Cash-out approval gate (`Chờ duyệt`) is described but not built | [money.md §2.1](business/money.md) sends every accountant `PC` to `unapproved` until a Director posts it, while [money.md:155](business/money.md) still runs the bridge where an accountant `PC` posts on create; the operator deferred the gate on 2026-11-30 | an accountant `PC` lands `unapproved`, moves no total or fund, and a Director approval posts it, with a self-approval refused |

@@ -117,7 +117,7 @@ export async function createCashRefund(
       );
     }
 
-    const state = initialVoucherState(session.role, "customer_refund");
+    const state = initialVoucherState(session.role, "customer_refund", "pay");
     const stored = await createVoucherRecord(
       env,
       session.actor,

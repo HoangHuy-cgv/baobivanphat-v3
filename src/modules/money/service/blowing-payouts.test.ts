@@ -21,7 +21,7 @@ vi.mock("./session.ts", async () => {
 import { blowingBoard } from "./blowing.ts";
 import { closeBlowingMonth } from "./blowing-close.ts";
 import { createBlowingPayout } from "./blowing-payout.ts";
-import { createCashPaymentVoucher } from "./vouchers.ts";
+import { approveVoucher, createCashPaymentVoucher } from "./vouchers.ts";
 
 const TUE_NHI = "partner-tue-nhi";
 
@@ -147,6 +147,10 @@ describe("blowing payouts", () => {
     expect(second.status).toBe(201);
     expect(second.voucher?.code.startsWith("PC-")).toBe(true);
 
+    signIn("director");
+    expect((await readBody(await approveVoucher(env, payoutReq({}), first.voucher!.id, NOW))).status).toBe(200);
+    expect((await readBody(await approveVoucher(env, payoutReq({}), second.voucher!.id, NOW))).status).toBe(200);
+
     const rows = settlementRows(db);
     expect(rows).toHaveLength(2);
     for (const row of rows) {
@@ -201,6 +205,8 @@ describe("blowing payouts", () => {
       ),
     );
     expect(cost.status).toBe(201);
+    signIn("director");
+    expect((await readBody(await approveVoucher(env, payoutReq({}), cost.voucher!.id, SEPT))).status).toBe(200);
     expect((await blowingBoard(env)).fund).toBe(-80_000_000);
 
     const closed = await readBody(
@@ -304,6 +310,9 @@ describe("blowing payouts", () => {
       ),
     );
     expect(second.status).toBe(201);
+    signIn("director");
+    expect((await readBody(await approveVoucher(env, payoutReq({}), first.voucher!.id, NOW))).status).toBe(200);
+    expect((await readBody(await approveVoucher(env, payoutReq({}), second.voucher!.id, NOW))).status).toBe(200);
     expect(remainingFor(settlementRows(db), 45_000_000, null)).toBe(0);
 
     const refused = await readBody(

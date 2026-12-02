@@ -9,7 +9,7 @@ const CASHBOOK_COLUMNS = ["Ngày", "Đối tượng / Nội dung", "Phân loại
 const RECEIVABLE_COLUMNS = ["Đối tượng / Đơn hàng", "Chính sách / Giao hàng", "Tổng phát sinh", "Đã thu", "Còn phải thu", "Hóa đơn"];
 const PAYABLE_COLUMNS = ["Đối tượng / Đơn mua", "Loại NCC / Giao hàng", "Tổng phát sinh", "Đã trả", "Còn phải trả", "Hóa đơn"];
 const ACCOUNTS_COLUMNS = ["Tài khoản", "Số giao dịch", "Phiếu thu", "Phiếu chi", "Số dư"];
-const BLOWING_COLUMNS = ["Ngày", "Nội dung", "Phân loại", "Phiếu thu", "Phiếu chi", "Tài khoản"];
+const BLOWING_COLUMNS = ["Ngày", "Nội dung", "Phân loại", "Phiếu thu", "Phiếu chi", "Tài khoản", "Trạng thái"];
 
 test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: ["@Y10"] }, async ({ page, request }) => {
   await resetFixture(request);
@@ -221,7 +221,7 @@ test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"
 
   await expect(page.getByTestId("money-tab-cashbook")).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("button", { name: "Nháp", exact: true })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveCount(0);
+  await expect(page.getByTestId("money-ledger-table").getByRole("button", { name: "Chờ duyệt", exact: true })).toHaveCount(0);
   await expect(page.getByTestId("money-ledger-table")).toContainText("Chưa có dữ liệu");
 
   await page.getByTestId("money-open-compose").click();
@@ -569,5 +569,84 @@ test("M1 accountant receipt posts to ledger and survives reload with code/status
     await page.getByTestId("money-tab-accounts").click();
     const sacomRow = page.locator('tr[data-account="sacom"]');
     await expect(sacomRow).toContainText("2.500.000 đ");
+  });
+});
+
+test("M2 accountant PC waits Chờ duyệt, director approval posts and moves the total", { tag: ["@M2"] }, async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  await establishSession(page, ACCOUNTANT);
+
+  const stamp = Date.now();
+  const note = `Journey pay ${stamp}`;
+  const amount = 250000;
+
+  const boardBefore = (await (await page.request.get("/api/money/board")).json()) as {
+    accounts: { total: number };
+  };
+  const totalBefore = boardBefore.accounts.total;
+
+  let voucher!: { id: string; code: string; state: string };
+  await test.step("accountant creates a payment via the compose drawer (UI)", async () => {
+    await page.goto("/money");
+    await page.getByTestId("money-open-compose").click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByTestId("money-document").getByRole("button", { name: "Phiếu chi", exact: true }).click();
+    await drawer.getByTestId("money-pay-category").getByRole("button", { name: /Chi phí xưởng/ }).click();
+    await drawer.getByTestId("money-pay-amount").fill(String(amount));
+    await drawer.getByTestId("money-pay-note").fill(note);
+    const [createRes] = await Promise.all([
+      page.waitForResponse(
+        (res) => new URL(res.url()).pathname === "/api/money/payments" && res.request().method() === "POST",
+      ),
+      drawer.getByRole("button", { name: "Tạo phiếu chi", exact: true }).click(),
+    ]);
+    expect(createRes.status()).toBe(201);
+    ({ voucher } = (await createRes.json()) as { voucher: { id: string; code: string; state: string } });
+    expect(voucher.code).toMatch(/^PC-\d{4}-\d{3}$/);
+    expect(voucher.state).toBe("unapproved");
+    await expect(drawer).toContainText("Chờ duyệt");
+    await expect(drawer).toContainText("250.000 đ");
+    await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  });
+
+  await test.step("reload shows Chờ duyệt and the account total does not move", async () => {
+    await page.reload();
+    const ledger = page.getByTestId("money-ledger-table");
+    await expect(ledger.getByTestId("money-ledger-row").filter({ hasText: note }).first()).toContainText(
+      "Chờ duyệt",
+    );
+    const boardWaiting = (await (await page.request.get("/api/money/board")).json()) as {
+      accounts: { total: number };
+    };
+    expect(boardWaiting.accounts.total).toBe(totalBefore);
+    await page.getByTestId("money-ledger-row").filter({ hasText: note }).first().click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toContainText("Chờ duyệt");
+    await expect(drawer).toContainText(note);
+    await expect(drawer.getByRole("button", { name: "Ghi sổ", exact: true })).toHaveCount(0);
+    await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
+  });
+
+  await test.step("director approves, reload shows Đã ghi sổ and the total drops", async () => {
+    await establishSession(page, DIRECTOR);
+    const approveReply = await page.request.post(`/api/money/vouchers/${voucher.id}/approve`);
+    expect(approveReply.status()).toBe(200);
+
+    await page.goto("/money");
+    await page.reload();
+    const ledger = page.getByTestId("money-ledger-table");
+    await expect(ledger.getByTestId("money-ledger-row").filter({ hasText: note }).first()).toContainText(
+      "Đã ghi sổ",
+    );
+    const boardAfter = (await (await page.request.get("/api/money/board")).json()) as {
+      accounts: { total: number };
+    };
+    expect(boardAfter.accounts.total - totalBefore).toBe(-amount);
+    await page.screenshot({ path: `${test.info().outputDir}/m2-payment-approved-ledger.png`, fullPage: false });
   });
 });

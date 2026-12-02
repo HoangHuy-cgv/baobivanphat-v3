@@ -36,7 +36,7 @@ export const cashVoucher = sqliteTable(
     ),
     check("cash_voucher_unit_allowed", sql`${table.unit} in ('van_phat', 'blowing_machine')`),
     check("cash_voucher_amount_positive", sql`${table.amount} > 0`),
-    check("cash_voucher_state_allowed", sql`${table.state} in ('draft', 'posted', 'cancel')`),
+    check("cash_voucher_state_allowed", sql`${table.state} in ('draft', 'unapproved', 'posted', 'cancel')`),
     check(
       "cash_voucher_salary_employee",
       sql`${table.category} <> 'salary' or (${table.employeeId} is not null and ${table.partnerId} is null)`,

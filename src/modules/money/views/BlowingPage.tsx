@@ -47,6 +47,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
   const [query, setQuery] = useState("");
   const [docTab, setDocTab] = useState<BlowingDocTab>("all");
   const [sellerFilter, setSellerFilter] = useState<"van_phat" | "tue_nhi" | null>(null);
+  const [statusFilter, setStatusFilter] = useState<"posted" | "unapproved" | null>(null);
 
   if (desk.screen === "refused") {
     return <ScreenRefusal screen="blowing" />;
@@ -77,6 +78,8 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
     focus,
     desk.outputs.map((output) => output.month),
   );
+  const visibleRows =
+    statusFilter === null ? resolved.rows : resolved.rows.filter((row) => row.state === statusFilter);
   const visibleSales =
     sellerFilter === null
       ? resolved.sales
@@ -205,6 +208,33 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
               query={query}
               onQuery={setQuery}
             />
+            <button
+              type="button"
+              className="money-span__chip"
+              data-testid="blowing-status-all"
+              aria-pressed={statusFilter === null}
+              onClick={() => setStatusFilter(null)}
+            >
+              Tất cả
+            </button>
+            <button
+              type="button"
+              className="money-span__chip"
+              data-testid="blowing-status-unapproved"
+              aria-pressed={statusFilter === "unapproved"}
+              onClick={() => setStatusFilter(statusFilter === "unapproved" ? null : "unapproved")}
+            >
+              {labelFor("cash_voucher_state", "unapproved")}
+            </button>
+            <button
+              type="button"
+              className="money-span__chip"
+              data-testid="blowing-status-posted"
+              aria-pressed={statusFilter === "posted"}
+              onClick={() => setStatusFilter(statusFilter === "posted" ? null : "posted")}
+            >
+              {labelFor("cash_voucher_state", "posted")}
+            </button>
             <button
               type="button"
               className="button button--primary"
@@ -338,7 +368,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
         </p>
       ) : null}
       {view === "cash" ? (
-        <BlowingTable rows={resolved.rows} query={query} month={resolved.month} onOpen={handleOpen} />
+        <BlowingTable rows={visibleRows} query={query} month={resolved.month} onOpen={handleOpen} />
       ) : (
         <BlowingDocumentsTable
           outputs={desk.outputs}

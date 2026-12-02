@@ -384,7 +384,7 @@ export async function listSupplierAllocations(env: Env): Promise<SupplierAllocat
     "select cv.id as voucherId, cv.state as state, cvl.reference_type as referenceType, " +
       "cvl.reference_id as referenceId, cvl.allocated_amount as allocatedAmount " +
       "from cash_voucher_line cvl join cash_voucher cv on cv.id = cvl.cash_voucher_id " +
-      "where cv.kind = 'pay' and cv.category = 'supplier_payment' and cv.state in ('draft', 'posted') " +
+      "where cv.kind = 'pay' and cv.category = 'supplier_payment' and cv.state in ('draft', 'unapproved', 'posted') " +
       "and cvl.reference_type in ('purchase_order', 'print_job')",
   )
     .bind()

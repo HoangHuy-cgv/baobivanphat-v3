@@ -146,14 +146,12 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 ### 2.1 Spend before approval
 
-With the approval gate, every `PC` an accountant records leaves the safe and lands `unapproved`, and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Until the approval gate lands, an accountant `PC` posts on create (the bridge below).
+With the approval gate live, every `PC` an accountant records leaves the safe and lands `unapproved`, and no total, fund, result, or receivable moves until the Director approves it to `posted`. A payment the Director records posts at once. Only the Director approves or cancels an `unapproved` `PC`, and the creator can never approve their own (self-approval is refused).
 
 * `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
 * `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
 * Month close refuses while an `unapproved` voucher is dated in the month (§6).
-* The refund guard counts draft and posted refunds (§1.2, §4).
-
-**Bridge.** `/money` gains `unapproved` when an accountant's payment waits for Director approval. Until then an accountant `PC` posts on create.
+* The refund guard counts draft, unapproved, and posted refunds (§1.2, §4).
 
 ---
 

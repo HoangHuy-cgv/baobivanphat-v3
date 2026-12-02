@@ -131,7 +131,7 @@ export function LedgerDrawer({
                           voucherId: postAction.voucherId,
                         } satisfies MoneyCommand)}
                       />
-                      <button type="submit" className="button button--primary" disabled={submitting}>
+                      <button type="submit" className="button button--primary" disabled={submitting} data-testid="money-approve-voucher">
                         Ghi sổ
                       </button>
                     </Form>

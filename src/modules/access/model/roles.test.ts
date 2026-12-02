@@ -67,10 +67,9 @@ describe("actions by role", () => {
     }
   });
 
-  it("lets the Director and the accountant approve a payment voucher and nobody else", () => {
+  it("lets only the Director approve a payment voucher and nobody else", () => {
     expect(can("director", "approve_payment_voucher")).toBe("allow");
-    expect(can("accountant", "approve_payment_voucher")).toBe("allow");
-    for (const role of ["workshop_manager", "sales", "warehouse"] as const) {
+    for (const role of ["accountant", "workshop_manager", "sales", "warehouse"] as const) {
       expect(can(role, "approve_payment_voucher")).toBe("deny");
     }
   });

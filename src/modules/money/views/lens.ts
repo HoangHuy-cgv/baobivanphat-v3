@@ -312,13 +312,14 @@ function resolveLedgerFocus(
 function resolveBlowingFocus(
   rows: readonly BlowingLine[],
   focus: { mode: "shut" } | { mode: "view"; voucherId: string } | { mode: "compose"; document: ComposeDocument },
+  role: MoneyRole,
 ): ResolvedBlowingFocus {
   if (!focus || focus.mode === "shut" || focus.mode === "compose") {
     return focus ?? { mode: "shut" };
   }
   const row = rows.find((item) => item.id === focus.voucherId);
   if (row === undefined) return { mode: "missing" };
-  return { mode: "view", row, grid: blowingGrid(row), actions: blowingActions(row) };
+  return { mode: "view", row, grid: blowingGrid(row), actions: blowingActions(row, role) };
 }
 
 function filterCashbook(
@@ -439,6 +440,6 @@ export function resolveBlowing(
     totals: slice.totals,
     rows: slice.rows,
     sales: slice.sales,
-    focus: resolveBlowingFocus(desk.board.blowing.rows, focus),
+    focus: resolveBlowingFocus(desk.board.blowing.rows, focus, desk.role),
   };
 }
