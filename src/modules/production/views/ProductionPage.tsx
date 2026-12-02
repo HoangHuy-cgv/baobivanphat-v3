@@ -70,7 +70,7 @@ async function failureOf(response: Response): Promise<string> {
 }
 
 export default function ProductionPage() {
-  const data = useLoaderData() as ProductionLoaderData;
+  const data = useLoaderData<typeof productionLoader>();
   const revalidator = useRevalidator();
   const [drawer, setDrawer] = useState<DrawerState>({ kind: "none" });
   const [selected, setSelected] = useState<WorkOrderView | null>(null);
