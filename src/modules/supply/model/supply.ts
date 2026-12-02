@@ -108,7 +108,59 @@ export class SupplyError extends Error {
 }
 
 export function member<T extends string>(values: readonly T[], value: unknown): value is T {
-  return typeof value === "string" && (values as readonly string[]).includes(value);
+  return typeof value === "string" && values.some((entry) => entry === value);
+}
+
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+export function isOneOf<T extends string | number>(
+  list: readonly T[],
+  value: unknown,
+): value is T {
+  if (typeof value !== "string" && typeof value !== "number") return false;
+  return list.some((entry) => entry === value);
+}
+
+function checkEnum<T extends string>(values: readonly T[], code: SupplyErrorCode, value: unknown): T {
+  if (!member(values, value)) {
+    throw new SupplyError(code, `${String(value)} is not a known value`);
+  }
+  return value;
+}
+
+export function parsePurchaseOrigin(value: unknown): PurchaseOrigin {
+  return checkEnum(PURCHASE_ORIGINS, "invalid_origin", value);
+}
+
+export function parsePurchaseUnit(value: unknown): PurchaseUnit {
+  return checkEnum(PURCHASE_UNITS, "invalid_unit", value);
+}
+
+export function parsePurchaseLineKind(value: unknown): PurchaseLineKind {
+  return checkEnum(PURCHASE_LINE_KINDS, "invalid_purchase_line", value);
+}
+
+export function parseStockUnit(value: unknown): StockUnit {
+  return checkEnum(STOCK_UNITS, "invalid_unit", value);
+}
+
+export function parseReceiptState(value: unknown): ReceiptState {
+  return checkEnum(RECEIPT_STATES, "invalid_receipt_state", value);
+}
+
+export function parseReturnReason(value: unknown): ReturnReason | null {
+  if (value === null) return null;
+  return checkEnum(RETURN_REASONS, "invalid_return_reason", value);
+}
+
+export function parsePrintJobState(value: unknown): PrintJobState {
+  return checkEnum(PRINT_JOB_STATES, "invalid_print_job_state", value);
+}
+
+export function parsePrintUnit(value: unknown): PrintUnit {
+  return checkEnum(PRINT_UNITS, "invalid_unit", value);
 }
 
 function wholeUnit(unit: StockUnit): boolean {
