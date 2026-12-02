@@ -8,17 +8,22 @@ on:
   workflow_run:
     workflows: [check]
     types: [completed]
+  check_run:
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
   pull-requests: read
+  checks: read
 
 jobs:
   notify:
     # A failed check run starts this job, but only a failure on an open pull
     # request is sent: a closed pull request already has its own event, and a run
-    # that is not about a pull request is main's own build.
+    # that is not about a pull request is main's own build. A failed Workers
+    # Builds check run is sent on its own: it names the commit, not a pull
+    # request.
     if: >-
       !cancelled() &&
       (github.event_name == 'workflow_dispatch' ||
@@ -28,7 +33,10 @@ jobs:
         github.event.review.state == 'changes_requested') ||
        (github.event_name == 'workflow_run' &&
         github.event.workflow_run.conclusion == 'failure' &&
-        github.event.workflow_run.event == 'pull_request'))
+        github.event.workflow_run.event == 'pull_request') ||
+       (github.event_name == 'check_run' &&
+        github.event.check_run.name == 'Workers Builds: baobivanphat-v3' &&
+        github.event.check_run.conclusion == 'failure'))
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -67,6 +75,7 @@ jobs:
           OPENBOT_PR_MERGED_URL: ${{ secrets.OPENBOT_PR_MERGED_URL }}
           OPENBOT_REVIEW_URL: ${{ secrets.OPENBOT_REVIEW_URL }}
           OPENBOT_CHECK_FAILED_URL: ${{ secrets.OPENBOT_CHECK_FAILED_URL }}
+          OPENBOT_DEPLOY_FAILED_URL: ${{ secrets.OPENBOT_DEPLOY_FAILED_URL }}
           OPENBOT_WEBHOOK_SECRET: ${{ secrets.OPENBOT_WEBHOOK_SECRET }}
           OPENBOT_CI_PR_STATE: ${{ steps.pr.outputs.state }}
           OPENBOT_CI_PR_NUMBER: ${{ steps.pr.outputs.number }}

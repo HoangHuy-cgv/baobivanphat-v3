@@ -143,9 +143,10 @@ expected at 3–5 minutes; 60 builds ≈ 180–300 minutes.
 
 ## 5. Bot visibility
 
-Workers Builds posts a GitHub check run. `openbot-event.yml` only wakes OpenBot
-on a merged pull request or a review that asks for changes, so a failed check run
-does not wake it. The check run links to Cloudflare build history;
-`gh run view` cannot read those logs. Add a Cloudflare build-log/status path
-(API token in the Vault) before relying on Dev to fix a failed Cloudflare build
-unattended.
+Workers Builds posts a GitHub check run. A failed `"Workers Builds: baobivanphat-v3"`
+check run now wakes OpenBot through `openbot-event.yml` (`check_run` completed +
+`failure`), which posts the commit, the run link, and the build summary to the
+deploy-failed routine. The check run links to Cloudflare build history;
+`gh run view` cannot read those logs. Reading full Cloudflare build logs still
+requires a Cloudflare API token (API token in the Vault) before relying on Dev
+to fix a failed Cloudflare build unattended.
