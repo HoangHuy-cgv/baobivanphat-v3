@@ -81,10 +81,6 @@ export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
   );
 }
 
-export async function filmTradeViews(env: Env): Promise<FilmTradeView[]> {
-  return filmPurchaseViews(env);
-}
-
 async function assertFilmMaterial(env: Env, materialId: string | null): Promise<string> {
   const materials = await listMaterials(env);
   const material = materials.find((item) => item.id === materialId);
