@@ -10,6 +10,7 @@ import {
 import { listPartners, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 import { listSupplierDocuments, type SupplierDocument } from "../../supply/public.ts";
+import { isRecord } from "./session.ts";
 
 type PayableBoard = { total: number; partners: PayablePartner[] };
 
@@ -93,19 +94,18 @@ export function parseSupplierAllocations(raw: Record<string, unknown>): VoucherL
     throw new MoneyError("invalid_allocation", "allocations is a list");
   }
   return raw.allocations.map((entry) => {
-    if (entry === null || typeof entry !== "object") {
+    if (!isRecord(entry)) {
       throw new MoneyError("invalid_allocation", "an allocation line must be an object");
     }
-    const item = entry as Record<string, unknown>;
-    const referenceId = typeof item.referenceId === "string" ? item.referenceId.trim() : "";
-    if ((item.referenceType !== "purchase_order" && item.referenceType !== "print_job") || referenceId === "") {
+    const referenceId = typeof entry.referenceId === "string" ? entry.referenceId.trim() : "";
+    if ((entry.referenceType !== "purchase_order" && entry.referenceType !== "print_job") || referenceId === "") {
       throw new MoneyError("invalid_allocation", "a supplier payment allocates to a purchase order or a print job");
     }
-    const amount = item.allocatedAmount;
+    const amount = entry.allocatedAmount;
     if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
       throw new MoneyError("invalid_voucher_amount", "an allocation is a whole amount above zero");
     }
-    return { referenceType: item.referenceType, referenceId, allocatedAmount: amount };
+    return { referenceType: entry.referenceType, referenceId, allocatedAmount: amount };
   });
 }
 

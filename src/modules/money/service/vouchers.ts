@@ -56,7 +56,7 @@ import { readOrderCodes, readOrderSnapshot } from "../../sales/public.ts";
 import { readSupplierDocumentCodes } from "../../supply/public.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import { refundCreditFor } from "./refund-credit.ts";
-import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, isRecord, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 
 export async function remainingRefundCredit(
   env: Env,
@@ -190,18 +190,17 @@ function parseOrderAllocations(raw: Record<string, unknown>, defaultAmount: numb
   }
   if (!Array.isArray(raw.allocations)) return [];
   return raw.allocations.map((entry) => {
-    if (entry === null || typeof entry !== "object") {
+    if (!isRecord(entry)) {
       throw new MoneyError("invalid_allocation", "an allocation line must be an object");
     }
-    const item = entry as Record<string, unknown>;
-    const referenceId = typeof item.referenceId === "string" ? item.referenceId.trim() : "";
-    if (item.referenceType !== "sales_order" || referenceId === "") {
+    const referenceId = typeof entry.referenceId === "string" ? entry.referenceId.trim() : "";
+    if (entry.referenceType !== "sales_order" || referenceId === "") {
       throw new MoneyError("invalid_allocation", "Stage 3 vouchers only allocate to sales orders");
     }
     return {
       referenceType: "sales_order",
       referenceId,
-      allocatedAmount: parseVoucherAmount(item.allocatedAmount),
+      allocatedAmount: parseVoucherAmount(entry.allocatedAmount),
     };
   });
 }
@@ -235,15 +234,14 @@ export function parseFilmSaleAllocations(raw: Record<string, unknown>): VoucherL
     throw new MoneyError("invalid_allocation", "allocations is a list");
   }
   return raw.allocations.map((entry) => {
-    if (entry === null || typeof entry !== "object") {
+    if (!isRecord(entry)) {
       throw new MoneyError("invalid_allocation", "an allocation line must be an object");
     }
-    const item = entry as Record<string, unknown>;
-    const referenceId = typeof item.referenceId === "string" ? item.referenceId.trim() : "";
-    if (item.referenceType !== "film_sale" || referenceId === "") {
+    const referenceId = typeof entry.referenceId === "string" ? entry.referenceId.trim() : "";
+    if (entry.referenceType !== "film_sale" || referenceId === "") {
       throw new MoneyError("invalid_allocation", "a film receipt allocates to a film sale");
     }
-    const amount = item.allocatedAmount;
+    const amount = entry.allocatedAmount;
     if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
       throw new MoneyError("invalid_voucher_amount", "an allocation is a whole amount above zero");
     }
