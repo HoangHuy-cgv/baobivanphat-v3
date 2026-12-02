@@ -3,10 +3,11 @@ import type { Env } from "../../platform/public.ts";
 import type { MaterialGroup, MaterialUnit } from "../model/material.ts";
 import type { PaymentMode, SupplierKind } from "../model/partner.ts";
 import type { PrintToolLocation } from "../model/print-tool.ts";
+import { FEATURES, type Feature } from "../model/product.ts";
+import { isOneOf } from "../model/record.ts";
 import type {
   Closure,
   Colour,
-  Feature,
   HandleType,
   PrintType,
   ProductGroup,
@@ -113,11 +114,23 @@ function parseBrandsJson(value: string): string[] {
 }
 
 function parseFeatures(value: string): Feature[] {
+  let parsed: unknown;
   try {
-    return JSON.parse(value) as Feature[];
+    parsed = JSON.parse(value);
   } catch {
     throw new Error(`a product features column is not JSON: ${value}`);
   }
+  if (!Array.isArray(parsed)) {
+    throw new Error(`a product features column is not JSON: ${value}`);
+  }
+  const features: Feature[] = [];
+  for (const entry of parsed) {
+    if (!isOneOf(FEATURES, entry)) {
+      throw new Error(`a product features column is not JSON: ${value}`);
+    }
+    features.push(entry);
+  }
+  return features;
 }
 
 function toPartner(row: PartnerRow): CatalogPartner {

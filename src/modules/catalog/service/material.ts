@@ -11,6 +11,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
+import { isRecord } from "../model/record.ts";
 import {
   MATERIAL_ATTRIBUTE_KEYS,
   MaterialError,
@@ -81,13 +82,13 @@ function inputOf(row: typeof material.$inferSelect): MaterialInput {
 
 function patchOver(row: typeof material.$inferSelect, raw: unknown): unknown {
   if (raw === null || typeof raw !== "object") return raw;
-  const patch = raw as Record<string, unknown>;
+  if (!isRecord(raw)) return { ...inputOf(row) };
   const base: Record<string, unknown> = { ...inputOf(row) };
-  const nextGroup = "group" in patch ? patch.group || null : row.materialGroup;
+  const nextGroup = "group" in raw ? raw.group || null : row.materialGroup;
   if (nextGroup !== row.materialGroup) {
     for (const key of MATERIAL_ATTRIBUTE_KEYS) delete base[key];
   }
-  return { ...base, ...patch };
+  return { ...base, ...raw };
 }
 
 function toValues(input: MaterialInput) {
