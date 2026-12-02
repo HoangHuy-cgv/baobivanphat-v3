@@ -55,6 +55,7 @@ Add under Settings → Build → Build variables and secrets:
 | :--- | :--- | :--- |
 | `CLOUDFLARE_ACCOUNT_ID` | Variable | the account ID |
 | `BETTER_AUTH_SECRET` | Secret | the production value from the Vault |
+| `GITHUB_READ_TOKEN` | Secret | a GitHub fine-grained PAT with read access to this repository (used only by the `deploy gate` step to skip the duplicate `pnpm check` when the PR head is green; without it every build runs the full check) |
 | `NODE_VERSION` | Variable | `24` (the repo needs `>=22.18`; 24 is the build-image default) |
 
 Select the `openbot` user token in **Settings → Build → API token** (source: Vault `CLOUDFLARE_API_TOKEN`). Do not also
@@ -120,9 +121,11 @@ deploy, `last_deployed_from=cf_cli` and normal builds pass.
    outputs from `.github/workflows/check.yml`. **Done 2026-11-28**, together with
    the `Dry-run the production deploy` step, which had no token to use.
 6. After the cutover merge, the push main triggers Workers Builds only.
-7. The bot state lives outside this repo: host facts and paths in
-   `Shared/knowledge/host.md`, the project pointer in Bin's memory, and the
-   deploy-status skill in the agent library.
+7. **Done.** The old bot-state paths named here (`Shared/knowledge/host.md`,
+   Bin's memory, the deploy-status skill in the agent library) are stale and no
+   longer referenced. Host facts and paths now live in the VPS runbook
+   (`/srv/dev/ops/runbook.md`); the deploy verdict comes from the
+   `"Workers Builds: baobivanphat-v3"` check run on the commit.
 
 ## 3. Rollback
 
