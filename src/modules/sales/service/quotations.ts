@@ -1,6 +1,5 @@
 import { asc, eq } from "drizzle-orm";
 
-import { listSalespeople } from "../../access/public.ts";
 import {
   ProductError,
   checkProductNameExists,
@@ -14,28 +13,23 @@ import { allocateCode, listChanges, recordFields, textOrNull, type Env } from ".
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
-  microsToQuantity,
-  toolTotal,
   type PrintType,
   type ProductGroup,
 } from "../model/order.ts";
 import {
   QuotationError,
   expiresAtFromPriced,
-  isQuotationExpired,
   parseNonNegIntTool,
-  parseQuotationState,
   parseQuoteMoqMicros,
   parseQuotePrintType,
   parseQuoteProductGroup,
   parseQuoteQuantityMicros,
   parseQuoteUnitPrice,
-  type QuotationLineView,
-  type QuotationState,
   type QuotationView,
 } from "../model/quotation.ts";
 import { parseQuotePayload } from "./quotation-payload.ts";
-import { dbFor, ownOrder, persistOrderRecord, readOrderSnapshot } from "./orders.ts";
+import { buildQuotationView, loadQuotationBundle, parseJsonSpec } from "./quotation-bundle.ts";
+import { dbFor, ownOrder, persistOrderRecord } from "./orders.ts";
 import {
   allowedOnQuotations,
   forbidden,
@@ -53,108 +47,6 @@ function quotationFail(error: QuotationError): Response {
   return json({ error: error.code }, 400);
 }
 
-function parseJsonSpec(raw: string): Record<string, unknown> {
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed)) return {};
-    return jsonRecord(parsed) ?? {};
-  } catch {
-    return {};
-  }
-}
-
-async function expireIfNeeded(
-  env: Env,
-  row: typeof quotation.$inferSelect,
-  now = new Date(),
-): Promise<QuotationState> {
-  const current = parseQuotationState(row.state);
-  if (!isQuotationExpired(current, row.expiresAt, now)) return current;
-  await dbFor(env)
-    .update(quotation)
-    .set({ state: "expired", updatedAt: now })
-    .where(eq(quotation.id, row.id));
-  return "expired";
-}
-
-async function loadQuotationBundle(env: Env, quotationId: string) {
-  const db = dbFor(env);
-  const row = await db.select().from(quotation).where(eq(quotation.id, quotationId)).get();
-  if (!row) return null;
-  const effectiveState = await expireIfNeeded(env, row);
-  const fresh =
-    effectiveState !== row.state
-      ? ((await db.select().from(quotation).where(eq(quotation.id, quotationId)).get()) ?? row)
-      : row;
-  const lines = await db
-    .select()
-    .from(quotationLine)
-    .where(eq(quotationLine.quotationId, quotationId))
-    .all();
-  return { row: fresh, lines };
-}
-
-async function buildQuotationView(
-  env: Env,
-  row: typeof quotation.$inferSelect,
-  lines: (typeof quotationLine.$inferSelect)[],
-): Promise<QuotationView> {
-  const customers = await listCustomers(env);
-  const customer = customers.find((entry) => entry.id === row.customerId);
-  const people = await listSalespeople(env);
-  const salesperson = people.find((entry) => entry.id === customer?.salespersonId)?.name ?? null;
-  let convertedOrderCode: string | null = null;
-  if (row.convertedOrderId) {
-    const order = await readOrderSnapshot(env, row.convertedOrderId);
-    convertedOrderCode = order?.code ?? null;
-  }
-  const state = parseQuotationState(row.state);
-  const effectiveState = isQuotationExpired(state, row.expiresAt) ? "expired" : state;
-  const lineViews: QuotationLineView[] = lines.map((line) => ({
-    id: line.id,
-    productId: line.productId,
-    productName: line.productName,
-    quantityMicros: line.quantityMicros,
-    quantity: microsToQuantity(line.quantityMicros),
-    moqMicros: line.moqMicros,
-    moq: line.moqMicros === null ? null : microsToQuantity(line.moqMicros),
-    unitPrice: line.unitPrice,
-    spec: parseJsonSpec(line.specJson),
-    convertedProductId: line.convertedProductId,
-  }));
-  const toolAmount = toolTotal(row);
-  return {
-    id: row.id,
-    code: row.code,
-    customer: {
-      id: row.customerId,
-      code: customer?.code ?? "",
-      name: customer?.name ?? "",
-      paymentMode: customer?.paymentMode ?? "prepaid",
-    },
-    salesperson,
-    brand: row.brand,
-    productGroup: parseQuoteProductGroup(row.productGroup),
-    printType: parseQuotePrintType(row.printType),
-    hasCylinder: row.hasCylinder ?? null,
-    colorCount: row.colorCount ?? null,
-    cylinderQuantity: row.cylinderQuantity,
-    cylinderUnitPrice: row.cylinderUnitPrice,
-    plateFee: row.plateFee,
-    toolAmount,
-    designFileKey: row.designFileKey,
-    note: row.note,
-    state,
-    effectiveState,
-    rejectionReason: row.rejectionReason,
-    pricedAt: row.pricedAt ? row.pricedAt.toISOString() : null,
-    expiresAt: row.expiresAt ? row.expiresAt.toISOString() : null,
-    convertedOrderId: row.convertedOrderId,
-    convertedOrderCode,
-    createdAt: row.createdAt.toISOString(),
-    lines: lineViews,
-  };
-}
 
 export async function listQuotations(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
