@@ -391,7 +391,7 @@ export async function createCashReceiptVoucher(
       throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
     }
 
-    const state = initialVoucherState(session.role, category);
+    const state = initialVoucherState(session.role, category, "receive");
     const stored = await createVoucherRecord(
       env,
       session.actor,
@@ -681,13 +681,22 @@ export async function approveVoucher(
   try {
     const current = await readVoucherRow(env, voucherId);
     if (!current) throw new MoneyError("voucher_not_found", `${voucherId} not found`);
-    if (current.state !== "draft") {
+    if (current.state !== "draft" && current.state !== "unapproved") {
       throw new MoneyError("invalid_voucher_state", "only draft vouchers can be posted");
+    }
+    if (current.state === "unapproved" && current.kind !== "pay") {
+      throw new MoneyError("invalid_voucher_state", "only unapproved payments can be approved");
+    }
+    if (current.state === "unapproved") {
+      if (permissionLevel(session, "approve_payment_voucher") !== "allow") return forbidden();
+      if (current.createdBy === session.employeeId) {
+        throw new MoneyError("voucher_self_approval", "the creator cannot approve their own payment");
+      }
     }
     if (current.category === "customer_refund" && permissionLevel(session, "approve_cash_refund") !== "allow") {
       throw new MoneyError("no_permission_refund", "only director approves customer refund");
     }
-    if (current.settlementMonth !== null) {
+    if (current.state === "draft" && current.settlementMonth !== null) {
       throw new MoneyError("settled_month_locked", "settlement voucher is locked");
     }
     await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
@@ -727,7 +736,7 @@ export async function approveVoucher(
       entity: "cash_voucher",
       entityId: current.id,
       field: "state",
-      before: "draft",
+      before: current.state,
       after: "posted",
     });
     const updated = await readVoucherRow(env, current.id);
@@ -757,7 +766,7 @@ export async function cancelVoucher(
     if (current.category === "scrap_sale") {
       throw new MoneyError("scrap_sale_linked", `${current.code} belongs to a scrap sale; cancel it from Kho`);
     }
-    if (current.settlementMonth !== null) {
+    if (current.settlementMonth !== null && current.state !== "unapproved") {
       throw new MoneyError("settled_month_locked", "settlement voucher cannot be cancelled");
     }
     await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
@@ -776,6 +785,11 @@ export async function cancelVoucher(
             return forbidden();
           }
         }
+      }
+    } else if (current.state === "unapproved") {
+      if (permissionLevel(session, "approve_payment_voucher") !== "allow") return forbidden();
+      if (reason === null) {
+        throw new MoneyError("missing_reason", "cancelling an unapproved voucher requires a reason");
       }
     } else {
       if (permissionLevel(session, "submit_money_in_voucher") !== "allow") return forbidden();
@@ -892,6 +906,9 @@ export async function unlinkVoucherLine(
     if (!voucher) throw new MoneyError("voucher_not_found", line.cashVoucherId);
     if (voucher.state === "cancel") {
       throw new MoneyError("invalid_voucher_state", "cannot unlink a cancelled voucher");
+    }
+    if (voucher.state === "unapproved") {
+      throw new MoneyError("invalid_voucher_state", "cannot unlink an unapproved voucher");
     }
     if (voucher.settlementMonth !== null) {
       throw new MoneyError("settled_month_locked", "cannot unlink a settlement voucher");
@@ -1015,7 +1032,7 @@ export async function createCashPaymentVoucher(
       throw new MoneyError("invalid_allocation", `${category} carries no allocation`);
     }
 
-    const state = initialVoucherState(session.role, category);
+    const state = initialVoucherState(session.role, category, "pay");
     const stored = await createVoucherRecord(
       env,
       session.actor,

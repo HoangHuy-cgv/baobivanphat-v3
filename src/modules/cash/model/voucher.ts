@@ -66,7 +66,7 @@ export type FinancialAccount = (typeof ACCOUNTS)[number];
 export const ACCOUNTING_UNITS = ["van_phat", "blowing_machine"] as const;
 export type AccountingUnit = (typeof ACCOUNTING_UNITS)[number];
 
-export const VOUCHER_STATES = ["draft", "posted", "cancel"] as const;
+export const VOUCHER_STATES = ["draft", "unapproved", "posted", "cancel"] as const;
 export type VoucherState = (typeof VOUCHER_STATES)[number];
 
 const VOUCHER_REF_TYPES = [
@@ -114,6 +114,7 @@ export const MONEY_ERROR_CODES = [
   "invalid_film_sale_state",
   "payout_exceeds_share",
   "invalid_owner",
+  "voucher_self_approval",
   "scrap_sale_not_found",
   "scrap_sale_linked",
 ] as const;
@@ -284,8 +285,12 @@ export function assertAllocationsWithinAmount(
 export function initialVoucherState(
   role: string,
   category: VoucherCategory,
+  kind: VoucherKind,
 ): Exclude<VoucherState, "cancel"> {
   if (role === "director") return "posted";
-  if (role === "accountant") return category === "customer_refund" ? "draft" : "posted";
+  if (role === "accountant") {
+    if (kind === "pay" && category !== "customer_refund") return "unapproved";
+    return category === "customer_refund" ? "draft" : "posted";
+  }
   return "draft";
 }

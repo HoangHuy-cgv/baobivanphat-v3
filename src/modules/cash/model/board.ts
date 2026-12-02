@@ -39,7 +39,7 @@ export type BlowingLine = {
   unit: "blowing_machine";
   amount: number;
   note: string | null;
-  state: "posted";
+  state: "posted" | "unapproved";
   settlement: boolean;
   createdAt: string;
   month: string;
@@ -170,7 +170,7 @@ export type ReceivableLine =
   | { level: "partner"; partner: ReceivablePartner }
   | { level: "order"; partnerId: string; order: ReceivableOrder };
 
-export const LEDGER_FILTER_STATES = ["draft", "posted", "cancel"] as const;
+export const LEDGER_FILTER_STATES = ["draft", "unapproved", "posted", "cancel"] as const;
 
 export type LedgerFilter = "all" | (typeof LEDGER_FILTER_STATES)[number];
 
@@ -190,7 +190,9 @@ export type LedgerAction =
       }[];
     };
 
-export type BlowingAction = { type: "cancel"; voucherId: string; reason: "required" };
+export type BlowingAction =
+  | { type: "post"; voucherId: string }
+  | { type: "cancel"; voucherId: string; reason: "required" };
 
 type BlowingSlice = {
   month: string;
@@ -422,6 +424,13 @@ export function ledgerActions(
   orders: readonly ReceivableOrder[],
 ): readonly LedgerAction[] {
   if (row.state === "cancel") return [];
+  if (row.state === "unapproved") {
+    if (role !== "director") return [];
+    return [
+      { type: "post", voucherId: row.id },
+      { type: "cancel", voucherId: row.id, reason: "required" },
+    ];
+  }
   if (row.state === "draft") {
     const actions: LedgerAction[] = [];
     if (row.category !== "customer_refund" || role === "director") {
@@ -454,7 +463,14 @@ export function ledgerActions(
   return actions;
 }
 
-export function blowingActions(row: BlowingLine): readonly BlowingAction[] {
+export function blowingActions(row: BlowingLine, role: MoneyRole): readonly BlowingAction[] {
   if (row.settlement) return [];
+  if (row.state === "unapproved") {
+    if (role !== "director") return [];
+    return [
+      { type: "post", voucherId: row.id },
+      { type: "cancel", voucherId: row.id, reason: "required" },
+    ];
+  }
   return [{ type: "cancel", voucherId: row.id, reason: "required" }];
 }

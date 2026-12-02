@@ -84,7 +84,7 @@ export async function createBlowingPayout(
       partner = found.id;
     }
 
-    const voucherState = initialVoucherState(session.role, "other");
+    const voucherState = initialVoucherState(session.role, "other", event.kind);
     const stored = await createVoucherRecord(
       env,
       session.actor,

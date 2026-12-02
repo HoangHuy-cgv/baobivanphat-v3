@@ -1058,6 +1058,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/allocation_exceeds_amount` | Tổng tiền phân bổ vượt quá số tiền của phiếu | Sum of allocations exceeds voucher amount |
 | `error/over_refund_exceeds_credit` | Số tiền hoàn vượt quá số thu dư hoặc chưa phân bổ | Refund exceeds available unallocated/overpaid balance |
 | `error/no_permission_refund` | Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc | Only Director approves refund PC |
+| `error/voucher_self_approval` | Người tạo phiếu chi không được tự duyệt | The approver is the same employee who created the voucher |
 | `error/invalid_voucher_state` | Trạng thái phiếu không cho phép thao tác này | Voucher state does not allow the action |
 | `error/settled_month_locked` | Kỳ Máy thổi đã kết sổ, không thể thêm/sửa/hủy chứng từ hoặc kết chuyển lại | Settled `blowing_machine` month and settlement vouchers are permanently locked |
 | `error/invalid_month` | Tháng kết sổ không hợp lệ hoặc không trước tháng hiện tại | `month` is not `YYYY-MM`, or not earlier than the current ICT month |

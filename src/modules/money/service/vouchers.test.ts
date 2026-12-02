@@ -1038,7 +1038,12 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     );
     expect(created.status).toBe(201);
     expect(created.voucher?.category).toBe("other");
-    expect(created.voucher?.state).toBe("posted");
+    expect(created.voucher?.state).toBe("unapproved");
+
+    signIn("director");
+    const approved = await readJson(await approveVoucher(env, req(), created.voucher!.id));
+    expect(approved.status).toBe(200);
+    expect(approved.voucher?.state).toBe("posted");
 
     const refund = await readJson(
       await createCashPaymentVoucher(

@@ -43,11 +43,14 @@ describe("money voucher model", () => {
     expect(computeUnallocatedAmount(500_000, 500_000, 0)).toBe(0);
   });
 
-  it("routes initial voucher state cleanly by creator role and category", () => {
-    expect(initialVoucherState("sales", "customer_receipt")).toBe("draft");
-    expect(initialVoucherState("accountant", "customer_receipt")).toBe("posted");
-    expect(initialVoucherState("accountant", "customer_refund")).toBe("draft");
-    expect(initialVoucherState("director", "customer_refund")).toBe("posted");
+  it("routes initial voucher state cleanly by creator role, kind, and category", () => {
+    expect(initialVoucherState("sales", "customer_receipt", "receive")).toBe("draft");
+    expect(initialVoucherState("accountant", "customer_receipt", "receive")).toBe("posted");
+    expect(initialVoucherState("accountant", "customer_refund", "pay")).toBe("draft");
+    expect(initialVoucherState("director", "customer_refund", "pay")).toBe("posted");
+    expect(initialVoucherState("accountant", "operations", "pay")).toBe("unapproved");
+    expect(initialVoucherState("director", "operations", "pay")).toBe("posted");
+    expect(initialVoucherState("sales", "operations", "pay")).toBe("draft");
   });
 
   it("validates supported bank/cash accounts", () => {

@@ -125,10 +125,22 @@ describe("decodeLens", () => {
     expect(decodeLens(new URLSearchParams("status=unapproved"))).toEqual({
       surface: "cashbook",
       kind: "all",
+      state: "unapproved",
+      focus: { mode: "shut" },
+    });
+    expect(decodeLens(new URLSearchParams("status=nope"))).toEqual({
+      surface: "cashbook",
+      kind: "all",
       state: "all",
       focus: { mode: "shut" },
     });
-    expect(LEDGER_FILTERS.map((filter) => filter.id)).toEqual(["all", "draft", "posted", "cancel"]);
+    expect(LEDGER_FILTERS.map((filter) => filter.id)).toEqual([
+      "all",
+      "draft",
+      "unapproved",
+      "posted",
+      "cancel",
+    ]);
   });
 
   it("lets moved win over compose on cashbook", () => {

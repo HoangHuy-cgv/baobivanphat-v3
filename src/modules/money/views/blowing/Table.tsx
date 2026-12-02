@@ -1,7 +1,7 @@
 import { CatalogTable, Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
 import type { BlowingLine } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { accountLabel, categoryLabel, formatDong } from "../labels.ts";
+import { accountLabel, categoryLabel, formatDong, stateLabel } from "../labels.ts";
 
 export function BlowingTable({
   rows,
@@ -38,14 +38,16 @@ export function BlowingTable({
           <th key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
           <th key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
           <th key="account">{labelFor("field", "account")}</th>,
+          <th key="status">{labelFor("field", "status")}</th>,
         ]}
         colgroup={
           <colgroup>
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "17%" }} />
             <col style={{ width: "12%" }} />
-            <col style={{ width: "28%" }} />
-            <col style={{ width: "20%" }} />
-            <col style={{ width: "14%" }} />
-            <col style={{ width: "14%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "12%" }} />
             <col style={{ width: "12%" }} />
           </colgroup>
         }
@@ -75,6 +77,9 @@ export function BlowingTable({
               )}
             </td>
             <td>{accountLabel(row.account)}</td>
+            <td>
+              <span className={`money-status money-status--${row.state}`}>{stateLabel(row.state)}</span>
+            </td>
           </tr>
         ))}
       </CatalogTable>

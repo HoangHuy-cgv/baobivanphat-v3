@@ -16,6 +16,7 @@ export type BlowingVoucherRaw = {
   account: string;
   amount: number;
   note: string | null;
+  state: string;
   settlementMonth: string | null;
   createdAtSec: number;
 };
@@ -78,8 +79,17 @@ export async function createBlowingCloseRecord(
 
 export async function listPostedBlowingRows(env: Env): Promise<BlowingVoucherRaw[]> {
   const result = await env.DB.prepare(
-    "select id, code, kind, category, account, amount, note, settlement_month as settlementMonth, " +
+    "select id, code, kind, category, account, amount, note, state, settlement_month as settlementMonth, " +
       "created_at as createdAtSec from cash_voucher where unit = 'blowing_machine' and state = 'posted' " +
+      "order by created_at desc",
+  ).all<BlowingVoucherRaw>();
+  return result.results ?? [];
+}
+
+export async function listLedgerBlowingRows(env: Env): Promise<BlowingVoucherRaw[]> {
+  const result = await env.DB.prepare(
+    "select id, code, kind, category, account, amount, note, state, settlement_month as settlementMonth, " +
+      "created_at as createdAtSec from cash_voucher where unit = 'blowing_machine' and state in ('posted', 'unapproved') " +
       "order by created_at desc",
   ).all<BlowingVoucherRaw>();
   return result.results ?? [];
