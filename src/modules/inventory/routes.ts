@@ -12,6 +12,7 @@ import {
   replaceDeliveryPhoto,
 } from "./service/deliveries.ts";
 import { stockCard } from "./service/stock-card.ts";
+import { cancelScrapSale, createScrapSale, listScrapSales } from "./service/scrap-sales.ts";
 import { readDeliveryPhoto, uploadDeliveryPhoto } from "./service/uploads.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/inventory/*", handler: passwordGuard }];
@@ -34,6 +35,24 @@ export const routes: ApiRoute[] = [
     path: "/api/inventory/adjust",
     access: "employee",
     handler: (c) => adjustStock(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/scrap-sales",
+    access: "employee",
+    handler: (c) => createScrapSale(c.env, c.req.raw),
+  },
+  {
+    method: "GET",
+    path: "/api/inventory/scrap-sales",
+    access: "employee",
+    handler: (c) => listScrapSales(c.env, c.req.raw),
+  },
+  {
+    method: "POST",
+    path: "/api/inventory/scrap-sales/:id/cancel",
+    access: "employee",
+    handler: (c) => cancelScrapSale(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",

@@ -1091,4 +1091,17 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
     expect(refused.error).toBe("voucher_not_found");
   });
 
+  it("refuses a direct money cancel of a scrap-sale PT with scrap_sale_linked", async () => {
+    signIn("accountant");
+    const created = await readJson(
+      await createCashReceiptVoucher(env, req({ category: "scrap_sale", account: "cash", unit: "van_phat", amount: 100000 })),
+    );
+    expect(created.status).toBe(201);
+    expect(created.voucher?.state).toBe("posted");
+    const direct = await readJson(
+      await cancelVoucher(env, req({ reason: "huy truc tiep" }), created.voucher!.id),
+    );
+    expect(direct).toMatchObject({ status: 400, error: "scrap_sale_linked" });
+  });
+
 });

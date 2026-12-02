@@ -57,6 +57,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Create / edit purchase order (`PO`) & close short (`Chốt nhận đủ`) | yes | no | yes | no | no |
 | Draft receipt `PN` / `Phiếu trả hàng` (`is_return`) | yes | no | yes | no | yes |
 | Record a direct stock adjustment on `/inventory` (`record_stock_adjustment`) | yes | no | yes | no | no |
+| Record a scrap sale with paired `PT` on `/inventory` (`record_scrap_sale`, both warehouses, paired cancel with reason) | yes | no | yes | no | no |
 | Post receipt `PN` (`Nhập kho`, 1-step Desktop or approve draft) / `Phiếu trả hàng` (R2 photo) | yes | no | yes | no | no |
 | Dispatch / reconcile Thanh Tùng silk print (`IN`) | yes | no | yes | no | no |
 | Create / approve work order (`SX`) | yes | yes | no | no | no |
@@ -77,7 +78,7 @@ Cash-out approval is the `unapproved` cell, not built yet; until then an account
 
 ## 3. Screen access
 
-Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API and the screen are mounted), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock card, direct count, and delivery notes (`PX`) read and write `/api/inventory`; scrap sale is not built), `Sản xuất` (`/production`: `director`, `workshop_manager`, `accountant`; the board, drawer, and `/api/production` are mounted), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`).
+Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_manager`, `accountant`, `sales` own `Đối tác` tab only), `Xin giá` (`/quotations`: `director`, `workshop_manager`, `sales`, `accountant`), `Đơn hàng` (`/sales`: `director`, `accountant`, `sales`, `workshop_manager`), `Mua hàng` (screen `purchase`, `/purchase`: `director`, `accountant`; `PO`, `PN`, and `IN`; the `/api/purchase` API and the screen are mounted), `Kho` (`/inventory`: `director`, `accountant`; the balance, stock card, direct count, delivery notes (`PX`), and scrap sales read and write `/api/inventory`), `Sản xuất` (`/production`: `director`, `workshop_manager`, `accountant`; the board, drawer, and `/api/production` are mounted), `Tài chính` (`/money`: `director`, `accountant`), `Máy thổi` (`/blowing`: `director`, `accountant`).
 
 ### 3.1 Single role invariant
 * One employee holds exactly one role (`400 second_role`).

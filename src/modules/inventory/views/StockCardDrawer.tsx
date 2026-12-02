@@ -24,6 +24,16 @@ export function stockErrorLabel(code: string): string {
       return labelFor("error", "settled_month_locked");
     case "invalid_quantity":
       return labelFor("error", "invalid_count_quantity");
+    case "missing_reason":
+      return labelFor("error", "missing_reason");
+    case "invalid_voucher_state":
+      return labelFor("error", "invalid_voucher_state");
+    case "not_scrap_material":
+      return labelFor("error", "not_scrap_material");
+    case "scrap_sale_not_found":
+      return labelFor("error", "scrap_sale_not_found");
+    case "scrap_sale_linked":
+      return labelFor("error", "scrap_sale_linked");
     case "no_permission":
       return labelFor("error", "no_permission");
     case "unauthorized":

@@ -1,0 +1,378 @@
+import { useState } from "react";
+
+import { labelFor } from "../../../labels/index.ts";
+import { apiFetch, Drawer, SmartDate, tryReadJson } from "../../platform/public.ts";
+import type { ScrapSaleView } from "./shapes.ts";
+import { stockErrorLabel } from "./StockCardDrawer.tsx";
+
+type ScrapMaterial = {
+  id: string;
+  code: string;
+  name: string;
+  group: string | null;
+  unit: string | null;
+  status: string;
+};
+
+const ACCOUNTS = ["sacom", "acb", "vietcom", "cash"] as const;
+
+function formatNumber(value: number): string {
+  return new Intl.NumberFormat("vi-VN").format(value);
+}
+
+function formatMoney(value: number): string {
+  return `${new Intl.NumberFormat("vi-VN").format(value)} đ`;
+}
+
+export function ScrapSalePanel({
+  sales,
+  canSell,
+  onChanged,
+}: {
+  sales: ScrapSaleView[];
+  canSell: boolean;
+  onChanged: () => Promise<void>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [viewId, setViewId] = useState<string | null>(null);
+  const [materials, setMaterials] = useState<ScrapMaterial[]>([]);
+  const [warehouse, setWarehouse] = useState<"van_phat" | "blowing_machine">("van_phat");
+  const [materialId, setMaterialId] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [amount, setAmount] = useState("");
+  const [account, setAccount] = useState<string>("cash");
+  const [note, setNote] = useState("");
+  const [reason, setReason] = useState("");
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const view = sales.find((entry) => entry.id === viewId) ?? null;
+
+  async function openCreate(): Promise<void> {
+    setError(null);
+    setSaved(false);
+    setConfirmingCancel(false);
+    setReason("");
+    const response = await apiFetch("/api/catalog/materials?active=true");
+    const body = await tryReadJson<{ materials?: ScrapMaterial[] }>(response);
+    const options = (body?.materials ?? []).filter(
+      (material) => material.group === "scrap" && material.unit === "kg" && material.status !== "inactive",
+    );
+    setMaterials(options);
+    if (options.length > 0 && options[0] !== undefined) setMaterialId(options[0].id);
+    setWarehouse("van_phat");
+    setQuantity("");
+    setAmount("");
+    setAccount("cash");
+    setNote("");
+    setViewId(null);
+    setOpen(true);
+  }
+
+  function close(): void {
+    setOpen(false);
+    setViewId(null);
+    setConfirmingCancel(false);
+    setError(null);
+  }
+
+  async function submit(): Promise<void> {
+    setPending(true);
+    setError(null);
+    const response = await apiFetch("/api/inventory/scrap-sales", {
+      method: "POST",
+      json: {
+        materialId: materialId === "" ? undefined : materialId,
+        warehouse,
+        quantity: quantity.trim() === "" ? undefined : quantity.trim(),
+        amount: amount.trim() === "" ? undefined : amount.trim(),
+        account,
+        note: note.trim() === "" ? undefined : note.trim(),
+      },
+    });
+    const body = await tryReadJson<{ error?: string }>(response);
+    if (!response.ok) {
+      setError(body?.error ?? "unknown_error");
+      setPending(false);
+      return;
+    }
+    setPending(false);
+    setSaved(true);
+    await onChanged();
+  }
+
+  async function confirmCancel(): Promise<void> {
+    if (view === null) return;
+    if (reason.trim() === "") {
+      setError("missing_reason");
+      return;
+    }
+    setPending(true);
+    setError(null);
+    const response = await apiFetch(`/api/inventory/scrap-sales/${view.id}/cancel`, {
+      method: "POST",
+      json: { reason: reason.trim() },
+    });
+    const body = await tryReadJson<{ error?: string }>(response);
+    if (!response.ok) {
+      setError(body?.error ?? "unknown_error");
+      setPending(false);
+      return;
+    }
+    setPending(false);
+    setConfirmingCancel(false);
+    await onChanged();
+  }
+
+  return (
+    <section className="catalog-section" aria-label={labelFor("field", "scrap_sale")}>
+      <div className="catalog-toolbar">
+        <h2 className="catalog-section__title">{labelFor("field", "scrap_sale")}</h2>
+        {canSell ? (
+          <button type="button" className="button button--primary" data-testid="inventory-scrap-open" onClick={() => void openCreate()}>
+            {labelFor("field", "scrap_sale")}
+          </button>
+        ) : null}
+      </div>
+      <table className="catalog-table" data-testid="inventory-scrap-table">
+        <thead>
+          <tr>
+            <th>{labelFor("field", "date")}</th>
+            <th>{labelFor("field", "warehouse")}</th>
+            <th>{labelFor("field", "stock_item")}</th>
+            <th className="num">{labelFor("field", "quantity")}</th>
+            <th className="num">{labelFor("field", "amount")}</th>
+            <th>KK</th>
+            <th>PT</th>
+            <th className="center">{labelFor("field", "status")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sales.map((row) => (
+            <tr
+              key={row.id}
+              className="catalog-table__row"
+              data-testid={`inventory-scrap-row-${row.id}`}
+              onClick={() => {
+                setViewId(row.id);
+                setConfirmingCancel(false);
+                setError(null);
+                setOpen(true);
+              }}
+            >
+              <td>
+                <SmartDate at={row.createdAt} />
+              </td>
+              <td>{labelFor("accounting_unit", row.warehouse)}</td>
+              <td>{row.materialName}</td>
+              <td className="num">{formatNumber(row.quantity)} kg</td>
+              <td className="num">{formatMoney(row.amount)}</td>
+              <td>{row.stockCode}</td>
+              <td>{row.voucherCode}</td>
+              <td className="center">
+                <span className={`money-status money-status--${row.state}`}>
+                  {labelFor("cash_voucher_state", row.state)}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {open ? (
+        <Drawer
+          isOpen
+          title={view === null ? labelFor("field", "scrap_sale") : view.materialName}
+          onClose={close}
+        >
+          <div className="drawer-view">
+            {error === null ? null : (
+              <p className="strip strip--danger" role="alert">
+                {stockErrorLabel(error)}
+              </p>
+            )}
+            {saved ? (
+              <p className="strip strip--success" role="status" data-testid="inventory-scrap-success">
+                {labelFor("refusal", "stock_count_saved")}
+              </p>
+            ) : null}
+            {view === null ? (
+              <div className="drawer-form__body" data-testid="inventory-scrap-form">
+                <label className="field">
+                  <span className="field__label">{labelFor("field", "warehouse")}</span>
+                  <select
+                    className="field__input"
+                    data-testid="inventory-scrap-warehouse"
+                    value={warehouse}
+                    onChange={(event) => setWarehouse(event.target.value as "van_phat" | "blowing_machine")}
+                    disabled={pending}
+                  >
+                    <option value="van_phat">{labelFor("accounting_unit", "van_phat")}</option>
+                    <option value="blowing_machine">{labelFor("accounting_unit", "blowing_machine")}</option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field__label">{labelFor("field", "stock_item")}</span>
+                  <select
+                    className="field__input"
+                    data-testid="inventory-scrap-material"
+                    value={materialId}
+                    onChange={(event) => setMaterialId(event.target.value)}
+                    disabled={pending}
+                  >
+                    {materials.map((material) => (
+                      <option key={material.id} value={material.id}>
+                        {material.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field__label">{labelFor("field", "quantity")} (kg)</span>
+                  <input
+                    className="field__input"
+                    data-testid="inventory-scrap-quantity"
+                    value={quantity}
+                    onChange={(event) => setQuantity(event.target.value)}
+                    disabled={pending}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field__label">{labelFor("field", "amount")} (đ)</span>
+                  <input
+                    className="field__input"
+                    data-testid="inventory-scrap-amount"
+                    value={amount}
+                    onChange={(event) => setAmount(event.target.value)}
+                    disabled={pending}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field__label">{labelFor("field", "account")}</span>
+                  <select
+                    className="field__input"
+                    data-testid="inventory-scrap-account"
+                    value={account}
+                    onChange={(event) => setAccount(event.target.value)}
+                    disabled={pending}
+                  >
+                    {ACCOUNTS.map((item) => (
+                      <option key={item} value={item}>
+                        {labelFor("account", item)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field__label">{labelFor("field", "note")}</span>
+                  <input
+                    className="field__input"
+                    data-testid="inventory-scrap-note"
+                    value={note}
+                    onChange={(event) => setNote(event.target.value)}
+                    disabled={pending}
+                  />
+                </label>
+                <div className="drawer-footer">
+                  <button
+                    type="button"
+                    className="button button--primary"
+                    data-testid="inventory-scrap-submit"
+                    onClick={() => void submit()}
+                    disabled={pending}
+                  >
+                    {labelFor("action", "record_scrap_sale")}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="drawer-view__body" data-testid="inventory-scrap-view">
+                <dl className="money-spec-grid">
+                  <div className="money-spec-item">
+                    <dt>KK</dt>
+                    <dd>{view.stockCode}</dd>
+                  </div>
+                  <div className="money-spec-item">
+                    <dt>PT</dt>
+                    <dd>{view.voucherCode}</dd>
+                  </div>
+                  <div className="money-spec-item">
+                    <dt>{labelFor("field", "quantity")}</dt>
+                    <dd className="num-tabular">
+                      {formatNumber(view.quantity)} kg
+                    </dd>
+                  </div>
+                  <div className="money-spec-item">
+                    <dt>{labelFor("field", "amount")}</dt>
+                    <dd className="num-tabular">{formatMoney(view.amount)}</dd>
+                  </div>
+                  <div className="money-spec-item">
+                    <dt>Trạng thái</dt>
+                    <dd>{view.state === "posted" ? labelFor("cash_voucher_state", "posted") : labelFor("cash_voucher_state", "cancel")}</dd>
+                  </div>
+                  {view.cancelReason === null ? null : (
+                    <div className="money-spec-item">
+                      <dt>{labelFor("field", "cancel_reason")}</dt>
+                      <dd>{view.cancelReason}</dd>
+                    </div>
+                  )}
+                </dl>
+                {view.state === "posted" ? (
+                  confirmingCancel ? (
+                    <div className="drawer-form__body">
+                      <label className="field">
+                        <span className="field__label">{labelFor("field", "cancel_reason")}</span>
+                        <input
+                          className="field__input"
+                          data-testid="inventory-scrap-cancel-reason"
+                          value={reason}
+                          onChange={(event) => setReason(event.target.value)}
+                          disabled={pending}
+                        />
+                      </label>
+                      <div className="drawer-footer">
+                        <button
+                          type="button"
+                          className="button button--ghost"
+                          onClick={() => setConfirmingCancel(false)}
+                          disabled={pending}
+                        >
+                          {labelFor("action", "cancel")}
+                        </button>
+                        <button
+                          type="button"
+                          className="button button--danger"
+                          data-testid="inventory-scrap-cancel-submit"
+                          onClick={() => void confirmCancel()}
+                          disabled={pending}
+                        >
+                          {labelFor("action", "cancel_voucher")}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="drawer-footer">
+                      <button
+                        type="button"
+                        className="button button--danger"
+                        data-testid="inventory-scrap-cancel-open"
+                        onClick={() => {
+                          setReason("");
+                          setError(null);
+                          setConfirmingCancel(true);
+                        }}
+                      >
+                        {labelFor("action", "cancel_voucher")}
+                      </button>
+                    </div>
+                  )
+                ) : null}
+              </div>
+            )}
+          </div>
+        </Drawer>
+      ) : null}
+    </section>
+  );
+}

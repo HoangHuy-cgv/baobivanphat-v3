@@ -13,7 +13,7 @@ let env: Env;
 
 const FIRST_RESET_RESULT = {
   stockLedgerEntriesCleared: 1,
-  cashDocumentsCleared: { voucherLines: 2, vouchers: 2, transfers: 1, filmSales: 1, monthCloses: 1 },
+  cashDocumentsCleared: { voucherLines: 2, vouchers: 3, transfers: 1, filmSales: 1, monthCloses: 1 },
   inventoryDocumentsCleared: { adjustments: 1, outputs: 1, minStocks: 1 },
   productsCleared: 1,
   printToolsCleared: 1,
@@ -239,6 +239,14 @@ function seedInventoryDocuments(): void {
       `('adjustment-1', 'KK-2611-001', 'material-1', null, 'blowing_machine', 'kg', 0, 1000000, 1000000, null, 'employee-accountant', 1)`,
   );
   db.exec(
+    `insert into cash_voucher (id, code, kind, category, account, unit, amount, state, created_by, created_at, updated_at) values ` +
+      `('scrap-pt-1', 'PT-2611-009', 'receive', 'scrap_sale', 'cash', 'blowing_machine', 80000, 'posted', 'employee-accountant', 1, 1)`,
+  );
+  db.exec(
+    `insert into scrap_sale (id, stock_adjustment_id, cash_voucher_id, material_id, warehouse, quantity_micros, amount, state, note, created_by, cancel_reason, cancelled_by, cancelled_at, created_at, updated_at) values ` +
+      `('scrap-1', 'adjustment-1', 'scrap-pt-1', 'material-1', 'blowing_machine', 1000000, 80000, 'posted', null, 'employee-accountant', null, null, null, 1, 1)`,
+  );
+  db.exec(
     `insert into blowing_output (id, code, material_id, quantity_micros, unit, warehouse, note, created_by, created_at) values ` +
       `('output-1', 'SL-2611-001', 'material-1', 1000000, 'kg', 'blowing_machine', null, 'employee-accountant', 1)`,
   );
@@ -378,13 +386,13 @@ describe("the dev seed fixture reset", () => {
     const preserved = [...PRESERVED_TABLES].sort();
     const preservedNames = new Set<string>(preserved);
 
-    expect(owned).toHaveLength(35);
+    expect(owned).toHaveLength(36);
     expect(preserved).toHaveLength(10);
-    expect(new Set(owned).size).toBe(35);
+    expect(new Set(owned).size).toBe(36);
     expect(new Set(preserved).size).toBe(10);
     expect(owned.filter((table) => preservedNames.has(table))).toEqual([]);
-    expect(new Set([...owned, ...preserved]).size).toBe(45);
+    expect(new Set([...owned, ...preserved]).size).toBe(46);
     expect(tables).toEqual([...owned, ...preserved].sort());
-    expect(tables).toHaveLength(45);
+    expect(tables).toHaveLength(46);
   });
 });
