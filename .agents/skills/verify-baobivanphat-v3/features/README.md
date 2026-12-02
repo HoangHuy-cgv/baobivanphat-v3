@@ -28,6 +28,7 @@ User-POV map of the screens a person touches in Bao Bì Vạn Phát v3. One file
 ## Feature list
 
 - [Sign in](sign-in.md) — `/sign-in` — Đăng nhập — `tests/e2e/first-sign-in.spec.ts`, `tests/e2e/sign-in-lockout.spec.ts`
+- [Catalog](catalog.md) — `/catalog` — Danh mục — `tests/e2e/partner-master.spec.ts`, `tests/e2e/partner-authority.spec.ts`, `tests/e2e/product-master.spec.ts`, `tests/e2e/product-bom.spec.ts`, `tests/e2e/material-master.spec.ts`, `tests/e2e/employee-master.spec.ts`, `tests/e2e/print-tool-master.spec.ts`, `tests/e2e/catalog-screen-access.spec.ts`
 - [Sales orders](sales.md) — `/sales` — Đơn hàng — `tests/e2e/sales.spec.ts`
 - [Quotation requests](quotations.md) — `/quotations` — Xin giá — `tests/e2e/quotations.spec.ts`
 - [Purchasing](purchase.md) — `/purchase` — Mua hàng — `tests/e2e/purchase.spec.ts`
