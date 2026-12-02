@@ -14,6 +14,7 @@ permissions:
   contents: read
   pull-requests: read
   checks: read
+  actions: read
 
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
@@ -161,6 +162,8 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_UI: ${{ needs.scope.outputs.ui }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/check-pr-evidence.mjs
 
   scope:

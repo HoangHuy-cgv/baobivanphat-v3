@@ -65,4 +65,108 @@ describe("check-pr-evidence", () => {
     const failures = checkEvidence(text, { ui: true });
     expect(failures.join("\n")).toContain("Trước/Sau");
   });
+
+  it("rejects a foreign-repo CI run URL", () => {
+    const failures = checkEvidence(
+      body({ "Bằng chứng": "https://github.com/other/repo/actions/runs/123 head abcdef1" }),
+    );
+    expect(failures.join("\n")).toContain("ngoài repo");
+  });
+
+  it("rejects a foreign host URL even next to a valid artifact path", () => {
+    const failures = checkEvidence(
+      body({
+        "Bằng chứng":
+          "control-v3 snapshot .audit/evidence/sales.png, xem thêm https://example.com/report",
+      }),
+    );
+    expect(failures.join("\n")).toContain("ngoài repo");
+  });
+
+  it("rejects a same-repo CI run URL without a SHA", () => {
+    const failures = checkEvidence(
+      body({
+        "Bằng chứng":
+          "pnpm check exit 0, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852",
+      }),
+    );
+    expect(failures.join("\n")).toContain("thiếu head SHA");
+  });
+
+  it("rejects a CI run URL whose SHA mismatches PR_HEAD_SHA", () => {
+    const text = body({
+      "Bằng chứng":
+        "vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852 head deadbee",
+    });
+    const failures = checkEvidence(text, { headSha: "abcdef1234567890" });
+    expect(failures.join("\n")).toContain("không khớp PR_HEAD_SHA");
+  });
+
+  it("rejects a red CI run when the inspector is active", () => {
+    const text = body({
+      "Bằng chứng":
+        "vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852 head abcdef1",
+    });
+    const failures = checkEvidence(text, {
+      headSha: "abcdef1",
+      runInspector: () => ({ conclusion: "failure", headSha: "abcdef1" }),
+    });
+    expect(failures.join("\n")).toContain("chưa success");
+  });
+
+  it("rejects a CI run the inspector cannot open", () => {
+    const text = body({
+      "Bằng chứng":
+        "vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/1 head abcdef1",
+    });
+    const failures = checkEvidence(text, {
+      headSha: "abcdef1",
+      runInspector: () => {
+        throw new Error("not found");
+      },
+    });
+    expect(failures.join("\n")).toContain("không mở được");
+  });
+
+  it("accepts a green same-repo CI run matching PR_HEAD_SHA", () => {
+    const text = body({
+      "Bằng chứng":
+        "vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852 head abcdef1",
+    });
+    expect(
+      checkEvidence(text, {
+        headSha: "abcdef1",
+        runInspector: () => ({ conclusion: "success", headSha: "abcdef1" }),
+      }),
+    ).toEqual([]);
+  });
+
+  it("falls back to format-only check without an inspector", () => {
+    const saved = process.env.GH_TOKEN;
+    delete process.env.GH_TOKEN;
+    try {
+      const text = body({
+        "Bằng chứng":
+          "vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852 head abcdef1",
+      });
+      expect(checkEvidence(text, { headSha: "abcdef1" })).toEqual([]);
+    } finally {
+      if (saved !== undefined) process.env.GH_TOKEN = saved;
+    }
+  });
+
+  it("accepts artifact paths under each allowed root", () => {
+    for (const target of [
+      ".audit/evidence/sales.png",
+      "/srv/dev/artifacts/ci-merge-rerun/proof.md",
+      "Shared/artifacts/proof.md",
+    ]) {
+      expect(checkEvidence(body({ "Bằng chứng": `pnpm check exit 0, ${target}` }))).toEqual([]);
+    }
+  });
+
+  it("rejects a bare exit code with no artifact path or CI run", () => {
+    const failures = checkEvidence(body({ "Bằng chứng": "pnpm check exit 0" }));
+    expect(failures.join("\n")).toContain("target thật");
+  });
 });

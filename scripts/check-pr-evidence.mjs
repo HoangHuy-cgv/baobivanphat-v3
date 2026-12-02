@@ -2,7 +2,18 @@
 // artifact that names the target. The template is prose; this script is the
 // gate. It fails when the two lines a reviewer needs are missing or empty, when
 // the evidence is only a self-report, or when the type-specific proof is absent.
+//
+// The "Bằng chứng" line proves with EITHER:
+//   (a) a real artifact path under .audit/, /srv/dev/artifacts/, or
+//       Shared/artifacts/, OR
+//   (b) a same-repo GitHub Actions run URL paired with a head SHA
+//       (7-40 hex chars; must match PR_HEAD_SHA when PR_HEAD_SHA is set).
+// Any foreign URL on the line fails it, and a same-repo run URL without a
+// paired (and matching) SHA fails too — even when an artifact path is also
+// present, so a bad URL cannot hide behind a good path. Bare exit codes
+// ("exit 0" alone) and self-reports are not proof.
 
+import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
 const TYPES = new Set([
@@ -24,14 +35,15 @@ const REQUIRED = [
 const INTERACTION = "PR này đổi màn hình hoặc hành vi";
 const NO_INTERACTION = "PR này không đổi tương tác";
 
-const TARGET_PATTERNS = [
-  /\bexit(?:\s*[:=]\s*|\s+)\d+\b/i,
-  /\bhttps?:\/\/\S+/i,
-  /(?:Shared\/artifacts|\.audit\/evidence|\.audit\/playwright)\S*/i,
-  /\b(?:pnpm test:e2e|control-v3|gh pr view|gh run view|vitest run)\b/i,
-  /!\[[^\]]*\]\([^)]+\)/,
-  /\bhttp\s*=\s*\d{3}\b/i,
-];
+const DEFAULT_REPO = "HoangHuy-cgv/baobivanphat-v3";
+
+const ARTIFACT_PATH_PATTERN =
+  /(?:^|[\s("'])(\.audit\/[^\s)"']+|\/srv\/dev\/artifacts\/[^\s)"']+|Shared\/artifacts\/[^\s)"']+)/;
+
+const ANY_URL_PATTERN = /https?:\/\/[^\s)"']+/g;
+const SAME_REPO_RUN_PREFIX = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)/;
+const SAME_REPO_LINK_PREFIX = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)(?:\/|$)/;
+const SHA_PATTERN = /\b[0-9a-f]{7,40}\b/gi;
 
 function lineValue(lines, label) {
   const line = lines.find((candidate) =>
@@ -47,11 +59,63 @@ function ticked(lines, needle) {
   return line !== undefined && /\[[xX]\]/.test(line);
 }
 
-function namesTarget(evidence) {
-  return TARGET_PATTERNS.some((pattern) => pattern.test(evidence));
+function stripUrls(text) {
+  return text.replace(ANY_URL_PATTERN, " ");
 }
 
-export function checkEvidence(body, { ui = false } = {}) {
+function artifactPathOf(evidence) {
+  const match = ARTIFACT_PATH_PATTERN.exec(evidence);
+  return match ? match[1] : null;
+}
+
+// Split every URL on the evidence line into same-repo CI run URLs (proof
+// candidates) and foreign URLs (anything off this repo). Same-repo links that
+// are not CI run URLs (a pull link, a file link) are ignored: they are no
+// proof on their own, and they do not fail the line either.
+function splitUrls(evidence, expectedRepo) {
+  const sameRepoRuns = [];
+  const foreign = [];
+  for (const url of evidence.match(ANY_URL_PATTERN) ?? []) {
+    const run = SAME_REPO_RUN_PREFIX.exec(url);
+    if (run) {
+      if (`${run[1]}/${run[2]}`.toLowerCase() === expectedRepo.toLowerCase()) {
+        sameRepoRuns.push({ url, runId: run[3] });
+      } else {
+        foreign.push(url);
+      }
+      continue;
+    }
+    const link = SAME_REPO_LINK_PREFIX.exec(url);
+    if (!link || `${link[1]}/${link[2]}`.toLowerCase() !== expectedRepo.toLowerCase()) {
+      foreign.push(url);
+    }
+  }
+  return { sameRepoRuns, foreign };
+}
+
+function lineShas(evidenceWithoutUrls) {
+  return [...new Set((evidenceWithoutUrls.match(SHA_PATTERN) ?? []).map((sha) => sha.toLowerCase()))];
+}
+
+function shaMatches(lineShas, headSha) {
+  const head = headSha.toLowerCase();
+  return lineShas.some((sha) => head === sha || head.startsWith(sha) || sha.startsWith(head));
+}
+
+export function liveRunInspector({ repo, runId }) {
+  const out = execFileSync(
+    "gh",
+    ["run", "view", runId, "--repo", repo, "--json", "conclusion,headSha"],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+  );
+  const data = JSON.parse(out);
+  return { conclusion: data.conclusion ?? null, headSha: data.headSha ?? null };
+}
+
+export function checkEvidence(body, options = {}) {
+  const { ui = false, runInspector } = options;
+  const expectedRepo = options.expectedRepo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO;
+  const headSha = options.headSha ?? process.env.PR_HEAD_SHA ?? null;
   const text = String(body ?? "");
   const lines = text.split(/\r?\n/);
   const failures = [];
@@ -73,10 +137,68 @@ export function checkEvidence(body, { ui = false } = {}) {
   }
 
   const evidence = lineValue(lines, "Bằng chứng") ?? "";
-  if (evidence.length >= 10 && !namesTarget(evidence)) {
-    failures.push(
-      'dòng "Bằng chứng" phải nêu target thật: exit code, URL, artifact path, ảnh, control-v3, hoặc gh/vitest output; self-report không đủ',
-    );
+  if (evidence.length >= 10) {
+    const { sameRepoRuns, foreign } = splitUrls(evidence, expectedRepo);
+    if (foreign.length > 0) {
+      failures.push(
+        `dòng "Bằng chứng" chỉ chấp nhận URL run CI của repo ${expectedRepo}; URL ngoài repo không tính: ${foreign[0]}`,
+      );
+    } else {
+      const path = artifactPathOf(evidence);
+      const shas = lineShas(stripUrls(evidence));
+      let runsOk = true;
+      for (const run of sameRepoRuns) {
+        if (shas.length === 0) {
+          failures.push(
+            `dòng "Bằng chứng" có URL run CI nhưng thiếu head SHA (7-40 ký tự hex) đi kèm: ${run.url}`,
+          );
+          runsOk = false;
+          break;
+        }
+        if (headSha && !shaMatches(shas, headSha)) {
+          failures.push(
+            'dòng "Bằng chứng" có head SHA không khớp PR_HEAD_SHA của pull request này',
+          );
+          runsOk = false;
+          break;
+        }
+        if (runInspector) {
+          let info = null;
+          try {
+            info = runInspector({ repo: expectedRepo, runId: run.runId });
+          } catch {
+            info = null;
+          }
+          if (!info) {
+            failures.push(
+              `dòng "Bằng chứng" nêu run CI không mở được bằng gh run view: ${run.url}`,
+            );
+            runsOk = false;
+            break;
+          }
+          if (info.conclusion !== "success") {
+            failures.push(
+              `dòng "Bằng chứng" nêu run CI chưa success (conclusion: ${info.conclusion ?? "none"}): ${run.url}`,
+            );
+            runsOk = false;
+            break;
+          }
+          if (headSha && info.headSha && !shaMatches([info.headSha.toLowerCase()], headSha)) {
+            failures.push(
+              'dòng "Bằng chứng" nêu run CI có head SHA không khớp PR_HEAD_SHA của pull request này',
+            );
+            runsOk = false;
+            break;
+          }
+        }
+      }
+      const runProof = sameRepoRuns.length > 0 && runsOk;
+      if (!path && !runProof) {
+        failures.push(
+          'dòng "Bằng chứng" phải nêu target thật: đường dẫn artifact (.audit/, /srv/dev/artifacts/, Shared/artifacts/) hoặc URL run CI cùng repo kèm head SHA; self-report không đủ',
+        );
+      }
+    }
   }
 
   if (type === "bug-fix") {
@@ -128,7 +250,11 @@ export function checkEvidence(body, { ui = false } = {}) {
 function main() {
   const body = process.env.PR_BODY ?? "";
   const ui = process.env.PR_UI === "true";
-  const failures = checkEvidence(body, { ui });
+  const options = { ui };
+  if (process.env.GH_TOKEN) {
+    options.runInspector = liveRunInspector;
+  }
+  const failures = checkEvidence(body, options);
 
   if (failures.length > 0) {
     for (const failure of failures) console.error(`::error::${failure}`);
