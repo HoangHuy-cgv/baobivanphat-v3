@@ -1,4 +1,5 @@
 import type { Env } from "../../platform/public.ts";
+import type { StockUnit } from "../../supply/public.ts";
 import type { ScrapKind, Stage, WorkOrderOrigin, WorkOrderState } from "../model/production.ts";
 
 export type WorkOrderRow = {
@@ -28,7 +29,7 @@ export type MaterialLineRow = {
   workOrderId: string;
   materialId: string;
   productId: string | null;
-  unit: string;
+  unit: StockUnit;
   warehouse: string;
   quantityMicros: number;
   createdAt: Date;
@@ -72,7 +73,7 @@ export type FlagRow = {
 type OrderDbRow = {
   id: string;
   code: string;
-  origin: string;
+  origin: WorkOrderOrigin;
   sales_order_id: string | null;
   sales_order_line_id: string | null;
   product_id: string;
@@ -81,7 +82,7 @@ type OrderDbRow = {
   print_type: string;
   route: string | null;
   quantity_micros: number;
-  state: string;
+  state: WorkOrderState;
   note: string | null;
   rework_of_id: string | null;
   created_by: string;
@@ -99,7 +100,7 @@ function orderOf(row: OrderDbRow): WorkOrderRow {
   return {
     id: row.id,
     code: row.code,
-    origin: row.origin as WorkOrderOrigin,
+    origin: row.origin,
     salesOrderId: row.sales_order_id,
     salesOrderLineId: row.sales_order_line_id,
     productId: row.product_id,
@@ -108,7 +109,7 @@ function orderOf(row: OrderDbRow): WorkOrderRow {
     printType: row.print_type,
     route: row.route,
     quantityMicros: Number(row.quantity_micros),
-    state: row.state as WorkOrderState,
+    state: row.state,
     note: row.note,
     reworkOfId: row.rework_of_id,
     createdBy: row.created_by,
@@ -159,7 +160,7 @@ export async function listMaterialRows(env: Env, workOrderIds: readonly string[]
       work_order_id: string;
       material_id: string;
       product_id: string | null;
-      unit: string;
+      unit: StockUnit;
       warehouse: string;
       quantity_micros: number;
       created_at: number;
@@ -187,10 +188,10 @@ export async function listIssueRows(env: Env, workOrderIds: readonly string[]): 
     .all<{
       id: string;
       work_order_id: string;
-      kind: string;
+      kind: IssueRow["kind"];
       material_id: string;
       product_id: string | null;
-      unit: string;
+      unit: StockUnit;
       quantity_micros: number;
       note: string | null;
       created_by: string;
@@ -199,7 +200,7 @@ export async function listIssueRows(env: Env, workOrderIds: readonly string[]): 
   return (result.results ?? []).map((row) => ({
     id: row.id,
     workOrderId: row.work_order_id,
-    kind: row.kind as IssueRow["kind"],
+    kind: row.kind,
     materialId: row.material_id,
     productId: row.product_id,
     unit: row.unit,
@@ -222,11 +223,11 @@ export async function listStageRows(env: Env, workOrderIds: readonly string[]): 
     .all<{
       id: string;
       work_order_id: string;
-      stage: string;
+      stage: Stage;
       sequence: number;
       output_micros: number;
       done_at: number | null;
-      scrap_kind: string | null;
+      scrap_kind: ScrapKind | null;
       scrap_micros: number | null;
       reported_by: string | null;
       created_at: number;
@@ -235,11 +236,11 @@ export async function listStageRows(env: Env, workOrderIds: readonly string[]): 
   return (result.results ?? []).map((row) => ({
     id: row.id,
     workOrderId: row.work_order_id,
-    stage: row.stage as Stage,
+    stage: row.stage,
     sequence: Number(row.sequence),
     outputMicros: Number(row.output_micros),
     doneAt: instant(row.done_at),
-    scrapKind: row.scrap_kind === null ? null : (row.scrap_kind as ScrapKind),
+    scrapKind: row.scrap_kind,
     scrapMicros: row.scrap_micros === null ? null : Number(row.scrap_micros),
     reportedBy: row.reported_by,
     createdAt: new Date(Number(row.created_at) * 1000),
