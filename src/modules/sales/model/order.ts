@@ -120,7 +120,7 @@ export function microsToQuantity(micros: number): number {
 }
 
 export function parseQuantityMicros(value: unknown, productGroup: ProductGroup): number {
-  const num = typeof value === "string" ? Number(value.trim()) : (value as number);
+  const num = typeof value === "string" ? Number(value.trim()) : value;
   if (typeof num !== "number" || !Number.isFinite(num) || num <= 0) {
     throw new SalesError("invalid_quantity", "quantity must be a finite number above zero");
   }
@@ -245,12 +245,12 @@ export function canDeliver(input: CanDeliverInput): CanDeliverResult {
 
 export function orderProductGroup(lines: Pick<RoutedLine, "productGroup">[]): ProductGroup | null {
   const groups = [...new Set(lines.map((line) => line.productGroup))];
-  return groups.length === 1 ? (groups[0] as ProductGroup) : null;
+  return groups.length === 1 ? (groups[0] ?? null) : null;
 }
 
 export function orderPrintType(lines: Pick<RoutedLine, "printType">[]): PrintType | null {
   const kinds = [...new Set(lines.map((line) => line.printType))];
-  return kinds.length === 1 ? (kinds[0] as PrintType) : null;
+  return kinds.length === 1 ? (kinds[0] ?? null) : null;
 }
 
 export function resolveRoute(line: RoutedLine): string {
@@ -263,7 +263,7 @@ export function isSingleRoute(lines: RoutedLine[]): boolean {
 }
 
 export function needsBrand(lines: Pick<RoutedLine, "productGroup">[]): boolean {
-  return lines.some((line) => (STOCK_BULK_GROUPS as readonly string[]).includes(line.productGroup));
+  return lines.some((line) => STOCK_BULK_GROUPS.includes(line.productGroup));
 }
 
 export function isPrinted(lines: Pick<RoutedLine, "printType">[]): boolean {
@@ -444,8 +444,8 @@ export function confirmGate(
 
 export function parseUnitPrice(value: unknown): number | null {
   if (value === null || value === undefined || value === "") return null;
-  const price = typeof value === "string" ? Number(value) : (value as number);
-  if (!Number.isInteger(price) || price <= 0) {
+  const price: unknown = typeof value === "string" ? Number(value) : value;
+  if (typeof price !== "number" || !Number.isInteger(price) || price <= 0) {
     throw new SalesError("invalid_unit_price", "a unit price is empty or a whole number above zero");
   }
   return price;
@@ -462,18 +462,18 @@ export function parsePaymentMode(value: unknown): PaymentMode {
 
 export function parseRoute(value: unknown): Route | null {
   if (value === null || value === undefined || value === "") return null;
-  if (typeof value !== "string" || !(ROUTES as readonly string[]).includes(value)) {
-    throw new SalesError("invalid_route", "a route is in_house, combine, or trading");
+  for (const route of ROUTES) {
+    if (value === route) return route;
   }
-  return value as Route;
+  throw new SalesError("invalid_route", "a route is in_house, combine, or trading");
 }
 
 export function parseOrderType(value: unknown): OrderType | null {
   if (value === null || value === undefined || value === "") return null;
-  if (typeof value !== "string" || !(ORDER_TYPES as readonly string[]).includes(value)) {
-    throw new SalesError("invalid_order_type", "an order type is new_print, reprint, or reprint_edit");
+  for (const orderType of ORDER_TYPES) {
+    if (value === orderType) return orderType;
   }
-  return value as OrderType;
+  throw new SalesError("invalid_order_type", "an order type is new_print, reprint, or reprint_edit");
 }
 
 export function parseOrderState(value: unknown): OrderState {

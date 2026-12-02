@@ -11,7 +11,7 @@ import {
   forbidden,
   json,
   mayOpen,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -74,9 +74,9 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
     if (children.length > 0) {
       return json({ error: "live_children", children }, 409);
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const reason =
-      raw !== null && typeof raw === "object" && typeof raw.reason === "string" && raw.reason.trim() !== ""
+      raw !== null && typeof raw.reason === "string" && raw.reason.trim() !== ""
         ? raw.reason.trim()
         : null;
     await dbFor(env)

@@ -44,7 +44,7 @@ async function findReprintLock(
     );
     if (!matchesProduct) continue;
     const isBulk = bundle.lines.some((line) =>
-      (STOCK_BULK_GROUPS as readonly string[]).includes(line.productGroup),
+      STOCK_BULK_GROUPS.includes(line.productGroup),
     );
     if (isBulk && brand !== null && (row.brand ?? "").trim().toLowerCase() !== brand.trim().toLowerCase()) {
       continue;

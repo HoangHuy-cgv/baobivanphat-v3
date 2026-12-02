@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Form, Link } from "react-router";
 
-import { ROUTES, type OrderView, type Route } from "../model/order.ts";
+import { ROUTES, type OrderLineView, type OrderView, type Route } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { SmartDate, formatSmartDate } from "../../platform/public.ts";
-import { formatAmount } from "./frame.ts";
+import { formatAmount, quantityLabel } from "./frame.ts";
 import { ACCOUNT_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
 import type { OrderVoucherRow, OrderWorkspaceBody } from "./types.ts";
 
@@ -19,11 +19,47 @@ const VOUCHER_STATE_LABEL: Record<OrderVoucherRow["state"], string> = {
   cancel: labelFor("cash_voucher_state", "cancel"),
 };
 
+export function ProgressBars({ line }: { line: OrderLineView }) {
+  const { ordered, received, produced, delivered, settled, remaining } = line.ledger;
+  if (received === 0 && produced === 0 && delivered === 0) return null;
+  const base = Math.max(ordered, settled, 1);
+  const stages = [
+    { key: "received", label: "Nhận", val: received, fill: "order-progress__fill--received" },
+    { key: "produced", label: "SX", val: produced, fill: "order-progress__fill--produced" },
+    { key: "delivered", label: "Giao", val: delivered, fill: "order-progress__fill--delivered" },
+  ].filter((stage) => stage.val > 0);
+  return (
+    <tr className="order-progress-row">
+      <td colSpan={4}>
+        <div className="order-progress">
+          <span>
+            Đặt {quantityLabel(ordered, line.productGroup)}
+            {stages.map((stage) => ` · ${stage.label} ${quantityLabel(stage.val, line.productGroup)}`)}
+            {` · Còn ${quantityLabel(remaining, line.productGroup)}`}
+          </span>
+          {stages.map((stage) => (
+            <div key={stage.key} className="order-progress__track">
+              <div
+                className={`order-progress__fill ${stage.fill}`}
+                style={{ width: `${Math.min(100, Math.round((stage.val / base) * 100))}%` }}
+              />
+            </div>
+          ))}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
 type AccountCode = keyof typeof ACCOUNT_LABEL;
 
+function isAccountCode(account: string): account is AccountCode {
+  return account in ACCOUNT_LABEL;
+}
+
 function accountLabel(account: string): string {
-  if (account in ACCOUNT_LABEL) {
-    return ACCOUNT_LABEL[account as AccountCode];
+  if (isAccountCode(account)) {
+    return ACCOUNT_LABEL[account];
   }
   return account;
 }
@@ -264,7 +300,9 @@ export function OrderWorkspacePanel({
                 role="group"
                 aria-label={labelFor("field", "counter_account")}
               >
-                {(Object.entries(ACCOUNT_LABEL) as [AccountCode, string][]).map(([code, label]) => (
+                {Object.keys(ACCOUNT_LABEL)
+                  .filter(isAccountCode)
+                  .map((code) => (
                   <button
                     key={code}
                     type="button"
@@ -272,7 +310,7 @@ export function OrderWorkspacePanel({
                     className={account === code ? "is-on" : ""}
                     onClick={() => setAccount(code)}
                   >
-                    {label}
+                    {ACCOUNT_LABEL[code]}
                   </button>
                 ))}
               </div>

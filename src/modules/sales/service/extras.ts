@@ -6,7 +6,8 @@ import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/p
 import { listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
-import { dbFor, fail, loadBundle, ownOrder, reloadOrder, viewOf } from "./orders.ts";
+import { dbFor, fail, loadBundle, reloadOrder, viewOf } from "./orders.ts";
+import { ownOrder } from "./session.ts";
 import { resolveDesignFileKey } from "./uploads.ts";
 import {
   allowed,
@@ -14,7 +15,7 @@ import {
   json,
   mayOpen,
   mayOpenQuotations,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -39,8 +40,8 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
         new SalesError("line_locked_by_child", "design file cannot change after child documents start"),
       );
     }
-    const body = (await readJson(request)) as Record<string, unknown> | null;
-    const key = body !== null && typeof body === "object" ? textOrNull(body.key) : null;
+    const body = await readJsonRecord(request);
+    const key = body === null ? null : textOrNull(body.key);
     if (key === null) throw new SalesError("missing_design_file", "a design file names its key");
     const resolvedKey = await resolveDesignFileKey(env, key);
     await dbFor(env)
@@ -74,8 +75,8 @@ export async function selectOrderRoute(env: Env, request: Request, orderId: stri
     if (bundle.lines.some((line) => line.productGroup !== "laminated_pouch")) {
       return fail(new SalesError("invalid_route", "only laminated_pouch orders take a route selection"));
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
-    const route = parseRoute(raw !== null && typeof raw === "object" ? raw.route : null);
+    const raw = await readJsonRecord(request);
+    const route = parseRoute(raw?.route ?? null);
     if (route === null) {
       return fail(new SalesError("missing_route", "select in_house, combine, or trading"));
     }
@@ -151,11 +152,9 @@ export async function toggleOrderInvoiced(
     if (bundle.order.state !== "sale") {
       return fail(new SalesError("invalid_order_state", "only confirmed orders track invoice status"));
     }
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const invoiced =
-      raw !== null && typeof raw === "object" && typeof raw.invoiced === "boolean"
-        ? raw.invoiced
-        : !bundle.order.invoiced;
+      raw !== null && typeof raw.invoiced === "boolean" ? raw.invoiced : !bundle.order.invoiced;
     if (invoiced !== bundle.order.invoiced) {
       await dbFor(env)
         .update(salesOrder)

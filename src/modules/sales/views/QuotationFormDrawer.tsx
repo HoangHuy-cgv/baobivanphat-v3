@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { Form } from "react-router";
 
 import { PRINT_TYPES, allowsDecimalQuantity, type PrintType, type ProductGroup } from "../model/order.ts";
@@ -20,7 +20,6 @@ import {
   defaultUiClosureForStyle,
   defaultsForStyleClosure,
   emptyQuoteLine,
-  exceptionChipsFor,
   isCustomQuoteGroup,
   nameHasBrand,
   needsBottomGusset as hasBottomGusset,
@@ -35,130 +34,17 @@ import {
   type QuoteDraftLine,
   type QuoteSpecDraft,
 } from "./quotation-frame.ts";
+import {
+  DimCell,
+  QuoteChipButton,
+  QuoteChipRow,
+  exceptionChips,
+  noteAdd,
+  noteHas,
+  noteRemove,
+  type QuoteChip,
+} from "./quotation-chips.tsx";
 import type { OptionCustomer, OptionProduct } from "./types.ts";
-
-type QuoteChip = {
-  key: string;
-  label: string;
-  testId: string;
-  active: boolean;
-  onToggle: () => void;
-};
-
-function noteHas(note: string, text: string): boolean {
-  return note
-    .split("\n")
-    .map((line) => line.trim())
-    .includes(text.trim());
-}
-
-function noteAdd(note: string, text: string): string {
-  if (noteHas(note, text)) return note;
-  const clean = note.replace(/\s+$/, "");
-  return clean === "" ? text : `${clean}\n${text}`;
-}
-
-function noteRemove(note: string, text: string): string {
-  return note
-    .split("\n")
-    .filter((line) => line.trim() !== text.trim())
-    .join("\n")
-    .replace(/\s+$/, "");
-}
-
-function QuoteChipButton({
-  testId,
-  active,
-  disabled,
-  locked,
-  onClick,
-  children,
-}: {
-  testId?: string;
-  active?: boolean;
-  disabled?: boolean;
-  locked?: boolean;
-  onClick?: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      data-testid={testId}
-      className={`quote-chip${active ? " is-on" : ""}${locked ? " is-locked" : ""}`}
-      disabled={disabled || locked ? true : undefined}
-      onClick={onClick}
-    >
-      {children}
-    </button>
-  );
-}
-
-function QuoteChipRow({ chips, label }: { chips: QuoteChip[]; label: string }) {
-  if (chips.length === 0) return null;
-  return (
-    <div
-      className={`quote-chips-${Math.min(4, Math.max(2, chips.length))}`}
-      role="group"
-      aria-label={label}
-    >
-      {chips.map((chip) => (
-        <QuoteChipButton
-          key={chip.key}
-          testId={chip.testId}
-          active={chip.active}
-          onClick={chip.onToggle}
-        >
-          {chip.label}
-        </QuoteChipButton>
-      ))}
-    </div>
-  );
-}
-
-function DimCell({
-  label,
-  testId,
-  value,
-  onChange,
-  unit,
-}: {
-  label: string;
-  testId: string;
-  value: string;
-  onChange: (value: string) => void;
-  unit?: string;
-}) {
-  return (
-    <div className="quote-dim-cell">
-      <input
-        type="number"
-        min={1}
-        aria-label={label}
-        placeholder={label}
-        data-testid={testId}
-        className="num"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-      />
-      {unit ? <span className="sales-hint">{unit}</span> : null}
-    </div>
-  );
-}
-
-function exceptionChips(
-  draft: QuoteDraft,
-  onToggle: (chip: ExceptionChip) => void,
-): QuoteChip[] {
-  const uiClosure = uiClosureOf(draft.spec);
-  return exceptionChipsFor(draft.productGroup, draft.spec.pouchStyle, uiClosure).map((chip) => ({
-    key: chip.key,
-    label: chip.label,
-    testId: chip.testId,
-    active: noteHas(draft.note, chip.note),
-    onToggle: () => onToggle(chip),
-  }));
-}
 
 export function QuotationFormDrawer({
   mode,
