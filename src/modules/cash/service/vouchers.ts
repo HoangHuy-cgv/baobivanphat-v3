@@ -18,7 +18,7 @@ import {
   type VoucherRefType,
   type VoucherState,
 } from "../model/voucher.ts";
-import { cashVoucher, cashVoucherLine } from "../schema.ts";
+import { cashVoucher, cashVoucherLine, scrapSale } from "../schema.ts";
 
 export type CashVoucherRow = typeof cashVoucher.$inferSelect;
 type CashVoucherLineRow = typeof cashVoucherLine.$inferSelect;
@@ -420,4 +420,83 @@ export async function listFilmSaleAllocations(env: Env): Promise<FilmSaleAllocat
     .bind()
     .all<FilmSaleAllocation>();
   return (rows.results ?? []).map((row) => ({ ...row, allocatedAmount: Number(row.allocatedAmount) }));
+}
+
+export type ScrapSaleRow = typeof scrapSale.$inferSelect;
+
+export type ScrapSaleInput = {
+  stockAdjustmentId: string;
+  cashVoucherId: string;
+  materialId: string;
+  warehouse: "van_phat" | "blowing_machine";
+  quantityMicros: number;
+  amount: number;
+  note: string | null;
+  createdBy: string;
+};
+
+export async function insertScrapSaleRecord(
+  env: Env,
+  input: ScrapSaleInput,
+  now: Date = new Date(),
+): Promise<ScrapSaleRow> {
+  const id = crypto.randomUUID();
+  const db = dbFor(env);
+  await db.insert(scrapSale).values({
+    id,
+    stockAdjustmentId: input.stockAdjustmentId,
+    cashVoucherId: input.cashVoucherId,
+    materialId: input.materialId,
+    warehouse: input.warehouse,
+    quantityMicros: input.quantityMicros,
+    amount: input.amount,
+    state: "posted",
+    note: input.note,
+    createdBy: input.createdBy,
+    cancelReason: null,
+    cancelledBy: null,
+    cancelledAt: null,
+    createdAt: now,
+    updatedAt: now,
+  });
+  const stored = await db.select().from(scrapSale).where(eq(scrapSale.id, id)).get();
+  if (!stored) throw new MoneyError("scrap_sale_not_found", id);
+  return stored;
+}
+
+export async function readScrapSaleById(env: Env, id: string): Promise<ScrapSaleRow | null> {
+  const row = await dbFor(env).select().from(scrapSale).where(eq(scrapSale.id, id)).get();
+  return row ?? null;
+}
+
+export async function readScrapSaleByVoucher(env: Env, voucherId: string): Promise<ScrapSaleRow | null> {
+  const row = await dbFor(env).select().from(scrapSale).where(eq(scrapSale.cashVoucherId, voucherId)).get();
+  return row ?? null;
+}
+
+export async function listScrapSaleRecords(env: Env): Promise<ScrapSaleRow[]> {
+  const rows = await dbFor(env).select().from(scrapSale).all();
+  return [...rows].sort((left, right) => Number(right.createdAt) - Number(left.createdAt));
+}
+
+export async function cancelScrapSaleRecord(
+  env: Env,
+  id: string,
+  input: { reason: string; cancelledBy: string },
+  now: Date = new Date(),
+): Promise<ScrapSaleRow> {
+  const db = dbFor(env);
+  await db
+    .update(scrapSale)
+    .set({
+      state: "cancel",
+      cancelReason: input.reason,
+      cancelledBy: input.cancelledBy,
+      cancelledAt: now,
+      updatedAt: now,
+    })
+    .where(eq(scrapSale.id, id));
+  const stored = await db.select().from(scrapSale).where(eq(scrapSale.id, id)).get();
+  if (!stored) throw new MoneyError("scrap_sale_not_found", id);
+  return stored;
 }

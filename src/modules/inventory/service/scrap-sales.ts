@@ -1,0 +1,299 @@
+import {
+  assertBlowingMonthOpen,
+  cancelScrapSaleRecord,
+  createVoucherRecord,
+  insertScrapSaleRecord,
+  listAllVoucherRows,
+  listScrapSaleRecords,
+  MoneyError,
+  parseAccount,
+  parseVoucherAmount,
+  readScrapSaleById,
+  readScrapSaleByVoucher,
+  readVoucherRow,
+  updateVoucherStateRow,
+  type ScrapSaleRow,
+} from "../../cash/public.ts";
+import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
+import {
+  member,
+  parseMicros,
+  STOCK_WAREHOUSES,
+  stockBalanceMicros,
+  stockLedgerStatement,
+  SupplyError,
+  type StockWarehouse,
+} from "../../supply/public.ts";
+import { InventoryError } from "../model/inventory.ts";
+import { loadItemCatalog } from "./items.ts";
+import { json, optionalText, readBody, withSession } from "./session.ts";
+
+function parseWarehouse(value: unknown): StockWarehouse {
+  if (!member(STOCK_WAREHOUSES, value)) {
+    throw new InventoryError("invalid_warehouse", `${String(value)} is not a stock warehouse`);
+  }
+  return value;
+}
+
+type ScrapSaleView = {
+  id: string;
+  materialId: string;
+  materialCode: string;
+  materialName: string;
+  warehouse: StockWarehouse;
+  quantity: number;
+  amount: number;
+  note: string | null;
+  state: "posted" | "cancel";
+  stockCode: string;
+  voucherCode: string;
+  createdAt: string;
+  cancelReason: string | null;
+};
+
+async function toViews(env: Env, rows: readonly ScrapSaleRow[]): Promise<ScrapSaleView[]> {
+  const catalog = await loadItemCatalog(env);
+  const vouchers = await listAllVoucherRows(env);
+  const voucherById = new Map(vouchers.map((voucher) => [voucher.id, voucher.code]));
+  const views: ScrapSaleView[] = [];
+  for (const row of rows) {
+    const material = catalog.materials.get(row.materialId);
+    const found = await env.DB.prepare("select code from stock_adjustment where id = ?")
+      .bind(row.stockAdjustmentId)
+      .first<{ code: string }>();
+    views.push({
+      id: row.id,
+      materialId: row.materialId,
+      materialCode: material?.code ?? row.materialId,
+      materialName: material?.name ?? row.materialId,
+      warehouse: row.warehouse as StockWarehouse,
+      quantity: Number(row.quantityMicros) / 1_000_000,
+      amount: row.amount,
+      note: row.note,
+      state: row.state as "posted" | "cancel",
+      stockCode: found?.code ?? "",
+      voucherCode: voucherById.get(row.cashVoucherId) ?? "",
+      createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
+      cancelReason: row.cancelReason,
+    });
+  }
+  return views;
+}
+
+export async function createScrapSale(env: Env, request: Request, now: Date = new Date()): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "record_scrap_sale" }, async (session) => {
+    const raw = (await readBody(request)) as Record<string, unknown> | null;
+    if (raw === null || typeof raw !== "object") {
+      throw new InventoryError("item_not_found", "a scrap sale names one material");
+    }
+    const materialId = optionalText(raw.materialId) ?? "";
+    if (materialId === "") throw new InventoryError("item_not_found", "a scrap sale names one material");
+    const warehouse = parseWarehouse(optionalText(raw.warehouse));
+    const quantityMicros = parseMicros(raw.quantity, "kg");
+    const amount = parseVoucherAmount(raw.amount);
+    const account = parseAccount(optionalText(raw.account));
+    const note = optionalText(raw.note);
+    await assertBlowingMonthOpen(env, warehouse, now);
+
+    const catalog = await loadItemCatalog(env);
+    const material = catalog.materials.get(materialId);
+    if (!material) throw new InventoryError("item_not_found", `${materialId} names no material`);
+    if (!material.active) throw new InventoryError("item_inactive", `${material.name} left the active list`);
+    if (material.group !== "scrap" || (material.unit ?? "kg") !== "kg") {
+      throw new InventoryError("not_scrap_material", `${material.name} is not scrap weighed in kilograms`);
+    }
+
+    const stock = await stockBalanceMicros(env, warehouse, materialId, null);
+    if (stock < quantityMicros) {
+      throw new SupplyError("negative_stock", "scrap stock cannot cover the sold kilograms");
+    }
+
+    const book = stock;
+    const actual = stock - quantityMicros;
+    const adjustmentId = crypto.randomUUID();
+    const allocatedAdjustment = await allocateCode(env, {
+      request: { kind: "document", prefix: "KK" },
+      requestId: `stock-adjustment:${adjustmentId}`,
+    });
+    const voucher = await createVoucherRecord(
+      env,
+      session.actor,
+      {
+        kind: "receive",
+        category: "scrap_sale",
+        partnerId: null,
+        employeeId: null,
+        account,
+        unit: warehouse,
+        amount,
+        state: "posted",
+        note,
+        createdBy: session.employeeId,
+        postedBy: session.employeeId,
+        postedAt: now,
+        settlementMonth: null,
+      },
+      now,
+    );
+
+    try {
+      const at = Math.floor(now.getTime() / 1000);
+      const writeAdjustment = env.DB.prepare(
+        "insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      ).bind(
+        adjustmentId,
+        allocatedAdjustment.code,
+        materialId,
+        null,
+        warehouse,
+        "kg",
+        book,
+        actual,
+        actual - book,
+        note,
+        session.employeeId,
+        at,
+      );
+      const writeLedger = stockLedgerStatement(
+        env,
+        session.employeeId,
+        {
+          move: "adjustment",
+          materialId,
+          productId: null,
+          warehouse,
+          unit: "kg",
+          quantityMicros: actual - book,
+          referenceType: "adjustment",
+          referenceId: adjustmentId,
+          referenceLineId: null,
+        },
+        now,
+      );
+      await env.DB.batch([writeAdjustment, writeLedger]);
+      await insertScrapSaleRecord(
+        env,
+        {
+          stockAdjustmentId: adjustmentId,
+          cashVoucherId: voucher.id,
+          materialId,
+          warehouse,
+          quantityMicros,
+          amount,
+          note,
+          createdBy: session.employeeId,
+        },
+        now,
+      );
+    } catch (error) {
+      await updateVoucherStateRow(env, voucher.id, { state: "cancel" }, now);
+      await recordChange(env, session.actor, {
+        entity: "cash_voucher",
+        entityId: voucher.id,
+        field: "state",
+        before: "posted",
+        after: "cancel",
+        reason: "scrap sale stock write failed",
+      });
+      throw error;
+    }
+
+    const stored = await readScrapSaleByVoucher(env, voucher.id);
+    if (!stored) throw new InventoryError("scrap_sale_not_found", voucher.id);
+    const [view] = await toViews(env, [stored]);
+    return json({ sale: view }, 201);
+  });
+}
+
+export async function listScrapSales(env: Env, request: Request): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "record_stock_adjustment" }, async () => {
+    const rows = await listScrapSaleRecords(env);
+    return json({ sales: await toViews(env, rows) }, 200);
+  });
+}
+
+export async function cancelScrapSale(
+  env: Env,
+  request: Request,
+  id: string,
+  now: Date = new Date(),
+): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "record_scrap_sale" }, async (session) => {
+    const stored = await readScrapSaleById(env, id);
+    if (!stored) throw new InventoryError("scrap_sale_not_found", `${id} names no scrap sale`);
+    if (stored.state !== "posted") {
+      throw new MoneyError("invalid_voucher_state", `${stored.id} is already cancelled`);
+    }
+    const raw = (await readBody(request)) as Record<string, unknown> | null;
+    const reason = raw !== null && typeof raw === "object" ? optionalText(raw.reason) : null;
+    if (reason === null) {
+      throw new SupplyError("missing_reason", "cancelling a scrap sale requires a reason");
+    }
+    await assertBlowingMonthOpen(env, stored.warehouse as StockWarehouse, new Date(Number(stored.createdAt) * 1000));
+
+    const voucher = await readVoucherRow(env, stored.cashVoucherId);
+    if (!voucher || voucher.state !== "posted") {
+      throw new MoneyError("invalid_voucher_state", `${stored.id} has no posted voucher to cancel`);
+    }
+
+    const stock = await stockBalanceMicros(env, stored.warehouse as StockWarehouse, stored.materialId, null);
+    const book = stock;
+    const actual = stock + Number(stored.quantityMicros);
+    const reversalId = crypto.randomUUID();
+    const allocatedReversal = await allocateCode(env, {
+      request: { kind: "document", prefix: "KK" },
+      requestId: `stock-adjustment:${reversalId}`,
+    });
+    const at = Math.floor(now.getTime() / 1000);
+    const writeReversal = env.DB.prepare(
+      "insert into stock_adjustment (id, code, material_id, product_id, warehouse, unit, book_quantity_micros, actual_quantity_micros, delta_micros, note, created_by, created_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    ).bind(
+      reversalId,
+      allocatedReversal.code,
+      stored.materialId,
+      null,
+      stored.warehouse,
+      "kg",
+      book,
+      actual,
+      actual - book,
+      stored.note,
+      session.employeeId,
+      at,
+    );
+    const writeLedger = stockLedgerStatement(
+      env,
+      session.employeeId,
+      {
+        move: "adjustment",
+        materialId: stored.materialId,
+        productId: null,
+        warehouse: stored.warehouse as StockWarehouse,
+        unit: "kg",
+        quantityMicros: actual - book,
+        referenceType: "adjustment",
+        referenceId: reversalId,
+        referenceLineId: null,
+      },
+      now,
+    );
+    await env.DB.batch([writeReversal, writeLedger]);
+    await updateVoucherStateRow(env, voucher.id, { state: "cancel" }, now);
+    await recordChange(env, session.actor, {
+      entity: "cash_voucher",
+      entityId: voucher.id,
+      field: "state",
+      before: "posted",
+      after: "cancel",
+      reason,
+    });
+    const cancelled = await cancelScrapSaleRecord(
+      env,
+      stored.id,
+      { reason, cancelledBy: session.employeeId },
+      now,
+    );
+    const [view] = await toViews(env, [cancelled]);
+    return json({ sale: view }, 200);
+  });
+}

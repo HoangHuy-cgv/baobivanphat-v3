@@ -114,6 +114,8 @@ export const MONEY_ERROR_CODES = [
   "invalid_film_sale_state",
   "payout_exceeds_share",
   "invalid_owner",
+  "scrap_sale_not_found",
+  "scrap_sale_linked",
 ] as const;
 export type MoneyErrorCode = (typeof MONEY_ERROR_CODES)[number];
 

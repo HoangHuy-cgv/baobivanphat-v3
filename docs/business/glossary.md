@@ -701,6 +701,10 @@ Stock screen labels:
 | `field/actual_quantity` | Số thực tế |
 | `field/delta` | Chênh lệch |
 | `field/note` | Ghi chú kiểm kê |
+| `field/warehouse` | Kho | The warehouse a stock row or scrap sale belongs to (`van_phat` or `blowing_machine`) |
+| `field/scrap_sale` | Bán phế liệu | The scrap sale section and button on `/inventory` |
+| `field/cancel_reason` | Lý do hủy | The required reason for cancelling a posted document |
+| `action/record_scrap_sale` | Bán phế liệu | Records a paired scrap sale (stock deduction plus posted `PT`) on `/inventory` |
 | `action/stock_count` | Kiểm kê |
 
 ## 15. Codes and change log
@@ -796,7 +800,7 @@ two vocabularies: a term that does not map is either ours or a mistake.
 | `stock_ledger_entry` | Stock Ledger Entry | same role |
 | `stock_balance` | Bin | same role, derived |
 | `print_tool` | Asset | ours keeps the last location of a cylinder only |
-| `scrap` | Item, with its own Item Group | one item in kilograms; sold via `PT` (`scrap_sale` category) + stock adjustment |
+| `scrap` | Item, with its own Item Group | one item in kilograms; sold via paired `PT` (`scrap_sale` category) + stock adjustment, cancellable as a pair |
 | `projected_qty` | Projected Qty | same formula, derived and never stored |
 | — | no sales backorder document | an undelivered remainder is the open order at `To Deliver`, tracked by delivered percentage |
 | zero stock | Allow Negative Stock, off by default | v3 never allows it: the delivery is refused, the order is not |
@@ -1116,6 +1120,9 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/product_not_found` | Không tìm thấy sản phẩm | Product does not exist or belongs to another customer |
 | `error/line_not_found` | Không tìm thấy dòng hàng | The named order or quotation line does not exist |
 | `error/unknown_intent` | Thao tác không xác định | The request names no known action |
+| `error/not_scrap_material` | Mặt hàng không phải phế liệu | A scrap sale names an item whose catalog group is not `scrap` or whose unit is not `kg` |
+| `error/scrap_sale_not_found` | Không tìm thấy nghiệp vụ bán phế liệu | A scrap sale id names no paired stock adjustment and `PT` voucher |
+| `error/scrap_sale_linked` | Phiếu này thuộc nghiệp vụ bán phế liệu, chỉ hủy từ Kho | A scrap-sale `PT` cannot be cancelled directly from money; cancel its scrap sale on `/inventory` instead |
 
 ## 26. Name fields
 

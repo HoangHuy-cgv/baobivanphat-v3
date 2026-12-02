@@ -54,6 +54,22 @@ export type StockCardView = {
   rows: StockCardRow[];
 };
 
+export type ScrapSaleView = {
+  id: string;
+  materialId: string;
+  materialCode: string;
+  materialName: string;
+  warehouse: StockWarehouse;
+  quantity: number;
+  amount: number;
+  note: string | null;
+  state: "posted" | "cancel";
+  stockCode: string;
+  voucherCode: string;
+  createdAt: string;
+  cancelReason: string | null;
+};
+
 export const STOCK_MOVES = [
   "receipt",
   "issue",

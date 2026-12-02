@@ -117,6 +117,8 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   invalid_blowing_output: labelFor("error", "invalid_blowing_output"),
   payout_exceeds_share: labelFor("error", "payout_exceeds_share"),
   invalid_owner: labelFor("error", "invalid_owner"),
+  scrap_sale_not_found: labelFor("error", "scrap_sale_not_found"),
+  scrap_sale_linked: labelFor("error", "scrap_sale_linked"),
   no_permission: labelFor("error", "no_permission"),
   unauthorized: labelFor("error", "unauthorized"),
 };

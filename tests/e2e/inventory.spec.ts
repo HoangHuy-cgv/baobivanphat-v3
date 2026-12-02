@@ -25,8 +25,8 @@ async function createMaterial(
   page: Page,
   input: {
     name: string;
-    group: "film" | "chemical";
-    kind?: "resin";
+    group: "film" | "chemical" | "scrap";
+    kind?: string;
     unit: "meter" | "kg";
   },
 ): Promise<string> {
@@ -206,6 +206,105 @@ test("I4 count-reload-reread: a -5 count survives reload with balance and moveme
     expect(card.status).toBe(200);
     const moves = (card as unknown as { rows: Array<{ quantity: number }> }).rows;
     expect(moves.some((entry) => entry.quantity === -5)).toBe(true);
+  });
+});
+
+test("I5 scrap sale pairs a posted PT with the stock deduction across reload and cancel", { tag: ["@I5"] }, async ({
+  page,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(page.request);
+  await establishSession(page, DIRECTOR);
+  const stamp = Date.now();
+
+  const scrapName = `Phe lieu ${stamp}`;
+  const scrapId = await createMaterial(page, { name: scrapName, group: "scrap", kind: "mono_film", unit: "kg" });
+  await seedStock(page, { itemId: scrapId, warehouse: "van_phat", quantity: 100 });
+
+  let voucherCode = "";
+  await test.step("records a scrap sale through the UI: stock drops, KK+PT row appears", async () => {
+    await page.goto("/inventory");
+    const row = page.getByTestId(`inventory-row-${scrapId}`);
+    await expect(row).toContainText("100");
+
+    await page.getByTestId("inventory-scrap-open").click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByTestId("inventory-scrap-warehouse").selectOption("van_phat");
+    await drawer.getByTestId("inventory-scrap-material").selectOption(scrapId);
+    await drawer.getByTestId("inventory-scrap-quantity").fill("30");
+    await drawer.getByTestId("inventory-scrap-amount").fill("150000");
+    await drawer.getByTestId("inventory-scrap-account").selectOption("sacom");
+    await drawer.getByTestId("inventory-scrap-note").fill("Ban phe lieu dot 1");
+    const [created] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/inventory/scrap-sales" &&
+          response.request().method() === "POST",
+      ),
+      drawer.getByTestId("inventory-scrap-submit").click(),
+    ]);
+    expect(created.status()).toBe(201);
+    const body = (await created.json()) as {
+      sale: { stockCode: string; voucherCode: string; state: string };
+    };
+    expect(body.sale.stockCode).toMatch(/^KK-\d{4}-\d{3}$/);
+    expect(body.sale.voucherCode).toMatch(/^PT-\d{4}-\d{3}$/);
+    expect(body.sale.state).toBe("posted");
+    voucherCode = body.sale.voucherCode;
+    await expect(drawer.getByTestId("inventory-scrap-success")).toBeVisible();
+    await page.screenshot({ path: path.join(test.info().outputDir, "scrap-sale-created-1920.png"), fullPage: false });
+    await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
+
+    await expect(row).toContainText("70");
+    const saleRow = page.getByTestId("inventory-scrap-table").getByRole("row", { name: new RegExp(voucherCode) });
+    await expect(saleRow).toBeVisible();
+    await expect(saleRow).toContainText("Đã ghi sổ");
+  });
+
+  await test.step("reload re-reads the deducted stock and the paired KK/PT row", async () => {
+    await page.reload();
+    const row = page.getByTestId(`inventory-row-${scrapId}`);
+    await expect(row).toContainText(scrapName);
+    await expect(row).toContainText("70");
+    const saleRow = page.getByTestId("inventory-scrap-table").getByRole("row", { name: new RegExp(voucherCode) });
+    await expect(saleRow).toBeVisible();
+    await saleRow.click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toContainText(voucherCode);
+    await expect(drawer).toContainText("Đã ghi sổ");
+    await page.screenshot({ path: path.join(test.info().outputDir, "scrap-sale-reloaded-1920.png"), fullPage: false });
+    await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
+  });
+
+  await test.step("cancelling restores stock and cancels the paired PT, then reload shows both", async () => {
+    const saleRow = page.getByTestId("inventory-scrap-table").getByRole("row", { name: new RegExp(voucherCode) });
+    await saleRow.click();
+    const drawer = page.getByRole("dialog");
+    await drawer.getByTestId("inventory-scrap-cancel-open").click();
+    await drawer.getByTestId("inventory-scrap-cancel-reason").fill("Khach doi y");
+    const [cancelled] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname.endsWith("/cancel") && response.request().method() === "POST",
+      ),
+      drawer.getByTestId("inventory-scrap-cancel-submit").click(),
+    ]);
+    expect(cancelled.status()).toBe(200);
+    await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
+
+    const row = page.getByTestId(`inventory-row-${scrapId}`);
+    await expect(row).toContainText("100");
+
+    await page.reload();
+    await expect(page.getByTestId(`inventory-row-${scrapId}`)).toContainText("100");
+    const reloaded = page.getByTestId("inventory-scrap-table").getByRole("row", { name: new RegExp(voucherCode) });
+    await expect(reloaded).toContainText("Đã hủy");
+
+    const stored = await api(page, "GET", "/api/inventory/scrap-sales");
+    expect(stored.status).toBe(200);
+    const sales = (stored as unknown as { sales: Array<{ voucherCode: string; state: string; cancelReason: string | null }> }).sales;
+    const entry = sales.find((item) => item.voucherCode === voucherCode);
+    expect(entry).toMatchObject({ state: "cancel", cancelReason: "Khach doi y" });
   });
 });
 

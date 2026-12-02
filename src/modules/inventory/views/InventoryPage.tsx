@@ -27,8 +27,9 @@ import {
   type StockStatus,
 } from "../model/inventory.ts";
 import { DeliveryPanel } from "./DeliveryPanel.tsx";
+import { ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
-import type { DeliveryBoard, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
+import type { DeliveryBoard, ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
 
 export type InventoryView = "stock" | "delivery";
 
@@ -37,10 +38,12 @@ export type InventoryLoaderData =
   | {
       allowed: true;
       canAdjust: boolean;
+      canSellScrap: boolean;
       balance: StockBalanceView;
       board: DeliveryBoard | null;
       card: StockCardView | null;
       cardError: string | null;
+      scrapSales: ScrapSaleView[];
     };
 
 function readView(params: URLSearchParams): InventoryView {
@@ -92,13 +95,20 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
       cardError = body?.error ?? "unknown_error";
     }
   }
+  let scrapSales: ScrapSaleView[] = [];
+  if (me.actions.includes("record_scrap_sale")) {
+    const scrapResponse = await apiFetch("/api/inventory/scrap-sales");
+    if (scrapResponse.ok) scrapSales = (await readJson<{ sales: ScrapSaleView[] }>(scrapResponse)).sales;
+  }
   return {
     allowed: true,
     canAdjust: me.actions.includes("record_stock_adjustment"),
+    canSellScrap: me.actions.includes("record_scrap_sale"),
     balance,
     board,
     card,
     cardError,
+    scrapSales,
   };
 }
 
@@ -339,6 +349,15 @@ export default function InventoryPage() {
         />
       </section>
       )}
+      {data.canSellScrap ? (
+        <ScrapSalePanel
+          sales={data.scrapSales}
+          canSell={data.canSellScrap}
+          onChanged={async () => {
+            revalidator.revalidate();
+          }}
+        />
+      ) : null}
       {card === null ? null : (
         <StockCardDrawer
           key={`${card.item.id}|${card.warehouse}`}

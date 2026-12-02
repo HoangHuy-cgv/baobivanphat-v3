@@ -754,6 +754,9 @@ export async function cancelVoucher(
     if (current.state === "cancel") {
       throw new MoneyError("invalid_voucher_state", "voucher is already cancelled");
     }
+    if (current.category === "scrap_sale") {
+      throw new MoneyError("scrap_sale_linked", `${current.code} belongs to a scrap sale; cancel it from Kho`);
+    }
     if (current.settlementMonth !== null) {
       throw new MoneyError("settled_month_locked", "settlement voucher cannot be cancelled");
     }

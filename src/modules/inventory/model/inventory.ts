@@ -95,10 +95,12 @@ const INVENTORY_ERROR_CODES = [
   "negative_book_balance",
   "invalid_blowing_output",
   "item_inactive",
+  "not_scrap_material",
+  "scrap_sale_not_found",
 ] as const;
 export type InventoryErrorCode = (typeof INVENTORY_ERROR_CODES)[number];
 
-const NOT_FOUND: ReadonlySet<InventoryErrorCode> = new Set<InventoryErrorCode>(["item_not_found"]);
+const NOT_FOUND: ReadonlySet<InventoryErrorCode> = new Set<InventoryErrorCode>(["item_not_found", "scrap_sale_not_found"]);
 
 export class InventoryError extends Error {
   readonly code: InventoryErrorCode;

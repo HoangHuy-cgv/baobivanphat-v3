@@ -227,3 +227,33 @@ export const cashVoucherLine = sqliteTable(
     check("cash_voucher_line_amount_positive", sql`${table.allocatedAmount} > 0`),
   ],
 );
+
+export const scrapSale = sqliteTable(
+  "scrap_sale",
+  {
+    id: text("id").primaryKey(),
+    stockAdjustmentId: text("stock_adjustment_id").notNull(),
+    cashVoucherId: text("cash_voucher_id").notNull(),
+    materialId: text("material_id").notNull(),
+    warehouse: text("warehouse").notNull(),
+    quantityMicros: integer("quantity_micros").notNull(),
+    amount: integer("amount").notNull(),
+    state: text("state").notNull().default("posted"),
+    note: text("note"),
+    createdBy: text("created_by").notNull(),
+    cancelReason: text("cancel_reason"),
+    cancelledBy: text("cancelled_by"),
+    cancelledAt: integer("cancelled_at", { mode: "timestamp" }),
+    createdAt: integer("created_at", { mode: "timestamp" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp" }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("scrap_sale_adjustment_unique").on(table.stockAdjustmentId),
+    uniqueIndex("scrap_sale_voucher_unique").on(table.cashVoucherId),
+    index("scrap_sale_warehouse_created").on(table.warehouse, table.createdAt),
+    check("scrap_sale_warehouse_allowed", sql`${table.warehouse} in ('van_phat', 'blowing_machine')`),
+    check("scrap_sale_quantity_positive", sql`${table.quantityMicros} > 0`),
+    check("scrap_sale_amount_positive", sql`${table.amount} > 0`),
+    check("scrap_sale_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+  ],
+);
