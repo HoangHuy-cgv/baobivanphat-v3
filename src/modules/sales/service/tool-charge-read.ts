@@ -1,5 +1,5 @@
 import type { Env } from "../../platform/public.ts";
-import type { ToolChargeState, ToolChargeView } from "../model/tool-charge.ts";
+import { parseToolChargeState, type ToolChargeView } from "../model/tool-charge.ts";
 
 type ToolChargeRow = {
   id: string;
@@ -33,7 +33,7 @@ function toView(row: ToolChargeRow): ToolChargeView {
     vatRate: Number(row.vatRate),
     vatAmount: Number(row.vatAmount),
     total: Number(row.total),
-    state: row.state as ToolChargeState,
+    state: parseToolChargeState(row.state),
     chargeMonth: row.chargeMonth,
     note: row.note,
     createdBy: row.createdBy,

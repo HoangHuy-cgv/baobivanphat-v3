@@ -42,6 +42,13 @@ export function selfApprovalRefusal(createdBy: string, approverId: string): "sel
   return createdBy === approverId ? "self_approval" : null;
 }
 
+export function parseToolChargeState(value: unknown): ToolChargeState {
+  for (const state of TOOL_CHARGE_STATES) {
+    if (value === state) return state;
+  }
+  throw new Error("invalid_tool_charge_state");
+}
+
 export function chargeStateRefusal(
   state: ToolChargeState,
   _action: "update" | "cancel" | "approve",

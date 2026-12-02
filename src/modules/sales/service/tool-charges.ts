@@ -15,8 +15,8 @@ import {
   chargeTotals,
   parseChargeAmount,
   parseChargeMonth,
+  parseToolChargeState,
   selfApprovalRefusal,
-  type ToolChargeState,
 } from "../model/tool-charge.ts";
 import { salesToolCharge } from "../schema.ts";
 import { fail, loadBundle, viewOf } from "./orders.ts";
@@ -147,7 +147,7 @@ export async function updateToolCharge(
   if (!allowed(session, CREATE_ACTION)) return forbidden();
   try {
     const current = await loadCharge(env, orderId, chargeId);
-    const refusal = chargeStateRefusal(current.state as ToolChargeState, "update");
+    const refusal = chargeStateRefusal(parseToolChargeState(current.state), "update");
     if (refusal) throw new SalesError(refusal, "only a draft tool charge changes");
     await assertMonthOpen(env, current.chargeMonth);
     const raw = await readJsonRecord(request);
@@ -191,7 +191,7 @@ export async function approveToolCharge(
   if (!allowed(session, APPROVE_ACTION)) return forbidden();
   try {
     const current = await loadCharge(env, orderId, chargeId);
-    const stateRefusal = chargeStateRefusal(current.state as ToolChargeState, "approve");
+    const stateRefusal = chargeStateRefusal(parseToolChargeState(current.state), "approve");
     if (stateRefusal) throw new SalesError(stateRefusal, "only a draft tool charge is approved");
     const identityRefusal = selfApprovalRefusal(current.createdBy, session.employeeId);
     if (identityRefusal) {
@@ -234,7 +234,7 @@ export async function cancelToolCharge(
   if (!allowed(session, CREATE_ACTION)) return forbidden();
   try {
     const current = await loadCharge(env, orderId, chargeId);
-    const refusal = chargeStateRefusal(current.state as ToolChargeState, "cancel");
+    const refusal = chargeStateRefusal(parseToolChargeState(current.state), "cancel");
     if (refusal) throw new SalesError(refusal, "an approved tool charge is immutable");
     const raw = await readJsonRecord(request);
     const reason = raw === null ? null : textOrNull(raw.reason);
