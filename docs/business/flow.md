@@ -122,7 +122,7 @@ The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` l
 7. **Design File (`design_file_key` header + per-line variant)**:
    * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
    * `reprint`: Auto-resolves `design_file_key` from the latest `sale`/`completed` order matching `(customer_id, product_id)` (plus `brand` for bulk stock items). If no prior design exists in v3 history (e.g., carried v1 customers), user may attach/enter `design_file_key` directly on the order; still empty at Confirm refuses with `400 missing_design_file`.
-   * Uploading a design: the create/edit drawers offer a file picker (PNG, JPG, WebP, PDF, at most 10 MiB, magic-byte verified) that stores the file in R2 and fills `design_file_key` with an immutable `design-file-*` key; a typed `design/tên-file` legacy path keeps working for carried-over files. A forged or missing `design-file-*` key is refused (`400 invalid_design_file`); legacy text is never storage-checked. R2 design files are permanent — no expiry — so `reprint` always resolves them and old orders keep opening.
+   * Uploading a design: the create/edit drawers offer a file picker (PNG, JPG, WebP, PDF, at most 10 MiB, magic-byte verified) that stores the file in R2 and fills `design_file_key` with an immutable `design-file-*` key; a typed `design/tên-file` legacy path keeps working for carried-over files. A forged or missing `design-file-*` key is refused (`400 invalid_design_file`); legacy text is never storage-checked. R2 design files are permanent, with no expiry, so `reprint` always resolves them and old orders keep opening.
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    * `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.
@@ -148,7 +148,7 @@ The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` l
   $$\text{amount\_to\_collect} = \text{round}\big((\sum \text{line\_amount}(\text{settled\_qty}, \text{unit\_price}) + \text{tool\_cost}) \times (1 + \text{VAT\_RATE}/100)\big)$$
 * **Open Receivable (`order_receivable`) & Overpayment (`Cần hoàn khách`)**:
   $$\text{order\_receivable} = \max(0, \text{amount\_to\_collect} - \text{order\_paid})$$
-  Opens for **`prepaid`, `postpaid`, and `credit`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment surfaces as `Cần hoàn khách`. A short production run is not an overpayment case, because the bill already follows the quantity to be delivered; an overpayment comes only from a cancellation or an explicit over-collection.
+  Opens for **`prepaid`, `postpaid`, and `credit`** once `state === 'sale'`. If `order_paid > amount_to_collect`, `order_receivable` is `0` while excess payment shows as `Cần hoàn khách`. A short production run is not an overpayment case, because the bill already follows the quantity to be delivered; an overpayment comes only from a cancellation or an explicit over-collection.
 * **Gate 2 (Accessory Steps)**: Owned by [money.md §3.3](money.md). Delivery payment is a separate rule in §4.1.
 * **Computed Completion Flags**:
   * `full = true`: When $\sum \text{net\_delivered\_qty} \ge \text{settled\_qty}$.

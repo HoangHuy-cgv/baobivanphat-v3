@@ -33,7 +33,7 @@ The close writes one row and no `change_log` row. `closed_by` and `closed_at` ar
 | `GET` | `/api/money/blowing/close?month=` | `record_payment_voucher` | `{ close }` or `404` |
 | `POST` | `/api/money/blowing/payouts` | `record_payment_voucher` | `{ month, owner, amount, account, partnerId? }` → `{ voucher }`, `201` |
 
-Screens: `/blowing` is the cash surface (Sổ quỹ: fund, receivables, payables, result); `/blowing-documents` is the document surface (Chứng từ: outputs, sales, purchases with kind tabs and a seller filter). Nav groups both under Máy thổi. Voucher compose on either screen pre-locks `unit = blowing_machine`.
+Screens: `/blowing` shows the cash book (Sổ quỹ: fund, receivables, payables, result); `/blowing-documents` shows the documents (Chứng từ: outputs, sales, purchases with kind tabs and a seller filter). Nav groups both under Máy thổi. Voucher compose on either screen pre-locks `unit = blowing_machine`.
 
 The close ignores body `revenue` and `cost`. Only `month` selects the close.
 

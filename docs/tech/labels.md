@@ -10,7 +10,7 @@ reader, and `src/labels/labels.ts` is generated from that file.
 | `docs/business/glossary.md` | The label: its code, the exact Vietnamese text, and the meaning. The only source. |
 | `scripts/gen-labels.mjs` | Reads the glossary and writes the registry. `pnpm labels` runs it; `pnpm check` fails when the two differ. |
 | `src/labels/labels.ts` | Generated. Do not edit it by hand. |
-| `src/labels/index.ts` | The only import surface: `labelFor`, `labelMap`, and their types. |
+| `src/labels/index.ts` | The only import entry point: `labelFor`, `labelMap`, and their types. |
 
 A row whose Label cell is `-` declares a concept with no printed text and produces no
 registry entry.
