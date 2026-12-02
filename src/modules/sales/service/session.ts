@@ -19,6 +19,15 @@ export {
 export type SalesSession = EmployeeSession;
 export const sessionFor = resolveEmployeeSession;
 
+export function ownOrder(
+  role: string,
+  employeeId: string,
+  salespersonId: string | null,
+): boolean {
+  if (role !== "sales") return true;
+  return salespersonId !== null && salespersonId === employeeId;
+}
+
 export function jsonRecord(value: unknown): Record<string, unknown> | null {
   if (value === null || typeof value !== "object") return null;
   return { ...value };

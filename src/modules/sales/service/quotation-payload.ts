@@ -17,8 +17,8 @@ import {
   parseQuoteProductGroup,
   parseQuoteQuantityMicros,
 } from "../model/quotation.ts";
-import { hasMixedPhysicalSpecs, ownOrder } from "./orders.ts";
-import { jsonRecord } from "./session.ts";
+import { hasMixedPhysicalSpecs } from "./order-create-input.ts";
+import { jsonRecord, ownOrder } from "./session.ts";
 import { resolveDesignFileKey } from "./uploads.ts";
 
 type ParsedQuoteLine = {

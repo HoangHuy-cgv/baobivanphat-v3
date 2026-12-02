@@ -6,7 +6,8 @@ import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/p
 import { listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
-import { dbFor, fail, loadBundle, ownOrder, reloadOrder, viewOf } from "./orders.ts";
+import { dbFor, fail, loadBundle, reloadOrder, viewOf } from "./orders.ts";
+import { ownOrder } from "./session.ts";
 import { resolveDesignFileKey } from "./uploads.ts";
 import {
   allowed,

@@ -29,7 +29,8 @@ import {
 } from "../model/quotation.ts";
 import { parseQuotePayload } from "./quotation-payload.ts";
 import { buildQuotationView, loadQuotationBundle, parseJsonSpec } from "./quotation-bundle.ts";
-import { dbFor, ownOrder, persistOrderRecord } from "./orders.ts";
+import { dbFor, persistOrderRecord } from "./orders.ts";
+import { ownOrder } from "./session.ts";
 import {
   allowedOnQuotations,
   forbidden,
