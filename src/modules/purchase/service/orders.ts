@@ -35,6 +35,7 @@ import {
 import { filmMaterials, needOf, suggestLines } from "./suggest.ts";
 import {
   allowed,
+  isRecord,
   json,
   optionalText,
   readBody,
@@ -84,8 +85,8 @@ function lineFail(message: string): never {
 }
 
 function parseLine(raw: unknown, context: LineContext): PurchaseLineInput {
-  if (raw === null || typeof raw !== "object") lineFail("a purchase line is an object");
-  const item = raw as Record<string, unknown>;
+  if (!isRecord(raw)) lineFail("a purchase line is an object");
+  const item = raw;
   if (!member(PURCHASE_LINE_KINDS, item.kind) || !ORIGIN_LINE_KINDS[context.origin].includes(item.kind)) {
     lineFail(`${String(item.kind)} is not a ${context.origin} purchase line`);
   }
@@ -166,8 +167,8 @@ async function lineContext(env: Env, origin: PurchaseOrigin, order: OrderView | 
   const productIds = new Set<string>();
   for (const line of order?.lines ?? []) productIds.add(line.productId);
   for (const raw of rawLines) {
-    if (raw !== null && typeof raw === "object") {
-      const id = optionalText((raw as Record<string, unknown>).productId);
+    if (isRecord(raw)) {
+      const id = optionalText(raw.productId);
       if (id !== null) productIds.add(id);
     }
   }

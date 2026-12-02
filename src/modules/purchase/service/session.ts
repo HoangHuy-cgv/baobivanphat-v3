@@ -15,6 +15,10 @@ export function allowed(session: PurchaseSession, action: ActionCode): boolean {
   return can(session.role, action) === "allow";
 }
 
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
 export function seesPrices(session: PurchaseSession): boolean {
   return canOpenScreen(session.role, "purchase") && allowed(session, "see_supplier_prices_and_payables");
 }

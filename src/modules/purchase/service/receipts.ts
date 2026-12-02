@@ -16,7 +16,7 @@ import {
   type ReceiptLineInput,
 } from "../../supply/public.ts";
 import { loadPurchaseOrder, originAction, respondWithOrder } from "./orders.ts";
-import { allowed, json, optionalText, readBody, seesPrices, withSession, type PurchaseSession } from "./session.ts";
+import { allowed, isRecord, json, optionalText, readBody, seesPrices, withSession, type PurchaseSession } from "./session.ts";
 import { receiptView } from "./views.ts";
 import { assertPhotoStored } from "./uploads.ts";
 
@@ -26,7 +26,7 @@ function parseReceiptLines(record: PurchaseOrderRecord, raw: unknown): ReceiptLi
   }
   const byId = new Map(record.lines.map((line) => [line.id, line]));
   return raw.map((entry) => {
-    const item = entry !== null && typeof entry === "object" ? (entry as Record<string, unknown>) : {};
+    const item = isRecord(entry) ? entry : {};
     const lineId = optionalText(item.lineId) ?? "";
     const line = byId.get(lineId);
     if (!line) throw new SupplyError("line_not_found", `${lineId} is not a line of ${record.code}`);

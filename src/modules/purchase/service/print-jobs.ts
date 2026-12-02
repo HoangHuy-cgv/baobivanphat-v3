@@ -19,13 +19,11 @@ import {
   type PrintReturnInput,
   type PrintUnit,
 } from "../../supply/public.ts";
-import { json, optionalText, readBody, withSession } from "./session.ts";
+import { json, optionalText, readBody, withSession, isRecord } from "./session.ts";
 import { loadViewContext, printJobView } from "./views.ts";
 
-const SILK_GROUPS = ["tui_ngcs", "single_film_pouch"] as const;
-
 export function isSilkLine(line: Pick<OrderLineView, "productGroup" | "printType">): boolean {
-  return line.printType === "silk_screen" && (SILK_GROUPS as readonly string[]).includes(line.productGroup);
+  return line.printType === "silk_screen" && (line.productGroup === "tui_ngcs" || line.productGroup === "single_film_pouch");
 }
 
 export function printUnitOf(line: Pick<OrderLineView, "productGroup">): PrintUnit {
@@ -116,7 +114,7 @@ export function createPrintJob(env: Env, request: Request): Promise<Response> {
     const jobs = await listPrintJobRecords(env);
     const sent = await sentMicrosBySalesLine(env, jobs);
     const found = body.lines.map((raw) => {
-      const item = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+      const item = isRecord(raw) ? raw : {};
       const salesOrderLineId = optionalText(item.salesOrderLineId) ?? "";
       const hit = lineIndex.get(salesOrderLineId);
       if (!hit) throw new SupplyError("line_not_found", `${salesOrderLineId} names no sales order line`);
@@ -181,7 +179,7 @@ export function returnPrintJob(env: Env, request: Request, id: string): Promise<
     }
     const byId = new Map(record.lines.map((line) => [line.id, line]));
     const entries = body.lines.flatMap((raw): PrintReturnInput[] => {
-      const item = raw !== null && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+      const item = isRecord(raw) ? raw : {};
       const lineId = optionalText(item.lineId) ?? "";
       const line = byId.get(lineId);
       if (!line) throw new SupplyError("line_not_found", `${lineId} is not a line of ${record.code}`);
