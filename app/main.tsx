@@ -27,7 +27,7 @@ const modules = Object.entries(
 const shell = modules.find((module) => module.shell !== undefined)?.shell;
 if (shell === undefined) throw new Error("no module owns the shell route");
 
-if (location.pathname !== "/sign-in") {
+if (import.meta.env.DEV && location.pathname !== "/sign-in") {
   await apiFetch("/api/dev/session", { method: "POST" }).catch(() => null);
 }
 

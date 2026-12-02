@@ -13,7 +13,7 @@ export type { Me } from "./me.ts";
 
 export async function shellLoader() {
   let response = await apiFetch("/api/access/me");
-  if (response.status === 401) {
+  if (import.meta.env.DEV && response.status === 401) {
     const opened = await apiFetch("/api/dev/session", { method: "POST" });
     if (opened.ok) {
       const body = await readJson<{ me?: Me }>(opened);
