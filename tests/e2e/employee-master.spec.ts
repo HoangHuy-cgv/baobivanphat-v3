@@ -35,6 +35,15 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", {
   await accountant.getByTestId("catalog-tab-employee").click();
   await expect(accountant.getByTestId("open-create-employee")).toBeVisible();
 
+  const listed = await accountant.request.get("/api/access/employees");
+  expect(listed.ok()).toBeTruthy();
+  const listedBody = (await listed.json()) as { employees: { code: string }[] };
+  const maxSuffix = listedBody.employees.reduce((max, entry) => {
+    const match = /^NV-(\d+)$/.exec(entry.code);
+    return match ? Math.max(max, Number(match[1])) : max;
+  }, 0);
+  const expectedCode = `NV-${String(maxSuffix + 1).padStart(5, "0")}`;
+
   const hireName = `Thợ thử ${Date.now()}`;
   const hirePhone = `0902${String(Date.now()).slice(-6)}`;
   await accountant.getByTestId("open-create-employee").click();
@@ -54,7 +63,8 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", {
   ]);
   expect(created.status()).toBe(201);
   const createdBody = (await created.json()) as { employee: { id: string; code: string } };
-  expect(createdBody.employee.code).toBe("NV-00006");
+  expect(createdBody.employee.code).toMatch(/^NV-\d{5}$/);
+  expect(createdBody.employee.code).toBe(expectedCode);
   const hireId = createdBody.employee.id;
   console.log(`hire: ${created.status()} ${createdBody.employee.code} ${hireName}`);
 
