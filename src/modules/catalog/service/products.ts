@@ -13,6 +13,7 @@ import {
   type Env,
 } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
+import { isRecord } from "../model/record.ts";
 import {
   BomError,
   formatBomQuantity,
@@ -312,7 +313,7 @@ export async function updateProductMaster(
     }
     const input = parseProductInput({
       ...inputOf(current),
-      ...(raw as Record<string, unknown>),
+      ...(isRecord(raw) ? raw : {}),
     });
     assertProductStructureImmutable(inputOf(current), input);
     const plan = productSavePlan(inputOf(current), input, {

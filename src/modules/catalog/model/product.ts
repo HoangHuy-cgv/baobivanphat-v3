@@ -1,5 +1,6 @@
 import type { BomLineRow } from "./bom.ts";
 import { displayName } from "./name.ts";
+import { isOneOf, isRecord } from "./record.ts";
 import { optionalText } from "./text.ts";
 
 export const PRODUCT_GROUPS = [
@@ -223,10 +224,6 @@ export function physicalSpecsEqual(left: ProductSpec, right: ProductSpec): boole
   );
 }
 
-function member<T extends readonly string[]>(list: T, value: unknown): value is T[number] {
-  return typeof value === "string" && (list as readonly string[]).includes(value);
-}
-
 function requiredText(value: unknown, code: ProductErrorCode, label: string): string {
   if (typeof value !== "string") {
     throw new ProductError(code, `${label} is text`);
@@ -250,7 +247,7 @@ function parseFeatures(value: unknown): Feature[] {
   }
   const features: Feature[] = [];
   for (const entry of value) {
-    if (!member(FEATURES, entry)) {
+    if (!isOneOf(FEATURES, entry)) {
       throw new ProductError("invalid_feature", `${String(entry)} is not a feature`);
     }
     if (!features.includes(entry)) features.push(entry);
@@ -272,7 +269,7 @@ function parseStyle(record: Record<string, unknown>, group: ProductGroup): Pouch
   if (value === null) {
     throw new ProductError("pouch_style_required", "a pouch needs a pouch style");
   }
-  if (!member(POUCH_STYLES, value)) {
+  if (!isOneOf(POUCH_STYLES, value)) {
     throw new ProductError("invalid_pouch_style", `${value} is not a pouch style`);
   }
   return value;
@@ -429,9 +426,9 @@ export function lanesOf(
 
 function assertLanes(raw: unknown, input: ProductInput): void {
   const derived = lanesOf(input);
-  if (raw === null || typeof raw !== "object") return;
+  if (!isRecord(raw)) return;
   const typed = optionalInt(
-    (raw as Record<string, unknown>).lanes,
+    raw.lanes,
     "invalid_width",
     "lanes",
     1,
@@ -443,39 +440,39 @@ function assertLanes(raw: unknown, input: ProductInput): void {
 }
 
 export function parseProductInput(raw: unknown): ProductInput {
-  if (raw === null || typeof raw !== "object") {
+  if (!isRecord(raw)) {
     throw new ProductError("invalid_name", "a product is an object");
   }
-  const record = raw as Record<string, unknown>;
+  const record = raw;
   const name = displayName(requiredText(record.name, "invalid_name", "a product name"));
   if (name === "" || name.length > NAME_LIMIT) {
     throw new ProductError("invalid_name", `a product name is 1 to ${NAME_LIMIT} characters`);
   }
-  if (!member(PRODUCT_GROUPS, record.productGroup)) {
+  if (!isOneOf(PRODUCT_GROUPS, record.productGroup)) {
     throw new ProductError("invalid_product_group", `${String(record.productGroup)} is not a product group`);
   }
   const productGroup = record.productGroup;
-  if (!member(PRINT_TYPES, record.printType)) {
+  if (!isOneOf(PRINT_TYPES, record.printType)) {
     throw new ProductError("invalid_print_type", `${String(record.printType)} is not a print type`);
   }
   const sealType = optionalText(record.sealType);
-  if (sealType !== null && !member(SEAL_TYPES, sealType)) {
+  if (sealType !== null && !isOneOf(SEAL_TYPES, sealType)) {
     throw new ProductError("invalid_seal_type", `${sealType} is not a seal type`);
   }
   const closure = optionalText(record.closure);
-  if (closure !== null && !member(CLOSURES, closure)) {
+  if (closure !== null && !isOneOf(CLOSURES, closure)) {
     throw new ProductError("invalid_closure", `${closure} is not a closure`);
   }
   const sizeClass = optionalText(record.sizeClass);
-  if (sizeClass !== null && !member(SIZE_CLASSES, sizeClass)) {
+  if (sizeClass !== null && !isOneOf(SIZE_CLASSES, sizeClass)) {
     throw new ProductError("invalid_size_class", `${sizeClass} is not a size class`);
   }
   const colour = optionalText(record.colour);
-  if (colour !== null && !member(COLOURS, colour)) {
+  if (colour !== null && !isOneOf(COLOURS, colour)) {
     throw new ProductError("invalid_colour", `${colour} is not a catalogue colour`);
   }
   const handleType = optionalText(record.handleType) ?? "none";
-  if (!member(HANDLE_TYPES, handleType)) {
+  if (!isOneOf(HANDLE_TYPES, handleType)) {
     throw new ProductError("invalid_handle_type", `${handleType} is not a handle type`);
   }
   const rawMaterial = optionalText(record.materialSpec);

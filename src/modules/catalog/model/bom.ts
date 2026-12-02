@@ -1,4 +1,5 @@
 import type { ProductGroup } from "./product.ts";
+import { isRecord } from "./record.ts";
 
 export type BomUnit = "kg" | "meter" | "piece";
 
@@ -95,10 +96,10 @@ export function formatBomQuantity(micros: number): string {
 }
 
 function materialIdOf(entry: unknown): string {
-  if (entry === null || typeof entry !== "object") {
+  if (!isRecord(entry)) {
     throw new BomError("invalid_bom_lines", "a BOM line is an object");
   }
-  const value = (entry as Record<string, unknown>).materialId;
+  const value = entry.materialId;
   if (typeof value !== "string" || value.trim() === "") {
     throw new BomError("invalid_bom_lines", "a BOM line names a material");
   }
@@ -106,10 +107,7 @@ function materialIdOf(entry: unknown): string {
 }
 
 export function parseBomLines(raw: unknown): BomLineInput[] {
-  const lines =
-    raw !== null && typeof raw === "object"
-      ? (raw as Record<string, unknown>).lines
-      : null;
+  const lines = isRecord(raw) ? raw.lines : null;
   if (!Array.isArray(lines) || lines.length === 0 || lines.length > BOM_LINE_LIMIT) {
     throw new BomError(
       "invalid_bom_lines",
@@ -126,7 +124,7 @@ export function parseBomLines(raw: unknown): BomLineInput[] {
     seen.add(materialId);
     parsed.push({
       materialId,
-      quantityMicros: parseBomQuantity((entry as Record<string, unknown>).quantity),
+      quantityMicros: parseBomQuantity(entry.quantity),
     });
   }
   return parsed;

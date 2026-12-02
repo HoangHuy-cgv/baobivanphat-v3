@@ -30,7 +30,7 @@ export function isNameKeyConflict(error: unknown): boolean {
   for (let depth = 0; depth < 4 && current !== null && current !== undefined; depth += 1) {
     if (current instanceof Error) {
       parts.push(current.message);
-      current = (current as { cause?: unknown }).cause;
+      current = current.cause;
     } else {
       parts.push(String(current));
       break;

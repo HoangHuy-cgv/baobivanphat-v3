@@ -1,4 +1,5 @@
 import { displayName, legalName } from "./name.ts";
+import { isRecord } from "./record.ts";
 import { optionalText } from "./text.ts";
 
 export const PAYMENT_MODES = ["prepaid", "postpaid", "credit"] as const;
@@ -201,10 +202,10 @@ function parseRoles(value: unknown): PartnerRole[] {
 }
 
 export function parsePartnerInput(raw: unknown): PartnerInput {
-  if (raw === null || typeof raw !== "object") {
+  if (!isRecord(raw)) {
     throw new PartnerError("invalid_name", "a partner is an object");
   }
-  const record = raw as Record<string, unknown>;
+  const record = raw;
   const name = typeof record.name === "string" ? displayName(record.name) : "";
   if (name === "" || name.length > NAME_LIMIT) {
     throw new PartnerError("invalid_name", `a partner name is 1 to ${NAME_LIMIT} characters`);
@@ -248,11 +249,11 @@ export function resolvePartnerPatchRaw(
   before: PartnerSnapshot,
   actions: RoleActions,
 ): unknown {
-  if (raw === null || typeof raw !== "object" || !("roles" in raw) || !Array.isArray((raw as Record<string, unknown>).roles)) {
+  if (!isRecord(raw) || !Array.isArray(raw.roles)) {
     return raw;
   }
-  const record = { ...(raw as Record<string, unknown>) };
-  const roles = [...(record.roles as unknown[])];
+  const record: Record<string, unknown> = { ...raw };
+  const roles: unknown[] = [...raw.roles];
   if (
     !actions.supplier &&
     before.supplier !== null &&
