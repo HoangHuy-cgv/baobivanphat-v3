@@ -3,24 +3,23 @@ import { Form, useNavigation } from "react-router";
 
 import type { Role } from "../../access/public.ts";
 import {
-  apiFetch,
   CatalogTable,
   ChangeLog,
   Drawer,
   Pagination,
   SearchField,
   getPageItems,
-  readJson,
   SmartDate,
   useFitPagination,
   type ChangeRecord,
 } from "../../platform/public.ts";
-import type { OrderLineView, OrderView, ProductGroup } from "../model/order.ts";
+import type { OrderView, ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { designFileUrl, isDesignPdf, isStoredDesignFile, uploadDesignFile } from "./MediaThumb.tsx";
-import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
+import { OrderWorkspacePanel, ProgressBars, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
+import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
   FACE_LABEL,
@@ -49,7 +48,7 @@ import {
   ROUTE_LABEL,
 } from "./labels.ts";
 import type { SalesActionData } from "./sales-action.ts";
-import type { OptionCustomer, OptionProduct, OrderHistoryBody, OrderWorkspaceBody } from "./types.ts";
+import type { OptionCustomer, OptionProduct, OrderWorkspaceBody } from "./types.ts";
 
 function AlertBox({ alert }: { alert: FrameAlert }) {
   return (
@@ -65,38 +64,6 @@ function AlertBox({ alert }: { alert: FrameAlert }) {
         </ul>
       ) : null}
     </div>
-  );
-}
-
-function ProgressBars({ line }: { line: OrderLineView }) {
-  const { ordered, received, produced, delivered, settled, remaining } = line.ledger;
-  if (received === 0 && produced === 0 && delivered === 0) return null;
-  const base = Math.max(ordered, settled, 1);
-  const stages = [
-    { key: "received", label: "Nhận", val: received, fill: "order-progress__fill--received" },
-    { key: "produced", label: "SX", val: produced, fill: "order-progress__fill--produced" },
-    { key: "delivered", label: "Giao", val: delivered, fill: "order-progress__fill--delivered" },
-  ].filter((stage) => stage.val > 0);
-  return (
-    <tr className="order-progress-row">
-      <td colSpan={4}>
-        <div className="order-progress">
-          <span>
-            Đặt {quantityLabel(ordered, line.productGroup)}
-            {stages.map((stage) => ` · ${stage.label} ${quantityLabel(stage.val, line.productGroup)}`)}
-            {` · Còn ${quantityLabel(remaining, line.productGroup)}`}
-          </span>
-          {stages.map((stage) => (
-            <div key={stage.key} className="order-progress__track">
-              <div
-                className={`order-progress__fill ${stage.fill}`}
-                style={{ width: `${Math.min(100, Math.round((stage.val / base) * 100))}%` }}
-              />
-            </div>
-          ))}
-        </div>
-      </td>
-    </tr>
   );
 }
 
@@ -226,45 +193,17 @@ export function SalesFrame({
     }
   }
 
-  async function openView(orderId: string) {
-    viewSeq.current += 1;
-    const token = viewSeq.current;
-    setDrawer({ kind: "view", orderId });
-    setSubView(null);
-    setDesignEdit(false);
-    setZoomKey(null);
-    setToolChargeOpen(false);
-    setWorkspaceState(null);
-    setHistoryState(null);
-    const target = orders.find((entry) => entry.id === orderId);
-    const lineNames = new Map((target?.lines ?? []).map((line) => [line.id, line.productName]));
-    try {
-      const [wsRes, histRes] = await Promise.all([
-        apiFetch(`/api/sales/orders/${orderId}/workspace`),
-        apiFetch(`/api/sales/orders/${orderId}/history`),
-      ]);
-      if (viewSeq.current !== token) return;
-      if (wsRes.ok) {
-        const ws = await readJson<OrderWorkspaceBody>(wsRes);
-        if (viewSeq.current === token) setWorkspaceState({ orderId, data: ws });
-      }
-      if (histRes.ok) {
-        const body = await readJson<OrderHistoryBody>(histRes);
-        const combined = [
-          ...body.history,
-          ...body.lines.flatMap((entry) =>
-            entry.history.map((row) => ({
-              ...row,
-              field: `${lineNames.get(entry.lineId) ?? "Dòng hàng"} · ${row.field}`,
-            })),
-          ),
-        ];
-        if (viewSeq.current === token) setHistoryState({ orderId, entries: combined });
-      }
-    } catch {
-      if (viewSeq.current === token) setHistoryState({ orderId, entries: [] });
-    }
-  }
+  const loader: SalesViewLoader = {
+    orders,
+    viewSeq,
+    setDrawer,
+    setSubView,
+    setDesignEdit,
+    setZoomKey,
+    setToolChargeOpen,
+    setWorkspaceState,
+    setHistoryState,
+  };
 
   const allRows = projectOrders(orders, query);
   const rows = allRows.filter((row) => row.tab === tab);
@@ -373,7 +312,7 @@ export function SalesFrame({
               className="catalog-table__row"
               data-testid={`sales-row-${row.code}`}
               onClick={() => {
-                void openView(row.id);
+                void openSalesView(loader, row.id);
               }}
               style={{ ["--row-pad-y" as string]: `${tab === "open" ? 12 : padY}px` }}
             >

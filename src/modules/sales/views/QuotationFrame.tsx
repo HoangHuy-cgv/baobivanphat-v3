@@ -22,7 +22,6 @@ import {
   QuotationPriceBreakdown,
   QuotationPricingPanel,
   QuotationSpecCockpit,
-  parseThousands,
   type PriceInputRow,
 } from "./QuotationSpecCockpit.tsx";
 import { errorLabel, formatAmount, frameAlert } from "./frame.ts";
@@ -33,12 +32,12 @@ import {
 import {
   QUOTATION_TABS,
   emptyQuoteDraft,
-  isCustomQuoteGroup,
   projectQuotations,
   quoteDraftFromView,
   type QuoteDraft,
   type QuotationTab,
 } from "./quotation-frame.ts";
+import { buildConvertPayload, buildPricePayload } from "./quotation-payloads.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import type { OptionCustomer, OptionProduct, OrderHistoryBody } from "./types.ts";
 
@@ -167,57 +166,6 @@ export function QuotationFrame({
     actionData,
     drawer.kind === "edit" ? { kind: "edit", orderId: drawer.quoteId } : { kind: "create" },
   );
-
-  function buildPricePayload(quote: QuotationView): string {
-    const isCustom = isCustomQuoteGroup(quote.productGroup);
-    const first = quote.lines[0];
-    const defaultUnitPrice = first ? parseThousands(priceInputs[first.id]?.unitPrice ?? "") : 0;
-    const defaultMoq = first ? parseThousands(priceInputs[first.id]?.moq ?? String(first.quantity || 1000)) : 1000;
-
-    const lines = quote.lines.map((line) => {
-      const explicitPrice = priceInputs[line.id]?.unitPrice;
-      const explicitMoq = priceInputs[line.id]?.moq;
-      const priceNum =
-        explicitPrice !== undefined && explicitPrice !== ""
-          ? parseThousands(explicitPrice)
-          : isCustom
-            ? defaultUnitPrice
-            : 0;
-      const moqNum =
-        explicitMoq !== undefined && explicitMoq !== ""
-          ? parseThousands(explicitMoq)
-          : isCustom
-            ? defaultMoq || line.quantity || 1000
-            : line.quantity || 1000;
-      return {
-        lineId: line.id,
-        unitPrice: priceNum > 0 ? priceNum : "",
-        moq: moqNum > 0 ? moqNum : line.quantity || 1000,
-      };
-    });
-    return JSON.stringify({
-      lines,
-      ...(quote.printType === "rotogravure" && quote.hasCylinder === false
-        ? {
-            cylinderQuantity: cylQtyInput || quote.colorCount || 1,
-            cylinderUnitPrice: parseThousands(cylPriceInput),
-          }
-        : {}),
-      ...(quote.printType === "offset" ? { plateFee: parseThousands(plateFeeInput) } : {}),
-    });
-  }
-
-  function buildConvertPayload(quote: QuotationView): string {
-    const quantities: Record<string, number> = {};
-    for (const line of quote.lines) {
-      const raw = convertQty[line.id] ?? String(line.moq ?? line.quantity);
-      quantities[line.id] = Number(raw);
-    }
-    return JSON.stringify({
-      ...(quote.productGroup === "single_film_pouch" ? { brand: convertBrand } : {}),
-      quantities,
-    });
-  }
 
   const isBulkQuote = activeQuote?.productGroup === "single_film_pouch";
   const leadProductName = activeQuote?.lines[0]?.productName ?? "";
@@ -429,7 +377,7 @@ export function QuotationFrame({
                 >
                   <input type="hidden" name="intent" value="convert-quote" />
                   <input type="hidden" name="id" value={activeQuote.id} />
-                  <input type="hidden" name="payload" value={buildConvertPayload(activeQuote)} />
+                  <input type="hidden" name="payload" value={buildConvertPayload(activeQuote, convertQty, convertBrand)} />
 
                   <div className="quote-cockpit">
                     <div className="quote-cockpit__row">
@@ -517,7 +465,7 @@ export function QuotationFrame({
                       rejectOpen={rejectOpen}
                       rejectReason={rejectReason}
                       formId={priceFormId}
-                      payload={buildPricePayload(activeQuote)}
+                      payload={buildPricePayload(activeQuote, priceInputs, cylQtyInput, cylPriceInput, plateFeeInput)}
                       onPriceChange={(lineId, patch) =>
                         setPriceInputs((prev) => ({
                           ...prev,
