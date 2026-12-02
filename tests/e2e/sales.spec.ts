@@ -385,7 +385,7 @@ test("S5 design upload create-confirm-reload-reread: stored design-file key and 
 
   const director = await newPage(browser, DIRECTOR_PHONE);
   const sellerId = await salesIdOf(director, SALES_PHONE);
-  const ngcsId = await seedPricedNgcs(director, stamp, "green", "Túi NGCS xanh upload");
+  const ngcsId = await seedPricedNgcs(director, stamp, "black", "Túi NGCS đen upload");
   const customerId = await seedCustomer(director, stamp, sellerId, "postpaid", "Upload");
   await director.context().close();
 
