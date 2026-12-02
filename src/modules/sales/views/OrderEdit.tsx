@@ -1,4 +1,4 @@
-import { Fragment, useId, useState } from "react";
+import { useId, useState } from "react";
 import { Form } from "react-router";
 
 import type { Role } from "../../access/public.ts";
@@ -18,6 +18,8 @@ import {
   draftToolAmount,
   editFormFields,
   formatAmount,
+  formatFormattedNumber,
+  parseFormattedNumber,
   type CreateDraft,
   type CreateLine,
   type EditDraft,
@@ -25,48 +27,12 @@ import {
   type FrameAlert,
 } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, ORDER_TYPE_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
-import { designFileUrl, isDesignPdf, isStoredDesignFile, uploadDesignFile } from "./MediaThumb.tsx";
+import { uploadDesignFile } from "./MediaThumb.tsx";
+import { OrderPaySheet } from "./order-pay-sheet.tsx";
 import type { OptionCustomer, OptionProduct } from "./types.ts";
 
 function isCustomGroup(group: ProductGroup | null): boolean {
   return group !== null && isCustomOwnedGroup(group);
-}
-
-function formatFormattedNumber(raw: string, allowDecimal: boolean): string {
-  if (raw === "") return "";
-  if (!allowDecimal) {
-    const digits = raw.replace(/\D/g, "");
-    if (digits === "") return "";
-    return Number(digits).toLocaleString("vi-VN");
-  }
-  const hasTrailingDot = raw.endsWith(".");
-  const [intPart = "", decPart] = raw.split(".");
-  const cleanInt = intPart.replace(/\D/g, "");
-  const formattedInt = cleanInt === "" ? "" : Number(cleanInt).toLocaleString("vi-VN");
-  if (decPart !== undefined) {
-    return `${formattedInt || "0"},${decPart.replace(/\D/g, "")}`;
-  }
-  return hasTrailingDot ? `${formattedInt || "0"},` : formattedInt;
-}
-
-function parseFormattedNumber(input: string, allowDecimal: boolean): string {
-  if (input === "") return "";
-  if (!allowDecimal) {
-    return input.replace(/\D/g, "");
-  }
-  if (input.includes(",")) {
-    const [intPart = "", ...rest] = input.split(",");
-    const cleanInt = intPart.replace(/\D/g, "");
-    const cleanDec = rest.join("").replace(/\D/g, "");
-    return cleanDec === "" && input.endsWith(",") ? `${cleanInt}.` : `${cleanInt}.${cleanDec}`;
-  }
-  const dotParts = input.split(".");
-  if (dotParts.length === 2 && dotParts[1]!.length !== 3) {
-    const cleanInt = dotParts[0]!.replace(/\D/g, "");
-    const cleanDec = dotParts[1]!.replace(/\D/g, "");
-    return `${cleanInt}.${cleanDec}`;
-  }
-  return input.replace(/\D/g, "");
 }
 
 type SharedFormBase = {
@@ -609,80 +575,17 @@ export function OrderFormBody({
           </div>
         ) : null}
 
-        <div className="order-pay-sheet">
-          {!isNoPrint ? (
-            <div className="order-design-box">
-              <div className="order-thumb" aria-label="Tệp thiết kế">
-                {draft.designFileKey ? (
-                  <span>{draft.designFileKey}</span>
-                ) : (
-                  <span className="sales-hint">
-                    {draft.orderType === "reprint"
-                      ? "Tái bản: tự lấy tệp đơn trước"
-                      : labelFor("field", "design_file_empty")}
-                  </span>
-                )}
-              </div>
-              <input
-                type="text"
-                className="field__input"
-                aria-label="Tệp thiết kế"
-                data-testid="sales-design-input"
-                placeholder="Khóa tệp thiết kế (vd: mau-a.png)"
-                value={draft.designFileKey}
-                onChange={(event) => onDraft({ ...draft, designFileKey: event.target.value })}
-              />
-              <input
-                type="file"
-                accept="image/png,image/jpeg,image/webp,application/pdf"
-                aria-label="Tải file thiết kế"
-                data-testid="sales-design-upload"
-                disabled={uploadingDesign || pending}
-                onChange={(event) => {
-                  void handleDesignUpload(event.target.files?.[0]);
-                  event.target.value = "";
-                }}
-              />
-              {uploadDesignError === null ? null : (
-                <span className="strip strip--danger" role="alert">
-                  {uploadDesignError}
-                </span>
-              )}
-              {isStoredDesignFile(draft.designFileKey) ? (
-                isDesignPdf(draft.designFileKey) ? (
-                  <a
-                    className="sales-inline-link"
-                    href={designFileUrl(draft.designFileKey)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    Mở file
-                  </a>
-                ) : (
-                  <img
-                    src={designFileUrl(draft.designFileKey)}
-                    alt="Ảnh thiết kế"
-                    className="quote-media-preview-img"
-                  />
-                )
-              ) : null}
-            </div>
-          ) : (
-            <div />
-          )}
-
-          <div className="order-pay">
-            {previewLines.map((line) => (
-              <Fragment key={line.label}>
-                <span className={line.strong ? "order-pay__label order-pay__total" : "order-pay__label"}>
-                  {line.label}
-                </span>
-                <span className={line.strong ? "num order-pay__total" : "num"}>{line.value}</span>
-                {line.underline ? <div className="order-pay__rule" /> : null}
-              </Fragment>
-            ))}
-          </div>
-        </div>
+        <OrderPaySheet
+          isNoPrint={isNoPrint}
+          designFileKey={draft.designFileKey}
+          orderType={draft.orderType}
+          uploadingDesign={uploadingDesign}
+          uploadDesignError={uploadDesignError}
+          pending={pending}
+          previewLines={previewLines}
+          onDesignInput={(key) => onDraft({ ...draft, designFileKey: key })}
+          onDesignUpload={(file) => handleDesignUpload(file)}
+        />
 
         <input
           type="text"
