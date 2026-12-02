@@ -1023,6 +1023,8 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/missing_brand` | Thiếu thông tin thương hiệu in ấn | Stock bulk line requires `Thương hiệu` |
 | `error/missing_route` | Thiếu tuyến gia công cho túi ghép | Laminated pouch missing `Tuyến` before `PO`/`SX`, or invalid `combine`/`trading` rule |
 | `error/missing_design_file` | Đơn hàng có in cần có file thiết kế | Printed order missing `design_file_key` at Confirm (including `reprint` when no prior history exists) |
+| `error/design_file_too_large` | File thiết kế vượt quá 10 MiB | A design file upload is larger than 10 MiB |
+| `error/invalid_design_file` | File thiết kế không hợp lệ | A design file upload is empty, forged, or not PNG/JPG/WebP/PDF, or a `design-file-*` key is malformed or missing from storage |
 | `error/missing_reason` | Vui lòng nhập lý do thực hiện | Missing required reason on confirmed edit, reject, or cancel |
 | `error/amount_below_paid` | Tổng cần thanh toán không được thấp hơn số tiền đã thu | Edit attempts to drop order value below collected `order_paid` |
 | `error/print_tool_unpaid` | Bắt buộc thanh toán 100% tiền trục in trước khi làm trục | 100% cylinder cost must be paid before Gate 1 passes |

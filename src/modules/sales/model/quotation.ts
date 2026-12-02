@@ -45,7 +45,8 @@ export type QuotationErrorCode =
   | "missing_brand"
   | "missing_reason"
   | "invalid_color_count"
-  | "invalid_spec";
+  | "invalid_spec"
+  | "invalid_design_file";
 
 export class QuotationError extends Error {
   readonly code: QuotationErrorCode;

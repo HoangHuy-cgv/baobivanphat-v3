@@ -25,6 +25,7 @@ import {
   type FrameAlert,
 } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, ORDER_TYPE_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
+import { designFileUrl, isDesignPdf, isStoredDesignFile, uploadDesignFile } from "./MediaThumb.tsx";
 import type { OptionCustomer, OptionProduct } from "./types.ts";
 
 function isCustomGroup(group: ProductGroup | null): boolean {
@@ -96,6 +97,21 @@ export function OrderFormBody({
   onCancel,
 }: SharedFormProps) {
   const brandListId = useId();
+  const [uploadingDesign, setUploadingDesign] = useState(false);
+  const [uploadDesignError, setUploadDesignError] = useState<string | null>(null);
+
+  const handleDesignUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingDesign(true);
+    setUploadDesignError(null);
+    try {
+      onDraft({ ...draft, designFileKey: await uploadDesignFile(file) });
+    } catch {
+      setUploadDesignError(labelFor("error", "photo_upload_failed"));
+    } finally {
+      setUploadingDesign(false);
+    }
+  };
   const [addProductId, setAddProductId] = useState("");
   const [addQty, setAddQty] = useState("");
   const [noPrintSelected, setNoPrintSelected] = useState(false);
@@ -614,6 +630,40 @@ export function OrderFormBody({
                 value={draft.designFileKey}
                 onChange={(event) => onDraft({ ...draft, designFileKey: event.target.value })}
               />
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,application/pdf"
+                aria-label="Tải file thiết kế"
+                data-testid="sales-design-upload"
+                disabled={uploadingDesign || pending}
+                onChange={(event) => {
+                  void handleDesignUpload(event.target.files?.[0]);
+                  event.target.value = "";
+                }}
+              />
+              {uploadDesignError === null ? null : (
+                <span className="strip strip--danger" role="alert">
+                  {uploadDesignError}
+                </span>
+              )}
+              {isStoredDesignFile(draft.designFileKey) ? (
+                isDesignPdf(draft.designFileKey) ? (
+                  <a
+                    className="sales-inline-link"
+                    href={designFileUrl(draft.designFileKey)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Mở file
+                  </a>
+                ) : (
+                  <img
+                    src={designFileUrl(draft.designFileKey)}
+                    alt="Ảnh thiết kế"
+                    className="quote-media-preview-img"
+                  />
+                )
+              ) : null}
             </div>
           ) : (
             <div />

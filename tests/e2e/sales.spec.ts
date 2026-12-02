@@ -375,6 +375,92 @@ test("S4 postpaid create-confirm-reload-reread: stored name/qty/status survive a
   });
 });
 
+test("S5 design upload create-confirm-reload-reread: stored design-file key and readable design link", { tag: ["@S5"] }, async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  const director = await newPage(browser, DIRECTOR_PHONE);
+  const sellerId = await salesIdOf(director, SALES_PHONE);
+  const ngcsId = await seedPricedNgcs(director, stamp, "green", "Túi NGCS xanh upload");
+  const customerId = await seedCustomer(director, stamp, sellerId, "postpaid", "Upload");
+  await director.context().close();
+
+  const png = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9AAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const sales = await newPage(browser, SALES_PHONE);
+  let order: { id: string; code: string };
+  let designKey = "";
+  await test.step("Sales uploads a real PNG design through the UI and creates the draft", async () => {
+    await sales.goto("/sales");
+    await sales.getByTestId("sales-create-open").click();
+    await sales.getByTestId("sales-customer-select").selectOption(customerId);
+    await sales.getByTestId("sales-group-tui_ngcs").click();
+    await sales.getByTestId("sales-brand-input").fill("Upload");
+    await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
+    await sales.getByTestId("sales-add-qty").fill("1000");
+    await sales.getByTestId("sales-add-line").click();
+    const [uploadRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === "/api/sales/uploads/design-file" && res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-design-upload").setInputFiles({ name: "mockup.png", mimeType: "image/png", buffer: png }),
+    ]);
+    expect(uploadRes.status()).toBe(201);
+    designKey = ((await uploadRes.json()) as { key: string }).key;
+    expect(designKey).toMatch(/^design-file-[0-9a-f-]{36}\.png$/);
+    await expect(sales.getByTestId("sales-design-input")).toHaveValue(designKey);
+
+    const [createRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) => new URL(res.url()).pathname === "/api/sales/orders" && res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-create-save").click(),
+    ]);
+    expect(createRes.status()).toBe(201);
+    order = ((await createRes.json()) as { order: { id: string; code: string } }).order;
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+    await captureEvidence(sales, "s5-design-upload-draft");
+  });
+
+  await test.step("Sales confirms to sale, then reload re-reads the stored design key", async () => {
+    const [confirmRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${order.id}/confirm` &&
+          res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-confirm").click(),
+    ]);
+    expect(confirmRes.status()).toBe(200);
+    await sales.goto("/sales");
+    await sales.reload();
+    const row = sales.getByTestId(`sales-row-${order.code}`);
+    await expect(row).toContainText(`Upload ${stamp}`);
+    await expect(row).toContainText("Đã chốt");
+    await captureEvidence(sales, "s5-design-upload-reload");
+  });
+
+  await test.step("The stored design link serves the uploaded PNG", async () => {
+    const fresh = await newPage(browser, SALES_PHONE);
+    await fresh.goto(`/sales?open=${order.id}`);
+    await expect(fresh.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
+    await expect(fresh.getByText(designKey, { exact: false }).first()).toBeVisible();
+    const design = await fresh.request.get(`/api/sales/designs/${designKey}`);
+    expect(design.status()).toBe(200);
+    expect(design.headers()["content-type"]).toBe("image/png");
+    await captureEvidence(fresh, "s5-design-upload-drawer");
+    await fresh.context().close();
+    await sales.context().close();
+  });
+});
+
 test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", { tag: ["@S2", "@S3"] }, async ({
   browser,
   request,

@@ -1,6 +1,39 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
+import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
+
+export function isStoredDesignFile(key: string | null): key is string {
+  return key !== null && key.startsWith("design-file-");
+}
+
+export function designFileUrl(key: string): string {
+  return key.startsWith("design-file-") ? `/api/sales/designs/${key}` : `/${key.replace(/^\//, "")}`;
+}
+
+export function isDesignPdf(key: string | null): boolean {
+  return key !== null && key.toLowerCase().endsWith(".pdf");
+}
+
+export async function uploadDesignFile(file: File): Promise<string> {
+  const response = await apiFetch("/api/sales/uploads/design-file", {
+    method: "POST",
+    headers: { "content-type": file.type },
+    body: await file.arrayBuffer(),
+  });
+  if (!response.ok) {
+    const body = await tryReadJson<{ error?: string }>(response);
+    throw new Error(body?.error ?? "photo_upload_failed");
+  }
+  return (await readJson<{ key: string }>(response)).key;
+}
+
+function uploadErrorMessage(code: string): string {
+  if (code === "design_file_too_large" || code === "invalid_design_file") {
+    return labelFor("error", code);
+  }
+  return labelFor("error", "photo_upload_failed");
+}
 
 export function MediaThumb({
   printType,
@@ -14,6 +47,21 @@ export function MediaThumb({
   onDesignChange?: (key: string) => void;
 }) {
   const [loadError, setLoadError] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    setUploadError(null);
+    try {
+      onDesignChange?.(await uploadDesignFile(file));
+    } catch (error) {
+      setUploadError(uploadErrorMessage(error instanceof Error ? error.message : ""));
+    } finally {
+      setUploading(false);
+    }
+  };
 
   if (printType === "no_print") {
     return (
@@ -23,7 +71,8 @@ export function MediaThumb({
     );
   }
 
-  const imageSrc = designFileKey ? `/${designFileKey.replace(/^\//, "")}` : null;
+  const imageSrc = designFileKey ? designFileUrl(designFileKey) : null;
+  const isPdf = isDesignPdf(designFileKey);
 
   const pouchSvg = (
     <svg viewBox="0 0 80 110" width="56" height="76" className="quote-pouch-svg" aria-hidden="true">
@@ -37,21 +86,50 @@ export function MediaThumb({
     </svg>
   );
 
+  const preview = !designFileKey ? null : isPdf ? (
+    <a className="sales-inline-link" href={imageSrc ?? undefined} target="_blank" rel="noreferrer">
+      Mở file
+    </a>
+  ) : !loadError && imageSrc ? (
+    <img
+      src={imageSrc}
+      alt="Ảnh thiết kế"
+      className="quote-media-preview-img"
+      onError={() => setLoadError(true)}
+    />
+  ) : (
+    pouchSvg
+  );
+
+  const uploadBox = !editable ? null : (
+    <div className="quote-media-upload">
+      <input
+        type="file"
+        accept="image/png,image/jpeg,image/webp,application/pdf"
+        aria-label="Tải file thiết kế"
+        data-testid="design-file-upload"
+        disabled={uploading}
+        onChange={(event) => {
+          setLoadError(false);
+          void handleFile(event.target.files?.[0]);
+          event.target.value = "";
+        }}
+      />
+      {uploading ? <span className="sales-hint">Đang tải…</span> : null}
+      {uploadError === null ? null : (
+        <span className="strip strip--danger" role="alert">
+          {uploadError}
+        </span>
+      )}
+    </div>
+  );
+
   if (editable) {
     return (
       <div className="order-thumb quote-media-thumb quote-media-thumb--editable">
         {designFileKey ? (
           <div className="quote-media-center quote-media-center--has-image">
-            {!loadError && imageSrc ? (
-              <img
-                src={imageSrc}
-                alt="Ảnh thiết kế"
-                className="quote-media-preview-img"
-                onError={() => setLoadError(true)}
-              />
-            ) : (
-              pouchSvg
-            )}
+            {preview}
             <input
               type="text"
               aria-label="Tệp thiết kế xin giá"
@@ -63,6 +141,7 @@ export function MediaThumb({
                 onDesignChange?.(event.target.value);
               }}
             />
+            {uploadBox}
           </div>
         ) : (
           <div className="quote-media-center">
@@ -81,6 +160,7 @@ export function MediaThumb({
                 onDesignChange?.(event.target.value);
               }}
             />
+            {uploadBox}
           </div>
         )}
         {designFileKey ? (
@@ -101,19 +181,10 @@ export function MediaThumb({
   return (
     <div className="order-thumb quote-media-thumb">
       {designFileKey ? (
-        !loadError && imageSrc ? (
-          <img
-            src={imageSrc}
-            alt="Ảnh thiết kế"
-            className="quote-media-preview-img"
-            onError={() => setLoadError(true)}
-          />
-        ) : (
-          <div className="quote-media-center">
-            {pouchSvg}
-            <span className="sales-hint">{designFileKey.split("/").pop()}</span>
-          </div>
-        )
+        <div className="quote-media-center">
+          {preview}
+          <span className="sales-hint">{designFileKey.split("/").pop()}</span>
+        </div>
       ) : (
         <span className="sales-hint">Hình chụp / mẫu</span>
       )}

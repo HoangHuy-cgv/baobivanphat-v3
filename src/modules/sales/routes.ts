@@ -30,11 +30,19 @@ import {
   updateQuotation,
 } from "./service/quotations.ts";
 import { updateOrder } from "./service/update.ts";
+import { readDesignFile, uploadDesignFile } from "./service/uploads.ts";
 
 export const gates: ApiGateEntry[] = [{ path: "/api/sales/*", handler: passwordGuard }];
 
 export const routes: ApiRoute[] = [
   { method: "GET", path: "/api/sales/options", access: "employee", handler: (c) => salesOptions(c.env, c.req.raw) },
+  { method: "POST", path: "/api/sales/uploads/design-file", access: "employee", handler: (c) => uploadDesignFile(c.env, c.req.raw) },
+  {
+    method: "GET",
+    path: "/api/sales/designs/:key",
+    access: "employee",
+    handler: (c) => readDesignFile(c.env, c.req.raw, routeParam(c, "key")),
+  },
 
   { method: "GET", path: "/api/sales/quotations", access: "employee", handler: (c) => listQuotations(c.env, c.req.raw) },
   { method: "POST", path: "/api/sales/quotations", access: "employee", handler: (c) => createQuotation(c.env, c.req.raw) },

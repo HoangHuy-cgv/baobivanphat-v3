@@ -19,7 +19,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | :--- | :--- | :--- | :--- |
 | **1. Infrastructure** | Edge Gateway & Routing | Cloudflare Edge + Static Assets | Replaces Nginx/Traefik/Docker; routes static SPA free and `/api/*` to the Worker |
 | **1. Infrastructure** | Relational Database | Cloudflare D1 (SQLite; free-tier limits in §3) | Replaces self-hosted PostgreSQL + Redis; zero maintenance, plenty of capacity for this factory |
-| **1. Infrastructure** | Object Storage | Cloudflare R2 (bound as `MEDIA`; free-tier limits in §3) | Chosen for the return-photo and delivery-proof uploads that ship today, and for print design files so they never bloat the database. The bucket is `baobivanphat-v3-media` in `cloudflare.config.ts`; `delivery-photo-*` objects delete after 90 days, and the design-file upload is not built. |
+| **1. Infrastructure** | Object Storage | Cloudflare R2 (bound as `MEDIA`; free-tier limits in §3) | Chosen for the return-photo and delivery-proof uploads that ship today, and for print design files so they never bloat the database. The bucket is `baobivanphat-v3-media` in `cloudflare.config.ts`; `delivery-photo-*` objects delete after 90 days, while `design-file-*` objects are permanent. |
 | **1. Infrastructure** | AI / Vector (Optional) | Cloudflare Workers AI + Vectorize | Ready on the same free account whenever AI features are needed |
 | **2. Backend** | Compute & API Router | Cloudflare Workers (100k req/day) + Hono + TypeScript | Sub-10ms cold start; shares end-to-end TypeScript types with the UI (`tsc --noEmit`) |
 | **2. Backend** | ORM & Migrations | Drizzle ORM (`drizzle-orm`, `drizzle-kit`) | Type-safe SQL for D1 and `better-auth` tables without heavy runtime overhead |
@@ -31,7 +31,7 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | Compute | Cloudflare Workers + Static Assets |
 | Database | D1, one database, one region |
 | ORM and migrations | Drizzle, including the better-auth tables |
-| Files | R2 bound as `MEDIA`: return photos and delivery proof photos today, the proof photos expiring after 90 days; the design-file upload is not built |
+| Files | R2 bound as `MEDIA`: return photos and delivery proof photos today (proof photos expire after 90 days); print design files as permanent `design-file-*` objects |
 | Auth | better-auth, phone number plus password, lockout in the app |
 | UI | React, React Router data mode, plain CSS |
 | API router | Hono |
@@ -149,7 +149,7 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 1. **10 ms CPU.** No SSR and no heavy per-request work. Measure a cold request before adding middleware.
 2. **D1 reads.** The stock ledger is the largest table. Every filter gets an index; a report without one is a
    defect, not a slow page.
-3. **R2 lifecycle.** `delivery-photo-*` objects delete after 90 days, so a proof photo cannot become a permanent bill. The design-file upload is not built, so its rule lands with that upload. The binding is in `cloudflare.config.ts`.
+3. **R2 lifecycle.** `delivery-photo-*` objects delete after 90 days, so a proof photo cannot become a permanent bill. `design-file-*` design files never expire, so `reprint` orders and old documents always resolve them. The binding is in `cloudflare.config.ts`.
 4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
 5. **pnpm build scripts.** pnpm may block a dependency's install script. Approve only the package that needs
    it; never allow all. A blocked native binary shows up as a build error, not an install warning.
