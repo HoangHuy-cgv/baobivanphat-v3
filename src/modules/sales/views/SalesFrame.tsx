@@ -416,7 +416,9 @@ export function SalesFrame({
           products={products}
           selectedGroup={createGroup}
           onSelectGroup={setCreateGroup}
-          onDraft={(next) => setCreateDraft(next as CreateDraft)}
+          onDraft={(next) => {
+          if (!("orderId" in next)) setCreateDraft(next);
+        }}
           alert={activeAlert}
           pending={pending}
           onCancel={() => setDrawer({ kind: "closed" })}

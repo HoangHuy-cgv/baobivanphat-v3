@@ -69,19 +69,21 @@ function parseFormattedNumber(input: string, allowDecimal: boolean): string {
   return input.replace(/\D/g, "");
 }
 
-type SharedFormProps = {
-  mode: "create" | "edit";
+type SharedFormBase = {
   role: Role;
-  draft: CreateDraft | EditDraft;
   customers: OptionCustomer[];
   products: OptionProduct[];
   selectedGroup: ProductGroup | null;
   onSelectGroup: (group: ProductGroup | null) => void;
-  onDraft: (next: CreateDraft | EditDraft) => void;
   alert: FrameAlert | null;
   pending: boolean;
   onCancel: () => void;
 };
+
+type SharedFormProps = SharedFormBase & (
+  | { mode: "create"; draft: CreateDraft }
+  | { mode: "edit"; draft: EditDraft }
+) & { onDraft: (next: CreateDraft | EditDraft) => void };
 
 export function OrderFormBody({
   mode,
@@ -121,7 +123,7 @@ export function OrderFormBody({
   const activeGroup = derived.group ?? selectedGroup;
   const activePrint = derived.printType;
   const groupsLocked = draft.lines.length > 0;
-  const editDraft = mode === "edit" ? (draft as EditDraft) : null;
+  const editDraft = mode === "edit" ? draft : null;
   const isSaleEdit = editDraft?.state === "sale";
   const lockCustomer = editDraft?.lockCustomer ?? false;
   const needsReason = editDraft?.needsReason ?? false;
@@ -167,7 +169,7 @@ export function OrderFormBody({
 
   const postFields =
     mode === "edit"
-      ? editFormFields(draft as EditDraft, activeGroup)
+      ? editFormFields(draft, activeGroup)
       : createFormFields(draft, activeGroup);
 
   function updateCustomer(customerId: string) {
@@ -477,7 +479,7 @@ export function OrderFormBody({
             const group = product?.productGroup ?? activeGroup ?? "tui_ngcs";
             const allowDec = allowsDecimalQuantity(group);
             const unit = product ? GROUP_UNIT[product.productGroup] : "";
-            const lineLocked = mode === "edit" && (line as EditLine).locked;
+            const lineLocked = mode === "edit" && "locked" in line && line.locked;
             const unitPriceEditable =
               !isSaleEdit &&
               (canEditPrices || (role === "sales" && product?.productGroup === "tui_ngcs"));
@@ -496,7 +498,7 @@ export function OrderFormBody({
                   )}
                   <div className="order-line-title__text">
                     <span className="order-edit-name">
-                      {product?.name ?? (line as EditLine).productName ?? line.productId}
+                      {product?.name ?? ("productName" in line ? line.productName : undefined) ?? line.productId}
                     </span>
                     {draft.lines.length > 1 && isCustomGroup(activeGroup) && !isNoPrint ? (
                       <input
@@ -760,7 +762,9 @@ export function OrderEdit({
       products={products}
       selectedGroup={fallbackGroup}
       onSelectGroup={setFallbackGroup}
-      onDraft={(next) => onDraft(next as EditDraft)}
+      onDraft={(next) => {
+        if ("orderId" in next) onDraft(next);
+      }}
       alert={alert}
       pending={pending}
       onCancel={onCancel}

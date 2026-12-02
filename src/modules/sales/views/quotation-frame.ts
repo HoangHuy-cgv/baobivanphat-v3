@@ -386,8 +386,9 @@ export function formatQuotePouchSummary(spec: Record<string, unknown>, group: Pr
   }
   if (typeof spec.closure === "string" && spec.closure !== "") {
     if (spec.closure === "spout") {
-      const mm = spec.spoutMm === 16 || spec.spoutMm === "16" ? "spout_16_corner" : "spout_10_center";
-      parts.push(labelFor("spout", mm as "spout_16_corner" | "spout_10_center"));
+      const mm: "spout_16_corner" | "spout_10_center" =
+        spec.spoutMm === 16 || spec.spoutMm === "16" ? "spout_16_corner" : "spout_10_center";
+      parts.push(labelFor("spout", mm));
     } else {
       parts.push(QUOTE_CLOSURE_LABEL[spec.closure] ?? spec.closure);
     }

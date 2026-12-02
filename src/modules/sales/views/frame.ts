@@ -160,9 +160,13 @@ export function formatAmount(amount: number): string {
   return `${MONEY.format(amount)} đ`;
 }
 
-function errorLabel(code: string): string {
-  if (code in SALES_ERROR_LABEL) {
-    return SALES_ERROR_LABEL[code as keyof typeof SALES_ERROR_LABEL];
+function isSalesErrorCode(code: string): code is keyof typeof SALES_ERROR_LABEL {
+  return code in SALES_ERROR_LABEL;
+}
+
+export function errorLabel(code: string): string {
+  if (isSalesErrorCode(code)) {
+    return SALES_ERROR_LABEL[code];
   }
   return `Lỗi thao tác (${code}).`;
 }

@@ -25,11 +25,10 @@ import {
   parseThousands,
   type PriceInputRow,
 } from "./QuotationSpecCockpit.tsx";
-import { formatAmount, frameAlert } from "./frame.ts";
+import { errorLabel, formatAmount, frameAlert } from "./frame.ts";
 import {
   GROUP_UNIT,
   QUOTATION_STATE_LABEL,
-  SALES_ERROR_LABEL,
 } from "./labels.ts";
 import {
   QUOTATION_TABS,
@@ -162,8 +161,7 @@ export function QuotationFrame({
     activeQuote && historyState?.quoteId === activeQuote.id ? historyState.entries : [];
   const viewAlert =
     actionData && actionData.status >= 400 && actionData.error
-      ? SALES_ERROR_LABEL[actionData.error as keyof typeof SALES_ERROR_LABEL] ??
-        `Lỗi thao tác (${actionData.error})`
+      ? errorLabel(actionData.error)
       : null;
   const formAlert = frameAlert(
     actionData,

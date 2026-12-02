@@ -21,9 +21,13 @@ const VOUCHER_STATE_LABEL: Record<OrderVoucherRow["state"], string> = {
 
 type AccountCode = keyof typeof ACCOUNT_LABEL;
 
+function isAccountCode(account: string): account is AccountCode {
+  return account in ACCOUNT_LABEL;
+}
+
 function accountLabel(account: string): string {
-  if (account in ACCOUNT_LABEL) {
-    return ACCOUNT_LABEL[account as AccountCode];
+  if (isAccountCode(account)) {
+    return ACCOUNT_LABEL[account];
   }
   return account;
 }
@@ -264,7 +268,9 @@ export function OrderWorkspacePanel({
                 role="group"
                 aria-label={labelFor("field", "counter_account")}
               >
-                {(Object.entries(ACCOUNT_LABEL) as [AccountCode, string][]).map(([code, label]) => (
+                {Object.keys(ACCOUNT_LABEL)
+                  .filter(isAccountCode)
+                  .map((code) => (
                   <button
                     key={code}
                     type="button"
@@ -272,7 +278,7 @@ export function OrderWorkspacePanel({
                     className={account === code ? "is-on" : ""}
                     onClick={() => setAccount(code)}
                   >
-                    {label}
+                    {ACCOUNT_LABEL[code]}
                   </button>
                 ))}
               </div>
