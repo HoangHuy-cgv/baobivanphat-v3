@@ -14,13 +14,14 @@ import {
   settlementEvent,
   settlementNote,
   settlementOf,
+  type SettlementRow,
 } from "../../cash/public.ts";
 import { textOrNull } from "../../platform/public.ts";
 import {
   forbidden,
   json,
   permissionLevel,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -37,7 +38,7 @@ export async function createBlowingPayout(
   if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const rawMonth = raw?.month;
     const month = isMonth(rawMonth) ? rawMonth.trim() : null;
     if (month === null) {
@@ -54,9 +55,9 @@ export async function createBlowingPayout(
     }
 
     const settled = await listPostedBlowingSettlementRows(env, month);
-    const rows = settled.map((row) => ({
+    const rows: SettlementRow[] = settled.map((row) => ({
       owner: ownerOfPartner(row.partnerId),
-      kind: (row.kind === "receive" ? "receive" : "pay") as "receive" | "pay",
+      kind: row.kind === "receive" ? "receive" : "pay",
       amount: Number(row.amount),
     }));
     const state = settlementOf(owner, ownerShare(close, owner), rows);

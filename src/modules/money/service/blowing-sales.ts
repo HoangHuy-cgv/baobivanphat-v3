@@ -13,6 +13,8 @@ import {
   hoChiMinhMonth,
   listFilmSaleRecords,
   MoneyError,
+  parseFilmBuyer,
+  parseFilmSaleState,
   readFilmSaleRecord,
   updateFilmSaleRecord,
   type FilmSaleCreate,
@@ -22,7 +24,7 @@ import {
 } from "../../cash/public.ts";
 import { recordChange, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { parseMicros, parsePrice, SupplyError } from "../../supply/public.ts";
-import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 import { syncFilmPurchaseForSale } from "./film-trades.ts";
 
@@ -34,8 +36,8 @@ function saleView(
   return {
     id: row.id,
     code: row.code,
-    buyer: row.buyer as FilmSaleView["buyer"],
-    seller: row.buyer as FilmSaleView["seller"],
+    buyer: parseFilmBuyer(row.buyer),
+    seller: parseFilmBuyer(row.buyer),
     partnerId: row.partnerId,
     customerId: row.partnerId,
     partnerName,
@@ -48,7 +50,7 @@ function saleView(
     vatRate: FILM_SALE_VAT_RATE,
     vat: Number(row.vatAmount),
     total: Number(row.total),
-    state: row.state as FilmSaleView["state"],
+    state: parseFilmSaleState(row.state),
     note: row.note,
     createdAt: row.createdAt.toISOString(),
     month: hoChiMinhMonth(row.createdAt),
@@ -121,7 +123,7 @@ export async function createFilmSale(env: Env, request: Request, now: Date = new
   if (!session) return unauthorized();
   if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (raw === null || typeof raw !== "object") throw new MoneyError("invalid_film_sale", "film sale payload required");
     const input = await parseSaleCreate(env, raw);
     await assertBlowingMonthOpen(env, "blowing_machine", now);
@@ -157,7 +159,7 @@ export async function updateFilmSale(
     if (!current) throw new MoneyError("film_sale_not_found", saleId);
     if (current.state !== "posted") throw new MoneyError("invalid_film_sale_state", `${current.code} is not editable`);
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (raw === null || typeof raw !== "object") throw new MoneyError("invalid_film_sale", "film sale payload required");
     const reason = textOrNull(raw.reason);
     if (reason === null) throw new MoneyError("missing_reason", "editing a posted film sale requires a reason");
@@ -202,7 +204,7 @@ export async function cancelFilmSale(
     if (!current) throw new MoneyError("film_sale_not_found", saleId);
     if (current.state !== "posted") throw new MoneyError("invalid_film_sale_state", `${current.code} is not cancellable`);
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (reason === null) throw new MoneyError("missing_reason", "cancelling a posted film sale requires a reason");
     const stored = await cancelFilmSaleRecord(env, saleId, now);

@@ -6,6 +6,7 @@ import {
   listFilmSaleRecords,
   listPostedBlowingRows,
   MoneyError,
+  parseFilmSaleState,
   readCloseRow,
   type BlowingCloseRow,
 } from "../../cash/public.ts";
@@ -14,7 +15,7 @@ import {
   forbidden,
   json,
   permissionLevel,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -74,7 +75,7 @@ export async function closeBlowingMonthRecord(
   const [sales, vouchers] = await Promise.all([listFilmSaleRecords(env), listPostedBlowingRows(env)]);
   const summary = summarizeBlowing(
     sales.map((sale) => ({
-      state: sale.state as "posted" | "cancel",
+      state: parseFilmSaleState(sale.state),
       subtotal: Number(sale.subtotal),
       month: hoChiMinhMonth(sale.createdAt),
     })),
@@ -107,7 +108,7 @@ export async function closeBlowingMonth(
   if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const month = raw !== null && isMonth(raw.month) ? raw.month.trim() : "";
     const stored = await closeBlowingMonthRecord(env, month, session.employeeId, now);
     return json({ close: toView(stored) }, 201);

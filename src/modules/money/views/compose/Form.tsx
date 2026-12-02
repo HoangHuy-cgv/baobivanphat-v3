@@ -46,7 +46,10 @@ function routeFor(
 }
 
 function isPayCategory(value: string): value is PayCategory {
-  return (PAY_CATEGORIES as readonly string[]).includes(value);
+  for (const category of PAY_CATEGORIES) {
+    if (value === category) return true;
+  }
+  return false;
 }
 
 export function ComposeForm({

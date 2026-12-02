@@ -8,16 +8,16 @@ import {
   parseAccount,
   parseAccountingUnit,
   parseTransferInput,
+  parseTransferState,
   readTransferRecord,
   type CashTransferRow,
-  type TransferState,
   type TransferView,
 } from "../../cash/public.ts";
 import {
   forbidden,
   json,
   permissionLevel,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -32,7 +32,7 @@ function toView(row: CashTransferRow): TransferView {
     unit: parseAccountingUnit(row.unit),
     amount: row.amount,
     note: row.note,
-    state: row.state as TransferState,
+    state: parseTransferState(row.state),
     createdBy: row.createdBy,
     createdAt: row.createdAt.toISOString(),
   };
@@ -48,7 +48,7 @@ export async function createTransfer(
   if (permissionLevel(session, "record_cash_transfer") === "deny") return forbidden();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_counter_account", "a transfer names both accounts");
     }
@@ -103,7 +103,7 @@ export async function cancelTransfer(
       throw new MoneyError("invalid_voucher_state", "transfer is already cancelled");
     }
     await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (reason === null) {
       throw new MoneyError("missing_reason", "cancelling a posted transfer requires a reason");

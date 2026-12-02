@@ -130,8 +130,12 @@ const DONG = new Intl.NumberFormat("vi-VN");
 
 export type GridField = { label: string; value: string };
 
+function isUiErrorCode(code: string): code is UiErrorCode {
+  return Object.hasOwn(ERROR_LABEL, code);
+}
+
 export function moneyErrorLabel(code: MoneyErrorCode | string): string {
-  if (Object.hasOwn(ERROR_LABEL, code)) return ERROR_LABEL[code as UiErrorCode];
+  if (isUiErrorCode(code)) return ERROR_LABEL[code];
   return UNKNOWN_ERROR;
 }
 
@@ -143,13 +147,21 @@ export function stateLabel(state: VoucherState): TextOf<"cash_voucher_state"> {
   return STATE_LABEL[state];
 }
 
+function isReceiveCategory(category: VoucherCategory): category is ReceiveCategory {
+  return category in RECEIPT_CATEGORY_LABEL;
+}
+
+function isPaymentCategory(category: VoucherCategory): category is PayCategory | "customer_refund" {
+  return category in PAYMENT_CATEGORY_LABEL;
+}
+
 export function categoryLabel(category: VoucherCategory, kind?: VoucherKind): string {
-  if (kind === "receive") return RECEIPT_CATEGORY_LABEL[category as ReceiveCategory] ?? category;
-  if (kind === "pay") return PAYMENT_CATEGORY_LABEL[category as PayCategory | "customer_refund"] ?? category;
+  if (kind === "receive") return isReceiveCategory(category) ? (RECEIPT_CATEGORY_LABEL[category] ?? category) : category;
+  if (kind === "pay") return isPaymentCategory(category) ? (PAYMENT_CATEGORY_LABEL[category] ?? category) : category;
   if (category === "other") return labelFor("cash_category", "unspecified");
   return (
-    RECEIPT_CATEGORY_LABEL[category as ReceiveCategory] ??
-    PAYMENT_CATEGORY_LABEL[category as PayCategory | "customer_refund"] ??
+    (isReceiveCategory(category) ? RECEIPT_CATEGORY_LABEL[category] : undefined) ??
+    (isPaymentCategory(category) ? PAYMENT_CATEGORY_LABEL[category] : undefined) ??
     category
   );
 }

@@ -282,20 +282,24 @@ export async function listOrderVouchers(
       note: string | null;
       createdAt: number;
     }>();
-  return (rows.results ?? []).map((row) => ({
-    id: row.id,
-    lineId: row.lineId,
-    code: row.code,
-    state: parseVoucherState(row.state),
-    account: (ACCOUNTS as readonly string[]).includes(row.account)
-      ? (row.account as FinancialAccount)
-      : "cash",
-    amount: Number(row.amount),
-    allocatedAmount: Number(row.allocatedAmount),
-    createdBy: row.createdBy,
-    note: row.note,
-    createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
-  }));
+  return (rows.results ?? []).map((row) => {
+    let account: FinancialAccount = "cash";
+    for (const candidate of ACCOUNTS) {
+      if (row.account === candidate) account = candidate;
+    }
+    return {
+      id: row.id,
+      lineId: row.lineId,
+      code: row.code,
+      state: parseVoucherState(row.state),
+      account,
+      amount: Number(row.amount),
+      allocatedAmount: Number(row.allocatedAmount),
+      createdBy: row.createdBy,
+      note: row.note,
+      createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
+    };
+  });
 }
 
 export async function listUnallocatedCustomerReceipts(

@@ -8,6 +8,8 @@ import {
   hoChiMinhMonth,
   listFilmPurchaseRecords,
   MoneyError,
+  parseFilmPurchaseSeller,
+  parseFilmSaleState,
   readFilmPurchaseBySale,
   readFilmPurchaseRecord,
   readFilmSaleRecord,
@@ -25,7 +27,7 @@ import {
   SupplyError,
   type StockMovement,
 } from "../../supply/public.ts";
-import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 
 const MICROS = 1_000_000;
@@ -43,7 +45,7 @@ function purchaseView(
     id: row.id,
     kind: "purchase",
     code: row.code,
-    seller: row.seller as FilmTradeView["seller"],
+    seller: parseFilmPurchaseSeller(row.seller),
     partnerId: row.partnerId,
     partnerName,
     filmSaleId: row.filmSaleId,
@@ -55,7 +57,7 @@ function purchaseView(
     vatRate: FILM_SALE_VAT_RATE,
     vat: Number(row.vatAmount),
     total: Number(row.total),
-    state: row.state as FilmTradeView["state"],
+    state: parseFilmSaleState(row.state),
     note: row.note,
     createdAt: row.createdAt.toISOString(),
     month: hoChiMinhMonth(row.createdAt),
@@ -77,10 +79,6 @@ export async function filmPurchaseViews(env: Env): Promise<FilmTradeView[]> {
       row.partnerId === null ? null : (partnerNames.get(row.partnerId) ?? row.partnerId),
     ),
   );
-}
-
-export async function filmTradeViews(env: Env): Promise<FilmTradeView[]> {
-  return filmPurchaseViews(env);
 }
 
 async function assertFilmMaterial(env: Env, materialId: string | null): Promise<string> {
@@ -207,7 +205,7 @@ export async function createFilmPurchase(
   if (!session) return unauthorized();
   if (permissionLevel(session, "record_film_purchase") !== "allow") return forbidden();
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (raw === null || typeof raw !== "object") {
       throw new MoneyError("invalid_film_sale", "film purchase payload required");
     }
@@ -293,7 +291,7 @@ export async function cancelFilmPurchase(
       throw new MoneyError("invalid_film_sale_state", `${current.code} is not cancellable`);
     }
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (reason === null) throw new MoneyError("missing_reason", "cancelling a film purchase requires a reason");
     await appendStockMovements(

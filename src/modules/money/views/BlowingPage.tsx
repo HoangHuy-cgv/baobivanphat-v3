@@ -16,13 +16,21 @@ import {
   type BlowingDocumentKind,
 } from "./blowing/DocumentForms.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
-import { resolveBlowing, type ComposeDocument } from "./lens.ts";
+import { knownDocument, resolveBlowing, type ComposeDocument } from "./lens.ts";
 import { formatDong, moneyErrorLabel } from "./labels.ts";
 import { blowingAction, blowingLoader } from "./post.ts";
 
 type BlowingPanel = BlowingDocumentKind | "close";
 
 const PANELS = new Set<BlowingPanel>(["output", "sale", "purchase", "close"]);
+
+function knownPanel(raw: string | null): BlowingPanel | null {
+  if (raw === null) return null;
+  for (const panel of PANELS) {
+    if (raw === panel) return panel;
+  }
+  return null;
+}
 
 const DOC_TABS: readonly { id: BlowingDocTab; label: string; testId: string }[] = [
   { id: "all", label: labelFor("time_span", "all"), testId: "blowing-doc-tab-all" },
@@ -57,9 +65,8 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
   const error = actionData && "error" in actionData ? actionData.error : null;
   const monthParam = params.get("month");
   const openId = params.get("open");
-  const composeParam = params.get("compose") as ComposeDocument | null;
-  const panelParam = params.get("panel") as BlowingPanel | null;
-  const panel = panelParam !== null && PANELS.has(panelParam) ? panelParam : null;
+  const composeParam = knownDocument(params.get("compose"));
+  const panel = knownPanel(params.get("panel"));
   const saleId = params.get("sale");
   const tradeId = params.get("trade");
   const view = mode;

@@ -69,7 +69,7 @@ export type AccountingUnit = (typeof ACCOUNTING_UNITS)[number];
 export const VOUCHER_STATES = ["draft", "unapproved", "posted", "cancel"] as const;
 export type VoucherState = (typeof VOUCHER_STATES)[number];
 
-const VOUCHER_REF_TYPES = [
+export const VOUCHER_REF_TYPES = [
   "sales_order",
   "purchase_order",
   "receipt",
@@ -231,8 +231,8 @@ export type UnallocatedReceiptSummary = {
 };
 
 export function parseVoucherAmount(value: unknown): number {
-  const amount = typeof value === "string" ? Number(value) : (value as number);
-  if (!Number.isInteger(amount) || amount <= 0) {
+  const amount: unknown = typeof value === "string" ? Number(value) : value;
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount <= 0) {
     throw new MoneyError("invalid_voucher_amount", "voucher amount must be a positive integer");
   }
   return amount;
@@ -258,6 +258,13 @@ export function parseVoucherState(value: unknown): VoucherState {
     if (value === state) return state;
   }
   throw new MoneyError("invalid_voucher_state", `${String(value)} is not a voucher state`);
+}
+
+export function parseVoucherRefType(value: unknown): VoucherRefType {
+  for (const refType of VOUCHER_REF_TYPES) {
+    if (value === refType) return refType;
+  }
+  throw new MoneyError("invalid_reference", `${String(value)} is not a voucher reference`);
 }
 
 export function computeUnallocatedAmount(

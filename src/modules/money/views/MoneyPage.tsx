@@ -51,9 +51,14 @@ export default function MoneyPage() {
   const submitting = navigation.state !== "idle";
   const error = actionData && "error" in actionData ? actionData.error : null;
 
+  const toggleCommand = invoiceFetcher.state !== "idle" ? invoiceFetcher.formData?.get("command") : null;
+  const toggleParsed: unknown = typeof toggleCommand === "string" ? JSON.parse(toggleCommand) : null;
   const togglingOrderId =
-    invoiceFetcher.state !== "idle" && typeof invoiceFetcher.formData?.get("command") === "string"
-      ? (JSON.parse(invoiceFetcher.formData.get("command") as string) as { orderId?: string })?.orderId ?? null
+    toggleParsed !== null &&
+    typeof toggleParsed === "object" &&
+    "orderId" in toggleParsed &&
+    typeof toggleParsed.orderId === "string"
+      ? toggleParsed.orderId
       : null;
 
   function go(next: MoneyRoute) {
