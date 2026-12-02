@@ -30,4 +30,4 @@ Start with `AGENTS.md` for how to work. The list above is the order for a first 
 
 ## What is still open
 
-`docs/BACKLOG.md` owns open work, one row per item with the count that makes it open. No business question is open; answered rules are in `docs/decisions.tsv`.
+`docs/BACKLOG.md` owns open work, one row per item with the count that makes it open. No business question is open; answered rules live in `docs/business/`.
