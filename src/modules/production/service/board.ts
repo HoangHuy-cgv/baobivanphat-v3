@@ -37,7 +37,7 @@ export async function readSalesIndex(env: Env): Promise<SalesIndex> {
   return { orders, byOrderId, byLineId };
 }
 
-export function stageOf(stages: readonly StageRow[], stage: Stage): StageRow | undefined {
+function stageOf(stages: readonly StageRow[], stage: Stage): StageRow | undefined {
   return stages.find((entry) => entry.stage === stage);
 }
 

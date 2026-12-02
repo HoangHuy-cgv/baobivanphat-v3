@@ -1,4 +1,5 @@
 import type { Env } from "../../platform/public.ts";
+import type { StockUnit } from "../../supply/public.ts";
 import { proratedRequirement, unusedMicros } from "../model/production.ts";
 import { producedMicrosOf } from "./board.ts";
 import { workOrderMovement, type ProductionContext } from "./context.ts";
@@ -7,12 +8,12 @@ import { lineLedgerStatements } from "./ledger.ts";
 type ReturnLine = {
   materialId: string;
   productId: string | null;
-  unit: string;
+  unit: StockUnit;
   quantityMicros: number;
   lineId: string | null;
 };
 
-function unitOf(context: ProductionContext, materialId: string): string {
+function unitOf(context: ProductionContext, materialId: string): StockUnit {
   return context.catalogMaterials.get(materialId)?.unit ?? "kg";
 }
 
@@ -71,7 +72,7 @@ export async function closeOrderPlan(
       materialId: line.materialId,
       productId: line.productId,
       warehouse: "van_phat",
-      unit: line.unit as ReturnType<typeof workOrderMovement>["unit"],
+      unit: line.unit,
       quantityMicros: line.quantityMicros,
       workOrderId: context.order.id,
       lineId: line.lineId,
