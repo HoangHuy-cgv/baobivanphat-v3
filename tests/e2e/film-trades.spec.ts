@@ -347,3 +347,63 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
     }),
   ).toMatchObject({ status: 400, error: "settled_month_locked" });
 });
+
+test("Y13 blowing film sale reload re-reads the stored row and amount", { tag: ["@Y13"] }, async ({ page }) => {
+  await resetFixture(page.request);
+  await establishSession(page, DIRECTOR);
+  const stamp = Date.now();
+  const note = `Reread ${stamp}`;
+  const material = await api(page, "POST", "/api/catalog/materials", {
+    name: `Màng reread ${stamp}`,
+    group: "film",
+    unit: "kg",
+  });
+  expect(material.status).toBe(201);
+  const materialId = (material.material as { id: string }).id;
+  const materialName = `Màng reread ${stamp}`;
+
+  await establishSession(page, ACCOUNTANT);
+  await page.goto("/blowing");
+  await page.getByTestId("blowing-view-documents").click();
+
+  await page.getByTestId("blowing-open-sale").click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-sale-material").selectOption(materialId);
+  await dialog.getByTestId("blowing-sale-quantity").fill("100");
+  await dialog.getByTestId("blowing-sale-price").fill("10000");
+  await dialog.getByTestId("blowing-sale-note").fill(note);
+  await dialog.getByRole("button", { name: "Bán màng", exact: true }).click();
+  await expect(dialog).toContainText("1.080.000 đ");
+  await closeDrawer(page);
+
+  const created = await raw(
+    page,
+    `select id, code, subtotal, vat_amount, total from blowing_film_sale where note = '${note}' order by created_at`,
+  );
+  expect(created).toEqual([
+    {
+      id: expect.any(String),
+      code: expect.any(String),
+      subtotal: 1_000_000,
+      vat_amount: 80_000,
+      total: 1_080_000,
+    },
+  ]);
+  const code = String((created[0] as { code: string }).code);
+
+  await page.reload();
+  await page.getByTestId("blowing-view-documents").click();
+  await expect(page.getByText(code).first()).toBeVisible();
+  await expect(page.getByTestId("blowing-sale-row").filter({ hasText: code }).first()).toContainText(
+    "1.080.000 đ",
+  );
+  await page.screenshot({ path: path.join(test.info().outputDir, "film-trades-sale-reload-reread.png"), fullPage: true });
+
+  expect(
+    await raw(
+      page,
+      `select subtotal, vat_amount, total, state from blowing_film_sale where code = '${code}'`,
+    ),
+  ).toEqual([{ subtotal: 1_000_000, vat_amount: 80_000, total: 1_080_000, state: "posted" }]);
+  await expect(page.getByText(materialName).first()).toBeVisible();
+});
