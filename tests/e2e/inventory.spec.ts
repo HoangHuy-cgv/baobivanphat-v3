@@ -153,6 +153,62 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
   });
 });
 
+test("I4 count-reload-reread: a -5 count survives reload with balance and movement row", { tag: ["@I4"] }, async ({
+  page,
+}) => {
+  await resetFixture(page.request);
+  await establishSession(page, DIRECTOR);
+  const stamp = Date.now();
+
+  const filmName = `Màng reread ${stamp}`;
+  const filmId = await createMaterial(page, { name: filmName, group: "film", unit: "meter" });
+  await seedStock(page, { itemId: filmId, warehouse: "van_phat", quantity: 100 });
+
+  await test.step("record a discrepant manual count through the UI (100 -> 95)", async () => {
+    await page.goto("/inventory");
+    const row = page.getByTestId(`inventory-row-${filmId}`);
+    await expect(row).toBeVisible();
+    await expect(row).toContainText("100");
+    await row.click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toContainText(filmName);
+    await page.getByTestId("inventory-adjust-open").click();
+    await page.getByTestId("inventory-adjust-input").fill("95");
+    await page.getByTestId("inventory-adjust-note").fill("Reread count");
+    await page.getByTestId("inventory-adjust-save").click();
+    await expect(page.getByTestId("inventory-adjust-success")).toBeVisible();
+    await page.getByRole("button", { name: "Đóng" }).click();
+    await expect(row).toContainText("95");
+  });
+
+  await test.step("reload re-reads the stored row and card from persisted storage", async () => {
+    await page.reload();
+    const row = page.getByTestId(`inventory-row-${filmId}`);
+    await expect(row).toBeVisible();
+    await expect(row).toContainText(filmName);
+    await expect(row).toContainText("95");
+    await row.click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toContainText(filmName);
+    const cardTable = page.getByTestId("inventory-card-table");
+    await expect(cardTable).toContainText("-5");
+    await expect(cardTable).toContainText("95");
+    await page.screenshot({ path: path.join(test.info().outputDir, "inventory-reread-reloaded.png"), fullPage: false });
+  });
+
+  await test.step("storage agrees: balance 95 and a persisted -5 movement row", async () => {
+    const balance = await api(page, "GET", "/api/inventory/stock-balance");
+    expect(balance.status).toBe(200);
+    const rows = (balance as unknown as { rows: Array<{ id: string; warehouse: string; closingQuantity: number }> }).rows;
+    const stored = rows.find((entry) => entry.id === filmId && entry.warehouse === "van_phat");
+    expect(stored?.closingQuantity).toBe(95);
+    const card = await api(page, "GET", `/api/inventory/stock-card/${filmId}?warehouse=van_phat`);
+    expect(card.status).toBe(200);
+    const moves = (card as unknown as { rows: Array<{ quantity: number }> }).rows;
+    expect(moves.some((entry) => entry.quantity === -5)).toBe(true);
+  });
+});
+
 test("I-access the warehouse role is refused", { tag: ["@A3"] }, async ({ page }) => {
   await resetFixture(page.request);
   await establishSession(page, WAREHOUSE);
