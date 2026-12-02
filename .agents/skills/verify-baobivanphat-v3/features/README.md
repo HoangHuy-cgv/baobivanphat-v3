@@ -34,3 +34,4 @@ User-POV map of the screens a person touches in Bao Bì Vạn Phát v3. One file
 - [Production](production.md) — `/production` — Sản xuất — `tests/e2e/production-board.spec.ts`
 - [Inventory](inventory.md) — `/inventory` — Kho — `tests/e2e/inventory.spec.ts`
 - [Money](money.md) — `/money` — Tài chính — `tests/e2e/money.spec.ts`
+- [Blowing](blowing.md) — `/blowing` — Máy thổi — `tests/e2e/film-trades.spec.ts`, `tests/e2e/blowing-month-close.spec.ts`
