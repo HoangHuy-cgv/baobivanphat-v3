@@ -2,6 +2,7 @@ import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { isThanhTung } from "../../catalog/public.ts";
 import { Drawer } from "../../platform/public.ts";
+import type { PrintUnit } from "../../supply/public.ts";
 import { formatMoney, formatNumber, parseFormattedNumber } from "./format.ts";
 import type { SupplierOption } from "./types.ts";
 
@@ -17,7 +18,7 @@ export function SilkDispatchDrawer({
     salesOrderLineId: string;
     productId: string;
     productName: string;
-    unit: string;
+    unit: PrintUnit;
     quantity: string;
     unitPrice: string | null;
   }>;
@@ -115,7 +116,7 @@ export function SilkDispatchDrawer({
               <tr key={line.salesOrderLineId}>
                 <td>{line.productName}</td>
                 <td className="num">
-                  {formatNumber(Number(line.quantity))} {labelFor("unit", line.unit as never)}
+                  {formatNumber(Number(line.quantity))} {labelFor("unit", line.unit)}
                 </td>
                 <td className="num purchase-cell--input">
                   {line.unit === "piece" ? (

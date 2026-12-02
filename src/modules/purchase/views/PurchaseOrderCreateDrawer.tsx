@@ -149,7 +149,7 @@ export function PurchaseOrderCreateDrawer({
         return {
           kind,
           materialId: l.materialId,
-          unit: (mat?.unit as "meter" | "kg" | "piece" | "roll") ?? "kg",
+          unit: mat?.unit ?? "kg",
           quantity: qty,
           unitPrice: price,
         };

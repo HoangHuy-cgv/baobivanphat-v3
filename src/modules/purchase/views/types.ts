@@ -1,3 +1,5 @@
+import type { PrintUnit, StockUnit } from "../../supply/public.ts";
+
 export type PurchaseTab = "order" | "silk" | "stock";
 
 export type StockUnitFilter = "all" | "van_phat" | "may_thoi";
@@ -27,7 +29,7 @@ export type DrawerState =
         salesOrderLineId: string;
         productId: string;
         productName: string;
-        unit: string;
+        unit: PrintUnit;
         quantity: string;
         unitPrice: string | null;
       }>;
@@ -83,7 +85,7 @@ export type PurchaseOrderLineView = {
   salesOrderLineId: string | null;
   name: string;
   fullName: string | null;
-  unit: string;
+  unit: StockUnit;
   quantity: number;
   received: number;
   returned: number;
@@ -221,7 +223,7 @@ export type MaterialOption = {
   name: string;
   fullName: string;
   group: string;
-  unit: string;
+  unit: StockUnit;
 };
 
 export type PurchaseOptionsData = {

@@ -66,7 +66,7 @@ export async function purchaseAction() {
 }
 
 export default function PurchasePage() {
-  const data = useLoaderData() as PurchaseLoaderData;
+  const data = useLoaderData<typeof purchaseLoader>();
   const revalidator = useRevalidator();
 
   const [tab, setTab] = useState<PurchaseTab>("order");

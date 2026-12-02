@@ -1,26 +1,9 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { Drawer } from "../../platform/public.ts";
-import { formatMoney, formatNumber, parseFormattedNumber } from "./format.ts";
+import { formatMoney, formatNumber, parseFormattedNumber, printJobTone } from "./format.ts";
 import { SilkJobSlip } from "./PrintSilkJobSlip.tsx";
 import type { PrintJobView } from "./types.ts";
-
-function jobTone(state: PrintJobView["state"]): "warning" | "success" | "danger" | "muted" | "primary" {
-  switch (state) {
-    case "job_draft":
-      return "muted";
-    case "sent":
-      return "primary";
-    case "partial":
-      return "warning";
-    case "closed":
-      return "success";
-    case "cancel":
-      return "danger";
-    default:
-      return "muted";
-  }
-}
 
 export function SilkJobViewDrawer({
   isOpen,
@@ -122,7 +105,7 @@ export function SilkJobViewDrawer({
       title={job.supplier.name}
       status={
         <span
-          className={`status-pill status-pill--${jobTone(job.state)}`}
+          className={`status-pill status-pill--${printJobTone(job.state)}`}
           data-testid="silk-job-view-status"
         >
           {labelFor("print_job_state", job.state)}
