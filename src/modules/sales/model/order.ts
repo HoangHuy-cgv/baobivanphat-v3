@@ -65,6 +65,8 @@ export type SalesErrorCode =
   | "line_not_found"
   | "voucher_not_found"
   | "invalid_order_state"
+  | "design_file_too_large"
+  | "invalid_design_file"
   | "photo_required"
   | "silk_job_pending"
   | "invalid_voucher_state"

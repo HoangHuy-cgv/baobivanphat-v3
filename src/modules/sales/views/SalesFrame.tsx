@@ -19,6 +19,7 @@ import type { OrderLineView, OrderView, ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
+import { designFileUrl, isDesignPdf, isStoredDesignFile, uploadDesignFile } from "./MediaThumb.tsx";
 import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
@@ -140,6 +141,21 @@ export function SalesFrame({
   const [designEdit, setDesignEdit] = useState(false);
   const [designKeyInput, setDesignKeyInput] = useState("");
   const [zoomKey, setZoomKey] = useState<string | null>(null);
+  const [uploadingDesign, setUploadingDesign] = useState(false);
+  const [uploadDesignError, setUploadDesignError] = useState<string | null>(null);
+
+  const handleDesignUpload = async (file: File | undefined) => {
+    if (!file) return;
+    setUploadingDesign(true);
+    setUploadDesignError(null);
+    try {
+      setDesignKeyInput(await uploadDesignFile(file));
+    } catch {
+      setUploadDesignError(labelFor("error", "photo_upload_failed"));
+    } finally {
+      setUploadingDesign(false);
+    }
+  };
   const [toolChargeOpen, setToolChargeOpen] = useState(false);
 
   const [workspaceState, setWorkspaceState] = useState<{
@@ -602,6 +618,22 @@ export function SalesFrame({
                     value={designKeyInput}
                     onChange={(event) => setDesignKeyInput(event.target.value)}
                   />
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,application/pdf"
+                    aria-label="Tải file thiết kế"
+                    data-testid="sales-design-upload"
+                    disabled={uploadingDesign}
+                    onChange={(event) => {
+                      void handleDesignUpload(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+                  {uploadDesignError === null ? null : (
+                    <span className="strip strip--danger" role="alert">
+                      {uploadDesignError}
+                    </span>
+                  )}
                   <button type="submit" className="button button--primary" disabled={pending}>
                     Lưu tệp
                   </button>
@@ -690,6 +722,15 @@ export function SalesFrame({
         >
           <div className="design-zoom__frame" onClick={(event) => event.stopPropagation()}>
             <p>{zoomKey}</p>
+            {isStoredDesignFile(zoomKey) ? (
+              isDesignPdf(zoomKey) ? (
+                <a className="button" href={designFileUrl(zoomKey)} target="_blank" rel="noreferrer">
+                  Mở file
+                </a>
+              ) : (
+                <img src={designFileUrl(zoomKey)} alt="Ảnh thiết kế" className="quote-media-preview-img" />
+              )
+            ) : null}
             <button type="button" className="button" onClick={() => setZoomKey(null)}>
               {labelFor("action", "close")}
             </button>

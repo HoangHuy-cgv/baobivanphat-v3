@@ -54,6 +54,8 @@ export const SALES_ERROR_LABEL: Record<
   mixed_spec: labelFor("error", "mixed_spec"),
   missing_route: labelFor("error", "missing_route"),
   missing_design_file: labelFor("error", "missing_design_file"),
+  design_file_too_large: labelFor("error", "design_file_too_large"),
+  invalid_design_file: labelFor("error", "invalid_design_file"),
   missing_reason: labelFor("error", "missing_reason"),
   amount_below_paid: labelFor("error", "amount_below_paid"),
   print_tool_unpaid: labelFor("error", "print_tool_unpaid"),

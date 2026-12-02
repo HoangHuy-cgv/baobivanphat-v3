@@ -9,7 +9,7 @@ import {
   type ProductSpec,
 } from "../../catalog/public.ts";
 import { textOrNull, type Env } from "../../platform/public.ts";
-import { isCustomOwnedGroup } from "../model/order.ts";
+import { isCustomOwnedGroup, SalesError } from "../model/order.ts";
 import {
   QuotationError,
   parseColorCount,
@@ -18,6 +18,7 @@ import {
   parseQuoteQuantityMicros,
 } from "../model/quotation.ts";
 import { hasMixedPhysicalSpecs, ownOrder } from "./orders.ts";
+import { resolveDesignFileKey } from "./uploads.ts";
 
 type ParsedQuoteLine = {
   productId: string | null;
@@ -56,7 +57,16 @@ export async function parseQuotePayload(
   const colorCount = parseColorCount(printType, hasCylinder, raw.colorCount);
   const isCustomGroup = isCustomOwnedGroup(productGroup);
   const brand = textOrNull(raw.brand);
-  const designFileKey = printType === "no_print" ? null : textOrNull(raw.designFileKey);
+  const rawDesignKey = printType === "no_print" ? null : textOrNull(raw.designFileKey);
+  let designFileKey: string | null = rawDesignKey;
+  if (rawDesignKey !== null && rawDesignKey.startsWith("design-file-")) {
+    try {
+      designFileKey = await resolveDesignFileKey(env, rawDesignKey);
+    } catch (error) {
+      if (error instanceof SalesError) throw new QuotationError("invalid_design_file", error.message);
+      throw error;
+    }
+  }
   const note = textOrNull(raw.note);
 
   const rawLines = Array.isArray(raw.lines) ? raw.lines : [];

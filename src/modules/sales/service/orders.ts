@@ -41,6 +41,7 @@ import { readDeliveredMicros } from "./delivered.ts";
 import { readLineProduction } from "./line-ledger.ts";
 import { liveChildrenForSalesOrders } from "./live-children.ts";
 import { readChargesForOrders } from "./tool-charge-read.ts";
+import { resolveDesignFileKey } from "./uploads.ts";
 import {
   allowed,
   forbidden,
@@ -689,6 +690,10 @@ export async function createOrder(env: Env, request: Request): Promise<Response>
       (input.tool.cylinderQuantity > 0 || input.tool.cylinderUnitPrice > 0 || input.tool.plateFee > 0)
     ) {
       return forbidden();
+    }
+    input.designFileKey = await resolveDesignFileKey(env, input.designFileKey);
+    for (const line of input.parsed) {
+      line.designFileKey = await resolveDesignFileKey(env, line.designFileKey);
     }
     const id = await persistOrder(env, input);
     const bundle = await loadBundle(env, id);

@@ -7,6 +7,7 @@ import { listChanges, recordFields, textOrNull, type Env } from "../../platform/
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
 import { dbFor, fail, loadBundle, ownOrder, reloadOrder, viewOf } from "./orders.ts";
+import { resolveDesignFileKey } from "./uploads.ts";
 import {
   allowed,
   forbidden,
@@ -41,12 +42,13 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
     const body = (await readJson(request)) as Record<string, unknown> | null;
     const key = body !== null && typeof body === "object" ? textOrNull(body.key) : null;
     if (key === null) throw new SalesError("missing_design_file", "a design file names its key");
+    const resolvedKey = await resolveDesignFileKey(env, key);
     await dbFor(env)
       .update(salesOrder)
-      .set({ designFileKey: key, designFileAt: new Date(), updatedAt: new Date() })
+      .set({ designFileKey: resolvedKey, designFileAt: new Date(), updatedAt: new Date() })
       .where(eq(salesOrder.id, bundle.order.id));
     await recordFields(env, session.actor, "sales_order", bundle.order.id, [
-      { field: "design_file_key", before: bundle.order.designFileKey, after: key },
+      { field: "design_file_key", before: bundle.order.designFileKey, after: resolvedKey },
     ]);
     return reloadOrder(env, orderId);
   } catch (error) {

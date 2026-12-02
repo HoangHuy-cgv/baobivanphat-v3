@@ -122,6 +122,7 @@ The guard covers every kind in that list. A `PO` that is not `cancel`, an `IN` l
 7. **Design File (`design_file_key` header + per-line variant)**:
    * `new_print` and `reprint_edit` MUST carry `design_file_key` (`400 missing_design_file`), either at order level or individually per line (`sales_order_line.design_file_key`) when multiple print-design variants share one custom order.
    * `reprint`: Auto-resolves `design_file_key` from the latest `sale`/`completed` order matching `(customer_id, product_id)` (plus `brand` for bulk stock items). If no prior design exists in v3 history (e.g., carried v1 customers), user may attach/enter `design_file_key` directly on the order; still empty at Confirm refuses with `400 missing_design_file`.
+   * Uploading a design: the create/edit drawers offer a file picker (PNG, JPG, WebP, PDF, at most 10 MiB, magic-byte verified) that stores the file in R2 and fills `design_file_key` with an immutable `design-file-*` key; a typed `design/tên-file` legacy path keeps working for carried-over files. A forged or missing `design-file-*` key is refused (`400 invalid_design_file`); legacy text is never storage-checked. R2 design files are permanent — no expiry — so `reprint` always resolves them and old orders keep opening.
 8. **Gate 1 (`draft` → `sale`)**:
    * `prepaid`: Checked at `CONFIRM_ORDER` using posted `PT` allocations (`money.md §3.2`).
    * `postpaid` and `credit`: Bypass Gate 1 unconditionally at `CONFIRM_ORDER`.

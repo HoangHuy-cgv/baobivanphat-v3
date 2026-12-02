@@ -43,6 +43,7 @@ import {
   unauthorized,
   type SalesSession,
 } from "./session.ts";
+import { resolveDesignFileKey } from "./uploads.ts";
 
 const SALE_ACTION = "update_items_on_confirmed_order" as const;
 const DRAFT_ACTION = "create_or_edit_draft" as const;
@@ -435,12 +436,16 @@ async function editSaleOrDraft(
     nextOrderType = parseOrderType(body.orderType);
   }
 
-  const nextDesignFileKey =
+  let nextDesignFileKey =
     printType === "no_print"
       ? null
       : "designFileKey" in body
         ? textOrNull(body.designFileKey)
         : bundle.order.designFileKey;
+  nextDesignFileKey = await resolveDesignFileKey(env, nextDesignFileKey);
+  for (const line of resolvedLines) {
+    line.designFileKey = await resolveDesignFileKey(env, line.designFileKey);
+  }
   if (
     mode === "sale" &&
     isPrinted(resolvedLines.map((line) => ({ printType: line.product.printType }))) &&
