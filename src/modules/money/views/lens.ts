@@ -107,7 +107,7 @@ function knownCashKind(raw: string | null): CashKindFilter | null {
   return null;
 }
 
-function knownDocument(raw: string | null): ComposeDocument | null {
+export function knownDocument(raw: string | null): ComposeDocument | null {
   for (const document of COMPOSE_DOCUMENTS) {
     if (raw === document) return document;
   }

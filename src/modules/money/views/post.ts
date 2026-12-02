@@ -59,12 +59,21 @@ const CLEAR_MONTH_COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "create-film-purchase",
 ]);
 
+function isCommandKind(kind: unknown): kind is MoneyCommand["kind"] {
+  if (typeof kind !== "string") return false;
+  for (const candidate of COMMAND_KINDS) {
+    if (kind === candidate) return true;
+  }
+  return false;
+}
+
 function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
   if (typeof raw !== "string") return null;
   try {
-    const parsed = JSON.parse(raw) as { kind?: string };
-    const kind = parsed?.kind as MoneyCommand["kind"] | undefined;
-    return kind !== undefined && COMMAND_KINDS.has(kind) ? (parsed as MoneyCommand) : null;
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== "object") return null;
+    if (!("kind" in parsed) || !isCommandKind(parsed.kind)) return null;
+    return parsed as MoneyCommand;
   } catch {
     return null;
   }
