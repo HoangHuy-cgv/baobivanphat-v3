@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
 import { apiFetch, Drawer, SmartDate, tryReadJson } from "../../platform/public.ts";
+import { isOneOf, STOCK_WAREHOUSES } from "../../supply/public.ts";
 import type { ScrapSaleView } from "./shapes.ts";
 import { stockErrorLabel } from "./StockCardDrawer.tsx";
 
@@ -205,7 +206,10 @@ export function ScrapSalePanel({
                     className="field__input"
                     data-testid="inventory-scrap-warehouse"
                     value={warehouse}
-                    onChange={(event) => setWarehouse(event.target.value as "van_phat" | "blowing_machine")}
+                    onChange={(event) => {
+                      const next = event.target.value;
+                      setWarehouse(isOneOf(STOCK_WAREHOUSES, next) ? next : "van_phat");
+                    }}
                     disabled={pending}
                   >
                     <option value="van_phat">{labelFor("accounting_unit", "van_phat")}</option>

@@ -16,6 +16,7 @@ import {
 } from "../../cash/public.ts";
 import { allocateCode, recordChange, type Env } from "../../platform/public.ts";
 import {
+  isOneOf,
   member,
   parseMicros,
   STOCK_WAREHOUSES,
@@ -31,6 +32,15 @@ import { json, optionalText, readBody, withSession } from "./session.ts";
 function parseWarehouse(value: unknown): StockWarehouse {
   if (!member(STOCK_WAREHOUSES, value)) {
     throw new InventoryError("invalid_warehouse", `${String(value)} is not a stock warehouse`);
+  }
+  return value;
+}
+
+const SCRAP_SALE_STATES = ["posted", "cancel"] as const;
+
+function parseScrapState(value: unknown): (typeof SCRAP_SALE_STATES)[number] {
+  if (!isOneOf(SCRAP_SALE_STATES, value)) {
+    throw new InventoryError("scrap_sale_not_found", `${String(value)} is not a scrap sale state`);
   }
   return value;
 }
@@ -66,11 +76,11 @@ async function toViews(env: Env, rows: readonly ScrapSaleRow[]): Promise<ScrapSa
       materialId: row.materialId,
       materialCode: material?.code ?? row.materialId,
       materialName: material?.name ?? row.materialId,
-      warehouse: row.warehouse as StockWarehouse,
+      warehouse: parseWarehouse(row.warehouse),
       quantity: Number(row.quantityMicros) / 1_000_000,
       amount: row.amount,
       note: row.note,
-      state: row.state as "posted" | "cancel",
+      state: parseScrapState(row.state),
       stockCode: found?.code ?? "",
       voucherCode: voucherById.get(row.cashVoucherId) ?? "",
       createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
@@ -82,10 +92,7 @@ async function toViews(env: Env, rows: readonly ScrapSaleRow[]): Promise<ScrapSa
 
 export async function createScrapSale(env: Env, request: Request, now: Date = new Date()): Promise<Response> {
   return withSession(env, request, { screen: true, action: "record_scrap_sale" }, async (session) => {
-    const raw = (await readBody(request)) as Record<string, unknown> | null;
-    if (raw === null || typeof raw !== "object") {
-      throw new InventoryError("item_not_found", "a scrap sale names one material");
-    }
+    const raw = await readBody(request);
     const materialId = optionalText(raw.materialId) ?? "";
     if (materialId === "") throw new InventoryError("item_not_found", "a scrap sale names one material");
     const warehouse = parseWarehouse(optionalText(raw.warehouse));
@@ -224,19 +231,18 @@ export async function cancelScrapSale(
     if (stored.state !== "posted") {
       throw new MoneyError("invalid_voucher_state", `${stored.id} is already cancelled`);
     }
-    const raw = (await readBody(request)) as Record<string, unknown> | null;
-    const reason = raw !== null && typeof raw === "object" ? optionalText(raw.reason) : null;
+    const reason = optionalText((await readBody(request)).reason);
     if (reason === null) {
       throw new SupplyError("missing_reason", "cancelling a scrap sale requires a reason");
     }
-    await assertBlowingMonthOpen(env, stored.warehouse as StockWarehouse, new Date(Number(stored.createdAt) * 1000));
+    await assertBlowingMonthOpen(env, parseWarehouse(stored.warehouse), new Date(Number(stored.createdAt) * 1000));
 
     const voucher = await readVoucherRow(env, stored.cashVoucherId);
     if (!voucher || voucher.state !== "posted") {
       throw new MoneyError("invalid_voucher_state", `${stored.id} has no posted voucher to cancel`);
     }
 
-    const stock = await stockBalanceMicros(env, stored.warehouse as StockWarehouse, stored.materialId, null);
+    const stock = await stockBalanceMicros(env, parseWarehouse(stored.warehouse), stored.materialId, null);
     const book = stock;
     const actual = stock + Number(stored.quantityMicros);
     const reversalId = crypto.randomUUID();
@@ -268,7 +274,7 @@ export async function cancelScrapSale(
         move: "adjustment",
         materialId: stored.materialId,
         productId: null,
-        warehouse: stored.warehouse as StockWarehouse,
+        warehouse: parseWarehouse(stored.warehouse),
         unit: "kg",
         quantityMicros: actual - book,
         referenceType: "adjustment",
