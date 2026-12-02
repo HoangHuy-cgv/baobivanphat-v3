@@ -49,7 +49,9 @@ async function closeDrawer(page: Page): Promise<void> {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&](panel|open|compose|sale|trade)=/, { timeout: 15000 });
+  await expect(dialog).toHaveCount(0, { timeout: 15000 });
+  await expect(page.getByTestId("blowing-open-compose-doc")).toBeEnabled({ timeout: 15000 });
 }
 
 function currentIctMonth(): string {
@@ -378,11 +380,11 @@ test("Y13 blowing film sale reload re-reads the stored row and amount", { tag: [
   const materialName = `Màng reread ${stamp}`;
 
   await establishSession(page, ACCOUNTANT);
-  await page.goto("/blowing");
-  await page.getByTestId("blowing-view-documents").click();
+  await page.goto("/blowing-documents");
 
-  await page.getByTestId("blowing-open-sale").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-doc-kind-sale").click();
   await dialog.getByTestId("blowing-sale-material").selectOption(materialId);
   await dialog.getByTestId("blowing-sale-quantity").fill("100");
   await dialog.getByTestId("blowing-sale-price").fill("10000");
@@ -407,7 +409,6 @@ test("Y13 blowing film sale reload re-reads the stored row and amount", { tag: [
   const code = String((created[0] as { code: string }).code);
 
   await page.reload();
-  await page.getByTestId("blowing-view-documents").click();
   await expect(page.getByText(code).first()).toBeVisible();
   await expect(page.getByTestId("blowing-sale-row").filter({ hasText: code }).first()).toContainText(
     "1.080.000 đ",

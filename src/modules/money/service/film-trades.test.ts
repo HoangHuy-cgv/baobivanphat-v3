@@ -401,7 +401,7 @@ describe("film trade documents", () => {
     );
     expect(tn.status).toBe(201);
 
-    const debts = await blowingInternalDebtsBySeller(env);
+    const debts = await blowingInternalDebtsBySeller(env, "2026-09");
     expect(debts.total).toBe(1_080_000 + 324_000 + 118_800);
     expect(debts.sellers).toEqual([
       expect.objectContaining({ seller: "van_phat", total: 1_080_000 + 324_000 }),
@@ -412,5 +412,36 @@ describe("film trade documents", () => {
 
     const receivables = await blowingReceivablesByPartner(env);
     expect(receivables.total).toBe(324_000 + 118_800);
+  });
+
+  it("scopes tier-1 internal debts to the selected month only", async () => {
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+        `('partner-credit', 'DT-00328', 'Cong no', 'cong no', 1, 'credit', 0, 'active', 1, 1)`,
+    );
+    const sept = await answered(
+      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+    );
+    expect(sept.status).toBe(201);
+    const oct = await answered(
+      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 50, unitPrice: 10_000 }), LATER),
+    );
+    expect(oct.status).toBe(201);
+    const cancelled = await answered(
+      await createFilmSale(env, request({ buyer: "tue_nhi", customerId: "partner-credit", materialId: FILM, quantity: 10, unitPrice: 10_000 }), NOW),
+    );
+    expect(cancelled.status).toBe(201);
+    const cancelId = (cancelled.sale as { id: string }).id;
+    expect(
+      await answered(await cancelFilmSale(env, request({ reason: "huy" }, "POST"), cancelId, NOW)),
+    ).toMatchObject({ status: 200 });
+
+    const septDebts = await blowingInternalDebtsBySeller(env, "2026-09");
+    expect(septDebts.total).toBe(1_080_000);
+    expect(septDebts.sellers).toEqual([expect.objectContaining({ seller: "van_phat", total: 1_080_000 })]);
+
+    const octDebts = await blowingInternalDebtsBySeller(env, "2026-10");
+    expect(octDebts.total).toBe(540_000);
+    expect(octDebts.sellers).toEqual([expect.objectContaining({ seller: "van_phat", total: 540_000 })]);
   });
 });

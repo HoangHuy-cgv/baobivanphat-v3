@@ -1,4 +1,4 @@
-import { ictDaysSince, type BlowingInternalDebtSeller, type ReceivablePartner } from "../../cash/public.ts";
+import { hoChiMinhMonth, ictDaysSince, type BlowingInternalDebtSeller, type ReceivablePartner } from "../../cash/public.ts";
 import {
   listFilmSaleAllocations,
   listFilmSaleRecords,
@@ -82,12 +82,14 @@ export async function receivablesByPartner(env: Env): Promise<ReceivableBoard> {
 
 export async function blowingInternalDebtsBySeller(
   env: Env,
+  month: string,
 ): Promise<{ total: number; sellers: BlowingInternalDebtSeller[] }> {
   const [sales, partners] = await Promise.all([listFilmSaleRecords(env), listPartners(env)]);
   const byId = new Map(partners.map((partner) => [partner.id, partner]));
   const grouped = new Map<string, BlowingInternalDebtSeller>();
   for (const sale of sales) {
     if (sale.state !== "posted") continue;
+    if (hoChiMinhMonth(sale.createdAt) !== month) continue;
     const seller = sale.buyer as "van_phat" | "tue_nhi";
     const entry = grouped.get(seller) ?? { seller, total: 0, sales: [] };
     const total = Number(sale.total);

@@ -328,14 +328,16 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
   return redirectForCommand(request, command, href(route));
 }
 
-export async function blowingLoader(): Promise<BlowingDesk> {
+export async function blowingLoader({ request }: LoaderFunctionArgs): Promise<BlowingDesk> {
   const me = await readScreenMe("blowing");
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
   if (role === null) return { screen: "refused" };
+  const month = new URL(request.url).searchParams.get("month");
+  const boardPath = month !== null && month !== "" ? `/api/money/board?month=${encodeURIComponent(month)}` : "/api/money/board";
   const [boardResponse, partnerResponse, people, materialResponse, outputResponse, purchaseResponse] =
     await Promise.all([
-      loadOk("/api/money/board"),
+      loadOk(boardPath),
       loadOk("/api/catalog/partners"),
       loadEmployees(),
       loadOk("/api/catalog/materials?active=true"),

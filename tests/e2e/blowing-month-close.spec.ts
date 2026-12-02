@@ -51,7 +51,8 @@ async function closeDrawer(page: Page): Promise<void> {
   await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
   await expect(page).not.toHaveURL(/[?&](panel|open|compose|sale|trade)=/, { timeout: 15000 });
   await expect(dialog).toHaveCount(0, { timeout: 15000 });
-  await expect(page.getByTestId("blowing-open-sale")).toBeEnabled({ timeout: 15000 });
+  await expect(page.getByTestId("blowing-search")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("blowing-search")).toBeEnabled({ timeout: 15000 });
 }
 
 function currentIctMonth(): string {
