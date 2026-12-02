@@ -1,3 +1,5 @@
+import { isOneOf } from "./record.ts";
+
 export const MICROS = 1_000_000;
 
 export type StockUnit = "meter" | "kg" | "piece" | "roll";
@@ -17,11 +19,11 @@ export const STAGES = ["laminate", "cut", "accessories"] as const;
 export type Stage = (typeof STAGES)[number];
 
 export function isStage(value: string): value is Stage {
-  return (STAGES as readonly string[]).includes(value);
+  return isOneOf(STAGES, value);
 }
 
 export function isAccessoryStep(step: string): boolean {
-  return (ACCESSORY_STEPS as readonly string[]).includes(step);
+  return isOneOf(ACCESSORY_STEPS, step);
 }
 
 export function stagePlan(steps: readonly WorkStep[]): Stage[] {
