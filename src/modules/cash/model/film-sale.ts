@@ -1,3 +1,5 @@
+import { MoneyError } from "./voucher.ts";
+
 export const FILM_SALE_BUYERS = ["van_phat", "tue_nhi"] as const;
 export type FilmBuyer = (typeof FILM_SALE_BUYERS)[number];
 
@@ -48,4 +50,18 @@ export function filmSaleTotals(
   const subtotal = Math.round((quantityMicros * unitPrice) / MICROS);
   const vatAmount = Math.round((subtotal * FILM_SALE_VAT_RATE) / 100);
   return { subtotal, vatAmount, total: subtotal + vatAmount };
+}
+
+export function parseFilmBuyer(value: unknown): FilmBuyer {
+  for (const buyer of FILM_SALE_BUYERS) {
+    if (value === buyer) return buyer;
+  }
+  throw new MoneyError("invalid_film_sale", `${String(value)} is not a film sale buyer`);
+}
+
+export function parseFilmSaleState(value: unknown): FilmSaleState {
+  for (const state of FILM_SALE_STATES) {
+    if (value === state) return state;
+  }
+  throw new MoneyError("invalid_film_sale_state", `${String(value)} is not a film sale state`);
 }

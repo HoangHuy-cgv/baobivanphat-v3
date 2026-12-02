@@ -1,7 +1,15 @@
 import type { FilmSaleState } from "./film-sale.ts";
+import { MoneyError } from "./voucher.ts";
 
 export const FILM_PURCHASE_SELLERS = ["blowing_machine", "tue_nhi"] as const;
 export type FilmPurchaseSeller = (typeof FILM_PURCHASE_SELLERS)[number];
+
+export function parseFilmPurchaseSeller(value: unknown): FilmPurchaseSeller {
+  for (const seller of FILM_PURCHASE_SELLERS) {
+    if (value === seller) return seller;
+  }
+  throw new MoneyError("invalid_film_sale", `${String(value)} is not a film purchase seller`);
+}
 
 export type FilmPurchaseFromSale = {
   seller: "blowing_machine";
