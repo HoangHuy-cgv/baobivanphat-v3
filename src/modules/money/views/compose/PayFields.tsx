@@ -88,7 +88,12 @@ export function PayFields({
           onChange={setPartnerId}
         />
       ) : null}
-      <AccountUnit fields={fields} onChange={setFields} testId="money-pay" />
+      <AccountUnit
+        fields={fields}
+        onChange={setFields}
+        testId="money-pay"
+        lockUnit={defaultUnit !== undefined}
+      />
     </ComposeShell>
   );
 }

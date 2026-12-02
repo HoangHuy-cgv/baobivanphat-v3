@@ -44,6 +44,7 @@ const board: MoneyBoard = {
   payables: { total: 0, partners: [] },
   blowingReceivables: { total: 0, partners: [] },
   blowingPayables: { total: 0, partners: [] },
+  blowingInternalDebts: { total: 0, sellers: [] },
   accounts: { total: 0, items: [{ account: "cash", inTotal: 20, outTotal: 0, balance: 20 }] },
   vouchers: [
     {

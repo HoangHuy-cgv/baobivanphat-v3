@@ -49,6 +49,49 @@ export default function ShellLayout() {
             {me.screens.map((screen) => {
               const path = SCREEN_PATH[screen];
               if (path === undefined) return null;
+              if (screen === "blowing") {
+                return (
+                  <div key="blowing-group" className="nav__group">
+                    <div className="nav__sep" aria-hidden />
+                    <div className="nav__heading">
+                      <span className="nav__icon">
+                        <ScreenIcon screen="blowing" />
+                      </span>
+                      <span>{labelFor("accounting_unit", "blowing_machine")}</span>
+                    </div>
+                    <NavLink
+                      to="/blowing"
+                      end
+                      className={({ isActive }) =>
+                        isActive
+                          ? "nav__item nav__item--blowing nav__item--active"
+                          : "nav__item nav__item--blowing"
+                      }
+                      data-screen="blowing"
+                    >
+                      <span className="nav__icon">
+                        <ScreenIcon screen="money" />
+                      </span>
+                      <span className="nav__label">{labelFor("money", "cashbook")}</span>
+                    </NavLink>
+                    <NavLink
+                      to="/blowing-documents"
+                      className={({ isActive }) =>
+                        isActive
+                          ? "nav__item nav__item--blowing nav__item--active"
+                          : "nav__item nav__item--blowing"
+                      }
+                      data-screen="blowing-documents"
+                      data-testid="nav-blowing-documents"
+                    >
+                      <span className="nav__icon">
+                        <ScreenIcon screen="quotations" />
+                      </span>
+                      <span className="nav__label">Chứng từ</span>
+                    </NavLink>
+                  </div>
+                );
+              }
               return (
                 <NavLink
                   key={screen}

@@ -148,8 +148,10 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>
       return {
         path: "/api/money/blowing/sales",
         body: {
-          buyer: command.buyer,
-          partnerId: command.partnerId,
+          buyer: command.seller ?? command.buyer,
+          seller: command.seller ?? command.buyer,
+          partnerId: command.customerId ?? command.partnerId,
+          customerId: command.customerId ?? command.partnerId,
           materialId: command.materialId,
           quantity: command.quantity,
           unitPrice: command.unitPrice,
@@ -326,14 +328,16 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
   return redirectForCommand(request, command, href(route));
 }
 
-export async function blowingLoader(): Promise<BlowingDesk> {
+export async function blowingLoader({ request }: LoaderFunctionArgs): Promise<BlowingDesk> {
   const me = await readScreenMe("blowing");
   if (me === null) return { screen: "refused" };
   const role = moneyRole(me.employee.role);
   if (role === null) return { screen: "refused" };
+  const month = new URL(request.url).searchParams.get("month");
+  const boardPath = month !== null && month !== "" ? `/api/money/board?month=${encodeURIComponent(month)}` : "/api/money/board";
   const [boardResponse, partnerResponse, people, materialResponse, outputResponse, purchaseResponse] =
     await Promise.all([
-      loadOk("/api/money/board"),
+      loadOk(boardPath),
       loadOk("/api/catalog/partners"),
       loadEmployees(),
       loadOk("/api/catalog/materials?active=true"),
@@ -369,20 +373,16 @@ export async function blowingAction({ request }: ActionFunctionArgs): Promise<Re
   if (result.status === "password") return redirect("/change-password");
   if (result.status === "denied") return { error: result.code };
   const url = new URL(request.url);
-  const target = new URL("/blowing", request.url);
-  if (
+  const target = new URL(
     command.kind === "record-blowing-output" ||
-    command.kind === "create-film-sale" ||
-    command.kind === "cancel-film-sale" ||
-    command.kind === "create-film-purchase" ||
-    command.kind === "cancel-film-purchase"
-  ) {
-    target.searchParams.set("view", "documents");
-  } else if (command.kind === "close-blowing-month") {
-    target.searchParams.set("view", url.searchParams.get("view") === "cash" ? "cash" : "documents");
-  } else {
-    target.searchParams.set("view", "cash");
-  }
+      command.kind === "create-film-sale" ||
+      command.kind === "cancel-film-sale" ||
+      command.kind === "create-film-purchase" ||
+      command.kind === "cancel-film-purchase"
+      ? "/blowing-documents"
+      : url.pathname,
+    request.url,
+  );
   if (result.ack.document === "voucher") {
     target.searchParams.set("open", result.ack.id);
   }

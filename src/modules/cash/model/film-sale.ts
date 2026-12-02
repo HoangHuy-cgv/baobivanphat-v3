@@ -22,8 +22,11 @@ export type FilmSaleView = {
   id: string;
   code: string;
   buyer: FilmBuyer;
+  seller: FilmBuyer;
   partnerId: string | null;
+  customerId: string | null;
   partnerName: string | null;
+  customerName: string | null;
   materialId: string;
   materialName: string;
   quantity: number;

@@ -25,7 +25,7 @@ The close writes one row and no `change_log` row. `closed_by` and `closed_at` ar
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/inventory/blowing-output` | `record_stock_adjustment` | `{ materialId, quantity, note? }` → `{ output }`, `201` |
 | `GET` | `/api/inventory/blowing-output` | `inventory` screen | `{ outputs }`, `200` |
-| `POST` | `/api/money/blowing/sales` | `record_payment_voucher` | `{ buyer, partnerId?, materialId, quantity, unitPrice, note? }` → `{ sale }`, `201` |
+| `POST` | `/api/money/blowing/sales` | `record_payment_voucher` | `{ seller (=buyer alias), customerId (=partnerId alias, null = Vạn Phát nội bộ), materialId, quantity, unitPrice, note? }` → `{ sale }`, `201` |
 | `GET` | `/api/money/blowing/sales` | `record_payment_voucher` | `{ sales }`, `200` |
 | `PATCH` | `/api/money/blowing/sales/:id` | `record_payment_voucher` | Sale fields plus `reason` → `{ sale }`, `200` |
 | `POST` | `/api/money/blowing/sales/:id/cancel` | `record_payment_voucher` | `{ reason }` → `{ sale }`, `200` |
@@ -33,9 +33,13 @@ The close writes one row and no `change_log` row. `closed_by` and `closed_at` ar
 | `GET` | `/api/money/blowing/close?month=` | `record_payment_voucher` | `{ close }` or `404` |
 | `POST` | `/api/money/blowing/payouts` | `record_payment_voucher` | `{ month, owner, amount, account, partnerId? }` → `{ voucher }`, `201` |
 
+Screens: `/blowing` is the cash surface (Sổ quỹ: fund, receivables, payables, result); `/blowing-documents` is the document surface (Chứng từ: outputs, sales, purchases with kind tabs and a seller filter). Nav groups both under Máy thổi. Voucher compose on either screen pre-locks `unit = blowing_machine`.
+
 The close ignores body `revenue` and `cost`. Only `month` selects the close.
 
-A film sale posts on create. `buyer = 'van_phat'` takes an optional catalog partner (absent for stock-in, present for a Vạn Phát resell); `buyer = 'tue_nhi'` requires an active partner for a Tuệ Nhi resell. The accountant enters the price per kilogram. The server stores `subtotal`, `vat_rate = 8`, `vat_amount`, and `total`. A posted sale supports reasoned edit and cancel. Only the partner-less Vạn Phát sale writes a `film_purchase` copy and a `van_phat` receipt; resells move no stock. A `film_sale_receipt` `PT` allocates to posted sales of the same partner (`reference_type = 'film_sale'`); over-allocation is refused with `allocation_exceeds_payable`.
+A film sale posts on create. `seller = 'van_phat'` takes an optional customer (absent = `Vạn Phát (nội bộ)` stock-in, present = a Vạn Phát resell); `seller = 'tue_nhi'` requires an active partner for a Tuệ Nhi resell. The accountant enters the price per kilogram. The server stores `subtotal`, `vat_rate = 8`, `vat_amount`, and `total`. Old `buyer`/`partnerId` names are accepted as aliases. A posted sale supports reasoned edit and cancel. Only the partner-less Vạn Phát sale writes a `film_purchase` copy and a `van_phat` receipt; resells move no stock. A `film_sale_receipt` `PT` allocates to posted sales of the same customer (`reference_type = 'film_sale'`); over-allocation is refused with `allocation_exceeds_payable`.
+
+Two-tier routing is derived, not posted: tier 1 (`blowingInternalDebts` on `GET /api/money/board?month=YYYY-MM`, omitted month means the current ICT month) groups posted sale totals per seller for that month only, matching the month slice of the documents table (what Vạn Phát / Tuệ Nhi owes Máy thổi, memo only); tier 2 (`blowingReceivables`) is the credit-mode customer receivable on the sale channel. Neither tier creates a voucher, a purchase order, or a close/fund movement. Tier 2 stays all-time per partner; only tier 1 follows the selected month.
 
 `GET /api/money/board` also returns `blowingReceivables` (credit-mode partner sales minus posted receipt allocations, grouped by partner and channel) and `blowingPayables` (supplier documents with `unit = 'blowing_machine'`, same netting as `payables`).
 

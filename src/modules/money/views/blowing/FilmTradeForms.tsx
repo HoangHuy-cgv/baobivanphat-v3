@@ -27,7 +27,7 @@ function ErrorStrip({ error }: { error: string | null }) {
   );
 }
 
-export function FilmPurchaseForm({ materials, parties, submitting, error, onClose }: FormProps) {
+export function FilmPurchaseBody({ materials, parties, submitting, error, onClose }: FormProps) {
   const customers = customerParties(parties);
   const [partnerId, setPartnerId] = useState("");
   const [materialId, setMaterialId] = useState(materials[0]?.id ?? "");
@@ -47,45 +47,51 @@ export function FilmPurchaseForm({ materials, parties, submitting, error, onClos
           note: note.trim() || null,
         };
   return (
-    <Drawer isOpen title={labelFor("action", "record_film_purchase")} onClose={onClose}>
-      <ComposeShell
-        command={command}
-        disabled={submitting}
-        label={labelFor("action", "record_film_purchase")}
-        onClose={onClose}
-      >
-        <ErrorStrip error={error} />
-        <Picker
-          label={labelFor("field", "film_seller")}
-          testId="film-purchase-partner"
-          value={partnerId}
-          options={customers.map((party) => ({ id: party.id, label: `${party.code} · ${party.name}` }))}
-          onChange={setPartnerId}
-        />
-        <Picker
-          label={labelFor("entity", "material")}
-          testId="film-purchase-material"
-          value={materialId}
-          options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
-          onChange={setMaterialId}
-        />
-        <input
-          className="field__input"
-          inputMode="decimal"
-          aria-label={labelFor("field", "quantity")}
-          data-testid="film-purchase-quantity"
-          placeholder="0"
-          value={quantity}
-          onChange={(event) => setQuantity(event.target.value)}
-        />
-        <AmountBox
-          label={labelFor("field", "unit_price")}
-          value={unitPrice}
-          onChange={setUnitPrice}
-          testId="film-purchase-price"
-        />
-        <NoteInput value={note} onChange={setNote} testId="film-purchase-note" />
-      </ComposeShell>
+    <ComposeShell
+      command={command}
+      disabled={submitting}
+      label={labelFor("action", "record_film_purchase")}
+      onClose={onClose}
+    >
+      <ErrorStrip error={error} />
+      <Picker
+        label={labelFor("field", "film_seller")}
+        testId="film-purchase-partner"
+        value={partnerId}
+        options={customers.map((party) => ({ id: party.id, label: `${party.code} · ${party.name}` }))}
+        onChange={setPartnerId}
+      />
+      <Picker
+        label={labelFor("entity", "material")}
+        testId="film-purchase-material"
+        value={materialId}
+        options={materials.map((material) => ({ id: material.id, label: `${material.code} · ${material.name}` }))}
+        onChange={setMaterialId}
+      />
+      <input
+        className="field__input"
+        inputMode="decimal"
+        aria-label={labelFor("field", "quantity")}
+        data-testid="film-purchase-quantity"
+        placeholder="0"
+        value={quantity}
+        onChange={(event) => setQuantity(event.target.value)}
+      />
+      <AmountBox
+        label={labelFor("field", "unit_price")}
+        value={unitPrice}
+        onChange={setUnitPrice}
+        testId="film-purchase-price"
+      />
+      <NoteInput value={note} onChange={setNote} testId="film-purchase-note" />
+    </ComposeShell>
+  );
+}
+
+export function FilmPurchaseForm(props: FormProps) {
+  return (
+    <Drawer isOpen title={labelFor("action", "record_film_purchase")} onClose={props.onClose}>
+      <FilmPurchaseBody {...props} />
     </Drawer>
   );
 }

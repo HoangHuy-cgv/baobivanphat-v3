@@ -231,4 +231,29 @@ describe("blowing film sales", () => {
     expect(response.status).toBe(403);
     expect(db.prepare("select count(*) as total from blowing_film_sale").get()).toEqual({ total: 0 });
   });
+
+  it("accepts seller/customerId aliases and exposes them on the view", async () => {
+    const internal = await answered(
+      await createFilmSale(env, request({ seller: "van_phat", customerId: null, materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+    );
+    expect(internal.status).toBe(201);
+    expect(internal.sale).toMatchObject({ buyer: "van_phat", seller: "van_phat", partnerId: null, customerId: null });
+
+    const resell = await answered(
+      await createFilmSale(env, request({ seller: "van_phat", customerId: PARTNER, materialId: FILM, quantity: 10, unitPrice: 10_000 }), NOW),
+    );
+    expect(resell.status).toBe(201);
+    expect(resell.sale).toMatchObject({ buyer: "van_phat", seller: "van_phat", partnerId: PARTNER, customerId: PARTNER });
+
+    const tn = await answered(
+      await createFilmSale(env, request({ seller: "tue_nhi", customerId: PARTNER, materialId: FILM, quantity: 5, unitPrice: 10_000 }), NOW),
+    );
+    expect(tn.status).toBe(201);
+    expect(tn.sale).toMatchObject({ buyer: "tue_nhi", seller: "tue_nhi", partnerId: PARTNER, customerId: PARTNER });
+
+    const missing = await answered(
+      await createFilmSale(env, request({ seller: "tue_nhi", materialId: FILM, quantity: 5, unitPrice: 10_000 }), NOW),
+    );
+    expect(missing).toMatchObject({ status: 400, error: "invalid_partner" });
+  });
 });

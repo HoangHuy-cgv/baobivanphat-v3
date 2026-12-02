@@ -49,7 +49,9 @@ async function closeDrawer(page: Page): Promise<void> {
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await dialog.getByRole("button", { name: "Đóng", exact: true }).click();
-  await expect(dialog).toHaveCount(0);
+  await expect(page).not.toHaveURL(/[?&](panel|open|compose|sale|trade)=/, { timeout: 15000 });
+  await expect(dialog).toHaveCount(0, { timeout: 15000 });
+  await expect(page.getByTestId("blowing-open-compose-doc")).toBeEnabled({ timeout: 15000 });
 }
 
 function currentIctMonth(): string {
@@ -91,11 +93,11 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
   expect(customer.status).toBe(201);
   const customerId = (customer.partner as { id: string }).id;
 
-  await page.goto("/blowing");
-  await page.getByTestId("blowing-view-documents").click();
+  await page.goto("/blowing-documents");
 
-  await page.getByTestId("blowing-open-sale").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   let dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-doc-kind-sale").click();
   await dialog.getByTestId("blowing-sale-material").selectOption(materialId);
   await dialog.getByTestId("blowing-sale-quantity").fill("100");
   await dialog.getByTestId("blowing-sale-price").fill("10000");
@@ -176,8 +178,9 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
     ),
   ).toEqual([{ total: 0 }]);
 
-  await page.getByTestId("blowing-open-purchase").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-doc-kind-purchase").click();
   await dialog.getByTestId("film-purchase-partner").selectOption(tueNhiId);
   await dialog.getByTestId("film-purchase-material").selectOption(materialId);
   await dialog.getByTestId("film-purchase-quantity").fill("50");
@@ -236,36 +239,30 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
   });
   expect(missingPartner).toMatchObject({ status: 400, error: "invalid_partner" });
 
-  await page.getByTestId("blowing-open-sale").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   dialog = page.getByRole("dialog");
-  await expect(dialog).toHaveCount(0);
-  const channel = await api(page, "POST", "/api/money/blowing/sales", {
-    buyer: "tue_nhi",
-    partnerId: customerId,
-    materialId,
-    quantity: 25,
-    unitPrice: 12000,
-  });
-  expect(channel.status).toBe(201);
-  expect(channel.sale).toMatchObject({
-    buyer: "tue_nhi",
-    partnerId: customerId,
-    subtotal: 300_000,
-    vat: 24_000,
-    total: 324_000,
-    state: "posted",
-  });
-  const channelCode = (channel.sale as { id: string; code: string }).code;
-  await page.goto("/blowing");
-  await page.getByTestId("blowing-view-documents").click();
+  await dialog.getByTestId("blowing-doc-kind-sale").click();
+  await dialog.getByTestId("blowing-sale-buyer").getByRole("button", { name: "Tuệ Nhi", exact: true }).click();
+  await dialog.getByTestId("blowing-sale-partner").selectOption(customerId);
+  await dialog.getByTestId("blowing-sale-material").selectOption(materialId);
+  await dialog.getByTestId("blowing-sale-quantity").fill("25");
+  await dialog.getByTestId("blowing-sale-price").fill("12000");
+  await dialog.getByTestId("blowing-sale-note").fill("Tuệ Nhi bán cho khách");
+  await dialog.getByRole("button", { name: "Bán màng", exact: true }).click();
+  await expect(dialog).toContainText("324.000 đ");
+  await closeDrawer(page);
+  const channelCode = String(
+    ((await raw(page, "select code from blowing_film_sale where buyer = 'tue_nhi' order by created_at"))[0] as { code: string }).code,
+  );
   await expect(page.getByText(channelCode).first()).toBeVisible();
   await page.screenshot({ path: path.join(test.info().outputDir, "film-trades-customer-sale.png"), fullPage: true });
+  const customerSaleId = String(
+    ((await raw(page, "select id from blowing_film_sale where buyer = 'tue_nhi' order by created_at"))[0] as { id: string }).id,
+  );
   expect(
     await raw(
       page,
-      "select buyer, partner_id, quantity_micros, subtotal, vat_amount, total, state from blowing_film_sale where id = '" +
-        (channel.sale as { id: string }).id +
-        "'",
+      `select buyer, partner_id, quantity_micros, subtotal, vat_amount, total, state from blowing_film_sale where id = '${customerSaleId}'`,
     ),
   ).toEqual([
     {
@@ -284,7 +281,16 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
       "select sum(quantity_micros) as total from stock_ledger_entry where reference_type = 'film_purchase'",
     ),
   ).toEqual([{ total: 50_000_000 }]);
-  const customerSaleId = (channel.sale as { id: string }).id;
+
+  const alias = await api(page, "POST", "/api/money/blowing/sales", {
+    seller: "tue_nhi",
+    customerId: customerId,
+    materialId,
+    quantity: 5,
+    unitPrice: 10000,
+  });
+  expect(alias.status).toBe(201);
+  expect(alias.sale).toMatchObject({ seller: "tue_nhi", customerId, buyer: "tue_nhi", partnerId: customerId });
 
   const extra = await api(page, "POST", "/api/money/blowing/sales", {
     buyer: "van_phat",
@@ -294,6 +300,17 @@ test("Y12 film trades copy the sale, stock Vạn Phát, and refuse a closed mont
   });
   expect(extra.status).toBe(201);
   const extraSaleId = (extra.sale as { id: string }).id;
+
+  const board = await api(page, "GET", "/api/money/board");
+  expect(board.status).toBe(200);
+  const debts = board.blowingInternalDebts as { total: number; sellers: { seller: string; total: number }[] };
+  expect(debts.total).toBe(108_000 + 324_000 + 54_000);
+  expect(debts.sellers.map((entry) => entry.seller).sort()).toEqual(["tue_nhi", "van_phat"]);
+  expect(debts.sellers.find((entry) => entry.seller === "van_phat")).toMatchObject({ total: 108_000 });
+  expect(debts.sellers.find((entry) => entry.seller === "tue_nhi")).toMatchObject({ total: 324_000 + 54_000 });
+  await page.getByTestId("blowing-seller-tue-nhi").click();
+  await expect(page.getByTestId("blowing-sale-row").first()).toBeVisible();
+  await page.getByTestId("blowing-seller-all").click();
 
   const month = currentIctMonth();
   await raw(
@@ -363,11 +380,11 @@ test("Y13 blowing film sale reload re-reads the stored row and amount", { tag: [
   const materialName = `Màng reread ${stamp}`;
 
   await establishSession(page, ACCOUNTANT);
-  await page.goto("/blowing");
-  await page.getByTestId("blowing-view-documents").click();
+  await page.goto("/blowing-documents");
 
-  await page.getByTestId("blowing-open-sale").click();
+  await page.getByTestId("blowing-open-compose-doc").click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByTestId("blowing-doc-kind-sale").click();
   await dialog.getByTestId("blowing-sale-material").selectOption(materialId);
   await dialog.getByTestId("blowing-sale-quantity").fill("100");
   await dialog.getByTestId("blowing-sale-price").fill("10000");
@@ -392,7 +409,6 @@ test("Y13 blowing film sale reload re-reads the stored row and amount", { tag: [
   const code = String((created[0] as { code: string }).code);
 
   await page.reload();
-  await page.getByTestId("blowing-view-documents").click();
   await expect(page.getByText(code).first()).toBeVisible();
   await expect(page.getByTestId("blowing-sale-row").filter({ hasText: code }).first()).toContainText(
     "1.080.000 đ",

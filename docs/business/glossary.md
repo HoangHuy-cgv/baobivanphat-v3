@@ -895,8 +895,8 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
-| `film_sale_buyer/van_phat` | Vạn Phát | Stock-in with no partner, or a resell to a catalog partner attributed to Vạn Phát. |
-| `film_sale_buyer/tue_nhi` | Tuệ Nhi | A resell to a catalog partner attributed to Tuệ Nhi. |
+| `film_sale_buyer/van_phat` | Vạn Phát | Seller Vạn Phát: stock-in with the internal customer, or a resell to a catalog partner. API alias `seller`. |
+| `film_sale_buyer/tue_nhi` | Tuệ Nhi | Seller Tuệ Nhi: a resell to a catalog partner. API alias `seller`. |
 
 | Code | Label | Meaning |
 | :--- | :--- | :--- |
@@ -908,8 +908,8 @@ Rules live in [money.md §6](money.md). The rows below carry the operator approv
 | `field/document` | Chứng từ | The stored document code on a blowing document row. |
 | `field/vat_amount` | VAT 8% | The VAT amount stored on a film sale document. |
 | `field/blowing_output` | Sản lượng màng (kg) | The accountant's daily blowing film output in kilograms. |
-| `field/film_buyer` | Người mua | Vạn Phát or Tuệ Nhi as the attributed channel on a film sale. |
-| `field/film_seller` | Người bán | Máy thổi or Tuệ Nhi as the seller on a Vạn Phát film purchase. |
+| `field/film_buyer` | Người mua | Vạn Phát or Tuệ Nhi as the attributed channel on a film sale (old API name; new name `Người bán`). |
+| `field/film_seller` | Người bán | Vạn Phát or Tuệ Nhi as the seller on a film sale; Máy thổi or Tuệ Nhi as the seller on a Vạn Phát film purchase. |
 | `field/expense_kind` | Loại chi phí | Plastic, electricity, water, or salary. Each submission stores one voucher. |
 
 | Code | Label | Meaning |

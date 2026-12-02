@@ -13,6 +13,8 @@ export {
   inSpan,
   type BlowingReceivablePartner,
   type BlowingReceivableSale,
+  type BlowingInternalDebtSale,
+  type BlowingInternalDebtSeller,
   type LedgerAction,
   ledgerActions,
   LEDGER_FILTER_STATES,

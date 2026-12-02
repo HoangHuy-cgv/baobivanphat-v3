@@ -7,26 +7,46 @@ import { SearchField } from "../../platform/public.ts";
 import { composeContext } from "./commands.ts";
 import { BlowingDrawer } from "./blowing/Drawer.tsx";
 import { BlowingTable } from "./blowing/Table.tsx";
-import { BlowingDocumentsTable } from "./blowing/DocumentsTable.tsx";
+import { BlowingDocumentsTable, type BlowingDocTab } from "./blowing/DocumentsTable.tsx";
 import { FilmSaleDrawer } from "./blowing/FilmSaleDrawer.tsx";
 import { FilmTradeDrawer } from "./blowing/FilmTradeDrawer.tsx";
-import { CloseMonthForm, ExpenseForm, FilmSaleForm, OutputForm } from "./blowing/DocumentForms.tsx";
-import { FilmPurchaseForm } from "./blowing/FilmTradeForms.tsx";
+import {
+  BlowingDocumentDrawer,
+  CloseMonthForm,
+  type BlowingDocumentKind,
+} from "./blowing/DocumentForms.tsx";
 import { ComposeForm } from "./compose/Form.tsx";
 import { resolveBlowing, type ComposeDocument } from "./lens.ts";
 import { formatDong, moneyErrorLabel } from "./labels.ts";
 import { blowingAction, blowingLoader } from "./post.ts";
 
-type BlowingPanel = "output" | "sale" | "purchase" | "expense" | "close";
+type BlowingPanel = BlowingDocumentKind | "close";
 
-const PANELS = new Set<BlowingPanel>(["output", "sale", "purchase", "expense", "close"]);
+const PANELS = new Set<BlowingPanel>(["output", "sale", "purchase", "close"]);
 
-export default function BlowingPage() {
+const DOC_TABS: readonly { id: BlowingDocTab; label: string; testId: string }[] = [
+  { id: "all", label: labelFor("time_span", "all"), testId: "blowing-doc-tab-all" },
+  { id: "output", label: "Sản lượng", testId: "blowing-doc-tab-output" },
+  { id: "sale", label: labelFor("action", "create_film_sale"), testId: "blowing-doc-tab-sale" },
+  { id: "purchase", label: labelFor("action", "record_film_purchase"), testId: "blowing-doc-tab-purchase" },
+];
+
+export function BlowingCashPage() {
+  return <BlowingPage mode="cash" />;
+}
+
+export function BlowingDocumentsPage() {
+  return <BlowingPage mode="documents" />;
+}
+
+export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "documents" }) {
   const desk = useLoaderData<typeof blowingLoader>();
   const actionData = useActionData<typeof blowingAction>();
   const [params, setParams] = useSearchParams();
   const navigation = useNavigation();
   const [query, setQuery] = useState("");
+  const [docTab, setDocTab] = useState<BlowingDocTab>("all");
+  const [sellerFilter, setSellerFilter] = useState<"van_phat" | "tue_nhi" | null>(null);
 
   if (desk.screen === "refused") {
     return <ScreenRefusal screen="blowing" />;
@@ -41,7 +61,7 @@ export default function BlowingPage() {
   const panel = panelParam !== null && PANELS.has(panelParam) ? panelParam : null;
   const saleId = params.get("sale");
   const tradeId = params.get("trade");
-  const view = params.get("view") === "documents" ? "documents" : "cash";
+  const view = mode;
 
   const focus =
     composeParam !== null
@@ -57,7 +77,18 @@ export default function BlowingPage() {
     focus,
     desk.outputs.map((output) => output.month),
   );
-  const outputs = desk.outputs.filter((output) => output.month === resolved.month);
+  const visibleSales =
+    sellerFilter === null
+      ? resolved.sales
+      : resolved.sales.filter((sale) => (sale.seller ?? sale.buyer) === sellerFilter);
+  const visibleTrades =
+    sellerFilter === null
+      ? desk.trades
+      : desk.trades.filter((trade) =>
+          trade.seller === "blowing_machine"
+            ? sellerFilter === "van_phat"
+            : trade.partnerId !== null && sellerFilter === "tue_nhi",
+        );
   const selectedSale = resolved.sales.find((sale) => sale.id === saleId);
   const selectedTrade = desk.trades.find((trade) => trade.id === tradeId);
 
@@ -78,22 +109,9 @@ export default function BlowingPage() {
     });
   }
 
-  function handleView(nextView: "cash" | "documents"): void {
-    updateParams((next) => {
-      if (nextView === "cash") next.delete("view");
-      else next.set("view", "documents");
-      next.delete("open");
-      next.delete("compose");
-      next.delete("panel");
-      next.delete("sale");
-      next.delete("trade");
-    });
-  }
-
   function handleOpen(voucherId: string): void {
     updateParams((next) => {
       next.set("open", voucherId);
-      next.delete("view");
       next.delete("compose");
       next.delete("panel");
       next.delete("sale");
@@ -103,7 +121,6 @@ export default function BlowingPage() {
 
   function handleOpenSale(id: string): void {
     updateParams((next) => {
-      next.set("view", "documents");
       next.set("sale", id);
       next.delete("open");
       next.delete("compose");
@@ -114,7 +131,6 @@ export default function BlowingPage() {
 
   function handleOpenTrade(id: string): void {
     updateParams((next) => {
-      next.set("view", "documents");
       next.set("trade", id);
       next.delete("open");
       next.delete("compose");
@@ -126,7 +142,6 @@ export default function BlowingPage() {
   function handleOpenCompose(): void {
     updateParams((next) => {
       next.set("compose", "receive");
-      next.delete("view");
       next.delete("open");
       next.delete("panel");
       next.delete("sale");
@@ -164,92 +179,159 @@ export default function BlowingPage() {
   }
 
   return (
-    <main className="page money-page" data-testid="blowing-page">
-      <div className="money-filter">
-        <div className="money-span">
-          <select
-            className="money-month-select"
-            data-testid="blowing-month"
-            aria-label="Tháng"
-            value={resolved.month}
-            onChange={(event) => handleMonth(event.target.value)}
-          >
-            {resolved.months.map((month) => (
-              <option key={month} value={month}>
-                {month}
-              </option>
+    <main className={view === "documents" ? "page money-page money-page--docs" : "page money-page"} data-testid="blowing-page">
+      {view === "cash" ? (
+        <div className="money-filter">
+          <div className="money-span">
+            <select
+              className="money-month-select"
+              data-testid="blowing-month"
+              aria-label="Tháng"
+              value={resolved.month}
+              onChange={(event) => handleMonth(event.target.value)}
+            >
+              {resolved.months.map((month) => (
+                <option key={month} value={month}>
+                  {month}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="money-filter__tools">
+            <SearchField
+              testId="blowing-search"
+              searchLabel="Tìm kiếm"
+              placeholder="Tìm kiếm"
+              query={query}
+              onQuery={setQuery}
+            />
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid="blowing-open-compose"
+              onClick={handleOpenCompose}
+            >
+              {labelFor("action", "create_voucher")}
+            </button>
+            <button
+              type="button"
+              className="button"
+              data-testid="blowing-open-close"
+              onClick={() => handlePanel("close")}
+            >
+              {labelFor("action", "close_blowing_month")}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="catalog-toolbar">
+          <div className="money-span">
+            <select
+              className="money-month-select"
+              data-testid="blowing-month"
+              aria-label="Tháng"
+              value={resolved.month}
+              onChange={(event) => handleMonth(event.target.value)}
+            >
+              {resolved.months.map((month) => (
+                <option key={month} value={month}>
+                  {month}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="tabs" role="tablist" aria-label="Loại chứng từ">
+            {DOC_TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                aria-selected={docTab === item.id}
+                data-testid={item.testId}
+                className="tabs__tab"
+                onClick={() => setDocTab(item.id)}
+              >
+                {item.label}
+              </button>
             ))}
-          </select>
-          <button
-            type="button"
-            className="money-span__chip"
-            data-testid="blowing-view-cash"
-            aria-pressed={view === "cash"}
-            onClick={() => handleView("cash")}
-          >
-            Sổ quỹ
-          </button>
-          <button
-            type="button"
-            className="money-span__chip"
-            data-testid="blowing-view-documents"
-            aria-pressed={view === "documents"}
-            onClick={() => handleView("documents")}
-          >
-            Chứng từ
-          </button>
+          </div>
+          <div className="catalog-toolbar__actions">
+            <SearchField
+              testId="blowing-search"
+              searchLabel="Tìm chứng từ"
+              placeholder={labelFor("field", "search_hint")}
+              query={query}
+              onQuery={setQuery}
+            />
+            <button
+              type="button"
+              className="money-span__chip"
+              data-testid="blowing-seller-all"
+              aria-pressed={sellerFilter === null}
+              onClick={() => setSellerFilter(null)}
+            >
+              Tất cả
+            </button>
+            <button
+              type="button"
+              className="money-span__chip"
+              data-testid="blowing-seller-van-phat"
+              aria-pressed={sellerFilter === "van_phat"}
+              onClick={() => setSellerFilter(sellerFilter === "van_phat" ? null : "van_phat")}
+            >
+              Vạn Phát
+            </button>
+            <button
+              type="button"
+              className="money-span__chip"
+              data-testid="blowing-seller-tue-nhi"
+              aria-pressed={sellerFilter === "tue_nhi"}
+              onClick={() => setSellerFilter(sellerFilter === "tue_nhi" ? null : "tue_nhi")}
+            >
+              Tuệ Nhi
+            </button>
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid="blowing-open-compose-doc"
+              onClick={() => handlePanel(docTab === "purchase" ? "purchase" : docTab === "output" ? "output" : "sale")}
+            >
+              Tạo chứng từ
+            </button>
+          </div>
         </div>
-        <div className="money-filter__tools">
-          <SearchField
-            testId="blowing-search"
-            searchLabel="Tìm kiếm"
-            placeholder="Tìm kiếm"
-            query={query}
-            onQuery={setQuery}
-          />
-          <button type="button" className="button button--primary" data-testid="blowing-open-compose" onClick={handleOpenCompose}>
-            {labelFor("action", "create_voucher")}
-          </button>
-          <button type="button" className="button" data-testid="blowing-open-output" onClick={() => handlePanel("output")}>
-            {labelFor("action", "record_blowing_output")}
-          </button>
-          <button type="button" className="button" data-testid="blowing-open-sale" onClick={() => handlePanel("sale")}>
-            {labelFor("action", "create_film_sale")}
-          </button>
-          <button
-            type="button"
-            className="button"
-            data-testid="blowing-open-purchase"
-            onClick={() => handlePanel("purchase")}
-          >
-            {labelFor("action", "record_film_purchase")}
-          </button>
-          <button type="button" className="button" data-testid="blowing-open-expense" onClick={() => handlePanel("expense")}>
-            {labelFor("action", "create_blowing_expense")}
-          </button>
-          <button type="button" className="button" data-testid="blowing-open-close" onClick={() => handlePanel("close")}>
-            {labelFor("action", "close_blowing_month")}
-          </button>
+      )}
+      {view === "cash" ? (
+        <div className="money-kpis" role="region" aria-label={labelFor("screen", "blowing")}>
+          <div className="money-kpi money-kpi--static" data-tone="receivable">
+            <span className="money-kpi__label">Doanh thu</span>
+            <span className="money-kpi__value">{formatDong(resolved.totals.revenue)}</span>
+          </div>
+          <div className="money-kpi money-kpi--static" data-tone="payable">
+            <span className="money-kpi__label">Chi phí</span>
+            <span className="money-kpi__value">{formatDong(resolved.totals.expense)}</span>
+          </div>
+          <div className="money-kpi money-kpi--static" data-tone="cashbook">
+            <span className="money-kpi__label">{labelFor("accounting_unit", "unit_result")}</span>
+            <span className="money-kpi__value">{formatDong(resolved.totals.result)}</span>
+          </div>
+          <div className="money-kpi money-kpi--static" data-tone="accounts">
+            <span className="money-kpi__label">{labelFor("accounting_unit", "blowing_fund")}</span>
+            <span className="money-kpi__value">{formatDong(desk.board.blowing.fund)}</span>
+          </div>
         </div>
-      </div>
-      <div className="money-kpis" role="region" aria-label={labelFor("screen", "blowing")}>
-        <div className="money-kpi money-kpi--static" data-tone="receivable">
-          <span className="money-kpi__label">Doanh thu</span>
-          <span className="money-kpi__value">{formatDong(resolved.totals.revenue)}</span>
-        </div>
-        <div className="money-kpi money-kpi--static" data-tone="payable">
-          <span className="money-kpi__label">Chi phí</span>
-          <span className="money-kpi__value">{formatDong(resolved.totals.expense)}</span>
-        </div>
-        <div className="money-kpi money-kpi--static" data-tone="cashbook">
-          <span className="money-kpi__label">{labelFor("accounting_unit", "unit_result")}</span>
-          <span className="money-kpi__value">{formatDong(resolved.totals.result)}</span>
-        </div>
-        <div className="money-kpi money-kpi--static" data-tone="accounts">
-          <span className="money-kpi__label">{labelFor("accounting_unit", "blowing_fund")}</span>
-          <span className="money-kpi__value">{formatDong(desk.board.blowing.fund)}</span>
-        </div>
-      </div>
+      ) : (
+        <p className="blowing-debt-memo" data-testid="blowing-debt-memo">
+          Người bán nợ Máy thổi: {formatDong(desk.board.blowingInternalDebts.total)} · Khách hàng nợ người bán:{" "}
+          {formatDong(desk.board.blowingReceivables.total)}
+          {desk.board.blowingInternalDebts.sellers.map((entry) => (
+            <span key={entry.seller}>
+              {" "}
+              · {labelFor("film_sale_buyer", entry.seller)} nợ {formatDong(entry.total)}
+            </span>
+          ))}
+        </p>
+      )}
       {error !== null && resolved.focus.mode === "shut" && panel === null && selectedSale === undefined ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}
@@ -259,9 +341,10 @@ export default function BlowingPage() {
         <BlowingTable rows={resolved.rows} query={query} month={resolved.month} onOpen={handleOpen} />
       ) : (
         <BlowingDocumentsTable
-          outputs={outputs}
-          sales={resolved.sales}
-          trades={desk.trades}
+          outputs={desk.outputs}
+          sales={visibleSales}
+          trades={visibleTrades}
+          docTab={docTab}
           query={query}
           onOpenSale={handleOpenSale}
           onOpenTrade={handleOpenTrade}
@@ -305,29 +388,16 @@ export default function BlowingPage() {
           onClose={handleCloseDrawer}
         />
       ) : null}
-      {panel === "output" ? (
-        <OutputForm materials={desk.materials} submitting={submitting} error={error} onClose={handleCloseDrawer} />
-      ) : null}
-      {panel === "sale" ? (
-        <FilmSaleForm
+      {panel === "sale" || panel === "purchase" || panel === "output" ? (
+        <BlowingDocumentDrawer
+          kind={panel}
           materials={desk.materials}
           parties={desk.parties}
           submitting={submitting}
           error={error}
+          onKindChange={(next) => handlePanel(next)}
           onClose={handleCloseDrawer}
         />
-      ) : null}
-      {panel === "purchase" ? (
-        <FilmPurchaseForm
-          materials={desk.materials}
-          parties={desk.parties}
-          submitting={submitting}
-          error={error}
-          onClose={handleCloseDrawer}
-        />
-      ) : null}
-      {panel === "expense" ? (
-        <ExpenseForm people={desk.people} submitting={submitting} error={error} onClose={handleCloseDrawer} />
       ) : null}
       {panel === "close" ? (
         <CloseMonthForm

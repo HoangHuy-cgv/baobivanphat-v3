@@ -35,8 +35,11 @@ function saleView(
     id: row.id,
     code: row.code,
     buyer: row.buyer as FilmSaleView["buyer"],
+    seller: row.buyer as FilmSaleView["seller"],
     partnerId: row.partnerId,
+    customerId: row.partnerId,
     partnerName,
+    customerName: partnerName,
     materialId: row.materialId,
     materialName,
     quantity: Number(row.quantityMicros) / 1_000_000,
@@ -70,23 +73,24 @@ export async function filmSaleViews(env: Env): Promise<FilmSaleView[]> {
 }
 
 async function parseSaleCreate(env: Env, raw: Record<string, unknown>): Promise<FilmSaleCreate> {
-  const buyer = raw.buyer;
+  const buyer = textOrNull(raw.seller) ?? raw.buyer;
+  const customerId = textOrNull(raw.customerId) ?? textOrNull(raw.partnerId);
   let party: FilmSaleParty;
   if (buyer === "van_phat") {
-    const partnerId = textOrNull(raw.partnerId);
+    const partnerId = customerId;
     if (partnerId !== null) {
       const partner = await readPartner(env, partnerId);
       if (!partner?.active) throw new MoneyError("invalid_partner", `${partnerId} names no active partner`);
     }
     party = { buyer, partnerId };
   } else if (buyer === "tue_nhi") {
-    const partnerId = textOrNull(raw.partnerId);
+    const partnerId = customerId;
     if (partnerId === null) throw new MoneyError("invalid_partner", "Tue Nhi film sale requires a partner");
     const partner = await readPartner(env, partnerId);
     if (!partner?.active) throw new MoneyError("invalid_partner", `${partnerId} names no active partner`);
     party = { buyer, partnerId };
   } else {
-    throw new MoneyError("invalid_film_sale", `${String(buyer)} is not a film sale buyer`);
+    throw new MoneyError("invalid_film_sale", `${String(raw.seller ?? raw.buyer)} is not a film sale buyer`);
   }
 
   const materialId = textOrNull(raw.materialId);

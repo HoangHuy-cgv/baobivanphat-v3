@@ -5,6 +5,37 @@
   overflow: hidden;
 }
 
+.money-page--docs {
+  gap: 8px;
+}
+
+.doc-pill {
+  display: inline-block;
+  font-size: var(--text-compact);
+  font-weight: var(--weight-semibold);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.doc-pill--sale {
+  color: var(--success, #34d399);
+}
+
+.doc-pill--purchase {
+  color: var(--warning);
+}
+
+.doc-pill--cancel {
+  color: var(--danger);
+}
+
+.blowing-debt-memo {
+  margin: 0;
+  font-size: var(--text-compact);
+  color: var(--text-muted);
+}
+
 .money-filter {
   display: flex;
   flex-wrap: wrap;

@@ -62,6 +62,7 @@ export function TransferFields({
         disabledOption={fromAccount}
         onChange={setToAccount}
       />
+      {defaultUnit !== undefined ? null : (
       <ChoiceButtons
         label={labelFor("accounting_unit", "unit")}
         testId="money-transfer-unit"
@@ -69,6 +70,7 @@ export function TransferFields({
         options={UNIT_CHOICES.map((id) => ({ id, label: unitLabel(id) }))}
         onChange={setUnit}
       />
+      )}
       <AmountBox
         label={labelFor("field", "amount")}
         prefix={labelFor("field", "amount")}
