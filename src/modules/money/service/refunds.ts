@@ -13,7 +13,7 @@ import {
 import { textOrNull, type Env } from "../../platform/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import type { RefundTarget } from "../model/refund.ts";
-import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 import { buildVoucherView, moneyFail, remainingRefundCredit } from "./vouchers.ts";
 
 type RefundSource = {
@@ -93,7 +93,7 @@ export async function createCashRefund(
   if (permissionLevel(session, "create_cash_refund") === "deny") return forbidden();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_partner", "a refund names its customer");
     }

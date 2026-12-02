@@ -25,7 +25,7 @@ import {
   SupplyError,
   type StockMovement,
 } from "../../supply/public.ts";
-import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
 
 const MICROS = 1_000_000;
@@ -207,7 +207,7 @@ export async function createFilmPurchase(
   if (!session) return unauthorized();
   if (permissionLevel(session, "record_film_purchase") !== "allow") return forbidden();
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (raw === null || typeof raw !== "object") {
       throw new MoneyError("invalid_film_sale", "film purchase payload required");
     }
@@ -293,7 +293,7 @@ export async function cancelFilmPurchase(
       throw new MoneyError("invalid_film_sale_state", `${current.code} is not cancellable`);
     }
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (reason === null) throw new MoneyError("missing_reason", "cancelling a film purchase requires a reason");
     await appendStockMovements(

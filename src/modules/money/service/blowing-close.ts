@@ -14,7 +14,7 @@ import {
   forbidden,
   json,
   permissionLevel,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -107,7 +107,7 @@ export async function closeBlowingMonth(
   if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const month = raw !== null && isMonth(raw.month) ? raw.month.trim() : "";
     const stored = await closeBlowingMonthRecord(env, month, session.employeeId, now);
     return json({ close: toView(stored) }, 201);

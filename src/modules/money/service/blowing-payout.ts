@@ -20,7 +20,7 @@ import {
   forbidden,
   json,
   permissionLevel,
-  readJson,
+  readJsonRecord,
   sessionFor,
   unauthorized,
 } from "./session.ts";
@@ -37,7 +37,7 @@ export async function createBlowingPayout(
   if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const rawMonth = raw?.month;
     const month = isMonth(rawMonth) ? rawMonth.trim() : null;
     if (month === null) {

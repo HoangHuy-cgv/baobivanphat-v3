@@ -56,7 +56,7 @@ import { readOrderCodes, readOrderSnapshot } from "../../sales/public.ts";
 import { readSupplierDocumentCodes } from "../../supply/public.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import { refundCreditFor } from "./refund-credit.ts";
-import { forbidden, json, permissionLevel, readJson, sessionFor, unauthorized } from "./session.ts";
+import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 
 export async function remainingRefundCredit(
   env: Env,
@@ -330,7 +330,7 @@ export async function createCashReceiptVoucher(
   if (!session) return unauthorized();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_voucher_amount", "voucher payload must be an object");
     }
@@ -460,7 +460,7 @@ export async function updateDraftVoucher(
     const action = current.kind === "receive" ? "record_money_in_voucher" : "record_payment_voucher";
     if (permissionLevel(session, action) !== "allow") return forbidden();
 
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_voucher_amount", "edit payload must be an object");
     }
@@ -771,7 +771,7 @@ export async function cancelVoucher(
     }
     await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
 
-    const body = (await readJson(request)) as Record<string, unknown> | null;
+    const body = await readJsonRecord(request);
     const reason = body !== null && typeof body === "object" ? textOrNull(body.reason) : null;
 
     if (current.state === "draft") {
@@ -838,7 +838,7 @@ export async function allocateVoucherToOrder(
       );
     }
     await assertBlowingMonthOpen(env, parseAccountingUnit(current.unit), current.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_allocation", "allocation payload required");
     }
@@ -914,7 +914,7 @@ export async function unlinkVoucherLine(
       throw new MoneyError("settled_month_locked", "cannot unlink a settlement voucher");
     }
     await assertBlowingMonthOpen(env, parseAccountingUnit(voucher.unit), voucher.createdAt);
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     const reason = raw !== null && typeof raw === "object" ? textOrNull(raw.reason) : null;
     if (voucher.state === "posted" && reason === null) {
       throw new MoneyError("missing_reason", "unlinking a posted allocation requires a reason");
@@ -1007,7 +1007,7 @@ export async function createCashPaymentVoucher(
   if (!session) return unauthorized();
 
   try {
-    const raw = (await readJson(request)) as Record<string, unknown> | null;
+    const raw = await readJsonRecord(request);
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_category", "a payment voucher names its category");
     }
