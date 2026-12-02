@@ -70,18 +70,6 @@ export type ScrapSaleView = {
   cancelReason: string | null;
 };
 
-export const STOCK_MOVES = [
-  "receipt",
-  "issue",
-  "issue_return",
-  "scrap_in",
-  "delivery",
-  "supplier_return",
-  "adjustment",
-  "production_in",
-  "print_writeoff",
-] as const;
-
 export type {
   DeliveryBoard,
   DeliveryCandidate,

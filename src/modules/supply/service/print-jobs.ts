@@ -2,6 +2,8 @@ import { and, eq, inArray, ne } from "drizzle-orm";
 
 import { allocateCode, recordChange, recordFields, type Actor, type Env } from "../../platform/public.ts";
 import {
+  parsePrintJobState,
+  parsePrintUnit,
   printJobAmount,
   printJobStateAfterReturns,
   SupplyError,
@@ -57,13 +59,13 @@ function toRecord(job: JobRow, lineRows: readonly LineRow[]): PrintJobRecord {
       salesOrderLineId: line.salesOrderLineId,
       productId: line.productId,
       name: line.name,
-      unit: line.unit as PrintUnit,
+      unit: parsePrintUnit(line.unit),
       sentMicros: line.sentMicros,
       returnedMicros: line.returnedMicros,
       damagedMicros: line.damagedMicros,
       unitPrice: line.unitPrice,
     }));
-  const state = job.state as PrintJobState;
+  const state = parsePrintJobState(job.state);
   return {
     id: job.id,
     code: job.code,

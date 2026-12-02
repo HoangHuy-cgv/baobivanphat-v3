@@ -8,21 +8,21 @@ import {
   SalesError,
 } from "../../sales/public.ts";
 import { allowed, json, optionalText, readBody, withSession } from "./session.ts";
+import { isRecord } from "../model/record.ts";
 
 function parseLines(raw: unknown): { lineId: string; quantity: string | number }[] {
   if (!Array.isArray(raw) || raw.length === 0) {
     throw new SalesError("invalid_quantity", "a delivery carries at least one line");
   }
   return raw.map((entry) => {
-    if (entry === null || typeof entry !== "object") {
+    if (!isRecord(entry)) {
       throw new SalesError("invalid_quantity", "a delivery line is an object");
     }
-    const item = entry as Record<string, unknown>;
-    const lineId = optionalText(item.lineId);
+    const lineId = optionalText(entry.lineId);
     if (lineId === null) {
       throw new SalesError("line_not_found", "a delivery line names its order line");
     }
-    const quantity = item.quantity;
+    const quantity = entry.quantity;
     if (typeof quantity !== "string" && typeof quantity !== "number") {
       throw new SalesError("invalid_quantity", "a delivery line carries a quantity");
     }

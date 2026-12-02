@@ -160,8 +160,8 @@ export async function readStockPeriodTotals(
     .all<{
       material_id: string | null;
       product_id: string | null;
-      warehouse: string;
-      unit: string;
+      warehouse: StockWarehouse;
+      unit: StockUnit;
       opening: number;
       in_qty: number;
       out_qty: number;
@@ -169,8 +169,8 @@ export async function readStockPeriodTotals(
   return (result.results ?? []).map((row) => ({
     materialId: row.material_id,
     productId: row.product_id,
-    warehouse: row.warehouse as StockWarehouse,
-    unit: row.unit as StockUnit,
+    warehouse: row.warehouse,
+    unit: row.unit,
     openingMicros: Number(row.opening),
     inMicros: Number(row.in_qty),
     outMicros: Number(row.out_qty),
@@ -204,26 +204,26 @@ export async function readStockLedgerRows(
     .bind(...params)
     .all<{
       id: string;
-      move: string;
+      move: StockMove;
       material_id: string | null;
       product_id: string | null;
-      warehouse: string;
-      unit: string;
+      warehouse: StockWarehouse;
+      unit: StockUnit;
       quantity_micros: number;
-      reference_type: string;
+      reference_type: StockReferenceType;
       reference_id: string;
       reference_line_id: string | null;
       created_at: number;
     }>();
   return (result.results ?? []).map((row) => ({
     id: row.id,
-    move: row.move as StockMove,
+    move: row.move,
     materialId: row.material_id,
     productId: row.product_id,
-    warehouse: row.warehouse as StockWarehouse,
-    unit: row.unit as StockUnit,
+    warehouse: row.warehouse,
+    unit: row.unit,
     quantityMicros: Number(row.quantity_micros),
-    referenceType: row.reference_type as StockReferenceType,
+    referenceType: row.reference_type,
     referenceId: row.reference_id,
     referenceLineId: row.reference_line_id,
     createdAt: new Date(Number(row.created_at) * 1000),
@@ -241,14 +241,14 @@ export async function readStockAverageCosts(env: Env): Promise<StockAverageCost[
   ).all<{
     material_id: string | null;
     product_id: string | null;
-    warehouse: string;
+    warehouse: StockWarehouse;
     cost: number;
     qty: number;
   }>();
   return (result.results ?? []).map((row) => ({
     materialId: row.material_id,
     productId: row.product_id,
-    warehouse: row.warehouse as StockWarehouse,
+    warehouse: row.warehouse,
     costMicros: Number(row.cost),
     quantityMicros: Number(row.qty),
   }));
@@ -286,6 +286,6 @@ export async function readStockLatestUnit(
     "select unit from stock_ledger_entry where material_id is ? and product_id is ? order by created_at desc, id desc limit 1",
   )
     .bind(materialId, productId)
-    .first<{ unit: string }>();
-  return row === null ? null : (row.unit as StockUnit);
+    .first<{ unit: StockUnit }>();
+  return row === null ? null : row.unit;
 }
