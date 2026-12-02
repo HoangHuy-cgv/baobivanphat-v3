@@ -1,21 +1,7 @@
 import { labelFor } from "../../../labels/index.ts";
 import { CatalogTable, SmartDate } from "../../platform/public.ts";
-import { formatMoney, formatNumber } from "./format.ts";
+import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView, StockUnitFilter } from "./types.ts";
-
-function statusTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
-  switch (state) {
-    case "ordered":
-    case "partial_receipt":
-      return "warning";
-    case "received":
-      return "success";
-    case "cancel":
-      return "danger";
-    default:
-      return "muted";
-  }
-}
 
 export function StockPurchaseTab({
   orders,
@@ -76,7 +62,7 @@ export function StockPurchaseTab({
               <td>{order.lines.map((l) => l.name).join(", ")}</td>
               <td className="num">
                 <div>
-                  {formatNumber(totalOrdered)} {labelFor("unit", unit as never)}
+                  {formatNumber(totalOrdered)} {labelFor("unit", unit)}
                 </div>
                 <div className="inline-progress">
                   <div className="inline-progress__bar">
@@ -95,7 +81,7 @@ export function StockPurchaseTab({
                   : labelFor("accounting_unit", "van_phat")}
               </td>
               <td className="center">
-                <span className={`status-pill status-pill--${statusTone(order.state)}`}>
+                <span className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}>
                   {labelFor("purchase_order_state", order.state)}
                 </span>
               </td>

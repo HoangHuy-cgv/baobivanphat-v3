@@ -1,22 +1,8 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { Drawer, SmartDate } from "../../platform/public.ts";
-import { formatMoney, formatNumber } from "./format.ts";
+import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
-
-function statusTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
-  switch (state) {
-    case "ordered":
-    case "partial_receipt":
-      return "warning";
-    case "received":
-      return "success";
-    case "cancel":
-      return "danger";
-    default:
-      return "muted";
-  }
-}
 
 export function PurchaseOrderViewDrawer({
   isOpen,
@@ -139,7 +125,7 @@ export function PurchaseOrderViewDrawer({
       title={order.supplier.name}
       status={
         <span
-          className={`status-pill status-pill--${statusTone(order.state)}`}
+          className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}
           data-testid="po-view-status"
         >
           {labelFor("purchase_order_state", order.state)}

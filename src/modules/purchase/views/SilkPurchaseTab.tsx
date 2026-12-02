@@ -1,24 +1,7 @@
 import { labelFor } from "../../../labels/index.ts";
 import { CatalogTable, SmartDate } from "../../platform/public.ts";
-import { formatMoney, formatNumber } from "./format.ts";
-import type { PrintJobView, SilkQueueItem, SilkQueueOrderLine } from "./types.ts";
-
-function jobTone(state: PrintJobView["state"]): "warning" | "success" | "danger" | "muted" | "primary" {
-  switch (state) {
-    case "job_draft":
-      return "muted";
-    case "sent":
-      return "primary";
-    case "partial":
-      return "warning";
-    case "closed":
-      return "success";
-    case "cancel":
-      return "danger";
-    default:
-      return "muted";
-  }
-}
+import { formatMoney, formatNumber, printJobTone } from "./format.ts";
+import type { SilkQueueItem, SilkQueueOrderLine } from "./types.ts";
 
 export function SilkPurchaseTab({
   items,
@@ -141,7 +124,7 @@ export function SilkPurchaseTab({
               </td>
               <td className="num">{formatMoney(job.amount)}</td>
               <td className="center">
-                <span className={`status-pill status-pill--${jobTone(job.state)}`}>
+                <span className={`status-pill status-pill--${printJobTone(job.state)}`}>
                   {labelFor("print_job_state", job.state)}
                 </span>
               </td>

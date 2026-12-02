@@ -1,21 +1,7 @@
 import { labelFor } from "../../../labels/index.ts";
 import { CatalogTable, SmartDate } from "../../platform/public.ts";
-import { formatMoney, formatNumber } from "./format.ts";
-import type { OrderQueueItem, OrderQueueNeed, PurchaseOrderView } from "./types.ts";
-
-function statusTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
-  switch (state) {
-    case "ordered":
-    case "partial_receipt":
-      return "warning";
-    case "received":
-      return "success";
-    case "cancel":
-      return "danger";
-    default:
-      return "muted";
-  }
-}
+import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
+import type { OrderQueueItem, OrderQueueNeed } from "./types.ts";
 
 export function OrderPurchaseTab({
   items,
@@ -101,7 +87,7 @@ export function OrderPurchaseTab({
           const totalOrdered = order.lines.reduce((acc, l) => acc + l.quantity, 0);
           const totalNetReceived = order.lines.reduce((acc, l) => acc + l.netReceived, 0);
           const ratio = totalOrdered > 0 ? Math.min(100, Math.round((totalNetReceived / totalOrdered) * 100)) : 0;
-          const unit = order.lines[0]?.unit ? ` ${labelFor("unit", order.lines[0].unit as never)}` : "";
+          const unit = order.lines[0]?.unit ? ` ${labelFor("unit", order.lines[0].unit)}` : "";
 
           return (
             <tr
@@ -130,7 +116,7 @@ export function OrderPurchaseTab({
               <td>{order.supplier.name}</td>
               <td className="num">{formatMoney(order.amount)}</td>
               <td className="center">
-                <span className={`status-pill status-pill--${statusTone(order.state)}`}>
+                <span className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}>
                   {labelFor("purchase_order_state", order.state)}
                 </span>
               </td>
