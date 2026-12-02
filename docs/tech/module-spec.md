@@ -22,10 +22,10 @@ src/modules/<name>/
   service/      Database reads/writes, transactional consistency, and storage calls
   views/        React screens (List + Drawer using platform UI kit; no DB/service imports)
   public.ts     Explicit cross-module code contract (the ONLY TypeScript file other modules may import)
-  public.css    Explicit cross-module stylesheet surface (the ONLY stylesheet other modules may import)
+  public.css    Explicit cross-module stylesheet (the ONLY stylesheet other modules may import)
 ```
 
-The current modules are those under `src/modules/`; `check-architecture.mjs` reads the actual imports and verifies they form an acyclic DAG, and that another module is reachable only through its `public.ts` or `public.css`. There is no separate boundary declaration to keep in sync. Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or persistence surface.
+The current modules are those under `src/modules/`; `check-architecture.mjs` reads the actual imports and verifies they form an acyclic DAG, and that another module is reachable only through its `public.ts` or `public.css`. There is no separate boundary declaration to keep in sync. Note that optional files (`routes.ts`, `entry.tsx`, `schema.ts`, `views/`) are omitted when a module has no HTTP, UI, or stored tables.
 
 ## 2.1 Name fields
 
