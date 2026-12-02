@@ -324,6 +324,140 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await expect(page.getByTestId("purchase-tab-order")).toBeVisible();
 });
 
+test("PO order-driven create-receive-reload-reread: stored supplier/line/status survive a fresh load", { tag: ["@P2"] }, async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  await establishSession(page, DIRECTOR);
+
+  const stamp = Date.now();
+  const customerRes = await page.request.post("/api/catalog/partners", {
+    data: { name: `KH Reread ${stamp}`, roles: ["customer"], customerPaymentMode: "postpaid" },
+  });
+  expect(customerRes.status()).toBe(201);
+  const { partner: customer } = (await customerRes.json()) as { partner: { id: string } };
+
+  const supplierRes = await page.request.post("/api/catalog/partners", {
+    data: { name: `NCC Reread ${stamp}`, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "credit" },
+  });
+  expect(supplierRes.status()).toBe(201);
+  const { partner: supplier } = (await supplierRes.json()) as { partner: { id: string } };
+
+  const materialRes = await page.request.post("/api/catalog/materials", {
+    data: { name: `Mang Reread ${stamp}`, group: "film", unit: "kg" },
+  });
+  expect(materialRes.status()).toBe(201);
+  const { material } = (await materialRes.json()) as { material: { id: string } };
+
+  const productRes = await page.request.post("/api/catalog/products", {
+    data: {
+      name: `Tui don Reread ${stamp}`,
+      productGroup: "single_film_pouch",
+      printType: "silk_screen",
+      pouchStyle: "flat_open_bag",
+      sealType: "back_center",
+      closure: "open",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      sellingPrice: "45000",
+    },
+  });
+  expect(productRes.status()).toBe(201);
+  const { product } = (await productRes.json()) as { product: { id: string } };
+
+  await page.request.post(`/api/catalog/products/${product.id}/bom`, {
+    data: { lines: [{ materialId: material.id, quantity: "1", unit: "kg" }] },
+  });
+
+  const orderRes = await page.request.post("/api/sales/orders", {
+    data: {
+      customerId: customer.id,
+      brand: `Hieu Reread ${stamp}`,
+      orderType: "new_print",
+      designFileKey: "design/test-reread.png",
+      lines: [{ productId: product.id, productName: `Tui don Reread ${stamp}`, quantity: "500", unitPrice: "45000" }],
+    },
+  });
+  expect(orderRes.status()).toBe(201);
+  const { order: salesOrder } = (await orderRes.json()) as { order: { id: string } };
+
+  const confirmRes = await page.request.post(`/api/sales/orders/${salesOrder.id}/confirm`);
+  expect(confirmRes.status()).toBe(200);
+
+  let poId = "";
+  await test.step("director creates the PO from the sales need through the UI", async () => {
+    await page.goto("/purchase");
+    const needRow = page.getByTestId(`need-row-${salesOrder.id}`);
+    await expect(needRow).toBeVisible();
+    await needRow.getByTestId("need-create-po-btn").click();
+    await expect(page.locator(".drawer-panel")).toBeVisible();
+    await page.getByTestId("po-supplier-select").selectOption(supplier.id);
+    const [created] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === "/api/purchase/orders" &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("po-create-submit-btn").click(),
+    ]);
+    expect(created.status()).toBe(201);
+    const poRow = page.locator(`tr[data-testid^="po-row-"]`).first();
+    await expect(poRow).toBeVisible();
+    await expect(poRow).toContainText(`NCC Reread ${stamp}`);
+    poId = (await poRow.getAttribute("data-testid"))?.replace(/^po-row-/, "") ?? "";
+    expect(poId).not.toBe("");
+    await page.screenshot({ path: path.join(test.info().outputDir, "purchase-reread-created-1920.png"), fullPage: false });
+  });
+
+  await test.step("director posts a partial receipt through the UI (one-step Nhập kho) -> Nhận một phần", async () => {
+    await page.locator(`tr[data-testid="po-row-${poId}"]`).click();
+    await expect(page.locator(".drawer-panel")).toBeVisible();
+    await expect(page.getByTestId("po-view-status")).toHaveText("Đã đặt");
+    await page.getByTestId("po-receive-open-btn").click();
+    await expect(page.getByTestId("inline-receive-panel")).toBeVisible();
+    const receiveInput = page.locator('input[data-testid^="receive-qty-input-"]').first();
+    await receiveInput.fill("400");
+    const [posted] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === `/api/purchase/orders/${poId}/receipts` &&
+          response.request().method() === "POST",
+      ),
+      page.getByTestId("receive-submit-btn").click(),
+    ]);
+    expect(posted.status()).toBe(201);
+    await expect(page.getByTestId("po-view-status")).toHaveText("Nhận một phần");
+    await page.screenshot({ path: path.join(test.info().outputDir, "purchase-reread-received-1920.png"), fullPage: false });
+  });
+
+  await test.step("reload re-reads the stored PO: row, drawer, and storage agree", async () => {
+    await page.reload();
+    const poRow = page.locator(`tr[data-testid="po-row-${poId}"]`);
+    await expect(poRow).toBeVisible();
+    await expect(poRow).toContainText(`NCC Reread ${stamp}`);
+    await expect(poRow).toContainText("Nhận một phần");
+    await poRow.click();
+    await expect(page.locator(".drawer-panel")).toBeVisible();
+    await expect(page.getByTestId("po-view-status")).toHaveText("Nhận một phần");
+    await page.screenshot({ path: path.join(test.info().outputDir, "purchase-reread-reloaded-1920.png"), fullPage: false });
+
+    const reread = await page.request.get(`/api/purchase/orders/${poId}`);
+    expect(reread.status()).toBe(200);
+    const { order: stored } = (await reread.json()) as {
+      order: { code: string; state: string; lines: Array<{ quantity: number; received: number }> };
+    };
+    expect(stored.code).toMatch(/^PO-\d{4}-\d{3}$/);
+    expect(stored.state).toBe("partial_receipt");
+    expect(stored.lines.reduce((sum, line) => sum + line.quantity, 0)).toBe(500);
+    expect(stored.lines.reduce((sum, line) => sum + line.received, 0)).toBe(400);
+  });
+});
+
 test("a silk job prices a stocked pouch by size class and its return writes off with an ex-VAT payable", { tag: ["@R1", "@R3", "@R4", "@R5", "@R6"] }, async ({
   page,
   request,

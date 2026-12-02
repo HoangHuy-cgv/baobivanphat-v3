@@ -14,6 +14,7 @@ permissions:
   contents: read
   pull-requests: read
   checks: read
+  actions: read
 
 concurrency:
   group: check-${{ github.event.pull_request.number || github.ref }}
@@ -61,7 +62,8 @@ jobs:
       !cancelled() &&
       github.event.action != 'edited' &&
       needs.scope.result == 'success' &&
-      needs.scope.outputs.browser == 'true' 
+      needs.scope.outputs.verify != 'false' &&
+      needs.scope.outputs.browser == 'true'
     timeout-minutes: 25
     defaults:
       run:
@@ -160,6 +162,8 @@ jobs:
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
           PR_UI: ${{ needs.scope.outputs.ui }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/check-pr-evidence.mjs
 
   scope:
@@ -247,7 +251,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           if [ "$EVENT_NAME" = "push" ]; then
-            merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq "map(select(.merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")) | length")
+            merged=0
+            for i in 1 2 3 4 5; do
+              merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq "map(select(.merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")) | length" 2>/dev/null || echo 0)
+              if [ "$merged" -gt 0 ]; then break; fi
+              if [ "$i" -lt 5 ]; then sleep 5; fi
+            done
             if [ "$merged" -gt 0 ]; then
               echo "verify=false" >> "$GITHUB_OUTPUT"
               echo "Push SHA belongs to a merged pull request."

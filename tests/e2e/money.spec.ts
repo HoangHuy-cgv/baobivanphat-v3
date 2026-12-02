@@ -475,3 +475,99 @@ test("an inactive supplier is refused on a payment and on a supplier refund", { 
   expect(refundReply.status()).toBe(400);
   expect(((await refundReply.json()) as { error: string }).error).toBe("invalid_partner");
 });
+
+test("M1 accountant receipt posts to ledger and survives reload with code/status/balance", { tag: ["@M1"] }, async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  await establishSession(page, DIRECTOR);
+
+  const stamp = Date.now();
+  const customerName = `KH Money Reread ${stamp}`;
+  const note = `Journey receipt ${stamp}`;
+  const amount = 2500000;
+
+  const customerReply = await page.request.post("/api/catalog/partners", {
+    data: { name: customerName, roles: ["customer"], customerPaymentMode: "postpaid" },
+  });
+  expect(customerReply.status()).toBe(201);
+  const { partner: customer } = (await customerReply.json()) as { partner: { id: string } };
+
+  const boardBefore = (await (await page.request.get("/api/money/board")).json()) as {
+    accounts: { total: number };
+  };
+  const totalBefore = boardBefore.accounts.total;
+
+  await establishSession(page, ACCOUNTANT);
+
+  let voucher!: { id: string; code: string; state: string };
+  await test.step("accountant creates a receipt via the compose drawer (UI)", async () => {
+    await page.goto("/money");
+    await page.getByTestId("money-open-compose").click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByTestId("money-receive-category").getByRole("button", { name: /Thu khách/ })).toHaveAttribute("aria-pressed", "true");
+    await drawer.getByTestId("money-receive-partner").selectOption(customer.id);
+    await drawer.getByTestId("money-receive-amount").fill(String(amount));
+    await drawer.getByTestId("money-receive-note").fill(note);
+    const [createRes] = await Promise.all([
+      page.waitForResponse(
+        (res) => new URL(res.url()).pathname === "/api/money/vouchers" && res.request().method() === "POST",
+      ),
+      drawer.getByRole("button", { name: "Lập phiếu thu", exact: true }).click(),
+    ]);
+    expect(createRes.status()).toBe(201);
+    ({ voucher } = (await createRes.json()) as {
+      voucher: { id: string; code: string; state: string };
+    });
+    expect(voucher.code).toMatch(/^PT-\d{4}-\d{3}$/);
+    await expect(drawer).toContainText(customerName);
+    await expect(drawer).toContainText("Đã ghi sổ");
+  });
+
+  const boardAfter = (await (await page.request.get("/api/money/board")).json()) as {
+    accounts: { total: number };
+    vouchers: { code: string }[];
+  };
+  expect(boardAfter.accounts.total - totalBefore).toBe(amount);
+  expect(boardAfter.vouchers.map((entry) => entry.code)).toContain(voucher.code);
+
+  await test.step("ledger shows the posted receipt", async () => {
+    await page.goto("/money");
+    const ledger = page.getByTestId("money-ledger-table");
+    await expect(ledger).toContainText(customerName);
+    await expect(ledger).toContainText("2.500.000 đ");
+    await expect(ledger).toContainText("Đã ghi sổ");
+    await page.screenshot({ path: `${test.info().outputDir}/m1-receipt-posted-ledger.png`, fullPage: false });
+  });
+
+  await test.step("reload re-reads the same row, drawer re-reads code-adjacent fields", async () => {
+    await page.reload();
+    const ledger = page.getByTestId("money-ledger-table");
+    await expect(ledger).toContainText(customerName);
+    await expect(ledger).toContainText("2.500.000 đ");
+
+    await ledger.getByTestId("money-ledger-row").filter({ hasText: customerName }).first().click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer).toContainText(customerName);
+    await expect(drawer).toContainText(note);
+    await expect(drawer).toContainText("Đã ghi sổ");
+    await page.screenshot({ path: `${test.info().outputDir}/m1-receipt-drawer-reread.png`, fullPage: false });
+  });
+
+  await test.step("voucher no/status re-read from storage, accounts tab carries the total", async () => {
+    const rereadReply = await page.request.get(`/api/money/vouchers/${voucher.id}`);
+    expect(rereadReply.status()).toBe(200);
+    const { voucher: reread } = (await rereadReply.json()) as {
+      voucher: { code: string; state: string };
+    };
+    expect(reread.code).toBe(voucher.code);
+    expect(reread.state).toBe("posted");
+
+    await page.goto("/money");
+    await page.getByTestId("money-tab-accounts").click();
+    const sacomRow = page.locator('tr[data-account="sacom"]');
+    await expect(sacomRow).toContainText("2.500.000 đ");
+  });
+});

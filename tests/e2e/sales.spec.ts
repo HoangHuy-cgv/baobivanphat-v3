@@ -301,6 +301,80 @@ test("S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant G
 
 });
 
+test("S4 postpaid create-confirm-reload-reread: stored name/qty/status survive a fresh load", { tag: ["@S4"] }, async ({
+  browser,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  const director = await newPage(browser, DIRECTOR_PHONE);
+  const sellerId = await salesIdOf(director, SALES_PHONE);
+  const ngcsId = await seedPricedNgcs(director, stamp, "blue", "Túi NGCS xanh reread");
+  const customerId = await seedCustomer(director, stamp, sellerId, "postpaid", "Reread");
+  await director.context().close();
+
+  const sales = await newPage(browser, SALES_PHONE);
+  let order: { id: string; code: string };
+  await test.step("Sales creates a postpaid draft via UI (lands Nháp, no deposit gate)", async () => {
+    await sales.goto("/sales");
+    await sales.getByTestId("sales-create-open").click();
+    await sales.getByTestId("sales-customer-select").selectOption(customerId);
+    await sales.getByTestId("sales-group-tui_ngcs").click();
+    await sales.getByTestId("sales-brand-input").fill("Reread");
+    await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
+    await sales.getByTestId("sales-add-qty").fill("1000");
+    await sales.getByTestId("sales-add-line").click();
+    await sales.getByTestId("sales-design-input").fill("design/tui-ngcs-reread.png");
+
+    const [createRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) => new URL(res.url()).pathname === "/api/sales/orders" && res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-create-save").click(),
+    ]);
+    expect(createRes.status()).toBe(201);
+    order = ((await createRes.json()) as { order: { id: string; code: string } }).order;
+    expect(order.code).toMatch(/^DH-\d{4}-\d{3}$/);
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+    await captureEvidence(sales, "s4-postpaid-draft-nhap");
+  });
+
+  await test.step("Sales confirms to sale (postpaid needs no PT) -> Đã chốt", async () => {
+    const [confirmRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${order.id}/confirm` &&
+          res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-confirm").click(),
+    ]);
+    expect(confirmRes.status()).toBe(200);
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
+  });
+
+  await test.step("Reload re-reads the stored row: list shows name + Đã chốt", async () => {
+    await sales.goto("/sales");
+    await sales.reload();
+    const row = sales.getByTestId(`sales-row-${order.code}`);
+    await expect(row).toContainText(`Reread ${stamp}`);
+    await expect(row).toContainText("Đã chốt");
+    await captureEvidence(sales, "s4-postpaid-reload-reread");
+  });
+
+  await test.step("Fresh drawer load re-reads lines: name + 1.000 qty + Đã chốt", async () => {
+    const fresh = await newPage(browser, SALES_PHONE);
+    await fresh.goto(`/sales?open=${order.id}`);
+    await expect(fresh.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
+    await expect(fresh.getByTestId("sales-view-lines")).toContainText(`Túi NGCS xanh reread ${stamp}`);
+    await expect(fresh.getByTestId("sales-view-lines")).toContainText("1.000");
+    await captureEvidence(fresh, "s4-postpaid-drawer-reread");
+    await fresh.context().close();
+    await sales.context().close();
+  });
+});
+
 test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation", { tag: ["@S2", "@S3"] }, async ({
   browser,
   request,

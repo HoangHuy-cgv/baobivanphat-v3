@@ -804,3 +804,104 @@ test("an overrun bills the overrun and a credit order reports accessories with i
 
   await page.context().close();
 });
+
+test("a stock work order created in the drawer rereads its order and stock after reload", { tag: ["@M2"] }, async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  await newPage(page, DIRECTOR);
+  const { filmId } = await supplierWithFilm(page, stamp, 1000);
+
+  const product = await api(page, "POST", "/api/catalog/products", {
+    name: `Túi NGCS tồn kho ${stamp}`,
+    productGroup: "tui_ngcs",
+    printType: "silk_screen",
+    pouchStyle: "stand_up_pouch",
+    sealType: "back_center",
+    closure: "spout",
+    features: [],
+    handleType: "none",
+    lengthMm: "240",
+    widthMm: "160",
+    thicknessMic: "60",
+    bottomGussetMm: "40",
+    sizeClass: "large",
+    colour: "red",
+    cutPitchMm: "100",
+    sellingPrice: "9400",
+  });
+  expect(product.status).toBe(201);
+  const productId = must(product.product as { id: string } | undefined, "product").id;
+  const bom = await api(page, "POST", `/api/catalog/products/${productId}/bom`, {
+    lines: [{ materialId: filmId, quantity: "1.2" }],
+  });
+  expect(bom.status).toBe(200);
+
+  await page.goto("/production");
+  await page.getByTestId("production-create-open").click();
+  await page.getByTestId("production-create-origin-stock").click();
+  await page.getByTestId("production-product-select").selectOption(productId);
+  await page.getByTestId("production-quantity").fill("100");
+  const [created] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/production/orders" &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId("production-create-save").click(),
+  ]);
+  expect(created.status()).toBe(201);
+  const createdBody = (await created.json()) as { order: { id: string; code: string } };
+  const orderId = createdBody.order.id;
+  const orderCode = createdBody.order.code;
+  expect(orderCode).toMatch(/^SX-\d{4}-\d{3}$/);
+  await expect(page.getByTestId("production-view-pill")).toHaveText("Nháp lệnh");
+
+  const [approved] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/production/orders/${orderId}/approve`) &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId("production-approve").click(),
+  ]);
+  expect(approved.status()).toBe(200);
+  expect(closingOf(await stockRows(page), filmId)).toBe(880);
+  await closeDrawer(page);
+
+  await page.reload();
+  await expect(page.getByTestId("production-board")).toBeVisible();
+  await expect(
+    page.getByTestId(`production-row-cut-waiting`).getByTestId(`production-card-cut-${orderId}`),
+  ).toBeVisible();
+  await expect(page.getByTestId(`production-card-code-cut-${orderId}`)).toHaveText(orderCode);
+  await openCard(page, "cut", orderId);
+  await expect(page.getByTestId("production-view-pill")).toHaveText("Sẵn sàng");
+  await closeDrawer(page);
+
+  const reread = await api(page, "GET", `/api/production/orders/${orderId}`);
+  expect((reread.order as { state: string }).state).toBe("ready");
+  expect(closingOf(await stockRows(page), filmId)).toBe(880);
+
+  await openCard(page, "cut", orderId);
+  await addOutput(page, orderId, "cut", "100");
+  await completeStage(page, orderId, "cut", "0");
+  await addOutput(page, orderId, "accessories", "100");
+  await completeStage(page, orderId, "accessories", "0", "mono_film");
+  await closeOrder(page, orderId);
+  await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
+  await closeDrawer(page);
+
+  await page.reload();
+  await expect(page.getByTestId("production-board")).toBeVisible();
+  await expect(page.getByTestId(`production-card-cut-${orderId}`)).toHaveCount(0);
+  const stock = await stockRows(page);
+  expect(closingOf(stock, productId)).toBe(100);
+  expect(closingOf(stock, filmId)).toBe(880);
+
+  await page.context().close();
+});
