@@ -16,6 +16,8 @@ import { pathToFileURL } from "node:url";
 
 const RETRY_STATUSES = new Set([408, 425, 429, 500, 502, 503, 504]);
 
+const DEPLOY_CHECK_RUN_NAME = "Workers Builds: baobivanphat-v3";
+
 function eventData(name, event) {
   const data = {
     event: name,
@@ -56,6 +58,19 @@ function eventData(name, event) {
       url: event.review?.html_url ?? null,
       reviewer: event.review?.user?.login ?? null,
     });
+  } else if (name === "check_run") {
+    const checkRun = event.check_run ?? {};
+    Object.assign(data, {
+      name: checkRun.name ?? null,
+      conclusion: checkRun.conclusion ?? null,
+      status: checkRun.status ?? null,
+      check_run_id: checkRun.id ?? null,
+      head_sha: checkRun.head_sha ?? null,
+      head_branch: checkRun.check_suite?.head_branch ?? null,
+      url: checkRun.html_url ?? null,
+      details_url: checkRun.details_url ?? null,
+      summary: checkRun.output?.summary ?? null,
+    });
   }
 
   return data;
@@ -94,6 +109,18 @@ export function shouldSend(name, event, { pullRequestState, log = console.log } 
     }
   }
 
+  if (name === "check_run") {
+    const checkRun = event.check_run ?? {};
+    if (checkRun.name !== DEPLOY_CHECK_RUN_NAME) {
+      log(`check run name ${checkRun.name}; skipping.`);
+      return false;
+    }
+    if (checkRun.conclusion !== "failure") {
+      log(`check run conclusion ${checkRun.conclusion}; skipping.`);
+      return false;
+    }
+  }
+
   return true;
 }
 
@@ -117,6 +144,13 @@ export function deliveryKeyFor(eventName, event) {
   if (eventName === "pull_request_review") {
     const reviewId = event.review?.id;
     return reviewId != null ? `review:${reviewId}` : null;
+  }
+
+  if (eventName === "check_run") {
+    const checkRunId = event.check_run?.id;
+    // One notification per failed deploy check run: a re-delivery reuses the
+    // id, so OpenBot answers 200 and does not start a second run.
+    return checkRunId != null ? `deploy-failure:${checkRunId}` : null;
   }
 
   return null;
@@ -224,10 +258,24 @@ export function targetFor(eventName) {
     pull_request: "OPENBOT_PR_MERGED_URL",
     pull_request_review: "OPENBOT_REVIEW_URL",
     workflow_run: "OPENBOT_CHECK_FAILED_URL",
+    check_run: "OPENBOT_DEPLOY_FAILED_URL",
   }[eventName];
 
+  // GitHub Actions passes an unset secret as an empty string, which must fall
+  // through to the next URL instead of posting to nowhere.
+  const firstNonEmpty = (values) => {
+    for (const value of values) {
+      if (typeof value === "string" && value !== "") return value;
+    }
+    return undefined;
+  };
+
   return {
-    url: (specific ? process.env[specific] : undefined) ?? process.env.OPENBOT_WEBHOOK_URL,
+    url: firstNonEmpty([
+      specific ? process.env[specific] : undefined,
+      eventName === "check_run" ? process.env.OPENBOT_CHECK_FAILED_URL : undefined,
+      process.env.OPENBOT_WEBHOOK_URL,
+    ]),
     secret: process.env.OPENBOT_WEBHOOK_SECRET,
   };
 }
