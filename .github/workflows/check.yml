@@ -251,12 +251,41 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           if [ "$EVENT_NAME" = "push" ]; then
+            sha="$GITHUB_SHA"
             merged=0
-            for i in 1 2 3 4 5; do
-              merged=$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA/pulls" --jq "map(select(.merged_at != null and .merge_commit_sha == \"$GITHUB_SHA\")) | length" 2>/dev/null || echo 0)
-              if [ "$merged" -gt 0 ]; then break; fi
-              if [ "$i" -lt 5 ]; then sleep 5; fi
+            err_log="$(mktemp)"
+            # The merged PR object exists the instant the merge lands, while the
+            # commit->PR association behind commits/{sha}/pulls can lag minutes:
+            # runs 46923611645 (#313) and 46924913587 (#314) polled it 5x over
+            # ~25s, got 0 every time, and wrongly ran full verification on main.
+            # Query the closed-PR list first; keep the association index as fallback.
+            if closed=$(gh api "repos/$GH_REPO/pulls?state=closed&base=main&sort=updated&direction=desc&per_page=30" 2>"$err_log"); then
+              parsed=$(printf '%s' "$closed" | jq --arg sha "$sha" '[.[] | select(.merged_at != null and .merge_commit_sha == $sha)] | length' 2>"$err_log") || { echo "classify: closed-PR parse failed: $(cat "$err_log")"; parsed=0; }
+              merged="$parsed"
+              if [ "$merged" -gt 0 ]; then
+                echo "classify: $sha matches a closed merged PR (direct lookup)."
+              fi
+            else
+              echo "classify: closed-PR lookup failed: $(cat "$err_log")"
+            fi
+            for i in 1 2 3 4 5 6; do
+              if [ "$merged" -gt 0 ]; then
+                break
+              fi
+              if pulls=$(gh api "repos/$GH_REPO/commits/$sha/pulls" 2>"$err_log"); then
+                parsed=$(printf '%s' "$pulls" | jq --arg sha "$sha" 'map(select(.merged_at != null and .merge_commit_sha == $sha)) | length' 2>"$err_log") || { echo "classify: association parse failed (attempt $i): $(cat "$err_log")"; parsed=0; }
+                merged="$parsed"
+                if [ "$merged" -gt 0 ]; then
+                  echo "classify: $sha matches a merged PR (association lookup, attempt $i)."
+                fi
+              else
+                echo "classify: association lookup failed (attempt $i): $(cat "$err_log")"
+              fi
+              if [ "$merged" -le 0 ] && [ "$i" -lt 6 ]; then
+                sleep 10
+              fi
             done
+            rm -f "$err_log"
             if [ "$merged" -gt 0 ]; then
               echo "verify=false" >> "$GITHUB_OUTPUT"
               echo "Push SHA belongs to a merged pull request."
