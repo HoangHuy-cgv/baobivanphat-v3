@@ -2,6 +2,9 @@ import { useCallback, useId, useRef, type ReactNode } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
 
+const DRAWER_FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Drawer({
   isOpen,
   title,
@@ -20,20 +23,63 @@ export function Drawer({
   const titleId = useId();
   const close = useRef(onClose);
   close.current = onClose;
-  const openPanel = useCallback((node: HTMLDivElement | null) => {
-    if (node === null) return;
-    node.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) close.current();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+  const opener = useRef<HTMLElement | null>(null);
+
+  const restoreOpener = useCallback(() => {
+    if (opener.current !== null && opener.current.isConnected) opener.current.focus();
   }, []);
+
+  const handleClose = useCallback(() => {
+    close.current();
+    restoreOpener();
+  }, [restoreOpener]);
+
+  const openPanel = useCallback(
+    (node: HTMLDivElement | null) => {
+      if (node === null) return;
+      opener.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      node.focus();
+      const onKey = (event: KeyboardEvent) => {
+        if (event.key === "Escape" && !event.defaultPrevented) {
+          handleClose();
+          return;
+        }
+        if (event.key !== "Tab" || event.defaultPrevented) return;
+        const items = Array.from(
+          node.querySelectorAll<HTMLElement>(DRAWER_FOCUSABLE_SELECTOR),
+        ).filter((item) => item.tabIndex !== -1);
+        if (items.length === 0) {
+          event.preventDefault();
+          return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (first === undefined || last === undefined) {
+          event.preventDefault();
+          return;
+        }
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      };
+      document.addEventListener("keydown", onKey);
+      return () => {
+        document.removeEventListener("keydown", onKey);
+        if (node.contains(document.activeElement)) restoreOpener();
+      };
+    },
+    [handleClose, restoreOpener],
+  );
 
   if (!isOpen) return null;
 
   return (
-    <div className="drawer-backdrop" onClick={onClose}>
+    <div className="drawer-backdrop" onClick={handleClose}>
       <div
         className="drawer-panel"
         role="dialog"
@@ -79,7 +125,7 @@ export function Drawer({
             <button
               type="button"
               className="drawer-header__close"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label={labelFor("action", "close")}
               title={`${labelFor("action", "close")} (Esc)`}
             >
