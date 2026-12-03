@@ -1,0 +1,49 @@
+import type { Env } from "./auth.ts";
+
+const IDEMPOTENCY_SERIES = "idempotency";
+const MAX_REQUEST_ID = 200;
+const CLAIM_ATTEMPTS = 5;
+
+function idempotencyRequestId(route: string, resourceId: string, key: string): string {
+  const combined = `${route}:${resourceId}:${key}`;
+  if (combined.length <= MAX_REQUEST_ID) return combined;
+  let hash = 0;
+  for (let index = 0; index < combined.length; index += 1) {
+    hash = (hash * 31 + combined.charCodeAt(index)) >>> 0;
+  }
+  return `${combined.slice(0, MAX_REQUEST_ID - 9)}:${hash.toString(16)}`;
+}
+
+export function readIdempotencyKey(request: Request): string | null {
+  const raw = request.headers.get("idempotency-key");
+  if (raw === null) return null;
+  const key = raw.trim();
+  return key === "" ? null : key;
+}
+
+type RunResult = { meta?: { changes?: unknown } };
+
+export async function tryClaimIdempotencyKey(
+  env: Env,
+  input: { route: string; resourceId: string; key: string; at?: Date },
+): Promise<boolean> {
+  const key = input.key.trim();
+  if (key === "") return true;
+  const requestId = idempotencyRequestId(input.route, input.resourceId, key);
+  const allocatedAt = Math.floor((input.at ?? new Date()).getTime() / 1000);
+  for (let attempt = 0; attempt < CLAIM_ATTEMPTS; attempt += 1) {
+    const value = Math.floor(Math.random() * 2 ** 31) + 1;
+    try {
+      const result = (await env.DB.prepare(
+        "insert into code_allocation (series, request_id, value, allocated_at) " +
+          "values (?, ?, ?, ?) on conflict do nothing",
+      )
+        .bind(IDEMPOTENCY_SERIES, requestId, value, allocatedAt)
+        .run()) as unknown as RunResult;
+      return Number(result?.meta?.changes ?? 0) === 1;
+    } catch {
+      continue;
+    }
+  }
+  return false;
+}

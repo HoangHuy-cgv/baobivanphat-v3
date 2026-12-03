@@ -693,3 +693,50 @@ describe("delivery board", () => {
     ]);
   });
 });
+
+describe("delivery double-confirm guard", () => {
+  function keyedRequest(key: string): Request {
+    return new Request("http://local/api/inventory", {
+      method: "POST",
+      headers: { "idempotency-key": key },
+    });
+  }
+
+  it("writes a single ledger entry when two confirms race", async () => {
+    seedStockOrder("credit");
+    seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
+    seedPhoto(PHOTO_A);
+    signIn("warehouse");
+    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+
+    signIn("accountant");
+    const [first, second] = await Promise.all([
+      answered(await confirmDelivery(env, req(), created.id)),
+      answered(await confirmDelivery(env, req(), created.id)),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([200, 400]);
+    const refused = first.status === 200 ? second : first;
+    expect(refused.error).toBe("invalid_voucher_state");
+    expect(deliveryRows()).toEqual([
+      { move: "delivery", quantity_micros: -600 * PIECE, reference_type: "delivery" },
+    ]);
+    expect(balance(STOCK_PRODUCT)).toBe(400 * PIECE);
+  });
+
+  it("replays the same idempotency key without a second ledger entry", async () => {
+    seedStockOrder("credit");
+    seedStock(STOCK_PRODUCT, "kg", 1000 * PIECE);
+    seedPhoto(PHOTO_A);
+    signIn("warehouse");
+    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, PHOTO_A));
+
+    signIn("accountant");
+    const first = await answered(await confirmDelivery(env, keyedRequest("delivery-once"), created.id));
+    expect(first.status).toBe(200);
+    const second = await answered(await confirmDelivery(env, keyedRequest("delivery-once"), created.id));
+    expect(second.status).toBe(200);
+    expect(deliveryOf(second).id).toBe(created.id);
+    expect(deliveryRows()).toHaveLength(1);
+    expect(balance(STOCK_PRODUCT)).toBe(400 * PIECE);
+  });
+});

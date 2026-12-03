@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { bomUnits, readProducts } from "../../catalog/public.ts";
-import { allocateCode, type Env } from "../../platform/public.ts";
+import { allocateCode, tryClaimIdempotencyKey, type Env } from "../../platform/public.ts";
 import {
   assertStockCovers,
   printOutstandingMicros,
@@ -351,7 +351,21 @@ export async function confirmDelivery(
   employeeId: string,
   deliveryId: string,
   now: Date = new Date(),
+  idempotencyKey: string | null = null,
 ): Promise<DeliveryRecord> {
+  if (idempotencyKey !== null) {
+    const claimed = await tryClaimIdempotencyKey(env, {
+      route: "delivery-confirm",
+      resourceId: deliveryId,
+      key: idempotencyKey,
+      at: now,
+    });
+    if (!claimed) {
+      const replay = await readDeliveryRecord(env, deliveryId);
+      if (replay.state !== "delivery_draft") return replay;
+      throw new SalesError("invalid_voucher_state", "a delivery posts only once for an idempotency key");
+    }
+  }
   const current = await readDeliveryRecord(env, deliveryId);
   const stateRefusal = deliveryStateRefusal({
     action: "post",
@@ -441,13 +455,16 @@ export async function confirmDelivery(
   await assertStockCovers(env, movements);
 
   const at = Math.floor(now.getTime() / 1000);
-  const writeState = env.DB.prepare(
-    "update delivery set state = 'delivery_done', posted_by = ?, posted_at = ?, updated_at = ? where id = ?",
-  ).bind(employeeId, at, at, current.id);
-  await env.DB.batch([
-    ...movements.map((movement) => stockLedgerStatement(env, employeeId, movement, now)),
-    writeState,
-  ]);
+  const claim = (await env.DB.prepare(
+    "update delivery set state = 'delivery_done', posted_by = ?, posted_at = ?, updated_at = ? " +
+      "where id = ? and state = 'delivery_draft'",
+  )
+    .bind(employeeId, at, at, current.id)
+    .run()) as unknown as { meta?: { changes?: unknown } };
+  if (Number(claim?.meta?.changes ?? 0) !== 1) {
+    throw new SalesError("invalid_voucher_state", `${current.code} is already posted`);
+  }
+  await env.DB.batch(movements.map((movement) => stockLedgerStatement(env, employeeId, movement, now)));
   return readDeliveryRecord(env, current.id);
 }
 
