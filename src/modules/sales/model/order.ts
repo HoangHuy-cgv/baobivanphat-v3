@@ -82,7 +82,7 @@ export class SalesError extends Error {
     this.code = code;
   }
 
-  get status(): 400 | 403 | 404 | 409 {
+  get status(): 400 | 403 | 404 | 409 | 413 {
     if (this.code === "no_permission") return 403;
     if (
       this.code === "product_not_found" ||
@@ -93,6 +93,7 @@ export class SalesError extends Error {
       return 404;
     }
     if (this.code === "live_children") return 409;
+    if (this.code === "design_file_too_large") return 413;
     return 400;
   }
 }

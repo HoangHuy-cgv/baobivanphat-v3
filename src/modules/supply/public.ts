@@ -63,6 +63,7 @@ export {
   createPurchaseOrderRecord,
   editPurchaseOrderRecord,
   findPurchaseOrderIdForReceipt,
+  findReceiptByPhotoKey,
   listPurchaseOrderRecords,
   postDraftReceipt,
   readPurchaseOrderRecord,

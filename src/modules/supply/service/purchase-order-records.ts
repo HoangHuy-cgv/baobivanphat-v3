@@ -155,6 +155,18 @@ export async function findPurchaseOrderIdForReceipt(env: Env, receiptId: string)
   return found?.purchaseOrderId ?? null;
 }
 
+export async function findReceiptByPhotoKey(
+  env: Env,
+  photoKey: string,
+): Promise<{ id: string; purchaseOrderId: string; createdBy: string } | null> {
+  const found = await dbFor(env)
+    .select({ id: receipt.id, purchaseOrderId: receipt.purchaseOrderId, createdBy: receipt.createdBy })
+    .from(receipt)
+    .where(eq(receipt.proofPhotoKey, photoKey))
+    .get();
+  return found ?? null;
+}
+
 export async function livePurchaseOrdersForSalesOrders(
   env: Env,
   salesOrderIds: readonly string[],

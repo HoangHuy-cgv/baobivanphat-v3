@@ -188,8 +188,24 @@ export async function readDeliveryBlocker(
   return silkDeliveryRefusal(await readSilkOutstandingMicros(env, orderId));
 }
 
-export async function readDeliveryRecord(env: Env, deliveryId: string): Promise<DeliveryRecord> {
-  const db = dbFor(env);
+export async function findDeliveryByPhotoKey(
+  env: Env,
+  photoKey: string,
+): Promise<{ id: string; salesOrderId: string; photoUploadedBy: string | null; createdBy: string } | null> {
+  const found = await dbFor(env)
+    .select({
+      id: delivery.id,
+      salesOrderId: delivery.salesOrderId,
+      photoUploadedBy: delivery.photoUploadedBy,
+      createdBy: delivery.createdBy,
+    })
+    .from(delivery)
+    .where(eq(delivery.photoKey, photoKey))
+    .get();
+  return found ?? null;
+}
+
+export async function readDeliveryRecord(env: Env, deliveryId: string): Promise<DeliveryRecord> {  const db = dbFor(env);
   const row = await db.select().from(delivery).where(eq(delivery.id, deliveryId)).get();
   if (row === undefined) {
     throw new SalesError("voucher_not_found", `${deliveryId} names no delivery`);
