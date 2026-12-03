@@ -15,6 +15,7 @@ export type Env = {
   BETTER_AUTH_SECRET: string;
   DEV_SEED_KEY?: string;
   DEV_AUTH_BYPASS?: string;
+  MEDIA_RETENTION_DAYS?: string;
 };
 
 function dbFor(env: Env) {
