@@ -4,12 +4,10 @@ import { establishSession, expect, resetFixture, test, type Page } from "./fixtu
 
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
-const TEMP_PASSWORD = "VanPhat!2026";
 
-function postEmployee(
-  page: Page,
-  body: unknown,
-): Promise<{ status: number; error: string; code?: string }> {
+type HireResult = { status: number; error: string; code?: string; tempPassword?: string };
+
+function postEmployee(page: Page, body: unknown): Promise<HireResult> {
   return page.evaluate(async (payload) => {
     const response = await fetch("/api/access/employees", {
       method: "POST",
@@ -17,8 +15,17 @@ function postEmployee(
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    const result = (await response.json()) as { error?: string; employee?: { code: string } };
-    return { status: response.status, error: result.error ?? "", code: result.employee?.code };
+    const result = (await response.json()) as {
+      error?: string;
+      employee?: { code: string };
+      tempPassword?: string;
+    };
+    return {
+      status: response.status,
+      error: result.error ?? "",
+      code: result.employee?.code,
+      tempPassword: result.tempPassword,
+    };
   }, body);
 }
 
@@ -62,9 +69,13 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", {
     accountant.getByTestId("create-employee-submit").click(),
   ]);
   expect(created.status()).toBe(201);
-  const createdBody = (await created.json()) as { employee: { id: string; code: string } };
+  const createdBody = (await created.json()) as {
+    employee: { id: string; code: string };
+    tempPassword: string;
+  };
   expect(createdBody.employee.code).toMatch(/^NV-\d{5}$/);
   expect(createdBody.employee.code).toBe(expectedCode);
+  expect(createdBody.tempPassword.length).toBeGreaterThanOrEqual(10);
   const hireId = createdBody.employee.id;
   console.log(`hire: ${created.status()} ${createdBody.employee.code} ${hireName}`);
 
@@ -125,7 +136,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", {
   console.log("offboard: 200, row reads Đã ngưng");
 
   const refusedSignIn = await request.post("/api/auth/sign-in/phone-number", {
-    data: { phoneNumber: hirePhone, password: TEMP_PASSWORD },
+    data: { phoneNumber: hirePhone, password: createdBody.tempPassword },
   });
   expect(refusedSignIn.status()).toBe(403);
   expect(await refusedSignIn.json()).toEqual({ error: "inactive_employee" });
@@ -138,8 +149,9 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", {
     role: "warehouse",
   });
   expect(second.status).toBe(201);
+  expect(second.tempPassword?.length).toBeGreaterThanOrEqual(10);
   const firstSignIn = await request.post("/api/auth/sign-in/phone-number", {
-    data: { phoneNumber: secondPhone, password: TEMP_PASSWORD },
+    data: { phoneNumber: secondPhone, password: second.tempPassword },
   });
   expect(firstSignIn.status()).toBe(200);
   const meBefore = await request.get("/api/access/me");

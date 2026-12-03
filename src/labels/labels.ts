@@ -344,6 +344,7 @@ export const LABELS = {
     voucher_not_editable: "Chỉ sửa được phiếu nháp",
     voucher_not_found: "Không tìm thấy phiếu",
     voucher_self_approval: "Người tạo phiếu chi không được tự duyệt",
+    weak_password: "Mật khẩu phải dài ít nhất 8 ký tự",
     work_order_has_output: "Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh",
   },
   expense_kind: {

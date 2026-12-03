@@ -24,7 +24,17 @@ import {
 import { employee } from "../schema.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
-const TEMP_PASSWORD = "VanPhat!2026";
+const TEMP_PASSWORD_ALPHABET =
+  "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+const TEMP_PASSWORD_LENGTH = 12;
+
+export function generateTempPassword(): string {
+  const picks = new Uint32Array(TEMP_PASSWORD_LENGTH);
+  crypto.getRandomValues(picks);
+  let password = "";
+  for (const pick of picks) password += TEMP_PASSWORD_ALPHABET[pick % TEMP_PASSWORD_ALPHABET.length];
+  return password;
+}
 
 const CREATE_ACTION: ActionCode = "create_employee";
 const ROLE_ACTION: ActionCode = "change_employee_role";
@@ -138,10 +148,11 @@ export async function createEmployeeMaster(env: Env, request: Request): Promise<
   const fullName = fullValue === "" ? null : fullValue;
   if (await phoneTaken(env, phone, null)) return json({ error: "duplicate_phone" }, 409);
   const id = crypto.randomUUID();
+  const tempPassword = generateTempPassword();
   const { userId } = await createCredentialUser(env, {
     name,
     email: `${phone}@baobivanphat.invalid`,
-    password: TEMP_PASSWORD,
+    password: tempPassword,
     phone,
   });
   const allocated = await allocateCode(env, {
@@ -170,7 +181,7 @@ export async function createEmployeeMaster(env: Env, request: Request): Promise<
     before: null,
     after: parsedRole.role,
   });
-  return json({ employee: toRow(row) }, 201);
+  return json({ employee: toRow(row), tempPassword }, 201);
 }
 
 export async function updateEmployeeRole(
