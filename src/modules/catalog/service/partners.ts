@@ -2,13 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { listSalespeople, type ActionCode } from "../../access/public.ts";
-import {
-  allocateCode,
-  listChanges,
-  recordFields,
-  type ChangeRecord,
-  type Env,
-} from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, listChanges, recordFields, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
   PartnerError,
@@ -46,7 +40,8 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { partner } });
 }
 
-function failed(error: PartnerError): Response {
+function failed(error: PartnerError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   return json({ error: error.code }, 400);
 }
 
@@ -198,6 +193,7 @@ export async function createPartnerMaster(env: Env, request: Request): Promise<R
   } catch (error) {
     if (error instanceof PartnerError) return failed(error);
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }
@@ -257,6 +253,7 @@ export async function updatePartnerMaster(
   } catch (error) {
     if (error instanceof PartnerError) return failed(error);
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }

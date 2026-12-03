@@ -1,5 +1,5 @@
 import { MoneyError, parseVoucherRefType } from "../../cash/public.ts";
-import type { Env } from "../../platform/public.ts";
+import { InputError, isInputError, type Env } from "../../platform/public.ts";
 import { refundCreditFor } from "./refund-credit.ts";
 import { json } from "./session.ts";
 
@@ -21,7 +21,8 @@ export async function remainingRefundCredit(
   );
 }
 
-export function moneyFail(error: MoneyError): Response {
+export function moneyFail(error: MoneyError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   if (error.code === "voucher_not_found" || error.code === "order_not_found" || error.code === "film_sale_not_found") {
     return json({ error: error.code }, 404);
   }

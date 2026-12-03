@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { labelFor } from "../../../labels/index.ts";
 import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -277,6 +277,7 @@ export async function updateOrder(env: Env, request: Request, orderId: string): 
     return await editSaleOrDraft(env, session, bundle, body, bundle.order.state === "sale" ? "sale" : "draft");
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }

@@ -29,7 +29,7 @@ import {
   type VoucherView,
 } from "../../cash/public.ts";
 import { listPartners, partnerLegalName, readPartner } from "../../catalog/public.ts";
-import { listChanges, type Env } from "../../platform/public.ts";
+import { isInputError, listChanges, type Env } from "../../platform/public.ts";
 import { readOrderCodes } from "../../sales/public.ts";
 import { readSupplierDocumentCodes } from "../../supply/public.ts";
 import { moneyFail } from "./voucher-common.ts";
@@ -136,6 +136,7 @@ export async function getVoucher(
     return json({ voucher: await buildVoucherView(env, row) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -197,6 +198,7 @@ export async function listVouchersRoute(env: Env, request: Request): Promise<Res
     );
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

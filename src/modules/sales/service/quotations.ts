@@ -9,7 +9,7 @@ import {
   parseProductInput,
   readCustomer,
 } from "../../catalog/public.ts";
-import { allocateCode, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
@@ -42,7 +42,8 @@ import {
   unauthorized,
 } from "./session.ts";
 
-function quotationFail(error: QuotationError): Response {
+function quotationFail(error: QuotationError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   if (error.code === "quotation_not_found") return json({ error: error.code }, 404);
   if (error.code === "duplicate_name") return json({ error: error.code }, 409);
   return json({ error: error.code }, 400);
@@ -182,6 +183,7 @@ export async function createQuotation(env: Env, request: Request): Promise<Respo
     return json({ quotation: await buildQuotationView(env, bundle.row, bundle.lines) }, 201);
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
+    if (isInputError(error)) return quotationFail(error);
     throw error;
   }
 }
@@ -260,6 +262,7 @@ export async function updateQuotation(
     return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
+    if (isInputError(error)) return quotationFail(error);
     throw error;
   }
 }
@@ -407,6 +410,7 @@ export async function priceQuotation(
     return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
+    if (isInputError(error)) return quotationFail(error);
     throw error;
   }
 }
@@ -457,6 +461,7 @@ export async function rejectQuotation(
     return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
+    if (isInputError(error)) return quotationFail(error);
     throw error;
   }
 }
@@ -500,6 +505,7 @@ export async function cancelQuotation(
     return json({ quotation: await buildQuotationView(env, fresh.row, fresh.lines) }, 200);
   } catch (error) {
     if (error instanceof QuotationError) return quotationFail(error);
+    if (isInputError(error)) return quotationFail(error);
     throw error;
   }
 }
@@ -660,6 +666,7 @@ export async function convertQuotation(
     if (error instanceof QuotationError) return quotationFail(error);
     if (error instanceof ProductError) return json({ error: error.code }, 400);
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
+    if (isInputError(error)) return quotationFail(error);
     throw error;
   }
 }

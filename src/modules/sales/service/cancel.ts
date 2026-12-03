@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { labelFor } from "../../../labels/index.ts";
 import { readPaidAmountsForOrders, unlinkDraftOrderAllocations } from "../../cash/public.ts";
-import { recordFields, type Env } from "../../platform/public.ts";
+import { isInputError, recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError } from "../model/order.ts";
 import { dbFor, fail, reloadOrder, scopedBundle } from "./orders.ts";
@@ -53,6 +53,7 @@ export async function cancelDraft(env: Env, request: Request, orderId: string): 
     return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
@@ -94,6 +95,7 @@ export async function cancelConfirmed(env: Env, request: Request, orderId: strin
     return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }

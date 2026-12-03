@@ -16,7 +16,7 @@ import {
   settlementOf,
   type SettlementRow,
 } from "../../cash/public.ts";
-import { textOrNull } from "../../platform/public.ts";
+import { isInputError, textOrNull } from "../../platform/public.ts";
 import {
   forbidden,
   json,
@@ -109,6 +109,7 @@ export async function createBlowingPayout(
     return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

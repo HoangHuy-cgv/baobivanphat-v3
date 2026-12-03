@@ -1,4 +1,4 @@
-import { textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
 import {
   cancelTransferRecord,
   createTransferRecord,
@@ -70,6 +70,7 @@ export async function createTransfer(
     return json({ transfer: toView(stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -119,6 +120,7 @@ export async function cancelTransfer(
     return json({ transfer: toView(updated) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

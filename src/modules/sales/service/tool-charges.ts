@@ -7,7 +7,7 @@ import {
   hoChiMinhMonth,
   MoneyError,
 } from "../../cash/public.ts";
-import { allocateCode, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, allocateCode, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { SalesError } from "../model/order.ts";
 import {
   chargeOrderRefusal,
@@ -131,6 +131,7 @@ export async function createToolCharge(
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     if (error instanceof MoneyError) return json({ error: error.code }, 400);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
@@ -175,6 +176,7 @@ export async function updateToolCharge(
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     if (error instanceof MoneyError) return json({ error: error.code }, 400);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
@@ -218,6 +220,7 @@ export async function approveToolCharge(
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     if (error instanceof MoneyError) return json({ error: error.code }, 400);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
@@ -254,6 +257,7 @@ export async function cancelToolCharge(
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
     if (error instanceof MoneyError) return json({ error: error.code }, 400);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }

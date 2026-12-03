@@ -1,5 +1,7 @@
 export type { ApiGate, ApiGateEntry, ApiRoute } from "./route.ts";
 export { forbiddenResponse, jsonResponse, readBody, readRequestJson, routeParam, unauthorizedResponse } from "./route.ts";
+export { InputError } from "./route.ts";
+export { isInputError } from "./model/input-error.ts";
 export type { Actor } from "./model/actor.ts";
 export { user } from "./schema.ts";
 export type { Env } from "./service/auth.ts";

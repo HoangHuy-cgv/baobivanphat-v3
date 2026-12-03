@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 
 import type { ApiGateEntry, ApiRoute, Env } from "../src/modules/platform/public.ts";
+import { isInputError } from "../src/modules/platform/public.ts";
 
 export type ModuleRoutes = { gates?: ApiGateEntry[]; routes?: ApiRoute[] };
 
@@ -125,6 +126,9 @@ export function createApp(modules: ModuleRoutes[]) {
     await next();
   });
   app.onError((error, context) => {
+    if (isInputError(error)) {
+      return withSecurityHeaders(context.json({ error: error.code }, 400));
+    }
     if (typeof error === "object" && error !== null && "getResponse" in error) {
       const raw = (error as { getResponse: () => Response }).getResponse();
       return withSecurityHeaders(context.newResponse(raw.body, raw));

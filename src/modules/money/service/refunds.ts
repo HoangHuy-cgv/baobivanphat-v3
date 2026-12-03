@@ -10,7 +10,7 @@ import {
   parseVoucherAmount,
   refundedAgainst,
 } from "../../cash/public.ts";
-import { textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
 import { listOrderViews } from "../../sales/public.ts";
 import type { RefundTarget } from "../model/refund.ts";
 import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
@@ -79,6 +79,7 @@ export async function listRefundTargetsRoute(env: Env, request: Request): Promis
     return json({ targets: await listRefundTargets(env, partnerId) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -148,6 +149,7 @@ export async function createCashRefund(
     return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

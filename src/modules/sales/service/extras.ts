@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { can } from "../../access/public.ts";
 import { listCustomers, listPrintTools, listProducts, readCustomer, readProducts } from "../../catalog/public.ts";
 import { listOrderVouchers, listUnallocatedCustomerReceipts } from "../../cash/public.ts";
-import { listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import { SalesError, parseRoute, type OrderView } from "../model/order.ts";
 import { dbFor, fail, loadBundle, reloadOrder, viewOf } from "./orders.ts";
@@ -54,6 +54,7 @@ export async function attachDesignFile(env: Env, request: Request, orderId: stri
     return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
@@ -133,6 +134,7 @@ export async function selectOrderRoute(env: Env, request: Request, orderId: stri
     return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
@@ -171,6 +173,7 @@ export async function toggleOrderInvoiced(
     return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }

@@ -8,7 +8,7 @@ import {
   updateVoucherStateRow,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
-import { recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import { assertSupplierTargetsValid } from "./payables.ts";
 import { assertFilmSaleTargetsValid, assertOrderTargetsValid } from "./voucher-allocations.ts";
 import { moneyFail, ownCustomer, remainingRefundCredit } from "./voucher-common.ts";
@@ -91,6 +91,7 @@ export async function approveVoucher(
     return json({ voucher: await buildVoucherView(env, updated) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -159,6 +160,7 @@ export async function cancelVoucher(
     return json({ voucher: await buildVoucherView(env, updated) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
