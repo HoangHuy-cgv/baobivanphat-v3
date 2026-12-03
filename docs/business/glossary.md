@@ -614,6 +614,8 @@ Cylinder sets held by customers are customer property and are not tracked.
 | `role/accountant` | Kế toán |
 | `role/sales` | Kinh doanh |
 | `role/warehouse` | Thủ kho |
+| `role/technician` | Kỹ thuật |
+| `role/worker` | Công nhân |
 
 Rank, scope, device and the no-Admin rule are owned by [roles.md §1](roles.md).
 

@@ -4,6 +4,7 @@ import {
   ASSIGNABLE_ROLES,
   EMPLOYEE_LABEL,
   EmployeeViewDrawer,
+  isFactoryRole,
   ROLE_LABEL,
   type EmployeeWithLockout,
 } from "../../../access/public.ts";
@@ -79,6 +80,7 @@ export function EmployeeRoleForm({
   employee: EmployeeWithLockout;
   onCancel: () => void;
 }) {
+  const factory = isFactoryRole(employee.role);
   return (
     <Form method="post" className="partner-drawer-form" data-testid="edit-employee">
       <input type="hidden" name="intent" value="update_employee_role" />
@@ -91,6 +93,11 @@ export function EmployeeRoleForm({
           defaultValue={employee.role}
           data-testid="edit-employee-role"
         >
+          {factory ? (
+            <option value={employee.role} disabled>
+              {ROLE_LABEL[employee.role]}
+            </option>
+          ) : null}
           {ASSIGNABLE_ROLES.map((role) => (
             <option key={role} value={role}>
               {ROLE_LABEL[role]}

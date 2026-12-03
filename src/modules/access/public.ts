@@ -1,7 +1,7 @@
 export type { ActionCode } from "./model/permissions.ts";
 export { can } from "./model/permissions.ts";
-export type { Role } from "./model/roles.ts";
-export { ASSIGNABLE_ROLES } from "./model/roles.ts";
+export type { EmployeeRole, FactoryRole, Role } from "./model/roles.ts";
+export { ASSIGNABLE_ROLES, isFactoryRole } from "./model/roles.ts";
 export { canOpenScreen } from "./model/roles.ts";
 export type { EmployeeWithLockout } from "./model/employee.ts";
 export type { EmployeeSession } from "./service/session.ts";

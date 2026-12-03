@@ -10,10 +10,13 @@ import {
 } from "../../platform/public.ts";
 import { ACTION_MATRIX, can, type ActionCode } from "../model/permissions.ts";
 import {
+  isFactoryRole,
+  parseEmployeeRoleCode,
   parseRoleCode,
   ROLE_LABEL,
   SCREEN_ACCESS,
   SCREEN_CODES,
+  type EmployeeRole,
   type Role,
 } from "../model/roles.ts";
 import { maySeeEmployees } from "./employee-master.ts";
@@ -23,6 +26,8 @@ import { isPhoneLocked } from "./attempt.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
 type EmployeeRef = { id: string; name: string; role: Role };
+
+type EmployeeNameRef = { id: string; name: string; role: EmployeeRole };
 
 const UNLOCK_ACTION: ActionCode = "unlock_locked_account";
 
@@ -39,6 +44,7 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!row) return unauthorized();
+  if (isFactoryRole(row.role)) return json({ error: "no_permission" }, 403);
   const role = parseRoleCode(row.role);
   const screens = SCREEN_CODES.filter((screen) =>
     (SCREEN_ACCESS[screen] as readonly Role[]).includes(role),
@@ -74,13 +80,14 @@ export async function readEmployeeByUserId(
     .where(eq(employee.userId, userId))
     .get();
   if (row === undefined) return null;
+  if (isFactoryRole(row.role)) return null;
   return { ...row, role: parseRoleCode(row.role) };
 }
 
 export async function readEmployeeById(
   env: Env,
   employeeId: string,
-): Promise<EmployeeRef | null> {
+): Promise<EmployeeNameRef | null> {
   const row = await dbFor(env)
     .select({
       id: employee.id,
@@ -91,7 +98,7 @@ export async function readEmployeeById(
     .where(eq(employee.id, employeeId))
     .get();
   if (row === undefined) return null;
-  return { ...row, role: parseRoleCode(row.role) };
+  return { ...row, role: parseEmployeeRoleCode(row.role) };
 }
 
 export async function listSalespeople(env: Env): Promise<{ id: string; name: string }[]> {
@@ -139,7 +146,7 @@ async function listEmployeesWithLockout(env: Env): Promise<EmployeeWithLockout[]
     rows.map(async (row) => ({
       ...row,
       status: parseEmployeeStatus(row.status),
-      role: parseRoleCode(row.role),
+      role: parseEmployeeRoleCode(row.role),
       isLocked: await isPhoneLocked(env, row.phone),
     })),
   );

@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 
 import type { Env } from "../../platform/public.ts";
 import { handleAuth, jsonResponse } from "../../platform/public.ts";
+import { isFactoryRole } from "../model/roles.ts";
 import type { Outcome } from "../model/lockout.ts";
 import { employee, signInAttempt } from "../schema.ts";
 import { accessDb, isPhoneLocked } from "./attempt.ts";
@@ -42,13 +43,16 @@ export async function signIn(env: Env, request: Request): Promise<Response> {
     return jsonError(423, "account_locked");
   }
   const matched = await db
-    .select({ id: employee.id, status: employee.status })
+    .select({ id: employee.id, status: employee.status, role: employee.role })
     .from(employee)
     .where(eq(employee.phone, phoneNumber))
     .get();
   if (matched && matched.status !== "active") {
     await recordAttempt(db, phoneNumber, matched.id, "inactive_refused");
     return jsonError(403, "inactive_employee");
+  }
+  if (matched && isFactoryRole(matched.role)) {
+    return jsonError(403, "no_permission");
   }
   const response = await handleAuth(env, request);
   const employeeId = matched?.id ?? null;

@@ -14,7 +14,12 @@ import {
 } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
 import { parseEmployeeStatus, type EmployeeStatus } from "../model/employee.ts";
-import { ASSIGNABLE_ROLES, parseRoleCode, type Role } from "../model/roles.ts";
+import {
+  ASSIGNABLE_ROLES,
+  parseEmployeeRoleCode,
+  type EmployeeRole,
+  type Role,
+} from "../model/roles.ts";
 import { employee } from "../schema.ts";
 import { resolveEmployeeSession } from "./session.ts";
 
@@ -30,7 +35,7 @@ type EmployeeRow = {
   name: string;
   fullName: string | null;
   phone: string;
-  role: Role;
+  role: EmployeeRole;
   status: EmployeeStatus;
 };
 
@@ -54,7 +59,7 @@ function toRow(row: typeof employee.$inferSelect): EmployeeRow {
     name: row.name,
     fullName: row.fullName,
     phone: row.phone,
-    role: parseRoleCode(row.role),
+    role: parseEmployeeRoleCode(row.role),
     status: parseEmployeeStatus(row.status),
   };
 }
