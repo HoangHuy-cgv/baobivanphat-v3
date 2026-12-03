@@ -288,16 +288,16 @@ export default function InventoryPage() {
           padY={page.padY}
           total={rows.length}
           headers={[
-            <th key="stock-item">{labelFor("field", "stock_item")}</th>,
-            <th key="unit">{labelFor("field", "unit")}</th>,
-            <th key="opening-quantity" className="num">{labelFor("field", "opening_quantity")}</th>,
-            <th key="in-quantity" className="num">{labelFor("field", "in_quantity")}</th>,
-            <th key="out-quantity" className="num">{labelFor("field", "out_quantity")}</th>,
-            <th key="closing-quantity" className="num">{labelFor("field", "closing_quantity")}</th>,
-            <th key="incoming-quantity" className="num">{labelFor("field", "incoming_quantity")}</th>,
-            <th key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
-            <th key="closing-value" className="num">{labelFor("field", "closing_value")}</th>,
-            <th key="status" className="center">{labelFor("field", "status")}</th>,
+            <th scope="col" key="stock-item">{labelFor("field", "stock_item")}</th>,
+            <th scope="col" key="unit">{labelFor("field", "unit")}</th>,
+            <th scope="col" key="opening-quantity" className="num">{labelFor("field", "opening_quantity")}</th>,
+            <th scope="col" key="in-quantity" className="num">{labelFor("field", "in_quantity")}</th>,
+            <th scope="col" key="out-quantity" className="num">{labelFor("field", "out_quantity")}</th>,
+            <th scope="col" key="closing-quantity" className="num">{labelFor("field", "closing_quantity")}</th>,
+            <th scope="col" key="incoming-quantity" className="num">{labelFor("field", "incoming_quantity")}</th>,
+            <th scope="col" key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
+            <th scope="col" key="closing-value" className="num">{labelFor("field", "closing_value")}</th>,
+            <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
           ]}
           colgroup={
             <colgroup>

@@ -186,10 +186,10 @@ export function StockCardDrawer({
           <table className="catalog-table inventory-card-table" data-testid="inventory-card-table">
             <thead>
               <tr>
-                <th>{labelFor("field", "date")}</th>
-                <th>{labelFor("field", "stock_move")}</th>
-                <th className="num">{labelFor("field", "quantity")}</th>
-                <th className="num">{labelFor("field", "running_balance")}</th>
+                <th scope="col">{labelFor("field", "date")}</th>
+                <th scope="col">{labelFor("field", "stock_move")}</th>
+                <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+                <th scope="col" className="num">{labelFor("field", "running_balance")}</th>
               </tr>
             </thead>
             <tbody>

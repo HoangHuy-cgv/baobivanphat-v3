@@ -24,13 +24,14 @@ export function ProductTable({
       wrapRef={wrapRef}
       padY={padY}
       total={total}
+      label="Danh sách sản phẩm"
       headers={[
-        <th key="product">{LABEL.product}</th>,
-        <th key="product-group">{TERM.product_group}</th>,
-        <th key="lanes" className="center" style={{ width: "100px" }}>
+        <th scope="col" key="product">{LABEL.product}</th>,
+        <th scope="col" key="product-group">{TERM.product_group}</th>,
+        <th scope="col" key="lanes" className="center" style={{ width: "100px" }}>
           {labelFor("field", "lanes")}
         </th>,
-        <th key="accessory-step" style={{ width: "220px" }}>
+        <th scope="col" key="accessory-step" style={{ width: "220px" }}>
           Bước phụ kiện
         </th>,
       ]}

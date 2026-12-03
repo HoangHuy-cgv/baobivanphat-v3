@@ -284,13 +284,13 @@ export function QuotationFrame({
           wrapClassName={tab === "pending_price" ? "table-wrap--scroll" : undefined}
           total={visibleRows.length}
           headers={[
-            <th key="date">{labelFor("field", "date")}</th>,
-            <th key="customer">{labelFor("entity", "customer")}</th>,
-            <th key="group">Nhóm hàng</th>,
-            <th key="print-type">{labelFor("field", "print_type")}</th>,
-            <th key="product">{labelFor("entity", "product")}</th>,
-            <th key="expires">Hạn xin giá</th>,
-            <th key="status" className="center">{labelFor("field", "status")}</th>,
+            <th scope="col" key="date">{labelFor("field", "date")}</th>,
+            <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
+            <th scope="col" key="group">Nhóm hàng</th>,
+            <th scope="col" key="print-type">{labelFor("field", "print_type")}</th>,
+            <th scope="col" key="product">{labelFor("entity", "product")}</th>,
+            <th scope="col" key="expires">Hạn xin giá</th>,
+            <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
           ]}
         >
           {visibleRows.map((row) => (

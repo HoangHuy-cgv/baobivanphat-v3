@@ -10,6 +10,7 @@ export function CatalogTable({
   colgroup,
   total,
   headers,
+  label,
   children,
 }: {
   testId: string;
@@ -19,6 +20,7 @@ export function CatalogTable({
   colgroup?: ReactNode;
   total: number;
   headers: ReactNode[];
+  label?: string;
   children: ReactNode;
 }) {
   return (
@@ -27,7 +29,7 @@ export function CatalogTable({
       ref={wrapRef}
       style={padY === undefined ? undefined : ({ "--row-pad": `${padY}px` } as CSSProperties)}
     >
-      <table className="catalog-table" data-testid={testId}>
+      <table className="catalog-table" data-testid={testId} aria-label={label}>
         {colgroup}
         <thead>
           <tr>

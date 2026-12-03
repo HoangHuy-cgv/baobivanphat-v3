@@ -77,11 +77,11 @@ export function AccountsTable({
         padY={page.padY}
         total={accounts.length}
         headers={[
-          <th key="account">{labelFor("field", "account")}</th>,
-          <th key="transaction-count">Số giao dịch</th>,
-          <th key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
-          <th key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
-          <th key="balance" className="num">Số dư</th>,
+          <th scope="col" key="account">{labelFor("field", "account")}</th>,
+          <th scope="col" key="transaction-count">Số giao dịch</th>,
+          <th scope="col" key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
+          <th scope="col" key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
+          <th scope="col" key="balance" className="num">Số dư</th>,
         ]}
         colgroup={
           <colgroup>

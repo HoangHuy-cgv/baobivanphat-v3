@@ -230,11 +230,11 @@ export function PurchaseOrderCreateDrawer({
         <table className="purchase-drawer-lines-table">
           <thead>
             <tr>
-              <th>{labelFor("entity", "material")}</th>
-              <th className="num">{labelFor("field", "quantity")}</th>
-              <th className="num">{labelFor("field", "unit_price")}</th>
-              <th className="num">{labelFor("money", "line_amount")}</th>
-              {origin === "stock" && lines.length > 1 ? <th></th> : null}
+              <th scope="col">{labelFor("entity", "material")}</th>
+              <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+              <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+              <th scope="col" className="num">{labelFor("money", "line_amount")}</th>
+              {origin === "stock" && lines.length > 1 ? <th scope="col"></th> : null}
             </tr>
           </thead>
           <tbody>

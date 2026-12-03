@@ -26,13 +26,14 @@ export function PrintToolTable({
       wrapRef={wrapRef}
       padY={padY}
       total={total}
+      label="Danh sách trục in"
       headers={[
-        <th key="print-tool-code" style={{ width: "140px" }}>
+        <th scope="col" key="print-tool-code" style={{ width: "140px" }}>
           {TERM.print_tool_code}
         </th>,
-        <th key="product">{LABEL.product}</th>,
-        <th key="customer">{LABEL.customer}</th>,
-        <th key="print-tool-location" style={{ width: "160px" }}>
+        <th scope="col" key="product">{LABEL.product}</th>,
+        <th scope="col" key="customer">{LABEL.customer}</th>,
+        <th scope="col" key="print-tool-location" style={{ width: "160px" }}>
           {TERM.print_tool_location}
         </th>,
       ]}

@@ -46,6 +46,16 @@ export default function ShellLayout() {
         if (event.key === "Escape") setNavOpen(false);
       }}
     >
+      <a
+        className="skip-link"
+        href="#main-content"
+        onClick={(event) => {
+          event.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Bỏ qua tới nội dung
+      </a>
       <header className="shell__topbar">
         <button
           type="button"
@@ -152,7 +162,7 @@ export default function ShellLayout() {
           </Form>
         </div>
       </aside>
-      <main className="shell__main">
+      <main id="main-content" tabIndex={-1} className="shell__main">
         <Outlet context={me} />
       </main>
     </div>

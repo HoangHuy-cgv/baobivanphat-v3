@@ -30,11 +30,11 @@ export function EmployeePanel({
         padY={padY}
         total={total}
         headers={[
-          <th key="employee">{EMPLOYEE_LABEL.employee}</th>,
-          <th key="phone-number">{EMPLOYEE_LABEL.phone_number}</th>,
-          <th key="role">{EMPLOYEE_LABEL.role}</th>,
-          <th key="status" className="center" style={{ width: "140px" }}>{EMPLOYEE_LABEL.status}</th>,
-          <th key="action" className="center" style={{ width: "120px" }}>{EMPLOYEE_LABEL.action}</th>,
+          <th scope="col" key="employee">{EMPLOYEE_LABEL.employee}</th>,
+          <th scope="col" key="phone-number">{EMPLOYEE_LABEL.phone_number}</th>,
+          <th scope="col" key="role">{EMPLOYEE_LABEL.role}</th>,
+          <th scope="col" key="status" className="center" style={{ width: "140px" }}>{EMPLOYEE_LABEL.status}</th>,
+          <th scope="col" key="action" className="center" style={{ width: "120px" }}>{EMPLOYEE_LABEL.action}</th>,
         ]}
       >
         {employees.map((employee) => (

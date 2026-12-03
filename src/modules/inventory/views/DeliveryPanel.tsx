@@ -121,15 +121,15 @@ export function DeliveryPanel({
             testId="delivery-candidates-table"
             total={board.candidates.length}
             headers={[
-              <th key="order">{labelFor("field", "order_code")}</th>,
-              <th key="customer">{labelFor("entity", "customer")}</th>,
-              <th key="payment">{labelFor("field", "payment_mode")}</th>,
-              <th key="product">{labelFor("field", "product_name")}</th>,
-              <th key="ordered" className="num">{labelFor("field", "quantity")}</th>,
-              <th key="produced" className="num">{labelFor("field", "produced_quantity")}</th>,
-              <th key="delivered" className="num">{labelFor("field", "delivered_quantity")}</th>,
-              <th key="deliverable" className="num">{labelFor("field", "deliverable_quantity")}</th>,
-              <th key="blocked" className="center">{labelFor("field", "status")}</th>,
+              <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
+              <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
+              <th scope="col" key="payment">{labelFor("field", "payment_mode")}</th>,
+              <th scope="col" key="product">{labelFor("field", "product_name")}</th>,
+              <th scope="col" key="ordered" className="num">{labelFor("field", "quantity")}</th>,
+              <th scope="col" key="produced" className="num">{labelFor("field", "produced_quantity")}</th>,
+              <th scope="col" key="delivered" className="num">{labelFor("field", "delivered_quantity")}</th>,
+              <th scope="col" key="deliverable" className="num">{labelFor("field", "deliverable_quantity")}</th>,
+              <th scope="col" key="blocked" className="center">{labelFor("field", "status")}</th>,
             ]}
           >
             {board.candidates.map((entry) => (
@@ -167,11 +167,11 @@ export function DeliveryPanel({
             testId="delivery-notes-table"
             total={board.notes.length}
             headers={[
-              <th key="code">{labelFor("field", "delivery_code")}</th>,
-              <th key="order">{labelFor("field", "order_code")}</th>,
-              <th key="state">{labelFor("field", "status")}</th>,
-              <th key="created">{labelFor("field", "created_date")}</th>,
-              <th key="photo">{labelFor("field", "proof_photo")}</th>,
+              <th scope="col" key="code">{labelFor("field", "delivery_code")}</th>,
+              <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
+              <th scope="col" key="state">{labelFor("field", "status")}</th>,
+              <th scope="col" key="created">{labelFor("field", "created_date")}</th>,
+              <th scope="col" key="photo">{labelFor("field", "proof_photo")}</th>,
             ]}
           >
             {board.notes.map((entry) => (
@@ -418,9 +418,9 @@ function NoteDrawer({
           <table className="catalog-table inventory-card-table">
             <thead>
               <tr>
-                <th>{labelFor("field", "product_name")}</th>
-                <th className="num">{labelFor("field", "quantity")}</th>
-                <th className="num">{labelFor("field", "unit_price")}</th>
+                <th scope="col">{labelFor("field", "product_name")}</th>
+                <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+                <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
               </tr>
             </thead>
             <tbody>

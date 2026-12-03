@@ -36,13 +36,13 @@ export function StockPurchaseTab({
         wrapClassName="table-wrap--scroll"
         total={filtered.length}
         headers={[
-          <th key="date">{labelFor("field", "date")}</th>,
-          <th key="material">{labelFor("entity", "material")}</th>,
-          <th key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-          <th key="supplier">{labelFor("entity", "supplier")}</th>,
-          <th key="amount" className="num">{labelFor("field", "amount")}</th>,
-          <th key="unit" className="center">{labelFor("accounting_unit", "unit")}</th>,
-          <th key="status" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="date">{labelFor("field", "date")}</th>,
+          <th scope="col" key="material">{labelFor("entity", "material")}</th>,
+          <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
+          <th scope="col" key="supplier">{labelFor("entity", "supplier")}</th>,
+          <th scope="col" key="amount" className="num">{labelFor("field", "amount")}</th>,
+          <th scope="col" key="unit" className="center">{labelFor("accounting_unit", "unit")}</th>,
+          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
         ]}
       >
         {filtered.map((order) => {

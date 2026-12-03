@@ -119,12 +119,12 @@ export function SilkJobViewDrawer({
         <table className="purchase-drawer-lines-table">
           <thead>
             <tr>
-              <th>{labelFor("entity", "product")}</th>
-              <th className="num">{labelFor("print_job_state", "sent")}</th>
-              <th className="num">{labelFor("receipt_state", "receipt_done")}</th>
-              <th className="num">{labelFor("return_reason", "print_error")}</th>
-              <th className="num">{labelFor("field", "unit_price")}</th>
-              <th className="num">{labelFor("money", "line_amount")}</th>
+              <th scope="col">{labelFor("entity", "product")}</th>
+              <th scope="col" className="num">{labelFor("print_job_state", "sent")}</th>
+              <th scope="col" className="num">{labelFor("receipt_state", "receipt_done")}</th>
+              <th scope="col" className="num">{labelFor("return_reason", "print_error")}</th>
+              <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+              <th scope="col" className="num">{labelFor("money", "line_amount")}</th>
             </tr>
           </thead>
           <tbody>
@@ -166,9 +166,9 @@ export function SilkJobViewDrawer({
             <table className="purchase-drawer-lines-table">
               <thead>
                 <tr>
-                  <th>{labelFor("entity", "product")}</th>
-                  <th className="num">{labelFor("field", "returned_qty")}</th>
-                  <th className="num">{labelFor("return_reason", "damaged")}</th>
+                  <th scope="col">{labelFor("entity", "product")}</th>
+                  <th scope="col" className="num">{labelFor("field", "returned_qty")}</th>
+                  <th scope="col" className="num">{labelFor("return_reason", "damaged")}</th>
                 </tr>
               </thead>
               <tbody>

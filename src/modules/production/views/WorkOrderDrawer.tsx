@@ -157,11 +157,11 @@ export function WorkOrderDrawer({
             <table className="production-table" data-testid="production-stages">
               <thead>
                 <tr>
-                  <th>{labelFor("entity", "job_card")}</th>
-                  <th className="num">{labelFor("field", "stage_total")}</th>
-                  <th className="num">{labelFor("field", "quantity")}</th>
-                  <th className="center">{labelFor("field", "status")}</th>
-                  <th className="num">{labelFor("field", "scrap_kg")}</th>
+                  <th scope="col">{labelFor("entity", "job_card")}</th>
+                  <th scope="col" className="num">{labelFor("field", "stage_total")}</th>
+                  <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+                  <th scope="col" className="center">{labelFor("field", "status")}</th>
+                  <th scope="col" className="num">{labelFor("field", "scrap_kg")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -371,10 +371,10 @@ export function WorkOrderDrawer({
             <table className="production-table" data-testid="production-materials">
               <thead>
                 <tr>
-                  <th>{labelFor("field", "material_name")}</th>
-                  <th className="num">{labelFor("field", "planned_quantity")}</th>
-                  <th className="num">{labelFor("field", "issued_quantity")}</th>
-                  <th className="num">{labelFor("field", "returned_quantity")}</th>
+                  <th scope="col">{labelFor("field", "material_name")}</th>
+                  <th scope="col" className="num">{labelFor("field", "planned_quantity")}</th>
+                  <th scope="col" className="num">{labelFor("field", "issued_quantity")}</th>
+                  <th scope="col" className="num">{labelFor("field", "returned_quantity")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -477,10 +477,10 @@ export function WorkOrderDrawer({
             <table className="production-table" data-testid="production-issues">
               <thead>
                 <tr>
-                  <th>{labelFor("field", "date")}</th>
-                  <th>{labelFor("field", "status")}</th>
-                  <th>{labelFor("field", "material_name")}</th>
-                  <th className="num">{labelFor("field", "quantity")}</th>
+                  <th scope="col">{labelFor("field", "date")}</th>
+                  <th scope="col">{labelFor("field", "status")}</th>
+                  <th scope="col">{labelFor("field", "material_name")}</th>
+                  <th scope="col" className="num">{labelFor("field", "quantity")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -509,9 +509,9 @@ export function WorkOrderDrawer({
               <table className="production-table" data-testid="production-history">
                 <thead>
                   <tr>
-                    <th>{labelFor("field", "date")}</th>
-                    <th>{labelFor("field", "status")}</th>
-                    <th>{labelFor("field", "work_order_note")}</th>
+                    <th scope="col">{labelFor("field", "date")}</th>
+                    <th scope="col">{labelFor("field", "status")}</th>
+                    <th scope="col">{labelFor("field", "work_order_note")}</th>
                   </tr>
                 </thead>
                 <tbody>

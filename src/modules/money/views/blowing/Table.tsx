@@ -32,13 +32,13 @@ export function BlowingTable({
         padY={page.padY}
         total={filtered.length}
         headers={[
-          <th key="date">{labelFor("field", "date")}</th>,
-          <th key="note">Nội dung</th>,
-          <th key="cash-category">{labelFor("field", "cash_category")}</th>,
-          <th key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
-          <th key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
-          <th key="account">{labelFor("field", "account")}</th>,
-          <th key="status">{labelFor("field", "status")}</th>,
+          <th scope="col" key="date">{labelFor("field", "date")}</th>,
+          <th scope="col" key="note">Nội dung</th>,
+          <th scope="col" key="cash-category">{labelFor("field", "cash_category")}</th>,
+          <th scope="col" key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
+          <th scope="col" key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
+          <th scope="col" key="account">{labelFor("field", "account")}</th>,
+          <th scope="col" key="status">{labelFor("field", "status")}</th>,
         ]}
         colgroup={
           <colgroup>

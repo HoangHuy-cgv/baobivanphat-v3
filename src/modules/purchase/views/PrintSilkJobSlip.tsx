@@ -33,11 +33,11 @@ export function SilkJobSlip({ job }: { job: PrintJobView }) {
       <table className="silk-slip__table">
         <thead>
           <tr>
-            <th>{labelFor("entity", "sales_order")}</th>
-            <th>{labelFor("entity", "customer")}</th>
-            <th>{labelFor("entity", "product")}</th>
-            <th>{labelFor("field", "unit")}</th>
-            <th className="num">{labelFor("field", "quantity")}</th>
+            <th scope="col">{labelFor("entity", "sales_order")}</th>
+            <th scope="col">{labelFor("entity", "customer")}</th>
+            <th scope="col">{labelFor("entity", "product")}</th>
+            <th scope="col">{labelFor("field", "unit")}</th>
+            <th scope="col" className="num">{labelFor("field", "quantity")}</th>
           </tr>
         </thead>
         <tbody>
