@@ -18,7 +18,7 @@ export async function changePasswordAction({ request }: ActionFunctionArgs) {
   }
   const response = await apiFetch("/api/auth/change-password", {
     method: "POST",
-    json: { currentPassword, newPassword, revokeOtherSessions: false },
+    json: { currentPassword, newPassword, revokeOtherSessions: true },
   });
   if (response.status === 401) return redirect("/sign-in");
   if (response.ok) return redirect("/");

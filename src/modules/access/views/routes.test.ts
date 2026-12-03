@@ -62,7 +62,7 @@ describe("route data functions", () => {
     expect(await calls[0]?.clone().json()).toEqual({
       currentPassword: "VanPhat!2026",
       newPassword: "VanPhat!2026-doi",
-      revokeOtherSessions: false,
+      revokeOtherSessions: true,
     });
     vi.unstubAllGlobals();
   });
