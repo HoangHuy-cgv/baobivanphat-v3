@@ -10,7 +10,7 @@
   --text: #f5f5f5;
   --text-body: #e5e5e5;
   --text-muted: #a3a3a3;
-  --text-faint: #737373;
+  --text-faint: #8c8c8c;
 
   --brand: #ec1c24;
   --primary: #2563eb;
@@ -40,7 +40,7 @@
   --surface-disabled: rgba(0, 0, 0, 0.2);
 
   --font: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
-  --text-xs: 11px;
+  --text-xs: 12px;
   --text-sm: 12px;
   --text-compact: 13px;
   --text-base: 14px;
@@ -700,5 +700,21 @@ td.center {
   .field__input,
   .catalog-search__input {
     font-size: 16px;
+  }
+
+  .pagination-btn {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 12px;
+  }
+
+  .drawer-header__print,
+  .drawer-header__close {
+    width: 44px;
+    height: 44px;
+  }
+
+  .seg-btn {
+    min-height: 44px;
   }
 }

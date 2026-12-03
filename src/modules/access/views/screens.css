@@ -365,6 +365,20 @@
   textarea {
     font-size: 16px;
   }
+
+  .nav__item {
+    min-height: 44px;
+  }
+
+  .sidebar__sign-out {
+    width: 44px;
+    height: 44px;
+  }
+
+  .shell__nav-toggle {
+    width: 44px;
+    height: 44px;
+  }
 }
 
 .card__icon {
