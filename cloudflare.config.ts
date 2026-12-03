@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config";
+import { bindings, defineConfig, triggers } from "cf/config";
 
 import * as entrypoint from "./api/index.ts" with { type: "cf-worker" };
 
@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: "2026-11-01",
       entrypoint,
       ...(production ? { domains: ["app.vanphat.io.vn"] } : {}),
+      triggers: [triggers.scheduled({ schedule: "0 3 * * 1" })],
       assets: {
         notFoundHandling: "single-page-application",
         runWorkerFirst: ["/api/*"],
