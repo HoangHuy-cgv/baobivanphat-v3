@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Form, Link, NavLink, Outlet, redirect, useLoaderData } from "react-router";
 
 import { apiFetch, readJson } from "../../platform/public.ts";
@@ -37,15 +38,44 @@ export async function signOutAction() {
 
 export default function ShellLayout() {
   const me = useLoaderData<typeof shellLoader>();
+  const [navOpen, setNavOpen] = useState(false);
   return (
-    <div className="shell">
-      <aside className="sidebar">
+    <div
+      className="shell"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setNavOpen(false);
+      }}
+    >
+      <header className="shell__topbar">
+        <button
+          type="button"
+          className="shell__nav-toggle"
+          data-testid="shell-nav-toggle"
+          aria-expanded={navOpen}
+          aria-controls="shell-nav"
+          aria-label={navOpen ? "Đóng menu" : "Mở menu"}
+          onClick={() => setNavOpen((open) => !open)}
+        >
+          <span className="shell__nav-toggle-bars" aria-hidden />
+        </button>
+        <span className="shell__topbar-wordmark">{labelFor("accounting_unit", "van_phat")}</span>
+      </header>
+      {navOpen ? (
+        <button
+          type="button"
+          className="shell__backdrop"
+          data-testid="shell-nav-backdrop"
+          aria-label="Đóng menu"
+          onClick={() => setNavOpen(false)}
+        />
+      ) : null}
+      <aside id="shell-nav" className={navOpen ? "sidebar sidebar--open" : "sidebar"}>
         <div className="sidebar__top">
           <Link className="sidebar__brand" to="/">
             <img className="sidebar__mark" src="/brand/logo-vanphat-mark.svg" alt="" aria-hidden />
             <span className="sidebar__wordmark">{labelFor("accounting_unit", "van_phat")}</span>
           </Link>
-          <nav className="nav">
+          <nav className="nav" onClick={() => setNavOpen(false)}>
             {me.screens.map((screen) => {
               const path = SCREEN_PATH[screen];
               if (path === undefined) return null;
