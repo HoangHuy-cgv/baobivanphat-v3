@@ -92,68 +92,80 @@ export function PrintToolForm({
       {tool === null ? null : <input type="hidden" name="id" value={tool.id} />}
       <div className="drawer-form__body">
         <div className="catalog-grid-2">
-          <input
-            className="field__input"
-            type="text"
-            id={`${scope}-code`}
-            name="code"
-            required
-            pattern="[A-Za-z0-9_\-]{1,32}"
-            maxLength={32}
-            defaultValue={tool?.code ?? ""}
-            placeholder={`${TERM.print_tool_code} (vd: G401-0806)...`}
-            aria-label={TERM.print_tool_code}
-            data-testid={`${scope}-code`}
-          />
+          <label className="field">
+            <span className="field__label">{TERM.print_tool_code}</span>
+            <input
+              className="field__input"
+              type="text"
+              id={`${scope}-code`}
+              name="code"
+              required
+              pattern="[A-Za-z0-9_\-]{1,32}"
+              maxLength={32}
+              defaultValue={tool?.code ?? ""}
+              placeholder={`${TERM.print_tool_code} (vd: G401-0806)...`}
+              aria-label={TERM.print_tool_code}
+              data-testid={`${scope}-code`}
+            />
+          </label>
 
-          <input
-            className="field__input"
-            type="text"
-            id={`${scope}-product`}
-            name="product"
-            required
-            maxLength={PRINT_TOOL_PRODUCT_LIMIT}
-            defaultValue={tool?.product ?? ""}
-            placeholder={`${TERM.product_name}...`}
-            aria-label={TERM.product_name}
-            data-testid={`${scope}-product`}
-          />
+          <label className="field">
+            <span className="field__label">{TERM.product_name}</span>
+            <input
+              className="field__input"
+              type="text"
+              id={`${scope}-product`}
+              name="product"
+              required
+              maxLength={PRINT_TOOL_PRODUCT_LIMIT}
+              defaultValue={tool?.product ?? ""}
+              placeholder={`${TERM.product_name}...`}
+              aria-label={TERM.product_name}
+              data-testid={`${scope}-product`}
+            />
+          </label>
         </div>
 
         <div className="catalog-grid-2">
-          <select
-            className="field__input"
-            id={`${scope}-customer`}
-            name="partnerId"
-            defaultValue={tool?.partnerId ?? ""}
-            required={customerRequired}
-            aria-label={LABEL.customer}
-            data-testid={`${scope}-customer`}
-          >
-            <option value="">{LABEL.customer}…</option>
-            {customers.map((partner) => (
-              <option key={partner.id} value={partner.id}>
-                {partner.name}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{LABEL.customer}</span>
+            <select
+              className="field__input"
+              id={`${scope}-customer`}
+              name="partnerId"
+              defaultValue={tool?.partnerId ?? ""}
+              required={customerRequired}
+              aria-label={LABEL.customer}
+              data-testid={`${scope}-customer`}
+            >
+              <option value="">{LABEL.customer}…</option>
+              {customers.map((partner) => (
+                <option key={partner.id} value={partner.id}>
+                  {partner.name}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <select
-            className="field__input"
-            id={`${scope}-location`}
-            name="location"
-            defaultValue={tool?.location ?? ""}
-            required
-            aria-label={TERM.print_tool_location}
-            data-testid={`${scope}-location`}
-          >
-            <option value="">{TERM.print_tool_location}…</option>
-            {PRINT_TOOL_LOCATIONS.map((code) => (
-              <option key={code} value={code}>
-                {PRINT_TOOL_LOCATION_LABEL[code]}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{TERM.print_tool_location}</span>
+            <select
+              className="field__input"
+              id={`${scope}-location`}
+              name="location"
+              defaultValue={tool?.location ?? ""}
+              required
+              aria-label={TERM.print_tool_location}
+              data-testid={`${scope}-location`}
+            >
+              <option value="">{TERM.print_tool_location}…</option>
+              {PRINT_TOOL_LOCATIONS.map((code) => (
+                <option key={code} value={code}>
+                  {PRINT_TOOL_LOCATION_LABEL[code]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
 

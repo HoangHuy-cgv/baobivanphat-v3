@@ -36,12 +36,15 @@ function MaterialAttrNumber({
 }) {
   return (
     <div className="catalog-unit-box">
-      <span className="catalog-unit-box__prefix">{label}</span>
+      <label className="catalog-unit-box__prefix" htmlFor={`${scope}-${field}`}>
+        {label}
+      </label>
       <input
         className="catalog-unit-box__input catalog-unit-box__input--num"
         type="number"
         min={1}
         step={1}
+        id={`${scope}-${field}`}
         name={name}
         aria-label={label}
         placeholder="0"
@@ -205,20 +208,24 @@ function MaterialGroupFields({
     return (
       <>
         <div className="catalog-grid-2">
-          <select
-            className="field__input"
-            name="kind"
-            aria-label={TERM.material_kind}
-            defaultValue={sameGroup ? (material.kind ?? "") : ""}
-            data-testid={`${scope}-kind`}
-          >
-            <option value="">{TERM.material_kind}…</option>
-            {kindOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{TERM.material_kind}</span>
+            <select
+              className="field__input"
+              id={`${scope}-kind`}
+              name="kind"
+              aria-label={TERM.material_kind}
+              defaultValue={sameGroup ? (material.kind ?? "") : ""}
+              data-testid={`${scope}-kind`}
+            >
+              <option value="">{TERM.material_kind}…</option>
+              {kindOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <MaterialAttrNumber
             scope={scope}
             field="pack-kg"
@@ -227,15 +234,19 @@ function MaterialGroupFields({
             value={sameGroup ? material.packKg : null}
           />
         </div>
-        <input
-          className="field__input"
-          name="mixNote"
-          aria-label={TERM.mix_note}
-          defaultValue={sameGroup ? (material.mixNote ?? "") : ""}
-          placeholder={`${TERM.mix_note}...`}
-          maxLength={SPEC_LIMIT}
-          data-testid={`${scope}-mix-note`}
-        />
+        <label className="field">
+          <span className="field__label">{TERM.mix_note}</span>
+          <input
+            className="field__input"
+            id={`${scope}-mix-note`}
+            name="mixNote"
+            aria-label={TERM.mix_note}
+            defaultValue={sameGroup ? (material.mixNote ?? "") : ""}
+            placeholder={`${TERM.mix_note}...`}
+            maxLength={SPEC_LIMIT}
+            data-testid={`${scope}-mix-note`}
+          />
+        </label>
       </>
     );
   }
@@ -243,20 +254,24 @@ function MaterialGroupFields({
     return (
       <>
         <div className="catalog-grid-2">
-          <select
-            className="field__input"
-            name="kind"
-            aria-label={TERM.material_kind}
-            defaultValue={sameGroup ? (material.kind ?? "") : ""}
-            data-testid={`${scope}-kind`}
-          >
-            <option value="">{TERM.material_kind}…</option>
-            {kindOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{TERM.material_kind}</span>
+            <select
+              className="field__input"
+              id={`${scope}-kind`}
+              name="kind"
+              aria-label={TERM.material_kind}
+              defaultValue={sameGroup ? (material.kind ?? "") : ""}
+              data-testid={`${scope}-kind`}
+            >
+              <option value="">{TERM.material_kind}…</option>
+              {kindOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <MaterialAttrNumber
             scope={scope}
             field="size-mm"
@@ -265,15 +280,19 @@ function MaterialGroupFields({
             value={sameGroup ? material.sizeMm : null}
           />
         </div>
-        <input
-          className="field__input"
-          name="colour"
-          aria-label={TERM.material_colour}
-          defaultValue={sameGroup ? (material.colour ?? "") : ""}
-          placeholder={`${TERM.material_colour}...`}
-          maxLength={SPEC_LIMIT}
-          data-testid={`${scope}-colour`}
-        />
+        <label className="field">
+          <span className="field__label">{TERM.material_colour}</span>
+          <input
+            className="field__input"
+            id={`${scope}-colour`}
+            name="colour"
+            aria-label={TERM.material_colour}
+            defaultValue={sameGroup ? (material.colour ?? "") : ""}
+            placeholder={`${TERM.material_colour}...`}
+            maxLength={SPEC_LIMIT}
+            data-testid={`${scope}-colour`}
+          />
+        </label>
       </>
     );
   }
@@ -281,34 +300,42 @@ function MaterialGroupFields({
     return (
       <>
         <div className="catalog-grid-2">
-          <select
-            className="field__input"
-            name="kind"
-            aria-label={TERM.material_kind}
-            defaultValue={sameGroup ? (material.kind ?? "") : ""}
-            data-testid={`${scope}-kind`}
-          >
-            <option value="">{TERM.material_kind}…</option>
-            {kindOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <select
-            className="field__input"
-            name="ply"
-            aria-label={TERM.ply}
-            defaultValue={sameGroup && material.ply !== null ? String(material.ply) : ""}
-            data-testid={`${scope}-ply`}
-          >
-            <option value="">{TERM.ply}…</option>
-            {PLY_VALUES.map((ply) => (
-              <option key={ply} value={String(ply)}>
-                {`${ply} ${TERM.ply.toLowerCase()}`}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{TERM.material_kind}</span>
+            <select
+              className="field__input"
+              id={`${scope}-kind`}
+              name="kind"
+              aria-label={TERM.material_kind}
+              defaultValue={sameGroup ? (material.kind ?? "") : ""}
+              data-testid={`${scope}-kind`}
+            >
+              <option value="">{TERM.material_kind}…</option>
+              {kindOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field__label">{TERM.ply}</span>
+            <select
+              className="field__input"
+              id={`${scope}-ply`}
+              name="ply"
+              aria-label={TERM.ply}
+              defaultValue={sameGroup && material.ply !== null ? String(material.ply) : ""}
+              data-testid={`${scope}-ply`}
+            >
+              <option value="">{TERM.ply}…</option>
+              {PLY_VALUES.map((ply) => (
+                <option key={ply} value={String(ply)}>
+                  {`${ply} ${TERM.ply.toLowerCase()}`}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
         <div className="catalog-grid-2">
           <MaterialAttrNumber
@@ -338,20 +365,24 @@ function MaterialGroupFields({
   }
   if (group === "scrap") {
     return (
-      <select
-        className="field__input"
-        name="kind"
-        aria-label={TERM.material_kind}
-        defaultValue={sameGroup ? (material.kind ?? "") : ""}
-        data-testid={`${scope}-kind`}
-      >
-        <option value="">{TERM.material_kind}…</option>
-        {kindOptions.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
+      <label className="field">
+        <span className="field__label">{TERM.material_kind}</span>
+        <select
+          className="field__input"
+          id={`${scope}-kind`}
+          name="kind"
+          aria-label={TERM.material_kind}
+          defaultValue={sameGroup ? (material.kind ?? "") : ""}
+          data-testid={`${scope}-kind`}
+        >
+          <option value="">{TERM.material_kind}…</option>
+          {kindOptions.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
     );
   }
   return null;
@@ -377,79 +408,94 @@ export function MaterialForm({
       {creating ? null : <input type="hidden" name="id" value={material.id} />}
 
       <div className="drawer-form__body">
-        <input
-          className="field__input"
-          name="name"
-          id={`${scope}-name`}
-          aria-label={labelFor("field", "material_name")}
-          defaultValue={creating ? "" : material.name}
-          placeholder={`${labelFor("field", "material_name")}...`}
-          required
-          maxLength={NAME_LIMIT}
-          data-testid={`${scope}-name`}
-        />
+        <label className="field">
+          <span className="field__label">{labelFor("field", "material_name")}</span>
+          <input
+            className="field__input"
+            name="name"
+            id={`${scope}-name`}
+            aria-label={labelFor("field", "material_name")}
+            defaultValue={creating ? "" : material.name}
+            placeholder={`${labelFor("field", "material_name")}...`}
+            required
+            maxLength={NAME_LIMIT}
+            data-testid={`${scope}-name`}
+          />
+        </label>
 
-        <input
-          className="field__input"
-          name="fullName"
-          id={`${scope}-full-name`}
-          aria-label={TERM.material_full_name}
-          defaultValue={creating ? "" : (material.fullName ?? "")}
-          placeholder={`${TERM.material_full_name}...`}
-          maxLength={NAME_LIMIT}
-          data-testid={`${scope}-full-name`}
-        />
+        <label className="field">
+          <span className="field__label">{TERM.material_full_name}</span>
+          <input
+            className="field__input"
+            name="fullName"
+            id={`${scope}-full-name`}
+            aria-label={TERM.material_full_name}
+            defaultValue={creating ? "" : (material.fullName ?? "")}
+            placeholder={`${TERM.material_full_name}...`}
+            maxLength={NAME_LIMIT}
+            data-testid={`${scope}-full-name`}
+          />
+        </label>
 
         <div className="catalog-grid-2">
-          <select
-            className="field__input"
-            id={`${scope}-group`}
-            name="group"
-            value={group ?? ""}
-            onChange={(event) => {
-              const next = event.target.value;
-              setGroup(isOneOf(MATERIAL_GROUPS, next) ? next : null);
-            }}
-            aria-label={TERM.material_group}
-            data-testid={`${scope}-group`}
-          >
-            <option value="">{TERM.material_group}…</option>
-            {MATERIAL_GROUPS.map((code) => (
-              <option key={code} value={code}>
-                {MATERIAL_GROUP_LABEL[code]}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{TERM.material_group}</span>
+            <select
+              className="field__input"
+              id={`${scope}-group`}
+              name="group"
+              value={group ?? ""}
+              onChange={(event) => {
+                const next = event.target.value;
+                setGroup(isOneOf(MATERIAL_GROUPS, next) ? next : null);
+              }}
+              aria-label={TERM.material_group}
+              data-testid={`${scope}-group`}
+            >
+              <option value="">{TERM.material_group}…</option>
+              {MATERIAL_GROUPS.map((code) => (
+                <option key={code} value={code}>
+                  {MATERIAL_GROUP_LABEL[code]}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <select
-            className="field__input"
-            id={`${scope}-unit`}
-            name="unit"
-            defaultValue={creating ? "" : (material.unit ?? "")}
-            aria-label={TERM.material_unit}
-            data-testid={`${scope}-unit`}
-          >
-            <option value="">{TERM.material_unit}…</option>
-            {MATERIAL_UNITS.map((code) => (
-              <option key={code} value={code}>
-                {MATERIAL_UNIT_LABEL[code]}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{TERM.material_unit}</span>
+            <select
+              className="field__input"
+              id={`${scope}-unit`}
+              name="unit"
+              defaultValue={creating ? "" : (material.unit ?? "")}
+              aria-label={TERM.material_unit}
+              data-testid={`${scope}-unit`}
+            >
+              <option value="">{TERM.material_unit}…</option>
+              {MATERIAL_UNITS.map((code) => (
+                <option key={code} value={code}>
+                  {MATERIAL_UNIT_LABEL[code]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
 
         <MaterialGroupFields key={group ?? "none"} scope={scope} group={group} material={material} />
 
-        <input
-          className="field__input"
-          name="spec"
-          id={`${scope}-spec`}
-          aria-label={TERM.material_spec}
-          defaultValue={creating ? "" : (material.spec ?? "")}
-          placeholder={`${TERM.material_spec}...`}
-          maxLength={SPEC_LIMIT}
-          data-testid={`${scope}-spec`}
-        />
+        <label className="field">
+          <span className="field__label">{TERM.material_spec}</span>
+          <input
+            className="field__input"
+            name="spec"
+            id={`${scope}-spec`}
+            aria-label={TERM.material_spec}
+            defaultValue={creating ? "" : (material.spec ?? "")}
+            placeholder={`${TERM.material_spec}...`}
+            maxLength={SPEC_LIMIT}
+            data-testid={`${scope}-spec`}
+          />
+        </label>
       </div>
 
       <DrawerFooter

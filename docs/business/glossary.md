@@ -1092,6 +1092,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/invalid_order_state` | Đơn hàng không cho phép thao tác này | Order is cancelled for this action |
 | `error/voucher_not_found` | Không tìm thấy phiếu | Voucher does not exist |
 | `error/unauthorized` | Phiên đăng nhập đã hết hạn | No signed-in session |
+| `error/cross_origin_forbidden` | Yêu cầu ghi bị chặn vì khác nguồn | Cross-origin write blocked without a matching Origin/Referer |
 | `error/po_has_posted_receipts` | Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng | `PO` cannot cancel while `receipt_done` `PN` exists |
 | `error/work_order_has_output` | Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh | Ready/running `SX` cannot cancel after step output is recorded |
 | `error/purchase_order_not_found` | Không tìm thấy đơn mua hàng | `PO` id does not exist |
