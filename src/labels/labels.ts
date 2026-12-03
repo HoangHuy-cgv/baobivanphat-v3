@@ -205,6 +205,7 @@ export const LABELS = {
     already_settled: "Tháng này đã kết sổ",
     amount_below_paid: "Tổng cần thanh toán không được thấp hơn số tiền đã thu",
     below_moq: "Số lượng đặt nhỏ hơn số lượng tối thiểu (MOQ) đã có giá",
+    cross_origin_forbidden: "Yêu cầu ghi bị chặn vì khác nguồn",
     cut_below_accessories: "Số lượng cắt không được thấp hơn phụ kiện đã báo",
     cut_not_entered: "Chưa nhập sản lượng cắt túi",
     delivery_unpaid: "Phải thu đủ trước khi giao hàng",

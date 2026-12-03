@@ -21,10 +21,19 @@ function dbFor(env: Env) {
   return drizzle(env.DB, { schema });
 }
 
+export function sessionCookieAttributes(env: Pick<Env, "BETTER_AUTH_URL">) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: env.BETTER_AUTH_URL.startsWith("https://"),
+  };
+}
+
 function createAuth(env: Env) {
   return betterAuth({
     baseURL: env.BETTER_AUTH_URL,
     secret: env.BETTER_AUTH_SECRET,
+    advanced: { defaultCookieAttributes: sessionCookieAttributes(env) },
     database: drizzleAdapter(dbFor(env), { provider: "sqlite", schema }),
     emailAndPassword: { enabled: true },
     plugins: [phoneNumber({ sendOTP: async () => {} })],
