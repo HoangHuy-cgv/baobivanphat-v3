@@ -1,10 +1,24 @@
 import type { RouteObject } from "react-router";
 
 import "./public.css";
-import QuotationPage, { quotationAction, quotationLoader } from "./views/QuotationPage.tsx";
-import SalesPage, { salesAction, salesLoader } from "./views/SalesPage.tsx";
 
 export const routes: RouteObject[] = [
-  { path: "quotations", Component: QuotationPage, loader: quotationLoader, action: quotationAction },
-  { path: "sales", Component: SalesPage, loader: salesLoader, action: salesAction },
+  {
+    path: "quotations",
+    lazy: () =>
+      import("./views/QuotationPage.tsx").then((module) => ({
+        Component: module.default,
+        loader: module.quotationLoader,
+        action: module.quotationAction,
+      })),
+  },
+  {
+    path: "sales",
+    lazy: () =>
+      import("./views/SalesPage.tsx").then((module) => ({
+        Component: module.default,
+        loader: module.salesLoader,
+        action: module.salesAction,
+      })),
+  },
 ];

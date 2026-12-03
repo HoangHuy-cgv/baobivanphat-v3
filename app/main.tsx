@@ -18,17 +18,21 @@ type ScreenModule = {
   routes?: RouteObject[];
 };
 
-const modules = Object.entries(
-  import.meta.glob<ScreenModule>("../src/modules/*/entry.tsx", { eager: true }),
-)
-  .sort(([left], [right]) => left.localeCompare(right))
-  .map(([, module]) => module);
+const entryLoaders = Object.entries(
+  import.meta.glob<ScreenModule>("../src/modules/*/entry.tsx"),
+).sort(([left], [right]) => left.localeCompare(right));
+
+const modules = await Promise.all(entryLoaders.map(([, load]) => load()));
 
 const shell = modules.find((module) => module.shell !== undefined)?.shell;
 if (shell === undefined) throw new Error("no module owns the shell route");
 
 if (import.meta.env.DEV && location.pathname !== "/sign-in") {
   await apiFetch("/api/dev/session", { method: "POST" }).catch(() => null);
+}
+
+function RouteHydrateFallback() {
+  return null;
 }
 
 const router = createBrowserRouter([
@@ -38,6 +42,7 @@ const router = createBrowserRouter([
     Component: shell.Component,
     loader: shell.loader,
     action: shell.action,
+    HydrateFallback: RouteHydrateFallback,
     children: modules.flatMap((module) => module.routes ?? []),
   },
 ]);
