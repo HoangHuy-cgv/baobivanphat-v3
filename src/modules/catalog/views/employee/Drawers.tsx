@@ -15,46 +15,62 @@ export function EmployeeCreateForm({ onCancel }: { onCancel: () => void }) {
       <input type="hidden" name="intent" value="create_employee" />
       <div className="drawer-form__body">
         <div className="catalog-grid-2">
-          <input
-            className="field__input"
-            name="name"
-            aria-label={EMPLOYEE_LABEL.employee_name}
-            placeholder={`${EMPLOYEE_LABEL.employee_name}...`}
-            required
-            maxLength={200}
-            data-testid="create-employee-name"
-          />
-          <input
-            className="field__input"
-            name="fullName"
-            aria-label={EMPLOYEE_LABEL.employee_full_name}
-            placeholder={`${EMPLOYEE_LABEL.employee_full_name}...`}
-            maxLength={200}
-            data-testid="create-employee-full-name"
-          />
+          <label className="field">
+            <span className="field__label">{EMPLOYEE_LABEL.employee_name}</span>
+            <input
+              className="field__input"
+              id="create-employee-name"
+              name="name"
+              aria-label={EMPLOYEE_LABEL.employee_name}
+              placeholder={`${EMPLOYEE_LABEL.employee_name}...`}
+              required
+              maxLength={200}
+              data-testid="create-employee-name"
+            />
+          </label>
+          <label className="field">
+            <span className="field__label">{EMPLOYEE_LABEL.employee_full_name}</span>
+            <input
+              className="field__input"
+              id="create-employee-full-name"
+              name="fullName"
+              aria-label={EMPLOYEE_LABEL.employee_full_name}
+              placeholder={`${EMPLOYEE_LABEL.employee_full_name}...`}
+              maxLength={200}
+              data-testid="create-employee-full-name"
+            />
+          </label>
         </div>
         <div className="catalog-grid-2">
-          <input
-            className="field__input"
-            name="phone"
-            aria-label={EMPLOYEE_LABEL.phone_number}
-            placeholder={`${EMPLOYEE_LABEL.phone_number}...`}
-            required
-            data-testid="create-employee-phone"
-          />
-          <select
-            className="field__input"
-            name="role"
-            aria-label={EMPLOYEE_LABEL.role}
-            defaultValue="sales"
-            data-testid="create-employee-role"
-          >
-            {ASSIGNABLE_ROLES.map((role) => (
-              <option key={role} value={role}>
-                {ROLE_LABEL[role]}
-              </option>
-            ))}
-          </select>
+          <label className="field">
+            <span className="field__label">{EMPLOYEE_LABEL.phone_number}</span>
+            <input
+              className="field__input"
+              id="create-employee-phone"
+              name="phone"
+              aria-label={EMPLOYEE_LABEL.phone_number}
+              placeholder={`${EMPLOYEE_LABEL.phone_number}...`}
+              required
+              data-testid="create-employee-phone"
+            />
+          </label>
+          <label className="field">
+            <span className="field__label">{EMPLOYEE_LABEL.role}</span>
+            <select
+              className="field__input"
+              id="create-employee-role"
+              name="role"
+              aria-label={EMPLOYEE_LABEL.role}
+              defaultValue="sales"
+              data-testid="create-employee-role"
+            >
+              {ASSIGNABLE_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {ROLE_LABEL[role]}
+                </option>
+              ))}
+            </select>
+          </label>
         </div>
       </div>
       <div className="drawer-footer">
@@ -86,13 +102,16 @@ export function EmployeeRoleForm({
       <input type="hidden" name="intent" value="update_employee_role" />
       <input type="hidden" name="id" value={employee.id} />
       <div className="drawer-form__body">
-        <select
-          className="field__input"
-          name="role"
-          aria-label={EMPLOYEE_LABEL.new_role}
-          defaultValue={employee.role}
-          data-testid="edit-employee-role"
-        >
+        <label className="field">
+          <span className="field__label">{EMPLOYEE_LABEL.new_role}</span>
+          <select
+            className="field__input"
+            id="edit-employee-role"
+            name="role"
+            aria-label={EMPLOYEE_LABEL.new_role}
+            defaultValue={employee.role}
+            data-testid="edit-employee-role"
+          >
           {factory ? (
             <option value={employee.role} disabled>
               {ROLE_LABEL[employee.role]}
@@ -104,6 +123,7 @@ export function EmployeeRoleForm({
             </option>
           ))}
         </select>
+        </label>
       </div>
       <div className="drawer-footer">
         <button type="button" className="button button--ghost" onClick={onCancel}>
