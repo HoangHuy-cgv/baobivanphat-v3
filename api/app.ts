@@ -10,6 +10,10 @@ const SECURITY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ["x-frame-options", "DENY"],
   ["referrer-policy", "strict-origin-when-cross-origin"],
   ["permissions-policy", "camera=(), microphone=(), geolocation=()"],
+  [
+    "content-security-policy",
+    "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  ],
 ];
 
 export function setSecurityHeaders(headers: Headers): void {
