@@ -13,4 +13,25 @@
   .page--sales .catalog-section {
     max-width: 100%;
   }
+
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  input:not([type]),
+  select,
+  textarea,
+  .field__input,
+  .catalog-search__input,
+  .order-add .field__input,
+  .unit-box__input,
+  .quote-customer-brand-row > select,
+  .quote-inline-unit__input,
+  .quote-dim-cell input,
+  .quote-line-input-row__name,
+  .quote-danger-input,
+  .quote-table-input,
+  .quote-new-name-input,
+  .quote-media-input {
+    font-size: 16px;
+  }
 }

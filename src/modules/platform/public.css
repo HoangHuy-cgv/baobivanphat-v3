@@ -362,6 +362,11 @@ td.center {
   cursor: not-allowed;
 }
 
+.pagination-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
 .pagination-dots {
   width: 24px;
   text-align: center;
@@ -463,6 +468,12 @@ td.center {
 .drawer-header__close:hover {
   background: var(--hover);
   color: var(--text);
+}
+
+.drawer-header__print:focus-visible,
+.drawer-header__close:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--ring);
 }
 
 .drawer-header__print svg,
@@ -678,5 +689,16 @@ td.center {
     row-gap: 8px;
     max-width: 100%;
     overflow-x: visible;
+  }
+
+  input[type="text"],
+  input[type="search"],
+  input[type="number"],
+  input:not([type]),
+  select,
+  textarea,
+  .field__input,
+  .catalog-search__input {
+    font-size: 16px;
   }
 }
