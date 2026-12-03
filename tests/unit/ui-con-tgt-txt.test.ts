@@ -30,7 +30,7 @@ function contrast(fg: string, bg: string): number {
 function varValue(css: string, name: string): string {
   const match = css.match(new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})`));
   if (!match) throw new Error(`missing ${name}`);
-  return match[1];
+  return match[1] as string;
 }
 
 function stripPrintBlocks(css: string): string {
