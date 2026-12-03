@@ -55,7 +55,7 @@ type Delivery = {
 
 let db: DatabaseSync;
 let env: Env;
-const media = new Map<string, { bytes: Uint8Array; type: string }>();
+const media = new Map<string, { bytes: Uint8Array; type: string; uploadedBy: string | null }>();
 
 function signIn(role: Role): void {
   holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
@@ -69,10 +69,12 @@ function req(body?: unknown): Request {
   });
 }
 
-function rawReq(bytes: Uint8Array, type: string): Request {
+function rawReq(bytes: Uint8Array, type: string, contentLength?: number): Request {
+  const headers: Record<string, string> = { "content-type": type };
+  if (contentLength !== undefined) headers["content-length"] = String(contentLength);
   return new Request("http://local/api/inventory", {
     method: "POST",
-    headers: { "content-type": type },
+    headers,
     body: new Blob([bytes as Uint8Array<ArrayBuffer>]),
   });
 }
@@ -88,7 +90,7 @@ function deliveryOf(answer: Answer): Delivery {
 }
 
 function seedPhoto(key: string): void {
-  media.set(key, { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), type: "image/png" });
+  media.set(key, { bytes: new Uint8Array([0x89, 0x50, 0x4e, 0x47]), type: "image/png", uploadedBy: null });
 }
 
 function seedProduct(
@@ -231,15 +233,31 @@ beforeEach(() => {
   env = {
     ...opened.env,
     MEDIA: {
-      async put(key: string, bytes: Uint8Array, options: { httpMetadata: { contentType: string } }) {
-        media.set(key, { bytes, type: options.httpMetadata.contentType });
+      async put(
+        key: string,
+        bytes: Uint8Array,
+        options: { httpMetadata: { contentType: string }; customMetadata?: { uploadedBy: string } },
+      ) {
+        media.set(key, {
+          bytes,
+          type: options.httpMetadata.contentType,
+          uploadedBy: options.customMetadata?.uploadedBy ?? null,
+        });
       },
       async head(key: string) {
-        return media.has(key) ? { key } : null;
+        const stored = media.get(key);
+        return stored === undefined
+          ? null
+          : { key, customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy } };
       },
       async get(key: string) {
         const stored = media.get(key);
-        return stored === undefined ? null : { body: stored.bytes, httpMetadata: { contentType: stored.type } };
+        if (stored === undefined) return null;
+        return {
+          body: stored.bytes,
+          httpMetadata: { contentType: stored.type },
+          customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy },
+        };
       },
     },
   } as unknown as Env;
@@ -462,6 +480,67 @@ describe("delivery photo upload", () => {
 
     const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, key));
     expect(created.photoKey).toBe(key);
+  });
+
+  it("serves hardening headers and restricts orphan delivery photos to the uploader", async () => {
+    seedStockOrder("credit");
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    signIn("warehouse");
+    const uploaded = await answered(await uploadDeliveryPhoto(env, rawReq(png, "image/png")));
+    const key = String(uploaded.key);
+    const own = await readDeliveryPhoto(env, req(), key);
+    expect(own.status).toBe(200);
+    expect(own.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(own.headers.get("content-disposition")).toBe(`inline; filename="${key}"`);
+    expect(own.headers.get("cache-control")).toContain("private");
+    signIn("accountant");
+    expect((await readDeliveryPhoto(env, req(), key)).status).toBe(404);
+    signIn("sales");
+    expect((await readDeliveryPhoto(env, req(), key)).status).toBe(403);
+  });
+
+  it("lets a permitted non-uploader read a delivery photo linked to a draft", async () => {
+    seedStockOrder("credit");
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    signIn("warehouse");
+    const uploaded = await answered(await uploadDeliveryPhoto(env, rawReq(png, "image/png")));
+    const key = String(uploaded.key);
+    const created = deliveryOf(await draft(STOCK_ORDER, STOCK_LINE, 600, key));
+    expect(created.photoKey).toBe(key);
+    signIn("accountant");
+    expect((await readDeliveryPhoto(env, req(), key)).status).toBe(200);
+  });
+
+  it("rejects oversize delivery photos when content-length is spoofed or missing", async () => {
+    signIn("warehouse");
+    const big = new Uint8Array(6 * 1024 * 1024).fill(3);
+    expect(
+      await answered(await uploadDeliveryPhoto(env, rawReq(big, "image/png", 12))),
+    ).toMatchObject({ status: 413, error: "photo_too_large" });
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let at = 0; at < 12; at += 1) controller.enqueue(new Uint8Array(512 * 1024).fill(4));
+        controller.close();
+      },
+    });
+    const init = {
+      method: "POST",
+      headers: { "content-type": "image/png" },
+      body: stream,
+      duplex: "half",
+    };
+    const streamed = new Request("http://local/api/inventory", init);
+    expect(await answered(await uploadDeliveryPhoto(env, streamed))).toMatchObject({
+      status: 413,
+      error: "photo_too_large",
+    });
+  });
+
+  it("rejects truncated delivery photo bytes without indexing out of bounds", async () => {
+    signIn("warehouse");
+    expect(
+      await answered(await uploadDeliveryPhoto(env, rawReq(new Uint8Array([0xff, 0xd8]), "image/jpeg"))),
+    ).toMatchObject({ status: 400, error: "invalid_photo" });
   });
 });
 
