@@ -70,4 +70,18 @@ describe("module filter stacking under 900px", () => {
       expect(source(rel)).toMatch(/@media\s*\(\s*max-width:\s*900px\s*\)/);
     }
   });
+
+  it("lets the money status seg group wrap instead of spilling over Lap phieu", () => {
+    const css = source("src/modules/money/public.css");
+    const block = css.slice(css.indexOf(".money-filter .seg-group"));
+    expect(block).toContain("height: auto");
+    expect(block).toContain("min-height: 36px");
+    expect(block).toContain("flex-wrap: wrap");
+  });
+
+  it("keeps all catalog tabs readable at 390px without edge clipping", () => {
+    const css = source("src/modules/platform/public.css");
+    expect(css).toContain("flex-wrap: wrap");
+    expect(css).toContain("row-gap: 8px");
+  });
 });
