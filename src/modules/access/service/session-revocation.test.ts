@@ -156,13 +156,87 @@ describe("SEC-03 session revocation", () => {
         raw: new Request("http://local/api/auth/change-password", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ currentPassword: "a", newPassword: "b", revokeOtherSessions: false }),
+          body: JSON.stringify({
+            currentPassword: "mat-khau-cu-123",
+            newPassword: "mat-khau-moi-123",
+            revokeOtherSessions: false,
+          }),
         }),
       },
     } as never);
     expect(response.status).toBe(200);
     expect(holders.handleAuthCalled).toBe(1);
     expect(holders.capturedBody?.revokeOtherSessions).toBe(true);
+  });
+
+  it("change-password refuses a short new password with 400 before handleAuth", async () => {
+    signIn("user-director");
+    const handler = changePasswordRoute().handler;
+    const response = await handler({
+      env,
+      req: {
+        raw: new Request("http://local/api/auth/change-password", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            currentPassword: "mat-khau-cu-123",
+            newPassword: "ngan",
+            revokeOtherSessions: true,
+          }),
+        }),
+      },
+    } as never);
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "weak_password" });
+    expect(holders.handleAuthCalled).toBe(0);
+  });
+
+  it("change-password accepts an 8-character new password", async () => {
+    signIn("user-director");
+    const handler = changePasswordRoute().handler;
+    const response = await handler({
+      env,
+      req: {
+        raw: new Request("http://local/api/auth/change-password", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            currentPassword: "mat-khau-cu-123",
+            newPassword: "12345678",
+            revokeOtherSessions: true,
+          }),
+        }),
+      },
+    } as never);
+    expect(response.status).toBe(200);
+    expect(holders.handleAuthCalled).toBe(1);
+  });
+
+  it("change-password writes one change_log row when it clears must_change_password", async () => {
+    db.exec("update employee set must_change_password = 1 where user_id = 'user-director'");
+    signIn("user-director");
+    const handler = changePasswordRoute().handler;
+    const response = await handler({
+      env,
+      req: {
+        raw: new Request("http://local/api/auth/change-password", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            currentPassword: "mat-khau-cu-123",
+            newPassword: "mat-khau-moi-123",
+            revokeOtherSessions: true,
+          }),
+        }),
+      },
+    } as never);
+    expect(response.status).toBe(200);
+    const rows = db
+      .prepare(
+        "select field, before, after from change_log where entity = 'employee' and entity_id = 'director'",
+      )
+      .all() as { field: string; before: string | null; after: string | null }[];
+    expect(rows).toEqual([{ field: "must_change_password", before: "true", after: "false" }]);
   });
 
   it("deactivate deletes every session row of the offboarded user only", async () => {

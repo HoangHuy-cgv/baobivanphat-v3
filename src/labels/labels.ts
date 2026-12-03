@@ -344,6 +344,7 @@ export const LABELS = {
     voucher_not_editable: "Chỉ sửa được phiếu nháp",
     voucher_not_found: "Không tìm thấy phiếu",
     voucher_self_approval: "Người tạo phiếu chi không được tự duyệt",
+    weak_password: "Mật khẩu phải dài ít nhất 8 ký tự",
     work_order_has_output: "Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh",
   },
   expense_kind: {
@@ -475,6 +476,7 @@ export const LABELS = {
     stock_period: "Kỳ xem",
     stock_search: "Tìm tên hoặc mã hàng",
     tax_code: "Mã số thuế",
+    temp_password: "Mật khẩu tạm (chỉ hiện 1 lần)",
     thickness_um: "Độ dày (µm)",
     unallocated_amount: "Còn chưa phân bổ",
     unit: "Đơn vị tính",

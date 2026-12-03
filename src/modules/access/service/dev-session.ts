@@ -9,12 +9,11 @@ import {
 } from "../../platform/public.ts";
 import { employee } from "../schema.ts";
 import { readMe } from "./employee.ts";
+import { DEV_SEED_PASSWORD } from "./dev-password.ts";
 import { clearPasswordChangeRequired } from "./password.ts";
 import { signIn } from "./sign-in.ts";
 
 const DEV_PHONE = "0901000003";
-
-const DEV_PASSWORD = "VanPhat!2026";
 
 export async function openDevSession(env: Env, request: Request): Promise<Response> {
   if (env.DEV_AUTH_BYPASS !== "1") return json({ error: "not_dev" }, 404);
@@ -56,10 +55,10 @@ export async function openDevSession(env: Env, request: Request): Promise<Respon
         body: JSON.stringify({ phoneNumber: phone, password }),
       }),
     );
-  let signed = await attempt(DEV_PASSWORD);
+  let signed = await attempt(DEV_SEED_PASSWORD);
   if (!signed.ok) {
-    await resetCredentialPassword(env, { userId: row.userId, password: DEV_PASSWORD });
-    signed = await attempt(DEV_PASSWORD);
+    await resetCredentialPassword(env, { userId: row.userId, password: DEV_SEED_PASSWORD });
+    signed = await attempt(DEV_SEED_PASSWORD);
   }
   await clearPasswordChangeRequired(env, row.userId);
   if (!signed.ok) return json({ error: "dev_sign_in_failed" }, 500);

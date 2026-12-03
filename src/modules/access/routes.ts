@@ -8,7 +8,7 @@ import {
   employeeHistory,
   updateEmployeeRole,
 } from "./service/employee-master.ts";
-import { clearPasswordChangeRequired, passwordGuard } from "./service/password.ts";
+import { clearPasswordChangeRequired, passwordGuard, passwordTooWeak, WEAK_PASSWORD } from "./service/password.ts";
 import { signIn } from "./service/sign-in.ts";
 import { unlockAccount } from "./service/unlock.ts";
 
@@ -31,19 +31,26 @@ export const routes: ApiRoute[] = [
       const active = await readEmployeeByUserId(c.env, actor.userId);
       if (!active) return jsonResponse({ error: "inactive_employee" }, 403);
       const raw = c.req.raw;
-      let authRequest = raw;
+      let body: Record<string, unknown> | null = null;
       try {
         const parsed = (await raw.clone().json()) as Record<string, unknown> | null;
         if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
-          authRequest = new Request(raw, {
-            body: JSON.stringify({ ...parsed, revokeOtherSessions: true }),
-          });
+          body = parsed;
         }
       } catch {
-        authRequest = raw;
+        body = null;
       }
+      if (passwordTooWeak(body?.newPassword)) {
+        return jsonResponse({ error: WEAK_PASSWORD }, 400);
+      }
+      const authRequest =
+        body === null
+          ? raw
+          : new Request(raw, {
+              body: JSON.stringify({ ...body, revokeOtherSessions: true }),
+            });
       const response = await handleAuth(c.env, authRequest);
-      if (response.ok && actor) await clearPasswordChangeRequired(c.env, actor.userId);
+      if (response.ok && actor) await clearPasswordChangeRequired(c.env, actor.userId, actor);
       return response;
     },
   },

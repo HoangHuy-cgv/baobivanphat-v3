@@ -4,6 +4,7 @@ import type { Env } from "../../platform/public.ts";
 import {
   jsonResponse as json,
   readRequestJson,
+  recordChange,
   unauthorizedResponse as unauthorized,
 } from "../../platform/public.ts";
 import { can, type ActionCode } from "../model/permissions.ts";
@@ -40,6 +41,13 @@ export async function unlockAccount(env: Env, request: Request): Promise<Respons
     employeeId: target?.id ?? null,
     outcome: "unlock",
     attemptedAt: new Date(),
+  });
+  await recordChange(env, session.actor, {
+    entity: "employee",
+    entityId: target?.id ?? phone,
+    field: "lockout",
+    before: "locked",
+    after: "unlocked",
   });
   return json({ unlocked: true }, 200);
 }

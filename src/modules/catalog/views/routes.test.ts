@@ -335,6 +335,33 @@ describe("catalog route data functions", () => {
     vi.unstubAllGlobals();
   });
 
+  it("threads the generated temp password from the hire response into the action data", async () => {
+    stubFetch((request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/access/employees") {
+        return json({ employee: { id: "e1", code: "NV-00036" }, tempPassword: "K7mQ9xR2pT4w" }, 201);
+      }
+      return json({ history: [] });
+    });
+    const form = new FormData();
+    form.set("intent", "create_employee");
+    form.set("name", "Tho moi");
+    form.set("phone", "0901000020");
+    form.set("role", "warehouse");
+    const result = await catalogAction({
+      request: new Request("http://localhost:5173/catalog", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(result).toEqual({
+      status: 201,
+      code: "NV-00036",
+      tempPassword: "K7mQ9xR2pT4w",
+      history: [],
+    });
+    vi.unstubAllGlobals();
+  });
+
   it("posts the unlock intent to the access route and reports done", async () => {
     const calls = stubFetch(() => json({ unlocked: true }));
     const result = await catalogAction({

@@ -841,6 +841,7 @@ Vietnamese, like every other screen label.
 | `action/sign_out` | Đăng xuất |
 | `field/phone_number` | Số điện thoại |
 | `field/password` | Mật khẩu |
+| `field/temp_password` | Mật khẩu tạm (chỉ hiện 1 lần) |
 | `refusal/wrong_credentials` | Sai số điện thoại hoặc mật khẩu |
 | `refusal/account_locked` | Tài khoản đã bị khoá |
 | `refusal/no_permission` | Không có quyền |
@@ -1270,6 +1271,7 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `error/material_not_found` | Không tìm thấy vật tư | Material ID does not exist |
 | `error/partner_not_found` | Không tìm thấy đối tác | Partner ID does not exist or is inactive |
 | `error/print_tool_not_found` | Không tìm thấy trục in | Print tool ID does not exist |
+| `error/weak_password` | Mật khẩu phải dài ít nhất 8 ký tự | A new password shorter than 8 characters |
 | `production_badge/priority` | Ưu tiên | The tag on every card of an order the workshop manager marked ahead. |
 | `production_badge/awaiting_settlement` | Chờ tất toán | The badge on an accessory card held by a `prepaid` or `postpaid` order with a receivable. |
 | `production_badge/waiting` | Chờ làm | The row title over the cards that carry no output, and the stage status before its first number. |

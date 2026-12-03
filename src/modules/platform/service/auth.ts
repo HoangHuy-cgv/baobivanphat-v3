@@ -17,6 +17,14 @@ export type Env = {
   DEV_AUTH_BYPASS?: string;
 };
 
+export const MIN_PASSWORD_LENGTH = 8;
+
+function assertPasswordLength(password: string): void {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new Error("refusing a password shorter than 8 characters");
+  }
+}
+
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema });
 }
@@ -68,6 +76,7 @@ export async function createCredentialUser(
   env: Env,
   input: { name: string; email: string; password: string; phone: string },
 ): Promise<{ userId: string }> {
+  assertPasswordLength(input.password);
   const signedUp = await authFor(env).api.signUpEmail({
     body: { name: input.name, email: input.email, password: input.password },
   });
@@ -101,6 +110,7 @@ export async function resetCredentialPassword(
   env: Env,
   input: { userId: string; password: string },
 ): Promise<void> {
+  assertPasswordLength(input.password);
   const db = dbFor(env);
   const credential = await db
     .select({ id: schema.account.id })

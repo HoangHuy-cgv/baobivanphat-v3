@@ -10,8 +10,7 @@ import {
 } from "../../platform/public.ts";
 import { type Role } from "../model/roles.ts";
 import { employee, signInAttempt } from "../schema.ts";
-
-const SEED_PASSWORD = "VanPhat!2026";
+import { DEV_SEED_PASSWORD } from "./dev-password.ts";
 
 const SEED_EMPLOYEES: readonly {
   code: string;
@@ -50,7 +49,7 @@ export async function seedEmployees(env: Env): Promise<Response> {
       ) {
         await resetCredentialPassword(env, {
           userId: existing.userId,
-          password: SEED_PASSWORD,
+          password: DEV_SEED_PASSWORD,
         });
         await db
           .update(employee)
@@ -66,7 +65,7 @@ export async function seedEmployees(env: Env): Promise<Response> {
     const { userId } = await createCredentialUser(env, {
       name: seed.name,
       email: `${seed.phone}@baobivanphat.invalid`,
-      password: SEED_PASSWORD,
+      password: DEV_SEED_PASSWORD,
       phone: seed.phone,
     });
     await db.insert(employee).values({

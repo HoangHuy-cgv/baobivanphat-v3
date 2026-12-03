@@ -1,11 +1,17 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import type { ApiGate, Env } from "../../platform/public.ts";
-import { jsonResponse, readSession } from "../../platform/public.ts";
+import type { Actor, ApiGate, Env } from "../../platform/public.ts";
+import { jsonResponse, MIN_PASSWORD_LENGTH, readSession, recordChange } from "../../platform/public.ts";
 import { employee } from "../schema.ts";
 
 const MUST_CHANGE_PASSWORD = "must_change_password";
+
+export const WEAK_PASSWORD = "weak_password";
+
+export function passwordTooWeak(password: unknown): boolean {
+  return typeof password !== "string" || password.length < MIN_PASSWORD_LENGTH;
+}
 
 function dbFor(env: Env) {
   return drizzle(env.DB, { schema: { employee } });
@@ -35,9 +41,26 @@ export const passwordGuard: ApiGate = async (context, next) => {
   await next();
 };
 
-export async function clearPasswordChangeRequired(env: Env, userId: string): Promise<void> {
+export async function clearPasswordChangeRequired(
+  env: Env,
+  userId: string,
+  actor: Actor | null = null,
+): Promise<void> {
+  const row = await dbFor(env)
+    .select({ id: employee.id, mustChangePassword: employee.mustChangePassword })
+    .from(employee)
+    .where(eq(employee.userId, userId))
+    .get();
+  if (!row || !row.mustChangePassword) return;
   await dbFor(env)
     .update(employee)
     .set({ mustChangePassword: false })
     .where(eq(employee.userId, userId));
+  await recordChange(env, actor, {
+    entity: "employee",
+    entityId: row.id,
+    field: "must_change_password",
+    before: "true",
+    after: "false",
+  });
 }

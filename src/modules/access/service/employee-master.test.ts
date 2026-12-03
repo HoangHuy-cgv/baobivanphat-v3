@@ -12,6 +12,7 @@ const holders = vi.hoisted(() => ({
   session: null as Actor | null,
   hired: 0,
   code: 35,
+  passwords: [] as string[],
 }));
 
 vi.mock("../../platform/public.ts", async () => {
@@ -21,8 +22,9 @@ vi.mock("../../platform/public.ts", async () => {
   return {
     ...actual,
     readSession: async () => holders.session,
-    createCredentialUser: async () => {
+    createCredentialUser: async (_env: unknown, input: { password: string }) => {
       holders.hired += 1;
+      holders.passwords.push(input.password);
       return { userId: `user-hired-${holders.hired}` };
     },
     allocateCode: async () => {
@@ -36,8 +38,10 @@ import {
   createEmployeeMaster,
   deactivateEmployeeMaster,
   employeeHistory,
+  generateTempPassword,
   updateEmployeeRole,
 } from "./employee-master.ts";
+import { DEV_SEED_PASSWORD } from "./dev-password.ts";
 import { listEmployees } from "./employee.ts";
 
 function signIn(userId: string): void {
@@ -99,6 +103,7 @@ describe("employee master", () => {
   beforeEach(() => {
     holders.hired = 0;
     holders.code = 35;
+    holders.passwords = [];
     ({ db, env } = openDatabase());
   });
 
@@ -123,6 +128,40 @@ describe("employee master", () => {
       .get() as { must_change_password: number };
     expect(stored.must_change_password).toBe(1);
     expect((await listChanges(env, "employee", body.employee.id)).length).toBe(1);
+  });
+
+  it("hands each hire a distinct random temporary password from the response", async () => {
+    signIn("user-director");
+    const first = await createEmployeeMaster(
+      env,
+      request("POST", "http://local/api/access/employees", {
+        name: "Tho mot",
+        phone: "0901000020",
+        role: "sales",
+      }),
+    );
+    const second = await createEmployeeMaster(
+      env,
+      request("POST", "http://local/api/access/employees", {
+        name: "Tho hai",
+        phone: "0901000021",
+        role: "warehouse",
+      }),
+    );
+    expect(first.status).toBe(201);
+    expect(second.status).toBe(201);
+    const [a, b] = holders.passwords as [string, string];
+    expect(a.length).toBeGreaterThanOrEqual(10);
+    expect(a.length).toBeLessThanOrEqual(12);
+    expect(b.length).toBeGreaterThanOrEqual(10);
+    expect(b.length).toBeLessThanOrEqual(12);
+    expect(a).not.toBe(b);
+    expect(a).not.toBe(DEV_SEED_PASSWORD);
+    expect(b).not.toBe(DEV_SEED_PASSWORD);
+    expect(a).toMatch(/^[A-HJ-NP-Za-km-z2-9]+$/);
+    expect(((await first.json()) as { tempPassword: string }).tempPassword).toBe(a);
+    expect(((await second.json()) as { tempPassword: string }).tempPassword).toBe(b);
+    expect(generateTempPassword()).not.toBe(generateTempPassword());
   });
 
   it("the workshop manager and the accountant hire, sales is refused", async () => {
