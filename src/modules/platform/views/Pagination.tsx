@@ -18,6 +18,7 @@ export function Pagination({
   onPageChange: (page: number) => void;
   testId?: string;
 }) {
+  if (pageCount <= 1) return null;
   return (
     <div className="catalog-pagination" data-testid={testId}>
       <div className="pagination-bar">
