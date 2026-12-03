@@ -11,7 +11,7 @@ import { listCashVouchers } from "./vouchers.ts";
 export async function moneyBoard(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_payment_voucher") === "deny") return forbidden();
+  if (permissionLevel(session, "record_payment_voucher") !== "allow") return forbidden();
   const monthParam = new URL(request.url).searchParams.get("month");
   const month = monthParam !== null && isMonth(monthParam) ? monthParam : hoChiMinhMonth(new Date());
   const [receivables, payables, blowingReceivables, blowingPayables, blowingInternalDebts, vouchers, transfers, blowing] = await Promise.all([

@@ -76,8 +76,7 @@ export async function createCashReceiptVoucher(
     const spec = categorySpec("receive", category);
     const action = category === "scrap_sale" ? "record_scrap_sale" : "record_money_in_voucher";
     const perm = permissionLevel(session, action);
-    if (perm === "deny") return forbidden();
-    if (category !== "customer_receipt" && perm !== "allow") return forbidden();
+    if (perm !== "allow" && !(category === "customer_receipt" && perm === "scoped")) return forbidden();
 
     let partnerId: string | null = null;
     let employeeId: string | null = null;

@@ -90,7 +90,7 @@ export async function createCashRefund(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "create_cash_refund") === "deny") return forbidden();
+  if (permissionLevel(session, "create_cash_refund") !== "allow") return forbidden();
 
   try {
     const raw = await readJsonRecord(request);

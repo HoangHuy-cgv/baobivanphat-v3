@@ -45,7 +45,7 @@ export async function createTransfer(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_cash_transfer") === "deny") return forbidden();
+  if (permissionLevel(session, "record_cash_transfer") !== "allow") return forbidden();
 
   try {
     const raw = await readJsonRecord(request);
@@ -82,7 +82,7 @@ export async function listTransferRows(env: Env): Promise<TransferView[]> {
 export async function listTransfers(env: Env, request: Request): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_cash_transfer") === "deny") return forbidden();
+  if (permissionLevel(session, "record_cash_transfer") !== "allow") return forbidden();
   return json({ transfers: await listTransferRows(env) }, 200);
 }
 
@@ -94,7 +94,7 @@ export async function cancelTransfer(
 ): Promise<Response> {
   const session = await sessionFor(env, request);
   if (!session) return unauthorized();
-  if (permissionLevel(session, "record_cash_transfer") === "deny") return forbidden();
+  if (permissionLevel(session, "record_cash_transfer") !== "allow") return forbidden();
 
   try {
     const current = await readTransferRecord(env, transferId);

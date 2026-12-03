@@ -123,7 +123,7 @@ export async function cancelVoucher(
 
     if (current.state === "draft") {
       const perm = permissionLevel(session, "cancel_draft_voucher");
-      if (perm === "deny") return forbidden();
+      if (perm !== "allow" && perm !== "scoped") return forbidden();
       if (perm === "scoped") {
         if (current.createdBy !== session.employeeId || current.kind !== "receive") return forbidden();
         if (current.partnerId !== null) {
