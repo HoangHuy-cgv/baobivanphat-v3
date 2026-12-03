@@ -84,6 +84,10 @@ export async function createCredentialUser(
   return { userId };
 }
 
+export async function revokeUserSessions(env: Env, userId: string): Promise<void> {
+  await dbFor(env).delete(schema.session).where(eq(schema.session.userId, userId));
+}
+
 export async function resetCredentialPassword(
   env: Env,
   input: { userId: string; password: string },

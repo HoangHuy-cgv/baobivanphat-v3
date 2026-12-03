@@ -1,7 +1,7 @@
 import type { ApiGateEntry, ApiRoute } from "../platform/public.ts";
-import { handleAuth, readSession, routeParam } from "../platform/public.ts";
+import { handleAuth, jsonResponse, readSession, routeParam } from "../platform/public.ts";
 import { openDevSession } from "./service/dev-session.ts";
-import { checkAction, listEmployees, readMe } from "./service/employee.ts";
+import { checkAction, listEmployees, readEmployeeByUserId, readMe } from "./service/employee.ts";
 import {
   createEmployeeMaster,
   deactivateEmployeeMaster,
@@ -27,7 +27,22 @@ export const routes: ApiRoute[] = [
     access: "authenticated",
     handler: async (c) => {
       const actor = await readSession(c.env, c.req.raw);
-      const response = await handleAuth(c.env, c.req.raw);
+      if (!actor) return handleAuth(c.env, c.req.raw);
+      const active = await readEmployeeByUserId(c.env, actor.userId);
+      if (!active) return jsonResponse({ error: "inactive_employee" }, 403);
+      const raw = c.req.raw;
+      let authRequest = raw;
+      try {
+        const parsed = (await raw.clone().json()) as Record<string, unknown> | null;
+        if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+          authRequest = new Request(raw, {
+            body: JSON.stringify({ ...parsed, revokeOtherSessions: true }),
+          });
+        }
+      } catch {
+        authRequest = raw;
+      }
+      const response = await handleAuth(c.env, authRequest);
       if (response.ok && actor) await clearPasswordChangeRequired(c.env, actor.userId);
       return response;
     },

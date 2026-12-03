@@ -9,6 +9,7 @@ import {
   listChanges,
   readRequestJson,
   recordChange,
+  revokeUserSessions,
   unauthorizedResponse as unauthorized,
   user,
 } from "../../platform/public.ts";
@@ -212,6 +213,7 @@ export async function deactivateEmployeeMaster(
   if (!current) return json({ error: "employee_not_found" }, 404);
   if (current.status !== "active") return json({ employee: toRow(current), changed: 0 }, 200);
   await db.update(employee).set({ status: "inactive" }).where(eq(employee.id, employeeId));
+  await revokeUserSessions(env, current.userId);
   await recordChange(env, session.actor, {
     entity: "employee",
     entityId: employeeId,

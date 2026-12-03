@@ -44,6 +44,7 @@ export async function readMe(env: Env, request: Request): Promise<Response> {
     .where(eq(employee.userId, actor.userId))
     .get();
   if (!row) return unauthorized();
+  if (row.status !== "active") return json({ error: "inactive_employee" }, 403);
   if (isFactoryRole(row.role)) return json({ error: "no_permission" }, 403);
   const role = parseRoleCode(row.role);
   const screens = SCREEN_CODES.filter((screen) =>
@@ -75,11 +76,13 @@ export async function readEmployeeByUserId(
       id: employee.id,
       name: employee.name,
       role: employee.role,
+      status: employee.status,
     })
     .from(employee)
     .where(eq(employee.userId, userId))
     .get();
   if (row === undefined) return null;
+  if (row.status !== "active") return null;
   if (isFactoryRole(row.role)) return null;
   return { ...row, role: parseRoleCode(row.role) };
 }
