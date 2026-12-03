@@ -145,13 +145,20 @@ export function ScrapSalePanel({
             <th>{labelFor("field", "stock_item")}</th>
             <th className="num">{labelFor("field", "quantity")}</th>
             <th className="num">{labelFor("field", "amount")}</th>
-            <th>KK</th>
-            <th>PT</th>
+            <th>{labelFor("field", "scrap_stock_code")}</th>
+            <th>{labelFor("field", "scrap_voucher_code")}</th>
             <th className="center">{labelFor("field", "status")}</th>
           </tr>
         </thead>
         <tbody>
-          {sales.map((row) => (
+          {sales.length === 0 ? (
+            <tr>
+              <td colSpan={8} className="catalog-table__empty">
+                {labelFor("empty", "list")}
+              </td>
+            </tr>
+          ) : (
+            sales.map((row) => (
             <tr
               key={row.id}
               className="catalog-table__row"
@@ -178,7 +185,8 @@ export function ScrapSalePanel({
                 </span>
               </td>
             </tr>
-          ))}
+            ))
+          )}
         </tbody>
       </table>
       {open ? (
@@ -294,11 +302,11 @@ export function ScrapSalePanel({
               <div className="drawer-view__body" data-testid="inventory-scrap-view">
                 <dl className="money-spec-grid">
                   <div className="money-spec-item">
-                    <dt>KK</dt>
+                    <dt>{labelFor("field", "scrap_stock_code")}</dt>
                     <dd>{view.stockCode}</dd>
                   </div>
                   <div className="money-spec-item">
-                    <dt>PT</dt>
+                    <dt>{labelFor("field", "scrap_voucher_code")}</dt>
                     <dd>{view.voucherCode}</dd>
                   </div>
                   <div className="money-spec-item">

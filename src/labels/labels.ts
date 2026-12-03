@@ -457,6 +457,8 @@ export const LABELS = {
     salesperson_id: "Nhân viên phụ trách",
     scrap_kg: "Phế liệu (kg)",
     scrap_sale: "Bán phế liệu",
+    scrap_stock_code: "Kiểm kho (KK)",
+    scrap_voucher_code: "Phiếu thu (PT)",
     seal_type: "Hàn dọc",
     search_hint: "Tìm khách hàng, thương hiệu, sản phẩm, mã",
     selling_price: "Giá bán",

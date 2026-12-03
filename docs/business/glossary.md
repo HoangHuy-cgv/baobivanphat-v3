@@ -705,6 +705,8 @@ Stock screen labels:
 | `field/note` | Ghi chú kiểm kê |
 | `field/warehouse` | Kho | The warehouse a stock row or scrap sale belongs to (`van_phat` or `blowing_machine`) |
 | `field/scrap_sale` | Bán phế liệu | The scrap sale section and button on `/inventory` |
+| `field/scrap_stock_code` | Kiểm kho (KK) | The paired stock-adjustment code (KK-…) on a scrap sale row |
+| `field/scrap_voucher_code` | Phiếu thu (PT) | The paired receipt voucher code (PT-…) on a scrap sale row |
 | `field/cancel_reason` | Lý do hủy | The required reason for cancelling a posted document |
 | `action/record_scrap_sale` | Bán phế liệu | Records a paired scrap sale (stock deduction plus posted `PT`) on `/inventory` |
 | `action/stock_count` | Kiểm kê |
