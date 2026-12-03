@@ -17,7 +17,6 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 ## Boundaries
 
 - Business rules come only from `docs/business/` and the feature map in `.agents/skills/verify-baobivanphat-v3/features/`; never invent a rule in code.
-- Reproduce a failure before fixing it; never patch blindly a run that did not fail locally.
 - A behavior change updates the document that owns that behavior.
 - Never weaken an assertion or skip a check.
 - `.cloudflare/state` holds imported real data; never wipe it. `.cloudflare/state-e2e` is disposable.
