@@ -1,4 +1,4 @@
-import type { Env } from "../../platform/public.ts";
+import { readIdempotencyKey, type Env } from "../../platform/public.ts";
 import {
   cancelDeliveryDraft,
   confirmDelivery as confirmDeliveryRecord,
@@ -75,7 +75,7 @@ export function confirmDelivery(env: Env, request: Request, deliveryId: string):
     if (!allowed(session, "confirm_delivery")) {
       return json({ error: "no_permission" }, 403);
     }
-    const record = await confirmDeliveryRecord(env, session.employeeId, deliveryId);
+    const record = await confirmDeliveryRecord(env, session.employeeId, deliveryId, new Date(), readIdempotencyKey(request));
     return json({ delivery: record }, 200);
   });
 }

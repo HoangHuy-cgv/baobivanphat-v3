@@ -886,3 +886,47 @@ describe("silk print jobs", () => {
     expect(db.prepare("select state from print_job where id = ?").get(job.id)).toEqual({ state: "partial" });
   });
 });
+
+describe("receipt double-post guard", () => {
+  function keyedRequest(key: string): Request {
+    return new Request("http://local/api/purchase", {
+      method: "POST",
+      headers: { "idempotency-key": key },
+    });
+  }
+
+  async function draftReceipt(): Promise<string> {
+    const order = await orderPurchase();
+    signIn("warehouse");
+    const draft = await answered(
+      await createReceipt(env, req({ lines: [{ lineId: order.lines[0]?.id, quantity: 400 }], draft: true }), order.id),
+    );
+    expect(draft.status).toBe(201);
+    const receiptId = (draft.receipt as { id?: string } | null)?.id ?? "";
+    expect(receiptId).not.toBe("");
+    return receiptId;
+  }
+
+  it("writes a single ledger entry when two posts race", async () => {
+    const receiptId = await draftReceipt();
+    signIn("accountant");
+    const [first, second] = await Promise.all([
+      answered(await postReceipt(env, req(), receiptId)),
+      answered(await postReceipt(env, req(), receiptId)),
+    ]);
+    expect([first.status, second.status].sort()).toEqual([200, 400]);
+    const refused = first.status === 200 ? second : first;
+    expect(refused.error).toBe("invalid_receipt_state");
+    expect(ledger()).toEqual([{ move: "receipt", quantity_micros: 400_000_000 }]);
+  });
+
+  it("replays the same idempotency key without a second ledger entry", async () => {
+    const receiptId = await draftReceipt();
+    signIn("accountant");
+    const first = await answered(await postReceipt(env, keyedRequest("receipt-once"), receiptId));
+    expect(first.status).toBe(200);
+    const second = await answered(await postReceipt(env, keyedRequest("receipt-once"), receiptId));
+    expect(second.status).toBe(200);
+    expect(ledger()).toEqual([{ move: "receipt", quantity_micros: 400_000_000 }]);
+  });
+});

@@ -1,5 +1,5 @@
 import { assertBlowingMonthOpen } from "../../cash/public.ts";
-import type { Env } from "../../platform/public.ts";
+import { readIdempotencyKey, type Env } from "../../platform/public.ts";
 import {
   cancelDraftReceipt,
   closePurchaseOrderRecord,
@@ -118,7 +118,7 @@ export function postReceipt(env: Env, request: Request, receiptId: string): Prom
       await attachReturnPhoto(env, session.actor, record, receiptId, proofPhotoKey);
       record = await recordForReceipt(env, receiptId);
     }
-    await postDraftReceipt(env, session.actor, session.employeeId, record, receiptId);
+    await postDraftReceipt(env, session.actor, session.employeeId, record, receiptId, new Date(), readIdempotencyKey(request));
     return respond(env, session, record, receiptId, 200);
   });
 }

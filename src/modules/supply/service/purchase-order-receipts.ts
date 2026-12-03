@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import { allocateCode, recordChange, type Actor, type Env } from "../../platform/public.ts";
+import { allocateCode, recordChange, tryClaimIdempotencyKey, type Actor, type Env } from "../../platform/public.ts";
 import { assertBlowingMonthOpen } from "../../cash/public.ts";
 import { SupplyError, type ReturnReason } from "../model/supply.ts";
 import { receipt, receiptLine } from "../schema.ts";
@@ -153,13 +153,35 @@ async function postReceipt(
   record: PurchaseOrderRecord,
   entry: ReceiptRecord,
   now: Date,
+  idempotencyKey: string | null = null,
 ): Promise<void> {
   await assertBlowingMonthOpen(env, record.unit, entry.createdAt);
+  if (idempotencyKey !== null) {
+    const claimed = await tryClaimIdempotencyKey(env, {
+      route: "receipt-post",
+      resourceId: entry.id,
+      key: idempotencyKey,
+      at: now,
+    });
+    if (!claimed) {
+      const stored = await env.DB.prepare("select state from receipt where id = ?")
+        .bind(entry.id)
+        .first<{ state: string }>();
+      if (stored !== null && stored.state !== "receipt_draft") return;
+      throw new SupplyError("invalid_receipt_state", `${entry.code} posts only once for an idempotency key`);
+    }
+  }
+  const at = Math.floor(now.getTime() / 1000);
+  const claim = (await env.DB.prepare(
+    "update receipt set state = 'receipt_done', posted_by = ?, posted_at = ?, updated_at = ? " +
+      "where id = ? and state = 'receipt_draft'",
+  )
+    .bind(postedBy, at, at, entry.id)
+    .run()) as unknown as { meta?: { changes?: unknown } };
+  if (Number(claim?.meta?.changes ?? 0) !== 1) {
+    throw new SupplyError("invalid_receipt_state", `${entry.code} is already posted`);
+  }
   await appendStockMovements(env, postedBy, movementsFor(record, entry), now);
-  await dbFor(env)
-    .update(receipt)
-    .set({ state: "receipt_done", postedBy, postedAt: now, updatedAt: now })
-    .where(eq(receipt.id, entry.id));
   await recordChange(env, actor, {
     entity: "receipt",
     entityId: entry.id,
@@ -180,14 +202,14 @@ export async function receiveGoods(
   actor: Actor,
   employeeId: string,
   record: PurchaseOrderRecord,
-  input: { lines: ReceiptLineInput[]; note: string | null; post: boolean },
+  input: { lines: ReceiptLineInput[]; note: string | null; post: boolean; idempotencyKey?: string | null },
   now: Date = new Date(),
 ): Promise<ReceiptRecord> {
   assertReceivable(record);
   assertReceiptLines(record, input.lines);
   const entry = await insertReceipt(env, employeeId, record, { lines: input.lines, note: input.note, ret: null }, now);
   await recordChange(env, actor, { entity: "receipt", entityId: entry.id, field: "state", before: null, after: "receipt_draft" });
-  if (input.post) await postReceipt(env, actor, employeeId, record, entry, now);
+  if (input.post) await postReceipt(env, actor, employeeId, record, entry, now, input.idempotencyKey ?? null);
   return entry;
 }
 
@@ -196,7 +218,7 @@ export async function returnGoods(
   actor: Actor,
   employeeId: string,
   record: PurchaseOrderRecord,
-  input: { lines: ReceiptLineInput[]; note: string | null; post: boolean; ret: ReturnInput },
+  input: { lines: ReceiptLineInput[]; note: string | null; post: boolean; idempotencyKey?: string | null; ret: ReturnInput },
   now: Date = new Date(),
 ): Promise<ReceiptRecord> {
   if (record.state === "cancel") {
@@ -207,7 +229,7 @@ export async function returnGoods(
   await assertStockCovers(env, movementsFor(record, { id: "pending", isReturn: true, lines: input.lines.map((line) => ({ id: "pending", ...line })) }));
   const entry = await insertReceipt(env, employeeId, record, { lines: input.lines, note: input.note, ret: input.ret }, now);
   await recordChange(env, actor, { entity: "receipt", entityId: entry.id, field: "state", before: null, after: "receipt_draft" });
-  if (input.post) await postReceipt(env, actor, employeeId, record, entry, now);
+  if (input.post) await postReceipt(env, actor, employeeId, record, entry, now, input.idempotencyKey ?? null);
   return entry;
 }
 
@@ -244,10 +266,17 @@ export async function postDraftReceipt(
   record: PurchaseOrderRecord,
   receiptId: string,
   now: Date = new Date(),
+  idempotencyKey: string | null = null,
 ): Promise<void> {
   const entry = record.receipts.find((item) => item.id === receiptId);
   if (!entry) throw new SupplyError("receipt_not_found", receiptId);
   if (entry.state !== "receipt_draft") {
+    if (idempotencyKey !== null) {
+      const stored = await env.DB.prepare("select state from receipt where id = ?")
+        .bind(receiptId)
+        .first<{ state: string }>();
+      if (stored !== null && stored.state === "receipt_done") return;
+    }
     throw new SupplyError("invalid_receipt_state", `${entry.code} is not a draft`);
   }
   if (entry.isReturn) {
@@ -259,7 +288,7 @@ export async function postDraftReceipt(
   } else {
     assertReceivable(record);
   }
-  await postReceipt(env, actor, employeeId, record, entry, now);
+  await postReceipt(env, actor, employeeId, record, entry, now, idempotencyKey);
 }
 
 export async function cancelDraftReceipt(
