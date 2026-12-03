@@ -10,8 +10,10 @@ export default function HomePage() {
   return (
     <main className="page">
       <header className="page__header">
-        <h1 className="page__title">{me.employee.name}</h1>
-        <p className="page__role">{me.employee.roleLabel}</p>
+        <h1 className="page__title" data-testid="home-title">Trang chủ</h1>
+        <p className="page__role">
+          Xin chào, {me.employee.name} · {me.employee.roleLabel}
+        </p>
       </header>
       <div className="cards">
         {me.screens.map((screen) => {

@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { useLoaderData, useRevalidator } from "react-router";
+import { useLoaderData, useRevalidator, useSearchParams } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
 import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
 import { OrderPurchaseTab } from "./OrderPurchaseTab.tsx";
+import { nextPurchaseParams, readPurchaseQuery, readPurchaseTab } from "./purchase-url.ts";
 import { SilkPurchaseTab } from "./SilkPurchaseTab.tsx";
 import { StockPurchaseTab } from "./StockPurchaseTab.tsx";
 import { PurchaseOrderCreateDrawer } from "./PurchaseOrderCreateDrawer.tsx";
@@ -18,7 +19,6 @@ import type {
   PurchaseBoardData,
   PurchaseOptionsData,
   PurchaseOrderView,
-  PurchaseTab,
   SilkQueueOrderLine,
   SilkQueuePrintJob,
   StockUnitFilter,
@@ -69,11 +69,12 @@ export default function PurchasePage() {
   const data = useLoaderData<typeof purchaseLoader>();
   const revalidator = useRevalidator();
 
-  const [tab, setTab] = useState<PurchaseTab>("order");
+  const [params, setParams] = useSearchParams();
   const [unitFilter, setUnitFilter] = useState<StockUnitFilter>("all");
   const [drawer, setDrawer] = useState<DrawerState>({ kind: "none" });
   const [selectedPoOverride, setSelectedPoOverride] = useState<PurchaseOrderView | null>(null);
-  const [query, setQuery] = useState("");
+  const query = readPurchaseQuery(params);
+  const tab = readPurchaseTab(params);
   const [selectedSilkLineIds, setSelectedSilkLineIds] = useState<Set<string>>(new Set());
 
   if (!data.allowed) {
@@ -332,6 +333,7 @@ export default function PurchasePage() {
   return (
     <div className="page page--purchase">
       <div className="catalog-toolbar">
+        <h1 className="page__title" data-testid="purchase-title">{labelFor("screen", "purchase")}</h1>
         <div className="tabs" role="tablist" aria-label={labelFor("screen", "purchase")}>
           <button
             type="button"
@@ -339,8 +341,7 @@ export default function PurchasePage() {
             aria-selected={tab === "order"}
             className="tabs__tab"
             onClick={() => {
-              setTab("order");
-              setQuery("");
+              setParams(nextPurchaseParams(params, { tab: "order", query: "" }));
             }}
             data-testid="purchase-tab-order"
           >
@@ -352,8 +353,7 @@ export default function PurchasePage() {
             aria-selected={tab === "silk"}
             className="tabs__tab"
             onClick={() => {
-              setTab("silk");
-              setQuery("");
+              setParams(nextPurchaseParams(params, { tab: "silk", query: "" }));
             }}
             data-testid="purchase-tab-silk"
           >
@@ -365,8 +365,7 @@ export default function PurchasePage() {
             aria-selected={tab === "stock"}
             className="tabs__tab"
             onClick={() => {
-              setTab("stock");
-              setQuery("");
+              setParams(nextPurchaseParams(params, { tab: "stock", query: "" }));
             }}
             data-testid="purchase-tab-stock"
           >
@@ -382,7 +381,9 @@ export default function PurchasePage() {
               placeholder="Tìm theo tên..."
               aria-label="Tìm theo tên"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) =>
+                setParams(nextPurchaseParams(params, { query: e.target.value }), { replace: true })
+              }
               data-testid="purchase-search-input"
             />
           </div>

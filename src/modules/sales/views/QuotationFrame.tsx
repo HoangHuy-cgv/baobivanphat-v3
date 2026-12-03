@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Form, Link, useNavigation } from "react-router";
+import { Form, Link, useNavigation, useSearchParams } from "react-router";
 
 import {
   apiFetch,
@@ -29,6 +29,13 @@ import {
   GROUP_UNIT,
   QUOTATION_STATE_LABEL,
 } from "./labels.ts";
+import {
+  DEFAULT_QUOTATION_TAB,
+  nextQuotationParams,
+  readQuotationPage,
+  readQuotationQuery,
+  readQuotationTab,
+} from "./quotation-frame-url.ts";
 import {
   QUOTATION_TABS,
   emptyQuoteDraft,
@@ -66,8 +73,12 @@ export function QuotationFrame({
   const navigation = useNavigation();
   const pending = navigation.state !== "idle";
 
-  const [tab, setTab] = useState<QuotationTab>("pending_price");
-  const [query, setQuery] = useState("");
+  const [params, setParams] = useSearchParams();
+  const [postTab, setPostTab] = useState<{ at: string; tab: QuotationTab } | null>(null);
+  const urlTab: QuotationTab =
+    params.get("tab") === null ? DEFAULT_QUOTATION_TAB : readQuotationTab(params);
+  const tab: QuotationTab = postTab !== null && postTab.at === params.toString() ? postTab.tab : urlTab;
+  const query = readQuotationQuery(params);
   const [drawer, setDrawer] = useState<QuoteDrawer>({ kind: "closed" });
   const [draft, setDraft] = useState<QuoteDraft>(() => emptyQuoteDraft());
   const [historyState, setHistoryState] = useState<{
@@ -87,6 +98,15 @@ export function QuotationFrame({
   const [convertQty, setConvertQty] = useState<Record<string, string>>({});
   const seqRef = useRef(0);
 
+  function go(
+    patch: { tab?: QuotationTab; query?: string; page?: number },
+    opts?: { replace?: boolean },
+  ): void {
+    setPostTab(null);
+    const next = nextQuotationParams(params, patch);
+    if (next.toString() !== params.toString()) setParams(next, opts);
+  }
+
   if (actionData !== prevAction) {
     setPrevAction(actionData);
     if (actionData && actionData.status < 400 && !actionData.error) {
@@ -94,18 +114,18 @@ export function QuotationFrame({
         setDrawer({ kind: "closed" });
         setDraft(emptyQuoteDraft());
       } else if (actionData.intent === "price-quote") {
-        setTab("priced");
+        setPostTab({ at: params.toString(), tab: "priced" });
         setPriceInputs({});
         setCylQtyInput("");
         setCylPriceInput("");
         setPlateFeeInput("");
       } else if (actionData.intent === "reject-quote" || actionData.intent === "cancel-quote") {
-        setTab("history");
+        setPostTab({ at: params.toString(), tab: "history" });
         setRejectOpen(false);
         setRejectReason("");
         setConvertOpen(false);
       } else if (actionData.intent === "convert-quote") {
-        setTab("history");
+        setPostTab({ at: params.toString(), tab: "history" });
         setConvertOpen(false);
       }
       if (actionData.history && drawer.kind === "view") {
@@ -144,7 +164,7 @@ export function QuotationFrame({
   for (const entry of allRows) counts[entry.tab] += 1;
   const fitting = tab !== "pending_price";
   const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
-  const [page, setPage] = useState(1);
+  const page = readQuotationPage(params);
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, pageCount);
   const visibleRows = fitting ? rows.slice((safePage - 1) * pageSize, safePage * pageSize) : rows;
@@ -182,6 +202,7 @@ export function QuotationFrame({
   return (
     <div className="page page--sales">
       <div className="catalog-toolbar">
+        <h1 className="page__title" data-testid="quote-title">{labelFor("screen", "quotations")}</h1>
         <div className="tabs" role="tablist" aria-label="Trạng thái xin giá">
           {QUOTATION_TABS.map((item) => (
             <button
@@ -192,8 +213,7 @@ export function QuotationFrame({
               data-testid={item.testId}
               className="tabs__tab"
               onClick={() => {
-                setTab(item.id);
-                setPage(1);
+                go({ tab: item.id, page: 1 });
               }}
             >
               {item.label} ({counts[item.id]})
@@ -208,8 +228,7 @@ export function QuotationFrame({
             placeholder={labelFor("field", "search_hint")}
             query={query}
             onQuery={(next) => {
-              setQuery(next);
-              setPage(1);
+              go({ query: next, page: 1 }, { replace: true });
             }}
           />
           {allowCreate ? (
@@ -275,7 +294,7 @@ export function QuotationFrame({
             safePage={safePage}
             pageCount={pageCount}
             pageItems={getPageItems(safePage, pageCount)}
-            onPageChange={setPage}
+            onPageChange={(next) => go({ page: next })}
             testId="quote-pagination"
           />
         )}

@@ -1,5 +1,7 @@
 import { useState } from "react";
-import { redirect, useActionData, useLoaderData, useOutletContext } from "react-router";
+import { redirect, useActionData, useLoaderData, useOutletContext, useSearchParams } from "react-router";
+
+import { labelFor } from "../../../labels/index.ts";
 
 import {
   loadEmployees,
@@ -19,6 +21,7 @@ import type { PrintToolRow } from "../model/print-tool.ts";
 import type { ProductRow } from "../model/product.ts";
 import { ActionStrip } from "./ActionStrip.tsx";
 import { catalogAction } from "./catalog-action.ts";
+import { nextCatalogParams, readCatalogQuery, readCatalogTab } from "./catalog-url.ts";
 import { EmployeePage } from "./employee/Page.tsx";
 import { EmployeeToolbar } from "./employee/Toolbar.tsx";
 import { LABEL } from "./labels.ts";
@@ -106,15 +109,14 @@ const CATALOG_TABS = [
   { id: "employee", label: LABEL.employee, testId: "catalog-tab-employee" },
 ] as const;
 
-type CatalogTab = (typeof CATALOG_TABS)[number]["id"];
-
 export default function CatalogPage() {
   const data = useLoaderData<typeof catalogLoader>();
   const actionData = useActionData<typeof catalogAction>();
   const me = useOutletContext<Me>();
-  const [tab, setTab] = useState<CatalogTab>("partner");
+  const [params, setParams] = useSearchParams();
   const [tabReset, setTabReset] = useState(0);
-  const [query, setQuery] = useState("");
+  const tab = readCatalogTab(params);
+  const query = readCatalogQuery(params);
 
   if (data.screen === "refused") {
     return <ScreenRefusal screen="catalog" />;
@@ -138,6 +140,7 @@ export default function CatalogPage() {
   return (
     <main className="page page--catalog">
       <div className="catalog-tabs-bar">
+        <h1 className="page__title" data-testid="catalog-title">{labelFor("screen", "catalog")}</h1>
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
           {CATALOG_TABS.filter((item) => {
             if (isSales) return item.id === "partner";
@@ -151,7 +154,7 @@ export default function CatalogPage() {
               className="tabs__tab"
               data-testid={item.testId}
               onClick={() => {
-                setTab(item.id);
+                setParams(nextCatalogParams(params, { tab: item.id }));
                 setTabReset((count) => count + 1);
               }}
             >
@@ -165,7 +168,7 @@ export default function CatalogPage() {
             key={tabReset}
             actionData={actionData}
             query={query}
-            onQuery={setQuery}
+            onQuery={(next) => setParams(nextCatalogParams(params, { query: next }), { replace: true })}
             canCreate={canEditPartner}
             canEditCustomer={canEditCustomer}
             canEditSupplier={canEditSupplier}
@@ -177,7 +180,7 @@ export default function CatalogPage() {
             key={tabReset}
             actionData={actionData}
             query={query}
-            onQuery={setQuery}
+            onQuery={(next) => setParams(nextCatalogParams(params, { query: next }), { replace: true })}
             canCreate={canEditMasters}
           />
         ) : tab === "product" ? (
@@ -185,7 +188,7 @@ export default function CatalogPage() {
             key={tabReset}
             actionData={actionData}
             query={query}
-            onQuery={setQuery}
+            onQuery={(next) => setParams(nextCatalogParams(params, { query: next }), { replace: true })}
             canCreate={canEditProduct}
             partners={data.partners}
           />
@@ -194,7 +197,7 @@ export default function CatalogPage() {
             key={tabReset}
             actionData={actionData}
             query={query}
-            onQuery={setQuery}
+            onQuery={(next) => setParams(nextCatalogParams(params, { query: next }), { replace: true })}
             canCreate={canEditPrintTool}
             partners={data.partners}
           />
@@ -203,7 +206,7 @@ export default function CatalogPage() {
             key={tabReset}
             actionData={actionData}
             query={query}
-            onQuery={setQuery}
+            onQuery={(next) => setParams(nextCatalogParams(params, { query: next }), { replace: true })}
             canCreate={actions.includes("create_employee")}
           />
         )}

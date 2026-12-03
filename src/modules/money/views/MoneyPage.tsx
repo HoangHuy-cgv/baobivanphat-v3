@@ -135,6 +135,7 @@ export default function MoneyPage() {
 
   return (
     <main className="page money-page" data-testid="money-page">
+      <h1 className="page__title" data-testid="money-title">{labelFor("screen", "money")}</h1>
       <div className="money-filter">
         <div className="money-span" role="group" aria-label="Khoảng thời gian">
           {TIME_SPAN_IDS.map((id) => (
