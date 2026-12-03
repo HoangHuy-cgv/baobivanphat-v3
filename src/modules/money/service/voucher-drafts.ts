@@ -14,7 +14,7 @@ import {
   type VoucherLineInput,
 } from "../../cash/public.ts";
 import { readCustomer, readPartner } from "../../catalog/public.ts";
-import { textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, textOrNull, type Env } from "../../platform/public.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import {
   assertFilmSaleTargetsValid,
@@ -153,6 +153,7 @@ export async function createCashReceiptVoucher(
     return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -216,6 +217,7 @@ export async function createCashPaymentVoucher(
     return json({ voucher: await buildVoucherView(env, stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

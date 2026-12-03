@@ -1,4 +1,5 @@
 import type { Env } from "../../platform/public.ts";
+import { InputError, isInputError } from "../../platform/public.ts";
 import {
   createBlowingCloseRecord,
   hoChiMinhMonth,
@@ -20,7 +21,8 @@ import {
   unauthorized,
 } from "./session.ts";
 
-function fail(error: MoneyError): Response {
+function fail(error: MoneyError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   if (error.code === "month_not_closed") return json({ error: error.code }, 404);
   return json({ error: error.code }, 400);
 }
@@ -114,6 +116,7 @@ export async function closeBlowingMonth(
     return json({ close: toView(stored) }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
@@ -133,6 +136,7 @@ export async function readBlowingClose(env: Env, request: Request): Promise<Resp
     return json({ close: toView(stored) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }

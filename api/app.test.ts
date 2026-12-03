@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { unauthorizedResponse } from "../src/modules/platform/public.ts";
+import { optionalText } from "../src/modules/catalog/public.ts";
+import { isInputError, unauthorizedResponse } from "../src/modules/platform/public.ts";
 
 import { createApp, type ModuleRoutes } from "./app.ts";
 
@@ -197,5 +198,15 @@ describe("security headers", () => {
     expect(response.headers.get("cache-control")).toBe("private, max-age=3600");
     expect(response.headers.get("content-type")).toBe("image/jpeg");
     expectSecurityHeaders(response);
+  });
+
+  it("recognize the catalog text clone as an input error", () => {
+    let caught: unknown = null;
+    try {
+      optionalText(12345);
+    } catch (error) {
+      caught = error;
+    }
+    expect(isInputError(caught)).toBe(true);
   });
 });

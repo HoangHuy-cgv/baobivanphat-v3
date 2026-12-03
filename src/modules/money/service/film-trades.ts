@@ -19,7 +19,7 @@ import {
   type FilmSaleRow,
   type FilmTradeView,
 } from "../../cash/public.ts";
-import { recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import {
   appendStockMovements,
   parseMicros,
@@ -264,6 +264,7 @@ export async function createFilmPurchase(
     return json({ purchase: view }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -314,6 +315,7 @@ export async function cancelFilmPurchase(
     return json({ purchase: view }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

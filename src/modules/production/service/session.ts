@@ -5,7 +5,7 @@ import {
   type ActionCode,
   type EmployeeSession,
 } from "../../access/public.ts";
-import { forbiddenResponse, jsonResponse, readBody, textOrNull, unauthorizedResponse, type Env } from "../../platform/public.ts";
+import { isInputError, forbiddenResponse, jsonResponse, readBody, textOrNull, unauthorizedResponse, type Env } from "../../platform/public.ts";
 import { SupplyError } from "../../supply/public.ts";
 import { ProductionError } from "../model/production.ts";
 
@@ -32,6 +32,7 @@ export async function withSession(
   } catch (error) {
     if (error instanceof ProductionError) return jsonResponse({ error: error.code }, error.status);
     if (error instanceof SupplyError) return jsonResponse({ error: error.code }, error.status);
+    if (isInputError(error)) return jsonResponse({ error: error.code }, 400);
     throw error;
   }
 }

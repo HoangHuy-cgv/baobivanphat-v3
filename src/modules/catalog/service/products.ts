@@ -2,16 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
-import {
-  allocateCode,
-  listChanges,
-  prepareChangeStatement,
-  recordChange,
-  recordFields,
-  type Actor,
-  type ChangeRecord,
-  type Env,
-} from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, listChanges, prepareChangeStatement, recordChange, recordFields, type Actor, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import { isRecord } from "../model/record.ts";
 import {
@@ -57,7 +48,8 @@ function dbFor(env: Env) {
 type ComponentRow = typeof productComponent.$inferSelect;
 type MaterialLookup = Map<string, { code: string; name: string }>;
 
-function bomFailed(error: BomError): Response {
+function bomFailed(error: BomError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   return json({ error: error.code }, 400);
 }
 
@@ -112,7 +104,8 @@ async function bomForProduct(env: Env, productId: string): Promise<readonly BomL
   return (await bomForProducts(env, [productId])).get(productId) ?? [];
 }
 
-function failed(error: ProductError): Response {
+function failed(error: ProductError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   const status = error.code === "duplicate_stock_product" ? 409 : 400;
   return json({ error: error.code }, status);
 }
@@ -291,6 +284,7 @@ export async function createProductMaster(env: Env, request: Request): Promise<R
     );
   } catch (error) {
     if (error instanceof ProductError) return failed(error);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }
@@ -355,6 +349,7 @@ export async function updateProductMaster(
     );
   } catch (error) {
     if (error instanceof ProductError) return failed(error);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }
@@ -433,6 +428,7 @@ export async function saveProductBom(
     );
   } catch (error) {
     if (error instanceof BomError) return bomFailed(error);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }

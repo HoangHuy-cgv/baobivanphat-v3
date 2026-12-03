@@ -1096,6 +1096,9 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/voucher_not_found` | Không tìm thấy phiếu | Voucher does not exist |
 | `error/unauthorized` | Phiên đăng nhập đã hết hạn | No signed-in session |
 | `error/cross_origin_forbidden` | Yêu cầu ghi bị chặn vì khác nguồn | Cross-origin write blocked without a matching Origin/Referer |
+| `error/invalid_body` | Nội dung gửi lên không phải đối tượng JSON hợp lệ | Request body is malformed JSON or not a JSON object |
+| `error/invalid_text` | Trường chữ nhận giá trị không phải chữ | A text field carries a non-string runtime value |
+| `error/invalid_id` | Mã định danh trên đường dẫn không hợp lệ | A route parameter is empty, overlong, or carries control or path characters |
 | `error/po_has_posted_receipts` | Cần lập Phiếu trả hàng cho số đã nhập trước khi hủy đơn mua hàng | `PO` cannot cancel while `receipt_done` `PN` exists |
 | `error/work_order_has_output` | Lệnh sản xuất đã có sản lượng báo cáo, không thể hủy lệnh | Ready/running `SX` cannot cancel after step output is recorded |
 | `error/purchase_order_not_found` | Không tìm thấy đơn mua hàng | `PO` id does not exist |

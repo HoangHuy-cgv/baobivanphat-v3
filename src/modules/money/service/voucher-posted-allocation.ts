@@ -9,7 +9,7 @@ import {
   readVoucherRow,
   type VoucherLineInput,
 } from "../../cash/public.ts";
-import { recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import {
   assertFilmSaleTargetsValid,
@@ -90,6 +90,7 @@ export async function allocateVoucherToOrder(
     return json({ voucher: await buildVoucherView(env, fresh) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -138,6 +139,7 @@ export async function unlinkVoucherLine(
     return json({ voucher: await buildVoucherView(env, updated) }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

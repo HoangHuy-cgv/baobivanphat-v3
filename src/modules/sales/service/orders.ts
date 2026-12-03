@@ -8,7 +8,7 @@ import {
   readProducts,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { allocateCode, type Env } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   SalesError,
@@ -53,7 +53,8 @@ export function dbFor(env: Env) {
   });
 }
 
-export function fail(error: SalesError): Response {
+export function fail(error: SalesError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   return json({ error: error.code }, error.status);
 }
 
@@ -523,6 +524,7 @@ export async function createOrder(env: Env, request: Request): Promise<Response>
     return json({ order: await viewOf(env, bundle) }, 201);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }

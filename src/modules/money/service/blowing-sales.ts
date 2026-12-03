@@ -22,7 +22,7 @@ import {
   type FilmSaleRow,
   type FilmSaleView,
 } from "../../cash/public.ts";
-import { recordChange, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordChange, recordFields, textOrNull, type Env } from "../../platform/public.ts";
 import { parseMicros, parsePrice, SupplyError } from "../../supply/public.ts";
 import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
@@ -134,6 +134,7 @@ export async function createFilmSale(env: Env, request: Request, now: Date = new
     return json({ sale: created }, 201);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -186,6 +187,7 @@ export async function updateFilmSale(
     return json({ sale: updated }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }
@@ -222,6 +224,7 @@ export async function cancelFilmSale(
     return json({ sale: cancelled }, 200);
   } catch (error) {
     if (error instanceof MoneyError) return moneyFail(error);
+    if (isInputError(error)) return moneyFail(error);
     throw error;
   }
 }

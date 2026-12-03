@@ -1,12 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import {
-  listChanges,
-  recordFields,
-  type ChangeRecord,
-  type Env,
-} from "../../platform/public.ts";
+import { InputError, isInputError, listChanges, recordFields, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import {
   parsePrintToolCreateInput,
   parsePrintToolEditInput,
@@ -34,7 +29,8 @@ function toRow(row: typeof printTool.$inferSelect): PrintToolRow {
   };
 }
 
-function failed(error: PrintToolError): Response {
+function failed(error: PrintToolError | InputError): Response {
+  if (isInputError(error)) return json({ error: error.code }, 400);
   return json({ error: error.code }, 400);
 }
 
@@ -101,6 +97,7 @@ export async function createPrintToolMaster(env: Env, request: Request): Promise
     return json({ printTool: row ? toRow(row) : null }, 201);
   } catch (error) {
     if (error instanceof PrintToolError) return failed(error);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }
@@ -153,6 +150,7 @@ export async function updatePrintToolMaster(
     return json({ printTool: updated ? toRow(updated) : null, changed: changes.length }, 200);
   } catch (error) {
     if (error instanceof PrintToolError) return failed(error);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }
@@ -176,6 +174,7 @@ export async function postPrintToolStock(env: Env, request: Request): Promise<Re
     refusePrintToolStockDocument(await readJson(request));
   } catch (error) {
     if (error instanceof PrintToolError) return failed(error);
+    if (isInputError(error)) return failed(error);
     throw error;
   }
 }

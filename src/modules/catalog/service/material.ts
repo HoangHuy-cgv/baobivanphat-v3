@@ -2,14 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
-import {
-  allocateCode,
-  listChanges,
-  recordChange,
-  recordFields,
-  type ChangeRecord,
-  type Env,
-} from "../../platform/public.ts";
+import { isInputError, allocateCode, listChanges, recordChange, recordFields, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import { isRecord } from "../model/record.ts";
 import {
@@ -145,6 +138,7 @@ export async function createMaterialMaster(env: Env, request: Request): Promise<
   } catch (error) {
     if (error instanceof MaterialError) return json({ error: error.code }, 400);
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
+    if (isInputError(error)) return json({ error: error.code }, 400);
     throw error;
   }
 }
@@ -174,6 +168,7 @@ export async function updateMaterialMaster(
   } catch (error) {
     if (error instanceof MaterialError) return json({ error: error.code }, 400);
     if (isNameKeyConflict(error)) return json({ error: "duplicate_name" }, 409);
+    if (isInputError(error)) return json({ error: error.code }, 400);
     throw error;
   }
 }

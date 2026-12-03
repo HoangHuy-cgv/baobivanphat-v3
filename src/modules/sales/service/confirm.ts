@@ -7,7 +7,7 @@ import {
   readProducts,
 } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { recordFields, type Env } from "../../platform/public.ts";
+import { isInputError, recordFields, type Env } from "../../platform/public.ts";
 import { salesOrder } from "../schema.ts";
 import { SalesError, STOCK_BULK_GROUPS, confirmGate } from "../model/order.ts";
 import { dbFor, fail, loadBundle, reloadOrder, scopedBundle } from "./orders.ts";
@@ -170,6 +170,7 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
     return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);
+    if (isInputError(error)) return fail(error);
     throw error;
   }
 }
