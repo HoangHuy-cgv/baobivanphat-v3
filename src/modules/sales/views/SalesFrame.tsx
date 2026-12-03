@@ -344,14 +344,14 @@ export function SalesFrame({
           wrapClassName={tab === "open" ? "table-wrap--scroll" : undefined}
           total={visibleRows.length}
           headers={[
-            <th key="date">{labelFor("field", "date")}</th>,
-            <th key="customer">{labelFor("entity", "customer")}</th>,
-            <th key="brand">{labelFor("entity", "brand")}</th>,
-            <th key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-            <th key="status" className="center">{labelFor("field", "status")}</th>,
-            <th key="amount-to-collect" className="num">{labelFor("money", "amount_to_collect")}</th>,
-            <th key="order-paid" className="num">{labelFor("money", "order_paid")}</th>,
-            <th key="order-receivable" className="num">{labelFor("money", "order_receivable")}</th>,
+            <th scope="col" key="date">{labelFor("field", "date")}</th>,
+            <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
+            <th scope="col" key="brand">{labelFor("entity", "brand")}</th>,
+            <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
+            <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+            <th scope="col" key="amount-to-collect" className="num">{labelFor("money", "amount_to_collect")}</th>,
+            <th scope="col" key="order-paid" className="num">{labelFor("money", "order_paid")}</th>,
+            <th scope="col" key="order-receivable" className="num">{labelFor("money", "order_receivable")}</th>,
           ]}
         >
           {visibleRows.map((row) => (
@@ -461,10 +461,10 @@ export function SalesFrame({
               <table className="order-lines" data-testid="sales-view-lines">
                 <thead>
                   <tr>
-                    <th>{labelFor("field", "product_name")}</th>
-                    <th className="num">{labelFor("field", "quantity")}</th>
-                    <th className="num">{labelFor("field", "unit_price")}</th>
-                    <th className="num">{labelFor("money", "line_amount")}</th>
+                    <th scope="col">{labelFor("field", "product_name")}</th>
+                    <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+                    <th scope="col" className="num">{labelFor("field", "unit_price")}</th>
+                    <th scope="col" className="num">{labelFor("money", "line_amount")}</th>
                   </tr>
                 </thead>
                 <tbody>

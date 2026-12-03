@@ -70,14 +70,14 @@ export function BlowingDocumentsTable({
         padY={page.padY}
         total={filtered.length}
         headers={[
-          <th key="date">{labelFor("field", "date")}</th>,
-          <th key="document">{labelFor("field", "document")}</th>,
-          <th key="content">Nội dung</th>,
-          <th key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-          <th key="kind" className="center">{labelFor("field", "status")}</th>,
-          <th key="price" className="num">{labelFor("field", "unit_price")}</th>,
-          <th key="vat" className="num">{labelFor("field", "vat_amount")}</th>,
-          <th key="total" className="num">{labelFor("field", "amount")}</th>,
+          <th scope="col" key="date">{labelFor("field", "date")}</th>,
+          <th scope="col" key="document">{labelFor("field", "document")}</th>,
+          <th scope="col" key="content">Nội dung</th>,
+          <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
+          <th scope="col" key="kind" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="price" className="num">{labelFor("field", "unit_price")}</th>,
+          <th scope="col" key="vat" className="num">{labelFor("field", "vat_amount")}</th>,
+          <th scope="col" key="total" className="num">{labelFor("field", "amount")}</th>,
         ]}
         colgroup={
           <colgroup>

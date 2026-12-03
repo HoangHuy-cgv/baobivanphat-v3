@@ -36,16 +36,16 @@ export function SilkPurchaseTab({
         wrapClassName="table-wrap--scroll"
         total={filtered.length}
         headers={[
-          <th key="select" className="center" style={{ width: 44 }}>
+          <th scope="col" key="select" className="center" style={{ width: 44 }}>
             <span className="sr-only">Chọn</span>
           </th>,
-          <th key="date">{labelFor("field", "date")}</th>,
-          <th key="customer">{labelFor("entity", "customer")}</th>,
-          <th key="product">{labelFor("entity", "product")}</th>,
-          <th key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-          <th key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
-          <th key="line-amount" className="num">{labelFor("money", "line_amount")}</th>,
-          <th key="status" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="date">{labelFor("field", "date")}</th>,
+          <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
+          <th scope="col" key="product">{labelFor("entity", "product")}</th>,
+          <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
+          <th scope="col" key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
+          <th scope="col" key="line-amount" className="num">{labelFor("money", "line_amount")}</th>,
+          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
         ]}
       >
         {filtered.map((item) => {

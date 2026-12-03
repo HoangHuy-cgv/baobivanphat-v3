@@ -140,14 +140,14 @@ export function ScrapSalePanel({
       <table className="catalog-table" data-testid="inventory-scrap-table">
         <thead>
           <tr>
-            <th>{labelFor("field", "date")}</th>
-            <th>{labelFor("field", "warehouse")}</th>
-            <th>{labelFor("field", "stock_item")}</th>
-            <th className="num">{labelFor("field", "quantity")}</th>
-            <th className="num">{labelFor("field", "amount")}</th>
-            <th>{labelFor("field", "scrap_stock_code")}</th>
-            <th>{labelFor("field", "scrap_voucher_code")}</th>
-            <th className="center">{labelFor("field", "status")}</th>
+            <th scope="col">{labelFor("field", "date")}</th>
+            <th scope="col">{labelFor("field", "warehouse")}</th>
+            <th scope="col">{labelFor("field", "stock_item")}</th>
+            <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+            <th scope="col" className="num">{labelFor("field", "amount")}</th>
+            <th scope="col">{labelFor("field", "scrap_stock_code")}</th>
+            <th scope="col">{labelFor("field", "scrap_voucher_code")}</th>
+            <th scope="col" className="center">{labelFor("field", "status")}</th>
           </tr>
         </thead>
         <tbody>

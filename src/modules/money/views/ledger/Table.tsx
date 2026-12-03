@@ -22,13 +22,13 @@ export function LedgerTable({
         padY={page.padY}
         total={rows.length}
         headers={[
-          <th key="date">{labelFor("field", "date")}</th>,
-          <th key="subject">Đối tượng / Nội dung</th>,
-          <th key="cash-category">{labelFor("field", "cash_category")}</th>,
-          <th key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
-          <th key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
-          <th key="account">{labelFor("field", "account")}</th>,
-          <th key="status" className="center">{labelFor("field", "status")}</th>,
+          <th scope="col" key="date">{labelFor("field", "date")}</th>,
+          <th scope="col" key="subject">Đối tượng / Nội dung</th>,
+          <th scope="col" key="cash-category">{labelFor("field", "cash_category")}</th>,
+          <th scope="col" key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
+          <th scope="col" key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
+          <th scope="col" key="account">{labelFor("field", "account")}</th>,
+          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
         ]}
         colgroup={
           <colgroup>

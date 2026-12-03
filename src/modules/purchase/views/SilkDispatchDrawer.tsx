@@ -106,9 +106,9 @@ export function SilkDispatchDrawer({
         <table className="purchase-drawer-lines-table">
           <thead>
             <tr>
-              <th>{labelFor("entity", "product")}</th>
-              <th className="num">{labelFor("field", "quantity")}</th>
-              <th className="num">{labelFor("field", "silk_print_price")}</th>
+              <th scope="col">{labelFor("entity", "product")}</th>
+              <th scope="col" className="num">{labelFor("field", "quantity")}</th>
+              <th scope="col" className="num">{labelFor("field", "silk_print_price")}</th>
             </tr>
           </thead>
           <tbody>

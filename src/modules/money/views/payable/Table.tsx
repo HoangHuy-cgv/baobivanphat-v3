@@ -34,12 +34,12 @@ export function PayableTable({
         padY={page.padY}
         total={partners.length}
         headers={[
-          <th key="partner">Đối tượng / Đơn mua</th>,
-          <th key="supplier">Loại NCC / Giao hàng</th>,
-          <th key="billed" className="num">Tổng phát sinh</th>,
-          <th key="paid" className="num">{labelFor("money", "paid_amount")}</th>,
-          <th key="payable" className="num">{labelFor("money", "payable")}</th>,
-          <th key="invoice" className="center">Hóa đơn</th>,
+          <th scope="col" key="partner">Đối tượng / Đơn mua</th>,
+          <th scope="col" key="supplier">Loại NCC / Giao hàng</th>,
+          <th scope="col" key="billed" className="num">Tổng phát sinh</th>,
+          <th scope="col" key="paid" className="num">{labelFor("money", "paid_amount")}</th>,
+          <th scope="col" key="payable" className="num">{labelFor("money", "payable")}</th>,
+          <th scope="col" key="invoice" className="center">Hóa đơn</th>,
         ]}
         colgroup={
           <colgroup>

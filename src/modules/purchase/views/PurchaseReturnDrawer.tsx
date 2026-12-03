@@ -195,9 +195,9 @@ export function PurchaseReturnDrawer({
         <table className="purchase-drawer-lines-table">
           <thead>
             <tr>
-              <th>{labelFor("entity", "material")}</th>
-              <th className="num">{labelFor("receipt_state", "receipt_done")}</th>
-              <th className="num">Số lượng trả</th>
+              <th scope="col">{labelFor("entity", "material")}</th>
+              <th scope="col" className="num">{labelFor("receipt_state", "receipt_done")}</th>
+              <th scope="col" className="num">Số lượng trả</th>
             </tr>
           </thead>
           <tbody>

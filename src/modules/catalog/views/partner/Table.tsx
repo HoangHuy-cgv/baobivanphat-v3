@@ -29,13 +29,14 @@ export function PartnerTable({
       wrapRef={wrapRef}
       padY={padY}
       total={total}
+      label="Danh sách đối tác"
       headers={[
-        <th key="partner">{LABEL.partner}</th>,
-        <th key="partner-class">{labelFor("field", "partner_class")}</th>,
-        <th key="terms" style={{ width: "150px" }}>
+        <th scope="col" key="partner">{LABEL.partner}</th>,
+        <th scope="col" key="partner-class">{labelFor("field", "partner_class")}</th>,
+        <th scope="col" key="terms" style={{ width: "150px" }}>
           Điều khoản
         </th>,
-        <th key="salesperson" style={{ width: "180px" }}>
+        <th scope="col" key="salesperson" style={{ width: "180px" }}>
           Phụ trách
         </th>,
       ]}

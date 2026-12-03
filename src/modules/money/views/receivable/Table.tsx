@@ -56,12 +56,12 @@ export function ReceivableTable({
         padY={page.padY}
         total={groups.length}
         headers={[
-          <th key="partner">Đối tượng / Đơn hàng</th>,
-          <th key="policy">Chính sách / Giao hàng</th>,
-          <th key="billed" className="num">Tổng phát sinh</th>,
-          <th key="paid" className="num">{labelFor("money", "order_paid")}</th>,
-          <th key="receivable" className="num">{labelFor("money", "order_receivable")}</th>,
-          <th key="invoice" className="center">Hóa đơn</th>,
+          <th scope="col" key="partner">Đối tượng / Đơn hàng</th>,
+          <th scope="col" key="policy">Chính sách / Giao hàng</th>,
+          <th scope="col" key="billed" className="num">Tổng phát sinh</th>,
+          <th scope="col" key="paid" className="num">{labelFor("money", "order_paid")}</th>,
+          <th scope="col" key="receivable" className="num">{labelFor("money", "order_receivable")}</th>,
+          <th scope="col" key="invoice" className="center">Hóa đơn</th>,
         ]}
         colgroup={
           <colgroup>
