@@ -75,10 +75,36 @@ export function QuotationFrame({
 
   const [params, setParams] = useSearchParams();
   const [postTab, setPostTab] = useState<{ at: string; tab: QuotationTab } | null>(null);
+  const [queryDraft, setQueryDraft] = useState<string | null>(null);
+  const draftRef = useRef<string | null>(null);
   const urlTab: QuotationTab =
     params.get("tab") === null ? DEFAULT_QUOTATION_TAB : readQuotationTab(params);
   const tab: QuotationTab = postTab !== null && postTab.at === params.toString() ? postTab.tab : urlTab;
-  const query = readQuotationQuery(params);
+  const query = queryDraft ?? readQuotationQuery(params);
+
+  if (queryDraft !== null && queryDraft === readQuotationQuery(params)) {
+    draftRef.current = null;
+    setQueryDraft(null);
+  }
+
+  function commitDraft(): void {
+    const draft = draftRef.current;
+    if (draft === null) return;
+    const target = navigation.state === "idle" ? null : navigation.location;
+    const base = new URLSearchParams(target?.search ?? params.toString());
+    const next = nextQuotationParams(base, { query: draft, page: 1 });
+    if (next.toString() !== base.toString()) setParams(next, { replace: true });
+  }
+
+  function stageQuery(next: string): void {
+    draftRef.current = next;
+    setQueryDraft(next);
+  }
+
+  function commitOnEnter(event: { key: string }): void {
+    if (event.key === "Enter") commitDraft();
+  }
+
   const [drawer, setDrawer] = useState<QuoteDrawer>({ kind: "closed" });
   const [draft, setDraft] = useState<QuoteDraft>(() => emptyQuoteDraft());
   const [historyState, setHistoryState] = useState<{
@@ -103,8 +129,12 @@ export function QuotationFrame({
     opts?: { replace?: boolean },
   ): void {
     setPostTab(null);
-    const next = nextQuotationParams(params, patch);
-    if (next.toString() !== params.toString()) setParams(next, opts);
+    const draft = draftRef.current;
+    const target = navigation.state === "idle" ? null : navigation.location;
+    const base = new URLSearchParams(target?.search ?? params.toString());
+    const fullPatch = draft === null ? patch : { ...patch, query: draft };
+    const next = nextQuotationParams(base, fullPatch);
+    if (next.toString() !== base.toString()) setParams(next, opts);
   }
 
   if (actionData !== prevAction) {
@@ -222,15 +252,15 @@ export function QuotationFrame({
         </div>
 
         <div className="catalog-toolbar__actions">
+          <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
           <SearchField
             testId="quote-search"
             searchLabel="Tìm phiếu xin giá"
             placeholder={labelFor("field", "search_hint")}
             query={query}
-            onQuery={(next) => {
-              go({ query: next, page: 1 }, { replace: true });
-            }}
+            onQuery={stageQuery}
           />
+          </div>
           {allowCreate ? (
             <button
               type="button"

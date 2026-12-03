@@ -101,6 +101,8 @@ export function SalesFrame({
 
   const [params, setParams] = useSearchParams();
   const [postTab, setPostTab] = useState<{ at: string; tab: SalesTab } | null>(null);
+  const [queryDraft, setQueryDraft] = useState<string | null>(null);
+  const draftRef = useRef<string | null>(null);
   const fallbackTab = (() => {
     if (!initialOrderId) return DEFAULT_SALES_TAB;
     const found = orders.find((entry) => entry.id === initialOrderId);
@@ -108,7 +110,30 @@ export function SalesFrame({
   })();
   const urlTab: SalesTab = params.get("tab") === null ? fallbackTab : readSalesTab(params);
   const tab: SalesTab = postTab !== null && postTab.at === params.toString() ? postTab.tab : urlTab;
-  const query = readSalesQuery(params);
+  const query = queryDraft ?? readSalesQuery(params);
+
+  if (queryDraft !== null && queryDraft === readSalesQuery(params)) {
+    draftRef.current = null;
+    setQueryDraft(null);
+  }
+
+  function commitDraft(): void {
+    const draft = draftRef.current;
+    if (draft === null) return;
+    const target = navigation.state === "idle" ? null : navigation.location;
+    const base = new URLSearchParams(target?.search ?? params.toString());
+    const next = nextSalesParams(base, { query: draft, page: 1 });
+    if (next.toString() !== base.toString()) setParams(next, { replace: true });
+  }
+
+  function stageQuery(next: string): void {
+    draftRef.current = next;
+    setQueryDraft(next);
+  }
+
+  function commitOnEnter(event: { key: string }): void {
+    if (event.key === "Enter") commitDraft();
+  }
   const [drawer, setDrawer] = useState<FrameDrawer>(() =>
     initialOrderId ? { kind: "view", orderId: initialOrderId } : { kind: "closed" },
   );
@@ -161,8 +186,12 @@ export function SalesFrame({
     opts?: { replace?: boolean },
   ): void {
     setPostTab(null);
-    const next = nextSalesParams(params, patch);
-    if (next.toString() !== params.toString()) setParams(next, opts);
+    const draft = draftRef.current;
+    const target = navigation.state === "idle" ? null : navigation.location;
+    const base = new URLSearchParams(target?.search ?? params.toString());
+    const fullPatch = draft === null ? patch : { ...patch, query: draft };
+    const next = nextSalesParams(base, fullPatch);
+    if (next.toString() !== base.toString()) setParams(next, opts);
   }
 
   if (actionData !== prevAction) {
@@ -282,15 +311,15 @@ export function SalesFrame({
         </div>
 
         <div className="catalog-toolbar__actions">
+          <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
           <SearchField
             testId="sales-search"
             searchLabel="Tìm đơn hàng"
             placeholder={labelFor("field", "search_hint")}
             query={query}
-            onQuery={(next) => {
-              go({ query: next, page: 1 }, { replace: true });
-            }}
+            onQuery={stageQuery}
           />
+          </div>
           {allowCreate ? (
             <button
               type="button"
