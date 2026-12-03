@@ -44,6 +44,13 @@ function must<T>(value: T | undefined, label = "value"): T {
   return value;
 }
 
+async function snapArtifact(page: Page, name: string): Promise<void> {
+  const dir = process.env.ARTIFACT_DIR;
+  if (!dir) return;
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  await page.screenshot({ path: path.join(dir, `${name}.png`) });
+}
+
 function api(
   page: Page,
   method: string,
@@ -596,4 +603,94 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     await warehouse.context().close();
   });
 
+});
+
+test.describe("draft cancel 2-step (UI ACT-01)", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("S6 draft cancel needs 2-step confirm: 1st click shows confirm without posting, abort keeps draft, confirm cancels", { tag: ["@S6"] }, async ({
+    browser,
+    request,
+  }) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  const director = await newPage(browser, DIRECTOR_PHONE);
+  const sellerId = await salesIdOf(director, SALES_PHONE);
+  const ngcsId = await seedPricedNgcs(director, stamp, "red", "Túi NGCS đỏ hủy nháp");
+  const customerId = await seedCustomer(director, stamp, sellerId, "postpaid", "Hủy Nháp");
+  await director.context().close();
+
+  const sales = await newPage(browser, SALES_PHONE);
+  let order: { id: string; code: string };
+  await test.step("Sales creates a postpaid draft via UI (lands Nháp)", async () => {
+    await sales.goto("/sales");
+    await sales.getByTestId("sales-create-open").click();
+    await sales.getByTestId("sales-customer-select").selectOption(customerId);
+    await sales.getByTestId("sales-group-tui_ngcs").click();
+    await sales.getByTestId("sales-brand-input").fill("Hủy Nháp");
+    await sales.getByTestId("sales-product-picker").selectOption(ngcsId);
+    await sales.getByTestId("sales-add-qty").fill("1000");
+    await sales.getByTestId("sales-add-line").click();
+    await sales.getByTestId("sales-design-input").fill("design/tui-ngcs-huy-nhap.png");
+
+    const [createRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) => new URL(res.url()).pathname === "/api/sales/orders" && res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-create-save").click(),
+    ]);
+    expect(createRes.status()).toBe(201);
+    order = ((await createRes.json()) as { order: { id: string; code: string } }).order;
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+    await captureEvidence(sales, "s6-before-draft-actions");
+    await snapArtifact(sales, "before-draft-actions");
+  });
+
+  await test.step("1st click on Hủy đơn shows confirm bar and posts nothing", async () => {
+    let posted = false;
+    sales.on("response", (res) => {
+      if (
+        new URL(res.url()).pathname === `/api/sales/orders/${order.id}/cancel-draft` &&
+        res.request().method() === "POST"
+      ) {
+        posted = true;
+      }
+    });
+    await sales.getByTestId("sales-cancel-draft").click();
+    await expect(sales.getByTestId("sales-cancel-draft-confirm")).toBeVisible();
+    await expect(sales.getByTestId("sales-cancel-draft-abort")).toBeVisible();
+    await captureEvidence(sales, "s6-after-draft-confirm-step");
+    await snapArtifact(sales, "after-draft-confirm-step");
+    await sales.waitForTimeout(500);
+    expect(posted).toBe(false);
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+  });
+
+  await test.step("Giữ lại aborts and keeps the draft intact", async () => {
+    await sales.getByTestId("sales-cancel-draft-abort").click();
+    await expect(sales.getByTestId("sales-cancel-draft-confirm")).toHaveCount(0);
+    await expect(sales.getByTestId("sales-cancel-draft")).toBeVisible();
+    await expect(sales.getByTestId("sales-view-pill")).toHaveText("Nháp");
+  });
+
+  await test.step("Xác nhận hủy posts cancel-draft and cancels the order", async () => {
+    await sales.getByTestId("sales-cancel-draft").click();
+    const [cancelRes] = await Promise.all([
+      sales.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${order.id}/cancel-draft` &&
+          res.request().method() === "POST",
+      ),
+      sales.getByTestId("sales-cancel-draft-confirm").click(),
+    ]);
+    expect(cancelRes.status()).toBe(200);
+    const fresh = await newPage(browser, SALES_PHONE);
+    await fresh.goto(`/sales?open=${order.id}`);
+    await expect(fresh.getByTestId("sales-view-pill")).toHaveText("Đã hủy");
+    await fresh.context().close();
+    await sales.context().close();
+    });
+  });
 });
