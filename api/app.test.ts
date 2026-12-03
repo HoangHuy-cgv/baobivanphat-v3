@@ -92,6 +92,79 @@ function expectSecurityHeaders(response: Response) {
   }
 }
 
+describe("csrf origin check", () => {
+  const writeHandler = () => Response.json({ ok: true });
+
+  function csrfTestApp() {
+    return createApp([
+      {
+        routes: [
+          { method: "GET", path: "/api/write", access: "public", handler: writeHandler },
+          { method: "POST", path: "/api/write", access: "public", handler: writeHandler },
+          { method: "PUT", path: "/api/write", access: "public", handler: writeHandler },
+          { method: "PATCH", path: "/api/write", access: "public", handler: writeHandler },
+          { method: "DELETE", path: "/api/write", access: "public", handler: writeHandler },
+        ],
+      },
+    ]);
+  }
+
+  async function unsafeRequest(
+    method: string,
+    headers?: Record<string, string>,
+  ): Promise<Response> {
+    return csrfTestApp().request("/api/write", { method, headers });
+  }
+
+  it.each(["POST", "PUT", "PATCH", "DELETE"])(
+    "rejects cross-origin %s with an evil Origin",
+    async (method) => {
+      const response = await unsafeRequest(method, { origin: "https://evil.example" });
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: "cross_origin_forbidden" });
+      expectSecurityHeaders(response);
+    },
+  );
+
+  it("rejects an evil Referer when Origin is absent", async () => {
+    const response = await unsafeRequest("POST", { referer: "https://evil.example/page" });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "cross_origin_forbidden" });
+    expectSecurityHeaders(response);
+  });
+
+  it("rejects cross-site Sec-Fetch-Site when Origin and Referer are absent", async () => {
+    const response = await unsafeRequest("POST", { "sec-fetch-site": "cross-site" });
+    expect(response.status).toBe(403);
+    expect(await response.json()).toEqual({ error: "cross_origin_forbidden" });
+    expectSecurityHeaders(response);
+  });
+
+  it("lets a same-origin POST through", async () => {
+    const response = await unsafeRequest("POST", { origin: "http://localhost" });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+  });
+
+  it("lets an Origin-less server-to-server POST through", async () => {
+    const response = await unsafeRequest("POST");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+  });
+
+  it("lets a same-origin Sec-Fetch-Site POST without Origin through", async () => {
+    const response = await unsafeRequest("POST", { "sec-fetch-site": "same-origin" });
+    expect(response.status).toBe(200);
+  });
+
+  it("lets a safe cross-origin GET through", async () => {
+    const response = await csrfTestApp().request("/api/write", {
+      headers: { origin: "https://evil.example" },
+    });
+    expect(response.status).toBe(200);
+  });
+});
+
 describe("security headers", () => {
   it("ride on a 200 JSON response", async () => {
     const response = await securityTestApp().request("/api/open");

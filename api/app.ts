@@ -37,11 +37,92 @@ function withSecurityHeaders(response: Response): Response {
   }
 }
 
+const UNSAFE_METHODS: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+function isApiPath(path: string): boolean {
+  return path === "/api" || path.startsWith("/api/");
+}
+
+function hostOf(value: string): string | null {
+  try {
+    return new URL(value).host.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+function requestHosts(url: string, headers: Headers, authUrl: unknown): string[] {
+  const hosts: string[] = [];
+  const requestHost = hostOf(url);
+  if (requestHost) hosts.push(requestHost);
+  for (const name of ["host", "x-forwarded-host"]) {
+    const raw = headers.get(name)?.split(",")[0]?.trim().toLowerCase();
+    if (raw) hosts.push(raw);
+  }
+  if (typeof authUrl === "string" && authUrl) {
+    const authHost = hostOf(authUrl);
+    if (authHost) hosts.push(authHost);
+  }
+  return hosts;
+}
+
+function hostAllowed(origin: URL, hosts: string[]): boolean {
+  return hosts.some((host) => host === origin.host.toLowerCase());
+}
+
 export function createApp(modules: ModuleRoutes[]) {
   const app = new Hono<{ Bindings: Env }>();
   app.use(async (context, next) => {
     await next();
     context.res = withSecurityHeaders(context.res);
+  });
+  app.use(async (context, next) => {
+    const method = context.req.method.toUpperCase();
+    if (isApiPath(context.req.path) && UNSAFE_METHODS.has(method)) {
+      const headers = context.req.raw.headers;
+      const hosts = requestHosts(
+        context.req.url,
+        headers,
+        (context.env as Partial<Env> | undefined)?.BETTER_AUTH_URL,
+      );
+      const originRaw = headers.get("origin");
+      if (originRaw) {
+        let origin: URL | null = null;
+        try {
+          origin = new URL(originRaw);
+        } catch {
+          origin = null;
+        }
+        if (!origin || !hostAllowed(origin, hosts)) {
+          return withSecurityHeaders(
+            context.json({ error: "cross_origin_forbidden" }, 403),
+          );
+        }
+      } else {
+        const refererRaw = headers.get("referer");
+        if (refererRaw) {
+          let referer: URL | null = null;
+          try {
+            referer = new URL(refererRaw);
+          } catch {
+            referer = null;
+          }
+          if (!referer || !hostAllowed(referer, hosts)) {
+            return withSecurityHeaders(
+              context.json({ error: "cross_origin_forbidden" }, 403),
+            );
+          }
+        } else {
+          const fetchSite = headers.get("sec-fetch-site")?.toLowerCase();
+          if (fetchSite === "cross-site") {
+            return withSecurityHeaders(
+              context.json({ error: "cross_origin_forbidden" }, 403),
+            );
+          }
+        }
+      }
+    }
+    await next();
   });
   app.onError((error, context) => {
     if (typeof error === "object" && error !== null && "getResponse" in error) {
