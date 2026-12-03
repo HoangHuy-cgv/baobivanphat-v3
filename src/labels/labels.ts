@@ -474,6 +474,7 @@ export const LABELS = {
     stock_period: "Kỳ xem",
     stock_search: "Tìm tên hoặc mã hàng",
     tax_code: "Mã số thuế",
+    temp_password: "Mật khẩu tạm (chỉ hiện 1 lần)",
     thickness_um: "Độ dày (µm)",
     unallocated_amount: "Còn chưa phân bổ",
     unit: "Đơn vị tính",

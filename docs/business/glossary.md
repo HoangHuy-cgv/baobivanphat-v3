@@ -839,6 +839,7 @@ Vietnamese, like every other screen label.
 | `action/sign_out` | Đăng xuất |
 | `field/phone_number` | Số điện thoại |
 | `field/password` | Mật khẩu |
+| `field/temp_password` | Mật khẩu tạm (chỉ hiện 1 lần) |
 | `refusal/wrong_credentials` | Sai số điện thoại hoặc mật khẩu |
 | `refusal/account_locked` | Tài khoản đã bị khoá |
 | `refusal/no_permission` | Không có quyền |

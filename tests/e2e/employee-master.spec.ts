@@ -76,6 +76,7 @@ test("C6 employee master: hire, role move, offboard, and the refused sign-in", {
   expect(createdBody.employee.code).toMatch(/^NV-\d{5}$/);
   expect(createdBody.employee.code).toBe(expectedCode);
   expect(createdBody.tempPassword.length).toBeGreaterThanOrEqual(10);
+  await expect(accountant.getByTestId("temp-password")).toContainText(createdBody.tempPassword);
   const hireId = createdBody.employee.id;
   console.log(`hire: ${created.status()} ${createdBody.employee.code} ${hireName}`);
 

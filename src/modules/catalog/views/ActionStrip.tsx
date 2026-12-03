@@ -23,6 +23,11 @@ export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
           <code className="code">{actionData.code ?? actionData.status}</code>
           {actionData.partnerStatus === "inactive" ? <span>{STATUS_LABEL.inactive}</span> : null}
         </p>
+        {actionData.tempPassword !== undefined ? (
+          <p className="strip strip--success" role="status" data-testid="temp-password">
+            {EMPLOYEE_LABEL.temp_password}: <code className="code">{actionData.tempPassword}</code>
+          </p>
+        ) : null}
         {actionData.priceRefused ? (
           <p className="strip" role="status" data-testid="price-refused">
             {TERM.price_refused}
