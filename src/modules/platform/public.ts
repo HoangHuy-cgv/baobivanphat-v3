@@ -5,6 +5,14 @@ export { user } from "./schema.ts";
 export type { Env } from "./service/auth.ts";
 export { allocateCode } from "./service/code.ts";
 export { reserveSeriesValues } from "./service/code.ts";
+export { BodyTooLargeError, inlineDisposition, parseDeclaredLength, readBoundedBytes } from "./service/uploads.ts";
+export {
+  MEDIA_RETENTION_DAYS_DEFAULT,
+  MEDIA_RETENTION_DAYS_MIN,
+  purgeExpiredMedia,
+  resolveRetentionDays,
+  type RetentionSummary,
+} from "./service/media-retention.ts";
 export { readIdempotencyKey, tryClaimIdempotencyKey } from "./service/idempotency.ts";
 export { createCredentialUser, handleAuth, MIN_PASSWORD_LENGTH, readSession, resetCredentialPassword, revokeUserSessions } from "./service/auth.ts";
 export type { ChangeRecord } from "./service/change-log.ts";
