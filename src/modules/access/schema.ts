@@ -2,7 +2,7 @@ import { index, integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 import { user } from "../platform/public.ts";
 import type { Outcome } from "./model/lockout.ts";
-import type { Role } from "./model/roles.ts";
+import type { EmployeeRole } from "./model/roles.ts";
 
 export const employee = sqliteTable("employee", {
   id: text("id").primaryKey(),
@@ -11,7 +11,7 @@ export const employee = sqliteTable("employee", {
   fullName: text("full_name"),
   email: text("email"),
   phone: text("phone").notNull().unique(),
-  role: text("role").$type<Role>().notNull(),
+  role: text("role").$type<EmployeeRole>().notNull(),
   station: text("station"),
   mustChangePassword: integer("must_change_password", { mode: "boolean" })
     .notNull()

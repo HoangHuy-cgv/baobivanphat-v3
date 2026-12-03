@@ -666,7 +666,9 @@ export const LABELS = {
     accountant: "Kế toán",
     director: "Giám đốc",
     sales: "Kinh doanh",
+    technician: "Kỹ thuật",
     warehouse: "Thủ kho",
+    worker: "Công nhân",
     workshop_manager: "Quản lý xưởng",
   },
   route: {

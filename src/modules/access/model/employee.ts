@@ -1,4 +1,4 @@
-import type { Role } from "./roles.ts";
+import type { EmployeeRole } from "./roles.ts";
 
 export const EMPLOYEE_STATUSES = ["active", "inactive"] as const;
 
@@ -15,7 +15,7 @@ export type EmployeeWithLockout = {
   name: string;
   fullName: string | null;
   phone: string;
-  role: Role;
+  role: EmployeeRole;
   status: EmployeeStatus;
   isLocked: boolean;
 };

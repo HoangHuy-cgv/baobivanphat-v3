@@ -16,6 +16,21 @@ export function parseRoleCode(value: unknown): Role {
   return found;
 }
 
+export const FACTORY_ROLE_CODES = ["technician", "worker"] as const;
+
+export type FactoryRole = (typeof FACTORY_ROLE_CODES)[number];
+
+export type EmployeeRole = Role | FactoryRole;
+
+export function isFactoryRole(value: unknown): value is FactoryRole {
+  return (FACTORY_ROLE_CODES as readonly unknown[]).includes(value);
+}
+
+export function parseEmployeeRoleCode(value: unknown): EmployeeRole {
+  if (isFactoryRole(value)) return value;
+  return parseRoleCode(value);
+}
+
 export const ASSIGNABLE_ROLES: readonly Role[] = [
   "workshop_manager",
   "accountant",
@@ -31,7 +46,7 @@ export const ROLE_RANK: Record<Role, number> = {
   warehouse: 5,
 };
 
-export const ROLE_LABEL: Record<Role, string> = labelMap("role");
+export const ROLE_LABEL: Record<EmployeeRole, string> = labelMap("role");
 
 export const SCREEN_CODES = [
   "catalog",
