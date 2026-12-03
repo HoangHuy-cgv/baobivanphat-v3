@@ -100,6 +100,31 @@
   font-size: var(--text-base);
 }
 
+.skip-link {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 400;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: #110f0d;
+  font-weight: var(--weight-semibold);
+  text-decoration: none;
+  transform: translateY(-300%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: none;
+  outline: 3px solid var(--ring);
+  outline-offset: 2px;
+}
+
+#main-content:focus {
+  outline: none;
+}
+
 .shell {
   display: flex;
   height: 100vh;
