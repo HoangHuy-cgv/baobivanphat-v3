@@ -656,3 +656,27 @@ td.center {
     display: inline;
   }
 }
+
+@media (max-width: 900px) {
+  .catalog-toolbar,
+  .catalog-tabs-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .catalog-toolbar__actions {
+    width: 100%;
+  }
+
+  .catalog-search__input {
+    width: 100%;
+  }
+
+  .catalog-toolbar .tabs,
+  .catalog-tabs-bar .tabs {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    max-width: 100%;
+    overflow-x: visible;
+  }
+}
