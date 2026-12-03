@@ -19,6 +19,12 @@ export function OrderActions({
   onToolCharge: () => void;
 }) {
   const [cancelling, setCancelling] = useState(false);
+  const [cancellingDraft, setCancellingDraft] = useState(false);
+  const [draftActionOrder, setDraftActionOrder] = useState(order.id);
+  if (order.id !== draftActionOrder) {
+    setDraftActionOrder(order.id);
+    setCancellingDraft(false);
+  }
   const [reason, setReason] = useState("");
   const can = viewActions(order, actions);
   const hasLeft = can.cancelDraft || can.cancelConfirmed;
@@ -28,18 +34,40 @@ export function OrderActions({
   return (
     <div className="drawer-footer drawer-footer--between">
       <div>
-        {can.cancelDraft ? (
-          <Form method="post">
+        {can.cancelDraft && !cancellingDraft ? (
+          <button
+            type="button"
+            data-testid="sales-cancel-draft"
+            className="button button--danger"
+            onClick={() => setCancellingDraft(true)}
+            disabled={pending}
+          >
+            Hủy đơn
+          </button>
+        ) : null}
+
+        {can.cancelDraft && cancellingDraft ? (
+          <Form method="post" className="sales-inline-form">
             <input type="hidden" name="intent" value="cancel-draft" />
             <input type="hidden" name="id" value={order.id} />
             <input type="hidden" name="orderId" value={order.id} />
+            <span className="sales-hint">Xác nhận hủy đơn nháp?</span>
             <button
               type="submit"
-              data-testid="sales-cancel-draft"
+              data-testid="sales-cancel-draft-confirm"
               className="button button--danger"
               disabled={pending}
             >
-              Hủy đơn
+              Xác nhận hủy
+            </button>
+            <button
+              type="button"
+              data-testid="sales-cancel-draft-abort"
+              className="button button--ghost"
+              onClick={() => setCancellingDraft(false)}
+              disabled={pending}
+            >
+              Giữ lại
             </button>
           </Form>
         ) : null}

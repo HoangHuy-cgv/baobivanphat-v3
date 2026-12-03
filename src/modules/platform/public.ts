@@ -5,6 +5,7 @@ export { user } from "./schema.ts";
 export type { Env } from "./service/auth.ts";
 export { allocateCode } from "./service/code.ts";
 export { reserveSeriesValues } from "./service/code.ts";
+export { readIdempotencyKey, tryClaimIdempotencyKey } from "./service/idempotency.ts";
 export { createCredentialUser, handleAuth, readSession, resetCredentialPassword, revokeUserSessions } from "./service/auth.ts";
 export type { ChangeRecord } from "./service/change-log.ts";
 export { CatalogTable } from "./views/CatalogTable.tsx";
