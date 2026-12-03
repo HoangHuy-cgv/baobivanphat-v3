@@ -1,5 +1,5 @@
 import { Fragment, useRef, useState } from "react";
-import { Form, useNavigation } from "react-router";
+import { Form, useNavigation, useSearchParams } from "react-router";
 
 import type { Role } from "../../access/public.ts";
 import {
@@ -40,6 +40,13 @@ import {
   type FrameDrawer,
   type SalesTab,
 } from "./frame.ts";
+import {
+  DEFAULT_SALES_TAB,
+  nextSalesParams,
+  readSalesPage,
+  readSalesQuery,
+  readSalesTab,
+} from "./sales-frame-url.ts";
 import {
   CHILD_LABEL,
   GROUP_LABEL,
@@ -92,12 +99,41 @@ export function SalesFrame({
   const pending = navigation.state !== "idle";
   const allowCreate = canCreateOrder(actions);
 
-  const [tab, setTab] = useState<SalesTab>(() => {
-    if (!initialOrderId) return "open";
+  const [params, setParams] = useSearchParams();
+  const [postTab, setPostTab] = useState<{ at: string; tab: SalesTab } | null>(null);
+  const [queryDraft, setQueryDraft] = useState<string | null>(null);
+  const draftRef = useRef<string | null>(null);
+  const fallbackTab = (() => {
+    if (!initialOrderId) return DEFAULT_SALES_TAB;
     const found = orders.find((entry) => entry.id === initialOrderId);
-    return found ? placeOrder(found).tab : "open";
-  });
-  const [query, setQuery] = useState("");
+    return found ? placeOrder(found).tab : DEFAULT_SALES_TAB;
+  })();
+  const urlTab: SalesTab = params.get("tab") === null ? fallbackTab : readSalesTab(params);
+  const tab: SalesTab = postTab !== null && postTab.at === params.toString() ? postTab.tab : urlTab;
+  const query = queryDraft ?? readSalesQuery(params);
+
+  if (queryDraft !== null && queryDraft === readSalesQuery(params)) {
+    draftRef.current = null;
+    setQueryDraft(null);
+  }
+
+  function commitDraft(): void {
+    const draft = draftRef.current;
+    if (draft === null) return;
+    const target = navigation.state === "idle" ? null : navigation.location;
+    const base = new URLSearchParams(target?.search ?? params.toString());
+    const next = nextSalesParams(base, { query: draft, page: 1 });
+    if (next.toString() !== base.toString()) setParams(next, { replace: true });
+  }
+
+  function stageQuery(next: string): void {
+    draftRef.current = next;
+    setQueryDraft(next);
+  }
+
+  function commitOnEnter(event: { key: string }): void {
+    if (event.key === "Enter") commitDraft();
+  }
   const [drawer, setDrawer] = useState<FrameDrawer>(() =>
     initialOrderId ? { kind: "view", orderId: initialOrderId } : { kind: "closed" },
   );
@@ -145,6 +181,19 @@ export function SalesFrame({
   const [prevAction, setPrevAction] = useState<SalesActionData | undefined>(actionData);
   const viewSeq = useRef(0);
 
+  function go(
+    patch: { tab?: SalesTab; query?: string; page?: number },
+    opts?: { replace?: boolean },
+  ): void {
+    setPostTab(null);
+    const draft = draftRef.current;
+    const target = navigation.state === "idle" ? null : navigation.location;
+    const base = new URLSearchParams(target?.search ?? params.toString());
+    const fullPatch = draft === null ? patch : { ...patch, query: draft };
+    const next = nextSalesParams(base, fullPatch);
+    if (next.toString() !== base.toString()) setParams(next, opts);
+  }
+
   if (actionData !== prevAction) {
     setPrevAction(actionData);
     if (actionData && actionData.status < 400 && !actionData.error) {
@@ -153,7 +202,7 @@ export function SalesFrame({
         setSubView(null);
       } else if (actionData.intent === "create" && actionData.orderId !== "") {
         setDrawer({ kind: "view", orderId: actionData.orderId });
-        setTab("open");
+        setPostTab({ at: params.toString(), tab: "open" });
         setSubView(null);
         setCreateDraft(emptyDraft());
         setCreateGroup(null);
@@ -211,7 +260,7 @@ export function SalesFrame({
   for (const entry of allRows) counts[entry.tab] += 1;
   const fitting = tab !== "open";
   const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
-  const [page, setPage] = useState(1);
+  const page = readSalesPage(params);
   const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
   const safePage = Math.min(page, pageCount);
   const visibleRows = fitting ? rows.slice((safePage - 1) * pageSize, safePage * pageSize) : rows;
@@ -242,6 +291,7 @@ export function SalesFrame({
   return (
     <div className="page page--sales">
       <div className="catalog-toolbar">
+        <h1 className="page__title" data-testid="sales-title">{labelFor("screen", "sales")}</h1>
         <div className="tabs" role="tablist" aria-label="Trạng thái đơn hàng">
           {SALES_TABS.map((item) => (
             <button
@@ -252,8 +302,7 @@ export function SalesFrame({
               data-testid={item.testId}
               className="tabs__tab"
               onClick={() => {
-                setTab(item.id);
-                setPage(1);
+                go({ tab: item.id, page: 1 });
               }}
             >
               {item.label} ({counts[item.id]})
@@ -262,16 +311,15 @@ export function SalesFrame({
         </div>
 
         <div className="catalog-toolbar__actions">
+          <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
           <SearchField
             testId="sales-search"
             searchLabel="Tìm đơn hàng"
             placeholder={labelFor("field", "search_hint")}
             query={query}
-            onQuery={(next) => {
-              setQuery(next);
-              setPage(1);
-            }}
+            onQuery={stageQuery}
           />
+          </div>
           {allowCreate ? (
             <button
               type="button"
@@ -336,7 +384,7 @@ export function SalesFrame({
             safePage={safePage}
             pageCount={pageCount}
             pageItems={getPageItems(safePage, pageCount)}
-            onPageChange={setPage}
+            onPageChange={(next) => go({ page: next })}
             testId="sales-pagination"
           />
         )}

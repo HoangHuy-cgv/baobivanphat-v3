@@ -1,5 +1,14 @@
-import { useState } from "react";
-import { redirect, useActionData, useLoaderData, useOutletContext } from "react-router";
+import { useRef, useState } from "react";
+import {
+  redirect,
+  useActionData,
+  useLoaderData,
+  useNavigation,
+  useOutletContext,
+  useSearchParams,
+} from "react-router";
+
+import { labelFor } from "../../../labels/index.ts";
 
 import {
   loadEmployees,
@@ -19,6 +28,12 @@ import type { PrintToolRow } from "../model/print-tool.ts";
 import type { ProductRow } from "../model/product.ts";
 import { ActionStrip } from "./ActionStrip.tsx";
 import { catalogAction } from "./catalog-action.ts";
+import {
+  nextCatalogParams,
+  readCatalogQuery,
+  readCatalogTab,
+  type CatalogTab,
+} from "./catalog-url.ts";
 import { EmployeePage } from "./employee/Page.tsx";
 import { EmployeeToolbar } from "./employee/Toolbar.tsx";
 import { LABEL } from "./labels.ts";
@@ -106,15 +121,57 @@ const CATALOG_TABS = [
   { id: "employee", label: LABEL.employee, testId: "catalog-tab-employee" },
 ] as const;
 
-type CatalogTab = (typeof CATALOG_TABS)[number]["id"];
-
 export default function CatalogPage() {
   const data = useLoaderData<typeof catalogLoader>();
   const actionData = useActionData<typeof catalogAction>();
   const me = useOutletContext<Me>();
-  const [tab, setTab] = useState<CatalogTab>("partner");
+  const navigation = useNavigation();
+  const [params, setParams] = useSearchParams();
   const [tabReset, setTabReset] = useState(0);
-  const [query, setQuery] = useState("");
+  const [queryDraft, setQueryDraft] = useState<string | null>(null);
+  const draftRef = useRef<string | null>(null);
+
+  function setDraft(next: string | null): void {
+    draftRef.current = next;
+    setQueryDraft(next);
+  }
+
+  function baseParams(): URLSearchParams {
+    const target = navigation.state === "idle" ? null : navigation.location;
+    return new URLSearchParams(target?.search ?? params.toString());
+  }
+
+  const tab = readCatalogTab(params);
+  const query = queryDraft ?? readCatalogQuery(params);
+
+  if (queryDraft !== null && queryDraft === readCatalogQuery(params)) {
+    draftRef.current = null;
+    setQueryDraft(null);
+  }
+
+  function commitDraft(): void {
+    const draft = draftRef.current;
+    if (draft === null) return;
+    const base = baseParams();
+    const next = nextCatalogParams(base, { query: draft });
+    if (next.toString() !== base.toString()) setParams(next, { replace: true });
+  }
+
+  function commitOnEnter(event: { key: string }): void {
+    if (event.key === "Enter") commitDraft();
+  }
+
+  function onQueryDraft(next: string): void {
+    setDraft(next);
+  }
+
+  function writeCatalog(patch: { tab?: CatalogTab; query?: string }, opts?: { replace?: boolean }): void {
+    const draft = draftRef.current;
+    const base = baseParams();
+    const fullPatch = draft === null ? patch : { ...patch, query: draft };
+    const next = nextCatalogParams(base, fullPatch);
+    if (next.toString() !== base.toString()) setParams(next, opts);
+  }
 
   if (data.screen === "refused") {
     return <ScreenRefusal screen="catalog" />;
@@ -138,6 +195,7 @@ export default function CatalogPage() {
   return (
     <main className="page page--catalog">
       <div className="catalog-tabs-bar">
+        <h1 className="page__title" data-testid="catalog-title">{labelFor("screen", "catalog")}</h1>
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
           {CATALOG_TABS.filter((item) => {
             if (isSales) return item.id === "partner";
@@ -151,7 +209,7 @@ export default function CatalogPage() {
               className="tabs__tab"
               data-testid={item.testId}
               onClick={() => {
-                setTab(item.id);
+                writeCatalog({ tab: item.id });
                 setTabReset((count) => count + 1);
               }}
             >
@@ -160,53 +218,55 @@ export default function CatalogPage() {
           ))}
         </div>
 
-        {tab === "partner" ? (
-          <PartnerToolbar
-            key={tabReset}
-            actionData={actionData}
-            query={query}
-            onQuery={setQuery}
-            canCreate={canEditPartner}
-            canEditCustomer={canEditCustomer}
-            canEditSupplier={canEditSupplier}
-            isSales={isSales}
-            salespeople={data.salespeople}
-          />
-        ) : tab === "material" ? (
-          <MaterialToolbar
-            key={tabReset}
-            actionData={actionData}
-            query={query}
-            onQuery={setQuery}
-            canCreate={canEditMasters}
-          />
-        ) : tab === "product" ? (
-          <ProductToolbar
-            key={tabReset}
-            actionData={actionData}
-            query={query}
-            onQuery={setQuery}
-            canCreate={canEditProduct}
-            partners={data.partners}
-          />
-        ) : tab === "print-tool" ? (
-          <PrintToolToolbar
-            key={tabReset}
-            actionData={actionData}
-            query={query}
-            onQuery={setQuery}
-            canCreate={canEditPrintTool}
-            partners={data.partners}
-          />
-        ) : (
-          <EmployeeToolbar
-            key={tabReset}
-            actionData={actionData}
-            query={query}
-            onQuery={setQuery}
-            canCreate={actions.includes("create_employee")}
-          />
-        )}
+        <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
+          {tab === "partner" ? (
+            <PartnerToolbar
+              key={tabReset}
+              actionData={actionData}
+              query={query}
+              onQuery={onQueryDraft}
+              canCreate={canEditPartner}
+              canEditCustomer={canEditCustomer}
+              canEditSupplier={canEditSupplier}
+              isSales={isSales}
+              salespeople={data.salespeople}
+            />
+          ) : tab === "material" ? (
+            <MaterialToolbar
+              key={tabReset}
+              actionData={actionData}
+              query={query}
+              onQuery={onQueryDraft}
+              canCreate={canEditMasters}
+            />
+          ) : tab === "product" ? (
+            <ProductToolbar
+              key={tabReset}
+              actionData={actionData}
+              query={query}
+              onQuery={onQueryDraft}
+              canCreate={canEditProduct}
+              partners={data.partners}
+            />
+          ) : tab === "print-tool" ? (
+            <PrintToolToolbar
+              key={tabReset}
+              actionData={actionData}
+              query={query}
+              onQuery={onQueryDraft}
+              canCreate={canEditPrintTool}
+              partners={data.partners}
+            />
+          ) : (
+            <EmployeeToolbar
+              key={tabReset}
+              actionData={actionData}
+              query={query}
+              onQuery={onQueryDraft}
+              canCreate={actions.includes("create_employee")}
+            />
+          )}
+        </div>
       </div>
 
       {actionData ? <ActionStrip actionData={actionData} /> : null}

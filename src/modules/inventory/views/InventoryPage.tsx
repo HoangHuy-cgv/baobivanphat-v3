@@ -201,6 +201,7 @@ export default function InventoryPage() {
 
   return (
     <main className="page page--inventory" data-testid="inventory-page">
+      <h1 className="page__title" data-testid="inventory-title">{labelFor("screen", "inventory")}</h1>
       <div className="catalog-toolbar">
         <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
           <button
