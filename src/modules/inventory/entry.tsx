@@ -1,8 +1,14 @@
 import type { RouteObject } from "react-router";
 
 import "./public.css";
-import InventoryPage, { inventoryLoader } from "./views/InventoryPage.tsx";
 
 export const routes: RouteObject[] = [
-  { path: "inventory", Component: InventoryPage, loader: inventoryLoader },
+  {
+    path: "inventory",
+    lazy: () =>
+      import("./views/InventoryPage.tsx").then((module) => ({
+        Component: module.default,
+        loader: module.inventoryLoader,
+      })),
+  },
 ];
