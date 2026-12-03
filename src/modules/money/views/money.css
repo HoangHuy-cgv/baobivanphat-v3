@@ -245,11 +245,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border: 1.5px solid var(--border-strong);
   border-radius: 3px;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: var(--weight-bold);
   line-height: 1;
 }
@@ -735,5 +735,33 @@ th.center {
 
   .money-cat-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .money-filter .button,
+  .money-filter .catalog-search__input,
+  .money-month-select,
+  .money-drawer-form .field__input,
+  .money-section .field__input,
+  .money-cancel-bar .field__input,
+  .money-unit-box,
+  .money-alloc-inline .button,
+  .money-cancel-bar .button {
+    min-height: 44px;
+  }
+
+  .money-chip,
+  .money-chip-row .money-chip {
+    min-height: 44px;
+  }
+
+  .money-cat-chip {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  .money-span__chip {
+    min-height: 44px;
   }
 }
