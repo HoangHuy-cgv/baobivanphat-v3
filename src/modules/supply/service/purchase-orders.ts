@@ -8,6 +8,7 @@ export type {
 } from "./purchase-order-types.ts";
 export {
   findPurchaseOrderIdForReceipt,
+  findReceiptByPhotoKey,
   listPurchaseOrderRecords,
   livePurchaseOrdersForSalesOrders,
   readPurchaseOrderRecord,

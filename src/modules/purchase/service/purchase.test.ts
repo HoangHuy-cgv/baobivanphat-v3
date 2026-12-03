@@ -62,17 +62,19 @@ type Po = {
 
 let db: DatabaseSync;
 let env: Env;
-const media = new Map<string, { bytes: Uint8Array; type: string }>();
+const media = new Map<string, { bytes: Uint8Array; type: string; uploadedBy: string | null }>();
 
 function signIn(role: Role): void {
   holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
 }
 
-function req(body?: unknown, init: { type?: string; raw?: Uint8Array } = {}): Request {
+function req(body?: unknown, init: { type?: string; raw?: Uint8Array; length?: number } = {}): Request {
   if (init.raw !== undefined) {
+    const headers: Record<string, string> = { "content-type": init.type ?? "image/png" };
+    if (init.length !== undefined) headers["content-length"] = String(init.length);
     return new Request("http://local/api/purchase", {
       method: "POST",
-      headers: { "content-type": init.type ?? "image/png" },
+      headers,
       body: new Blob([init.raw as Uint8Array<ArrayBuffer>]),
     });
   }
@@ -136,15 +138,31 @@ beforeEach(() => {
   env = {
     ...opened.env,
     MEDIA: {
-      async put(key: string, bytes: Uint8Array, options: { httpMetadata: { contentType: string } }) {
-        media.set(key, { bytes, type: options.httpMetadata.contentType });
+      async put(
+        key: string,
+        bytes: Uint8Array,
+        options: { httpMetadata: { contentType: string }; customMetadata?: { uploadedBy: string } },
+      ) {
+        media.set(key, {
+          bytes,
+          type: options.httpMetadata.contentType,
+          uploadedBy: options.customMetadata?.uploadedBy ?? null,
+        });
       },
       async head(key: string) {
-        return media.has(key) ? { key } : null;
+        const stored = media.get(key);
+        return stored === undefined
+          ? null
+          : { key, customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy } };
       },
       async get(key: string) {
         const stored = media.get(key);
-        return stored === undefined ? null : { body: stored.bytes, httpMetadata: { contentType: stored.type } };
+        if (stored === undefined) return null;
+        return {
+          body: stored.bytes,
+          httpMetadata: { contentType: stored.type },
+          customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy },
+        };
       },
     },
   } as unknown as Env;
@@ -393,6 +411,74 @@ describe("order-driven purchase orders", () => {
     const again = await answered(await createSupplierReturn(env, req({ ...body, proofPhotoKey: photo.key }), returned.receipts.find((entry) => entry.isReturn)?.id ?? ""));
     expect(again.error).toBe("invalid_receipt_state");
     expect(ledger().map((row) => row.quantity_micros)).toEqual([1_000_000_000, -100_000_000]);
+  });
+
+  it("serves hardening headers and restricts orphan return photos to the uploader", async () => {
+    signIn("accountant");
+    const photo = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: PNG })));
+    expect(photo.status).toBe(201);
+    const key = String(photo.key);
+    const own = await readReturnPhoto(env, req(), key);
+    expect(own.status).toBe(200);
+    expect(own.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(own.headers.get("content-disposition")).toBe(`inline; filename="${key}"`);
+    expect(own.headers.get("cache-control")).toContain("private");
+    signIn("warehouse");
+    expect((await readReturnPhoto(env, req(), key)).status).toBe(404);
+  });
+
+  it("lets any permitted role read a return photo linked to a receipt", async () => {
+    const order = await orderPurchase();
+    const received = await receive(order, 1000);
+    const source = received.receipts[0]?.id ?? "";
+    signIn("accountant");
+    const photo = await answered(await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: PNG })));
+    const returned = po(
+      await answered(
+        await createSupplierReturn(
+          env,
+          req({ reason: "damaged", lines: [{ lineId: order.lines[0]?.id, quantity: 100 }], proofPhotoKey: photo.key }),
+          source,
+        ),
+      ),
+    );
+    expect(returned.state).toBe("partial_receipt");
+    signIn("warehouse");
+    const read = await readReturnPhoto(env, req(), String(photo.key));
+    expect(read.status).toBe(200);
+    expect(read.headers.get("x-content-type-options")).toBe("nosniff");
+  });
+
+  it("rejects oversize return photos when content-length is spoofed or missing", async () => {
+    signIn("accountant");
+    const big = new Uint8Array(6 * 1024 * 1024).fill(3);
+    const spoofed = await answered(
+      await uploadReturnPhoto(env, req(undefined, { type: "image/png", raw: big, length: 12 })),
+    );
+    expect(spoofed).toMatchObject({ status: 413, error: "photo_too_large" });
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let at = 0; at < 12; at += 1) controller.enqueue(new Uint8Array(512 * 1024).fill(4));
+        controller.close();
+      },
+    });
+    const init = {
+      method: "POST",
+      headers: { "content-type": "image/png" },
+      body: stream,
+      duplex: "half",
+    };
+    const streamed = new Request("http://local/api/purchase", init);
+    const missing = await answered(await uploadReturnPhoto(env, streamed));
+    expect(missing).toMatchObject({ status: 413, error: "photo_too_large" });
+  });
+
+  it("rejects truncated return photo bytes without indexing out of bounds", async () => {
+    signIn("accountant");
+    const short = await answered(
+      await uploadReturnPhoto(env, req(undefined, { type: "image/jpeg", raw: new Uint8Array([0xff, 0xd8]) })),
+    );
+    expect(short).toMatchObject({ status: 400, error: "invalid_photo" });
   });
 
   it("saves a return draft without a photo, blocks posting it, and posts once a photo is attached", async () => {
