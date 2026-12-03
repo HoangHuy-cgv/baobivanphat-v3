@@ -31,7 +31,7 @@ const FOGED_PNG = new TextEncoder().encode("hello not a png");
 
 let db: DatabaseSync;
 let env: Env;
-const media = new Map<string, { bytes: Uint8Array; type: string }>();
+const media = new Map<string, { bytes: Uint8Array; type: string; uploadedBy: string | null }>();
 
 function signIn(role: Role): void {
   holders.session = { actor: { userId: `user-${role}`, phone: null, name: role }, role, employeeId: `employee-${role}` };
@@ -72,16 +72,31 @@ describe("design file R2 upload and read", () => {
     env = {
       ...env,
       MEDIA: {
-        async put(key: string, bytes: Uint8Array, options: { httpMetadata: { contentType: string } }) {
-          media.set(key, { bytes, type: options.httpMetadata.contentType });
+        async put(
+          key: string,
+          bytes: Uint8Array,
+          options: { httpMetadata: { contentType: string }; customMetadata?: { uploadedBy: string } },
+        ) {
+          media.set(key, {
+            bytes,
+            type: options.httpMetadata.contentType,
+            uploadedBy: options.customMetadata?.uploadedBy ?? null,
+          });
         },
         async head(key: string) {
-          return media.has(key) ? { key } : null;
+          const stored = media.get(key);
+          return stored === undefined
+            ? null
+            : { key, customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy } };
         },
         async get(key: string) {
           const stored = media.get(key);
           if (stored === undefined) return null;
-          return { body: stored.bytes, httpMetadata: { contentType: stored.type } };
+          return {
+            body: stored.bytes,
+            httpMetadata: { contentType: stored.type },
+            customMetadata: stored.uploadedBy === null ? {} : { uploadedBy: stored.uploadedBy },
+          };
         },
       },
     } as unknown as Env;
@@ -117,7 +132,7 @@ describe("design file R2 upload and read", () => {
       expect(read.status).toBe(200);
       expect(read.headers.get("content-type")).toBe(file.type);
       expect(read.headers.get("cache-control")).toContain("max-age=3600");
-      expect(read.headers.get("content-disposition")).toBe("inline");
+      expect(read.headers.get("content-disposition")).toBe(`inline; filename="${key}"`);
       expect(read.headers.get("x-content-type-options")).toBe("nosniff");
       expect(new Uint8Array(await read.arrayBuffer())).toEqual(file.bytes);
     }
@@ -131,7 +146,7 @@ describe("design file R2 upload and read", () => {
     const empty = await answered(await uploadDesignFile(env, uploadRequest(new Uint8Array([]), "image/png")));
     expect(empty).toMatchObject({ status: 400, error: "invalid_design_file" });
     const tooBig = await answered(await uploadDesignFile(env, uploadRequest(PNG, "image/png", 10 * 1024 * 1024 + 1)));
-    expect(tooBig).toMatchObject({ status: 400, error: "design_file_too_large" });
+    expect(tooBig).toMatchObject({ status: 413, error: "design_file_too_large" });
   });
 
   it("refuses upload for workshop, warehouse, and anonymous callers", async () => {
@@ -144,14 +159,14 @@ describe("design file R2 upload and read", () => {
     signIn("accountant");
   });
 
-  it("lets sales upload but refuses warehouse reads and bad keys", async () => {
+  it("lets the uploader read an unlinked draft but refuses strangers", async () => {
     signIn("sales");
     const uploaded = await answered(await uploadDesignFile(env, uploadRequest(PNG, "image/png")));
     expect(uploaded.status).toBe(201);
     const key = uploaded.key as string;
+    expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(200);
     signIn("workshop_manager");
-    const read = await readDesignFile(env, new Request(`http://local/api/sales/designs/${key}`), key);
-    expect(read.status).toBe(200);
+    expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(404);
     signIn("warehouse");
     expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(403);
     signOut();
@@ -159,6 +174,95 @@ describe("design file R2 upload and read", () => {
     signIn("accountant");
     expect((await readDesignFile(env, new Request("http://local/x"), "nope.png")).status).toBe(404);
     expect((await readDesignFile(env, new Request("http://local/x"), "design-file-nope.png")).status).toBe(404);
+  });
+
+  it("rejects oversize streams when content-length is spoofed low or missing", async () => {
+    const big = new Uint8Array(11 * 1024 * 1024).fill(3);
+    const spoofed = await answered(await uploadDesignFile(env, uploadRequest(big, "image/png", 12)));
+    expect(spoofed).toMatchObject({ status: 413, error: "design_file_too_large" });
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (let at = 0; at < 22; at += 1) controller.enqueue(new Uint8Array(512 * 1024).fill(4));
+        controller.close();
+      },
+    });
+    const init = {
+      method: "POST",
+      headers: { "content-type": "image/png" },
+      body: stream,
+      duplex: "half",
+    };
+    const streamed = new Request("http://local/api/sales/uploads/design-file", init);
+    const missing = await answered(await uploadDesignFile(env, streamed));
+    expect(missing).toMatchObject({ status: 413, error: "design_file_too_large" });
+  });
+
+  it("rejects truncated magic bytes without indexing out of bounds", async () => {
+    const short = await answered(
+      await uploadDesignFile(env, uploadRequest(new Uint8Array([0xff, 0xd8]), "image/jpeg")),
+    );
+    expect(short).toMatchObject({ status: 400, error: "invalid_design_file" });
+    const empty = await answered(
+      await uploadDesignFile(env, uploadRequest(new Uint8Array([]), "image/png")),
+    );
+    expect(empty).toMatchObject({ status: 400, error: "invalid_design_file" });
+  });
+
+  it("binds linked design reads to the owning order", async () => {
+    signIn("sales");
+    const uploaded = await answered(await uploadDesignFile(env, uploadRequest(PNG, "image/png")));
+    const key = uploaded.key as string;
+    const order = await answered(
+      await createOrder(
+        env,
+        jsonRequest({
+          customerId: "customer-1",
+          brand: "Acme",
+          orderType: "new_print",
+          designFileKey: key,
+          lines: [{ productId: "product-1", productName: "Túi NGCS đỏ", quantity: 100, unitPrice: 9400 }],
+        }),
+      ),
+    );
+    expect(order.status).toBe(201);
+    expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(200);
+    holders.session = {
+      actor: { userId: "user-other", phone: null, name: "other" },
+      role: "sales",
+      employeeId: "employee-other",
+    };
+    expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(403);
+    signIn("accountant");
+    expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(200);
+  });
+
+  it("binds line-level design reads to the parent order", async () => {
+    signIn("sales");
+    const uploaded = await answered(await uploadDesignFile(env, uploadRequest(PNG, "image/png")));
+    const key = uploaded.key as string;
+    const order = await answered(
+      await createOrder(
+        env,
+        jsonRequest({
+          customerId: "customer-1",
+          brand: "Acme",
+          orderType: "new_print",
+          lines: [{ productId: "product-1", productName: "Túi NGCS đỏ", quantity: 100, unitPrice: 9400 }],
+        }),
+      ),
+    );
+    const orderId = (order.order as { id: string }).id;
+    db.exec(
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, quantity, quantity_micros, design_file_key, spec_json, created_at, updated_at) values ` +
+        `('line-seeded', '${orderId}', 'product-1', 'Túi NGCS đỏ', 'tui_ngcs', 'rotogravure', 100, 100000000, '${key}', '{}', 1, 1)`,
+    );
+    expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(200);
+    holders.session = {
+      actor: { userId: "user-other", phone: null, name: "other" },
+      role: "sales",
+      employeeId: "employee-other",
+    };
+    expect((await readDesignFile(env, new Request("http://local/x"), key)).status).toBe(403);
   });
 
   it("keeps legacy text keys and refuses forged design-file keys on quotation create", async () => {
