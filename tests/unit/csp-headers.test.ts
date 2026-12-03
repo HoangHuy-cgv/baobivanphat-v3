@@ -15,11 +15,11 @@ const staticDirectives = [
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  "script-src 'self'",
+  "script-src 'self' https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
   "img-src 'self' data: blob:",
-  "connect-src 'self'",
+  "connect-src 'self' https://cloudflareinsights.com",
   "object-src 'none'",
 ];
 
@@ -31,6 +31,8 @@ describe("static Content-Security-Policy", () => {
     for (const directive of staticDirectives) {
       expect(globalBlock).toContain(directive);
     }
+    expect(globalBlock).toContain("https://static.cloudflareinsights.com");
+    expect(globalBlock).toContain("https://cloudflareinsights.com");
   });
 
   it("is copied verbatim into the build output", () => {
