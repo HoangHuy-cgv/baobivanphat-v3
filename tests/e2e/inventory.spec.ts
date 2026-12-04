@@ -73,6 +73,8 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
 
   await page.goto("/inventory");
   await expect(page.getByTestId("inventory-page")).toBeVisible();
+  await expect(page.getByTestId("inventory-tab-printed_film")).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("inventory-tab-plain_film")).toHaveAttribute("aria-selected", "false");
   await page.getByTestId("inventory-tab-plain_film").click();
   await expect(page.getByTestId("inventory-tab-plain_film")).toHaveAttribute("aria-selected", "true");
 
@@ -167,6 +169,9 @@ test("I4 count-reload-reread: a -5 count survives reload with balance and moveme
 
   await test.step("record a discrepant manual count through the UI (100 -> 95)", async () => {
     await page.goto("/inventory");
+    await expect(page.getByTestId("inventory-tab-printed_film")).toHaveAttribute("aria-selected", "true");
+    await page.getByTestId("inventory-tab-plain_film").click();
+    await expect(page.getByTestId("inventory-tab-plain_film")).toHaveAttribute("aria-selected", "true");
     const row = page.getByTestId(`inventory-row-${filmId}`);
     await expect(row).toBeVisible();
     await expect(row).toContainText("100");
@@ -225,6 +230,9 @@ test("I5 scrap sale pairs a posted PT with the stock deduction across reload and
   let voucherCode = "";
   await test.step("records a scrap sale through the UI: stock drops, KK+PT row appears", async () => {
     await page.goto("/inventory");
+    await expect(page.getByTestId("inventory-tab-printed_film")).toHaveAttribute("aria-selected", "true");
+    await page.getByTestId("inventory-tab-scrap").click();
+    await expect(page.getByTestId("inventory-tab-scrap")).toHaveAttribute("aria-selected", "true");
     const row = page.getByTestId(`inventory-row-${scrapId}`);
     await expect(row).toContainText("100");
 

@@ -21,7 +21,6 @@ import {
 import { member } from "../../supply/public.ts";
 import {
   INVENTORY_PERIODS,
-  STOCK_GROUPS,
   type InventoryPeriod,
   type StockGroup,
   type StockStatus,
@@ -55,11 +54,6 @@ function readPeriod(params: URLSearchParams): InventoryPeriod {
   return member(INVENTORY_PERIODS, value) ? value : "month";
 }
 
-function readGroup(params: URLSearchParams): StockGroup {
-  const value = params.get("group");
-  return member(STOCK_GROUPS, value) ? value : "material";
-}
-
 /** Tabs on Kho Van Phat: the six reporting groups. `material` stays an API alias only, not a tab. */
 export const STOCK_TABS: readonly StockGroup[] = [
   "printed_film",
@@ -69,6 +63,11 @@ export const STOCK_TABS: readonly StockGroup[] = [
   "pouch_ngcs",
   "blowing_machine",
 ];
+
+function readGroup(params: URLSearchParams): StockGroup {
+  const value = params.get("group");
+  return member(STOCK_TABS, value) ? value : "printed_film";
+}
 
 export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<InventoryLoaderData> {
   const me = await readScreenMe("inventory");
@@ -175,7 +174,7 @@ export default function InventoryPage() {
     else query.set("view", nextView);
     if (nextPeriod === "month") query.delete("period");
     else query.set("period", nextPeriod);
-    if (nextGroup === "material") query.delete("group");
+    if (nextGroup === "printed_film") query.delete("group");
     else query.set("group", nextGroup);
     if (nextSearch.trim() === "") query.delete("search");
     else query.set("search", nextSearch);
