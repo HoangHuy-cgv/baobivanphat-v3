@@ -48,6 +48,17 @@ export function normalizeLabel(value) {
 
 // A sidebar entry matches when its declared label names the landed screen or
 // the landed main heading. Anchors without a sidebar entry are not checked.
+//
+// View destinations: `/blowing` and `/blowing-documents` are two modes of one
+// shared screen, so each landed heading names its own sidebar entry plus the
+// unit (`Sổ quỹ Máy thổi`, `Chứng từ Máy thổi`, owned by glossary §13). The
+// table below is the only place this exception lives; every other destination
+// still needs exact equality.
+export const VIEW_TITLES = {
+  "/blowing": ["Sổ quỹ Máy thổi"],
+  "/blowing-documents": ["Chứng từ Máy thổi"],
+};
+
 export function compareEntry(entry) {
   const declared = normalizeLabel(entry.declared);
   const screen = normalizeLabel(entry.screen);
@@ -60,6 +71,10 @@ export function compareEntry(entry) {
   }
   if (heading !== "" && declared === heading) {
     return { ...entry, match: true, reason: "declared label matches the landed heading" };
+  }
+  const accepted = VIEW_TITLES[entry.route] ?? [];
+  if (heading !== "" && accepted.some((title) => normalizeLabel(title) === heading)) {
+    return { ...entry, match: true, reason: "declared sidebar entry opens its documented view title" };
   }
   return {
     ...entry,
