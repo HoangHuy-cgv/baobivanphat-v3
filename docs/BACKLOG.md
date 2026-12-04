@@ -5,4 +5,4 @@ its proof lands; do not mark a row done.
 
 | Item | Open because | Proof it closed |
 | :--- | :--- | :--- |
-| Sửa nhãn sidebar `/blowing` và `/blowing-documents` cho khớp màn hình `Máy thổi` | `control-v3 labels` exit 1 trên PR #344: sidebar ghi `Sổ quỹ` / `Chứng từ` trong khi cả hai route đều đáp màn hình `Máy thổi` (glossary `screen/blowing`); ảnh `blowing-snapshot-2026-12-04T09-55-12-821Z.png` | control-v3 labels exit 0 trên app thật + ảnh sidebar/màn hình khớp |
+| Máy thổi: phân biệt 2 view Sổ quỹ / Chứng từ (subheading theo mode, hoặc harness views-table) | 2 sidebar entries đều hợp lệ (Sếp: Sổ quỹ Vạn Phát và Sổ quỹ Máy thổi độc lập) nhưng cùng h1 `Máy thổi`: `/blowing`→`BlowingCashPage` mode=cash, `/blowing-documents`→`BlowingDocumentsPage` mode=documents, chung 1 component + 1 h1 (src/modules/money/views/BlowingPage.tsx:42-48,193; entry.tsx:17-38; ShellLayout.tsx:102-131); labels-harness rule label==screen quá chặt với đích kiểu view | Subheading theo mode + labels exit 0, hoặc harness views-table + labels exit 0 |
