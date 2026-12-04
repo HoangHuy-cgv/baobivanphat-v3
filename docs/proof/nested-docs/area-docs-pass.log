@@ -1,0 +1,3 @@
+$ node scripts/check-area-docs.mjs src/modules/sales/views/QuotationFrame.tsx src/modules/AGENTS.md docs/business/flow.md docs/AGENTS.md docs/proof/nested-docs/area-docs-fail.log
+area docs OK (5 changed files)
+exit=0

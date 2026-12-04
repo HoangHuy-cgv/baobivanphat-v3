@@ -25,6 +25,7 @@ const steps = [
   { name: "architecture", command: "node scripts/check-architecture.mjs" },
   { name: "labels", command: "node scripts/gen-labels.mjs --check", docsOnly: true },
   { name: "refusal codes", command: "node scripts/check-refusals.mjs", docsOnly: true },
+  { name: "area docs", command: "node scripts/check-area-docs.mjs", docsOnly: true },
   { name: "features", command: "node scripts/check-features.mjs", docsOnly: true },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },

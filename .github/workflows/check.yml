@@ -52,8 +52,12 @@ jobs:
         run: pnpm install --frozen-lockfile
       - if: needs.scope.outputs.docs-only != 'true'
         run: pnpm check
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - if: needs.scope.outputs.docs-only == 'true'
         run: node scripts/check.mjs --docs-only
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
   browser:
     runs-on: ubuntu-latest
