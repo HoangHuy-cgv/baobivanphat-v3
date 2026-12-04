@@ -378,7 +378,7 @@ test("the board runs a spouted order through draft, claim, report, pause, and th
   });
 
   await test.step("the completion tick closes cut and the money gate locks accessories", async () => {
-    await reportComplete(page, workOrder.id, "100", "1.5");
+    await reportComplete(page, workOrder.id, "", "1.5");
     await expect(await columnCard(page, "accessories", workOrder.id)).toBeVisible();
     await expect(await columnCard(page, "cut", workOrder.id)).toHaveCount(0);
 
@@ -408,6 +408,7 @@ test("the board runs a spouted order through draft, claim, report, pause, and th
     });
     expect(collected.status).toBe(201);
     await page.reload();
+    await expect(await columnCard(page, "accessories", workOrder.id)).toBeVisible();
     await expect(page.getByTestId(`production-card-locked-${workOrder.id}`)).toHaveCount(0);
     await claimCard(page, workOrder.id);
     await openReport(page, workOrder.id);
