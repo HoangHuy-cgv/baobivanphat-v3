@@ -1,0 +1,9 @@
+$ node /tmp/gate-proof/proof.mjs  (old gate from HEAD vs new gate, same fake-path body)
+OLD gate on missing path: ["refactor thiếu dòng \"- Pin: hành vi được giữ nguyên\""]
+NEW gate on missing path: ["dòng \"Bằng chứng\" nêu artifact không tồn tại: .audit/evidence/strict-flags/tsc-after.log","refactor thiếu dòng \"- Pin: hành vi được giữ nguyên\""]
+$ PR_BODY=...fake-path-body... node scripts/check-pr-evidence.mjs
+::error::dòng "Bằng chứng" nêu artifact không tồn tại: .audit/evidence/strict-flags/tsc-after.log
+exit=1
+$ PR_BODY=...real-file-body... node scripts/check-pr-evidence.mjs
+evidence OK: confirmed done-check + type + target
+exit=0

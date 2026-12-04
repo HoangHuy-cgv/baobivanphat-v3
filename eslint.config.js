@@ -57,6 +57,14 @@ const baseRestrictedSyntax = [
   },
 ];
 
+const boundaryRootPatterns = [
+  {
+    group: ["**/app/**", "**/api/**", "**/scripts/**"],
+    message:
+      "Modules ship to the Worker and are discovered by the roots through import.meta.glob; a module cannot import app/, api/, or scripts/. (Tests may wire the app to assert behavior.)",
+  },
+];
+
 export default [
   {
     ignores: ["node_modules/**", ".cloudflare/**", "drizzle/**", "test-results/**", "public/**"],
@@ -178,6 +186,7 @@ export default [
               message:
                 "Browser views cannot import server service/ or schema.ts directly. Fetch via HTTP routes ('../routes.ts') or import pure types/helpers from '../model/' or '../public.ts'.",
             },
+            ...boundaryRootPatterns,
           ],
         },
       ],
@@ -196,6 +205,7 @@ export default [
               message:
                 "Pure domain model/ cannot import UI views, .tsx, or public barrels (Dune 1-way dependency).",
             },
+            ...boundaryRootPatterns,
           ],
         },
       ],
@@ -297,20 +307,21 @@ export default [
   },
   {
     // #boundary-module-roots: discovery flows root -> module, never the reverse.
+    // Scoped away from views/ and model/, whose own blocks now carry these
+    // root patterns too — otherwise this later block would replace their
+    // no-restricted-imports rules entirely (flat config: last block wins).
     files: ["src/modules/**/*.{ts,tsx}"],
-    ignores: ["**/*.test.{ts,tsx}"],
+    ignores: [
+      "**/*.test.{ts,tsx}",
+      "src/modules/*/views/**",
+      "src/modules/*/model/**",
+    ],
     languageOptions,
     rules: {
       "no-restricted-imports": [
         "error",
         {
-          patterns: [
-            {
-              group: ["**/app/**", "**/api/**", "**/scripts/**"],
-              message:
-                "Modules ship to the Worker and are discovered by the roots through import.meta.glob; a module cannot import app/, api/, or scripts/. (Tests may wire the app to assert behavior.)",
-            },
-          ],
+          patterns: [...boundaryRootPatterns],
         },
       ],
     },
