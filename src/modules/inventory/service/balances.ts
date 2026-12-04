@@ -16,6 +16,7 @@ import {
   averageCost,
   closingValue,
   formatItemId,
+  groupMatchesFilter,
   periodWindow,
   sortStockRows,
   stockStatus,
@@ -143,7 +144,7 @@ export async function stockBalance(env: Env, request: Request): Promise<Response
       .filter((row) => row !== null);
 
     const filtered = [...rows, ...pending]
-      .filter((row) => group === null || row.group === group)
+      .filter((row) => group === null || groupMatchesFilter(row.group, group))
       .filter(
         (row) =>
           search === "" ||

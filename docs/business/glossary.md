@@ -659,11 +659,26 @@ Which role opens which screen is owned by [roles.md §3](roles.md#3-screen-acces
 
 Stock is tracked in one append-only workshop ledger (`stock_ledger_entry`). Every row carries one item and one warehouse. The item is `material_id`, `product_id`, or the printed-film pair of both; the warehouse is `van_phat` or `blowing_machine`, the same enum as `purchase_order.unit`, so the two warehouses hold independent stock and a balance never mixes them. Waste creates no movement; scrap does: one `scrap_in` row in kilograms per stage completion, keyed by a scrap material and reporting in the group of the warehouse that produced it, never a stock of its own.
 
-The `/inventory` reporting group is derived, not stored, and has three values: `material`, `pouch_ngcs`
-for a `tui_ngcs` product, and `blowing_machine` for the whole `blowing_machine` warehouse. Scrap has no
-group of its own: a `scrap_in` row reports in the group of the warehouse that produced it. Waste has no
-group, because waste never enters stock. v2 named the first group `tui_ngcs`; v3 names it by what it
+The `/inventory` reporting group is derived, not stored, and has six values: `printed_film`,
+`plain_film`, `supplies`, and `scrap` split the Vạn Phát stock, `pouch_ngcs` holds a `tui_ngcs`
+product with no material, and `blowing_machine` holds the whole `blowing_machine` warehouse.
+The four Vạn Phát material groups divide the old `material` value:
+
+| Code | Label | Holds |
+| :--- | :--- | :--- |
+| `stock_group/printed_film` | Màng in | Printed film tied to one customer product or order: a ledger row carrying both `material_id` and `product_id` (the `printed_film` purchase line kind in §7). |
+| `stock_group/plain_film` | Màng NVL | Plain bulk film bought for production: a `film`-group material row with no product. |
+| `stock_group/supplies` | Vật tư | Glue, chemicals, accessories, and packaging: a `chemical`-, `accessory`-, or `packaging`-group material row with no product. |
+| `stock_group/scrap` | Phế liệu | Scrap weighed in the Vạn Phát warehouse: a `scrap`-group material row (existing row below). |
+
+A `film`-group material row with no product reads as `plain_film` even when its artwork was printed
+outside the app: without a stored product link the ledger cannot tell it from bulk film. A material
+row with no usage group reads as `material` and joins the alias below. Waste has no
+group, because waste never enters stock. v2 named the pouch group `tui_ngcs`; v3 names it by what it
 holds.
+
+`group=material` stays a valid balance filter and matches all four Vạn Phát material groups, so old
+callers keep their rows; the response `group` always carries the fine-grained value.
 
 Two material-group labels use the legacy `stock_group` namespace because `/catalog` already carried them:
 

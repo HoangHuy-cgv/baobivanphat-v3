@@ -214,8 +214,11 @@ export async function createScrapSale(env: Env, request: Request, now: Date = ne
 
 export async function listScrapSales(env: Env, request: Request): Promise<Response> {
   return withSession(env, request, { screen: true, action: "record_stock_adjustment" }, async () => {
+    const url = new URL(request.url);
+    const warehouseParam = optionalText(url.searchParams.get("warehouse"));
+    const warehouse = warehouseParam === null ? null : parseWarehouse(warehouseParam);
     const rows = await listScrapSaleRecords(env);
-    return json({ sales: await toViews(env, rows) }, 200);
+    return json({ sales: await toViews(env, warehouse === null ? rows : rows.filter((row) => row.warehouse === warehouse)) }, 200);
   });
 }
 

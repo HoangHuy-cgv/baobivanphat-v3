@@ -1,8 +1,24 @@
 export const INVENTORY_PERIODS = ["month", "week", "today", "all"] as const;
 export type InventoryPeriod = (typeof INVENTORY_PERIODS)[number];
 
-export const STOCK_GROUPS = ["material", "pouch_ngcs", "blowing_machine"] as const;
+export const STOCK_GROUPS = [
+  "material",
+  "printed_film",
+  "plain_film",
+  "supplies",
+  "scrap",
+  "pouch_ngcs",
+  "blowing_machine",
+] as const;
 export type StockGroup = (typeof STOCK_GROUPS)[number];
+
+/** Fine-grained Vạn Phát material sub-groups behind the legacy `material` alias. */
+export const VAN_PHAT_MATERIAL_GROUPS: readonly StockGroup[] = [
+  "printed_film",
+  "plain_film",
+  "supplies",
+  "scrap",
+] as const;
 
 export const STOCK_STATUSES = ["in_stock", "low_stock", "out_of_stock"] as const;
 export type StockStatus = (typeof STOCK_STATUSES)[number];
@@ -42,10 +58,31 @@ export function periodWindow(period: InventoryPeriod, at: Date): { from: Date | 
   return { from: new Date(midnight.getTime() - back * DAY_MS), to: at };
 }
 
-export function stockGroupOf(warehouse: string, productGroup: string | null): StockGroup {
+export function stockGroupOf(
+  warehouse: string,
+  ref: { productGroup: string | null; materialGroup: string | null; isPair: boolean },
+): StockGroup {
   if (warehouse === "blowing_machine") return "blowing_machine";
-  if (productGroup === "tui_ngcs") return "pouch_ngcs";
-  return "material";
+  if (!ref.isPair && ref.productGroup === "tui_ngcs") return "pouch_ngcs";
+  if (ref.isPair) return "printed_film";
+  switch (ref.materialGroup) {
+    case "film":
+      return "plain_film";
+    case "chemical":
+    case "accessory":
+    case "packaging":
+      return "supplies";
+    case "scrap":
+      return "scrap";
+    default:
+      return "material";
+  }
+}
+
+export function groupMatchesFilter(rowGroup: StockGroup, filter: StockGroup): boolean {
+  if (rowGroup === filter) return true;
+  if (filter === "material") return (VAN_PHAT_MATERIAL_GROUPS as readonly StockGroup[]).includes(rowGroup);
+  return false;
 }
 
 export function stockStatus(closingMicros: number, minStockMicros: number | null): StockStatus {

@@ -5,8 +5,9 @@ The stock hub: one signed movement per item and warehouse, manual counts that st
 ## Sub-features
 
 - `stock-ledger` track one signed movement per item and warehouse with a visible balance ([supply.md §2](../../../docs/business/supply.md)).
+- `stock-groups` split the Vạn Phát balance into Màng in (`printed_film`, ledger rows carrying both material and product), Màng NVL (`plain_film`, bulk `film` material with no product), Vật tư (`supplies`: `chemical`, `accessory`, and `packaging` material), and Phế liệu (`scrap`), beside Túi NGCS (`pouch_ngcs`) and Máy thổi (`blowing_machine`); `group=material` stays a valid filter matching all four Vạn Phát sub-groups ([glossary.md §14](../../../docs/business/glossary.md)).
 - `stock-count` count manually with the observed quantity and the signed difference kept on record ([supply.md §2](../../../docs/business/supply.md)).
-- `scrap-sale` sell scrap kilograms for cash with a paired posted `PT`, re-readable and cancellable as a pair ([supply.md §2](../../../docs/business/supply.md)).
+- `scrap-sale` sell scrap kilograms for cash with a paired posted `PT`, re-readable and cancellable as a pair; the list accepts `?warehouse=van_phat|blowing_machine` and never mixes the two warehouses ([supply.md §2](../../../docs/business/supply.md)).
 - `stock-delivery` deliver per order with readiness guards and the signed slip on file ([flow.md §4](../../../docs/business/flow.md)).
 
 ## How to get to it (user POV)

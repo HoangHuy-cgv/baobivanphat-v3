@@ -725,7 +725,10 @@ export const LABELS = {
   },
   stock_group: {
     accessory: "Phụ kiện",
+    plain_film: "Màng NVL",
+    printed_film: "Màng in",
     scrap: "Phế liệu",
+    supplies: "Vật tư",
   },
   stock_move: {
     adjustment: "Điều chỉnh",
