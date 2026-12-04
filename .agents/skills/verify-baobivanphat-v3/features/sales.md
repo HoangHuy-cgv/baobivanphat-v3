@@ -6,6 +6,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 
 - `sales-draft` draft an order from catalog items within one group, print type, and customer ownership ([flow.md §2](../../../docs/business/flow.md)).
 - `sales-confirm` confirm to sale after the commercial checks and Gate 1 ([flow.md §2.2](../../../docs/business/flow.md)).
+- `sales-offline-refusal` refuse an offline mutation with the documented text, keep the drawer open, and commit nothing ([roles.md §3.2](../../../docs/business/roles.md)); a forged design file is refused the same way, drawer open. Proved by `tests/e2e/offline-graceful.spec.ts` (`@OFFLINE`).
 - `sales-cylinder-gate` hold a rotogravure order until its cylinder money posts ([flow.md §2.2](../../../docs/business/flow.md)).
 - `sales-tool-charge` charge a post-sale cylinder cost approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)).
 
@@ -24,6 +25,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 - Open the stored order and read its lines back: `node scripts/control-v3.mjs snapshot /sales --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --click sales-row-<code> --expect-text "Túi NGCS locators 20261201" --expect-text "Đã chốt" --out .audit/evidence/sales` — exits `0`; the detail drawer shows the line at `1.000 túi` with status Đã chốt (measured 2026-12-02, code `DH-2612-001`). Read the `<code>` back from storage (control-v3 `session` mints the dev cookie; delete the session files after, they hold a credential).
 
 - Upload a real design file and re-read the stored key (accountant role): on the create form, pick a PNG/JPG/WebP/PDF file with the Tải file thiết kế control next to the design input (at most 10 MiB, magic-byte verified; a forged or oversize file keeps the drawer open on its error strip), submit, confirm, then `node scripts/control-v3.mjs snapshot /sales --phone 0901000004 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --click sales-row-<code> --expect-text "design-file-" --out .audit/evidence/sales` — exits `0`; the drawer shows the stored `design-file-*` key plus an image preview (or an open link for a PDF), and the key survives reload (measured 2026-12-02, code `DH-2612-023`). The full file-upload → confirm → reload → re-read journey is proved by `tests/e2e/sales.spec.ts` (`@S5`).
+- Prove the empty-state guard: `node scripts/control-v3.mjs snapshot "/sales?q=zzz-no-such-row-zzz" --phone 0901000003 --expect-screen "Đơn hàng" --expect-no-text "Không có quyền" --expect-text "Chưa có dữ liệu"` — exits `0`; the empty list is asserted explicitly instead of passing vaguely (measured 2026-12-04). Without the final `--expect-text` the same drive exits `1` naming the empty state. The offline confirm plus forged-upload journey with its before/after PNG pair is proved by `tests/e2e/offline-graceful.spec.ts` (`@OFFLINE`).
 
 ## Gotchas
 

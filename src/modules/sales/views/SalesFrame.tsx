@@ -17,7 +17,7 @@ import type { OrderView, ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
-import { designFileUrl, isDesignPdf, isStoredDesignFile, uploadDesignFile } from "./MediaThumb.tsx";
+import { designFileUrl, isDesignPdf, isStoredDesignFile, uploadDesignFile, uploadErrorMessage } from "./MediaThumb.tsx";
 import { OrderWorkspacePanel, ProgressBars, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
@@ -153,8 +153,10 @@ export function SalesFrame({
     setUploadDesignError(null);
     try {
       setDesignKeyInput(await uploadDesignFile(file));
-    } catch {
-      setUploadDesignError(labelFor("error", "photo_upload_failed"));
+    } catch (error) {
+      setUploadDesignError(
+        error instanceof Error ? uploadErrorMessage(error.message) : labelFor("error", "photo_upload_failed"),
+      );
     } finally {
       setUploadingDesign(false);
     }
@@ -291,7 +293,7 @@ export function SalesFrame({
   return (
     <div className="page page--sales">
       <div className="catalog-toolbar">
-        <h1 className="page__title" data-testid="sales-title">{labelFor("screen", "sales")}</h1>
+        <h1 className="page__title sr-only" data-testid="sales-title">{labelFor("screen", "sales")}</h1>
         <div className="tabs" role="tablist" aria-label="Trạng thái đơn hàng">
           {SALES_TABS.map((item) => (
             <button

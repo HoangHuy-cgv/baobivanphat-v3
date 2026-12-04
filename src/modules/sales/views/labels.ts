@@ -29,7 +29,7 @@ export const ORDER_TYPE_LABEL = labelMap("order_type");
 export const TOOL_CHARGE_STATE_LABEL: Record<ToolChargeState, string> = labelMap("tool_charge_state");
 
 export const SALES_ERROR_LABEL: Record<
-  SalesErrorCode | QuotationErrorCode | "unknown_intent" | "no_permission" | "allocation_exceeds_amount" | "invalid_voucher_amount" | "missing_reason" | "settled_month_locked",
+  SalesErrorCode | QuotationErrorCode | "unknown_intent" | "no_permission" | "allocation_exceeds_amount" | "invalid_voucher_amount" | "missing_reason" | "settled_month_locked" | "offline",
   string
 > = {
   quotation_not_found: labelFor("error", "quotation_not_found"),
@@ -84,6 +84,7 @@ export const SALES_ERROR_LABEL: Record<
   invalid_voucher_amount: labelFor("error", "invalid_voucher_amount"),
   unknown_intent: labelFor("error", "unknown_intent"),
   no_permission: labelFor("error", "no_permission"),
+  offline: labelFor("error", "offline"),
 };
 
 export const CHILD_LABEL: Record<string, string> = {

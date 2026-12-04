@@ -118,7 +118,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: e2e-screenshots-${{ matrix.shardIndex }}
-          path: .audit/playwright/**/*.png
+          path: |
+            .audit/playwright/**/*.png
+            .audit/playwright/**/*.json
           if-no-files-found: warn
       - name: Remove the bindings
         if: always()

@@ -101,6 +101,9 @@ Options
   --expect-text <text>     Exit 1 when the page body does not contain <text>.
   --expect-no-text <text>  Exit 1 when the page body contains <text>; use it to reject
                            a refusal alert such as "Không có quyền".
+                           Empty-state guard: exit 1 when the body shows "Chưa có dữ liệu"
+                           unless --expect-text names it; an action drive that lands on
+                           no rows proves nothing.
   --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, or "<width>x<height>").
   --out <dir>       Directory for this run's evidence, relative to the repo root
                     (default ${DEFAULT_OUT}). Written by snapshot, console, network-log,

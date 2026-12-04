@@ -5,6 +5,10 @@ import "./public.css";
 export const routes: RouteObject[] = [
   {
     path: "quotations",
+    shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
+      (actionResult as { error?: string } | null)?.error === "offline"
+        ? false
+        : defaultShouldRevalidate,
     lazy: () =>
       import("./views/QuotationPage.tsx").then((module) => ({
         Component: module.default,
@@ -14,6 +18,10 @@ export const routes: RouteObject[] = [
   },
   {
     path: "sales",
+    shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
+      (actionResult as { error?: string } | null)?.error === "offline"
+        ? false
+        : defaultShouldRevalidate,
     lazy: () =>
       import("./views/SalesPage.tsx").then((module) => ({
         Component: module.default,

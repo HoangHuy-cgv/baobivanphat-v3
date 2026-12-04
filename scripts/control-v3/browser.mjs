@@ -205,6 +205,12 @@ function assertExpectations(landed, options, bodyText) {
       `refusal screen at ${landed.url}: the body contains ${JSON.stringify(refusal)} — pass --expect-text ${JSON.stringify(refusal)} when the refusal is the behavior under test`,
     );
   }
+  const emptyText = "Chưa có dữ liệu";
+  if (bodyText.includes(emptyText) && !(options.expectText ?? []).some((text) => text.includes(emptyText))) {
+    throw new ControlError(
+      `empty state at ${landed.url}: the body contains ${JSON.stringify(emptyText)} — a drive that asserts nothing on no rows is worse than no drive; pass --expect-text ${JSON.stringify(emptyText)} when the empty list is the behavior under test`,
+    );
+  }
   if (options.expectScreen != null && !sameText(landed.screen, options.expectScreen)) {
     throw new ControlError(
       `screen mismatch at ${landed.url}: expected ${JSON.stringify(options.expectScreen)}, landed ${JSON.stringify(landed.screen)} (source ${landed.screenSource}) — a route that refuses or redirects lands on another screen`,

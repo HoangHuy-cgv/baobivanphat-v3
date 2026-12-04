@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import {
+  assertNonEmptyState,
   establishSession,
   expect,
   expectViewportFit,
@@ -314,6 +315,7 @@ test("S4 postpaid create-confirm-reload-reread: stored name/qty/status survive a
 }) => {
   test.setTimeout(240_000);
   await resetFixture(request);
+  await assertNonEmptyState(request, DIRECTOR_PHONE);
   const stamp = Date.now();
 
   const director = await newPage(browser, DIRECTOR_PHONE);

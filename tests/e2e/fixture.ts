@@ -91,6 +91,7 @@ async function devSeedKey(): Promise<string> {
 }
 
 export async function resetFixture(request: APIRequestContext, scope?: string): Promise<void> {
+  if (process.env.E2E_EMPTY_STATE === "1") return;
   const key = await devSeedKey();
   if (!key) throw new Error("tests/e2e: DEV_SEED_KEY is missing from .dev.vars; copy .dev.vars.example and fill it");
   const headers: Record<string, string> = { "x-seed-key": key };
@@ -114,6 +115,22 @@ export async function establishSession(page: Page, phone: string): Promise<void>
     throw new Error(`tests/e2e: dev session answered ${response.status()} for ${phone}`);
   }
   await page.goto("/");
+}
+
+export async function assertNonEmptyState(request: APIRequestContext, phone: string): Promise<void> {
+  let probe;
+  try {
+    probe = await request.post("/api/dev/session", { data: { phone } });
+  } catch (error) {
+    throw new Error("tests/e2e: empty-state guard — the dev server does not answer; start pnpm test:e2e", {
+      cause: error,
+    });
+  }
+  if (!probe.ok()) {
+    throw new Error(
+      `tests/e2e: empty-state guard — no seeded session for ${phone} (answered ${probe.status()}); the state is empty, seed first`,
+    );
+  }
 }
 
 export async function expectViewportFit(

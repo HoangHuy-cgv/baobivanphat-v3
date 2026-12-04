@@ -34,6 +34,8 @@ export function deliveryErrorLabel(code: string): string {
       return labelFor("error", "photo_too_large");
     case "photo_upload_failed":
       return labelFor("error", "photo_upload_failed");
+    case "offline":
+      return labelFor("error", "offline");
     case "negative_stock":
       return labelFor("error", "negative_stock");
     case "no_permission":
@@ -66,16 +68,26 @@ function lineProducts(lines: readonly DeliveryCandidateLine[]): string {
 }
 
 async function uploadPhoto(file: File): Promise<string> {
-  const response = await apiFetch("/api/inventory/uploads/delivery-photo", {
-    method: "POST",
-    headers: { "content-type": file.type },
-    body: await file.arrayBuffer(),
-  });
-  const body = await tryReadJson<{ key?: string; error?: string }>(response);
-  if (!response.ok || typeof body?.key !== "string") {
-    throw new Error(body?.error ?? "photo_upload_failed");
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    let response: Response;
+    try {
+      response = await apiFetch("/api/inventory/uploads/delivery-photo", {
+        method: "POST",
+        headers: { "content-type": file.type },
+        body: await file.arrayBuffer(),
+      });
+    } catch {
+      if (attempt === 3) throw new Error("offline");
+      continue;
+    }
+    const body = await tryReadJson<{ key?: string; error?: string }>(response);
+    if (!response.ok || typeof body?.key !== "string") {
+      throw new Error(body?.error ?? "photo_upload_failed");
+    }
+    return body.key;
   }
-  return body.key;
+  throw new Error("offline");
 }
 
 export function DeliveryPanel({
@@ -253,17 +265,24 @@ function CandidateDrawer({
       setPending(false);
       return;
     }
-    const response = await apiFetch("/api/inventory/deliveries", {
-      method: "POST",
-      json: {
-        salesOrderId: candidate.orderId,
-        lines: candidate.lines.map((line) => ({
-          lineId: line.lineId,
-          quantity: amounts[line.lineId] ?? line.deliverable,
-        })),
-        photoKey,
-      },
-    });
+    let response: Response;
+    try {
+      response = await apiFetch("/api/inventory/deliveries", {
+        method: "POST",
+        json: {
+          salesOrderId: candidate.orderId,
+          lines: candidate.lines.map((line) => ({
+            lineId: line.lineId,
+            quantity: amounts[line.lineId] ?? line.deliverable,
+          })),
+          photoKey,
+        },
+      });
+    } catch {
+      setError("offline");
+      setPending(false);
+      return;
+    }
     const body = await tryReadJson<{ error?: string }>(response);
     setPending(false);
     if (!response.ok) {
@@ -370,9 +389,16 @@ function NoteDrawer({
   const mutate = async (action: "confirm" | "cancel"): Promise<boolean> => {
     setPending(true);
     setError(null);
-    const response = await apiFetch(`/api/inventory/deliveries/${note.id}/${action}`, {
-      method: "POST",
-    });
+    let response: Response;
+    try {
+      response = await apiFetch(`/api/inventory/deliveries/${note.id}/${action}`, {
+        method: "POST",
+      });
+    } catch {
+      setError("offline");
+      setPending(false);
+      return false;
+    }
     const body = await tryReadJson<{ error?: string }>(response);
     setPending(false);
     if (!response.ok) {
