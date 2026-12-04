@@ -17,7 +17,7 @@ export function TransferFields({
   ctx: ComposeContext;
   submitting: boolean;
   topSlot: ReactNode;
-  defaultUnit?: AccountingUnit;
+  defaultUnit?: AccountingUnit | undefined;
   onClose: () => void;
 }) {
   const [fromAccount, setFromAccount] = useState<FinancialAccount>("sacom");

@@ -23,7 +23,7 @@ export function ReceiveFields({
   submitting: boolean;
   topSlot: ReactNode;
   categorySlot: ReactNode;
-  defaultUnit?: AccountingUnit;
+  defaultUnit?: AccountingUnit | undefined;
   onClose: () => void;
 }) {
   const spec = categorySpec("receive", category);

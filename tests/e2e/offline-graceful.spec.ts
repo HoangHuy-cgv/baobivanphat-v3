@@ -53,7 +53,7 @@ function api(
       const response = await fetch(requestUrl, {
         method: requestMethod,
         headers: { "content-type": "application/json" },
-        body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
+        body: requestBody === undefined ? null : JSON.stringify(requestBody),
       });
       const answer = (await response.json().catch(() => ({}))) as Record<string, unknown>;
       return { status: response.status, ...answer };

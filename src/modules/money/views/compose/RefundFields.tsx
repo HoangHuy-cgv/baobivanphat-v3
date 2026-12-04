@@ -21,7 +21,7 @@ export function RefundFields({
   submitting: boolean;
   topSlot: ReactNode;
   categorySlot: ReactNode;
-  defaultUnit?: AccountingUnit;
+  defaultUnit?: AccountingUnit | undefined;
   onClose: () => void;
 }) {
   const customers = ctx.parties.filter((party) => party.stands.includes("customer"));

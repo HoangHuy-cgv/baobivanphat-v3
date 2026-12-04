@@ -72,7 +72,7 @@ export type FrameDrawer =
 export type FrameAlert = {
   key: string;
   text: string;
-  children?: NonNullable<SalesActionData["children"]>;
+  children?: NonNullable<SalesActionData["children"]> | undefined;
 };
 
 type ViewActions = {

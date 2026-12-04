@@ -5,7 +5,7 @@ import { establishSession, expect, resetFixture, test, type Page } from "./fixtu
 const ACCOUNTANT_PHONE = "0901000002";
 const SALES_PHONE = "0901000004";
 
-type HireResult = { status: number; error: string; code?: string; tempPassword?: string };
+type HireResult = { status: number; error: string; code?: string | undefined; tempPassword?: string | undefined };
 
 function postEmployee(page: Page, body: unknown): Promise<HireResult> {
   return page.evaluate(async (payload) => {

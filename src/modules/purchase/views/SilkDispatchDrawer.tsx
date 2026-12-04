@@ -25,12 +25,12 @@ export function SilkDispatchDrawer({
   suppliers: SupplierOption[];
   onClose: () => void;
   onSubmit: (payload: {
-    supplierId?: string;
-    note?: string;
+    supplierId?: string | undefined;
+    note?: string | undefined;
     lines: Array<{
       salesOrderLineId: string;
       quantity: number;
-      unitPrice?: number | null;
+      unitPrice?: number | null | undefined;
     }>;
   }) => Promise<void>;
 }) {

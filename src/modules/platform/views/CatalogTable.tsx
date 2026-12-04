@@ -14,9 +14,9 @@ export function CatalogTable({
   children,
 }: {
   testId: string;
-  wrapRef?: RefObject<HTMLDivElement | null>;
+  wrapRef?: RefObject<HTMLDivElement | null> | undefined;
   padY?: number;
-  wrapClassName?: string;
+  wrapClassName?: string | undefined;
   colgroup?: ReactNode;
   total: number;
   headers: ReactNode[];

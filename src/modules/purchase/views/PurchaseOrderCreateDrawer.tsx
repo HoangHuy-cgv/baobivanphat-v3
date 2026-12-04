@@ -8,10 +8,10 @@ type CreateOrderLineItem = {
   materialId: string;
   quantity: string;
   unitPrice: string;
-  name?: string;
-  kind?: "printed_film" | "plain_film" | "accessory" | "pouch";
-  salesOrderLineId?: string;
-  productId?: string;
+  name?: string | undefined;
+  kind?: "printed_film" | "plain_film" | "accessory" | "pouch" | undefined;
+  salesOrderLineId?: string | undefined;
+  productId?: string | undefined;
 };
 
 export function PurchaseOrderCreateDrawer({
@@ -27,33 +27,33 @@ export function PurchaseOrderCreateDrawer({
 }: {
   isOpen: boolean;
   origin: "order" | "stock";
-  salesOrderId?: string;
-  customerName?: string;
+  salesOrderId?: string | undefined;
+  customerName?: string | undefined;
   initialLines?: Array<{
-    materialId?: string | null;
+    materialId?: string | null | undefined;
     quantity: string;
     unitPrice: string;
-    name?: string;
-    kind?: "printed_film" | "plain_film" | "accessory" | "pouch";
-    salesOrderLineId?: string;
-    productId?: string;
-  }>;
+    name?: string | undefined;
+    kind?: "printed_film" | "plain_film" | "accessory" | "pouch" | undefined;
+    salesOrderLineId?: string | undefined;
+    productId?: string | undefined;
+  }> | undefined;
   suppliers: SupplierOption[];
   materials: MaterialOption[];
   onClose: () => void;
   onSubmit: (payload: {
     origin: "order" | "stock";
-    salesOrderId?: string;
+    salesOrderId?: string | undefined;
     supplierId: string;
     unit: "van_phat" | "blowing_machine";
-    note?: string;
+    note?: string | undefined;
     lines: Array<{
       kind: "printed_film" | "plain_film" | "accessory" | "pouch";
-      materialId?: string | null;
-      salesOrderLineId?: string | null;
+      materialId?: string | null | undefined;
+      salesOrderLineId?: string | null | undefined;
       quantity: number;
       unitPrice: number;
-      unit?: "meter" | "kg" | "piece" | "roll";
+      unit?: "meter" | "kg" | "piece" | "roll" | undefined;
     }>;
   }) => Promise<void>;
 }) {

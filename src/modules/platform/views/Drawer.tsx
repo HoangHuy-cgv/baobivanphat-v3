@@ -15,8 +15,8 @@ export function Drawer({
 }: {
   isOpen: boolean;
   title: string;
-  status?: ReactNode;
-  onPrint?: () => void;
+  status?: ReactNode | undefined;
+  onPrint?: (() => void) | undefined;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -157,7 +157,7 @@ export function DrawerFooter({
   submitLabel,
   submitTestId,
 }: {
-  onCancel?: () => void;
+  onCancel?: (() => void) | undefined;
   submitLabel: string;
   submitTestId: string;
 }) {

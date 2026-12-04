@@ -70,7 +70,7 @@ export function ComposeForm({
   ctx: ComposeContext;
   submitting: boolean;
   error: string | null;
-  defaultUnit?: AccountingUnit;
+  defaultUnit?: AccountingUnit | undefined;
   onClose: () => void;
   onRoute?: (route: MoneyRoute) => void;
   onDocumentChange?: (doc: ComposeDocument) => void;

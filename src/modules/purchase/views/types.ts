@@ -9,20 +9,20 @@ export type DrawerState =
   | {
       kind: "create_order";
       origin: "order" | "stock";
-      salesOrderId?: string;
-      customerName?: string;
+      salesOrderId?: string | undefined;
+      customerName?: string | undefined;
       initialLines?: Array<{
-        materialId?: string | null;
+        materialId?: string | null | undefined;
         quantity: string;
         unitPrice: string;
-        name?: string;
-        kind?: "printed_film" | "plain_film" | "accessory" | "pouch";
-        salesOrderLineId?: string;
-        productId?: string;
+        name?: string | undefined;
+        kind?: "printed_film" | "plain_film" | "accessory" | "pouch" | undefined;
+        salesOrderLineId?: string | undefined;
+        productId?: string | undefined;
       }>;
     }
   | { kind: "view_order"; orderId: string }
-  | { kind: "return_order"; orderId: string; receiptId?: string }
+  | { kind: "return_order"; orderId: string; receiptId?: string | undefined }
   | {
       kind: "create_silk";
       selectedLines: Array<{

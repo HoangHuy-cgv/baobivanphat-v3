@@ -33,7 +33,7 @@ function request(body: unknown, method = "POST"): Request {
   return new Request("http://local/api/inventory/scrap-sales", {
     method,
     headers: { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
   });
 }
 
