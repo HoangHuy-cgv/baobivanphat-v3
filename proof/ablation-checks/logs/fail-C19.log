@@ -1,0 +1,8 @@
+[glossary-shape] pass: 1 label rows, unique codes, unique texts, clean cells
+[labels-accessor] pass: 4 non-test sources use the accessor only
+[one-list-table] pass: 0 views render list tables through CatalogTable
+[service-dates] src/modules/m/service/a.ts formats a date by hand (toISOString().slice); pass dates through instead of printing them
+[service-dates] src/modules/m/service/b.ts formats a date by hand (toLocaleString(vi-VN) date); pass dates through instead of printing them
+[service-dates] src/modules/m/service/c.ts formats a date by hand (String(date) coercion); pass dates through instead of printing them
+[service-dates] src/modules/m/service/d.ts formats a date by hand (manual date parts); pass dates through instead of printing them
+text-diet: FAIL (4 violation(s))

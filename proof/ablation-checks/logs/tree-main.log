@@ -1,0 +1,65 @@
+[one-list-table] pass: 72 views render list tables through CatalogTable
+[service-dates] pass: 179 services format no date by hand
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and sales_order_state/cancel (line 169); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and tool_charge_state/cancel (line 177); one text, one spelling
+[glossary-shape] duplicate label text "Chờ duyệt" on tool_charge_state/draft and quotation_state/line_awaits_price (line 185); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and purchase_order_state/cancel (line 194); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and receipt_state/cancel (line 197); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and delivery_state/cancel (line 200); one text, one spelling
+[glossary-shape] duplicate label text "Nhận một phần" on purchase_order_state/partial_receipt and print_job_state/partial (line 203); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and print_job_state/cancel (line 205); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and work_order_state/cancel (line 210); one text, one spelling
+[glossary-shape] duplicate label text "Chờ duyệt" on tool_charge_state/draft and cash_voucher_state/unapproved (line 212); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and cash_voucher_state/cancel (line 214); one text, one spelling
+[glossary-shape] duplicate label text "Đang làm" on work_order_state/in_progress and job_card_state/running (line 218); one text, one spelling
+[glossary-shape] duplicate label text "Xong" on work_order_state/done and job_card_state/finished (line 219); one text, one spelling
+[glossary-shape] duplicate label text "Đã hủy" on quotation_state/cancel and job_card_state/cancel (line 220); one text, one spelling
+[glossary-shape] duplicate label text "m" on unit/meter and product_group_unit/laminated_roll (line 288); one text, one spelling
+[glossary-shape] duplicate label text "kg" on unit/kg and product_group_unit/single_film_pouch (line 289); one text, one spelling
+[glossary-shape] duplicate label text "túi" on product_group_unit/laminated_pouch and product_group_unit/tui_ngcs (line 290); one text, one spelling
+[glossary-shape] duplicate label text "Dập quai" on handle_type/fit_handle and work_step/fit_handle (line 464); one text, one spelling
+[glossary-shape] duplicate label text "Đơn hàng" on entity/sales_order and screen/sales (line 626); one text, one spelling
+[glossary-shape] duplicate label text "Phụ kiện" on work_step/accessories and stock_group/accessory (line 674); one text, one spelling
+[glossary-shape] duplicate label text "Kho" on screen/inventory and field/warehouse (line 708); one text, one spelling
+[glossary-shape] duplicate label text "Bán phế liệu" on cash_category/scrap_sale and field/scrap_sale (line 709); one text, one spelling
+[glossary-shape] duplicate label text "Bán phế liệu" on cash_category/scrap_sale and action/record_scrap_sale (line 713); one text, one spelling
+[glossary-shape] duplicate label text "Vạn Phát" on location/vanphat and accounting_unit/van_phat (line 900); one text, one spelling
+[glossary-shape] duplicate label text "Máy thổi" on screen/blowing and accounting_unit/blowing_machine (line 901); one text, one spelling
+[glossary-shape] duplicate label text "Vạn Phát" on location/vanphat and film_sale_buyer/van_phat (line 909); one text, one spelling
+[glossary-shape] duplicate label text "Tuệ Nhi" on location/tue_nhi and film_sale_buyer/tue_nhi (line 910); one text, one spelling
+[glossary-shape] duplicate label text "Máy thổi" on screen/blowing and film_purchase_seller/blowing_machine (line 914); one text, one spelling
+[glossary-shape] duplicate label text "Tuệ Nhi" on location/tue_nhi and film_purchase_seller/tue_nhi (line 915); one text, one spelling
+[glossary-shape] duplicate label text "VAT 8%" on money/vat_amount and field/vat_amount (line 920); one text, one spelling
+[glossary-shape] duplicate label text "Lương" on cash_category/salary and expense_kind/salary (line 931); one text, one spelling
+[glossary-shape] duplicate label text "Vòi" on closure/spout and accessory_kind/spout (line 987); one text, one spelling
+[glossary-shape] duplicate label text "Zipper" on closure/zipper and accessory_kind/zipper (line 988); one text, one spelling
+[glossary-shape] duplicate label text "Tem" on feature/tag and accessory_kind/label (line 992); one text, one spelling
+[glossary-shape] duplicate label text "Phân loại" on field/cash_category and field/partner_class (line 1178); one text, one spelling
+[glossary-shape] duplicate label text "Đã ngưng" on partner_status/inactive and employee_status/inactive (line 1210); one text, one spelling
+[glossary-shape] duplicate label text "Tất cả" on time_span/all and production_filter/all (line 1296); one text, one spelling
+[glossary-shape] duplicate label text "Rãnh xé" on feature/tear_notch and quote_exception/tear_notch (line 1315); one text, one spelling
+[glossary-shape] duplicate label text "Hàn lưng lệch" on seal_type/back_offset and quote_exception/offset_back_seal (line 1317); one text, one spelling
+[glossary-shape] duplicate label text "Ép đầu gập" on feature/fold_over_header and quote_exception/folded_header (line 1321); one text, one spelling
+[glossary-shape] duplicate label text "Đơn hàng" on entity/sales_order and field/order_code (line 1335); one text, one spelling
+[glossary-shape] duplicate label text "Đã giao" on delivery_state/delivery_done and field/delivered_quantity (line 1338); one text, one spelling
+[glossary-shape] duplicate label text "Phải thu đủ trước khi giao hàng" on error/delivery_unpaid and delivery_block/delivery_unpaid (line 1347); one text, one spelling
+[labels-accessor] src/modules/access/views/HomePage.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/access/views/SignInPage.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/cash/model/blowing-payout.ts holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/service/reset.ts holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/employee/Toolbar.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/material/Toolbar.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/partner/Toolbar.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/partner/list.ts holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/print-tool/Drawers.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/print-tool/Table.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/print-tool/Toolbar.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/product/BomPanel.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/product/Fields.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/catalog/views/product/Toolbar.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/money/service/film-trades.ts holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/money/service/receivables.ts holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/platform/views/Pagination.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/purchase/views/format.ts holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/sales/views/sales-view-loader.ts holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+text-diet: FAIL (62 violation(s))
