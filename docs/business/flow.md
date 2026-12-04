@@ -220,7 +220,8 @@ order is paused.
   closes the stage with one scrap weigh (zero allowed) and moves the card to the next stage waiting
   queue, or closes the order with `Hoàn tất & Đóng lệnh` on the final step. Completion is allowed
   even when the total lands below target; the shortfall is waste. Closing the order posts one
-  `issue_return` per material for the unused quantity and removes the card.
+  `issue_return` per material for the unused quantity, removes the card, and opens the done
+  order's drawer (`Xong`) so correction and `Lên bù` stay reachable.
 * `Dừng` requires a reason, clears the claim, and moves the card to the top of its stage waiting
   queue, newest-paused first. `Tiếp tục` re-claims it.
 * Each stage holds one running output total. The accountant types the day's number at day end and

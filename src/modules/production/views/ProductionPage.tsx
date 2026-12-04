@@ -258,7 +258,8 @@ export default function ProductionPage() {
           return;
         }
         const closedBody = await readJson<{ order: WorkOrderView }>(closedRes);
-        if (selected?.id === order.id) setSelected(closedBody.order);
+        setSelected(closedBody.order);
+        setDrawer({ kind: "order" });
       } else if (selected?.id === order.id) {
         setSelected(completedBody.order);
       }
