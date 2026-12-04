@@ -1,0 +1,5 @@
+[glossary-shape] pass: 1 label rows, unique codes, unique texts, clean cells
+[labels-accessor] pass: 1 non-test sources use the accessor only
+[service-dates] pass: 0 services format no date by hand
+[one-list-table] src/modules/m/views/FooTable.tsx copies the list wrapper with a raw <table> instead of rendering <CatalogTable>
+text-diet: FAIL (1 violation(s))
