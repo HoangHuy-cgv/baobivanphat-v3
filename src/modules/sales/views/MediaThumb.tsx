@@ -16,19 +16,30 @@ export function isDesignPdf(key: string | null): boolean {
 }
 
 export async function uploadDesignFile(file: File): Promise<string> {
-  const response = await apiFetch("/api/sales/uploads/design-file", {
-    method: "POST",
-    headers: { "content-type": file.type },
-    body: await file.arrayBuffer(),
-  });
-  if (!response.ok) {
-    const body = await tryReadJson<{ error?: string }>(response);
-    throw new Error(body?.error ?? "photo_upload_failed");
+  if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    let response: Response;
+    try {
+      response = await apiFetch("/api/sales/uploads/design-file", {
+        method: "POST",
+        headers: { "content-type": file.type },
+        body: await file.arrayBuffer(),
+      });
+    } catch {
+      if (attempt === 3) throw new Error("offline");
+      continue;
+    }
+    if (!response.ok) {
+      const body = await tryReadJson<{ error?: string }>(response);
+      throw new Error(body?.error ?? "photo_upload_failed");
+    }
+    return (await readJson<{ key: string }>(response)).key;
   }
-  return (await readJson<{ key: string }>(response)).key;
+  throw new Error("offline");
 }
 
-function uploadErrorMessage(code: string): string {
+export function uploadErrorMessage(code: string): string {
+  if (code === "offline") return labelFor("error", "offline");
   if (code === "design_file_too_large" || code === "invalid_design_file") {
     return labelFor("error", code);
   }

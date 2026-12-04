@@ -1095,6 +1095,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/invalid_order_state` | Đơn hàng không cho phép thao tác này | Order is cancelled for this action |
 | `error/voucher_not_found` | Không tìm thấy phiếu | Voucher does not exist |
 | `error/unauthorized` | Phiên đăng nhập đã hết hạn | No signed-in session |
+| `error/offline` | Mất kết nối. Cần có mạng để lưu. | Offline mutation refused with no background queue ([roles.md §3.2](roles.md)) |
 | `error/cross_origin_forbidden` | Yêu cầu ghi bị chặn vì khác nguồn | Cross-origin write blocked without a matching Origin/Referer |
 | `error/invalid_body` | Nội dung gửi lên không phải đối tượng JSON hợp lệ | Request body is malformed JSON or not a JSON object |
 | `error/invalid_text` | Trường chữ nhận giá trị không phải chữ | A text field carries a non-string runtime value |

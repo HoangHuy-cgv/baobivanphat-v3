@@ -42,6 +42,10 @@ const router = createBrowserRouter([
     Component: shell.Component,
     loader: shell.loader,
     action: shell.action,
+    shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
+      (actionResult as { error?: string } | null)?.error === "offline"
+        ? false
+        : defaultShouldRevalidate,
     HydrateFallback: RouteHydrateFallback,
     children: modules.flatMap((module) => module.routes ?? []),
   },

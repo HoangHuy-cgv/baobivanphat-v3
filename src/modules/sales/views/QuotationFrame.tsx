@@ -209,7 +209,7 @@ export function QuotationFrame({
   const activeHistory =
     activeQuote && historyState?.quoteId === activeQuote.id ? historyState.entries : [];
   const viewAlert =
-    actionData && actionData.status >= 400 && actionData.error
+    actionData && actionData.error
       ? errorLabel(actionData.error)
       : null;
   const formAlert = frameAlert(

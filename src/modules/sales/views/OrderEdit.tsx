@@ -27,7 +27,7 @@ import {
   type FrameAlert,
 } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, ORDER_TYPE_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
-import { uploadDesignFile } from "./MediaThumb.tsx";
+import { uploadDesignFile, uploadErrorMessage } from "./MediaThumb.tsx";
 import { OrderPaySheet } from "./order-pay-sheet.tsx";
 import type { OptionCustomer, OptionProduct } from "./types.ts";
 
@@ -74,8 +74,10 @@ export function OrderFormBody({
     setUploadDesignError(null);
     try {
       onDraft({ ...draft, designFileKey: await uploadDesignFile(file) });
-    } catch {
-      setUploadDesignError(labelFor("error", "photo_upload_failed"));
+    } catch (error) {
+      setUploadDesignError(
+        error instanceof Error ? uploadErrorMessage(error.message) : labelFor("error", "photo_upload_failed"),
+      );
     } finally {
       setUploadingDesign(false);
     }

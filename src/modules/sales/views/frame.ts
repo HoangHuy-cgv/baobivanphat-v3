@@ -328,7 +328,7 @@ export function viewActions(
 }
 
 export function frameAlert(action: SalesActionData | undefined, drawer: FrameDrawer): FrameAlert | null {
-  if (!action || action.status < 400 || !action.error) return null;
+  if (!action || !action.error) return null;
   if (drawer.kind === "view" && action.orderId && action.orderId !== drawer.orderId) return null;
   if (drawer.kind === "edit" && action.orderId && action.orderId !== drawer.orderId) return null;
   return {

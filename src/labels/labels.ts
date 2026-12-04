@@ -309,6 +309,7 @@ export const LABELS = {
     no_stock_change: "Số thực tế trùng với số sổ sách",
     no_work_steps: "Sản phẩm này không có bước làm",
     not_scrap_material: "Mặt hàng không phải phế liệu",
+    offline: "Mất kết nối. Cần có mạng để lưu.",
     order_not_found: "Không tìm thấy đơn hàng",
     order_paused: "Lệnh đang tạm dừng",
     over_refund_exceeds_credit: "Số tiền hoàn vượt quá số thu dư hoặc chưa phân bổ",

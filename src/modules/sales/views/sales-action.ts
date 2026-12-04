@@ -36,13 +36,21 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
   const orderId = String(form.get("orderId") ?? id);
   const spec = salesIntents[intent];
   if (spec === undefined) return { status: 400, intent, orderId, error: "unknown_intent" };
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    return { status: 0, intent, orderId: orderId || id, error: "offline" };
+  }
   const body = spec.body === undefined ? undefined : spec.body(form);
-  const response = await apiFetch(spec.path(id, form), {
-    method: spec.method,
-    ...(body === undefined
-      ? {}
-      : { headers: { "content-type": "application/json" }, body }),
-  });
+  let response: Response;
+  try {
+    response = await apiFetch(spec.path(id, form), {
+      method: spec.method,
+      ...(body === undefined
+        ? {}
+        : { headers: { "content-type": "application/json" }, body }),
+    });
+  } catch {
+    return { status: 0, intent, orderId: orderId || id, error: "offline" };
+  }
   const result = await tryReadJson<ActionReply>(response);
   if (response.status === 401) return redirect("/sign-in");
   if (response.status === 409 && result?.error === "must_change_password") {
