@@ -212,8 +212,9 @@ order is paused.
 * Draft column (`Lệnh sản xuất`): a flat list of draft orders. The `Phát` button (director,
   workshop_manager) issues BOM materials and moves the card to the first stage waiting queue.
 * Stage columns: a waiting card carries `Nhận` (or `Tiếp tục` when the order is paused) for
-  director/workshop_manager; the accessories card of a `prepaid` or `postpaid` order with a
-  receivable stays locked with `Khóa` under Gate 2 `Chờ tất toán`. An active card carries `Báo SL`
+  director/workshop_manager; the accountant, who reports but never claims, reports on a waiting
+  card directly through the same `Báo SL` modal. The accessories card of a `prepaid` or `postpaid`
+  order with a receivable stays locked with `Khóa` under Gate 2 `Chờ tất toán`. An active card carries `Báo SL`
   for director/workshop_manager/accountant and `Dừng` for director/workshop_manager.
 * `Báo SL` adds the day's number cumulatively: `Lưu tạm` keeps the card active, while `Hoàn tất`
   closes the stage with one scrap weigh (zero allowed) and moves the card to the next stage waiting

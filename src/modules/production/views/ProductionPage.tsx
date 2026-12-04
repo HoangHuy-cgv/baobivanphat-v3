@@ -194,7 +194,17 @@ export default function ProductionPage() {
       return;
     }
     const body = await readJson<{ order: WorkOrderView }>(response);
-    setReport({ order: body.order, quantity: "", scrapKind: "laminated_film", scrapQuantity: "0", pending: false, error: "" });
+    const current = body.order.stages.find((stage) => stage.stage === body.order.currentStage) ?? null;
+    const remaining =
+      current !== null && current.targetQuantity !== null ? current.targetQuantity - current.outputQuantity : 0;
+    setReport({
+      order: body.order,
+      quantity: remaining > 0 ? String(remaining) : "",
+      scrapKind: "laminated_film",
+      scrapQuantity: "0",
+      pending: false,
+      error: "",
+    });
   };
 
   const submitReport = async (mode: "partial" | "complete") => {
@@ -203,18 +213,23 @@ export default function ProductionPage() {
     const stage = order.currentStage;
     if (stage === null) return;
     const added = Number(report.quantity);
-    if (!(added > 0)) {
+    if (mode === "partial" && !(added > 0)) {
       setReport({ ...report, error: errorText("invalid_quantity") });
       return;
     }
     setReport({ ...report, pending: true, error: "" });
     try {
-      const addedRes = await apiFetch(`/api/production/orders/${order.id}/stages/${stage}/output`, {
-        method: "POST",
-        json: { quantity: report.quantity },
-      });
-      if (!addedRes.ok) {
-        setReport({ ...report, pending: false, error: errorText(await failureOf(addedRes)) });
+      if (added > 0) {
+        const addedRes = await apiFetch(`/api/production/orders/${order.id}/stages/${stage}/output`, {
+          method: "POST",
+          json: { quantity: report.quantity },
+        });
+        if (!addedRes.ok) {
+          setReport({ ...report, pending: false, error: errorText(await failureOf(addedRes)) });
+          return;
+        }
+      } else if (!(order.stages.some((entry) => entry.stage === stage && entry.outputQuantity > 0))) {
+        setReport({ ...report, pending: false, error: errorText("invalid_quantity") });
         return;
       }
       if (mode === "partial") {
@@ -671,6 +686,15 @@ function BoardCardButton({
               onClick={() => onClaim(card.id)}
             >
               {card.paused ? labelFor("action", "continue_stage") : labelFor("action", "claim_stage")}
+            </button>
+          ) : rights.report ? (
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid={`production-card-report-${card.id}`}
+              onClick={() => onReport(card)}
+            >
+              {labelFor("action", "report_stage_output")}
             </button>
           ) : null}
         </div>
