@@ -12,12 +12,30 @@ import {
   browserMessage,
   browserStatus, exportSessionState,
   plan,
+  postDevSession,
   reach,
   shellScreens,
   unreachableMessage,
   withScreen,
 } from "./control-v3/browser.mjs";
 import { DEFAULT_OUT, evidenceStem, record } from "./control-v3/evidence.mjs";
+import {
+  LABEL_WORDING_NOTE,
+  WCAG_NAVIGATION,
+  WCAG_SOURCE,
+  compareEntry,
+} from "./control-v3/labels.mjs";
+import {
+  ATTENTION_LIMIT_MS,
+  INP_GOOD_MS,
+  INP_NEEDS_IMPROVEMENT_MS,
+  MIN_REPETITIONS,
+  PROGRESS_LIMIT_MS,
+  THRESHOLD_SOURCES,
+  checkLimits,
+  inpBand,
+  summarize,
+} from "./control-v3/perf.mjs";
 import { schemaDrift } from "./control-v3/schema.mjs";
 import { resolveDatabaseName } from "./control-v3/worktree.mjs";
 
@@ -311,6 +329,446 @@ async function runSession(rest) {
   });
 }
 
+async function runLabels(rest) {
+  const { flags, options } = parseArgs(rest, "labels");
+  if (flags.has("help")) return printHelp();
+  if (
+    options.before ||
+    options.expectScreen !== null ||
+    options.expectHeading !== null ||
+    options.expectText.length > 0 ||
+    options.expectNoText.length > 0 ||
+    options.click !== null ||
+    options.actions.length > 0
+  ) {
+    throw new ControlError("labels takes no --before, --expect-*, or form verbs; it compares every sidebar label itself");
+  }
+  if (flags.has("dry-run")) {
+    console.log(
+      JSON.stringify(
+        {
+          dryRun: true,
+          phone: options.phone,
+          url: baseUrl,
+          steps: [
+            "launch chromium",
+            `POST ${baseUrl}/api/dev/session as ${options.phone}`,
+            "read the sidebar links of the signed-in account",
+            "open every sidebar destination and compare its declared label to the landed screen and heading",
+          ],
+          wcag: WCAG_NAVIGATION,
+          wcagSource: WCAG_SOURCE,
+          advisory: LABEL_WORDING_NOTE,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  const reached = await reach();
+  if (!reached.reachable) throw new ControlError(unreachableMessage());
+  const offered = await withScreen(
+    resolveTarget("/"),
+    {
+      phone: options.phone,
+      click: null,
+      actions: [],
+      viewport: options.viewport,
+      allowEmpty: true,
+    },
+    async (page) => shellScreens(page),
+  );
+  const listed = offered.filter((entry) => entry.route !== "/" && entry.route !== "/sign-in");
+  if (listed.length === 0) {
+    throw new ControlError(
+      `the shell offered no screen to the account ${options.phone} — a labels run that checks nothing is worse than no run`,
+    );
+  }
+  if (options.simulateMismatch !== null && !listed.some((entry) => entry.route === options.simulateMismatch)) {
+    throw new ControlError(
+      `--simulate-mismatch ${options.simulateMismatch} names no sidebar destination the shell offers`,
+    );
+  }
+  const FAULT_LABEL = "Nhãn sai cố ý";
+  const results = [];
+  for (const entry of listed) {
+    const target = resolveTarget(entry.route);
+    const declared =
+      options.simulateMismatch === entry.route ? FAULT_LABEL : entry.label;
+    const landed = await withScreen(
+      target,
+      {
+        phone: options.phone,
+        click: null,
+        actions: [],
+        viewport: options.viewport,
+        allowEmpty: true,
+      },
+      async (_page, result, sink) => ({
+        route: target.entryPath,
+        declared,
+        url: result.url,
+        screen: result.screen,
+        screenSource: result.screenSource,
+        heading: result.heading,
+        pageErrors: sink.pageErrors.length,
+        consoleErrors: sink.console.filter((message) => message.type === "error").length,
+      }),
+    );
+    results.push(compareEntry(landed));
+  }
+  const broken = results.filter(
+    (result) => result.pageErrors > 0 || result.screenSource === "title" || result.screen === "unknown",
+  );
+  const mismatched = results.filter((result) => !result.match);
+  return record({
+    dir: outDir(options),
+    stem: stemFor("labels", null, options),
+    dryRun: false,
+    plan: null,
+    summary: { phone: options.phone, url: baseUrl },
+    run: async () => {
+      const report = {
+        phone: options.phone,
+        url: baseUrl,
+        routes: results,
+        mismatched: mismatched.map((result) => result.route),
+        pageErrors: results.reduce((total, result) => total + result.pageErrors, 0),
+        anchors: "not checked: / and /sign-in carry no sidebar label",
+        wcag: WCAG_NAVIGATION,
+        wcagSource: WCAG_SOURCE,
+        advisory: LABEL_WORDING_NOTE,
+        simulatedMismatch: options.simulateMismatch,
+      };
+      const failed = mismatched.length > 0 || broken.length > 0;
+      return {
+        report,
+        code: failed ? 1 : 0,
+        reason: failed
+          ? `${mismatched.length} sidebar label(s) land on another screen (${mismatched.map((result) => result.route).join(", ") || "none"}) and ${broken.length} screen(s) land on no recognisable screen`
+          : undefined,
+      };
+    },
+  });
+}
+
+const MEASURE_INTERACTIONS = ["sales-confirm", "production-board"];
+const POLL_MS = 100;
+
+async function apiJson(request, method, urlPath, body) {
+  const response = await request.fetch(`${baseUrl}${urlPath}`, {
+    method,
+    data: body,
+    failOnStatusCode: false,
+    headers: { "content-type": "application/json" },
+  });
+  const data = await response.json().catch(() => ({}));
+  return { status: response.status(), data };
+}
+
+function needStatus(reply, want, what) {
+  if (reply.status !== want) {
+    const code = typeof reply.data.error === "string" ? ` ${reply.data.error}` : "";
+    throw new ControlError(`measure setup: ${what} answered ${reply.status}${code}, want ${want}`);
+  }
+  return reply.data;
+}
+
+async function setupMeasureOrders(request, count) {
+  const stamp = Date.now();
+  const roster = needStatus(await apiJson(request, "GET", "/api/access/employees", undefined), 200, "employees");
+  const seller = (roster.employees ?? []).find((entry) => entry.phone === "0901000004");
+  if (!seller) throw new ControlError("measure setup: sales employee 0901000004 not found after seed");
+  const materialName = `Vật liệu đo ${stamp}`;
+  const material = needStatus(
+    await apiJson(request, "POST", "/api/catalog/materials", { name: materialName }),
+    201,
+    "material create",
+  ).material;
+  const product = needStatus(
+    await apiJson(request, "POST", "/api/catalog/products", {
+      name: `Túi NGCS đo ${stamp}`,
+      productGroup: "tui_ngcs",
+      printType: "silk_screen",
+      pouchStyle: "stand_up_pouch",
+      sealType: "back_center",
+      closure: "spout",
+      features: [],
+      handleType: "none",
+      lengthMm: "240",
+      widthMm: "160",
+      thicknessMic: "60",
+      bottomGussetMm: "40",
+      sizeClass: "large",
+      colour: "red",
+      sellingPrice: "9400",
+    }),
+    201,
+    "product create",
+  ).product;
+  needStatus(
+    await apiJson(request, "POST", `/api/catalog/products/${product.id}/bom`, {
+      lines: [{ materialId: material.id, quantity: "1" }],
+    }),
+    200,
+    "BOM save",
+  );
+  const partner = needStatus(
+    await apiJson(request, "POST", "/api/catalog/partners", {
+      name: `Khách đo ${stamp}`,
+      brands: ["Đo"],
+      roles: ["customer"],
+      customerPaymentMode: "postpaid",
+      salespersonId: seller.id,
+    }),
+    201,
+    "partner create",
+  ).partner;
+  const orderIds = [];
+  for (let index = 0; index < count; index += 1) {
+    const created = needStatus(
+      await apiJson(request, "POST", "/api/sales/orders", {
+        customerId: partner.id,
+        brand: "Đo",
+        orderType: "new_print",
+        designFileKey: `design/do-${stamp}-${index}.png`,
+        lines: [{ productId: product.id, quantity: 1000, unitPrice: 9400, designFileKey: `design/do-${stamp}-${index}.png` }],
+      }),
+      201,
+      `order create ${index + 1}/${count}`,
+    ).order;
+    orderIds.push(created.id);
+  }
+  return orderIds;
+}
+
+async function observeProgress(page) {
+  return page.evaluate(() => {
+    if (document.querySelector('[role="progressbar"], [aria-busy="true"], .spinner, .loading, .skeleton')) {
+      return true;
+    }
+    return false;
+  }).catch(() => false);
+}
+
+// Poll-based timing: 100 ms quantization, documented in the report.
+async function timeSalesConfirm(context, orderId) {
+  const page = await context.newPage();
+  try {
+    await page.goto(`${baseUrl}/sales?open=${orderId}`, { waitUntil: "domcontentloaded" });
+    const confirm = page.getByTestId("sales-confirm");
+    await confirm.waitFor({ state: "visible", timeout: 30000 });
+    const pill = page.getByTestId("sales-view-pill");
+    await confirm.click();
+    const started = performance.now();
+    let progressObserved = false;
+    for (;;) {
+      const text = await pill.innerText().catch(() => "");
+      if (text.replace(/\s+/g, " ").trim() === "Đã chốt") break;
+      if (await observeProgress(page)) progressObserved = true;
+      if (performance.now() - started > 30000) {
+        throw new ControlError(`measure: confirm on ${orderId} never landed on Đã chốt within 30 s`);
+      }
+      await page.waitForTimeout(POLL_MS);
+    }
+    const ms = Math.round(performance.now() - started);
+    return { ms, progressObserved };
+  } finally {
+    await page.close();
+  }
+}
+
+async function timeBoardLoad(context) {
+  const page = await context.newPage();
+  try {
+    const started = performance.now();
+    await page.goto(`${baseUrl}/production`, { waitUntil: "domcontentloaded" });
+    const board = page.getByTestId("production-board");
+    let progressObserved = false;
+    for (;;) {
+      if ((await board.count()) > 0 && (await board.first().isVisible().catch(() => false))) break;
+      if (await observeProgress(page)) progressObserved = true;
+      if (performance.now() - started > 30000) {
+        throw new ControlError("measure: /production never showed its board within 30 s");
+      }
+      await page.waitForTimeout(POLL_MS);
+    }
+    const ms = Math.round(performance.now() - started);
+    return { ms, progressObserved };
+  } finally {
+    await page.close();
+  }
+}
+
+function reportInteraction(name, samples, progressFlags, what) {
+  const values = samples.map((sample) => sample.ms);
+  const summary = summarize(values);
+  const slowWithoutProgress = samples.filter(
+    (sample) => sample.ms > PROGRESS_LIMIT_MS && !sample.progressObserved,
+  );
+  return {
+    what,
+    unit: "ms",
+    quantizationMs: POLL_MS,
+    samples: values,
+    ...summary,
+    band: inpBand(summary.p75),
+    overOneSecondWithoutProgress: slowWithoutProgress.length,
+    progressObserved: progressFlags,
+  };
+}
+
+async function runMeasure(rest) {
+  const { flags, options } = parseArgs(rest, "measure");
+  if (flags.has("help")) return printHelp();
+  if (
+    options.before ||
+    options.expectScreen !== null ||
+    options.expectHeading !== null ||
+    options.expectText.length > 0 ||
+    options.expectNoText.length > 0 ||
+    options.click !== null ||
+    options.actions.length > 0
+  ) {
+    throw new ControlError("measure takes no --before, --expect-*, or form verbs; it drives its own interactions");
+  }
+  const wanted = options.interactions === null ? MEASURE_INTERACTIONS : options.interactions.split(",");
+  const unknown = wanted.filter((name) => !MEASURE_INTERACTIONS.includes(name));
+  if (wanted.length === 0 || unknown.length > 0) {
+    throw new ControlError(
+      `--interactions names ${wanted.length === 0 ? "nothing" : unknown.join(", ")} — pick from ${MEASURE_INTERACTIONS.join(", ")}`,
+    );
+  }
+  const repetitions = options.repetitions ?? MIN_REPETITIONS;
+  if (!Number.isInteger(repetitions) || repetitions < MIN_REPETITIONS) {
+    throw new ControlError(`measure needs --repetitions ${MIN_REPETITIONS} or more; a percentile over fewer runs is noise`);
+  }
+  if (flags.has("dry-run")) {
+    console.log(
+      JSON.stringify(
+        {
+          dryRun: true,
+          phone: options.phone,
+          url: baseUrl,
+          interactions: wanted,
+          repetitions,
+          steps: [
+            "launch chromium",
+            `POST ${baseUrl}/api/dev/session as ${options.phone}`,
+            ...(wanted.includes("sales-confirm")
+              ? [`create ${repetitions} postpaid draft orders through the API on seeded data`]
+              : []),
+            ...wanted.map((name) =>
+              name === "sales-confirm"
+                ? `time ${repetitions} × click Chốt đơn → pill Đã chốt`
+                : `time ${repetitions} × open /production → board visible`,
+            ),
+          ],
+          thresholds: {
+            inpGoodMs: INP_GOOD_MS,
+            inpNeedsImprovementMs: INP_NEEDS_IMPROVEMENT_MS,
+            progressMs: PROGRESS_LIMIT_MS,
+            attentionMs: ATTENTION_LIMIT_MS,
+          },
+          sources: THRESHOLD_SOURCES,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  const reached = await reach();
+  if (!reached.reachable) throw new ControlError(unreachableMessage());
+  const { chromium, devices } = await import("@playwright/test");
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch {
+    throw new ControlError(browserMessage());
+  }
+  try {
+    const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
+    const context = await browser.newContext({
+      ...devices["Desktop Chrome"],
+      viewport: { width: viewport.width, height: viewport.height },
+    });
+    await postDevSession(context.request, options.phone);
+    let orderIds = [];
+    if (wanted.includes("sales-confirm")) {
+      orderIds = await setupMeasureOrders(context.request, repetitions);
+    }
+    const interactions = {};
+    if (wanted.includes("sales-confirm")) {
+      const samples = [];
+      for (const orderId of orderIds) {
+        samples.push(await timeSalesConfirm(context, orderId));
+      }
+      interactions["sales-confirm"] = reportInteraction(
+        "sales-confirm",
+        samples,
+        samples.filter((sample) => sample.progressObserved).length,
+        "click Chốt đơn → pill Đã chốt visible (API round-trip plus React re-render)",
+      );
+    }
+    if (wanted.includes("production-board")) {
+      const samples = [];
+      for (let index = 0; index < repetitions; index += 1) {
+        samples.push(await timeBoardLoad(context));
+      }
+      interactions["production-board"] = reportInteraction(
+        "production-board",
+        samples,
+        samples.filter((sample) => sample.progressObserved).length,
+        "open /production → board visible (loader plus fetch plus render)",
+      );
+    }
+    await context.close();
+    return record({
+      dir: outDir(options),
+      stem: stemFor("measure", null, options),
+      dryRun: false,
+      plan: null,
+      summary: { phone: options.phone, url: baseUrl, interactions: wanted, repetitions },
+      run: async () => {
+        const attention = checkLimits(
+          Object.values(interactions).flatMap((entry) => entry.samples),
+        );
+        const slow = Object.values(interactions).reduce(
+          (total, entry) => total + entry.overOneSecondWithoutProgress,
+          0,
+        );
+        const report = {
+          phone: options.phone,
+          url: baseUrl,
+          repetitions,
+          interactions,
+          thresholds: {
+            inpGoodMs: INP_GOOD_MS,
+            inpNeedsImprovementMs: INP_NEEDS_IMPROVEMENT_MS,
+            progressMs: PROGRESS_LIMIT_MS,
+            attentionMs: ATTENTION_LIMIT_MS,
+          },
+          sources: THRESHOLD_SOURCES,
+          note: "Lab numbers from one PC (100 ms poll quantization), not field CrUX data. Bands categorize; only the NN/g limits fail a run.",
+          limits: { overOneSecondWithoutProgress: slow, overTenSeconds: attention.overAttention },
+        };
+        const failed = slow > 0 || attention.overAttention > 0;
+        return {
+          report,
+          code: failed ? 1 : 0,
+          reason: failed
+            ? `${slow} sample(s) past ${PROGRESS_LIMIT_MS} ms with no visible progress state and ${attention.overAttention} past ${ATTENTION_LIMIT_MS} ms`
+            : undefined,
+        };
+      },
+    });
+  } finally {
+    await browser.close();
+  }
+}
+
 const [command, ...rest] = process.argv.slice(2);
 const commands = {
   doctor: runDoctor,
@@ -319,6 +777,8 @@ const commands = {
   console: runConsole,
   "network-log": runNetworkLog,
   maintain: runMaintain,
+  labels: runLabels,
+  measure: runMeasure,
   session: runSession,
 };
 

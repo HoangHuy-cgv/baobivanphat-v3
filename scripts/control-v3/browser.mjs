@@ -105,7 +105,7 @@ export function plan(target, options, extra) {
   };
 }
 
-async function postDevSession(apiRequest, phone) {
+export async function postDevSession(apiRequest, phone) {
   if (phone === "none") return;
   let response;
   try {
@@ -206,7 +206,11 @@ function assertExpectations(landed, options, bodyText) {
     );
   }
   const emptyText = "Chưa có dữ liệu";
-  if (bodyText.includes(emptyText) && !(options.expectText ?? []).some((text) => text.includes(emptyText))) {
+  if (
+    bodyText.includes(emptyText) &&
+    !options.allowEmpty &&
+    !(options.expectText ?? []).some((text) => text.includes(emptyText))
+  ) {
     throw new ControlError(
       `empty state at ${landed.url}: the body contains ${JSON.stringify(emptyText)} — a drive that asserts nothing on no rows is worse than no drive; pass --expect-text ${JSON.stringify(emptyText)} when the empty list is the behavior under test`,
     );

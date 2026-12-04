@@ -16,6 +16,7 @@ User-POV map of the screens a person touches in Bao Bì Vạn Phát v3. One file
 - A `control-v3` dev session proves the screen loads, not sign-in or role rights; prove those through `/sign-in` with the form.
 - `snapshot` writes a PNG plus an ARIA JSON tree; `console` fails on page errors; `network-log` fails on failed or `4xx`/`5xx` requests.
 - Collect evidence under `.audit/evidence/<feature>/` with `--out`; that tree is gitignored, so hand over the CI artifact or the exact file paths.
+- Check every sidebar label against its landed screen: `node scripts/control-v3.mjs labels --out .audit/evidence/nav-labels` — exits non-zero naming each mismatch (open tree 2026-12-04: `/blowing` declares Sổ quỹ and `/blowing-documents` declares Chứng từ while both land on Máy thổi; product findings, not harness gaps).
 - Every Driving bullet runs in order on a fresh dev instance (`pnpm dev`, seeded demo data) with no hidden steps: the command names every click, fill, select, and press it performs.
 - A step the harness cannot drive is marked `verified-unreachable` with a `Missing:` note naming the blocking condition.
 

@@ -22,6 +22,9 @@ export declare function parseArgs(
     expectHeading: string | null;
     expectText: string[];
     expectNoText: string[];
+    interactions: string | null;
+    repetitions: number | null;
+    simulateMismatch: string | null;
     out: string | null;
     viewport: { name: string; width: number; height: number };
     viewportGiven: boolean;
