@@ -7,6 +7,10 @@ export type RunInspector = (query: { repo: string; runId: string }) => RunInspec
 
 export declare function liveRunInspector(query: { repo: string; runId: string }): RunInspection;
 
+export type FileState = "ok" | "missing" | "empty";
+
+export type FileChecker = (cited: string) => FileState;
+
 export declare function checkEvidence(
   body: string,
   options?: {
@@ -14,5 +18,7 @@ export declare function checkEvidence(
     expectedRepo?: string;
     headSha?: string | null;
     runInspector?: RunInspector;
+    fileChecker?: FileChecker;
+    root?: string;
   },
 ): string[];

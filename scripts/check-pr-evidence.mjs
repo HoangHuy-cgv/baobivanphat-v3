@@ -4,16 +4,21 @@
 // the evidence is only a self-report, or when the type-specific proof is absent.
 //
 // The "Bằng chứng" line proves with EITHER:
-//   (a) a real artifact path under .audit/, /srv/dev/artifacts/, or
-//       Shared/artifacts/, OR
+//   (a) a real artifact path under .audit/, /srv/dev/artifacts/,
+//       Shared/artifacts/, or docs/proof/, OR
 //   (b) a same-repo GitHub Actions run URL paired with a head SHA
 //       (7-40 hex chars; must match PR_HEAD_SHA when PR_HEAD_SHA is set).
-// Any foreign URL on the line fails it, and a same-repo run URL without a
-// paired (and matching) SHA fails too — even when an artifact path is also
-// present, so a bad URL cannot hide behind a good path. Bare exit codes
-// ("exit 0" alone) and self-reports are not proof.
+// Every cited artifact path must exist and be non-empty, or the job fails
+// naming the missing path — a path string alone is not proof. docs/proof/ is
+// the durable root: unlike .audit/ (gitignored), it is tracked, so the CI
+// checkout can verify it. Any foreign URL on the line fails it, and a
+// same-repo run URL without a paired (and matching) SHA fails too — even when
+// an artifact path is also present, so a bad URL cannot hide behind a good
+// path. Bare exit codes ("exit 0" alone) and self-reports are not proof.
 
 import { execFileSync } from "node:child_process";
+import { existsSync, statSync } from "node:fs";
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 const TYPES = new Set([
@@ -38,7 +43,8 @@ const NO_INTERACTION = "PR này không đổi tương tác";
 const DEFAULT_REPO = "HoangHuy-cgv/baobivanphat-v3";
 
 const ARTIFACT_PATH_PATTERN =
-  /(?:^|[\s("'])(\.audit\/[^\s)"']+|\/srv\/dev\/artifacts\/[^\s)"']+|Shared\/artifacts\/[^\s)"']+)/;
+  /(?:^|[\s("'])(\.audit\/[^\s)"']+|\/srv\/dev\/artifacts\/[^\s)"']+|Shared\/artifacts\/[^\s)"']+|docs\/proof\/[^\s)"']+)/;
+const ARTIFACT_PATH_PATTERN_G = new RegExp(ARTIFACT_PATH_PATTERN.source, "g");
 
 const ANY_URL_PATTERN = /https?:\/\/[^\s)"']+/g;
 const SAME_REPO_RUN_PREFIX = /^https:\/\/github\.com\/([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+)\/actions\/runs\/(\d+)/;
@@ -66,6 +72,30 @@ function stripUrls(text) {
 function artifactPathOf(evidence) {
   const match = ARTIFACT_PATH_PATTERN.exec(evidence);
   return match ? match[1] : null;
+}
+
+function artifactPathsOf(evidence) {
+  const paths = [];
+  for (const match of evidence.matchAll(ARTIFACT_PATH_PATTERN_G)) {
+    if (!paths.includes(match[1])) paths.push(match[1]);
+  }
+  return paths;
+}
+
+// "ok" | "missing" | "empty" for one cited artifact path. Relative paths
+// resolve against root (the repo checkout in CI, process.cwd() by default);
+// absolute paths resolve as-is.
+function defaultFileState(root) {
+  return (cited) => {
+    const resolved = cited.startsWith("/") ? cited : path.resolve(root, cited);
+    try {
+      if (!existsSync(resolved)) return "missing";
+      if (statSync(resolved).size === 0) return "empty";
+      return "ok";
+    } catch {
+      return "missing";
+    }
+  };
 }
 
 // Split every URL on the evidence line into same-repo CI run URLs (proof
@@ -113,7 +143,7 @@ export function liveRunInspector({ repo, runId }) {
 }
 
 export function checkEvidence(body, options = {}) {
-  const { ui = false, runInspector } = options;
+  const { ui = false, runInspector, fileChecker } = options;
   const expectedRepo = options.expectedRepo ?? process.env.GITHUB_REPOSITORY ?? DEFAULT_REPO;
   const headSha = options.headSha ?? process.env.PR_HEAD_SHA ?? null;
   const text = String(body ?? "");
@@ -193,9 +223,22 @@ export function checkEvidence(body, options = {}) {
         }
       }
       const runProof = sameRepoRuns.length > 0 && runsOk;
-      if (!path && !runProof) {
+      // Every cited path must exist and be non-empty, even next to a valid
+      // run URL: a missing file cannot hide behind a good run, nor a bad run
+      // behind a good file. The run URL stays a valid proof on its own for
+      // evidence lines that cite no file at all.
+      const checkFile = fileChecker ?? defaultFileState(options.root ?? process.cwd());
+      for (const cited of artifactPathsOf(evidence)) {
+        const state = checkFile(cited);
+        if (state === "missing") {
+          failures.push(`dòng "Bằng chứng" nêu artifact không tồn tại: ${cited}`);
+        } else if (state === "empty") {
+          failures.push(`dòng "Bằng chứng" nêu artifact rỗng: ${cited}`);
+        }
+      }
+      if (path === null && !runProof) {
         failures.push(
-          'dòng "Bằng chứng" phải nêu target thật: đường dẫn artifact (.audit/, /srv/dev/artifacts/, Shared/artifacts/) hoặc URL run CI cùng repo kèm head SHA; self-report không đủ',
+          'dòng "Bằng chứng" phải nêu target thật: đường dẫn artifact (.audit/, /srv/dev/artifacts/, Shared/artifacts/, docs/proof/) hoặc URL run CI cùng repo kèm head SHA; self-report không đủ',
         );
       }
     }

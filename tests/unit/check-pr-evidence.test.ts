@@ -1,4 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import path from "node:path";
 
 import { checkEvidence } from "../../scripts/check-pr-evidence.mjs";
 
@@ -22,7 +24,7 @@ function body(overrides: Record<string, string> = {}): string {
 
 describe("check-pr-evidence", () => {
   it("accepts a feature with a real artifact target", () => {
-    expect(checkEvidence(body())).toEqual([]);
+    expect(checkEvidence(body(), { fileChecker: () => "ok" })).toEqual([]);
   });
 
   it("rejects a self-report with no target", () => {
@@ -44,7 +46,7 @@ describe("check-pr-evidence", () => {
       "Repro trước": "pnpm test:e2e sales.spec.ts -g @S1 → fail",
       Sau: "pnpm test:e2e sales.spec.ts -g @S1 → pass, exit 0",
     });
-    expect(checkEvidence(text)).toEqual([]);
+    expect(checkEvidence(text, { fileChecker: () => "ok" })).toEqual([]);
   });
 
   it("requires a before/after number for perf", () => {
@@ -160,13 +162,76 @@ describe("check-pr-evidence", () => {
       ".audit/evidence/sales.png",
       "/srv/dev/artifacts/ci-merge-rerun/proof.md",
       "Shared/artifacts/proof.md",
+      "docs/proof/strict-flags/tsc-after.log",
     ]) {
-      expect(checkEvidence(body({ "Bằng chứng": `pnpm check exit 0, ${target}` }))).toEqual([]);
+      expect(
+        checkEvidence(body({ "Bằng chứng": `pnpm check exit 0, ${target}` }), {
+          fileChecker: () => "ok",
+        }),
+      ).toEqual([]);
     }
   });
 
   it("rejects a bare exit code with no artifact path or CI run", () => {
     const failures = checkEvidence(body({ "Bằng chứng": "pnpm check exit 0" }));
     expect(failures.join("\n")).toContain("target thật");
+  });
+});
+
+describe("check-pr-evidence file existence", () => {
+  const TMP_DIR = ".audit/evidence/gate-selftest";
+
+  function realFile(name: string, content: string): string {
+    mkdirSync(path.resolve(process.cwd(), TMP_DIR), { recursive: true });
+    const target = `${TMP_DIR}/${name}`;
+    writeFileSync(path.resolve(process.cwd(), target), content);
+    return target;
+  }
+
+  afterEach(() => {
+    rmSync(path.resolve(process.cwd(), TMP_DIR), { recursive: true, force: true });
+  });
+
+  it("rejects a cited-but-missing artifact path, naming it", () => {
+    const missing = ".audit/evidence/strict-flags/tsc-after.log";
+    const failures = checkEvidence(body({ "Bằng chứng": `tsc exit 0, ${missing}` }));
+    expect(failures.join("\n")).toContain("không tồn tại");
+    expect(failures.join("\n")).toContain(missing);
+  });
+
+  it("rejects a cited-but-empty artifact file, naming it", () => {
+    const target = realFile("empty.log", "");
+    const failures = checkEvidence(body({ "Bằng chứng": `tsc exit 0, ${target}` }));
+    expect(failures.join("\n")).toContain("rỗng");
+    expect(failures.join("\n")).toContain(target);
+  });
+
+  it("accepts a cited artifact path that exists and is non-empty", () => {
+    const target = realFile("sales.log", "tsc exit 0\n");
+    expect(checkEvidence(body({ "Bằng chứng": `tsc exit 0, ${target}` }))).toEqual([]);
+  });
+
+  it("fails when any one of several cited paths is missing", () => {
+    const good = realFile("good.log", "ok\n");
+    const missing = `${TMP_DIR}/missing.log`;
+    const failures = checkEvidence(
+      body({ "Bằng chứng": `tsc exit 0, ${good} ${missing}` }),
+    );
+    expect(failures.join("\n")).toContain("không tồn tại");
+    expect(failures.join("\n")).toContain(missing);
+  });
+
+  it("rejects a missing path even next to a green CI run", () => {
+    const missing = `${TMP_DIR}/missing.log`;
+    const text = body({
+      "Bằng chứng":
+        `vitest run, https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/46807319852 head abcdef1, ${missing}`,
+    });
+    const failures = checkEvidence(text, {
+      headSha: "abcdef1",
+      runInspector: () => ({ conclusion: "success", headSha: "abcdef1" }),
+    });
+    expect(failures.join("\n")).toContain("không tồn tại");
+    expect(failures.join("\n")).toContain(missing);
   });
 });
