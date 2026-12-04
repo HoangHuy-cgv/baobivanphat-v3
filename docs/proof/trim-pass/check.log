@@ -1,0 +1,185 @@
+✓ Lockfile passes supply-chain policies (verified 2d ago)
+Lockfile is up to date, resolution step is skipped
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: /home/huy/dev/cache/pnpm-store/v11
+  Virtual store is at:             node_modules/.pnpm
+Packages: +285
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 285, reused 285, downloaded 0, added 285, done
+
+dependencies:
++ @better-auth/drizzle-adapter 1.7.15
++ better-auth 1.7.15
++ drizzle-orm 0.45.4
++ hono 4.13.16
++ react 19.3.1
++ react-dom 19.3.1
++ react-router 8.5.1
+
+devDependencies:
++ @babel/core 8.1.0
++ @babel/eslint-parser 8.0.7
++ @babel/preset-react 8.0.1
++ @babel/preset-typescript 8.0.7
++ @cloudflare/vite-plugin 2.0.0-beta.v.10
++ @playwright/test 1.64.1
++ @types/node 26.6.6
++ @types/react 19.3.0
++ @types/react-dom 19.3.0
++ @vitejs/plugin-react 6.1.2
++ cf 1.0.0-beta.27
++ drizzle-kit 0.31.11
++ eslint 10.14.0
++ eslint-plugin-react-hooks 7.1.1
++ typescript 7.0.2
++ vite 8.3.5
++ vitest 5.1.0
+
+Done in 428ms using pnpm v12.16.1
+$ node scripts/check.mjs
+
+== comments
+$ node scripts/check-comments.mjs
+comments: 470 files, every comment is one of 4 allowed reasons
+exit 0
+
+== architecture
+$ node scripts/check-architecture.mjs
+Architecture OK: 11 modules form an acyclic DAG over 39 import edges.
+exit 0
+
+== labels
+$ node scripts/gen-labels.mjs --check
+labels: 65 namespaces, 674 labels
+exit 0
+
+== refusal codes
+$ node scripts/check-refusals.mjs
+refusal codes: ok (151 error, 14 refusal, 0 untested)
+exit 0
+
+== area docs
+$ node scripts/check-area-docs.mjs
+area docs OK (0 changed files)
+exit 0
+
+== features
+$ node scripts/check-features.mjs
+features: map shape holds (README plus screen files, four H2s each, real control-v3 commands)
+exit 0
+
+== binding types
+$ pnpm exec cf workers types
+{
+  "path": ".cloudflare/types/index.d.ts"
+}
+exit 0
+
+== typecheck
+$ pnpm exec tsc --noEmit
+exit 0
+
+== lint
+$ pnpm lint
+$ eslint src app api tests
+exit 0
+
+== build
+$ pnpm build
+$ cf build
+├  Build
+│  Delegating to Vite
+[36mvite v8.3.5 [32mbuilding ssr environment for production...[36m[39m
+transforming...
+✓ 1015 modules transformed.
+rendering chunks...
+computing gzip size...
+.cloudflare/output/v0/workers/default/bundle/.vite/manifest.json                                  5.57 kB │ gzip:   0.78 kB
+.cloudflare/output/v0/workers/default/bundle/assets/kysely-adapter-GamwX859.js                    0.08 kB │ gzip:   0.09 kB
+.cloudflare/output/v0/workers/default/bundle/assets/compiled-query-BScgJv0D.js                    0.47 kB │ gzip:   0.32 kB │ map:     1.36 kB
+.cloudflare/output/v0/workers/default/bundle/assets/sqlite-adapter-UmIJ6xK6.js                    2.22 kB │ gzip:   0.88 kB │ map:     4.24 kB
+.cloudflare/output/v0/workers/default/bundle/assets/node-sqlite-dialect-CmkK7r0h.js               3.28 kB │ gzip:   1.17 kB │ map:     5.64 kB
+.cloudflare/output/v0/workers/default/bundle/assets/bun-sqlite-dialect-DN2jcl8c-CT5zvoyH.js       3.29 kB │ gzip:   1.18 kB │ map:     5.64 kB
+.cloudflare/output/v0/workers/default/bundle/assets/d1-sqlite-dialect-BgJMzZQp-bQzAMV1N.js        5.39 kB │ gzip:   1.83 kB │ map:     9.27 kB
+.cloudflare/output/v0/workers/default/bundle/assets/dist-BxmhpONZ.js                             14.96 kB │ gzip:   4.18 kB │ map:    25.11 kB
+.cloudflare/output/v0/workers/default/bundle/assets/dist-CJPjDD3C.js                            226.37 kB │ gzip:  41.24 kB │ map:   439.74 kB
+.cloudflare/output/v0/workers/default/bundle/assets/sqlite-introspector-_wy6Ac6e-CqO_0D_C.js    285.06 kB │ gzip:  47.68 kB │ map:   542.34 kB
+.cloudflare/output/v0/workers/default/bundle/assets/factory-CzN80WYw.js                         287.66 kB │ gzip:  65.21 kB │ map:   703.94 kB
+.cloudflare/output/v0/workers/default/bundle/index.js                                         1,696.72 kB │ gzip: 368.45 kB │ map: 3,334.20 kB
+
+[32m✓ built in 931ms[39m
+[36mvite v8.3.5 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 1029 modules transformed.
+rendering chunks...
+computing gzip size...
+.cloudflare/output/v0/workers/default/assets/index.html                           0.96 kB │ gzip:  0.51 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-DSWJqCdg.css            2.41 kB │ gzip:  0.78 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-CCrtNrhL.css            5.65 kB │ gzip:  1.40 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-fQaZquq6.css            7.53 kB │ gzip:  1.58 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-DBrV2-PY.css           10.35 kB │ gzip:  2.16 kB
+.cloudflare/output/v0/workers/default/assets/assets/index-BIEPXp_F.css           10.85 kB │ gzip:  2.70 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-BfNVbsmD.css           12.79 kB │ gzip:  2.46 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-Boa_XUT2.css           18.83 kB │ gzip:  4.11 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-CMjwf9Y6.css           23.84 kB │ gzip:  4.70 kB
+.cloudflare/output/v0/workers/default/assets/assets/post-C471Bu_j.js              0.10 kB │ gzip:  0.09 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-DkqqaWkw.js             0.44 kB │ gzip:  0.31 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-B9yIPXOo.js             0.46 kB │ gzip:  0.31 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-BEJ1P-B7.js             0.46 kB │ gzip:  0.31 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-D4nkwlkC.js             0.48 kB │ gzip:  0.32 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-D5IXf3W8.js             0.86 kB │ gzip:  0.42 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-jHw_IpQN.js             1.23 kB │ gzip:  0.47 kB
+.cloudflare/output/v0/workers/default/assets/assets/preload-helper-BLdHbfdN.js    1.51 kB │ gzip:  0.79 kB
+.cloudflare/output/v0/workers/default/assets/assets/labels-D8TPKYyQ.js            2.36 kB │ gzip:  0.88 kB
+.cloudflare/output/v0/workers/default/assets/assets/react-dom-hLYwG5eu.js         3.85 kB │ gzip:  1.39 kB
+.cloudflare/output/v0/workers/default/assets/assets/public-CP2N7lNw.js            4.86 kB │ gzip:  1.61 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-ItWW4AGF.js            10.73 kB │ gzip:  3.03 kB
+.cloudflare/output/v0/workers/default/assets/assets/Form-CzcPVaBK.js             13.01 kB │ gzip:  3.48 kB
+.cloudflare/output/v0/workers/default/assets/assets/public-DtfBaaTA.js           15.39 kB │ gzip:  3.77 kB
+.cloudflare/output/v0/workers/default/assets/assets/MoneyPage-CMQmEdRP.js        21.74 kB │ gzip:  5.23 kB
+.cloudflare/output/v0/workers/default/assets/assets/sales-action-D0yGoijC.js     22.89 kB │ gzip:  6.97 kB
+.cloudflare/output/v0/workers/default/assets/assets/post-vdr1N9Dx.js             22.97 kB │ gzip:  5.81 kB
+.cloudflare/output/v0/workers/default/assets/assets/BlowingPage-C_OksVWG.js      30.39 kB │ gzip:  5.95 kB
+.cloudflare/output/v0/workers/default/assets/assets/ProductionPage-C537TXzd.js   36.49 kB │ gzip:  7.58 kB
+.cloudflare/output/v0/workers/default/assets/assets/InventoryPage-Bnksh_xD.js    40.23 kB │ gzip:  8.43 kB
+.cloudflare/output/v0/workers/default/assets/assets/SalesPage-CzGp5hKk.js        49.67 kB │ gzip: 12.23 kB
+.cloudflare/output/v0/workers/default/assets/assets/QuotationPage-Bb-ghLFX.js    51.69 kB │ gzip: 13.35 kB
+.cloudflare/output/v0/workers/default/assets/assets/PurchasePage-Dxn04hzn.js     54.89 kB │ gzip: 11.17 kB
+.cloudflare/output/v0/workers/default/assets/assets/CatalogPage-Cx26NXGX.js      70.65 kB │ gzip: 14.05 kB
+.cloudflare/output/v0/workers/default/assets/assets/public-KJRO_FQT.js          159.89 kB │ gzip: 52.14 kB
+.cloudflare/output/v0/workers/default/assets/assets/index-DGnqJ7lO.js           209.42 kB │ gzip: 65.94 kB
+
+[32m✓ built in 829ms[39m
+◆  Build complete
+exit 0
+
+== unit tests
+$ pnpm exec vitest run
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90m/home/huy/dev/worktrees/trim-pass[39m
+
+
+[2m Test Files [22m [1m[32m117 passed[39m[22m[90m (117)[39m
+[2m      Tests [22m [1m[32m1050 passed[39m[22m[90m (1050)[39m
+[2m   Start at [22m 23:05:44
+[2m   Duration [22m 47.08s[2m (import 57%, tests 26%, transform 15%, setup 2%, worker 1%)[22m
+
+[2m     Import [22m [33m382 modules were evaluated 4379 times[39m[2m · 231.99s total, 57% of tracked time[22m
+[2m            [22m [2m~11.92s faster with [22m[33misolate: false[39m[2m — shared modules are evaluated once per worker instead of once per file[22m
+[2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-isolation[22m
+
+exit 0
+
+== summary
+  pass  comments  348 ms
+  pass  architecture  204 ms
+  pass  labels  83 ms
+  pass  refusal codes  277 ms
+  pass  area docs  1037 ms
+  pass  features  53 ms
+  pass  binding types  3195 ms
+  pass  typecheck  2481 ms
+  pass  lint  10966 ms
+  pass  build  5504 ms
+  pass  unit tests  47868 ms
+  pass  TOTAL  72016 ms
