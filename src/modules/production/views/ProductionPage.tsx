@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
 import { can, readScreenMe, ScreenRefusal, type ActionCode, type Role } from "../../access/public.ts";
 import { CreateWorkOrderDrawer, type CreatePayload, type ReworkTarget } from "./CreateWorkOrderDrawer.tsx";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
@@ -311,12 +311,12 @@ export default function ProductionPage() {
           ))}
         </div>
         <div className="catalog-toolbar__actions">
-          <input
-            className="catalog-search__input"
-            data-testid="production-search"
+          <SearchField
+            testId="production-search"
+            searchLabel={labelFor("field", "work_order_search")}
             placeholder={labelFor("field", "work_order_search")}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            query={query}
+            onQuery={setQuery}
           />
           {rights.create ? (
             <button
