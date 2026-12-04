@@ -67,14 +67,17 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
     if (bundle.order.state !== "draft") {
       return fail(new SalesError("invalid_order_state", "only a draft is confirmed"));
     }
-    const customer = await readCustomer(env, bundle.order.customerId);
+    const [customer, products, paidMap] = await Promise.all([
+      readCustomer(env, bundle.order.customerId),
+      readProducts(
+        env,
+        bundle.lines.map((line) => line.productId),
+      ),
+      readPaidAmountsForOrders(env, [bundle.order.id]),
+    ]);
     if (!customer || !customer.active) {
       return fail(new SalesError("invalid_customer", "that customer left the active list"));
     }
-    const products = await readProducts(
-      env,
-      bundle.lines.map((line) => line.productId),
-    );
     const saleable = new Map(
       bundle.lines.map((line) => {
         const product = products.get(line.productId);
@@ -90,7 +93,6 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
         ];
       }),
     );
-    const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
     const orderPaid = paidMap.get(bundle.order.id) ?? 0;
     const lockFileKey =
       bundle.order.orderType === "reprint"
@@ -144,18 +146,6 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
         updatedAt: now,
       })
       .where(eq(salesOrder.id, bundle.order.id));
-    await clearProductPendingPlateFees(
-      env,
-      session.actor,
-      bundle.lines.map((line) => line.productId),
-      bundle.order.code,
-    );
-    await bindCustomProductCustomerIfNull(
-      env,
-      session.actor,
-      bundle.lines.map((line) => line.productId),
-      customer.id,
-    );
     const changes: { field: string; before: string | null; after: string | null }[] = [
       { field: "state", before: "draft", after: "sale" },
     ];
@@ -166,7 +156,21 @@ export async function confirmOrder(env: Env, request: Request, orderId: string):
         after: customer.paymentMode,
       });
     }
-    await recordFields(env, session.actor, "sales_order", bundle.order.id, changes);
+    await Promise.all([
+      clearProductPendingPlateFees(
+        env,
+        session.actor,
+        bundle.lines.map((line) => line.productId),
+        bundle.order.code,
+      ),
+      bindCustomProductCustomerIfNull(
+        env,
+        session.actor,
+        bundle.lines.map((line) => line.productId),
+        customer.id,
+      ),
+      recordFields(env, session.actor, "sales_order", bundle.order.id, changes),
+    ]);
     return reloadOrder(env, orderId);
   } catch (error) {
     if (error instanceof SalesError) return fail(error);

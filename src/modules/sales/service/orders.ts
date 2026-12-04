@@ -108,13 +108,15 @@ export async function loadBundle(env: Env, orderId: string) {
   const db = dbFor(env);
   const found = await db.select().from(salesOrder).where(eq(salesOrder.id, orderId)).get();
   if (!found) return null;
-  const children = await liveChildrenForSalesOrders(env, [found.id]);
+  const [children, lineRows] = await Promise.all([
+    liveChildrenForSalesOrders(env, [found.id]),
+    db
+      .select()
+      .from(salesOrderLine)
+      .where(eq(salesOrderLine.orderId, orderId))
+      .all(),
+  ]);
   const order = asOrder(found, children.get(found.id) ?? []);
-  const lineRows = await db
-    .select()
-    .from(salesOrderLine)
-    .where(eq(salesOrderLine.orderId, orderId))
-    .all();
   const lines = lineRows.map(asLine);
   return { order, lines };
 }
@@ -135,33 +137,29 @@ export async function viewOf(
   env: Env,
   bundle: { order: StoredOrder; lines: StoredLine[] },
 ): Promise<OrderView> {
-  const customers = await listCustomers(env);
+  const lineIds = bundle.lines.map((line) => line.id);
+  const productIds = bundle.lines.map((line) => line.productId);
+  const [customers, people, products, paidMap, production, delivered, charges] = await Promise.all([
+    listCustomers(env),
+    listSalespeople(env),
+    readProducts(env, productIds),
+    readPaidAmountsForOrders(env, [bundle.order.id]),
+    readLineProduction(env, lineIds),
+    readDeliveredMicros(env, lineIds),
+    readChargesForOrders(env, [bundle.order.id]),
+  ]);
   const customer = customers.find((entry) => entry.id === bundle.order.customerId);
-  const people = await listSalespeople(env);
   const salesperson = people.find((person) => person.id === customer?.salespersonId)?.name ?? null;
-  const products = await readProducts(
-    env,
-    bundle.lines.map((line) => line.productId),
-  );
   const codes = new Map<string, string>();
   let hasPendingPlateFee = false;
   for (const [id, product] of products) {
     codes.set(id, product.code);
     if (product.pendingPlateFee > 0) hasPendingPlateFee = true;
   }
-  const paidMap = await readPaidAmountsForOrders(env, [bundle.order.id]);
-  const production = await readLineProduction(
-    env,
-    bundle.lines.map((line) => line.id),
-  );
-  const delivered = await readDeliveredMicros(
-    env,
-    bundle.lines.map((line) => line.id),
-  );
   const quoteCodes = bundle.order.quotationId
     ? await quotationCodesFor(env, [bundle.order.quotationId])
     : new Map<string, string>();
-  const charges = (await readChargesForOrders(env, [bundle.order.id])).get(bundle.order.id) ?? [];
+  const toolCharges = charges.get(bundle.order.id) ?? [];
   return buildOrderView(
     bundle.order,
     {
@@ -178,7 +176,7 @@ export async function viewOf(
       hasPendingPlateFee,
       production,
       delivered,
-      toolCharges: charges,
+      toolCharges,
     },
   );
 }

@@ -97,6 +97,8 @@ export function SalesFrame({
 }) {
   const navigation = useNavigation();
   const pending = navigation.state !== "idle";
+  const confirmPending =
+    navigation.state !== "idle" && navigation.formData?.get("intent") === "confirm";
   const allowCreate = canCreateOrder(actions);
 
   const [params, setParams] = useSearchParams();
@@ -244,8 +246,22 @@ export function SalesFrame({
     }
   }
 
+  const confirmedOrder =
+    actionData !== undefined &&
+    actionData.status < 400 &&
+    !actionData.error &&
+    actionData.order !== undefined
+      ? actionData.order
+      : null;
+  const displayOrders =
+    confirmedOrder === null
+      ? orders
+      : orders.some((entry) => entry.id === confirmedOrder.id)
+        ? orders.map((entry) => (entry.id === confirmedOrder.id ? confirmedOrder : entry))
+        : [...orders, confirmedOrder];
+
   const loader: SalesViewLoader = {
-    orders,
+    orders: displayOrders,
     viewSeq,
     setDrawer,
     setSubView,
@@ -256,7 +272,7 @@ export function SalesFrame({
     setHistoryState,
   };
 
-  const allRows = projectOrders(orders, query);
+  const allRows = projectOrders(displayOrders, query);
   const rows = allRows.filter((row) => row.tab === tab);
   const counts: Record<SalesTab, number> = { open: 0, done: 0, cancel: 0 };
   for (const entry of allRows) counts[entry.tab] += 1;
@@ -269,7 +285,7 @@ export function SalesFrame({
 
   const activeOrder =
     drawer.kind === "view" || drawer.kind === "edit"
-      ? orders.find((entry) => entry.id === drawer.orderId) ?? null
+      ? displayOrders.find((entry) => entry.id === drawer.orderId) ?? null
       : null;
   const activeAlert = frameAlert(actionData, drawer);
   const placedActive = activeOrder ? placeOrder(activeOrder) : null;
@@ -692,6 +708,7 @@ export function SalesFrame({
               order={activeOrder}
               actions={actions}
               pending={pending}
+              confirmPending={confirmPending}
               onEdit={() => {
                 setEditDraft(draftFromOrder(activeOrder));
                 setDrawer({ kind: "edit", orderId: activeOrder.id });
