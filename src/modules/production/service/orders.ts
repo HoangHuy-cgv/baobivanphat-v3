@@ -179,10 +179,11 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
     const hasLaminate = stages.includes("laminate");
     let laminateTargetMicros: number | null = null;
     if (hasLaminate) {
+      const explicitRaw = body.laminateTargetMeters ?? body.laminateTarget;
       const explicit =
-        body.laminateTarget === undefined || body.laminateTarget === null
+        explicitRaw === undefined || explicitRaw === null
           ? null
-          : parseQuantityMicros(body.laminateTarget, "meter");
+          : parseQuantityMicros(explicitRaw, "meter");
       const resolved = explicit ?? suggestTargetFor(creation.product, creation.quantityMicros);
       if (resolved === null) {
         throw new ProductionError("invalid_quantity", "a laminate plan carries its target in metres");

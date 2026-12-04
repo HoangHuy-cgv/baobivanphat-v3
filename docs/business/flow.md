@@ -229,7 +229,8 @@ order is paused.
 * Units: `Lệnh sản xuất` follows the order unit; `Ghép màng` counts metres (m) against the laminate
   target; `Cắt túi` and `Phụ kiện` count pieces (túi).
 * Sort order in each stage column: active cards first, then paused cards (newest first), then
-  priority cards, then normal waiting cards.
+  priority cards, then normal waiting cards. The card border marks state: green while the card is
+  active, red while it waits paused or with priority, no accent otherwise.
 * The workshop manager, the director, and the accountant may enter a stage number; only the
   director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume,
   claim, approve, or close. The priority tag covers the card of its order and is written into the

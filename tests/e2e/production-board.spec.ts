@@ -343,7 +343,7 @@ test("the board runs a spouted order through draft, claim, report, pause, and th
     expect(marked.status()).toBe(200);
     await expect(page.getByTestId("production-history")).toContainText("Ưu tiên");
     await closeDrawer(page);
-    await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveClass(/is-flagged/);
+    await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveClass(/is-active/);
 
     await page.getByTestId("production-filter-priority").click();
     await expect(await columnCard(page, "cut", workOrder.id)).toBeVisible();
@@ -351,6 +351,7 @@ test("the board runs a spouted order through draft, claim, report, pause, and th
 
     await pauseCard(page, workOrder.id, "Hết màng");
     await expect(page.getByTestId(`production-card-${workOrder.id}`)).not.toHaveClass(/is-active/);
+    await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveClass(/is-flagged/);
     await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveAttribute("title", "Hết màng");
     await expect(page.getByTestId(`production-card-claim-${workOrder.id}`)).toHaveText("Tiếp tục");
 
