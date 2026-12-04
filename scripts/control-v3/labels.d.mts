@@ -11,7 +11,7 @@ export declare const WCAG_SOURCE: string;
 
 export declare const LABEL_WORDING_NOTE: string;
 
-export declare const VIEW_TITLES: Record<string, string[]>;
+export declare const VIEW_TITLES: Record<string, { declared: string; headings: string[] }>;
 
 export declare function normalizeLabel(value: unknown): string;
 

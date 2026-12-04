@@ -53,10 +53,12 @@ export function normalizeLabel(value) {
 // shared screen, so each landed heading names its own sidebar entry plus the
 // unit (`Sổ quỹ Máy thổi`, `Chứng từ Máy thổi`, owned by glossary §13). The
 // table below is the only place this exception lives; every other destination
-// still needs exact equality.
+// still needs exact equality. Both halves must match: a renamed sidebar entry
+// or a heading that lands anywhere else still mismatches, so this table
+// cannot silence a real drift.
 export const VIEW_TITLES = {
-  "/blowing": ["Sổ quỹ Máy thổi"],
-  "/blowing-documents": ["Chứng từ Máy thổi"],
+  "/blowing": { declared: "Sổ quỹ", headings: ["Sổ quỹ Máy thổi"] },
+  "/blowing-documents": { declared: "Chứng từ", headings: ["Chứng từ Máy thổi"] },
 };
 
 export function compareEntry(entry) {
@@ -72,8 +74,13 @@ export function compareEntry(entry) {
   if (heading !== "" && declared === heading) {
     return { ...entry, match: true, reason: "declared label matches the landed heading" };
   }
-  const accepted = VIEW_TITLES[entry.route] ?? [];
-  if (heading !== "" && accepted.some((title) => normalizeLabel(title) === heading)) {
+  const accepted = VIEW_TITLES[entry.route];
+  if (
+    heading !== "" &&
+    accepted !== undefined &&
+    normalizeLabel(accepted.declared) === declared &&
+    accepted.headings.some((title) => normalizeLabel(title) === heading)
+  ) {
     return { ...entry, match: true, reason: "declared sidebar entry opens its documented view title" };
   }
   return {
