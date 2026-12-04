@@ -233,6 +233,22 @@ describe("stage running output", () => {
     );
     expect(allowed.status).toBe(200);
   });
+
+  it("accepts decimal meter output and correction on laminate for a piece product", async () => {
+    const id = seedOrder();
+    seedStage(id, "laminate", 1);
+    seedStage(id, "cut", 2);
+    const added = await answered(
+      await addStageOutput(env, request({ quantity: "1250.5" }), id, "laminate"),
+    );
+    expect(added.status).toBe(200);
+    expect(added.order?.stages.find((stage) => stage.stage === "laminate")?.outputQuantity).toBe(1250.5);
+    const corrected = await answered(
+      await correctStageOutput(env, request({ quantity: "1200.25" }), id, "laminate"),
+    );
+    expect(corrected.status).toBe(200);
+    expect(corrected.order?.stages.find((stage) => stage.stage === "laminate")?.outputQuantity).toBe(1200.25);
+  });
 });
 
 describe("stage money gate", () => {

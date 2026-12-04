@@ -9,6 +9,7 @@ import {
   ProductionError,
   type ScrapKind,
   type Stage,
+  type StockUnit,
 } from "../model/production.ts";
 import { isOneOf } from "../model/record.ts";
 import { loadContext, postMovements, workOrderMovement, type ProductionContext } from "./context.ts";
@@ -60,6 +61,10 @@ function accessoryCheck(context: ProductionContext, sales: SalesIndex, next: num
   }
 }
 
+function stageUnit(stage: Stage, productGroup: string): StockUnit {
+  return stage === "laminate" ? "meter" : productUnit(productGroup);
+}
+
 function terminalOf(group: string): Stage | null {
   if (group === "laminated_roll") return "laminate";
   if (group === "laminated_pouch" || group === "tui_ngcs") return "cut";
@@ -72,7 +77,7 @@ export function addStageOutput(env: Env, request: Request, id: string, stageName
     const stage = stageOf(context, stageName);
     assertLive(context, stage);
     const body = await readBody(request);
-    const unit = productUnit(context.order.productGroup);
+    const unit = stageUnit(stage.stage, context.order.productGroup);
     const quantityMicros = parseQuantityMicros(body.quantity, unit);
     const next = stage.outputMicros + quantityMicros;
     const sales = await readSalesIndex(env);
@@ -126,7 +131,7 @@ export function correctStageOutput(env: Env, request: Request, id: string, stage
       throw new ProductionError("order_paused", "a paused work order corrects no stage");
     }
     const body = await readBody(request);
-    const unit = productUnit(context.order.productGroup);
+    const unit = stageUnit(stage.stage, context.order.productGroup);
     const next = parseQuantityMicros(body.quantity, unit, true);
     if (next > stage.outputMicros) {
       throw new ProductionError("invalid_quantity", "a correction never raises the reported output");
