@@ -40,11 +40,21 @@ const DOC_TABS: readonly { id: BlowingDocTab; label: string; testId: string }[] 
 ];
 
 export function BlowingCashPage() {
-  return <BlowingPage mode="cash" />;
+  return (
+    <>
+      <title>{labelFor("screen", "blowing_cashbook")}</title>
+      <BlowingPage mode="cash" />
+    </>
+  );
 }
 
 export function BlowingDocumentsPage() {
-  return <BlowingPage mode="documents" />;
+  return (
+    <>
+      <title>{labelFor("screen", "blowing_documents")}</title>
+      <BlowingPage mode="documents" />
+    </>
+  );
 }
 
 export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "documents" }) {
@@ -190,7 +200,9 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
 
   return (
     <main className={view === "documents" ? "page money-page money-page--docs" : "page money-page"} data-testid="blowing-page">
-      <h1 className="page__title" data-testid="blowing-title">{labelFor("screen", "blowing")}</h1>
+      <h1 className="page__title" data-testid="blowing-title">
+        {view === "documents" ? labelFor("screen", "blowing_documents") : labelFor("screen", "blowing_cashbook")}
+      </h1>
       {view === "cash" ? (
         <div className="money-filter">
           <div className="money-span">

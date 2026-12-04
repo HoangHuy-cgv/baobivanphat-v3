@@ -714,6 +714,8 @@ export const LABELS = {
   },
   screen: {
     blowing: "Máy thổi",
+    blowing_cashbook: "Sổ quỹ Máy thổi",
+    blowing_documents: "Chứng từ Máy thổi",
     catalog: "Danh mục",
     delivery: "Giao hàng",
     inventory: "Kho",
