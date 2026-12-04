@@ -22,6 +22,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 - `.cloudflare/state` holds imported real data; never wipe it. `.cloudflare/state-e2e` is disposable.
 - Save the command's real output to the proof file. A summary is not a log.
 - One job, one PR: behavior/test, its feature-map row and its BACKLOG row together; a standalone docs change is its own small PR.
+- Recon first: map the target area read-only (scoped brief to a separate bot/thread, compact summary back) before editing; the nested area file names the exact map and commands.
 - PR evidence names a real target: an artifact path or a same-repo CI run URL with its head SHA; exit codes alone are not proof.
 
 ## Pointers
