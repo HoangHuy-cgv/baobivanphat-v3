@@ -15,19 +15,22 @@ function extractRelativeImportSites(src) {
   const sideEffectRe = /(?:^|[\n;])\s*import\s*["']([^"']+)["']/g;
   for (const m of clean.matchAll(sideEffectRe)) {
     const at = m.index + m[0].lastIndexOf(m[1]);
-    if (!sites.has(m[1])) sites.set(m[1], at);
+    if (!sites.has(m[1])) sites.set(m[1], { index: at, typeOnly: false });
   }
   const staticRe = /(?:^|[\n;])\s*(?:import|export)\s+(?:type\s+)?[^;]*?\bfrom\s*["']([^"']+)["']/g;
   for (const m of clean.matchAll(staticRe)) {
     const at = m.index + m[0].lastIndexOf(m[1]);
-    if (!sites.has(m[1])) sites.set(m[1], at);
+    if (!sites.has(m[1])) {
+      const typeOnly = /(?:^|[\n;])\s*(?:import|export)\s+type\b/.test(m[0]);
+      sites.set(m[1], { index: at, typeOnly });
+    }
   }
   const dynRe = /\bimport\(\s*["']([^"']+)["']\s*\)/g;
   for (const m of clean.matchAll(dynRe)) {
     const at = m.index + m[0].indexOf(m[1]);
-    if (!sites.has(m[1])) sites.set(m[1], at);
+    if (!sites.has(m[1])) sites.set(m[1], { index: at, typeOnly: false });
   }
-  return [...sites].map(([spec, index]) => ({ spec, index }));
+  return [...sites].map(([spec, { index, typeOnly }]) => ({ spec, index, typeOnly }));
 }
 
 function stripCssComments(src) {
@@ -205,6 +208,116 @@ for (const rel of rootEntryFiles) {
     failures.push(
       `${rel}:${lineAt(src, index)}: registers module "${relToRoot}" from a root file. Discover modules with import.meta.glob and reach another module only through its public.ts.`,
     );
+  }
+}
+
+const ROOT_ENTRY_FILES = new Set(["app/main.tsx", "api/index.ts"]);
+
+const FORBIDDEN_GROUP_EDGES = new Set([
+  "app -> api",
+  "app -> scripts",
+  "api -> app",
+  "api -> scripts",
+  "scripts -> app",
+  "scripts -> api",
+  "src/modules -> app",
+  "src/modules -> api",
+  "src/modules -> scripts",
+]);
+
+const GROUP_DIRECTION_NOTE = {
+  "app -> api":
+    "The browser client reaches the server only over HTTP (apiFetch from platform/public.ts); a TypeScript import would drag server code into the browser bundle.",
+  "app -> scripts": "The deployed browser bundle never imports node tooling.",
+  "api -> app":
+    "The Worker server never imports the browser entry; that would pull React and DOM code into the server.",
+  "api -> scripts": "The deployed Worker never imports node tooling.",
+  "scripts -> app": "Node tooling stays decoupled from the browser entry.",
+  "scripts -> api": "Node tooling stays decoupled from the server entry.",
+  "src/modules -> app":
+    "Discovery flows root -> module through import.meta.glob; a module importing the browser root inverts it.",
+  "src/modules -> api":
+    "Discovery flows root -> module through import.meta.glob; a module importing the server root inverts it.",
+  "src/modules -> scripts": "Modules ship to the Worker; node tooling is not a runtime dependency.",
+};
+
+function groupOf(rel) {
+  if (rel === "app" || rel.startsWith("app/")) return "app";
+  if (rel === "api" || rel.startsWith("api/")) return "api";
+  if (rel === "scripts" || rel.startsWith("scripts/")) return "scripts";
+  if (rel === "src/modules" || rel.startsWith("src/modules/")) return "src/modules";
+  return null;
+}
+
+function boundaryTargetRel(file, spec) {
+  const target = path.resolve(path.dirname(file), spec);
+  const rel = path.relative(root, target).replaceAll("\\", "/");
+  if (rel.startsWith("..")) return null;
+  return rel;
+}
+
+function isServerFile(rel) {
+  const match = rel.match(/^src\/modules\/[^/]+\/(service\/.*|routes\.ts|schema\.ts)$/);
+  return match !== null && !rel.endsWith(".test.ts") && !rel.endsWith(".test.tsx");
+}
+
+const boundaryRoots = [
+  { dir: path.join(root, "app"), test: (entry) => /\.(ts|tsx)$/.test(entry) },
+  { dir: path.join(root, "api"), test: (entry) => /\.(ts|tsx)$/.test(entry) },
+  { dir: path.join(root, "scripts"), test: (entry) => /\.(mjs|mts|ts|tsx|js)$/.test(entry) },
+  { dir: modulesDir, test: (entry) => /\.(ts|tsx)$/.test(entry) },
+];
+
+for (const { dir, test } of boundaryRoots) {
+  if (!statSync(dir, { throwIfNoEntry: false })) continue;
+  for (const file of walkFiles(dir, test)) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const fromGroup = groupOf(rel);
+    if (fromGroup === null) continue;
+    const src = readFileSync(file, "utf8");
+    const isTestFile = /\.test\.tsx?$/.test(rel);
+    for (const { spec, index, typeOnly } of extractRelativeImportSites(src)) {
+      if (!spec.startsWith(".")) continue;
+      const targetRel = boundaryTargetRel(file, spec);
+      if (targetRel === null) continue;
+      const toGroup = groupOf(targetRel);
+      if (
+        !isTestFile &&
+        toGroup !== null &&
+        fromGroup !== toGroup &&
+        FORBIDDEN_GROUP_EDGES.has(`${fromGroup} -> ${toGroup}`)
+      ) {
+        failures.push(
+          `${rel}:${lineAt(src, index)}: forbidden boundary edge "${fromGroup} -> ${toGroup}": imports "${targetRel}". ${GROUP_DIRECTION_NOTE[`${fromGroup} -> ${toGroup}`]}`,
+        );
+        continue;
+      }
+      if (
+        !isTestFile &&
+        (fromGroup === "app" || fromGroup === "api") &&
+        !ROOT_ENTRY_FILES.has(rel) &&
+        targetRel.startsWith("src/modules/") &&
+        targetRel !== "src/modules"
+      ) {
+        const subpath = targetRel.slice("src/modules/".length).split("/").slice(1).join("/");
+        if (!published(subpath)) {
+          failures.push(
+            `${rel}:${lineAt(src, index)}: registers module "${targetRel}" from a root file. Discover modules with import.meta.glob and reach another module only through its public.ts.`,
+          );
+          continue;
+        }
+      }
+      if (isServerFile(rel) && targetRel.startsWith("src/modules/")) {
+        const subpath = targetRel.slice("src/modules/".length).split("/").slice(1).join("/");
+        const isEntry = subpath === "entry.tsx" || subpath === "entry.ts" || subpath === "entry";
+        const isView = subpath === "views" || subpath.startsWith("views/");
+        if (isEntry || (isView && !typeOnly)) {
+          failures.push(
+            `${rel}:${lineAt(src, index)}: imports "${targetRel}". Server code (service/, routes.ts, schema.ts) must not depend on client UI; share wire shapes with "import type" from a views .ts file, or move the value behind the module's public.ts.`,
+          );
+        }
+      }
+    }
   }
 }
 

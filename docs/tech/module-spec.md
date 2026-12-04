@@ -42,6 +42,25 @@ No hard line-count ceiling applies to source files. Avoid artificial file fragme
 - **One declaration per wire shape**: a view type another module already publishes is imported from that module's `public.ts`, never restated.
 - **No unreachable branch**: a branch the data model cannot produce is deleted, not kept as a fallback. A value that crosses a trust boundary keeps its validation.
 
+## 2.3 Forbidden directions (enforced, not guidance)
+
+`scripts/check-architecture.mjs` is the source of truth; `eslint.config.js` mirrors the same edges
+(`#boundary-*` blocks) so editors flag them early. `tests/unit/check-boundaries.test.ts` plants a
+forbidden edge and asserts non-zero, then asserts zero after removal.
+
+* **Roots never import each other**: `app/` (browser) reaches `api/` (server) only over HTTP via
+  `apiFetch`; `api/` never imports `app/`; neither imports `scripts/`, and `scripts/` imports neither
+  root. Rationale: a TS import across these groups would drag server code into the browser bundle,
+  React/DOM code into the Worker, or node tooling into a deployable.
+* **Modules never import the roots**: discovery flows root -> module through `import.meta.glob`
+  (`app/main.tsx` for `entry.tsx`, `api/index.ts` for `routes.ts`); the reverse inverts it. Roots reach
+  modules only through `public.ts`/`public.css`.
+* **Server code never depends on client UI values**: `service/`, `routes.ts`, and `schema.ts` must not
+  value-import `views/**/*.tsx` or `entry.tsx`. Sharing a wire shape is allowed only as
+  `import type` from a `views/*.ts` file (for example the production board types).
+* **Tests are exempt**: `*.test.ts(x)` files may wire the app or import UI helpers to assert behavior
+  (for example `platform/input-validation.test.ts` driving `createApp` over HTTP).
+
 ## 3. UI list + drawer contract
 
 A screen composes the shared components; it never restates their markup or rules. `Drawer` in

@@ -248,4 +248,101 @@ export default [
       ],
     },
   },
+  {
+    // #boundary-app-root: the browser client reaches the server only over HTTP.
+    files: ["app/**/*.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/api/**"],
+              message:
+                "Browser code in app/ cannot import the server in api/. Reach the server over HTTP with apiFetch from platform/public.ts.",
+            },
+            {
+              group: ["**/scripts/**"],
+              message: "The deployed browser bundle cannot import node tooling in scripts/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // #boundary-api-root: the Worker server never imports the browser entry or tooling.
+    files: ["api/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/app/**"],
+              message:
+                "Server code in api/ cannot import the browser entry in app/. That would pull React and DOM code into the Worker.",
+            },
+            {
+              group: ["**/scripts/**"],
+              message: "The deployed Worker cannot import node tooling in scripts/.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // #boundary-module-roots: discovery flows root -> module, never the reverse.
+    files: ["src/modules/**/*.{ts,tsx}"],
+    ignores: ["**/*.test.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/app/**", "**/api/**", "**/scripts/**"],
+              message:
+                "Modules ship to the Worker and are discovered by the roots through import.meta.glob; a module cannot import app/, api/, or scripts/. (Tests may wire the app to assert behavior.)",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // #boundary-server-client: server code must not depend on client UI values.
+    files: [
+      "src/modules/*/service/**/*.{ts,tsx}",
+      "src/modules/*/routes.ts",
+      "src/modules/*/schema.ts",
+    ],
+    ignores: ["**/*.test.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/views/**"],
+              allowTypeImports: true,
+              message:
+                "Server code (service/, routes.ts, schema.ts) cannot import client UI values. Share wire shapes with 'import type' from a views .ts file, or move the value behind the module's public.ts.",
+            },
+            {
+              group: ["**/entry", "**/entry.tsx"],
+              message:
+                "Server code (service/, routes.ts, schema.ts) cannot import a browser route entry. Move the shared value behind the module's public.ts.",
+            },
+          ],
+        },
+      ],
+    },
+  },
 ];
