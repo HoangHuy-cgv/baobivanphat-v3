@@ -1,0 +1,21 @@
+
+== labels
+$ node scripts/gen-labels.mjs --check
+labels: 65 namespaces, 674 labels
+exit 0
+
+== refusal codes
+$ node scripts/check-refusals.mjs
+refusal codes: ok (151 error, 14 refusal, 0 untested)
+exit 0
+
+== features
+$ node scripts/check-features.mjs
+features: map shape holds (README plus screen files, four H2s each, real control-v3 commands)
+exit 0
+
+== summary
+  pass  labels  56 ms
+  pass  refusal codes  164 ms
+  pass  features  33 ms
+  pass  TOTAL  253 ms

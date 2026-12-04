@@ -24,6 +24,11 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 - One job, one PR: behavior/test, its feature-map row and its BACKLOG row together; a standalone docs change is its own small PR.
 - PR evidence names a real target: an artifact path or a same-repo CI run URL with its head SHA; exit codes alone are not proof.
 
+## Ownership
+
+- Owner: @HoangHuy-cgv owns the whole agent setup (this file, `docs/`, `scripts/`, lint/build config, `.github/`); see `.github/CODEOWNERS`.
+- Config review: quarterly on the first weekday of Jan/Apr/Jul/Oct (`0 9 1-3 1,4,7,10 *`, Asia/Ho_Chi_Minh, first run 2027-01-01) — the orchestrator re-checks the setup paths against the live repo, and only the first weekday runs.
+
 ## Pointers
 
 - Business rules: `docs/business/`

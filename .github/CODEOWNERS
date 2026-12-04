@@ -1,0 +1,7 @@
+# The repo owner holds every path that defines the agent setup.
+/AGENTS.md @HoangHuy-cgv
+/docs/ @HoangHuy-cgv
+/scripts/ @HoangHuy-cgv
+/eslint.config.js @HoangHuy-cgv
+/tsconfig.json @HoangHuy-cgv
+/.github/ @HoangHuy-cgv
