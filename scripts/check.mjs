@@ -26,6 +26,7 @@ const steps = [
   { name: "labels", command: "node scripts/gen-labels.mjs --check", docsOnly: true },
   { name: "refusal codes", command: "node scripts/check-refusals.mjs", docsOnly: true },
   { name: "features", command: "node scripts/check-features.mjs", docsOnly: true },
+  { name: "text-diet", command: "node scripts/check-text-diet.mjs", docsOnly: true },
   { name: "binding types", command: "pnpm exec cf workers types" },
   { name: "typecheck", command: "pnpm exec tsc --noEmit" },
   { name: "lint", command: "pnpm lint" },

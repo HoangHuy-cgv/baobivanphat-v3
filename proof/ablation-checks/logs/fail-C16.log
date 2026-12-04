@@ -1,0 +1,7 @@
+[labels-accessor] pass: 0 non-test sources use the accessor only
+[one-list-table] pass: 0 views render list tables through CatalogTable
+[service-dates] pass: 0 services format no date by hand
+[glossary-shape] duplicate label text "Bán hàng" on screen/sales and screen/orders (line 6); one text, one spelling
+[glossary-shape] `sales` is a bare code and never a key; use namespace/code (line 7)
+[glossary-shape] `Screen/Orders` is a malformed code; want lower-snake namespace/code (line 8)
+text-diet: FAIL (3 violation(s))
