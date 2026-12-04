@@ -165,6 +165,10 @@ export const ACTION_MATRIX = {
     allow: ["director", "workshop_manager"],
     scoped: [],
   },
+  claim_work_stage: {
+    allow: ["director", "workshop_manager"],
+    scoped: [],
+  },
   report_work_step: {
     allow: ["director", "workshop_manager", "accountant"],
     scoped: [],

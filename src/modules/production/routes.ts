@@ -13,6 +13,7 @@ import {
 } from "./service/orders.ts";
 import {
   addStageOutput,
+  claimWorkOrder,
   completeStage,
   correctStageOutput,
   pauseWorkOrder,
@@ -84,6 +85,12 @@ export const routes: ApiRoute[] = [
     path: "/api/production/orders/:id/stages/:stage/complete",
     access: "employee",
     handler: (c) => completeStage(c.env, c.req.raw, routeParam(c, "id"), routeParam(c, "stage")),
+  },
+  {
+    method: "POST",
+    path: "/api/production/orders/:id/claim",
+    access: "employee",
+    handler: (c) => claimWorkOrder(c.env, c.req.raw, routeParam(c, "id")),
   },
   {
     method: "POST",

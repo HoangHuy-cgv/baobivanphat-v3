@@ -9,6 +9,7 @@ export type CreatePayload = {
   salesOrderLineId?: string;
   productId?: string;
   quantity: number;
+  laminateTargetMeters?: number;
   note?: string;
   reworkOfId?: string;
 };
@@ -39,6 +40,7 @@ export function CreateWorkOrderDrawer({
   const [lineId, setLineId] = useState(rework?.salesOrderLineId ?? "");
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("");
+  const [laminateTarget, setLaminateTarget] = useState("");
   const [note, setNote] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
@@ -48,7 +50,9 @@ export function CreateWorkOrderDrawer({
   const lines = options.salesOrders.flatMap((order) =>
     order.lines.map((line) => ({ order, line })),
   );
+  const selectedLine = lines.find((entry) => entry.line.id === lineId)?.line ?? null;
   const isRework = rework !== null;
+  const showLaminate = isRework || selectedLine?.productGroup === "laminated_roll";
   const reasonMissing = isRework && note.trim() === "";
   const noteLabel = labelFor("field", isRework ? "rework_reason" : "work_order_note");
 
@@ -56,6 +60,12 @@ export function CreateWorkOrderDrawer({
     setLineId(value);
     const found = lines.find((entry) => entry.line.id === value);
     setQuantity(found === undefined ? "" : String(found.line.quantity));
+    setLaminateTarget(
+      found?.line.laminateTargetSuggestion === undefined ||
+        found?.line.laminateTargetSuggestion === null
+        ? ""
+        : String(found.line.laminateTargetSuggestion),
+    );
   };
 
   const submit = async () => {
@@ -79,10 +89,12 @@ export function CreateWorkOrderDrawer({
     try {
       setPending(true);
       setError("");
+      const laminateText = laminateTarget.trim();
       await onCreate({
         origin,
         ...(origin === "sales" ? { salesOrderLineId: lineId } : { productId }),
         quantity: amount,
+        ...(showLaminate && laminateText !== "" ? { laminateTargetMeters: Number(laminateText) } : {}),
         ...(note.trim() === "" ? {} : { note: note.trim() }),
         ...(rework === null ? {} : { reworkOfId: rework.orderId }),
       });
@@ -177,6 +189,16 @@ export function CreateWorkOrderDrawer({
                 value={quantity}
                 onChange={(event) => setQuantity(event.target.value)}
               />
+              {showLaminate ? (
+                <input
+                  data-testid="production-create-laminate"
+                  aria-label={labelFor("field", "laminate_target")}
+                  placeholder={labelFor("field", "laminate_target")}
+                  inputMode="decimal"
+                  value={laminateTarget}
+                  onChange={(event) => setLaminateTarget(event.target.value)}
+                />
+              ) : null}
               <textarea
                 data-testid="production-note"
                 aria-label={noteLabel}

@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { freshDatabase } from "../../../testing/db.ts";
 import type { Role } from "../../access/public.ts";
 import type { Actor, Env } from "../../platform/public.ts";
-import type { StageColumn } from "../views/types.ts";
+import type { BoardCard, BoardColumn } from "../views/types.ts";
 
 const holders = vi.hoisted(() => ({
   session: null as { actor: Actor; role: Role; employeeId: string } | null,
@@ -29,6 +29,7 @@ import { productionBoard } from "./board.ts";
 import { approveWorkOrder, cancelWorkOrder, closeWorkOrder, createWorkOrder, issueMaterial } from "./orders.ts";
 import {
   addStageOutput,
+  claimWorkOrder,
   completeStage,
   correctStageOutput,
   pauseWorkOrder,
@@ -36,7 +37,7 @@ import {
   setPriority,
 } from "./stages.ts";
 
-type Answer = { status: number; error?: string; order?: { state: string; stages: { stage: string; outputQuantity: number; done: boolean; scrapQuantity: number | null }[] }; board?: { columns: StageColumn[] } };
+type Answer = { status: number; error?: string; order?: { state: string; stages: { stage: string; outputQuantity: number; done: boolean; scrapQuantity: number | null }[] }; board?: { columns: BoardColumn[] } };
 
 function sessionOf(role: Role): { actor: Actor; role: Role; employeeId: string } {
   return {
@@ -135,10 +136,14 @@ function seedScrapMaterial(): void {
   ).run();
 }
 
-function columnOf(board: { columns: StageColumn[] } | undefined, stage: string): StageColumn {
-  const column = board?.columns.find((entry) => entry.stage === stage);
-  if (column === undefined) throw new Error(`missing ${stage} column`);
-  return column;
+function columnOf(board: { columns: BoardColumn[] } | undefined, column: string): BoardColumn {
+  const found = board?.columns.find((entry) => entry.column === column);
+  if (found === undefined) throw new Error(`missing ${column} column`);
+  return found;
+}
+
+function everyCard(board: { columns: BoardColumn[] } | undefined): BoardCard[] {
+  return board?.columns.flatMap((column) => column.cards) ?? [];
 }
 
 beforeEach(() => {
@@ -271,19 +276,21 @@ describe("stage money gate", () => {
     expect(passed.status).toBe(200);
   });
 
-  it("marks the board card as waiting under the settlement badge", async () => {
+  it("marks the current card when a later accessory step waits for settlement", async () => {
     holders.sales = salesIndex({ paymentMode: "postpaid", orderReceivable: 900_000 });
     const id = seedOrder({
       origin: "sales",
       salesOrderId: "sales-order-1",
       salesOrderLineId: "line-1",
     });
-    seedStage(id, "cut", 2, 100_000_000);
+    seedStage(id, "cut", 2, 100_000_000, true);
     seedStage(id, "accessories", 3);
     const answer = await answered(await productionBoard(env, request()));
-    const column = columnOf(answer.board, "accessories");
-    expect(column.waiting.map((card) => card.id)).toContain(id);
-    expect(column.waiting[0]?.awaitingSettlement).toBe(true);
+    expect(everyCard(answer.board)).toHaveLength(1);
+    const card = columnOf(answer.board, "accessories").cards[0];
+    expect(card?.id).toBe(id);
+    expect(card?.awaitingSettlement).toBe(true);
+    expect(card?.active).toBe(false);
   });
 });
 
@@ -315,15 +322,15 @@ describe("stage completion", () => {
     expect(last.status).toBe(200);
     expect(last.order?.state).toBe("in_progress");
     const board = await answered(await productionBoard(env, request()));
-    expect(columnOf(board.board, "cut").doing[0]?.done).toBe(true);
-    expect(columnOf(board.board, "accessories").doing[0]?.done).toBe(true);
+    expect(columnOf(board.board, "cut").cards).toHaveLength(0);
+    expect(columnOf(board.board, "accessories").cards.map((card) => card.id)).toEqual([id]);
+    expect(columnOf(board.board, "accessories").cards[0]?.active).toBe(false);
 
     const closed = await answered(await closeWorkOrder(env, request(), id));
     expect(closed.status).toBe(200);
     expect(closed.order?.state).toBe("done");
     const after = await answered(await productionBoard(env, request()));
-    expect(columnOf(after.board, "cut").doing).toHaveLength(0);
-    expect(columnOf(after.board, "accessories").doing).toHaveLength(0);
+    expect(everyCard(after.board)).toHaveLength(0);
   });
 
   it("refuses a stage with no output and a stage already closed", async () => {
@@ -449,14 +456,14 @@ describe("work order refusals", () => {
 });
 
 describe("order flags", () => {
-  it("puts the priority tag on every card and writes it into the history", async () => {
+  it("puts the priority tag on the one card and writes it into the history", async () => {
     const id = seedOrder();
     seedStage(id, "cut", 2);
     seedStage(id, "accessories", 3);
     expect((await answered(await setPriority(env, request({ priority: true }), id))).status).toBe(200);
     const answer = await answered(await productionBoard(env, request()));
-    expect(columnOf(answer.board, "cut").waiting[0]?.priority).toBe(true);
-    expect(columnOf(answer.board, "accessories").waiting[0]?.priority).toBe(true);
+    expect(everyCard(answer.board)).toHaveLength(1);
+    expect(columnOf(answer.board, "cut").cards[0]?.priority).toBe(true);
     const history = db
       .prepare("select field, after from change_log where entity = 'work_order' and entity_id = ?")
       .all(id) as { field: string; after: string }[];
@@ -468,17 +475,22 @@ describe("order flags", () => {
     expect(after.map((row) => row.after)).toEqual(["1", "0"]);
   });
 
-  it("pauses the whole order, drops every card to waiting, and refuses a report", async () => {
+  it("pauses the whole order, clears the claim, and refuses a report", async () => {
     const id = seedOrder();
     seedStage(id, "cut", 2, 100_000_000);
     seedStage(id, "accessories", 3);
+    expect((await answered(await claimWorkOrder(env, request(), id))).status).toBe(200);
     const paused = await answered(await pauseWorkOrder(env, request({ reason: "Het mang" }), id));
     expect(paused.status).toBe(200);
     const answer = await answered(await productionBoard(env, request()));
-    expect(columnOf(answer.board, "cut").doing).toHaveLength(0);
-    expect(columnOf(answer.board, "cut").waiting[0]?.paused).toBe(true);
-    expect(columnOf(answer.board, "cut").waiting[0]?.pauseReason).toBe("Het mang");
-    expect(columnOf(answer.board, "accessories").waiting[0]?.paused).toBe(true);
+    const card = columnOf(answer.board, "cut").cards[0];
+    expect(card?.id).toBe(id);
+    expect(card?.active).toBe(false);
+    expect(card?.paused).toBe(true);
+    expect(card?.pauseReason).toBe("Het mang");
+    expect(
+      (db.prepare("select claimed_at from work_order_stage where work_order_id = ? and stage = 'cut'").get(id) as { claimed_at: number | null }).claimed_at,
+    ).toBeNull();
     const before = db.prepare("select output_micros from work_order_stage where work_order_id = ? and stage = 'cut'").get(id);
     const refused = await answered(await addStageOutput(env, request({ quantity: "10" }), id, "cut"));
     expect(refused.status).toBe(400);
@@ -486,7 +498,10 @@ describe("order flags", () => {
     expect(db.prepare("select output_micros from work_order_stage where work_order_id = ? and stage = 'cut'").get(id)).toEqual(before);
     await resumeWorkOrder(env, request(), id);
     const resumed = await answered(await productionBoard(env, request()));
-    expect(columnOf(resumed.board, "cut").doing[0]?.id).toBe(id);
+    const waiting = columnOf(resumed.board, "cut").cards[0];
+    expect(waiting?.id).toBe(id);
+    expect(waiting?.active).toBe(false);
+    expect(waiting?.paused).toBe(false);
   });
 
   it("refuses a pause without a reason", async () => {
@@ -496,28 +511,112 @@ describe("order flags", () => {
     expect(refused.status).toBe(400);
     expect(refused.error).toBe("missing_reason");
   });
+
+  it("sorts active before paused, paused newest first, then priority", async () => {
+    const waiting = seedOrder({ id: "wo-wait", code: "SX-2611-010" });
+    seedStage(waiting, "cut", 2);
+    const active = seedOrder({ id: "wo-active", code: "SX-2611-011" });
+    seedStage(active, "cut", 2, 10_000_000);
+    db.prepare("update work_order_stage set claimed_at = 11, updated_at = 11 where work_order_id = ?").run(active);
+    const oldPaused = seedOrder({ id: "wo-old", code: "SX-2611-012" });
+    seedStage(oldPaused, "cut", 2);
+    db.prepare("update work_order_flag set paused_at = 11, pause_reason = 'Ly do cu', updated_at = 11 where work_order_id = ?").run(oldPaused);
+    const freshPaused = seedOrder({ id: "wo-fresh", code: "SX-2611-013" });
+    seedStage(freshPaused, "cut", 2);
+    db.prepare("update work_order_flag set paused_at = 12, pause_reason = 'Ly do moi', updated_at = 12 where work_order_id = ?").run(freshPaused);
+    const priority = seedOrder({ id: "wo-priority", code: "SX-2611-014" });
+    seedStage(priority, "cut", 2);
+    db.prepare("update work_order_flag set priority = 1, updated_at = 11 where work_order_id = ?").run(priority);
+    const answer = await answered(await productionBoard(env, request()));
+    expect(columnOf(answer.board, "cut").cards.map((card: BoardCard) => card.id)).toEqual([
+      "wo-active",
+      "wo-fresh",
+      "wo-old",
+      "wo-priority",
+      "wo-wait",
+    ]);
+  });
+});
+
+describe("claim", () => {
+  it("claims a waiting card, stamps the current stage, and writes the history", async () => {
+    const id = seedOrder();
+    seedStage(id, "cut", 2, 100_000_000);
+    const claimed = await answered(await claimWorkOrder(env, request(), id));
+    expect(claimed.status).toBe(200);
+    expect(
+      (db.prepare("select claimed_at from work_order_stage where work_order_id = ? and stage = 'cut'").get(id) as { claimed_at: number | null }).claimed_at,
+    ).not.toBeNull();
+    const answer = await answered(await productionBoard(env, request()));
+    expect(columnOf(answer.board, "cut").cards[0]?.active).toBe(true);
+    const history = db
+      .prepare("select field, after from change_log where entity = 'work_order' and entity_id = ?")
+      .all(id) as { field: string; after: string }[];
+    expect(history).toEqual([{ field: "claim", after: "cut" }]);
+  });
+
+  it("claiming a paused card clears the pause and turns it active", async () => {
+    const id = seedOrder();
+    seedStage(id, "cut", 2, 100_000_000);
+    await pauseWorkOrder(env, request({ reason: "Het mang" }), id);
+    const claimed = await answered(await claimWorkOrder(env, request(), id));
+    expect(claimed.status).toBe(200);
+    const answer = await answered(await productionBoard(env, request()));
+    const card = columnOf(answer.board, "cut").cards[0];
+    expect(card?.active).toBe(true);
+    expect(card?.paused).toBe(false);
+  });
+
+  it("refuses a claim on a draft, on a closed stage plan, and under the settlement lock", async () => {
+    const draft = seedOrder({ id: "wo-draft-claim", code: "SX-2611-020", state: "draft" });
+    seedStage(draft, "cut", 2);
+    expect((await answered(await claimWorkOrder(env, request(), draft))).error).toBe("invalid_work_order_state");
+    holders.sales = salesIndex({ paymentMode: "postpaid", orderReceivable: 700_000 });
+    const locked = seedOrder({
+      id: "wo-locked",
+      code: "SX-2611-021",
+      origin: "sales",
+      salesOrderId: "sales-order-1",
+      salesOrderLineId: "line-1",
+    });
+    seedStage(locked, "cut", 2, 100_000_000);
+    seedStage(locked, "accessories", 3);
+    db.prepare("update work_order_stage set done_at = 30, scrap_kind = 'laminated_film', scrap_micros = 0, reported_by = 'employee-director' where work_order_id = ? and stage = 'cut'").run(locked);
+    expect((await answered(await claimWorkOrder(env, request(), locked))).error).toBe("gate2_receivable_unpaid");
+  });
+
+  it("refuses a claim for the accountant and the warehouse", async () => {
+    const id = seedOrder();
+    seedStage(id, "cut", 2);
+    holders.session = sessionOf("accountant");
+    expect((await answered(await claimWorkOrder(env, request(), id))).status).toBe(403);
+    expect(
+      (db.prepare("select claimed_at from work_order_stage where work_order_id = ? and stage = 'cut'").get(id) as { claimed_at: number | null }).claimed_at,
+    ).toBeNull();
+  });
 });
 
 describe("board and role access", () => {
-  it("hides drafts, shows three columns, and repeats the order code on every card", async () => {
+  it("shows drafts in their own column and one card per order at its current stage", async () => {
     const draft = seedOrder({ id: "wo-draft", code: "SX-2611-002", state: "draft" });
     seedStage(draft, "cut", 2);
     const live = seedOrder({ id: "wo-live", code: "SX-2611-003" });
     seedStage(live, "cut", 2);
     seedStage(live, "accessories", 3);
     const answer = await answered(await productionBoard(env, request()));
-    expect(answer.board?.columns.map((column) => column.stage)).toEqual(["laminate", "cut", "accessories"]);
-    const cut = columnOf(answer.board, "cut");
-    expect(cut.waiting.map((card) => card.orderCode)).toEqual(["SX-2611-003"]);
-    expect(columnOf(answer.board, "accessories").waiting[0]?.orderCode).toBe("SX-2611-003");
+    expect(answer.board?.columns.map((column) => column.column)).toEqual(["draft", "laminate", "cut", "accessories"]);
+    expect(columnOf(answer.board, "draft").cards.map((card) => card.orderCode)).toEqual(["SX-2611-002"]);
+    expect(columnOf(answer.board, "cut").cards.map((card) => card.orderCode)).toEqual(["SX-2611-003"]);
+    expect(everyCard(answer.board)).toHaveLength(2);
   });
 
-  it("lets the accountant enter output and refuses create, complete, approve, and close", async () => {
+  it("lets the accountant enter output and refuses create, claim, complete, approve, and close", async () => {
     const id = seedOrder();
     seedStage(id, "cut", 2);
     holders.session = sessionOf("accountant");
     const entered = await answered(await addStageOutput(env, request({ quantity: "10" }), id, "cut"));
     expect(entered.status).toBe(200);
+    expect((await answered(await claimWorkOrder(env, request(), id))).status).toBe(403);
     expect((await answered(await completeStage(env, request({ scrapKind: "mono_film", scrapQuantity: "0" }), id, "cut"))).status).toBe(403);
     expect((await answered(await createWorkOrder(env, request({ origin: "stock" })))).status).toBe(403);
     expect((await answered(await approveWorkOrder(env, request(), id))).status).toBe(403);

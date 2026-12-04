@@ -1,10 +1,8 @@
 import { useState } from "react";
-import { labelFor } from "../../../labels/index.ts";
+import { labelFor, labelMap } from "../../../labels/index.ts";
 import { Drawer, SmartDate } from "../../platform/public.ts";
 import { formatQuantity, unitText } from "./format.ts";
 import type { MaterialOption, ProductionRights, WorkOrderHistoryView, WorkOrderView } from "./types.ts";
-
-const SCRAP_KINDS = ["laminated_film", "mono_film", "blown_plastic"] as const;
 
 function stateTone(state: WorkOrderView["state"]): string {
   if (state === "done") return "is-success";
@@ -16,6 +14,7 @@ function stateTone(state: WorkOrderView["state"]): string {
 function historyLabel(field: string): string {
   if (field === "priority") return labelFor("production_badge", "priority");
   if (field === "pause") return labelFor("job_card_state", "paused");
+  if (field === "claim") return labelFor("job_card_state", "claimed");
   return field;
 }
 
@@ -23,6 +22,10 @@ function historyValue(entry: WorkOrderHistoryView): string {
   if (entry.reason !== null && entry.reason !== "") return entry.reason;
   if (entry.field === "priority") {
     return entry.after === "1" ? labelFor("production_badge", "on") : labelFor("production_badge", "off");
+  }
+  if (entry.field === "claim" && entry.after !== null) {
+    const table: Readonly<Record<string, string>> = labelMap("work_step");
+    return table[entry.after] ?? entry.after;
   }
   return entry.after ?? "—";
 }
@@ -34,9 +37,8 @@ export function WorkOrderDrawer({
   onClose,
   onApprove,
   onSaveMaterials,
-  onAddOutput,
+  onSaveLaminateTarget,
   onCorrectOutput,
-  onCompleteStage,
   onIssue,
   onSetPriority,
   onPause,
@@ -53,9 +55,8 @@ export function WorkOrderDrawer({
   onClose: () => void;
   onApprove: () => void;
   onSaveMaterials: (lines: { materialId: string; quantity: number }[]) => void;
-  onAddOutput: (stage: string, quantity: number) => void;
+  onSaveLaminateTarget: (target: number | null) => void;
   onCorrectOutput: (stage: string, quantity: number) => void;
-  onCompleteStage: (stage: string, scrap: { kind: string; quantity: number }) => void;
   onIssue: (payload: { materialId: string; quantity: number; note?: string }) => void;
   onSetPriority: (priority: boolean) => void;
   onPause: (reason: string) => void;
@@ -67,21 +68,16 @@ export function WorkOrderDrawer({
   pending: boolean;
 }) {
   const orderCode = order.code;
-  const openStages = order.stages.filter((stage) => !stage.done);
-  const [entryStage, setEntryStage] = useState(openStages[0]?.stage ?? "");
-  const activeStage = openStages.some((stage) => stage.stage === entryStage)
-    ? entryStage
-    : (openStages[0]?.stage ?? "");
-  const running = order.state === "ready" || order.state === "in_progress";
-  const canReport = rights.report && running && !order.paused && openStages.length > 0;
+  const [laminateTarget, setLaminateTarget] = useState(
+    order.laminateTarget === null ? "" : String(order.laminateTarget),
+  );
   const canCorrect =
     rights.correct &&
     order.state !== "cancel" &&
     !order.paused &&
     order.stages.length > 0;
-  const correctStage = order.stages.some((stage) => stage.stage === entryStage)
-    ? entryStage
-    : (order.stages[0]?.stage ?? "");
+  const [correctStage, setCorrectStage] = useState(order.stages[0]?.stage ?? "");
+  const running = order.state === "ready" || order.state === "in_progress";
   const showCancel = order.canCancel && rights.cancel;
   const showApprove = order.canApprove && rights.create;
   const showClose = order.canClose && rights.create;
@@ -173,12 +169,12 @@ export function WorkOrderDrawer({
                       {stage.targetQuantity === null ? "—" : formatQuantity(stage.targetQuantity, order.unit)}
                     </td>
                     <td className="center">
-                      <span className={`production-pill ${stage.done ? "is-success" : "is-muted"}`}>
+                      <span className={`production-pill ${stage.done ? "is-success" : stage.claimed ? "is-active" : "is-muted"}`}>
                         {stage.done
                           ? labelFor("job_card_state", "finished")
-                          : stage.outputQuantity > 0
-                            ? labelFor("work_order_state", "in_progress")
-                            : labelFor("production_badge", "waiting")}
+                          : stage.claimed
+                            ? labelFor("job_card_state", "running")
+                            : labelFor("job_card_state", "open")}
                       </span>
                     </td>
                     <td className="num" data-testid={`production-stage-scrap-${stage.stage}`}>
@@ -188,95 +184,6 @@ export function WorkOrderDrawer({
                 ))}
               </tbody>
             </table>
-
-            {canReport ? (
-              <>
-                <form
-                  className="production-form"
-                  data-testid="production-stage-form"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const data = new FormData(event.currentTarget);
-                    onAddOutput(String(data.get("stage") ?? activeStage), Number(data.get("quantity") ?? 0));
-                  }}
-                >
-                  <select
-                    name="stage"
-                    data-testid="production-stage-select"
-                    aria-label={labelFor("entity", "job_card")}
-                    value={activeStage}
-                    onChange={(event) => setEntryStage(event.target.value)}
-                  >
-                    {openStages.map((stage) => (
-                      <option key={stage.id} value={stage.stage}>
-                        {labelFor("work_step", stage.stage)}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    name="quantity"
-                    data-testid="production-stage-output"
-                    aria-label={labelFor("field", "stage_output")}
-                    placeholder={labelFor("field", "stage_output")}
-                    inputMode="decimal"
-                  />
-                  <button type="submit" className="button button--secondary" data-testid="production-stage-add">
-                    {labelFor("action", "record_stage_output")}
-                  </button>
-                </form>
-
-                {rights.complete ? (
-                  <form
-                    className="production-form"
-                    data-testid="production-complete-form"
-                    onSubmit={(event) => {
-                      event.preventDefault();
-                      const data = new FormData(event.currentTarget);
-                      onCompleteStage(String(data.get("stage") ?? activeStage), {
-                        kind: String(data.get("scrapKind") ?? SCRAP_KINDS[0]),
-                        quantity: Number(data.get("scrapQuantity") ?? 0),
-                      });
-                    }}
-                  >
-                    <select
-                      name="stage"
-                      data-testid="production-complete-stage"
-                      aria-label={labelFor("entity", "job_card")}
-                      defaultValue={activeStage}
-                    >
-                      {openStages.map((stage) => (
-                        <option key={stage.id} value={stage.stage}>
-                          {labelFor("work_step", stage.stage)}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      name="scrapKind"
-                      data-testid="production-complete-kind"
-                      aria-label={labelFor("field", "scrap_kg")}
-                      defaultValue={SCRAP_KINDS[0]}
-                    >
-                      {SCRAP_KINDS.map((kind) => (
-                        <option key={kind} value={kind}>
-                          {labelFor("scrap_kind", kind)}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      name="scrapQuantity"
-                      data-testid="production-complete-kg"
-                      aria-label={labelFor("field", "scrap_kg")}
-                      placeholder={labelFor("field", "scrap_kg")}
-                      inputMode="decimal"
-                    />
-                    <button type="submit" className="button button--primary" data-testid="production-stage-complete">
-                      {labelFor("action", "complete_stage")}
-                    </button>
-                  </form>
-                ) : null}
-
-              </>
-            ) : null}
 
             {canCorrect ? (
               <form
@@ -292,7 +199,8 @@ export function WorkOrderDrawer({
                   name="stage"
                   data-testid="production-correct-stage"
                   aria-label={labelFor("entity", "job_card")}
-                  defaultValue={correctStage}
+                  value={correctStage}
+                  onChange={(event) => setCorrectStage(event.target.value)}
                 >
                   {order.stages.map((stage) => (
                     <option key={stage.id} value={stage.stage}>
@@ -310,6 +218,32 @@ export function WorkOrderDrawer({
                 <button type="submit" className="button button--secondary" data-testid="production-correct-submit">
                   {labelFor("action", "correct_step")}
                 </button>
+              </form>
+            ) : null}
+            {order.hasLaminate ? (
+              <form
+                className="production-form"
+                data-testid="production-laminate-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const text = laminateTarget.trim();
+                  onSaveLaminateTarget(text === "" ? null : Number(text));
+                }}
+              >
+                <span className="production-form__label">{labelFor("field", "laminate_target")}</span>
+                <input
+                  data-testid="production-laminate-target"
+                  aria-label={labelFor("field", "laminate_target")}
+                  inputMode="decimal"
+                  value={laminateTarget}
+                  disabled={!order.canApprove}
+                  onChange={(event) => setLaminateTarget(event.target.value)}
+                />
+                {order.canApprove ? (
+                  <button type="submit" className="button button--secondary" data-testid="production-laminate-save">
+                    {labelFor("action", "save")}
+                  </button>
+                ) : null}
               </form>
             ) : null}
           </div>

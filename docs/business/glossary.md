@@ -1235,10 +1235,19 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `action/correct_step` | Sửa báo cáo | The button that lowers a stage's running output. |
 | `action/record_stage_output` | Ghi sản lượng | The button that adds the accountant's day-end number to one stage's running total. |
 | `action/complete_stage` | Hoàn tất bước | The explicit completion tick that closes one stage and records its one scrap weigh. |
-| `action/mark_priority` | Đánh dấu ưu tiên | The button that puts every card of one order ahead in its waiting row. |
+| `action/mark_priority` | Đánh dấu ưu tiên | The button that puts one order's card ahead in its column waiting queue. |
 | `action/clear_priority` | Bỏ ưu tiên | The button that removes the priority tag from every card of one order. |
-| `action/pause_work_order` | Tạm dừng lệnh | The button that pauses the whole order and drops every card to its waiting row with the reason. |
+| `action/pause_work_order` | Tạm dừng lệnh | The button that pauses the whole order and moves its card to the top of its waiting queue with the reason. |
 | `action/resume_work_order` | Tiếp tục lệnh | The button that clears the pause and returns every card to its own row. |
+| `action/issue_work_order` | Phát | The board button that issues BOM materials and moves a draft card to its first stage waiting queue. |
+| `action/claim_stage` | Nhận | The board button that claims a waiting card and turns it active. |
+| `action/continue_stage` | Tiếp tục | The board button that re-claims a paused card and turns it active. |
+| `action/report_stage_output` | Báo SL | The board button that opens the output modal on an active card. |
+| `action/pause_stage` | Dừng | The board button that pauses an active card with a required reason. |
+| `action/save_partial_output` | Lưu tạm | The modal button that adds the day's number and keeps the card active. |
+| `action/complete_stage_output` | Hoàn tất | The modal button that closes the stage and moves the card to the next stage waiting queue. |
+| `action/complete_and_close` | Hoàn tất & Đóng lệnh | The modal button on the final step that closes the stage, closes the order, and removes the card. |
+| `action/claim_locked` | Khóa | The disabled board button on an accessory card held by Gate 2 `Chờ tất toán`. |
 | `action/save_materials` | Lưu vật tư | The button that stores the edited BOM issue quantities of a draft work order. |
 | `action/issue_material` | Xuất bổ sung | The button that posts one supplementary material issue on a ready or running work order. |
 | `field/work_order_search` | Tìm lệnh, sản phẩm, khách hàng | The search placeholder on the `/production` board. |
@@ -1253,6 +1262,7 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `field/scrap_kg` | Phế liệu (kg) | The one scrap weight a stage records at its completion tick. |
 | `field/rework_reason` | Lý do lên bù | The required reason note of a rework order. |
 | `field/work_order_note` | Ghi chú lệnh | The free note of a work order, and the required reason of a rework order. |
+| `field/laminate_target` | SL ghép (m) | The suggested laminate target in metres, editable at create and while the order is draft. |
 | `field/created_date` | Ngày tạo | The creation date column of a list screen. |
 | `error/invalid_work_order_state` | Lệnh sản xuất không cho phép thao tác này | The action does not fit the work order's state. |
 | `error/missing_scrap_weigh` | Chưa cân phế liệu cho bước làm | A step reports without its scrap weigh, including an explicit zero. |
@@ -1280,6 +1290,8 @@ rows of §2.3, §4, §9, and §14; this table adds only what the board and the d
 | `production_badge/waiting` | Chờ làm | The row title over the cards that carry no output, and the stage status before its first number. |
 | `production_badge/on` | Bật | The priority history value after the tag is attached. |
 | `production_badge/off` | Tắt | The priority history value after the tag is removed. |
+| `production_filter/all` | Tất cả | The board filter tab that shows every card. |
+| `production_filter/stock` | Bù kho | The board filter tab that shows stock replenishment orders. |
 | `empty/work_orders` | Chưa có lệnh sản xuất | The sentence the board column shows when it holds no card. |
 
 ## 30. Quotation quick-exception chips

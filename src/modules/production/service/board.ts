@@ -1,5 +1,11 @@
 import type { Env } from "../../platform/public.ts";
-import { listMaterials, listProducts, readBomLines, type CatalogProduct } from "../../catalog/public.ts";
+import {
+  listMaterials,
+  listProducts,
+  readBomLines,
+  readProducts,
+  type CatalogProduct,
+} from "../../catalog/public.ts";
 import { gate2Refusal, listOrderViews, type OrderView } from "../../sales/public.ts";
 import { toQuantity } from "../../supply/public.ts";
 import {
@@ -7,6 +13,7 @@ import {
   productUnit,
   stagePlan,
   stepPlan,
+  suggestLaminateTargetMicros,
   type Stage,
   type WorkOrderOrigin,
 } from "../model/production.ts";
@@ -14,10 +21,10 @@ import { json, withSession } from "./session.ts";
 import { listFlagRows, listStageRows, listWorkOrderRows, type FlagRow, type StageRow, type WorkOrderRow } from "./store.ts";
 import { productionBoardView, productionOptionsView } from "./views.ts";
 import type {
+  BoardCard,
+  BoardColumn,
   MaterialOption,
   SalesOrderOption,
-  StageCard,
-  StageColumn,
   StockProductOption,
 } from "../views/types.ts";
 
@@ -67,76 +74,166 @@ export function settlementBlocked(order: WorkOrderRow, sales: SalesIndex): boole
 
 const NOT_CLOSED = new Set(["ready", "in_progress"]);
 
-function stageCardsOf(
+export type BoardColumnId = "draft" | Stage;
+
+export type BoardCardPlacement = {
+  column: BoardColumnId;
+  order: WorkOrderRow;
+  current: StageRow | null;
+  flag: FlagRow;
+  salesOrder: OrderView | null;
+  laminateTargetMicros: number | null;
+  laminateTargetSuggested: boolean;
+};
+
+export function currentStageOf(stages: readonly StageRow[]): StageRow | null {
+  const open = [...stages].sort((left, right) => left.sequence - right.sequence);
+  return open.find((stage) => stage.doneAt === null) ?? open[open.length - 1] ?? null;
+}
+
+export function suggestTargetFor(
+  product: CatalogProduct | undefined,
+  quantityMicros: number,
+): number | null {
+  return suggestLaminateTargetMicros(quantityMicros, product?.spec.cutPitchMm ?? null);
+}
+
+function planHasLaminate(order: WorkOrderRow, stages: readonly StageRow[]): boolean {
+  if (stages.some((stage) => stage.stage === "laminate")) return true;
+  return order.productGroup === "laminated_roll";
+}
+
+function placementOf(
   order: WorkOrderRow,
   stages: readonly StageRow[],
   flag: FlagRow,
   sales: SalesIndex,
-): StageCard[] {
-  const unit = productUnit(order.productGroup);
+  products: Map<string, CatalogProduct>,
+): BoardCardPlacement | null {
   const salesOrder = order.salesOrderId === null ? null : (sales.byOrderId.get(order.salesOrderId) ?? null);
-  const unitOf = (value: number): number => toQuantity(value);
-  return stages.map((stage) => {
-      const done = stage.doneAt !== null;
-      const blocked = stage.stage === "accessories" && !done && settlementBlocked(order, sales);
-      return {
-        id: order.id,
-        orderCode: order.code,
-        stage: stage.stage,
-        productName: order.productName,
-        customerName: salesOrder?.customer.name ?? null,
-        quantity: unitOf(order.quantityMicros),
-        unit,
-        outputQuantity: unitOf(stage.outputMicros),
-        targetQuantity:
-          stage.stage === "accessories"
-            ? unitOf(stageTargetMicros(order, stages, stage.stage) ?? 0)
-            : null,
-        done,
-        priority: flag.priority,
-        paused: flag.pausedAt !== null,
-        pauseReason: flag.pauseReason,
-        awaitingSettlement: blocked,
-        createdAt: order.createdAt.toISOString(),
-      };
-    });
-}
-
-function rowOf(card: StageCard): "waiting" | "doing" {
-  if (card.paused) return "waiting";
-  if (card.done) return "doing";
-  if (card.awaitingSettlement) return "waiting";
-  return card.outputQuantity > 0 ? "doing" : "waiting";
-}
-
-function orderCards(left: StageCard, right: StageCard): number {
-  if (left.done !== right.done) return left.done ? 1 : -1;
-  if (left.priority !== right.priority) return left.priority ? -1 : 1;
-  if (left.createdAt !== right.createdAt) return left.createdAt < right.createdAt ? -1 : 1;
-  return left.orderCode.localeCompare(right.orderCode);
-}
-
-function columnsOf(cards: readonly StageCard[]): StageColumn[] {
-  const stages: Stage[] = ["laminate", "cut", "accessories"];
-  return stages.map((stage) => {
-    const own = cards.filter((card) => card.stage === stage).sort(orderCards);
+  const product = products.get(order.productId);
+  if (order.state === "draft") {
+    const hasLaminate = planHasLaminate(order, stages);
+    const suggestion = hasLaminate ? suggestTargetFor(product, order.quantityMicros) : null;
     return {
-      stage,
-      waiting: own.filter((card) => rowOf(card) === "waiting"),
-      doing: own.filter((card) => rowOf(card) === "doing"),
+      column: "draft",
+      order,
+      current: null,
+      flag,
+      salesOrder,
+      laminateTargetMicros: hasLaminate ? (order.laminateTargetMicros ?? suggestion) : null,
+      laminateTargetSuggested: hasLaminate && order.laminateTargetMicros === null && suggestion !== null,
     };
-  });
+  }
+  const current = currentStageOf(stages);
+  if (current === null) return null;
+  const suggestion =
+    current.stage === "laminate" ? suggestTargetFor(product, order.quantityMicros) : null;
+  return {
+    column: current.stage,
+    order,
+    current,
+    flag,
+    salesOrder,
+    laminateTargetMicros:
+      current.stage === "laminate" ? (order.laminateTargetMicros ?? suggestion) : null,
+    laminateTargetSuggested:
+      current.stage === "laminate" && order.laminateTargetMicros === null && suggestion !== null,
+  };
 }
+
+export function cardActive(placement: Pick<BoardCardPlacement, "current" | "flag">): boolean {
+  return (
+    placement.current !== null &&
+    placement.current.claimedAt !== null &&
+    placement.flag.pausedAt === null
+  );
+}
+
+function cardTargetMicros(placement: BoardCardPlacement, stages: readonly StageRow[]): number | null {
+  if (placement.column === "draft") return null;
+  if (placement.column === "laminate") return placement.laminateTargetMicros;
+  if (placement.column === "cut") return placement.order.quantityMicros;
+  return accessoryTargetMicros(
+    placement.order.quantityMicros,
+    stages.find((stage) => stage.stage === "cut")?.outputMicros ?? null,
+  );
+}
+
+function cardUnitOf(placement: BoardCardPlacement): string {
+  if (placement.column === "draft") return productUnit(placement.order.productGroup);
+  if (placement.column === "laminate") return "meter";
+  return "piece";
+}
+
+function cardOutputMicros(placement: BoardCardPlacement): number {
+  if (placement.column === "draft" || placement.current === null) return 0;
+  return placement.current.outputMicros;
+}
+
+function orderPlacements(left: BoardCardPlacement, right: BoardCardPlacement): number {
+  const leftActive = cardActive(left);
+  const rightActive = cardActive(right);
+  if (leftActive !== rightActive) return leftActive ? -1 : 1;
+  const leftPaused = left.flag.pausedAt !== null;
+  const rightPaused = right.flag.pausedAt !== null;
+  if (leftPaused !== rightPaused) return leftPaused ? -1 : 1;
+  if (leftPaused && rightPaused) {
+    const leftAt = left.flag.pausedAt?.getTime() ?? 0;
+    const rightAt = right.flag.pausedAt?.getTime() ?? 0;
+    if (leftAt !== rightAt) return rightAt - leftAt;
+  }
+  if (left.flag.priority !== right.flag.priority) return left.flag.priority ? -1 : 1;
+  if (left.order.createdAt.getTime() !== right.order.createdAt.getTime()) {
+    return right.order.createdAt.getTime() - left.order.createdAt.getTime();
+  }
+  return right.order.code.localeCompare(left.order.code);
+}
+
+function cardOf(placement: BoardCardPlacement, stages: readonly StageRow[], sales: SalesIndex): BoardCard {
+  const { order, current, flag, salesOrder } = placement;
+  const unit = cardUnitOf(placement);
+  const targetMicros = cardTargetMicros(placement, stages);
+  const blocked =
+    placement.column === "accessories" &&
+    current !== null &&
+    current.doneAt === null &&
+    settlementBlocked(order, sales);
+  const unitOf = (value: number): number => toQuantity(value);
+  return {
+    id: order.id,
+    orderCode: order.code,
+    column: placement.column,
+    stage: current?.stage ?? null,
+    productName: order.productName,
+    customerName: salesOrder?.customer.name ?? null,
+    origin: order.origin,
+    quantity: unitOf(order.quantityMicros),
+    unit,
+    outputQuantity: unitOf(cardOutputMicros(placement)),
+    targetQuantity: targetMicros === null ? null : unitOf(targetMicros),
+    laminateTargetSuggested: placement.laminateTargetSuggested,
+    active: cardActive(placement),
+    priority: flag.priority,
+    paused: flag.pausedAt !== null,
+    pauseReason: flag.pauseReason,
+    awaitingSettlement: blocked,
+    createdAt: order.createdAt.toISOString(),
+  };
+}
+
+const BOARD_COLUMNS: BoardColumnId[] = ["draft", "laminate", "cut", "accessories"];
 
 export async function productionBoard(env: Env, request: Request): Promise<Response> {
   return withSession(env, request, { screen: true }, async () => {
     const rows = await listWorkOrderRows(env);
-    const live = rows.filter((row) => NOT_CLOSED.has(row.state));
+    const live = rows.filter((row) => row.state === "draft" || NOT_CLOSED.has(row.state));
     const ids = live.map((row) => row.id);
-    const [stages, flags, sales] = await Promise.all([
+    const [stages, flags, sales, products] = await Promise.all([
       listStageRows(env, ids),
       listFlagRows(env, ids),
       readSalesIndex(env),
+      readProducts(env, [...new Set(live.map((row) => row.productId))]),
     ]);
     const stagesByOrder = new Map<string, StageRow[]>();
     for (const stage of stages) {
@@ -145,13 +242,22 @@ export async function productionBoard(env: Env, request: Request): Promise<Respo
       stagesByOrder.set(stage.workOrderId, list);
     }
     const flagsByOrder = new Map(flags.map((flag) => [flag.workOrderId, flag]));
-    const cards: StageCard[] = [];
+    const placed: BoardCardPlacement[] = [];
     for (const row of live) {
       const flag = flagsByOrder.get(row.id);
       if (flag === undefined) continue;
-      cards.push(...stageCardsOf(row, stagesByOrder.get(row.id) ?? [], flag, sales));
+      const own = stagesByOrder.get(row.id) ?? [];
+      const placement = placementOf(row, own, flag, sales, products);
+      if (placement !== null) placed.push(placement);
     }
-    return json({ board: productionBoardView(columnsOf(cards)) }, 200);
+    const columns: BoardColumn[] = BOARD_COLUMNS.map((column) => {
+      const own = placed.filter((placement) => placement.column === column);
+      const cards = own
+        .sort(orderPlacements)
+        .map((placement) => cardOf(placement, stagesByOrder.get(placement.order.id) ?? [], sales));
+      return { column, cards };
+    });
+    return json({ board: productionBoardView(columns) }, 200);
   });
 }
 
@@ -180,15 +286,21 @@ export async function productionOptions(env: Env, request: Request): Promise<Res
           if (product === undefined || !product.hasBom) return false;
           return (bom.get(line.productId) ?? []).length > 0;
         })
-        .map((line) => ({
-          id: line.id,
-          productId: line.productId,
-          productName: line.productName,
-          productGroup: line.productGroup,
-          quantity: line.quantity,
-          unit: productUnit(line.productGroup),
-          route: line.route,
-        }));
+        .map((line) => {
+          const product = catalog.get(line.productId);
+          const needsLaminate = planFor(product, "sales", line.route).includes("laminate");
+          const suggestion = needsLaminate ? suggestTargetFor(product, line.quantityMicros) : null;
+          return {
+            id: line.id,
+            productId: line.productId,
+            productName: line.productName,
+            productGroup: line.productGroup,
+            quantity: line.quantity,
+            unit: productUnit(line.productGroup),
+            route: line.route,
+            laminateTargetSuggestion: suggestion === null ? null : toQuantity(suggestion),
+          };
+        });
       if (lines.length === 0) continue;
       salesOrders.push({
         id: order.id,

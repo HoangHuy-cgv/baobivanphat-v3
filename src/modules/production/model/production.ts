@@ -153,6 +153,12 @@ export function requiredMicros(bomQuantityMicros: number, producedMicros: number
   return Math.round((bomQuantityMicros * producedMicros) / MICROS);
 }
 
+export function suggestLaminateTargetMicros(quantityMicros: number, cutPitchMm: number | null): number | null {
+  if (cutPitchMm === null || !Number.isFinite(cutPitchMm) || cutPitchMm <= 0) return null;
+  if (quantityMicros <= 0) return null;
+  return Math.round((quantityMicros * cutPitchMm) / 1000);
+}
+
 export function proratedRequirement(planMicros: number, producedMicros: number, orderedMicros: number): number {
   if (producedMicros <= 0 || orderedMicros <= 0) return 0;
   return Math.round((planMicros * producedMicros) / orderedMicros);
