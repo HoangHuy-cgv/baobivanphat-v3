@@ -65,7 +65,7 @@ function req(body?: unknown): Request {
   return new Request("http://local/api/inventory", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
   });
 }
 

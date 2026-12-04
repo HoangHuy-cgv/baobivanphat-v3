@@ -60,7 +60,7 @@ function request(query = "", init: { body?: unknown; method?: string; itemId?: s
   return new Request(`http://local${route}${query}`, {
     method: init.method ?? (init.body === undefined ? "GET" : "POST"),
     headers: { "content-type": "application/json" },
-    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    body: init.body === undefined ? null : JSON.stringify(init.body),
   });
 }
 

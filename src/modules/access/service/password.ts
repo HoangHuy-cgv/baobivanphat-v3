@@ -39,6 +39,7 @@ export const passwordGuard: ApiGate = async (context, next) => {
   const refused = await refuseUntilPasswordChanged(context.env, context.req.raw);
   if (refused) return refused;
   await next();
+  return;
 };
 
 export async function clearPasswordChangeRequired(

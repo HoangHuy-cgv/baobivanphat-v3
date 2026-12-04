@@ -134,17 +134,17 @@ export default function PurchasePage() {
 
   const handleCreatePo = async (payload: {
     origin: "order" | "stock";
-    salesOrderId?: string;
+    salesOrderId?: string | undefined;
     supplierId: string;
     unit: "van_phat" | "blowing_machine";
-    note?: string;
+    note?: string | undefined;
     lines: Array<{
       kind: "printed_film" | "plain_film" | "accessory" | "pouch";
-      materialId?: string | null;
-      salesOrderLineId?: string | null;
+      materialId?: string | null | undefined;
+      salesOrderLineId?: string | null | undefined;
       quantity: number;
       unitPrice: number;
-      unit?: "meter" | "kg" | "piece" | "roll";
+      unit?: "meter" | "kg" | "piece" | "roll" | undefined;
     }>;
   }) => {
     const res = await apiFetch("/api/purchase/orders", {
@@ -211,7 +211,7 @@ export default function PurchasePage() {
     receiptId: string;
     reason: "wrong_spec" | "damaged" | "print_error";
     proofPhotoKey: string;
-    note?: string;
+    note?: string | undefined;
     lines: Array<{ lineId: string; quantity: number }>;
     draft: boolean;
   }) => {
@@ -247,12 +247,12 @@ export default function PurchasePage() {
   };
 
   const handleCreatePrintJob = async (payload: {
-    supplierId?: string;
-    note?: string;
+    supplierId?: string | undefined;
+    note?: string | undefined;
     lines: Array<{
       salesOrderLineId: string;
       quantity: number;
-      unitPrice?: number | null;
+      unitPrice?: number | null | undefined;
     }>;
   }) => {
     const res = await apiFetch("/api/purchase/print-jobs", {

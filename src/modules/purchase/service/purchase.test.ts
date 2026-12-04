@@ -81,7 +81,7 @@ function req(body?: unknown, init: { type?: string; raw?: Uint8Array; length?: n
   return new Request("http://local/api/purchase", {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
   });
 }
 

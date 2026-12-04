@@ -112,7 +112,7 @@ describe("csrf origin check", () => {
 
   async function unsafeRequest(
     method: string,
-    headers?: Record<string, string>,
+    headers: Record<string, string> = {},
   ): Promise<Response> {
     return csrfTestApp().request("/api/write", { method, headers });
   }

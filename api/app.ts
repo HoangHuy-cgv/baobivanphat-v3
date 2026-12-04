@@ -124,6 +124,7 @@ export function createApp(modules: ModuleRoutes[]) {
       }
     }
     await next();
+    return;
   });
   app.onError((error, context) => {
     if (isInputError(error)) {

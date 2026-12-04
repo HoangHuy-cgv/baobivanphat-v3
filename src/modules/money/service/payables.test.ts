@@ -34,7 +34,7 @@ function req(body?: unknown, method = "POST"): Request {
   return new Request("http://local/api/money", {
     method,
     headers: { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    body: body === undefined ? null : JSON.stringify(body),
   });
 }
 

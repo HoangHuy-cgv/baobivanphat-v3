@@ -69,7 +69,7 @@ export async function handleAuth(env: Env, request: Request): Promise<Response> 
 export async function readSession(env: Env, request: Request): Promise<Actor | null> {
   const session = await authFor(env).api.getSession({ headers: request.headers });
   if (!session) return null;
-  const user: { id: string; name: string; phoneNumber?: string | null } = session.user;
+  const user: { id: string; name: string; phoneNumber?: string | null | undefined } = session.user;
   return { userId: user.id, phone: user.phoneNumber ?? null, name: user.name };
 }
 

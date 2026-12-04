@@ -7,7 +7,7 @@ import { apiFetch } from "../src/modules/platform/public.ts";
 import "../src/modules/platform/public.css";
 
 type ShellRoute = {
-  Component: RouteObject["Component"];
+  Component: NonNullable<RouteObject["Component"]>;
   loader?: RouteObject["loader"];
   action?: RouteObject["action"];
 };
@@ -40,8 +40,8 @@ const router = createBrowserRouter([
   {
     path: "/",
     Component: shell.Component,
-    loader: shell.loader,
-    action: shell.action,
+    ...(shell.loader === undefined ? {} : { loader: shell.loader }),
+    ...(shell.action === undefined ? {} : { action: shell.action }),
     shouldRevalidate: ({ actionResult, defaultShouldRevalidate }) =>
       (actionResult as { error?: string } | null)?.error === "offline"
         ? false

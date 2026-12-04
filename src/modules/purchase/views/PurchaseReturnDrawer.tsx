@@ -13,13 +13,13 @@ export function PurchaseReturnDrawer({
 }: {
   isOpen: boolean;
   order: PurchaseOrderView | null;
-  initialReceiptId?: string;
+  initialReceiptId?: string | undefined;
   onClose: () => void;
   onSubmit: (payload: {
     receiptId: string;
     reason: "wrong_spec" | "damaged" | "print_error";
     proofPhotoKey: string;
-    note?: string;
+    note?: string | undefined;
     lines: Array<{ lineId: string; quantity: number }>;
     draft: boolean;
   }) => Promise<void>;
