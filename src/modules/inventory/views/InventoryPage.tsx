@@ -60,6 +60,16 @@ function readGroup(params: URLSearchParams): StockGroup {
   return member(STOCK_GROUPS, value) ? value : "material";
 }
 
+/** Tabs on Kho Van Phat: the six reporting groups. `material` stays an API alias only, not a tab. */
+export const STOCK_TABS: readonly StockGroup[] = [
+  "printed_film",
+  "plain_film",
+  "supplies",
+  "scrap",
+  "pouch_ngcs",
+  "blowing_machine",
+];
+
 export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<InventoryLoaderData> {
   const me = await readScreenMe("inventory");
   if (me === null) return { allowed: false };
@@ -115,7 +125,8 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
 function groupLabel(group: StockGroup): string {
   if (group === "blowing_machine") return labelFor("accounting_unit", "blowing_machine");
   if (group === "pouch_ngcs") return labelFor("product_group", "tui_ngcs");
-  return labelFor("accounting_unit", "van_phat");
+  if (group === "material") return labelFor("accounting_unit", "van_phat");
+  return labelFor("stock_group", group);
 }
 
 function statusTone(status: StockStatus): "success" | "warning" | "danger" {
@@ -253,7 +264,7 @@ export default function InventoryPage() {
       </div>
       {view === "stock" ? (
         <div className="tabs" role="tablist" aria-label={labelFor("field", "product_group")}>
-          {STOCK_GROUPS.map((id) => (
+          {STOCK_TABS.map((id) => (
             <button
               key={id}
               type="button"

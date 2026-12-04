@@ -363,14 +363,16 @@ describe("stock balance", () => {
     expect(rowOf(rows, "m-split", "blowing_machine").minStock).toBe(3);
   });
 
-  it("reports scrap in the group of the warehouse that produced it", async () => {
-    material("m-scrap", "Phe lieu", "kg");
+  it("reports scrap as scrap in van_phat and as blowing_machine in the blowing warehouse", async () => {
+    material("m-scrap", "Phe lieu", "kg", "scrap");
     ledger({ materialId: "m-scrap", unit: "kg", micros: 4_000_000, move: "scrap_in" });
     ledger({ materialId: "m-scrap", warehouse: "blowing_machine", unit: "kg", micros: 2_000_000, move: "scrap_in" });
-    const vanPhat = await balance("?group=material");
+    const vanPhat = await balance("?group=scrap");
+    expect(vanPhat.map((row) => row.id)).toEqual(["m-scrap"]);
+    expect(rowOf(vanPhat, "m-scrap").group).toBe("scrap");
     const blowing = await balance("?group=blowing_machine");
-    expect(vanPhat.map((row) => row.id)).toContain("m-scrap");
-    expect(blowing.map((row) => row.id)).toContain("m-scrap");
+    expect(blowing.map((row) => row.id)).toEqual(["m-scrap"]);
+    expect(rowOf(blowing, "m-scrap", "blowing_machine").group).toBe("blowing_machine");
   });
 
   it("reports a ready-made pouch as the pouch group and a blowing stock as its own group", async () => {

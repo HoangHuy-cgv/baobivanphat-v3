@@ -73,7 +73,8 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
 
   await page.goto("/inventory");
   await expect(page.getByTestId("inventory-page")).toBeVisible();
-  await expect(page.getByTestId("inventory-tab-material")).toHaveAttribute("aria-selected", "true");
+  await page.getByTestId("inventory-tab-plain_film").click();
+  await expect(page.getByTestId("inventory-tab-plain_film")).toHaveAttribute("aria-selected", "true");
 
   const filmRow = page.getByTestId(`inventory-row-${filmId}`);
   await expect(filmRow).toBeVisible();
@@ -136,7 +137,7 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
   await page.getByTestId("inventory-tab-pouch_ngcs").click();
   await expect(page.getByTestId("inventory-table")).toContainText("Chưa có dữ liệu");
 
-  await page.getByTestId("inventory-tab-material").click();
+  await page.getByTestId("inventory-tab-plain_film").click();
   await expect(filmRow).toBeVisible();
 
   await test.step("an inactive item keeps a read-only stock card, and an unknown link still reports stock_item_not_found", async () => {
