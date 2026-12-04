@@ -1,0 +1,7 @@
+[glossary-shape] pass: 1 label rows, unique codes, unique texts, clean cells
+[one-list-table] pass: 1 views render list tables through CatalogTable
+[service-dates] pass: 0 services format no date by hand
+[labels-accessor] src/modules/m/views/BarrelUser.ts imports the generated registry through a barrel; use src/labels/index.ts
+[labels-accessor] src/modules/m/views/Hardcoded.tsx holds a Vietnamese literal with no accessor import; use labelFor/labelMap from src/labels/index.ts
+[labels-accessor] src/modules/m/views/barrel.ts imports the generated registry; use src/labels/index.ts
+text-diet: FAIL (3 violation(s))

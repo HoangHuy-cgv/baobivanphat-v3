@@ -30,6 +30,15 @@ export const QUOTATION_STATE_LABEL: Record<QuotationState, string> = labelMap("q
 
 A union member with no row fails `tsc` at that line. That is the coverage check.
 
+## Carve-outs
+
+- Tests (`*.test.*`, `*.spec.*`, helpers under `tests/`) may contain Vietnamese
+  literals: assertions and fixtures quote the exact UI text on purpose, and
+  registry reads there assert generation. `check-text-diet` C17 skips them.
+- Everything else that prints Vietnamese goes through the accessor, including
+  views, services, models, and formatting helpers. No carve-out exists for
+  those: a hardcoded literal there fails `check-text-diet` C17.
+
 ## Add a label
 
 1. Add the row to the glossary section that owns the concept.
