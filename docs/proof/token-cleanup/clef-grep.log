@@ -1,0 +1,2 @@
+$ grep -rin clef --exclude-dir=node_modules --exclude-dir=.git --exclude-dir=proof docs/ src/ scripts/ api/ app/ public/ tests/ drizzle/ eslint.config.js tsconfig.json 2>&1
+grep-exit=1 (1 = no hits)

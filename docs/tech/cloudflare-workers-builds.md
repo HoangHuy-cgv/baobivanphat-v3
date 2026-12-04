@@ -37,6 +37,9 @@ Workers Routes, and User read. **It does not include D1**, and
 `scripts/cloudflare/d1-bookmark.mjs` plus `scripts/d1-migrate-production.mjs`
 need D1. Select this custom token in the Build settings.
 
+Token rule: one token covers one account scope plus only the permissions for
+that one job; never use an All-accounts token.
+
 ### 1.2 Connect the repository
 
 Workers & Pages → `baobivanphat-v3` → Settings → Builds → Connect.
@@ -58,8 +61,8 @@ Add under Settings → Build → Build variables and secrets:
 | `GITHUB_READ_TOKEN` | Secret | a GitHub fine-grained PAT with read access to this repository (used only by the `deploy gate` step to skip the duplicate `pnpm check` when the PR head is green; without it every build runs the full check) |
 | `NODE_VERSION` | Variable | `24` (the repo needs `>=22.18`; 24 is the build-image default) |
 
-Select the `openbot` user token in **Settings → Build → API token** (source: Vault `CLOUDFLARE_API_TOKEN`). Do not also
-copy it into a build secret: one source of truth.
+Select the `Workers Builds - 2026-11-30 09:26` token in **Settings → Build → API token** (source: Vault `CLOUDFLARE_API_TOKEN`). Do not also
+copy it into a build secret, and never paste a token value into the repo: the Build settings selection is the single source of truth.
 
 `packageManager` is `pnpm@12.16.1`; the build scripts use corepack.
 
@@ -71,7 +74,7 @@ copy it into a build secret: one source of truth.
 - Deploy command: `bash scripts/cloudflare/deploy-production.sh`
 - Preview builds: **off**
 - Build caching: **on**
-- Build token: `openbot` (source: Vault `CLOUDFLARE_API_TOKEN`)
+- Build token: `Workers Builds - 2026-11-30 09:26` (selected in **Settings → Build → API token**; source: Vault `CLOUDFLARE_API_TOKEN`; never paste the token value into the repo)
 
 The production build runs, in order: verify the tree with `pnpm check`,
 bookmark D1, apply D1 migrations, build, deploy, smoke. If the gate, the bookmark
@@ -101,7 +104,7 @@ This skips docs, CI, and unit-test-only pushes. Preview builds stay off.
 ## 2. Cutover record
 
 Cutover completed 2026-11-28: steps 1–6 below are done; step 7 remains. The
-first live build used `openbot`, printed the D1 bookmark, deployed, and passed
+first live build used the then-selected build token, printed the D1 bookmark, deployed, and passed
 smoke (`ui=200 api=401`). One production build needed a one-time `cf` CLI
 bypass because the settings edit had set `last_deployed_from=api`; after that
 deploy, `last_deployed_from=cf_cli` and normal builds pass.
