@@ -9,6 +9,7 @@ import {
   ProductionError,
   type ScrapKind,
   type Stage,
+  type StockUnit,
 } from "../model/production.ts";
 import { isOneOf } from "../model/record.ts";
 import { loadContext, postMovements, workOrderMovement, type ProductionContext } from "./context.ts";
@@ -17,6 +18,7 @@ import { viewOf } from "./orders.ts";
 import {
   readSalesIndex,
   settlementBlocked,
+  currentStageOf,
   stageTargetMicros,
   type SalesIndex,
 } from "./board.ts";
@@ -59,6 +61,10 @@ function accessoryCheck(context: ProductionContext, sales: SalesIndex, next: num
   }
 }
 
+function stageUnit(stage: Stage, productGroup: string): StockUnit {
+  return stage === "laminate" ? "meter" : productUnit(productGroup);
+}
+
 function terminalOf(group: string): Stage | null {
   if (group === "laminated_roll") return "laminate";
   if (group === "laminated_pouch" || group === "tui_ngcs") return "cut";
@@ -71,7 +77,7 @@ export function addStageOutput(env: Env, request: Request, id: string, stageName
     const stage = stageOf(context, stageName);
     assertLive(context, stage);
     const body = await readBody(request);
-    const unit = productUnit(context.order.productGroup);
+    const unit = stageUnit(stage.stage, context.order.productGroup);
     const quantityMicros = parseQuantityMicros(body.quantity, unit);
     const next = stage.outputMicros + quantityMicros;
     const sales = await readSalesIndex(env);
@@ -125,7 +131,7 @@ export function correctStageOutput(env: Env, request: Request, id: string, stage
       throw new ProductionError("order_paused", "a paused work order corrects no stage");
     }
     const body = await readBody(request);
-    const unit = productUnit(context.order.productGroup);
+    const unit = stageUnit(stage.stage, context.order.productGroup);
     const next = parseQuantityMicros(body.quantity, unit, true);
     if (next > stage.outputMicros) {
       throw new ProductionError("invalid_quantity", "a correction never raises the reported output");
@@ -256,6 +262,57 @@ export function completeStage(env: Env, request: Request, id: string, stageName:
   });
 }
 
+export function claimWorkOrder(env: Env, request: Request, id: string): Promise<Response> {
+  return withSession(env, request, { screen: true, action: "claim_work_stage" }, async (session) => {
+    const context = await loadContext(env, id);
+    if (context.order.state !== "ready" && context.order.state !== "in_progress") {
+      throw new ProductionError("invalid_work_order_state", "only a ready or running work order is claimed");
+    }
+    const sales = await readSalesIndex(env);
+    const current = currentStageOf(context.stages);
+    if (current === null || current.doneAt !== null) {
+      throw new ProductionError("invalid_work_order_state", "a closed stage is not claimed again");
+    }
+    if (current.stage === "accessories" && settlementBlocked(context.order, sales)) {
+      throw new ProductionError(
+        "gate2_receivable_unpaid",
+        "an accessory stage waits until the order carries no receivable",
+      );
+    }
+    const seconds = Math.floor(Date.now() / 1000);
+    const statements: D1PreparedStatement[] = [
+      env.DB.prepare("update work_order_stage set claimed_at = ?, updated_at = ? where id = ?").bind(
+        seconds,
+        seconds,
+        current.id,
+      ),
+    ];
+    if (context.flag.pausedAt !== null) {
+      statements.push(
+        env.DB.prepare(
+          "update work_order_flag set paused_at = null, pause_reason = null, updated_at = ? where work_order_id = ?",
+        ).bind(seconds, id),
+        prepareChangeStatement(
+          env,
+          session.actor.userId,
+          { entity: "work_order", entityId: id, field: "pause", before: context.flag.pauseReason, after: null },
+          seconds,
+        ),
+      );
+    }
+    statements.push(
+      prepareChangeStatement(
+        env,
+        session.actor.userId,
+        { entity: "work_order", entityId: id, field: "claim", before: null, after: current.stage },
+        seconds,
+      ),
+    );
+    await env.DB.batch(statements);
+    return json({ order: await viewOf(env, await loadContext(env, id), sales) }, 200);
+  });
+}
+
 export function setPriority(env: Env, request: Request, id: string): Promise<Response> {
   return withSession(env, request, { screen: true, action: "mark_card_priority" }, async (session) => {
     const context = await loadContext(env, id);
@@ -303,6 +360,9 @@ export function pauseWorkOrder(env: Env, request: Request, id: string): Promise<
       env.DB.prepare(
         "update work_order_flag set paused_at = ?, pause_reason = ?, updated_at = ? where work_order_id = ?",
       ).bind(seconds, reason, seconds, id),
+      env.DB.prepare(
+        "update work_order_stage set claimed_at = null, updated_at = ? where work_order_id = ? and done_at is null",
+      ).bind(seconds, id),
       prepareChangeStatement(
         env,
         session.actor.userId,

@@ -14,6 +14,7 @@ export type WorkOrderRow = {
   printType: string;
   route: string | null;
   quantityMicros: number;
+  laminateTargetMicros: number | null;
   state: WorkOrderState;
   note: string | null;
   reworkOfId: string | null;
@@ -54,6 +55,7 @@ export type StageRow = {
   stage: Stage;
   sequence: number;
   outputMicros: number;
+  claimedAt: Date | null;
   doneAt: Date | null;
   scrapKind: ScrapKind | null;
   scrapMicros: number | null;
@@ -82,6 +84,7 @@ type OrderDbRow = {
   print_type: string;
   route: string | null;
   quantity_micros: number;
+  laminate_target_micros: number | null;
   state: WorkOrderState;
   note: string | null;
   rework_of_id: string | null;
@@ -109,6 +112,7 @@ function orderOf(row: OrderDbRow): WorkOrderRow {
     printType: row.print_type,
     route: row.route,
     quantityMicros: Number(row.quantity_micros),
+    laminateTargetMicros: row.laminate_target_micros === null ? null : Number(row.laminate_target_micros),
     state: row.state,
     note: row.note,
     reworkOfId: row.rework_of_id,
@@ -122,7 +126,7 @@ function orderOf(row: OrderDbRow): WorkOrderRow {
 
 const ORDER_COLUMNS =
   "id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, product_group, " +
-  "print_type, route, quantity_micros, state, note, rework_of_id, created_by, created_at, approved_at, done_at, updated_at";
+  "print_type, route, quantity_micros, laminate_target_micros, state, note, rework_of_id, created_by, created_at, approved_at, done_at, updated_at";
 
 export async function listWorkOrderRows(env: Env): Promise<WorkOrderRow[]> {
   const result = await env.DB.prepare(
@@ -215,7 +219,7 @@ export async function listStageRows(env: Env, workOrderIds: readonly string[]): 
   if (workOrderIds.length === 0) return [];
   const marks = workOrderIds.map(() => "?").join(",");
   const result = await env.DB.prepare(
-    `select id, work_order_id, stage, sequence, output_micros, done_at, scrap_kind, scrap_micros, ` +
+    `select id, work_order_id, stage, sequence, output_micros, claimed_at, done_at, scrap_kind, scrap_micros, ` +
       `reported_by, created_at, updated_at from work_order_stage where work_order_id in (${marks}) ` +
       `order by work_order_id, sequence`,
   )
@@ -226,6 +230,7 @@ export async function listStageRows(env: Env, workOrderIds: readonly string[]): 
       stage: Stage;
       sequence: number;
       output_micros: number;
+      claimed_at: number | null;
       done_at: number | null;
       scrap_kind: ScrapKind | null;
       scrap_micros: number | null;
@@ -239,6 +244,7 @@ export async function listStageRows(env: Env, workOrderIds: readonly string[]): 
     stage: row.stage,
     sequence: Number(row.sequence),
     outputMicros: Number(row.output_micros),
+    claimedAt: instant(row.claimed_at),
     doneAt: instant(row.done_at),
     scrapKind: row.scrap_kind,
     scrapMicros: row.scrap_micros === null ? null : Number(row.scrap_micros),

@@ -8,6 +8,7 @@ import {
   proratedRequirement,
   productUnit,
   stepPlan,
+  suggestLaminateTargetMicros,
   unusedMicros,
   ProductionError,
 } from "./production.ts";
@@ -107,5 +108,18 @@ describe("line production report", () => {
       producedMicros: 0,
       openWorkOrders: 0,
     });
+  });
+});
+
+describe("suggestLaminateTargetMicros", () => {
+  it("converts the run size through the cut pitch into metres", () => {
+    expect(suggestLaminateTargetMicros(40_000_000_000, 100)).toBe(4_000_000_000);
+    expect(suggestLaminateTargetMicros(1_000_000, 100)).toBe(100_000);
+  });
+
+  it("returns null without a usable cut pitch or run size", () => {
+    expect(suggestLaminateTargetMicros(40_000_000_000, null)).toBeNull();
+    expect(suggestLaminateTargetMicros(40_000_000_000, 0)).toBeNull();
+    expect(suggestLaminateTargetMicros(0, 100)).toBeNull();
   });
 });

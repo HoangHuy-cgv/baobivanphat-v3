@@ -181,23 +181,62 @@ Represents workshop processing for one confirmed `sales` order line (`Gate 1` & 
 
 | State (`state`) | Semantic Meaning |
 | :--- | :--- |
-| `draft` | `Nháp lệnh` created by Workshop Manager / Director; BOM issue quantities are editable, and nothing has left the warehouse. |
-| `ready` | `Sẵn sàng`; `Duyệt / Xuất vật tư` moved the order here and issued every BOM line at once (`stock_ledger_entry.move = 'issue'`, no reservation). Insufficient stock refuses the whole approve (`400 insufficient_raw_material`) and the order stays `draft`. |
+| `draft` | `Nháp lệnh` created by Workshop Manager / Director; BOM issue quantities and the laminate target are editable, and nothing has left the warehouse. |
+| `ready` | `Sẵn sàng`; `Phát` moved the order here and issued every BOM line at once (`stock_ledger_entry.move = 'issue'`, no reservation). Insufficient stock refuses the whole approve (`400 insufficient_raw_material`) and the order stays `draft`. |
 | `in_progress` | `Đang làm`; at least one stage carries output. A supplementary `issue` may post here or in `ready` as soon as a shortage appears. |
 | `done` | `Xong`; every stage took its completion tick and `Đóng lệnh` posted one `issue_return` for the unused quantity of each material. |
 | `cancel` | `Đã hủy`; allowed from `draft`, or from `ready` before any stage carries output, and a `ready` cancel posts the atomic `issue_return` for every issued quantity (`400 work_order_has_output` otherwise). |
 
 Rework uses a standard new `SX` started from the done order's `Lên bù` action (reason in `Ghi chú`, editable draft BOM issues, and `correct_step_report` on the overstated prior terminal stage so summed `produced_qty` never double-bills). The done order's drawer, still open after `Đóng lệnh`, is the entry point.
 
+**Laminate target.** `work_order.laminate_target_micros` stores the laminate target in metres for plans
+with a `laminate` step (`null` when the plan skips laminate). The app auto-suggests it at creation
+from the product cut pitch (`order quantity × cut_pitch_mm / 1000`, in metres); the user decides and
+may edit it during create and while the order is `draft`. It is a planning target only: completing a
+stage below its target is allowed (the shortfall is waste, recorded through the scrap weigh).
+
+**Active vs waiting.** `work_order_stage.claimed_at` distinguishes an active card from a waiting card
+and is never inferred from reported output in code. `Nhận` stamps it (the card turns active);
+`Dừng` clears it (the card returns to the waiting queue); completing a stage stamps the next stage
+only when work continues there. In-flight orders that predate the column keep their meaning through
+the backfill: a stage with output counts as active, a stage without output as waiting, unless the
+order is paused.
+
 ### 3.3 Desktop stage entry
 
-* The board has three stage columns, `Ghép màng`, `Cắt túi`, and `Phụ kiện`, with a doing row above a waiting row. One card exists per stage of the order's plan, every card repeats the `SX` code, and one order may sit in two columns at once. Drafts, done orders, and cancelled orders carry no card, and there is no done column.
-* Each stage holds one running output total. The accountant types the day's number at day end and the app adds it; no per-day row, time, machine, or operator is stored.
-* Only an explicit completion tick closes a stage, and that tick records one scrap weigh. The card stays under its column with `Xong` until `Đóng lệnh`, which keeps the close action reachable.
-* The workshop manager, the director, and the accountant may enter a stage number; only the director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume, approve, or close.
+* The board has four columns, `Lệnh sản xuất` for draft orders plus `Ghép màng`, `Cắt túi`, and
+  `Phụ kiện`. One card exists per order at its current stage: a draft card sits in `Lệnh sản xuất`,
+  and a live order sits in exactly one stage column, moving forward as stages complete. An order
+  whose plan has no laminate step never appears in `Ghép màng`. Done and cancelled orders carry no
+  card, and there is no done column.
+* Draft column (`Lệnh sản xuất`): a flat list of draft orders. The `Phát` button (director,
+  workshop_manager) issues BOM materials and moves the card to the first stage waiting queue.
+* Stage columns: a waiting card carries `Nhận` (or `Tiếp tục` when the order is paused) for
+  director/workshop_manager; the accountant, who reports but never claims, reports on a waiting
+  card directly through the same `Báo SL` modal. The accessories card of a `prepaid` or `postpaid`
+  order with a receivable stays locked with `Khóa` under Gate 2 `Chờ tất toán`. An active card carries `Báo SL`
+  for director/workshop_manager/accountant and `Dừng` for director/workshop_manager.
+* `Báo SL` adds the day's number cumulatively: `Lưu tạm` keeps the card active, while `Hoàn tất`
+  closes the stage with one scrap weigh (zero allowed) and moves the card to the next stage waiting
+  queue, or closes the order with `Hoàn tất & Đóng lệnh` on the final step. Completion is allowed
+  even when the total lands below target; the shortfall is waste. Closing the order posts one
+  `issue_return` per material for the unused quantity, removes the card, and opens the done
+  order's drawer (`Xong`) so correction and `Lên bù` stay reachable.
+* `Dừng` requires a reason, clears the claim, and moves the card to the top of its stage waiting
+  queue, newest-paused first. `Tiếp tục` re-claims it.
+* Each stage holds one running output total. The accountant types the day's number at day end and
+  the app adds it; no per-day row, time, machine, or operator is stored.
+* Units: `Lệnh sản xuất` follows the order unit; `Ghép màng` counts metres (m) against the laminate
+  target; `Cắt túi` and `Phụ kiện` count pieces (túi).
+* Sort order in each stage column: active cards first, then paused cards (newest first), then
+  priority cards, then normal waiting cards. The card border marks state: green while the card is
+  active, red while it waits paused or with priority, no accent otherwise.
+* The workshop manager, the director, and the accountant may enter a stage number; only the
+  director and the workshop manager may take the completion tick, mark `Ưu tiên`, pause, resume,
+  claim, approve, or close. The priority tag covers the card of its order and is written into the
+  order history. Pause stops the whole order.
 * Workers report outside the app. They claim no card, pause nothing, and resume nothing in the system.
 * `Phụ kiện` is one merged stage, not three. Its target is the `cut` running total, `cut` is entered first, an accessory total above the cut total is refused, and a cut correction below the reported accessories is refused. A `prepaid` or `postpaid` order with any receivable cannot report accessories and waits under `Chờ tất toán`; a `credit` order passes.
-* The priority tag covers every card of its order and is written into the order history. Pause stops the whole order and drops every card to its waiting row under `Tạm dừng` with the reason.
 
 ### 3.4 Material issue, scrap, and finished output
 

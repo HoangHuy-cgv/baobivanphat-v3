@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, readJson, tryReadJson, SmartDate } from "../../platform/public.ts";
+import { apiFetch, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
 import { can, readScreenMe, ScreenRefusal, type ActionCode, type Role } from "../../access/public.ts";
 import { CreateWorkOrderDrawer, type CreatePayload, type ReworkTarget } from "./CreateWorkOrderDrawer.tsx";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
 import { errorText, formatQuantity } from "./format.ts";
 import type {
+  BoardCard,
+  BoardColumn,
   ProductionBoardData,
   ProductionOptionsData,
   ProductionRights,
-  StageCard,
   WorkOrderView,
 } from "./types.ts";
 
@@ -31,6 +32,7 @@ function rightsOf(role: Role): ProductionRights {
     complete: allowed("complete_work_stage"),
     correct: allowed("correct_step_report"),
     create: allowed("create_work_order"),
+    claim: allowed("claim_work_stage"),
     cancel: allowed("cancel_draft_work_order"),
     priority: allowed("mark_card_priority"),
     pause: allowed("pause_work_order"),
@@ -64,9 +66,33 @@ export async function productionAction() {
 
 type DrawerState = { kind: "none" } | { kind: "create" } | { kind: "order" };
 
+type FilterKey = "all" | "priority" | "paused" | "settlement" | "stock";
+
+const FILTERS: { key: FilterKey; text: string }[] = [
+  { key: "all", text: labelFor("production_filter", "all") },
+  { key: "priority", text: labelFor("production_badge", "priority") },
+  { key: "paused", text: labelFor("job_card_state", "paused") },
+  { key: "settlement", text: labelFor("production_badge", "awaiting_settlement") },
+  { key: "stock", text: labelFor("production_filter", "stock") },
+];
+
+type ReportModal = {
+  order: WorkOrderView;
+  quantity: string;
+  scrapKind: string;
+  scrapQuantity: string;
+  pending: boolean;
+  error: string;
+};
+
 async function failureOf(response: Response): Promise<string> {
   const body = await tryReadJson<{ error?: string }>(response);
   return body?.error ?? "";
+}
+
+function columnTitle(column: BoardColumn): string {
+  if (column.column === "draft") return labelFor("entity", "work_order");
+  return labelFor("work_step", column.column);
 }
 
 export default function ProductionPage() {
@@ -76,20 +102,25 @@ export default function ProductionPage() {
   const [selected, setSelected] = useState<WorkOrderView | null>(null);
   const [rework, setRework] = useState<ReworkTarget | null>(null);
   const [createKey, setCreateKey] = useState(0);
+  const [filter, setFilter] = useState<FilterKey>("all");
   const [query, setQuery] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [report, setReport] = useState<ReportModal | null>(null);
+  const [pause, setPause] = useState<{ id: string; code: string; reason: string; pending: boolean } | null>(null);
 
   if (!data.allowed) return <ScreenRefusal screen="production" />;
 
   const { board, options, rights } = data;
   const needle = query.trim().toLocaleLowerCase("vi");
-  const visible = (cards: StageCard[]): StageCard[] => {
-    if (needle === "") return cards;
-    return cards.filter((card) =>
-      [card.orderCode, card.productName, card.customerName ?? ""].some((value) =>
-        value.toLocaleLowerCase("vi").includes(needle),
-      ),
+  const matches = (card: BoardCard): boolean => {
+    if (filter === "priority" && !card.priority) return false;
+    if (filter === "paused" && !card.paused) return false;
+    if (filter === "settlement" && !card.awaitingSettlement) return false;
+    if (filter === "stock" && card.origin !== "stock") return false;
+    if (needle === "") return true;
+    return [card.orderCode, card.productName, card.customerName ?? ""].some((value) =>
+      value.toLocaleLowerCase("vi").includes(needle),
     );
   };
 
@@ -128,6 +159,8 @@ export default function ProductionPage() {
     }
   };
 
+  const actOnCard = (action: () => Promise<Response>) => void run(action);
+
   const create = async (payload: CreatePayload) => {
     const response = await apiFetch("/api/production/orders", { method: "POST", json: payload });
     if (!response.ok) throw new Error(await failureOf(response));
@@ -153,17 +186,137 @@ export default function ProductionPage() {
     setDrawer({ kind: "create" });
   };
 
+  const openReport = async (card: BoardCard) => {
+    setError("");
+    const response = await apiFetch(`/api/production/orders/${card.id}`);
+    if (!response.ok) {
+      setError(errorText(await failureOf(response)));
+      return;
+    }
+    const body = await readJson<{ order: WorkOrderView }>(response);
+    const current = body.order.stages.find((stage) => stage.stage === body.order.currentStage) ?? null;
+    const remaining =
+      current !== null && current.targetQuantity !== null ? current.targetQuantity - current.outputQuantity : 0;
+    setReport({
+      order: body.order,
+      quantity: remaining > 0 ? String(remaining) : "",
+      scrapKind: "laminated_film",
+      scrapQuantity: "0",
+      pending: false,
+      error: "",
+    });
+  };
+
+  const submitReport = async (mode: "partial" | "complete") => {
+    if (report === null) return;
+    const { order } = report;
+    const stage = order.currentStage;
+    if (stage === null) return;
+    const added = Number(report.quantity);
+    if (mode === "partial" && !(added > 0)) {
+      setReport({ ...report, error: errorText("invalid_quantity") });
+      return;
+    }
+    setReport({ ...report, pending: true, error: "" });
+    try {
+      if (added > 0) {
+        const addedRes = await apiFetch(`/api/production/orders/${order.id}/stages/${stage}/output`, {
+          method: "POST",
+          json: { quantity: report.quantity },
+        });
+        if (!addedRes.ok) {
+          setReport({ ...report, pending: false, error: errorText(await failureOf(addedRes)) });
+          return;
+        }
+      } else if (!(order.stages.some((entry) => entry.stage === stage && entry.outputQuantity > 0))) {
+        setReport({ ...report, pending: false, error: errorText("invalid_quantity") });
+        return;
+      }
+      if (mode === "partial") {
+        const reread = await apiFetch(`/api/production/orders/${order.id}`);
+        if (reread.ok) {
+          const body = await readJson<{ order: WorkOrderView }>(reread);
+          if (selected?.id === order.id) setSelected(body.order);
+        }
+        setReport(null);
+        refresh();
+        return;
+      }
+      const completedRes = await apiFetch(`/api/production/orders/${order.id}/stages/${stage}/complete`, {
+        method: "POST",
+        json: { scrapKind: report.scrapKind, scrapQuantity: report.scrapQuantity },
+      });
+      if (!completedRes.ok) {
+        setReport({ ...report, pending: false, error: errorText(await failureOf(completedRes)) });
+        return;
+      }
+      const completedBody = await readJson<{ order: WorkOrderView }>(completedRes);
+      if (completedBody.order.allStagesDone) {
+        const closedRes = await apiFetch(`/api/production/orders/${order.id}/close`, { method: "POST", json: {} });
+        if (!closedRes.ok) {
+          setReport({ ...report, pending: false, error: errorText(await failureOf(closedRes)) });
+          return;
+        }
+        const closedBody = await readJson<{ order: WorkOrderView }>(closedRes);
+        setSelected(closedBody.order);
+        setDrawer({ kind: "order" });
+      } else if (selected?.id === order.id) {
+        setSelected(completedBody.order);
+      }
+      setReport(null);
+      refresh();
+    } catch {
+      setReport({ ...report, pending: false, error: errorText("") });
+    }
+  };
+
+  const submitPause = async () => {
+    if (pause === null || pause.reason.trim() === "") return;
+    setPause({ ...pause, pending: true });
+    try {
+      const response = await apiFetch(`/api/production/orders/${pause.id}/pause`, {
+        method: "POST",
+        json: { reason: pause.reason.trim() },
+      });
+      if (!response.ok) {
+        setError(errorText(await failureOf(response)));
+        return;
+      }
+      const body = await readJson<{ order: WorkOrderView }>(response);
+      if (selected?.id === pause.id) setSelected(body.order);
+      setPause(null);
+      refresh();
+    } finally {
+      setPause((current) => (current === null ? current : { ...current, pending: false }));
+    }
+  };
+
   return (
     <main className="page page--production">
-      <header className="catalog-toolbar">
-        <h1 className="page__title">{labelFor("screen", "production")}</h1>
+      <div className="catalog-toolbar">
+        <h1 className="page__title sr-only">{labelFor("screen", "production")}</h1>
+        <div className="tabs" role="tablist" aria-label={labelFor("screen", "production")}>
+          {FILTERS.map((entry) => (
+            <button
+              key={entry.key}
+              type="button"
+              role="tab"
+              aria-selected={filter === entry.key}
+              className="tabs__tab"
+              data-testid={`production-filter-${entry.key}`}
+              onClick={() => setFilter(entry.key)}
+            >
+              {entry.text}
+            </button>
+          ))}
+        </div>
         <div className="catalog-toolbar__actions">
-          <input
-            className="catalog-search__input"
-            data-testid="production-search"
+          <SearchField
+            testId="production-search"
+            searchLabel={labelFor("field", "work_order_search")}
             placeholder={labelFor("field", "work_order_search")}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            query={query}
+            onQuery={setQuery}
           />
           {rights.create ? (
             <button
@@ -177,59 +330,177 @@ export default function ProductionPage() {
                 setDrawer({ kind: "create" });
               }}
             >
-              {labelFor("action", "create_work_order")}
+              {`+ ${labelFor("action", "create_work_order")}`}
             </button>
           ) : null}
         </div>
-      </header>
+      </div>
       <section className="production-board" data-testid="production-board">
         {board.columns.map((column) => {
-          const waiting = visible(column.waiting);
-          const doing = visible(column.doing);
-          const total = waiting.length + doing.length;
+          const cards = column.cards.filter(matches);
           return (
-            <div className="production-column" key={column.stage} data-testid={`production-column-${column.stage}`}>
-              <h2 className="production-column__title">
-                {labelFor("work_step", column.stage)}
-                <span className="production-column__count">{total}</span>
-              </h2>
-              {total === 0 ? (
-                <p className="production-column__empty">{labelFor("empty", "work_orders")}</p>
-              ) : (
-                <>
-                  <div
-                    className="production-row production-row--doing"
-                    data-testid={`production-row-${column.stage}-doing`}
-                  >
-                    <span className="production-row__title">
-                      {labelFor("work_order_state", "in_progress")}
-                    </span>
-                    {doing.map((card) => (
-                      <StageCardButton key={`${card.id}-${card.stage}`} card={card} onOpen={openOrder} />
-                    ))}
-                  </div>
-                  <div
-                    className="production-row production-row--waiting"
-                    data-testid={`production-row-${column.stage}-waiting`}
-                  >
-                    <span className="production-row__title">
-                      {labelFor("production_badge", "waiting")}
-                    </span>
-                    {waiting.map((card) => (
-                      <StageCardButton key={`${card.id}-${card.stage}`} card={card} onOpen={openOrder} />
-                    ))}
-                  </div>
-                </>
-              )}
+            <div className="production-column" key={column.column} data-testid={`production-column-${column.column}`}>
+              <h2 className="production-column__title">{columnTitle(column)}</h2>
+              <div className="production-column__cards">
+                {cards.length === 0 ? (
+                  <p className="production-column__empty">{labelFor("empty", "work_orders")}</p>
+                ) : (
+                  cards.map((card) => (
+                    <BoardCardButton
+                      key={card.id}
+                      card={card}
+                      rights={{ claim: rights.claim, report: rights.report, pause: rights.pause, create: rights.create }}
+                      onOpen={openOrder}
+                      onApprove={(id) =>
+                        actOnCard(() => apiFetch(`/api/production/orders/${id}/approve`, { method: "POST", json: {} }))
+                      }
+                      onClaim={(id) =>
+                        actOnCard(() => apiFetch(`/api/production/orders/${id}/claim`, { method: "POST", json: {} }))
+                      }
+                      onReport={openReport}
+                      onPause={(id) =>
+                        setPause({ id, code: cards.find((entry) => entry.id === id)?.orderCode ?? id, reason: "", pending: false })
+                      }
+                    />
+                  ))
+                )}
+              </div>
             </div>
           );
         })}
       </section>
-      {error !== "" && drawer.kind === "none" ? (
+      {error === "" ? null : (
         <p role="alert" className="production-alert" data-testid="production-alert">
           {error}
         </p>
-      ) : null}
+      )}
+      {report === null ? null : (
+        <div className="production-modal" data-testid="production-report-modal" role="dialog" aria-modal="true">
+          <form
+            className="production-modal__panel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitReport("complete");
+            }}
+          >
+            <h3 className="production-modal__title">
+              {`${labelFor("action", "report_stage_output")} — ${report.order.code}`}
+            </h3>
+            <p className="production-modal__meta" data-testid="production-report-recorded">
+              {`${labelFor("field", "stage_total")}: ${formatQuantity(report.order.stages.find((stage) => stage.stage === report.order.currentStage)?.outputQuantity ?? 0, report.order.currentStage === "laminate" ? "meter" : "piece")}`}
+            </p>
+            <label className="production-modal__field">
+              <span>{labelFor("field", "stage_output")}</span>
+              <input
+                data-testid="production-report-qty"
+                inputMode="decimal"
+                value={report.quantity}
+                onChange={(event) => setReport({ ...report, quantity: event.target.value })}
+              />
+            </label>
+            <label className="production-modal__field">
+              <span>{labelFor("field", "scrap_kg")}</span>
+              <input
+                data-testid="production-report-scrap"
+                inputMode="decimal"
+                value={report.scrapQuantity}
+                onChange={(event) => setReport({ ...report, scrapQuantity: event.target.value })}
+              />
+            </label>
+            <label className="production-modal__field">
+              <span>{labelFor("scrap_kind", "laminated_film")}</span>
+              <select
+                data-testid="production-report-scrap-kind"
+                value={report.scrapKind}
+                onChange={(event) => setReport({ ...report, scrapKind: event.target.value })}
+              >
+                {(["laminated_film", "mono_film", "blown_plastic"] as const).map((kind) => (
+                  <option key={kind} value={kind}>
+                    {labelFor("scrap_kind", kind)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {report.error === "" ? null : (
+              <p role="alert" className="production-alert" data-testid="production-report-error">
+                {report.error}
+              </p>
+            )}
+            <div className="production-modal__actions">
+              <button
+                type="button"
+                className="button button--secondary"
+                data-testid="production-report-cancel"
+                onClick={() => setReport(null)}
+              >
+                {labelFor("action", "cancel")}
+              </button>
+              <button
+                type="button"
+                className="button button--secondary"
+                data-testid="production-report-save"
+                disabled={report.pending}
+                onClick={() => void submitReport("partial")}
+              >
+                {labelFor("action", "save_partial_output")}
+              </button>
+              {rights.complete ? (
+                <button
+                  type="submit"
+                  className="button button--primary"
+                  data-testid="production-report-complete"
+                  disabled={report.pending}
+                >
+                  {report.order.stages.filter((stage) => !stage.done).length <= 1
+                    ? labelFor("action", "complete_and_close")
+                    : labelFor("action", "complete_stage_output")}
+                </button>
+              ) : null}
+            </div>
+          </form>
+        </div>
+      )}
+      {pause === null ? null : (
+        <div className="production-modal" data-testid="production-pause-modal" role="dialog" aria-modal="true">
+          <form
+            className="production-modal__panel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submitPause();
+            }}
+          >
+            <h3 className="production-modal__title">
+              {`${labelFor("action", "pause_stage")} ${pause.code}`}
+            </h3>
+            <label className="production-modal__field">
+              <span>{labelFor("field", "pause_reason")}</span>
+              <input
+                data-testid="production-pause-reason"
+                value={pause.reason}
+                onChange={(event) => setPause({ ...pause, reason: event.target.value })}
+              />
+            </label>
+            <div className="production-modal__actions">
+              <button
+                type="button"
+                className="button button--secondary"
+                data-testid="production-pause-cancel"
+                onClick={() => setPause(null)}
+              >
+                {labelFor("action", "cancel")}
+              </button>
+              <button
+                type="submit"
+                className="button button--primary"
+                data-testid="production-pause-confirm"
+                disabled={pause.pending || pause.reason.trim() === ""}
+              >
+                {labelFor("action", "pause_stage")}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
       <CreateWorkOrderDrawer
         key={createKey}
         isOpen={drawer.kind === "create"}
@@ -257,11 +528,11 @@ export default function ProductionPage() {
               }),
             )
           }
-          onAddOutput={(stage, quantity) =>
+          onSaveLaminateTarget={(target) =>
             void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/stages/${stage}/output`, {
-                method: "POST",
-                json: { quantity },
+              apiFetch(`/api/production/orders/${selected.id}`, {
+                method: "PATCH",
+                json: { laminateTarget: target === null ? null : String(target) },
               }),
             )
           }
@@ -270,14 +541,6 @@ export default function ProductionPage() {
               apiFetch(`/api/production/orders/${selected.id}/stages/${stage}/correct`, {
                 method: "POST",
                 json: { quantity },
-              }),
-            )
-          }
-          onCompleteStage={(stage, scrap) =>
-            void run(() =>
-              apiFetch(`/api/production/orders/${selected.id}/stages/${stage}/complete`, {
-                method: "POST",
-                json: { scrapKind: scrap.kind, scrapQuantity: scrap.quantity },
               }),
             )
           }
@@ -321,61 +584,125 @@ export default function ProductionPage() {
   );
 }
 
-function StageCardButton({ card, onOpen }: { card: StageCard; onOpen: (orderId: string) => void }) {
+function progressOf(card: BoardCard): number | null {
+  if (card.targetQuantity === null || card.targetQuantity <= 0) return null;
+  return Math.min(100, Math.round((card.outputQuantity / card.targetQuantity) * 100));
+}
+
+function BoardCardButton({
+  card,
+  rights,
+  onOpen,
+  onApprove,
+  onClaim,
+  onReport,
+  onPause,
+}: {
+  card: BoardCard;
+  rights: { claim: boolean; report: boolean; pause: boolean; create: boolean };
+  onOpen: (orderId: string) => void;
+  onApprove: (orderId: string) => void;
+  onClaim: (orderId: string) => void;
+  onReport: (card: BoardCard) => void;
+  onPause: (orderId: string) => void;
+}) {
+  const progress = progressOf(card);
+  const tone = card.active ? "is-active" : card.paused || card.priority ? "is-flagged" : "";
   return (
-    <button
-      type="button"
-      className="production-card"
-      data-testid={`production-card-${card.stage}-${card.id}`}
+    <article
+      className={`production-card ${tone}`}
+      data-testid={`production-card-${card.id}`}
       onClick={() => onOpen(card.id)}
+      title={card.paused && card.pauseReason !== null ? card.pauseReason : undefined}
     >
-      <span className="production-card__code" data-testid={`production-card-code-${card.stage}-${card.id}`}>
-        {card.orderCode}
-      </span>
-      <span className="production-card__name">{card.productName}</span>
-      <span className="production-card__meta">
-        {card.customerName ?? labelFor("work_order_origin", "stock")}
-      </span>
-      <span className="production-card__footer">
-        <span data-testid={`production-card-output-${card.stage}-${card.id}`}>
-          {card.targetQuantity === null
-            ? formatQuantity(card.outputQuantity, card.unit)
-            : `${formatQuantity(card.outputQuantity, card.unit)} / ${formatQuantity(card.targetQuantity, card.unit)}`}
+      <div className="production-card__row">
+        <span className="production-card__code" data-testid={`production-card-code-${card.id}`}>
+          {card.orderCode}
         </span>
-        <SmartDate at={card.createdAt} />
-      </span>
-      {card.done || card.priority || card.paused || card.awaitingSettlement ? (
-        <span className="production-card__badges">
-          {card.done ? (
-            <span className="production-badge is-success" data-testid={`production-badge-done-${card.stage}-${card.id}`}>
-              {labelFor("job_card_state", "finished")}
+        <span className="production-card__meta">{card.customerName ?? labelFor("production_filter", "stock")}</span>
+      </div>
+      <div className="production-card__name">{card.productName}</div>
+      <div className="production-card__row" onClick={(event) => event.stopPropagation()}>
+        <div className="production-card__meter">
+          <span className="production-card__output" data-testid={`production-card-output-${card.id}`}>
+            {card.column === "draft"
+              ? formatQuantity(card.quantity, card.unit)
+              : card.targetQuantity === null
+                ? formatQuantity(card.outputQuantity, card.unit)
+                : `${formatQuantity(card.outputQuantity, card.unit)} / ${formatQuantity(card.targetQuantity, card.unit)}`}
+          </span>
+          {progress === null ? null : (
+            <span className="production-card__bar">
+              <span className="production-card__fill" style={{ width: `${progress}%` }} />
             </span>
-          ) : null}
-          {card.priority ? (
-            <span className="production-badge is-priority" data-testid={`production-badge-priority-${card.stage}-${card.id}`}>
-              {labelFor("production_badge", "priority")}
-            </span>
-          ) : null}
-          {card.awaitingSettlement ? (
-            <span
-              className="production-badge is-warning"
-              data-testid={`production-badge-settlement-${card.stage}-${card.id}`}
+          )}
+        </div>
+        <div className="production-card__actions">
+          {card.column === "draft" ? (
+            rights.create ? (
+              <button
+                type="button"
+                className="button button--primary"
+                data-testid={`production-card-approve-${card.id}`}
+                onClick={() => onApprove(card.id)}
+              >
+                {labelFor("action", "issue_work_order")}
+              </button>
+            ) : null
+          ) : card.active ? (
+            <>
+              {rights.report ? (
+                <button
+                  type="button"
+                  className="button button--primary"
+                  data-testid={`production-card-report-${card.id}`}
+                  onClick={() => onReport(card)}
+                >
+                  {labelFor("action", "report_stage_output")}
+                </button>
+              ) : null}
+              {rights.pause ? (
+                <button
+                  type="button"
+                  className="button button--secondary"
+                  data-testid={`production-card-pause-${card.id}`}
+                  onClick={() => onPause(card.id)}
+                >
+                  {labelFor("action", "pause_stage")}
+                </button>
+              ) : null}
+            </>
+          ) : card.awaitingSettlement ? (
+            <button
+              type="button"
+              className="button button--secondary"
+              data-testid={`production-card-locked-${card.id}`}
+              disabled
+              title={labelFor("production_badge", "awaiting_settlement")}
             >
-              {labelFor("production_badge", "awaiting_settlement")}
-            </span>
+              {labelFor("action", "claim_locked")}
+            </button>
+          ) : rights.claim ? (
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid={`production-card-claim-${card.id}`}
+              onClick={() => onClaim(card.id)}
+            >
+              {card.paused ? labelFor("action", "continue_stage") : labelFor("action", "claim_stage")}
+            </button>
+          ) : rights.report ? (
+            <button
+              type="button"
+              className="button button--primary"
+              data-testid={`production-card-report-${card.id}`}
+              onClick={() => onReport(card)}
+            >
+              {labelFor("action", "report_stage_output")}
+            </button>
           ) : null}
-          {card.paused ? (
-            <span className="production-badge is-danger" data-testid={`production-badge-paused-${card.stage}-${card.id}`}>
-              {labelFor("job_card_state", "paused")}
-              {card.pauseReason === null ? null : (
-                <span className="production-badge__reason" data-testid={`production-pause-reason-${card.stage}-${card.id}`}>
-                  {card.pauseReason}
-                </span>
-              )}
-            </span>
-          ) : null}
-        </span>
-      ) : null}
-    </button>
+        </div>
+      </div>
+    </article>
   );
 }

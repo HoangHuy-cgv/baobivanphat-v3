@@ -115,6 +115,26 @@ async function approvedSalesOrder(
   return { ...order, lineId };
 }
 
+async function approvedRollOrder(
+  page: Page,
+  input: { customerId: string; productId: string; quantity: number; stamp: number },
+) {
+  const created = await api(page, "POST", "/api/sales/orders", {
+    customerId: input.customerId,
+    orderType: "new_print",
+    designFileKey: `design/roll-${input.stamp}.png`,
+    lines: [{ productId: input.productId, quantity: input.quantity, unitPrice: 5000 }],
+  });
+  expect(created.status).toBe(201);
+  const order = created.order as { id: string; code: string; amountToCollect: number };
+  const confirmed = await api(page, "POST", `/api/sales/orders/${order.id}/confirm`);
+  expect(confirmed.status).toBe(200);
+  const detail = await api(page, "GET", `/api/sales/orders/${order.id}`);
+  expect(detail.status).toBe(200);
+  const lineId = must((detail.order as { lines: { id: string }[] }).lines[0]?.id, "sales line");
+  return { ...order, lineId };
+}
+
 async function newWorkOrder(page: Page, lineId: string): Promise<{ id: string; code: string }> {
   const created = await api(page, "POST", "/api/production/orders", {
     origin: "sales",
@@ -124,8 +144,8 @@ async function newWorkOrder(page: Page, lineId: string): Promise<{ id: string; c
   return created.order as { id: string; code: string };
 }
 
-async function openCard(page: Page, stage: string, id: string): Promise<void> {
-  await page.getByTestId(`production-card-${stage}-${id}`).click();
+async function openCard(page: Page, id: string): Promise<void> {
+  await page.getByTestId(`production-card-${id}`).click();
   await expect(page.locator(".drawer-panel")).toBeVisible();
 }
 
@@ -134,54 +154,70 @@ async function closeDrawer(page: Page): Promise<void> {
   await expect(page.locator(".drawer-panel")).toHaveCount(0);
 }
 
-async function addOutput(page: Page, orderId: string, stage: string, quantity: string): Promise<void> {
-  await page.getByTestId("production-stage-select").selectOption(stage);
-  await page.getByTestId("production-stage-output").fill(quantity);
-  const [added] = await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.url().endsWith(`/api/production/orders/${orderId}/stages/${stage}/output`) &&
-        response.request().method() === "POST",
-    ),
-    page.getByTestId("production-stage-add").click(),
-  ]);
-  expect(added.status()).toBe(200);
+async function columnCard(page: Page, column: string, id: string) {
+  return page.getByTestId(`production-column-${column}`).getByTestId(`production-card-${id}`);
 }
 
-async function completeStage(
+async function approveCard(page: Page, orderId: string): Promise<void> {
+  const [approved] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/production/orders/${orderId}/approve`) &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId(`production-card-approve-${orderId}`).click(),
+  ]);
+  expect(approved.status()).toBe(200);
+}
+
+async function claimCard(page: Page, orderId: string): Promise<void> {
+  const [claimed] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url().endsWith(`/api/production/orders/${orderId}/claim`) &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId(`production-card-claim-${orderId}`).click(),
+  ]);
+  expect(claimed.status()).toBe(200);
+}
+
+async function openReport(page: Page, orderId: string): Promise<void> {
+  await page.getByTestId(`production-card-report-${orderId}`).click();
+  await expect(page.getByTestId("production-report-modal")).toBeVisible();
+}
+
+async function reportSave(page: Page, orderId: string, quantity: string): Promise<void> {
+  await openReport(page, orderId);
+  await page.getByTestId("production-report-qty").fill(quantity);
+  await page.getByTestId("production-report-save").click();
+  await expect(page.getByTestId("production-report-modal")).toHaveCount(0);
+}
+
+async function reportComplete(
   page: Page,
   orderId: string,
-  stage: string,
+  quantity: string,
   kg: string,
   kind = "laminated_film",
 ): Promise<void> {
-  await page.getByTestId("production-complete-stage").selectOption(stage);
-  await page.getByTestId("production-complete-kind").selectOption(kind);
-  await page.getByTestId("production-complete-kg").fill(kg);
-  const [completed] = await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.url().endsWith(`/api/production/orders/${orderId}/stages/${stage}/complete`) &&
-        response.request().method() === "POST",
-    ),
-    page.getByTestId("production-stage-complete").click(),
-  ]);
-  expect(completed.status()).toBe(200);
+  await openReport(page, orderId);
+  await page.getByTestId("production-report-qty").fill(quantity);
+  await page.getByTestId("production-report-scrap").fill(kg);
+  await page.getByTestId("production-report-scrap-kind").selectOption(kind);
+  await page.getByTestId("production-report-complete").click();
+  await expect(page.getByTestId("production-report-modal")).toHaveCount(0);
 }
 
-async function closeOrder(page: Page, orderId: string): Promise<void> {
-  const [closed] = await Promise.all([
-    page.waitForResponse(
-      (response) =>
-        response.url().endsWith(`/api/production/orders/${orderId}/close`) &&
-        response.request().method() === "POST",
-    ),
-    page.getByTestId("production-close").click(),
-  ]);
-  expect(closed.status()).toBe(200);
+async function pauseCard(page: Page, orderId: string, reason: string): Promise<void> {
+  await page.getByTestId(`production-card-pause-${orderId}`).click();
+  await expect(page.getByTestId("production-pause-modal")).toBeVisible();
+  await page.getByTestId("production-pause-reason").fill(reason);
+  await page.getByTestId("production-pause-confirm").click();
+  await expect(page.getByTestId("production-pause-modal")).toHaveCount(0);
 }
 
-test("the stage board runs a spouted order through three columns, badges, and the day-end entry", { tag: ["@M1", "@M3", "@M7", "@M11", "@M12", "@M13", "@S9"] }, async ({
+test("the board runs a spouted order through draft, claim, report, pause, and the money gate", { tag: ["@M1", "@M3", "@M7", "@M11", "@M12", "@M13", "@S9"] }, async ({
   page,
   request,
   browser,
@@ -232,28 +268,19 @@ test("the stage board runs a spouted order through three columns, badges, and th
 
   await page.goto("/production");
   await expect(page.getByTestId("production-board")).toBeVisible();
-  for (const stage of ["laminate", "cut", "accessories"]) {
-    await expect(page.getByTestId(`production-column-${stage}`)).toBeVisible();
+  for (const column of ["draft", "laminate", "cut", "accessories"]) {
+    await expect(page.getByTestId(`production-column-${column}`)).toBeVisible();
   }
   await expect(page.getByTestId("production-column-blowing")).toHaveCount(0);
   await expect(page.getByTestId("production-column-done")).toHaveCount(0);
-  await expect(page.getByTestId(`production-card-cut-${workOrder.id}`)).toHaveCount(0);
+  await expect(await columnCard(page, "draft", workOrder.id)).toBeVisible();
+  await expect(page.getByTestId(`production-card-code-${workOrder.id}`)).toHaveText(workOrder.code);
 
-  const approved = await api(page, "POST", `/api/production/orders/${workOrder.id}/approve`);
-  expect(approved.status).toBe(200);
-  await page.reload();
-  await expect(page.getByTestId(`production-card-cut-${workOrder.id}`)).toBeVisible();
-  await expect(
-    page.getByTestId(`production-row-cut-waiting`).getByTestId(`production-card-cut-${workOrder.id}`),
-  ).toBeVisible();
-  await expect(
-    page.getByTestId(`production-row-accessories-waiting`).getByTestId(
-      `production-card-accessories-${workOrder.id}`,
-    ),
-  ).toBeVisible();
-  await expect(page.getByTestId(`production-card-code-cut-${workOrder.id}`)).toHaveText(workOrder.code);
-  await expect(page.getByTestId(`production-card-code-accessories-${workOrder.id}`)).toHaveText(workOrder.code);
-  await expect(page.getByTestId(`production-badge-settlement-accessories-${workOrder.id}`)).toBeVisible();
+  await approveCard(page, workOrder.id);
+  await expect(await columnCard(page, "cut", workOrder.id)).toBeVisible();
+  await expect(await columnCard(page, "draft", workOrder.id)).toHaveCount(0);
+  await expect(page.getByTestId(`production-card-output-${workOrder.id}`)).toContainText("0");
+  await expect(page.getByTestId(`production-card-claim-${workOrder.id}`)).toBeVisible();
 
   await test.step("an approve that stock cannot cover refuses whole and leaves the order draft", async () => {
     const starved = await approvedSalesOrder(page, {
@@ -270,17 +297,20 @@ test("the stage board runs a spouted order through three columns, badges, and th
     expect((left.order as { state: string }).state).toBe("draft");
   });
 
-  await test.step("the accountant opens the board, enters a stage number, and cannot create, approve, or close", async () => {
+  await test.step("the accountant opens the board, enters a stage number, and cannot create, approve, claim, or close", async () => {
     const accountantContext = await browser.newContext();
     const accountantPage = await accountantContext.newPage();
     await newPage(accountantPage, ACCOUNTANT);
     await accountantPage.goto("/production");
     await expect(accountantPage.getByTestId("production-board")).toBeVisible();
     await expect(accountantPage.getByTestId("production-create-open")).toHaveCount(0);
-    await openCard(accountantPage, "cut", workOrder.id);
-    await addOutput(accountantPage, workOrder.id, "cut", "5");
+    await expect(accountantPage.getByTestId(`production-card-claim-${workOrder.id}`)).toHaveCount(0);
+    await reportSave(accountantPage, workOrder.id, "5");
+    await openCard(accountantPage, workOrder.id);
     await expect(accountantPage.getByTestId(`production-stage-cut`)).toContainText("5");
+    await closeDrawer(accountantPage);
     expect((await api(accountantPage, "POST", `/api/production/orders/${workOrder.id}/approve`)).status).toBe(403);
+    expect((await api(accountantPage, "POST", `/api/production/orders/${workOrder.id}/claim`)).status).toBe(403);
     expect((await api(accountantPage, "POST", `/api/production/orders/${workOrder.id}/close`)).status).toBe(403);
     expect(
       (await api(accountantPage, "POST", `/api/production/orders/${workOrder.id}/stages/cut/complete`, {
@@ -292,18 +322,16 @@ test("the stage board runs a spouted order through three columns, badges, and th
   });
 
   await page.reload();
-  await openCard(page, "cut", workOrder.id);
-  await expect(page.getByTestId(`production-stage-cut`)).toContainText("5");
-  await addOutput(page, workOrder.id, "cut", "895");
+  await claimCard(page, workOrder.id);
+  await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveClass(/is-active/);
+  await reportSave(page, workOrder.id, "895");
+  await expect(page.getByTestId(`production-card-output-${workOrder.id}`)).toContainText("900");
+  await openCard(page, workOrder.id);
   await expect(page.getByTestId("production-view-produced")).toHaveText("900 cái");
   await closeDrawer(page);
-  await expect(
-    page.getByTestId("production-row-cut-doing").getByTestId(`production-card-cut-${workOrder.id}`),
-  ).toBeVisible();
-  await expect(page.getByTestId(`production-card-output-cut-${workOrder.id}`)).toContainText("900 cái");
 
-  await test.step("the priority tag covers every card and the pause drops every card", async () => {
-    await openCard(page, "cut", workOrder.id);
+  await test.step("the priority tag covers the one card and the pause returns it to waiting", async () => {
+    await openCard(page, workOrder.id);
     const [marked] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -315,29 +343,20 @@ test("the stage board runs a spouted order through three columns, badges, and th
     expect(marked.status()).toBe(200);
     await expect(page.getByTestId("production-history")).toContainText("Ưu tiên");
     await closeDrawer(page);
-    await expect(page.getByTestId(`production-badge-priority-cut-${workOrder.id}`)).toBeVisible();
-    await expect(page.getByTestId(`production-badge-priority-accessories-${workOrder.id}`)).toBeVisible();
+    await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveClass(/is-active/);
 
-    await openCard(page, "cut", workOrder.id);
-    await page.getByTestId("production-pause-reason").fill("Hết màng");
-    const [paused] = await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.url().endsWith(`/api/production/orders/${workOrder.id}/pause`) &&
-          response.request().method() === "POST",
-      ),
-      page.getByTestId("production-pause-submit").click(),
-    ]);
-    expect(paused.status()).toBe(200);
-    await closeDrawer(page);
-    await expect(
-      page.getByTestId(`production-row-cut-waiting`).getByTestId(`production-card-cut-${workOrder.id}`),
-    ).toBeVisible();
-    await expect(page.getByTestId(`production-badge-paused-cut-${workOrder.id}`)).toContainText("Hết màng");
-    await expect(page.getByTestId(`production-badge-paused-accessories-${workOrder.id}`)).toContainText("Hết màng");
+    await page.getByTestId("production-filter-priority").click();
+    await expect(await columnCard(page, "cut", workOrder.id)).toBeVisible();
+    await page.getByTestId("production-filter-all").click();
 
-    await openCard(page, "cut", workOrder.id);
-    await expect(page.getByTestId("production-stage-form")).toHaveCount(0);
+    await pauseCard(page, workOrder.id, "Hết màng");
+    await expect(page.getByTestId(`production-card-${workOrder.id}`)).not.toHaveClass(/is-active/);
+    await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveClass(/is-flagged/);
+    await expect(page.getByTestId(`production-card-${workOrder.id}`)).toHaveAttribute("title", "Hết màng");
+    await expect(page.getByTestId(`production-card-claim-${workOrder.id}`)).toHaveText("Tiếp tục");
+
+    await openCard(page, workOrder.id);
+    await expect(page.getByTestId("production-paused-notice")).toContainText("Hết màng");
     const refused = await api(page, "POST", `/api/production/orders/${workOrder.id}/stages/cut/output`, {
       quantity: 10,
     });
@@ -353,38 +372,29 @@ test("the stage board runs a spouted order through three columns, badges, and th
     ]);
     expect(resumed.status()).toBe(200);
     await closeDrawer(page);
-    await expect(
-      page.getByTestId("production-row-cut-doing").getByTestId(`production-card-cut-${workOrder.id}`),
-    ).toBeVisible();
+    await expect(await columnCard(page, "cut", workOrder.id)).toBeVisible();
+    await claimCard(page, workOrder.id);
     await page.screenshot({ path: path.join(test.info().outputDir, "stage-board.png"), fullPage: false });
   });
 
-  await test.step("the completion tick closes cut and the money gate holds accessories", async () => {
-    await openCard(page, "cut", workOrder.id);
-    await completeStage(page, workOrder.id, "cut", "1.5");
-    await expect(page.getByTestId(`production-badge-done-cut-${workOrder.id}`)).toBeVisible();
-    await closeDrawer(page);
-    await expect(page.getByTestId(`production-card-cut-${workOrder.id}`)).toBeVisible();
+  await test.step("the completion tick closes cut and the money gate locks accessories", async () => {
+    await reportComplete(page, workOrder.id, "", "1.5");
+    await expect(await columnCard(page, "accessories", workOrder.id)).toBeVisible();
+    await expect(await columnCard(page, "cut", workOrder.id)).toHaveCount(0);
 
-    await openCard(page, "accessories", workOrder.id);
-    await page.getByTestId("production-stage-select").selectOption("accessories");
-    await page.getByTestId("production-stage-output").fill("900");
-    const [refused] = await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.url().endsWith(`/api/production/orders/${workOrder.id}/stages/accessories/output`) &&
-          response.request().method() === "POST",
-      ),
-      page.getByTestId("production-stage-add").click(),
-    ]);
-    expect(refused.status()).toBe(400);
-    expect(((await refused.json()) as { error?: string }).error).toBe("gate2_receivable_unpaid");
-    await expect(page.getByTestId("production-alert")).toContainText("công nợ");
-    await page.screenshot({ path: path.join(test.info().outputDir, "stage-settlement.png"), fullPage: false });
+    await expect(page.getByTestId(`production-card-locked-${workOrder.id}`)).toBeVisible();
+    await openCard(page, workOrder.id);
+    await expect(page.getByTestId("production-settlement-notice")).toBeVisible();
     await closeDrawer(page);
+    const refused = await api(page, "POST", `/api/production/orders/${workOrder.id}/stages/accessories/output`, {
+      quantity: 900,
+    });
+    expect(refused.status).toBe(400);
+    expect(refused.error).toBe("gate2_receivable_unpaid");
+    await page.screenshot({ path: path.join(test.info().outputDir, "stage-settlement.png"), fullPage: false });
   });
 
-  await test.step("the collection clears the badge and accessories reports", async () => {
+  await test.step("the collection unlocks the card and accessories reports below cut", async () => {
     const collected = await api(page, "POST", "/api/money/vouchers", {
       category: "customer_receipt",
       partnerId: customerId,
@@ -398,32 +408,21 @@ test("the stage board runs a spouted order through three columns, badges, and th
     });
     expect(collected.status).toBe(201);
     await page.reload();
-    await expect(page.getByTestId(`production-badge-settlement-accessories-${workOrder.id}`)).toHaveCount(0);
-    await openCard(page, "accessories", workOrder.id);
-    await page.getByTestId("production-stage-select").selectOption("accessories");
-    await page.getByTestId("production-stage-output").fill("901");
-    const [aboveCut] = await Promise.all([
-      page.waitForResponse(
-        (response) =>
-          response.url().endsWith(`/api/production/orders/${workOrder.id}/stages/accessories/output`) &&
-          response.request().method() === "POST",
-      ),
-      page.getByTestId("production-stage-add").click(),
-    ]);
-    expect(aboveCut.status()).toBe(400);
-    expect(((await aboveCut.json()) as { error?: string }).error).toBe("accessory_above_cut");
-    await addOutput(page, workOrder.id, "accessories", "900");
-    await expect(page.getByTestId(`production-stage-accessories`)).toContainText("900");
-    await closeDrawer(page);
-    await expect(
-      page.getByTestId("production-row-accessories-doing").getByTestId(
-        `production-card-accessories-${workOrder.id}`,
-      ),
-    ).toBeVisible();
+    await expect(await columnCard(page, "accessories", workOrder.id)).toBeVisible();
+    await expect(page.getByTestId(`production-card-locked-${workOrder.id}`)).toHaveCount(0);
+    await claimCard(page, workOrder.id);
+    await openReport(page, workOrder.id);
+    await page.getByTestId("production-report-qty").fill("901");
+    await page.getByTestId("production-report-save").click();
+    await expect(page.getByTestId("production-report-error")).toContainText("vượt quá");
+    await page.getByTestId("production-report-qty").fill("900");
+    await page.getByTestId("production-report-save").click();
+    await expect(page.getByTestId("production-report-modal")).toHaveCount(0);
+    await expect(page.getByTestId(`production-card-output-${workOrder.id}`)).toContainText("900");
   });
 
   await test.step("a supplementary issue lowers the film before close", async () => {
-    await openCard(page, "cut", workOrder.id);
+    await openCard(page, workOrder.id);
     const issuesBefore = await page.getByTestId("production-issues").locator("tbody tr").count();
     await page.getByTestId("production-issue-material").selectOption(filmId);
     await page.getByTestId("production-issue-qty").fill("100");
@@ -454,15 +453,12 @@ test("the stage board runs a spouted order through three columns, badges, and th
     await closeDrawer(page);
   });
 
-  await test.step("accessories completes and close returns the unused film", async () => {
-    await openCard(page, "accessories", workOrder.id);
-    await completeStage(page, workOrder.id, "accessories", "0", "mono_film");
-    await expect(page.getByTestId(`production-badge-done-accessories-${workOrder.id}`)).toBeVisible();
-    await closeOrder(page, workOrder.id);
+  await test.step("accessories completes, closes, and returns the unused film", async () => {
+    await reportComplete(page, workOrder.id, "", "0", "mono_film");
     await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
     await closeDrawer(page);
-    await expect(page.getByTestId(`production-card-cut-${workOrder.id}`)).toHaveCount(0);
-    await expect(page.getByTestId(`production-card-accessories-${workOrder.id}`)).toHaveCount(0);
+    await expect(await columnCard(page, "cut", workOrder.id)).toHaveCount(0);
+    await expect(await columnCard(page, "accessories", workOrder.id)).toHaveCount(0);
 
     const stock = await stockRows(page);
     expect(closingOf(stock, filmId)).toBe(4920);
@@ -533,10 +529,9 @@ test("a done order corrects its cut total down and runs a rework on the same lin
   expect((await api(page, "POST", `/api/production/orders/${workOrder.id}/approve`)).status).toBe(200);
 
   await page.goto("/production");
-  await openCard(page, "cut", workOrder.id);
-  await addOutput(page, workOrder.id, "cut", "900");
-  await completeStage(page, workOrder.id, "cut", "0");
-  await closeOrder(page, workOrder.id);
+  await claimCard(page, workOrder.id);
+  await reportSave(page, workOrder.id, "900");
+  await reportComplete(page, workOrder.id, "", "0");
   await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
 
   await test.step("the done cut total corrects down and the stock follows", async () => {
@@ -588,9 +583,10 @@ test("a done order corrects its cut total down and runs a rework on the same lin
       page.getByTestId("production-approve").click(),
     ]);
     expect(approved.status()).toBe(200);
-    await addOutput(page, reworkId, "cut", "100");
-    await completeStage(page, reworkId, "cut", "0");
-    await closeOrder(page, reworkId);
+    await closeDrawer(page);
+    await claimCard(page, reworkId);
+    await reportSave(page, reworkId, "100");
+    await reportComplete(page, reworkId, "", "0");
     await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
 
     const prior = await api(page, "GET", `/api/production/orders/${workOrder.id}`);
@@ -683,20 +679,21 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   expect(closingOf(await stockRows(page), filmId)).toBe(880);
   await closeDrawer(page);
 
-  await openCard(page, "cut", orderId);
-  await addOutput(page, orderId, "cut", "100");
-  await completeStage(page, orderId, "cut", "0.5");
-  await addOutput(page, orderId, "accessories", "100");
-  await completeStage(page, orderId, "accessories", "0", "mono_film");
-  await closeOrder(page, orderId);
+  await claimCard(page, orderId);
+  await reportSave(page, orderId, "100");
+  await reportComplete(page, orderId, "", "0.5");
+  await expect(await columnCard(page, "accessories", orderId)).toBeVisible();
+  await claimCard(page, orderId);
+  await reportSave(page, orderId, "100");
+  await reportComplete(page, orderId, "", "0", "mono_film");
   await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
   await test.step("the finished stock drawer ends at the panel bottom with no footer reserve", async () => {
     await expect(page.locator(".drawer-panel .drawer-footer")).toHaveCount(0);
     const state = await page.locator(".drawer-panel").evaluate((panel) => {
-      const body = panel.querySelector(".drawer-view__body");
-      if (body === null) throw new Error("the drawer has no body");
+      const bodyEl = panel.querySelector(".drawer-view__body");
+      if (bodyEl === null) throw new Error("the drawer has no body");
       const panelRect = panel.getBoundingClientRect();
-      const bodyRect = body.getBoundingClientRect();
+      const bodyRect = bodyEl.getBoundingClientRect();
       return {
         viewportHeight: window.innerHeight,
         panelBottom: panelRect.bottom,
@@ -721,7 +718,7 @@ test("a stock work order creates from the drawer and runs into stock with no sal
   expect(closingOf(stock, productId)).toBe(100);
   expect(closingOf(stock, filmId)).toBe(880);
   expect(closingOf(stock, scrapId) - scrapBefore).toBe(0.5);
-  await expect(page.getByTestId(`production-card-cut-${orderId}`)).toHaveCount(0);
+  await expect(await columnCard(page, "cut", orderId)).toHaveCount(0);
 
   await page.context().close();
 });
@@ -792,10 +789,11 @@ test("an overrun bills the overrun and a credit order reports accessories with i
   expect((await api(page, "POST", `/api/production/orders/${workOrder.id}/approve`)).status).toBe(200);
 
   await page.goto("/production");
-  await openCard(page, "cut", workOrder.id);
-  await addOutput(page, workOrder.id, "cut", "1050");
-  await completeStage(page, workOrder.id, "cut", "0");
-  await addOutput(page, workOrder.id, "accessories", "1050");
+  await claimCard(page, workOrder.id);
+  await reportSave(page, workOrder.id, "1050");
+  await reportComplete(page, workOrder.id, "", "0");
+  await claimCard(page, workOrder.id);
+  await reportSave(page, workOrder.id, "1050");
 
   const detail = await api(page, "GET", `/api/sales/orders/${salesOrder.id}`);
   const order = detail.order as { amountToCollect: number; orderReceivable: number };
@@ -875,11 +873,9 @@ test("a stock work order created in the drawer rereads its order and stock after
 
   await page.reload();
   await expect(page.getByTestId("production-board")).toBeVisible();
-  await expect(
-    page.getByTestId(`production-row-cut-waiting`).getByTestId(`production-card-cut-${orderId}`),
-  ).toBeVisible();
-  await expect(page.getByTestId(`production-card-code-cut-${orderId}`)).toHaveText(orderCode);
-  await openCard(page, "cut", orderId);
+  await expect(await columnCard(page, "cut", orderId)).toBeVisible();
+  await expect(page.getByTestId(`production-card-code-${orderId}`)).toHaveText(orderCode);
+  await openCard(page, orderId);
   await expect(page.getByTestId("production-view-pill")).toHaveText("Sẵn sàng");
   await closeDrawer(page);
 
@@ -887,21 +883,103 @@ test("a stock work order created in the drawer rereads its order and stock after
   expect((reread.order as { state: string }).state).toBe("ready");
   expect(closingOf(await stockRows(page), filmId)).toBe(880);
 
-  await openCard(page, "cut", orderId);
-  await addOutput(page, orderId, "cut", "100");
-  await completeStage(page, orderId, "cut", "0");
-  await addOutput(page, orderId, "accessories", "100");
-  await completeStage(page, orderId, "accessories", "0", "mono_film");
-  await closeOrder(page, orderId);
+  await claimCard(page, orderId);
+  await reportSave(page, orderId, "100");
+  await reportComplete(page, orderId, "", "0");
+  await claimCard(page, orderId);
+  await reportSave(page, orderId, "100");
+  await reportComplete(page, orderId, "", "0", "mono_film");
   await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
   await closeDrawer(page);
 
   await page.reload();
   await expect(page.getByTestId("production-board")).toBeVisible();
-  await expect(page.getByTestId(`production-card-cut-${orderId}`)).toHaveCount(0);
+  await expect(page.getByTestId(`production-card-${orderId}`)).toHaveCount(0);
   const stock = await stockRows(page);
   expect(closingOf(stock, productId)).toBe(100);
   expect(closingOf(stock, filmId)).toBe(880);
+
+  await page.context().close();
+});
+
+test("a roll order suggests its laminate target, lets the user edit it, and runs in metres", async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(240_000);
+  await resetFixture(request);
+  const stamp = Date.now();
+
+  await newPage(page, DIRECTOR);
+  const { filmId } = await supplierWithFilm(page, stamp, 3000);
+
+  const customer = await api(page, "POST", "/api/catalog/partners", {
+    name: `Khách cuộn ${stamp}`,
+    roles: ["customer"],
+    customerPaymentMode: "credit",
+  });
+  expect(customer.status).toBe(201);
+  const customerId = must(customer.partner as { id: string } | undefined, "customer").id;
+
+  const product = await api(page, "POST", "/api/catalog/products", {
+    name: `Cuộn màng ${stamp}`,
+    productGroup: "laminated_roll",
+    printType: "rotogravure",
+    closure: "open",
+    sealType: "none",
+    features: [],
+    handleType: "none",
+    thicknessMic: "80",
+    finishedWidthMm: "800",
+    cutPitchMm: "100",
+    sellingPrice: "5000",
+    customerId,
+  });
+  expect(product.status).toBe(201);
+  const productId = must(product.product as { id: string } | undefined, "product").id;
+  const bom = await api(page, "POST", `/api/catalog/products/${productId}/bom`, {
+    lines: [{ materialId: filmId, quantity: "1.2" }],
+  });
+  expect(bom.status).toBe(200);
+
+  const salesOrder = await approvedRollOrder(page, { customerId, productId, quantity: 1000, stamp });
+
+  await page.goto("/production");
+  await page.getByTestId("production-create-open").click();
+  await page.getByTestId("production-line-select").selectOption(salesOrder.lineId);
+  await expect(page.getByTestId("production-create-laminate")).toHaveValue("100");
+  await page.getByTestId("production-create-laminate").fill("120");
+  await page.getByTestId("production-quantity").fill("1000");
+  const [created] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === "/api/production/orders" &&
+        response.request().method() === "POST",
+    ),
+    page.getByTestId("production-create-save").click(),
+  ]);
+  expect(created.status()).toBe(201);
+  const createdBody = (await created.json()) as { order: { id: string; code: string; laminateTarget: number } };
+  const orderId = createdBody.order.id;
+  expect(createdBody.order.laminateTarget).toBe(120);
+  await expect(page.getByTestId("production-laminate-target")).toHaveValue("120");
+  await closeDrawer(page);
+
+  await approveCard(page, orderId);
+  await expect(await columnCard(page, "laminate", orderId)).toBeVisible();
+  await expect(page.getByTestId(`production-card-output-${orderId}`)).toContainText("120");
+  await claimCard(page, orderId);
+  await reportSave(page, orderId, "50");
+  await expect(page.getByTestId(`production-card-output-${orderId}`)).toContainText("50");
+  await reportComplete(page, orderId, "70", "0");
+  await expect(page.getByTestId("production-view-pill")).toHaveText("Xong");
+  await closeDrawer(page);
+
+  const reread = await api(page, "GET", `/api/production/orders/${orderId}`);
+  expect((reread.order as { producedQuantity: number }).producedQuantity).toBe(120);
+  const stock = await stockRows(page);
+  expect(closingOf(stock, productId)).toBe(120);
+  expect(closingOf(stock, filmId)).toBe(2856);
 
   await page.context().close();
 });

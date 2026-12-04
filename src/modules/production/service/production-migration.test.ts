@@ -238,4 +238,47 @@ describe("production migration", () => {
     expect(() => insert("f", "0, 10, '   '")).toThrow();
     expect(() => insert("g", "0, 10, 'Het mang'")).not.toThrow();
   });
+
+  it("claims in-flight stages with output and stores an editable laminate target", () => {
+    const db = new DatabaseSync(":memory:");
+    through(db, 57);
+    const active = order(db, { id: "wo-active", code: "SX-2611-010", state: "ready" });
+    const idle = order(db, { id: "wo-idle", code: "SX-2611-011", state: "ready" });
+    const paused = order(db, { id: "wo-paused", code: "SX-2611-012", state: "in_progress" });
+    const stage = (suffix: string, id: string, values: string) =>
+      db.exec(
+        `insert into work_order_stage (id, work_order_id, stage, sequence, output_micros, done_at, scrap_kind, scrap_micros, reported_by, created_at, updated_at) ` +
+          `values ('stage-${suffix}', '${id}', ${values}, 10, 12)`,
+      );
+    stage("a1", active, "'laminate', 1, 8000000, null, null, null, null");
+    stage("a2", active, "'cut', 2, 0, null, null, null, null");
+    stage("i1", idle, "'cut', 1, 0, null, null, null, null");
+    stage("p1", paused, "'cut', 1, 5000000, null, null, null, null");
+    for (const id of [active, idle, paused]) {
+      db.exec(`insert into work_order_flag (work_order_id, priority, paused_at, pause_reason, updated_at) values ('${id}', 0, null, null, 10)`);
+    }
+    db.exec(
+      `update work_order_flag set paused_at = 11, pause_reason = 'Het mang', updated_at = 11 where work_order_id = 'wo-paused'`,
+    );
+    applyFile(db, "0058_production_claim_and_laminate_target.sql");
+    const claimed = (id: string, name: string) =>
+      (db.prepare("select claimed_at from work_order_stage where work_order_id = ? and stage = ?").get(id, name) as {
+        claimed_at: number | null;
+      }).claimed_at;
+    expect(claimed(active, "laminate")).toBe(12);
+    expect(claimed(active, "cut")).toBeNull();
+    expect(claimed(idle, "cut")).toBeNull();
+    expect(claimed(paused, "cut")).toBeNull();
+    db.exec(`update work_order set laminate_target_micros = 12000000 where id = '${active}'`);
+    expect(
+      (db.prepare("select laminate_target_micros from work_order where id = ?").get(active) as {
+        laminate_target_micros: number | null;
+      }).laminate_target_micros,
+    ).toBe(12_000_000);
+    expect(
+      (db.prepare("select laminate_target_micros from work_order where id = ?").get(idle) as {
+        laminate_target_micros: number | null;
+      }).laminate_target_micros,
+    ).toBeNull();
+  });
 });

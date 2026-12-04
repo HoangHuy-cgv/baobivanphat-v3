@@ -1,16 +1,21 @@
 export type Stage = "laminate" | "cut" | "accessories";
 
-export type StageCard = {
+export type BoardColumnId = "draft" | Stage;
+
+export type BoardCard = {
   id: string;
   orderCode: string;
-  stage: Stage;
+  column: BoardColumnId;
+  stage: Stage | null;
   productName: string;
   customerName: string | null;
+  origin: string;
   quantity: number;
   unit: string;
   outputQuantity: number;
   targetQuantity: number | null;
-  done: boolean;
+  laminateTargetSuggested: boolean;
+  active: boolean;
   priority: boolean;
   paused: boolean;
   pauseReason: string | null;
@@ -18,10 +23,9 @@ export type StageCard = {
   createdAt: string;
 };
 
-export type StageColumn = {
-  stage: Stage;
-  waiting: StageCard[];
-  doing: StageCard[];
+export type BoardColumn = {
+  column: BoardColumnId;
+  cards: BoardCard[];
 };
 
 export type SalesOrderOption = {
@@ -36,6 +40,7 @@ export type SalesOrderOption = {
     quantity: number;
     unit: string;
     route: string | null;
+    laminateTargetSuggestion: number | null;
   }[];
 };
 
@@ -72,6 +77,7 @@ export type WorkOrderStageView = {
   outputQuantity: number;
   targetQuantity: number | null;
   done: boolean;
+  claimed: boolean;
   doneAt: string | null;
   scrapKind: string | null;
   scrapQuantity: number | null;
@@ -110,6 +116,10 @@ export type WorkOrderView = {
   unit: string;
   quantity: number;
   producedQuantity: number;
+  hasLaminate: boolean;
+  currentStage: Stage | null;
+  laminateTarget: number | null;
+  laminateTargetSuggested: boolean;
   salesOrderCode: string | null;
   customerName: string | null;
   reworkOfCode: string | null;
@@ -130,7 +140,7 @@ export type WorkOrderView = {
   canCancel: boolean;
 };
 
-export type ProductionBoardData = { columns: StageColumn[] };
+export type ProductionBoardData = { columns: BoardColumn[] };
 export type ProductionOptionsData = {
   salesOrders: SalesOrderOption[];
   stockProducts: StockProductOption[];
@@ -142,6 +152,7 @@ export type ProductionRights = {
   complete: boolean;
   correct: boolean;
   create: boolean;
+  claim: boolean;
   cancel: boolean;
   priority: boolean;
   pause: boolean;

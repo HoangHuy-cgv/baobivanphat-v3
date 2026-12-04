@@ -3,15 +3,16 @@ import { allStagesDone, productUnit } from "../model/production.ts";
 import type { ProductionContext } from "./context.ts";
 import type { StageRow } from "./store.ts";
 import type {
+  BoardColumn,
   MaterialOption,
   SalesOrderOption,
-  StageColumn,
+  Stage,
   StockProductOption,
   WorkOrderHistoryView,
   WorkOrderStageView,
 } from "../views/types.ts";
 
-export function productionBoardView(columns: StageColumn[]) {
+export function productionBoardView(columns: BoardColumn[]) {
   return {
     columns,
   };
@@ -42,6 +43,7 @@ function stageRows(
       outputQuantity: toQuantity(stage.outputMicros),
       targetQuantity: target === null ? null : toQuantity(target),
       done: stage.doneAt !== null,
+      claimed: stage.claimedAt !== null,
       doneAt: stage.doneAt === null ? null : stage.doneAt.toISOString(),
       scrapKind: stage.scrapKind,
       scrapQuantity: stage.scrapMicros === null ? null : toQuantity(stage.scrapMicros),
@@ -58,6 +60,10 @@ export function workOrderView(
     awaitingSettlement: boolean;
     history: WorkOrderHistoryView[];
     targetOf: (stage: StageRow) => number | null;
+    currentStage: Stage | null;
+    hasLaminate: boolean;
+    laminateTarget: number | null;
+    laminateTargetSuggested: boolean;
   },
 ) {
   const { order, materials, issues, stages } = context;
@@ -108,6 +114,10 @@ export function workOrderView(
     producedQuantity: toQuantity(
       stages.find((stage) => stage.stage === terminal)?.outputMicros ?? 0,
     ),
+    hasLaminate: stages.some((stage) => stage.stage === "laminate"),
+    currentStage: extras.currentStage,
+    laminateTarget: extras.laminateTarget,
+    laminateTargetSuggested: extras.laminateTargetSuggested,
     salesOrderCode: extras.salesOrderCode,
     customerName: extras.customerName,
     reworkOfCode: extras.reworkOfCode,

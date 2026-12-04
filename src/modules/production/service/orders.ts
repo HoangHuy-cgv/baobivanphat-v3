@@ -2,6 +2,7 @@ import type { Env } from "../../platform/public.ts";
 import { allocateCode, listChanges } from "../../platform/public.ts";
 import { listMaterials, readBomLines, readProducts, type CatalogMaterial, type CatalogProduct } from "../../catalog/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
+import { toQuantity } from "../../supply/public.ts";
 import {
   allStagesDone,
   parseQuantityMicros,
@@ -13,10 +14,12 @@ import {
 } from "../model/production.ts";
 import { isOneOf, isRecord } from "../model/record.ts";
 import {
+  currentStageOf,
   planFor,
   readSalesIndex,
   settlementBlocked,
   stageTargetMicros,
+  suggestTargetFor,
   type SalesIndex,
 } from "./board.ts";
 import { closeOrderPlan, closeProducedMicros } from "./close.ts";
@@ -37,6 +40,11 @@ export async function viewOf(env: Env, context: ProductionContext, sales: SalesI
   const salesOrder = order.salesOrderId === null ? null : (sales.byOrderId.get(order.salesOrderId) ?? null);
   const rework = order.reworkOfId === null ? null : await readWorkOrderRow(env, order.reworkOfId);
   const history = await listChanges(env, "work_order", order.id);
+  const current = currentStageOf(context.stages);
+  const hasLaminate = context.stages.some((stage) => stage.stage === "laminate");
+  const suggestion = hasLaminate ? suggestTargetFor(context.product, order.quantityMicros) : null;
+  const stored = order.laminateTargetMicros;
+  const resolved = stored ?? suggestion;
   return workOrderView(context, {
     salesOrderCode: salesOrder?.code ?? null,
     customerName: salesOrder?.customer.name ?? null,
@@ -50,6 +58,10 @@ export async function viewOf(env: Env, context: ProductionContext, sales: SalesI
       at: new Date(Number(entry.at) * 1000).toISOString(),
     })),
     targetOf: (stage) => stageTargetMicros(order, context.stages, stage.stage),
+    currentStage: order.state === "draft" ? null : (current?.stage ?? null),
+    hasLaminate,
+    laminateTarget: hasLaminate ? (resolved === null ? null : toQuantity(resolved)) : null,
+    laminateTargetSuggested: hasLaminate && stored === null && suggestion !== null,
   });
 }
 
@@ -164,6 +176,20 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
     }
     const catalog = await catalogMap(env);
     const stages = planFor(creation.product, creation.origin, creation.route);
+    const hasLaminate = stages.includes("laminate");
+    let laminateTargetMicros: number | null = null;
+    if (hasLaminate) {
+      const explicitRaw = body.laminateTargetMeters ?? body.laminateTarget;
+      const explicit =
+        explicitRaw === undefined || explicitRaw === null
+          ? null
+          : parseQuantityMicros(explicitRaw, "meter");
+      const resolved = explicit ?? suggestTargetFor(creation.product, creation.quantityMicros);
+      if (resolved === null) {
+        throw new ProductionError("invalid_quantity", "a laminate plan carries its target in metres");
+      }
+      laminateTargetMicros = resolved;
+    }
     const plans = await planLines(env, creation.product.id, creation.quantityMicros, catalog);
     if (plans.length === 0) {
       throw new ProductionError("product_not_saleable", `${creation.product.name} carries no material line`);
@@ -185,8 +211,9 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
     await env.DB.batch([
       env.DB.prepare(
         "insert into work_order (id, code, origin, sales_order_id, sales_order_line_id, product_id, product_name, " +
-          "product_group, print_type, route, quantity_micros, state, note, rework_of_id, created_by, created_at, updated_at) " +
-          "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?)",
+          "product_group, print_type, route, quantity_micros, laminate_target_micros, state, note, rework_of_id, " +
+          "created_by, created_at, updated_at) " +
+          "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'draft', ?, ?, ?, ?, ?)",
       ).bind(
         id,
         allocated.code,
@@ -199,6 +226,7 @@ export function createWorkOrder(env: Env, request: Request): Promise<Response> {
         creation.product.printType,
         creation.route,
         creation.quantityMicros,
+        laminateTargetMicros,
         note,
         reworkOfId,
         session.employeeId,
@@ -263,6 +291,16 @@ export function editWorkOrder(env: Env, request: Request, id: string): Promise<R
     if (body.note !== undefined) {
       await env.DB.prepare("update work_order set note = ?, updated_at = ? where id = ?")
         .bind(optionalText(body.note), seconds, id)
+        .run();
+    }
+    if (body.laminateTarget !== undefined) {
+      const hasLaminate = context.stages.some((stage) => stage.stage === "laminate");
+      const target =
+        hasLaminate && body.laminateTarget !== null
+          ? parseQuantityMicros(body.laminateTarget, "meter")
+          : null;
+      await env.DB.prepare("update work_order set laminate_target_micros = ?, updated_at = ? where id = ?")
+        .bind(target, seconds, id)
         .run();
     }
     return json({ order: await viewOf(env, await loadContext(env, id), await readSalesIndex(env)) }, 200);
