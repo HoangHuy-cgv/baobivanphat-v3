@@ -11,6 +11,7 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitOverride": true,
+    "noImplicitReturns": true,
     "noUncheckedSideEffectImports": true,
     "verbatimModuleSyntax": true,
     "noEmit": true,
