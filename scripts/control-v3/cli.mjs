@@ -41,6 +41,8 @@ Usage
   node scripts/control-v3.mjs console <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs network-log <route> [--phone <phone>] [--click <testid>]... [--click-role <role> --name <text>]... [--fill <testid=value>]... [--fill-label <label=value>]... [--select <testid=value>]... [--option <text>]... [--press <key>]... [--expect-screen <name>] [--expect-heading <text>] [--expect-text <text>] [--expect-no-text <text>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs maintain [--viewport <preset|WxH>] [--dry-run]
+  node scripts/control-v3.mjs labels [--phone <phone>] [--simulate-mismatch <route>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
+  node scripts/control-v3.mjs measure [--interactions <list>] [--repetitions <n>] [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs session [--phone <phone>] [--viewport <preset|WxH>] [--out <dir>] [--dry-run]
   node scripts/control-v3.mjs --help
 
@@ -60,9 +62,22 @@ Commands
   maintain     Discover every screen the signed-in account's sidebar offers, open each in turn
                plus /sign-in, and report the screen it lands on. Exit 1 when a screen logs a page
                error or lands on no recognisable screen.
+  labels       Open every sidebar destination and compare its declared label to the screen it
+               lands on and the heading shown there. Exit 1 on a mismatch, so a renamed screen
+               cannot drift from its label. Prints the WCAG 2.2 criteria it covers; label wording
+               guidance is advisory and is not asserted. --simulate-mismatch <route> faults one
+               label in the harness only, to prove the non-zero exit.
+  measure      Time an interaction over at least 20 repetitions on seeded data and report p50
+               and p75 in ms: sales-confirm (click Chốt đơn to the Đã chốt pill) and
+               production-board (open /production to the visible board). Bands follow the
+               published INP bars (good <= 200, needs improvement <= 500, poor above); only a
+               sample past 1000 ms with no visible progress state, or past 10 s, fails the run.
+               Creates its own orders through the API, so run it on disposable seeded state,
+               not the imported dev database.
   session      Mint a dev session cookie for --phone and write storageState JSON (for agent-browser --state).
 
-Every run of snapshot, console, network-log, and session writes these files under --out:
+Every run of snapshot, console, network-log, labels, measure, and session writes
+these files under --out:
   <stem>.json     the report that was printed, or session's storageState
   <stem>.exit     the process's own exit code, 0 or 1, with a trailing newline
   <stem>.png      the screenshot, snapshot only
@@ -107,7 +122,16 @@ Options
   --viewport <val>  Browser viewport preset ("desktop" 1920x1080 default, or "<width>x<height>").
   --out <dir>       Directory for this run's evidence, relative to the repo root
                     (default ${DEFAULT_OUT}). Written by snapshot, console, network-log,
-                    and session; session's <stem>.json is its storageState.
+                    labels, measure, and session; session's <stem>.json is its storageState.
+  --interactions <list>
+                    Measure only. Comma-separated pick from sales-confirm,production-board
+                    (default both).
+  --repetitions <n>
+                    Measure only. How many times to time each interaction; 20 or more
+                    (default 20). A percentile over fewer runs is noise.
+  --simulate-mismatch <route>
+                    Labels only. Fault the declared label of <route> in the harness only,
+                    to prove the non-zero exit on a mismatch. Never touches product code.
   --dry-run         Print the execution plan in JSON without launching Chromium or writing files.
   -h, --help        Show help.
 `);
@@ -126,6 +150,9 @@ export function parseArgs(rest, command) {
     expectHeading: null,
     expectText: [],
     expectNoText: [],
+    interactions: null,
+    repetitions: null,
+    simulateMismatch: null,
     out: null,
     viewport: VIEWPORT_PRESETS.desktop,
     viewportGiven: false,
@@ -229,6 +256,23 @@ export function parseArgs(rest, command) {
       if (!next) throw new ControlError('--viewport requires "desktop" or "<width>x<height>"');
       options.viewport = parseViewport(next);
       options.viewportGiven = true;
+      i += 1;
+    } else if (arg === "--interactions") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--interactions requires a comma-separated list");
+      options.interactions = next;
+      i += 1;
+    } else if (arg === "--repetitions") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--repetitions requires a number");
+      const count = Number(next);
+      if (!Number.isInteger(count)) throw new ControlError("--repetitions requires a whole number");
+      options.repetitions = count;
+      i += 1;
+    } else if (arg === "--simulate-mismatch") {
+      const next = rest[i + 1];
+      if (!next) throw new ControlError("--simulate-mismatch requires a route");
+      options.simulateMismatch = next;
       i += 1;
     } else if (arg === "--out") {
       const next = rest[i + 1];

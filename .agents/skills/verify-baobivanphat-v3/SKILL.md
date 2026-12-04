@@ -93,6 +93,14 @@ node scripts/control-v3.mjs session --phone 0901000004
 
 `maintain` checks reachability and reports sidebar labels beside landed screens. It does not fail on a label mismatch, and it does not prove feature-map drift, business behavior, or a multi-step flow. It writes no evidence files, so redirect its JSON and record the exit code when the run is part of a handover.
 
+### `labels`
+
+`node scripts/control-v3.mjs labels` opens every sidebar destination and compares its declared label to the landed screen and the main heading. It exits `1` on a mismatch, so a renamed screen cannot drift from its navigation label, and it writes `<stem>.json` plus `<stem>.exit` under `--out`. The JSON names the WCAG 2.2 criteria the check covers (3.2.3 Consistent Navigation, 3.2.4 Consistent Identification, 2.4.6 Headings and Labels, 4.1.2 Name, Role, Value) and keeps label wording guidance (short, clear, no vague verbs) as an advisory note, not an assertion. `/` and `/sign-in` carry no sidebar label and are reported as not checked. `--simulate-mismatch <route>` faults one label in the harness only, to prove the non-zero exit without touching product code.
+
+### `measure`
+
+`node scripts/control-v3.mjs measure` times one interaction at a time over at least 20 repetitions on seeded data and reports p50/p75 in ms: `sales-confirm` (click Chốt đơn to the Đã chốt pill) and `production-board` (open /production to the visible board), picked with `--interactions`. Bands follow the published INP bars (good <= 200 ms, needs improvement <= 500 ms, poor above); only a sample past 1000 ms with no visible progress state, or past 10 s, fails the run. The command creates its own draft orders through the API, so run it on disposable seeded state (re-seed first: the stock-product uniqueness rejects a second setup on the same database), never on the imported dev database. It writes `<stem>.json` plus `<stem>.exit` under `--out`. Lab numbers from one PC, not field data: bands categorize, only the NN/g limits gate.
+
 ### Exploration only: `agent-browser`
 
 Use Vercel's `agent-browser` for multi-step forms, role switching, or DOM ref debugging. It writes no `.exit`/JSON contract, so its screenshots are not final evidence. Mint a dev session with `session --phone <phone>`, load the state, and close sessions cleanly (`agent-browser close --all`). Final evidence must be a spec or a `control-v3` artifact.
