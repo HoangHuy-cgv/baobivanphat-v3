@@ -1,6 +1,7 @@
 import { redirect, type ActionFunctionArgs } from "react-router";
 
 import { apiFetch, readJson, tryReadJson, type ChangeRecord } from "../../platform/public.ts";
+import type { OrderView } from "../model/order.ts";
 import type { ActionReply, OrderHistoryBody, OrderWorkspaceBody } from "./types.ts";
 import { salesIntents } from "./sales-intent.ts";
 
@@ -8,6 +9,7 @@ export type SalesActionData = {
   status: number;
   intent?: string;
   orderId: string;
+  order?: OrderView;
   error?: string;
   code?: string;
   convertedOrderId?: string;
@@ -61,21 +63,22 @@ export async function salesAction({ request }: ActionFunctionArgs): Promise<Sale
     intent === "convert-quote"
       ? (result?.orderId ?? "")
       : (result?.order?.id ?? orderId);
-  const history =
-    response.ok && savedId !== "" && spec.historyBase !== undefined
-      ? await readHistory(`${spec.historyBase}/${savedId}/history`)
-      : undefined;
-  const workspace =
+  const wantHistory =
+    response.ok && savedId !== "" && spec.historyBase !== undefined;
+  const wantWorkspace =
     response.ok &&
     effectiveOrderId !== "" &&
     !intent.endsWith("-quote") &&
-    intent !== "cancel-draft"
-      ? await readWorkspace(effectiveOrderId)
-      : undefined;
+    intent !== "cancel-draft";
+  const [history, workspace] = await Promise.all([
+    wantHistory ? readHistory(`${spec.historyBase}/${savedId}/history`) : Promise.resolve(undefined),
+    wantWorkspace ? readWorkspace(effectiveOrderId) : Promise.resolve(undefined),
+  ]);
   return {
     status: response.status,
     intent,
     orderId: effectiveOrderId || orderId,
+    ...(result?.order === undefined || result.order === null ? {} : { order: result.order }),
     ...(result?.error === undefined ? {} : { error: result.error }),
     ...(result?.order?.code !== undefined
       ? { code: result.order.code }

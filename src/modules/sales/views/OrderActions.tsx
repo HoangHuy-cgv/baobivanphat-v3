@@ -9,12 +9,14 @@ export function OrderActions({
   order,
   actions,
   pending,
+  confirmPending,
   onEdit,
   onToolCharge,
 }: {
   order: OrderView;
   actions: readonly string[];
   pending: boolean;
+  confirmPending: boolean;
   onEdit: () => void;
   onToolCharge: () => void;
 }) {
@@ -155,8 +157,9 @@ export function OrderActions({
                 data-testid="sales-confirm"
                 className="button button--primary"
                 disabled={pending}
+                aria-busy={confirmPending}
               >
-                Chốt đơn
+                {confirmPending ? "Đang chốt…" : "Chốt đơn"}
               </button>
             </Form>
           ) : null}
