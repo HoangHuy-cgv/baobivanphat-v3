@@ -15,8 +15,8 @@ The floor board: one card per work order across four columns (`Lệnh sản xu�
 
 ## Driving it with control-v3
 
-- Open the hub authorized: `node scripts/control-v3.mjs open /production --phone 0901000003 --expect-text "Lệnh sản xuất" --expect-no-text "Không có quyền"` — exits `0`, lands on the board through the draft column heading with a dev session (measured 2026-12-04).
-- Open the create drawer: `node scripts/control-v3.mjs snapshot /production --phone 0901000003 --expect-text "Lệnh sản xuất" --expect-no-text "Không có quyền" --click production-create-open --before --out .audit/evidence/production` — exits `0`; the before frame shows the four columns, the after frame shows the Tạo lệnh drawer (measured 2026-12-04).
+- Open the hub authorized: `node scripts/control-v3.mjs open /production --phone 0901000003 --expect-screen "Sản xuất" --expect-text "Tất cả" --expect-no-text "Không có quyền"` — exits `0`, lands on the board through its filter tabs with a dev session (measured 2026-12-04).
+- Open the create drawer: `node scripts/control-v3.mjs snapshot /production --phone 0901000003 --expect-screen "Sản xuất" --expect-text "Tất cả" --expect-no-text "Không có quyền" --click production-create-open --before --out .audit/evidence/production` — exits `0`; the before frame shows the four columns, the after frame shows the Tạo lệnh drawer (measured 2026-12-04).
 - Reload and re-read a created stock order after Phát: `tests/e2e/production-board.spec.ts` "a stock work order created in the drawer rereads its order and stock after reload" creates a `tui_ngcs` stock order through the drawer with the suggested laminate target, approves it through the card Phát button, and asserts film 1000→880; after `page.reload()` it re-reads the cut card plus code from the `Cắt túi` column and state `ready` plus film 880 from storage; then it runs the order to `Xong` through the Báo SL modal and, after a second reload, re-reads product 100 / film 880 with no cards left. The approve tripwire holds: dropping the approve issue movement keeps approve at 200 but leaves film at 1000, failing the post-approve stock assertion.
 
 ## Gotchas
