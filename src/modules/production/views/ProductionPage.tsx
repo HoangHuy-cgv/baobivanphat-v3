@@ -293,20 +293,23 @@ export default function ProductionPage() {
 
   return (
     <main className="page page--production">
-      <header className="production-toolbar">
-        <nav className="production-filters" aria-label={labelFor("screen", "production")}>
+      <div className="catalog-toolbar">
+        <h1 className="page__title sr-only">{labelFor("screen", "production")}</h1>
+        <div className="tabs" role="tablist" aria-label={labelFor("screen", "production")}>
           {FILTERS.map((entry) => (
             <button
               key={entry.key}
               type="button"
-              className={`production-filter${filter === entry.key ? " is-on" : ""}`}
+              role="tab"
+              aria-selected={filter === entry.key}
+              className="tabs__tab"
               data-testid={`production-filter-${entry.key}`}
               onClick={() => setFilter(entry.key)}
             >
               {entry.text}
             </button>
           ))}
-        </nav>
+        </div>
         <div className="catalog-toolbar__actions">
           <input
             className="catalog-search__input"
@@ -331,7 +334,7 @@ export default function ProductionPage() {
             </button>
           ) : null}
         </div>
-      </header>
+      </div>
       <section className="production-board" data-testid="production-board">
         {board.columns.map((column) => {
           const cards = column.cards.filter(matches);
