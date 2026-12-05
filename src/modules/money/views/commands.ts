@@ -137,6 +137,12 @@ export type MoneyCommand =
       amount: number;
       note: string | null;
     }
+  | {
+      kind: "set-opening-balance";
+      account: FinancialAccount;
+      amount: string;
+      reason: string | null;
+    }
   | { kind: "post"; voucherId: string }
   | { kind: "cancel"; voucherId: string; reason: string | null }
   | { kind: "allocate"; voucherId: string; orderId: string; allocatedAmount: number }
@@ -194,6 +200,7 @@ type ComposeResult = { ok: true; command: MoneyCommand } | { ok: false };
 export type CommandAck =
   | { document: "voucher"; id: string; code: string; kind: VoucherKind; state: VoucherState }
   | { document: "transfer"; code: string }
+  | { document: "opening-balance"; account: FinancialAccount }
   | { document: "film-sale"; id: string; code: string }
   | { document: "film-purchase"; id: string; code: string }
   | { document: "output"; code: string }
@@ -393,6 +400,7 @@ export function routeAfter(current: MoneyRoute, command: MoneyCommand, ack: Comm
   if (ack.document === "transfer") {
     return { surface: "cashbook", kind: "all", state: "all", focus: { mode: "moved", code: ack.code } };
   }
+  if (ack.document === "opening-balance") return current;
   if (ack.document !== "voucher") return current;
   if (
     command.kind === "create-receipt" ||

@@ -8,6 +8,7 @@ The cash hub: ledger, receivables, payables, and accounts on one screen, with vo
 - `cash-receivable` expand receivables per open debt with days owed, oldest first ([money.md §1](../../../docs/business/money.md)).
 - `cash-blowing` track blowing-machine revenue, cost, monthly result, and fund on its own screen ([money.md §6](../../../docs/business/money.md)).
 - `cash-csv-export` download every currently filtered row of the ledger, receivables, payables, and accounts tables as a UTF-8 BOM `.csv` with RFC 4180 escaping and formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`).
+- `cash-opening-balance` set each account's stored opening balance on the accounts tab; the account balance reads opening plus the recorded net, and every change writes one `change_log` row ([money.md §1.4](../../../docs/business/money.md)).
 
 ## How to get to it (user POV)
 
@@ -23,6 +24,7 @@ The cash hub: ledger, receivables, payables, and accounts on one screen, with vo
 - Check for page errors: `node scripts/control-v3.mjs console /money --phone 0901000002 --expect-screen "Tài chính" --out .audit/evidence/money` — exits `0` with no console errors and no page errors (measured 2026-12-02).
 - Check for failed requests: `node scripts/control-v3.mjs network-log /money --phone 0901000002 --out .audit/evidence/money` — exits `0` with no failed requests (measured 2026-12-02).
 - Read the export button on the ledger table: `node scripts/control-v3.mjs open /money --phone 0901000003 --expect-screen "Tài chính" --expect-text "Xuất CSV" --expect-no-text "Không có quyền"` — exits `0`; each money table carries its own Xuất CSV button above the table (measured 2026-12-06).
+- Set an opening balance on the accounts tab (accountant or director): `node scripts/control-v3.mjs snapshot "/money?tab=accounts" --phone 0901000002 --expect-screen "Tài chính" --click money-account-row --fill money-opening-amount-sacom=2000000 --fill money-opening-reason-sacom="Số dư đầu kỳ" --click money-opening-save-sacom --expect-text "2.000.000" --expect-text "Số dư đầu kỳ" --before --out .audit/evidence/money` — exits `0`; the before frame shows the accounts table, the after frame shows the stored opening balance and the updated account total (measured 2026-12-06).
 
 ## Gotchas
 

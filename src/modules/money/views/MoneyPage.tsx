@@ -247,6 +247,7 @@ export default function MoneyPage() {
           accounts={resolved.accounts}
           vouchers={resolved.vouchers}
           transfers={resolved.transfers}
+          role={desk.role}
           query={resolved.query}
           openAccount={openAccount}
           onToggle={setOpenAccount}

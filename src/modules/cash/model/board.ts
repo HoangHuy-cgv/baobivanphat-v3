@@ -107,6 +107,7 @@ export type PayablePartner = {
 
 export type AccountBalance = {
   account: FinancialAccount;
+  openingBalance: number;
   inTotal: number;
   outTotal: number;
   balance: number;
@@ -294,8 +295,10 @@ export function narrowPartners(
 export function accountBoard(
   vouchers: readonly LedgerRow[],
   transfers: readonly TransferView[],
+  openings: Partial<Record<FinancialAccount, number>> = {},
 ): AccountBoard {
   const items = ACCOUNTS.map((account) => {
+    const openingBalance = openings[account] ?? 0;
     let inTotal = 0;
     let outTotal = 0;
     for (const row of vouchers) {
@@ -308,7 +311,7 @@ export function accountBoard(
       if (transfer.toAccount === account) inTotal += transfer.amount;
       if (transfer.fromAccount === account) outTotal += transfer.amount;
     }
-    return { account, inTotal, outTotal, balance: inTotal - outTotal };
+    return { account, openingBalance, inTotal, outTotal, balance: openingBalance + inTotal - outTotal };
   });
   return { total: items.reduce((sum, item) => sum + item.balance, 0), items };
 }

@@ -48,8 +48,7 @@ export const cashVoucher = sqliteTable(
   ],
 );
 
-export const cashTransfer = sqliteTable(
-  "cash_transfer",
+export const cashTransfer = sqliteTable(  "cash_transfer",
   {
     id: text("id").primaryKey(),
     code: text("code").notNull().unique(),
@@ -73,6 +72,23 @@ export const cashTransfer = sqliteTable(
     check("cash_transfer_amount_positive", sql`${table.amount} > 0`),
     check("cash_transfer_unit_allowed", sql`${table.unit} in ('van_phat', 'blowing_machine')`),
     check("cash_transfer_state_allowed", sql`${table.state} in ('posted', 'cancel')`),
+  ],
+);
+
+export const accountOpeningBalance = sqliteTable(
+  "account_opening_balance",
+  {
+    account: text("account").primaryKey(),
+    openingBalance: integer("opening_balance").notNull().default(0),
+    updatedBy: text("updated_by"),
+    updatedAt: integer("updated_at", { mode: "timestamp" }),
+  },
+  (table) => [
+    check(
+      "account_opening_balance_account_allowed",
+      sql`${table.account} in ('cash', 'sacom', 'acb', 'vietcom')`,
+    ),
+    check("account_opening_balance_non_negative", sql`${table.openingBalance} >= 0`),
   ],
 );
 

@@ -1,7 +1,9 @@
+import { useState } from "react";
+import { useFetcher } from "react-router";
 import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
-import type { AccountBalance, FinancialAccount, LedgerRow, TransferView } from "../../../cash/public.ts";
+import type { AccountBalance, FinancialAccount, LedgerRow, MoneyRole, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { accountLabel, categoryLabel, ledgerSubject } from "../labels.ts";
+import { accountLabel, categoryLabel, ledgerSubject, moneyErrorLabel } from "../labels.ts";
 
 type AccountTxn = {
   id: string;
@@ -54,6 +56,7 @@ export function AccountsTable({
   accounts,
   vouchers,
   transfers,
+  role,
   query,
   openAccount,
   onToggle,
@@ -62,13 +65,16 @@ export function AccountsTable({
   accounts: readonly AccountBalance[];
   vouchers: readonly LedgerRow[];
   transfers: readonly TransferView[];
+  role: MoneyRole;
   query: string;
   openAccount: FinancialAccount | null;
   onToggle: (account: FinancialAccount | null) => void;
   onOpenVoucher: (voucherId: string) => void;
 }) {
+  const canSetOpening = role === "director" || role === "accountant";
   const page = useTablePage(accounts.length, query);
   const visible = accounts.slice(page.start, page.start + page.pageSize);
+  const openingLabel = labelFor("field", "opening_balance");
   const exportRows = accounts
     .flatMap((item) => {
       const rows: Array<{
@@ -78,7 +84,16 @@ export function AccountsTable({
         category: string;
         inbound: number | null;
         outbound: number | null;
-      }> = [];
+      }> = [
+        {
+          account: item.account,
+          date: "",
+          subject: openingLabel,
+          category: "",
+          inbound: item.openingBalance,
+          outbound: null,
+        },
+      ];
       for (const voucher of vouchers) {
         if (voucher.account !== item.account) continue;
         rows.push({
@@ -135,13 +150,15 @@ export function AccountsTable({
           <th scope="col" key="transaction-count">Số giao dịch</th>,
           <th scope="col" key="receive" className="num">{labelFor("cash_kind", "receive")}</th>,
           <th scope="col" key="pay" className="num">{labelFor("cash_kind", "pay")}</th>,
+          <th scope="col" key="opening" className="num">{labelFor("field", "opening_balance")}</th>,
           <th scope="col" key="balance" className="num">Số dư</th>,
         ]}
         colgroup={
           <colgroup>
-            <col style={{ width: "40%" }} />
-            <col style={{ width: "18%" }} />
+            <col style={{ width: "32%" }} />
             <col style={{ width: "14%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "13%" }} />
             <col style={{ width: "14%" }} />
             <col style={{ width: "14%" }} />
           </colgroup>
@@ -153,6 +170,7 @@ export function AccountsTable({
           const txns = txnsForAccount(item.account, vouchers, transfers);
           const inText = formatTableMoney(item.inTotal);
           const outText = formatTableMoney(item.outTotal);
+          const openingText = formatTableMoney(item.openingBalance);
           const balanceText = formatTableMoney(item.balance);
           const parentRow = (
             <tr
@@ -180,6 +198,13 @@ export function AccountsTable({
               <td className="num">
                 {outText !== null ? (
                   <span className="tone-danger">{outText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+              <td className="num" data-testid={`money-opening-value-${item.account}`}>
+                {openingText !== null ? (
+                  <span className="cell-muted">{openingText}</span>
                 ) : (
                   <span className="cell-faint">—</span>
                 )}
@@ -232,9 +257,24 @@ export function AccountsTable({
               <td className="num">
                 <span className="cell-faint">—</span>
               </td>
+              <td className="num">
+                <span className="cell-faint">—</span>
+              </td>
             </tr>
           ));
-          return [parentRow, ...childRows];
+          const openingForm = canSetOpening ? (
+            <tr
+              key={`${item.account}-opening`}
+              className="catalog-table__child"
+              data-detail="opening"
+              data-testid={`money-opening-row-${item.account}`}
+            >
+              <td colSpan={6}>
+                <OpeningBalanceForm account={item.account} current={item.openingBalance} />
+              </td>
+            </tr>
+          ) : null;
+          return openingForm === null ? [parentRow, ...childRows] : [parentRow, ...childRows, openingForm];
         })}
       </CatalogTable>
       <Pagination
@@ -245,5 +285,68 @@ export function AccountsTable({
         testId="money-accounts-pagination"
       />
     </section>
+  );
+}
+
+function OpeningBalanceForm({ account, current }: { account: FinancialAccount; current: number }) {
+  const saver = useFetcher<{ error?: string; ok?: true }>();
+  const [amount, setAmount] = useState<string>(String(current));
+  const [reason, setReason] = useState<string>("");
+  const error = saver.data !== undefined && "error" in saver.data ? saver.data.error : null;
+  return (
+    <div className="opening-form" data-testid={`money-opening-form-${account}`}>
+      <span className="child-branch" aria-hidden="true">
+        ↳
+      </span>
+      <label>
+        {labelFor("field", "opening_balance")}
+        <input
+          type="text"
+          inputMode="numeric"
+          data-testid={`money-opening-amount-${account}`}
+          value={amount}
+          onChange={(event) => setAmount(event.target.value)}
+          onClick={(event) => event.stopPropagation()}
+        />
+      </label>
+      <label>
+        {labelFor("field", "cancel_reason")}
+        <input
+          type="text"
+          data-testid={`money-opening-reason-${account}`}
+          value={reason}
+          placeholder={labelFor("field", "cancel_reason")}
+          onChange={(event) => setReason(event.target.value)}
+          onClick={(event) => event.stopPropagation()}
+        />
+      </label>
+      <button
+        type="button"
+        className="button button--primary"
+        data-testid={`money-opening-save-${account}`}
+        disabled={saver.state !== "idle"}
+        onClick={(event) => {
+          event.stopPropagation();
+          saver.submit(
+            {
+              command: JSON.stringify({
+                kind: "set-opening-balance",
+                account,
+                amount,
+                reason: reason.trim() === "" ? null : reason.trim(),
+              }),
+            },
+            { method: "post" },
+          );
+        }}
+      >
+        {labelFor("action", "set_opening_balance")}
+      </button>
+      {error !== null && error !== undefined ? (
+        <p className="strip strip--danger" role="alert" data-testid={`money-opening-error-${account}`}>
+          {moneyErrorLabel(error)}
+        </p>
+      ) : null}
+    </div>
   );
 }

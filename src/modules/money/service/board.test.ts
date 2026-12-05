@@ -65,10 +65,10 @@ describe("GET /api/money/board", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as MoneyBoard & { transfers: { id: string }[] };
     expect(body.accounts.items).toEqual([
-      { account: "sacom", inTotal: 900000, outTotal: 300000, balance: 600000 },
-      { account: "acb", inTotal: 0, outTotal: 0, balance: 0 },
-      { account: "vietcom", inTotal: 0, outTotal: 0, balance: 0 },
-      { account: "cash", inTotal: 300000, outTotal: 200000, balance: 100000 },
+      { account: "sacom", openingBalance: 0, inTotal: 900000, outTotal: 300000, balance: 600000 },
+      { account: "acb", openingBalance: 0, inTotal: 0, outTotal: 0, balance: 0 },
+      { account: "vietcom", openingBalance: 0, inTotal: 0, outTotal: 0, balance: 0 },
+      { account: "cash", openingBalance: 0, inTotal: 300000, outTotal: 200000, balance: 100000 },
     ]);
     expect(body.accounts.total).toBe(700000);
     expect(body.transfers.map((transfer) => transfer.id).sort()).toEqual(["t1", "t2"]);

@@ -28,6 +28,7 @@ const COMMAND_KINDS = new Set<MoneyCommand["kind"]>([
   "create-payment",
   "create-refund",
   "create-transfer",
+  "set-opening-balance",
   "post",
   "cancel",
   "allocate",
@@ -79,7 +80,7 @@ function parseCommand(raw: FormDataEntryValue | null): MoneyCommand | null {
   }
 }
 
-function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>): { path: string; body: unknown; method?: "POST" | "PATCH" } {
+function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>): { path: string; body: unknown; method?: "POST" | "PATCH" | "PUT" } {
   switch (command.kind) {
     case "create-receipt":
       return {
@@ -138,6 +139,15 @@ function commandPath(command: Exclude<MoneyCommand, { kind: "toggle-invoiced" }>
           amount: command.amount,
           note: command.note,
         },
+      };
+    case "set-opening-balance":
+      return {
+        path: `/api/money/opening-balances/${command.account}`,
+        body: {
+          amount: command.amount,
+          ...(command.reason === null ? {} : { reason: command.reason }),
+        },
+        method: "PUT",
       };
     case "post":
       return { path: `/api/money/vouchers/${command.voucherId}/approve`, body: {} };
@@ -249,6 +259,10 @@ async function submitCommand(
   if (command.kind === "create-transfer") {
     const body = await readJson<{ transfer: { code: string } }>(response);
     return { status: "ack", ack: { document: "transfer", code: body.transfer.code } };
+  }
+  if (command.kind === "set-opening-balance") {
+    await readJson<{ opening: { account: string } }>(response);
+    return { status: "ack", ack: { document: "opening-balance", account: command.account } };
   }
   const body = await readJson<VoucherEnvelope>(response);
   return {

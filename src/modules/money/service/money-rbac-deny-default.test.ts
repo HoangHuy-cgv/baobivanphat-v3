@@ -19,6 +19,7 @@ vi.mock("./session.ts", async () => {
 });
 
 import { moneyBoard } from "./board.ts";
+import { listOpeningBalancesRoute, setOpeningBalanceRoute } from "./opening-balances.ts";
 import { createCashRefund, listRefundTargetsRoute } from "./refunds.ts";
 import { cancelTransfer, createTransfer, listTransfers } from "./transfers.ts";
 
@@ -52,6 +53,10 @@ describe("money RBAC deny-by-default (SEC-08)", () => {
     holders.level = "scoped";
     await expect(moneyBoard(env, new Request("http://local/api/money/board")).then((r) => r.status)).resolves.toBe(403);
     await expect(listTransfers(env, new Request("http://local/api/money/transfers")).then((r) => r.status)).resolves.toBe(403);
+    await expect(listOpeningBalancesRoute(env, new Request("http://local/api/money/opening-balances")).then((r) => r.status)).resolves.toBe(403);
+    await expect(
+      setOpeningBalanceRoute(env, req("http://local/api/money/opening-balances/cash", { amount: 10 }), "cash").then((r) => r.status),
+    ).resolves.toBe(403);
     await expect(createTransfer(env, req("http://local/api/money/transfers", transferBody)).then((r) => r.status)).resolves.toBe(403);
     await expect(
       cancelTransfer(env, req("http://local/api/money/transfers/x", { reason: "sai" }), "x").then((r) => r.status),
