@@ -1,4 +1,4 @@
-import { CatalogTable, Pagination, SmartDate, formatTableMoney, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import type { BlowingLine } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, stateLabel } from "../labels.ts";
@@ -28,6 +28,22 @@ export function BlowingTable({
   const visible = filtered.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section money-sheet" data-testid="blowing-table-wrap">
+      <ExportCsvButton
+        testId="export-blowing-csv"
+        filename="so-quy-may-thoi.csv"
+        rows={filtered}
+        columns={
+          [
+            { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
+            { header: "Nội dung", value: (row) => row.note ?? null },
+            { header: labelFor("field", "cash_category"), value: (row) => categoryLabel(row.category, row.kind) },
+            { header: labelFor("cash_kind", "receive"), value: (row) => (row.kind === "receive" && row.amount > 0 ? row.amount : null) },
+            { header: labelFor("cash_kind", "pay"), value: (row) => (row.kind === "pay" && row.amount > 0 ? row.amount : null) },
+            { header: labelFor("field", "account"), value: (row) => accountLabel(row.account) },
+            { header: labelFor("field", "status"), value: (row) => stateLabel(row.state) },
+          ] satisfies CsvColumn<(typeof filtered)[number]>[]
+        }
+      />
       <CatalogTable
         testId="blowing-table"
         wrapRef={page.wrapRef}

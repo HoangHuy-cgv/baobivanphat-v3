@@ -1,4 +1,4 @@
-import { CatalogTable, Pagination, SmartDate, formatTableMoney, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { supplierKindLabel } from "../labels.ts";
@@ -26,8 +26,28 @@ export function PayableTable({
 }) {
   const page = useTablePage(partners.length, query);
   const visible = partners.slice(page.start, page.start + page.pageSize);
+  const exportRows: Array<{ partner: PayablePartner; document: PayableDocument | null }> = [];
+  for (const partner of partners) {
+    if (partner.documents.length === 0) exportRows.push({ partner, document: null });
+    else for (const document of partner.documents) exportRows.push({ partner, document });
+  }
   return (
     <section className="catalog-section money-sheet" data-testid="money-payable">
+      <ExportCsvButton
+        testId="export-payable-csv"
+        filename="phai-tra.csv"
+        rows={exportRows}
+        columns={
+          [
+            { header: "Đối tác", value: (row) => row.partner.name },
+            { header: "Loại NCC", value: (row) => supplierKindLabel(row.partner.supplierKind) },
+            { header: "Đơn mua", value: (row) => (row.document === null ? null : row.document.summary) },
+            { header: "Tổng phát sinh", value: (row) => (row.document === null ? row.partner.totalBilled : row.document.amount) },
+            { header: labelFor("money", "paid_amount"), value: (row) => (row.document === null ? row.partner.totalPaid : row.document.paid) },
+            { header: labelFor("money", "payable"), value: (row) => (row.document === null ? row.partner.payable : row.document.payable) },
+          ] satisfies CsvColumn<(typeof exportRows)[number]>[]
+        }
+      />
       <CatalogTable
         testId="money-payable-table"
         wrapRef={page.wrapRef}

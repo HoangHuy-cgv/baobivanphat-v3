@@ -65,6 +65,7 @@ export const LABELS = {
     deactivate_partner: "Ngưng dùng",
     desktop_delivery_confirm: "Xác nhận giao",
     desktop_receipt_post: "Nhập kho",
+    export_csv: "Xuất CSV",
     issue_material: "Xuất bổ sung",
     issue_work_order: "Phát",
     mark_priority: "Đánh dấu ưu tiên",

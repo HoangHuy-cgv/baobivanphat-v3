@@ -6,10 +6,12 @@ import {
   apiFetch,
   CatalogTable,
   Drawer,
+  ExportCsvButton,
   Pagination,
   SmartDate,
   tryReadJson,
   useTablePage,
+  type CsvColumn,
 } from "../../platform/public.ts";
 import type {
   DeliveryBoard,
@@ -190,6 +192,27 @@ function DeliveryCandidatesTable({
 
   return (
     <section className="catalog-section">
+      <ExportCsvButton
+        testId="export-delivery-candidates-csv"
+        filename="giao-hang-ung-vien.csv"
+        rows={candidates}
+        columns={
+          [
+            { header: labelFor("field", "order_code"), value: (entry) => entry.orderCode },
+            { header: labelFor("entity", "customer"), value: (entry) => entry.customerName },
+            { header: labelFor("field", "payment_mode"), value: (entry) => labelFor("payment_mode", entry.paymentMode) },
+            { header: labelFor("field", "product_name"), value: (entry) => lineProducts(entry.lines) },
+            { header: labelFor("field", "quantity"), value: (entry) => quantities(entry.lines.map((line) => line.ordered)) },
+            { header: labelFor("field", "produced_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.produced)) },
+            { header: labelFor("field", "delivered_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.delivered)) },
+            { header: labelFor("field", "deliverable_quantity"), value: (entry) => quantities(entry.lines.map((line) => line.deliverable)) },
+            {
+              header: labelFor("field", "status"),
+              value: (entry) => (entry.blocked === null ? labelFor("delivery_block", "ready") : labelFor("delivery_block", entry.blocked)),
+            },
+          ] satisfies CsvColumn<(typeof candidates)[number]>[]
+        }
+      />
       <CatalogTable
         testId="delivery-candidates-table"
         wrapRef={page.wrapRef}
@@ -274,6 +297,20 @@ function DeliveryNotesTable({
 
   return (
     <section className="catalog-section">
+      <ExportCsvButton
+        testId="export-delivery-notes-csv"
+        filename="phieu-giao.csv"
+        rows={notes}
+        columns={
+          [
+            { header: labelFor("field", "delivery_code"), value: (entry) => entry.code },
+            { header: labelFor("field", "order_code"), value: (entry) => entry.orderCode },
+            { header: labelFor("field", "status"), value: (entry) => labelFor("delivery_state", entry.state) },
+            { header: labelFor("field", "created_date"), value: (entry) => entry.createdAt.slice(0, 10) },
+            { header: labelFor("field", "proof_photo"), value: (entry) => (entry.photoKey === null ? null : entry.photoKey) },
+          ] satisfies CsvColumn<(typeof notes)[number]>[]
+        }
+      />
       <CatalogTable
         testId="delivery-notes-table"
         wrapRef={page.wrapRef}

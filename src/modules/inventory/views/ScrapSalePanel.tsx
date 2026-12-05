@@ -5,11 +5,13 @@ import {
   apiFetch,
   CatalogTable,
   Drawer,
+  ExportCsvButton,
   formatTableMoney,
   Pagination,
   SmartDate,
   tryReadJson,
   useTablePage,
+  type CsvColumn,
 } from "../../platform/public.ts";
 import { isOneOf, STOCK_WAREHOUSES } from "../../supply/public.ts";
 import type { ScrapSaleView } from "./shapes.ts";
@@ -158,6 +160,23 @@ export function ScrapSalePanel({
         ) : null}
       </div>
       )}
+      <ExportCsvButton
+        testId="export-scrap-csv"
+        filename="ban-phe-lieu.csv"
+        rows={sales}
+        columns={
+          [
+            { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
+            { header: labelFor("field", "warehouse"), value: (row) => labelFor("accounting_unit", row.warehouse) },
+            { header: labelFor("field", "stock_item"), value: (row) => row.materialName },
+            { header: labelFor("field", "quantity"), value: (row) => row.quantity },
+            { header: labelFor("field", "amount"), value: (row) => row.amount },
+            { header: labelFor("field", "scrap_stock_code"), value: (row) => row.stockCode },
+            { header: labelFor("field", "scrap_voucher_code"), value: (row) => row.voucherCode },
+            { header: labelFor("field", "status"), value: (row) => labelFor("cash_voucher_state", row.state) },
+          ] satisfies CsvColumn<(typeof sales)[number]>[]
+        }
+      />
       <CatalogTable
         testId="inventory-scrap-table"
         wrapRef={page.wrapRef}

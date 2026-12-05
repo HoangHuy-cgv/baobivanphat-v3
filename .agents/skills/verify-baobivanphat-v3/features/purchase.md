@@ -9,6 +9,7 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 - `po-receipt` receive goods into stock with the actual received quantity and short-close ([supply.md §1.2](../../../docs/business/supply.md)).
 - `po-return` send wrong goods back through a drawer with a reason and a small proof photo ([supply.md §1.2](../../../docs/business/supply.md)).
 - `po-silk-job` run silk-screen print jobs to the outside shop with dispatch slip, returns, and payable on good returns ([supply.md §3](../../../docs/business/supply.md)).
+- `po-csv-export` download every currently filtered row of the order, silk, and stock queues as a UTF-8 BOM `.csv` with RFC 4180 escaping and formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`).
 
 ## How to get to it (user POV)
 
@@ -23,6 +24,7 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 - Reload and re-read the same row: `node scripts/control-v3.mjs open /purchase --phone 0901000003 --expect-screen "Mua hàng" --expect-no-text "Không có quyền" --expect-text "NCC PO Journey" --expect-text "Nhận một phần"` — exits `0` on a fresh load (measured 2026-12-02). The queue row carries supplier/amount/status but no PO code column — re-read the code and exact quantities from storage: the stored order carries `code`, `state: partial_receipt`, lines `quantity: 500` with `received: 400`. Then `snapshot /purchase --click po-row-<poId> --expect-text "Nhận một phần" --expect-text "400"` — exits `0`; the drawer re-reads the status and the received line (measured 2026-12-02). Use `control-v3 session` for the dev cookie (it goes stale across reseeds — mint fresh, delete the session files after).
 - Check for page errors: `node scripts/control-v3.mjs console /purchase --phone 0901000003 --expect-screen "Mua hàng" --out .audit/evidence/purchase` — exits `0` with no console errors and no page errors (measured 2026-12-01).
 - Check for failed requests: `node scripts/control-v3.mjs network-log /purchase --phone 0901000003 --out .audit/evidence/purchase` — exits `0` with no failed requests (measured 2026-12-01).
+- Read the export button on the order queue: `node scripts/control-v3.mjs open /purchase --phone 0901000003 --expect-screen "Mua hàng" --expect-text "Xuất CSV" --expect-no-text "Không có quyền"` — exits `0`; each purchase tab table carries its own Xuất CSV button above the table (measured 2026-12-06).
 
 ## Gotchas
 

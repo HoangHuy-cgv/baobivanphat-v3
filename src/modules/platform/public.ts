@@ -19,6 +19,8 @@ export { readIdempotencyKey, tryClaimIdempotencyKey } from "./service/idempotenc
 export { createCredentialUser, handleAuth, MIN_PASSWORD_LENGTH, readSession, resetCredentialPassword, revokeUserSessions } from "./service/auth.ts";
 export type { ChangeRecord } from "./service/change-log.ts";
 export { CatalogTable } from "./views/CatalogTable.tsx";
+export { downloadCsv, escapeCsvCell, toCsv, type CsvColumn, type CsvValue } from "./views/csv.ts";
+export { ExportCsvButton } from "./views/ExportCsvButton.tsx";
 export { ChangeLog } from "./views/ChangeLog.tsx";
 export { Drawer, DrawerFooter } from "./views/Drawer.tsx";
 export { Pagination, getPageItems } from "./views/Pagination.tsx";

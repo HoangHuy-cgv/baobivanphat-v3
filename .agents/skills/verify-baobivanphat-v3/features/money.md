@@ -7,6 +7,7 @@ The cash hub: ledger, receivables, payables, and accounts on one screen, with vo
 - `cash-ledger` read the cash ledger with KPI cards and one vouchering action ([money.md §1](../../../docs/business/money.md)).
 - `cash-receivable` expand receivables per open debt with days owed, oldest first ([money.md §1](../../../docs/business/money.md)).
 - `cash-blowing` track blowing-machine revenue, cost, monthly result, and fund on its own screen ([money.md §6](../../../docs/business/money.md)).
+- `cash-csv-export` download every currently filtered row of the ledger, receivables, payables, and accounts tables as a UTF-8 BOM `.csv` with RFC 4180 escaping and formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`).
 
 ## How to get to it (user POV)
 
@@ -21,6 +22,7 @@ The cash hub: ledger, receivables, payables, and accounts on one screen, with vo
 - Approve an unapproved payment (director role): precondition (setup, not proof) — accountant creates a payment through the compose drawer (amount `250.000 đ`, note fixed for reruns); read its `<id>` back from storage. Then `node scripts/control-v3.mjs snapshot "/money?open=<id>" --phone 0901000003 --expect-screen "Tài chính" --expect-no-text "Không có quyền" --click money-approve-voucher --expect-text "Đã ghi sổ" --before --out .audit/evidence/money` — exits `0`; the before frame shows the open `Chờ duyệt` drawer with the approve button, the after frame shows the same drawer with the Đã ghi sổ pill (measured 2026-12-02, verified `posted` with the account total dropping by the exact amount).
 - Check for page errors: `node scripts/control-v3.mjs console /money --phone 0901000002 --expect-screen "Tài chính" --out .audit/evidence/money` — exits `0` with no console errors and no page errors (measured 2026-12-02).
 - Check for failed requests: `node scripts/control-v3.mjs network-log /money --phone 0901000002 --out .audit/evidence/money` — exits `0` with no failed requests (measured 2026-12-02).
+- Read the export button on the ledger table: `node scripts/control-v3.mjs open /money --phone 0901000003 --expect-screen "Tài chính" --expect-text "Xuất CSV" --expect-no-text "Không có quyền"` — exits `0`; each money table carries its own Xuất CSV button above the table (measured 2026-12-06).
 
 ## Gotchas
 
