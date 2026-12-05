@@ -48,10 +48,27 @@ test("C9 concurrent edit: a stale partner save answers 409 and shows the Vietnam
   await expect(editForm).toBeVisible();
 
   const rivalName = `${name} (bản mới hơn)`;
-  const rival = await page.request.patch(`/api/catalog/partners/${partner.id}`, {
-    data: { name: rivalName, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid" },
-  });
-  expect(rival.status()).toBe(200);
+  const rivalBody = {
+    name: rivalName,
+    roles: ["supplier"],
+    supplierKind: "material",
+    supplierPaymentMode: "postpaid",
+  };
+  const drawerToken = await editForm.locator('input[name="updatedAt"]').inputValue();
+  expect(drawerToken).not.toBe("");
+  let currentToken = drawerToken;
+  for (let attempt = 0; attempt < 3 && currentToken === drawerToken; attempt += 1) {
+    if (attempt > 0) await page.waitForTimeout(1100);
+    const rival = await page.request.patch(`/api/catalog/partners/${partner.id}`, {
+      data: rivalBody,
+    });
+    expect(rival.status()).toBe(200);
+    const listed = await page.request.get("/api/catalog/partners");
+    expect(listed.ok()).toBe(true);
+    const listedBody = (await listed.json()) as { partners: { id: string; updatedAt: string }[] };
+    currentToken = listedBody.partners.find((entry) => entry.id === partner.id)?.updatedAt ?? "";
+  }
+  expect(currentToken).not.toBe(drawerToken);
 
   await editForm.locator('input[name="name"]').fill(`${name} (bản cũ)`);
   const [saveResponse] = await Promise.all([

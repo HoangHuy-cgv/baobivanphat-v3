@@ -24,7 +24,9 @@ column and the change is a director-only single field.
   `src/labels/labels.ts` regenerated with `pnpm labels`.
 - Timestamps compare at whole-second precision: drizzle/D1 stores
   `timestamp` columns in seconds, and every GET view round-trips the same
-  ISO instant the PATCH echoes back (measured with the seed DB).
+  ISO instant the PATCH echoes back (measured with the seed DB). Two
+  saves landing inside the same second compare equal; the E2E spec
+  forces a second boundary before asserting the 409.
 - Edit screens pass the loaded token and render the Vietnamese notice:
   sales order drawer (`OrderEdit` + `edit` intent), quotation drawer
   (`QuotationFormDrawer` + `update-quote` intent), catalog partner /
