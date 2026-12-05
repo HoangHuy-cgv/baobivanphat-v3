@@ -22,7 +22,7 @@ exit 0
 
 == area docs
 $ node scripts/check-area-docs.mjs
-area docs OK (0 changed files)
+area docs OK (12 changed files)
 exit 0
 
 == features
@@ -69,7 +69,7 @@ computing gzip size...
 .cloudflare/output/v0/workers/default/bundle/assets/factory-CzN80WYw.js                         287.66 kB │ gzip:  65.21 kB │ map:   703.94 kB
 .cloudflare/output/v0/workers/default/bundle/index.js                                         1,696.72 kB │ gzip: 368.45 kB │ map: 3,334.20 kB
 
-[32m✓ built in 805ms[39m
+[32m✓ built in 1.29s[39m
 [36mvite v8.3.5 [32mbuilding client environment for production...[36m[39m
 transforming...
 ✓ 1029 modules transformed.
@@ -111,7 +111,7 @@ computing gzip size...
 .cloudflare/output/v0/workers/default/assets/assets/public-KJRO_FQT.js          159.89 kB │ gzip: 52.14 kB
 .cloudflare/output/v0/workers/default/assets/assets/index-DGnqJ7lO.js           209.42 kB │ gzip: 65.94 kB
 
-[32m✓ built in 578ms[39m
+[32m✓ built in 943ms[39m
 ◆  Build complete
 exit 0
 
@@ -123,25 +123,25 @@ $ pnpm exec vitest run
 
 [2m Test Files [22m [1m[32m117 passed[39m[22m[90m (117)[39m
 [2m      Tests [22m [1m[32m1058 passed[39m[22m[90m (1058)[39m
-[2m   Start at [22m 09:15:09
-[2m   Duration [22m 51.56s[2m (import 60%, tests 31%, transform 6%, setup 2%, worker 1%)[22m
+[2m   Start at [22m 09:29:23
+[2m   Duration [22m 51.83s[2m (import 57%, tests 33%, transform 7%, setup 2%, worker 1%)[22m
 
-[2m     Import [22m [33m382 modules were evaluated 4332 times[39m[2m · 281.13s total, 60% of tracked time[22m
-[2m            [22m [2m~14.60s faster with [22m[33misolate: false[39m[2m — shared modules are evaluated once per worker instead of once per file[22m
+[2m     Import [22m [33m382 modules were evaluated 4330 times[39m[2m · 262.10s total, 57% of tracked time[22m
+[2m            [22m [2m~13.61s faster with [22m[33misolate: false[39m[2m — shared modules are evaluated once per worker instead of once per file[22m
 [2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-isolation[22m
 
 exit 0
 
 == summary
-  pass  comments  400 ms
-  pass  architecture  259 ms
-  pass  labels  102 ms
-  pass  refusal codes  342 ms
-  pass  area docs  987 ms
-  pass  features  68 ms
-  pass  binding types  3790 ms
-  pass  typecheck  2970 ms
-  pass  lint  13165 ms
-  pass  build  6058 ms
-  pass  unit tests  52314 ms
-  pass  TOTAL  80455 ms
+  pass  comments  557 ms
+  pass  architecture  308 ms
+  pass  labels  108 ms
+  pass  refusal codes  406 ms
+  pass  area docs  1170 ms
+  pass  features  73 ms
+  pass  binding types  4760 ms
+  pass  typecheck  3073 ms
+  pass  lint  14445 ms
+  pass  build  7552 ms
+  pass  unit tests  52645 ms
+  pass  TOTAL  85097 ms

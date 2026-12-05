@@ -99,7 +99,9 @@ jobs:
               echo "No app change, so the browser suite is skipped."
             fi
           fi
-          if [ "$EVENT_NAME" = "pull_request" ] && printf '%s\n' "$changed" | grep -qE '^(src/modules/[^/]+/views/|app/|public/)'; then
+          # Tests assert behavior without changing it: a views/*.test.tsx touch
+          # is not a screen change, so test/spec files never set the UI flag.
+          if [ "$EVENT_NAME" = "pull_request" ] && printf '%s\n' "$changed" | grep -Ev '\.(test|spec)\.[cm]?[jt]sx?$' | grep -qE '^(src/modules/[^/]+/views/|app/|public/)'; then
             ui=true
           fi
           if [ "$EVENT_NAME" = "push" ] && [ -n "$changed" ] && printf '%s\n' "$changed" | grep -qvE '^(docs/)|\.md$'; then

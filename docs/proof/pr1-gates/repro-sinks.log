@@ -1,0 +1,66 @@
+$ pnpm exec eslint --print-config src/modules/sales/views/SalesPage.tsx | grep -c <4 sink messages>
+4
+### src/modules/sales/views/Probe.tsx :: eval("1")
+
+/home/huy/dev/worktrees/pr1-gates/src/modules/sales/views/Probe.tsx
+  1:1  error  eval is banned. Parse with a typed decoder instead  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1
+### src/modules/sales/views/Probe.tsx :: new Function("return 1")
+
+/home/huy/dev/worktrees/pr1-gates/src/modules/sales/views/Probe.tsx
+  1:1  error  new Function is banned. Use a typed function instead  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1
+### src/modules/sales/views/Probe.tsx :: el.innerHTML = "x"
+
+/home/huy/dev/worktrees/pr1-gates/src/modules/sales/views/Probe.tsx
+  1:1  error  innerHTML is banned. Render through React, or pass sanitized markup through a reviewed helper  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1
+### src/modules/sales/views/Probe.tsx :: <div dangerouslySetInnerHTML={{__html: "x"}} />
+
+/home/huy/dev/worktrees/pr1-gates/src/modules/sales/views/Probe.tsx
+  1:6  error  dangerouslySetInnerHTML is banned. Render text or elements, or pass sanitized markup through a reviewed helper  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1
+### app/Probe.tsx :: eval("1")
+
+/home/huy/dev/worktrees/pr1-gates/app/Probe.tsx
+  1:1  error  eval is banned. Parse with a typed decoder instead  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1
+### app/Probe.tsx :: new Function("return 1")
+
+/home/huy/dev/worktrees/pr1-gates/app/Probe.tsx
+  1:1  error  new Function is banned. Use a typed function instead  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1
+### app/Probe.tsx :: el.innerHTML = "x"
+
+/home/huy/dev/worktrees/pr1-gates/app/Probe.tsx
+  1:1  error  innerHTML is banned. Render through React, or pass sanitized markup through a reviewed helper  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1
+### app/Probe.tsx :: <div dangerouslySetInnerHTML={{__html: "x"}} />
+
+/home/huy/dev/worktrees/pr1-gates/app/Probe.tsx
+  1:6  error  dangerouslySetInnerHTML is banned. Render text or elements, or pass sanitized markup through a reviewed helper  no-restricted-syntax
+
+✖ 1 problem (1 error, 0 warnings)
+
+exit: 1

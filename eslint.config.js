@@ -152,10 +152,25 @@ export default [
   },
   {
     files: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+    ignores: [
+      "src/modules/platform/views/fit-page.ts",
+      "**/*.test.{ts,tsx}",
+    ],
     languageOptions,
     rules: {
+      // NOTE: flat config is last-block-wins per rule key, so every
+      // no-restricted-syntax selector for src/app must live in this one
+      // block — a second block with the same files would silently replace it.
       "no-restricted-syntax": [
         "error",
+        ...baseRestrictedSyntax,
+        {
+          // #no-imperative-timers
+          selector:
+            "CallExpression[callee.name=/^(useLayoutEffect|setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)$/], CallExpression[callee.property.name=/^(useLayoutEffect|setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)$/]",
+          message:
+            "Imperative timer and layout hooks (useLayoutEffect, setTimeout, setInterval, requestAnimationFrame, requestIdleCallback) are banned in browser modules. Derive during render, act in handlers, or size SVG text via platform fit-page.ts.",
+        },
         {
           // #no-dangerous-sinks
           selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
@@ -177,27 +192,6 @@ export default [
         },
       ],
       "local/no-unsafe-blank-target": "error",
-    },
-  },
-  {
-    files: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
-    ignores: [
-      "src/modules/platform/views/fit-page.ts",
-      "**/*.test.{ts,tsx}",
-    ],
-    languageOptions,
-    rules: {
-      "no-restricted-syntax": [
-        "error",
-        ...baseRestrictedSyntax,
-        {
-          // #no-imperative-timers
-          selector:
-            "CallExpression[callee.name=/^(useLayoutEffect|setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)$/], CallExpression[callee.property.name=/^(useLayoutEffect|setTimeout|setInterval|requestAnimationFrame|requestIdleCallback)$/]",
-          message:
-            "Imperative timer and layout hooks (useLayoutEffect, setTimeout, setInterval, requestAnimationFrame, requestIdleCallback) are banned in browser modules. Derive during render, act in handlers, or size SVG text via platform fit-page.ts.",
-        },
-      ],
     },
   },
   {
