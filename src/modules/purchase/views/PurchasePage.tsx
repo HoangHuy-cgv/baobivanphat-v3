@@ -378,7 +378,7 @@ export default function PurchasePage() {
   return (
     <div className="page page--purchase">
       <div className="catalog-toolbar">
-        <h1 className="page__title" data-testid="purchase-title">{labelFor("screen", "purchase")}</h1>
+        <h1 className="page__title sr-only" data-testid="purchase-title">{labelFor("screen", "purchase")}</h1>
         <div className="tabs" role="tablist" aria-label={labelFor("screen", "purchase")}>
           <button
             type="button"

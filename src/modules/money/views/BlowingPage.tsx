@@ -200,7 +200,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
 
   return (
     <main className={view === "documents" ? "page money-page money-page--docs" : "page money-page"} data-testid="blowing-page">
-      <h1 className="page__title" data-testid="blowing-title">
+      <h1 className="page__title sr-only" data-testid="blowing-title">
         {view === "documents" ? labelFor("screen", "blowing_documents") : labelFor("screen", "blowing_cashbook")}
       </h1>
       {view === "cash" ? (

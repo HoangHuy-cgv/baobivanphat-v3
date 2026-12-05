@@ -190,8 +190,6 @@ export function QuotationFrame({
 
   const allRows = projectQuotations(quotations, query);
   const rows = allRows.filter((row) => row.tab === tab);
-  const counts: Record<QuotationTab, number> = { pending_price: 0, priced: 0, history: 0 };
-  for (const entry of allRows) counts[entry.tab] += 1;
   const fitting = tab !== "pending_price";
   const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
   const page = readQuotationPage(params);
@@ -232,7 +230,7 @@ export function QuotationFrame({
   return (
     <div className="page page--sales">
       <div className="catalog-toolbar">
-        <h1 className="page__title" data-testid="quote-title">{labelFor("screen", "quotations")}</h1>
+        <h1 className="page__title sr-only" data-testid="quote-title">{labelFor("screen", "quotations")}</h1>
         <div className="tabs" role="tablist" aria-label="Trạng thái xin giá">
           {QUOTATION_TABS.map((item) => (
             <button
@@ -246,7 +244,7 @@ export function QuotationFrame({
                 go({ tab: item.id, page: 1 });
               }}
             >
-              {item.label} ({counts[item.id]})
+              {item.label}
             </button>
           ))}
         </div>
