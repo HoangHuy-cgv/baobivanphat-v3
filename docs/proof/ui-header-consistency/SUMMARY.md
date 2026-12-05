@@ -72,6 +72,19 @@ Measured baseline (director, 1920x1080, runtime `getBoundingClientRect`):
   band y30-45, KPI cards y100-110 unchanged. `09-blowing.png` re-captured;
   `10-blowing-documents.png` pixel-identical (diff bbox None).
 
+### v2 rework 2 — `/blowing-documents` memo strip removed (Sếp: extra line breaks consistency)
+
+- `BlowingPage.tsx` documents branch no longer renders the
+  `blowing-debt-memo` paragraph (`Người bán nợ Máy thổi … · Khách hàng nợ
+  người bán …`); the table starts directly below row 1 like `/sales`.
+  `money.css` drops the now-unused `.blowing-debt-memo` rule. Debt totals
+  are still computed by the loader (no data/API change) — only the strip
+  is gone. Feature-map `blowing.md` recipes updated to match (no memo
+  assertions; close journey still proved by `blowing-month-close.spec.ts`).
+- Runtime check: memo text and `blowing-debt-memo` testid absent from the
+  a11y tree; pixel profile shows header band y30-45 then table header
+  y90-100 with no strip in between. `10-blowing-documents.png` re-captured.
+
 - `src/modules/purchase/public.css` — `.page--purchase` drops the extra
   `padding: 16px 24px` (shell already pads `20px 32px 0`) and `gap: 12px` →
   `8px` like `/sales`. Toolbar/tabs now at x232/y20/y27, pixel-identical row

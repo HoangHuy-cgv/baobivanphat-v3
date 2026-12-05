@@ -372,18 +372,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
             <span className="money-kpi__value">{formatDong(desk.board.blowing.fund)}</span>
           </div>
         </div>
-      ) : (
-        <p className="blowing-debt-memo" data-testid="blowing-debt-memo">
-          Người bán nợ Máy thổi: {formatDong(desk.board.blowingInternalDebts.total)} · Khách hàng nợ người bán:{" "}
-          {formatDong(desk.board.blowingReceivables.total)}
-          {desk.board.blowingInternalDebts.sellers.map((entry) => (
-            <span key={entry.seller}>
-              {" "}
-              · {labelFor("film_sale_buyer", entry.seller)} nợ {formatDong(entry.total)}
-            </span>
-          ))}
-        </p>
-      )}
+      ) : null}
       {error !== null && resolved.focus.mode === "shut" && panel === null && selectedSale === undefined ? (
         <p className="strip strip--danger" role="alert">
           {moneyErrorLabel(error)}
