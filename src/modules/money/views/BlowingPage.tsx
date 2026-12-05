@@ -205,22 +205,22 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
       </h1>
       {view === "cash" ? (
         <div className="money-filter">
-          <div className="money-span">
-            <select
-              className="money-month-select"
-              data-testid="blowing-month"
-              aria-label="Tháng"
-              value={resolved.month}
-              onChange={(event) => handleMonth(event.target.value)}
-            >
-              {resolved.months.map((month) => (
-                <option key={month} value={month}>
-                  {month}
-                </option>
-              ))}
-            </select>
-          </div>
           <div className="money-filter__tools">
+            <div className="money-span">
+              <select
+                className="money-month-select"
+                data-testid="blowing-month"
+                aria-label="Tháng"
+                value={resolved.month}
+                onChange={(event) => handleMonth(event.target.value)}
+              >
+                {resolved.months.map((month) => (
+                  <option key={month} value={month}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+            </div>
             <SearchField
               testId="blowing-search"
               searchLabel="Tìm kiếm"
@@ -275,21 +275,6 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
         </div>
       ) : (
         <div className="catalog-toolbar">
-          <div className="money-span">
-            <select
-              className="money-month-select"
-              data-testid="blowing-month"
-              aria-label="Tháng"
-              value={resolved.month}
-              onChange={(event) => handleMonth(event.target.value)}
-            >
-              {resolved.months.map((month) => (
-                <option key={month} value={month}>
-                  {month}
-                </option>
-              ))}
-            </select>
-          </div>
           <div className="tabs" role="tablist" aria-label="Loại chứng từ">
             {DOC_TABS.map((item) => (
               <button
@@ -306,6 +291,21 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
             ))}
           </div>
           <div className="catalog-toolbar__actions">
+            <div className="money-span">
+              <select
+                className="money-month-select"
+                data-testid="blowing-month"
+                aria-label="Tháng"
+                value={resolved.month}
+                onChange={(event) => handleMonth(event.target.value)}
+              >
+                {resolved.months.map((month) => (
+                  <option key={month} value={month}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+            </div>
             <SearchField
               testId="blowing-search"
               searchLabel="Tìm chứng từ"

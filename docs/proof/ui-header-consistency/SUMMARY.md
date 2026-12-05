@@ -46,9 +46,33 @@ Every screen: `h1.page__title.sr-only`, 1×1 px box (visually hidden, name kept)
 - `/blowing` — h1 "Sổ quỹ Máy thổi" hidden; KPI cards kept.
 - `/blowing-documents` — h1 "Chứng từ Máy thổi" hidden; doc tabs plain.
 
+## v2 fixes (Sếp review of v1 screenshots, head `3749060a` → new head)
+
+Measured baseline (director, 1920x1080, runtime `getBoundingClientRect`):
+
+| Screen | Toolbar x/y | Tabs x/y | Verdict |
+| --- | --- | --- | --- |
+| `/sales` (reference) | 232/20 | 232/27 | standard |
+| `/quotations`, `/catalog`, `/inventory`, `/blowing-inventory`, `/production` | 232/20 | 232/27 | already match |
+| `/purchase` | **256/36** | **256/43** | **padding outlier — fixed** |
+| `/money` | 232/20 | 232/80 (below KPI cards, sanctioned) | keep |
+| `/blowing` cash | 232/20, no tabs | month select occupied left slot | **month moved into tools — fixed** |
+| `/blowing-documents` | 232/20 | **663/27** | **month select pushed tabs right — fixed** |
+
+- `src/modules/purchase/public.css` — `.page--purchase` drops the extra
+  `padding: 16px 24px` (shell already pads `20px 32px 0`) and `gap: 12px` →
+  `8px` like `/sales`. Toolbar/tabs now at x232/y20/y27, pixel-identical row
+  to sales (header band y30-45 in both PNG profiles).
+- `src/modules/money/views/BlowingPage.tsx` — month `<select>` (testid
+  `blowing-month` kept) moved into the actions/tools group on both modes:
+  documents tabs now start flush left at x232/y27; cash keeps month with the
+  filters. No testid or loader change, so `blowing-month-close`, `film-trades`
+  and `money` e2e stay green.
+- All `h1` stay `sr-only`; `ui-page-titles` passes unmodified.
+
 ## Screenshots (1920x1080, fresh from this branch)
 
-Under `/home/huy/dev/artifacts/baobivanphat-v3/ui-header-consistency-v1/`:
+Under `/home/huy/dev/artifacts/baobivanphat-v3/ui-header-consistency-v2/`:
 
 - `00-inventory-delivery-current.png` (`/inventory` → `Giao hàng`, unchanged)
 - `01-quotations.png` · `02-catalog.png` · `03-purchase.png` · `04-production.png`
