@@ -69,6 +69,13 @@
   border-bottom-color: var(--primary);
 }
 
+.money-filter__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
 .money-filter__tools {
   display: flex;
   flex-wrap: wrap;

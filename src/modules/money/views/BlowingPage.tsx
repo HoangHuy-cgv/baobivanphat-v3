@@ -205,29 +205,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
       </h1>
       {view === "cash" ? (
         <div className="money-filter">
-          <div className="money-filter__tools">
-            <div className="money-span">
-              <select
-                className="money-month-select"
-                data-testid="blowing-month"
-                aria-label="Tháng"
-                value={resolved.month}
-                onChange={(event) => handleMonth(event.target.value)}
-              >
-                {resolved.months.map((month) => (
-                  <option key={month} value={month}>
-                    {month}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <SearchField
-              testId="blowing-search"
-              searchLabel="Tìm kiếm"
-              placeholder="Tìm kiếm"
-              query={query}
-              onQuery={setQuery}
-            />
+          <div className="money-filter__tabs">
             <button
               type="button"
               className="money-span__chip"
@@ -255,6 +233,30 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
             >
               {labelFor("cash_voucher_state", "posted")}
             </button>
+          </div>
+          <div className="money-filter__tools">
+            <div className="money-span">
+              <select
+                className="money-month-select"
+                data-testid="blowing-month"
+                aria-label="Tháng"
+                value={resolved.month}
+                onChange={(event) => handleMonth(event.target.value)}
+              >
+                {resolved.months.map((month) => (
+                  <option key={month} value={month}>
+                    {month}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <SearchField
+              testId="blowing-search"
+              searchLabel="Tìm kiếm"
+              placeholder="Tìm kiếm"
+              query={query}
+              onQuery={setQuery}
+            />
             <button
               type="button"
               className="button button--primary"

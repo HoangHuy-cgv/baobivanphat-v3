@@ -59,6 +59,19 @@ Measured baseline (director, 1920x1080, runtime `getBoundingClientRect`):
 | `/blowing` cash | 232/20, no tabs | month select occupied left slot | **month moved into tools — fixed** |
 | `/blowing-documents` | 232/20 | **663/27** | **month select pushed tabs right — fixed** |
 
+### v2 rework — `/blowing` cash row 1 split (Sếp: month+search still bunched left of status chips)
+
+- `BlowingPage.tsx` cash header restructured: `.money-filter` now holds
+  `.money-filter__tabs` (status chips `Tất cả | Chờ duyệt | Đã ghi sổ`,
+  testids unchanged) on the left and `.money-filter__tools` (month select,
+  search, `Lập phiếu`, `Chốt tháng`) on the right (`space-between`).
+- `money.css` adds `.money-filter__tabs` (flex, gap 12, same as tools).
+- Measured runtime (1920x1080): chips at x232/308/411; month x1258,
+  search x1374, CTAs x1666/x1778 — tabs flush left, tools far right,
+  matching `/sales` + `/blowing-documents`. Pixel profile: single header
+  band y30-45, KPI cards y100-110 unchanged. `09-blowing.png` re-captured;
+  `10-blowing-documents.png` pixel-identical (diff bbox None).
+
 - `src/modules/purchase/public.css` — `.page--purchase` drops the extra
   `padding: 16px 24px` (shell already pads `20px 32px 0`) and `gap: 12px` →
   `8px` like `/sales`. Toolbar/tabs now at x232/y20/y27, pixel-identical row
