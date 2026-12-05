@@ -17,16 +17,12 @@ Per-feature status is owned by the user-POV map in `.agents/skills/verify-baobiv
 
 ## First read, in this order
 
-1. `AGENTS.md` - how to work: commands, boundaries, and the merge loop.
+1. `AGENTS.md` - how to work: commands, boundaries, and the merge loop. It owns the commands, boundaries, and merge loop; the list below is the order for a first read, not for every task.
 2. `docs/business/glossary.md` - one code, one label, for every concept.
 3. `docs/business/flow.md` - the sales order is the root; everything hangs off it.
 4. `.agents/skills/verify-baobivanphat-v3/features/` - what ships, with the command that drives each screen.
 
 Every other document is reached from the owner table in `docs/business/README.md` and the Pointers section of `AGENTS.md`.
-
-## What to read
-
-Start with `AGENTS.md` for how to work. The list above is the order for a first read, not for every task; `AGENTS.md` owns the commands, boundaries, and merge loop.
 
 ## What is still open
 

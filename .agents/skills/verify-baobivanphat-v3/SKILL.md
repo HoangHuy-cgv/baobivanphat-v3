@@ -72,17 +72,17 @@ node scripts/control-v3.mjs session --phone 0901000004
 ```
 
 - A Driving bullet is a runnable script: its command runs as written, in map order, on a fresh dev instance (`pnpm dev` plus seed), with no hidden steps — a click, fill, select, or press the command does not name did not happen.
-- Form verbs apply in command-line order: repeatable `--click <testid>`, `--click-role <role>` with `--name <text>`, `--fill <testid=value>`, `--fill-label <label=value>`, `--select <testid=value>` or bare `--select <testid>` with `--option <text>`, `--press <key>` on the focused element. Prefer role plus accessible name, field label, and visible option text — they survive reseeds; testid clicks stay for controls with no stable name. `--before` captures before the first action and the snapshot lands after the last one; expectations retry briefly after actions, then fail.
+- Form verbs apply in command-line order: repeatable `--click <testid>`, `--click-role <role>` with `--name <text>`, `--fill <testid=value>`, `--fill-label <label=value>`, `--select <testid=value>` or bare `--select <testid>` with `--option <text>`, `--press <key>` on the focused element. Prefer role plus accessible name, field label, and visible option text — they survive reseeds; testid clicks stay for controls with no stable name. Expectations retry briefly after actions, then fail; `--before` semantics live in [references/helpers.md](references/helpers.md).
 - When the harness cannot drive a step, mark the bullet `verified-unreachable` and name the blocking condition as `Missing: ...`. A guess is not evidence.
 
-- `open` prints `{route, url, screen, screenSource, heading, auth}`. `--expect-screen` and `--expect-heading` exit `1` when the landing screen or the `main h1` differs. Use `--expect-screen` by default; most hubs identify through the current nav item, not a `main h1`.
-- A role refusal can keep the same heading and nav and add an alert `Không có quyền`. `--expect-heading` alone will not catch it. A run that lands on `Không có quyền` fails by default; pass `--expect-text "Không có quyền"` only when the refusal is the behavior under test. Prove authorized access with `--expect-no-text "Không có quyền"`. `--expect-text` and `--expect-no-text` read the rendered body text.
-- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, source, heading, auth, viewport, timestamp), plus the run's `.exit`. `--before` adds `<stem>.before.png` before the first action, so a mutation has a before/after pair. `--fill`, `--select`, and `--press` drive form fields and keys in order; every one of them settles before the next.
+- `open` prints `{route, url, screen, screenSource, heading, auth}`. Flag exit behaviour (`--expect-screen`, `--expect-heading`, `--expect-text`, `--expect-no-text`, `--before`, `--phone`) lives in [references/helpers.md](references/helpers.md); use `--expect-screen` by default, since most hubs identify through the current nav item, not a `main h1`.
+- A role refusal can keep the same heading and nav and add an alert `Không có quyền`. `--expect-heading` alone will not catch it, so prove authorized access with `--expect-no-text "Không có quyền"`.
+- `snapshot` writes a PNG and an ARIA JSON tree (route, url, screen, source, heading, auth, viewport, timestamp), plus the run's `.exit`. `--fill`, `--select`, and `--press` drive form fields and keys in order; every one of them settles before the next.
 - `console` prints the console messages and page errors the screen logged, and exits `1` on any error. A correct screenshot is not a correct screen.
 - `network-log` prints every request that failed or answered `400` or worse, and exits `1` on any. A server that answers `200` with wrong rows leaves this command at `0`: the decode failure shows up in `console` and in the JSON, not here.
-- `auth` is `dev-session` when `control-v3` minted a session, `anonymous` for `--phone none`. A `dev-session` artifact cannot prove sign-in or role authorization; prove those through `/sign-in`.
+- `auth` is `dev-session` when `control-v3` minted a session, `anonymous` for `--phone none`; prove sign-in and role rights through `/sign-in`, never through a dev session.
 - `--out <dir>` collects a proof under `.audit/evidence/<feature>/`; a relative path resolves at the repo root. Every `snapshot`, `console`, `network-log`, and `session` run writes `<stem>.json` and `<stem>.exit`, plus `<stem>.png` for `snapshot`, including a run that fails. `open` and `maintain` print JSON but write no evidence files. A rerun adds a stem instead of overwriting one.
-- `--phone none` skips the dev session, for anonymous screens. Default phone is `0901000003`.
+- `--phone none` runs anonymous, for screens with no sign-in. Default phone is `0901000003`; see [references/helpers.md](references/helpers.md) for the full flag table.
 - `--click <data-testid>` clicks `[data-testid="..."]` after the page settles, then waits for animations and network to go quiet. `--click` takes a testid only; never CSS, DOM position, or coordinates.
 - `--viewport <preset|WxH>` sets the browser viewport (`desktop` = `1920x1080`, or a custom `WxH`).
 - `--dry-run` prints the plan, the expectation, and every path it would write without launching Chromium or writing files.
@@ -117,7 +117,7 @@ Tool-specific evidence:
 - the action and the resulting state: use `--before --click` for a mutation; a single final frame is a state artifact, not action evidence;
 - the command, its exit code, the artifact path, and the auth mode.
 
-The handover to the operator is visual. CI uploads screenshots of failing browser tests as the `e2e-screenshots-<shard>` artifact on the PR (`AGENTS.md` `## Loop & Done`); point the operator at it when a browser test fails. A screenshot is a state artifact. For a mutation, attach the before/after pair or the second read-only view to the spec or the PR `## Evidence`. Use `snapshot` to inspect a screen while you work or to show one no spec reaches.
+The handover to the operator is visual. CI uploads screenshots of failing browser tests as the `e2e-screenshots-<shard>` artifact on the PR (`AGENTS.md` `## Boundaries` owns the evidence rule); point the operator at it when a browser test fails. A screenshot is a state artifact. For a mutation, attach the before/after pair or the second read-only view to the spec or the PR `## Evidence`. Use `snapshot` to inspect a screen while you work or to show one no spec reaches.
 
 ## Handover to someone who does not read code
 

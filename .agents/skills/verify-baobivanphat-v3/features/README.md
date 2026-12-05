@@ -11,9 +11,7 @@ User-POV map of the screens a person touches in Bao Bì Vạn Phát v3. One file
 
 ## Driving conventions
 
-- Prefer `--expect-screen`; most hubs identify through the sidebar, not a main heading.
-- Prove authorized access with `--expect-no-text "Không có quyền"`; a refusal keeps the same sidebar and adds that alert.
-- A `control-v3` dev session proves the screen loads, not sign-in or role rights; prove those through `/sign-in` with the form.
+- Flag exit behaviour (`--expect-screen`, `--expect-no-text`, `--phone none`, `--before`) lives in [references/helpers.md](../references/helpers.md); prefer `--expect-screen`, since most hubs identify through the sidebar, not a main heading.
 - `snapshot` writes a PNG plus an ARIA JSON tree; `console` fails on page errors; `network-log` fails on failed or `4xx`/`5xx` requests.
 - Collect evidence under `.audit/evidence/<feature>/` with `--out`; that tree is gitignored, so hand over the CI artifact or the exact file paths.
 - Check every sidebar label against its landed screen: `node scripts/control-v3.mjs labels --out .audit/evidence/nav-labels` — exits non-zero naming each mismatch (open tree 2026-12-04: `/blowing` declares Sổ quỹ and `/blowing-documents` declares Chứng từ while both land on Máy thổi; product findings, not harness gaps).

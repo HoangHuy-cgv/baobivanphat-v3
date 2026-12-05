@@ -308,7 +308,7 @@ A product line prints the counting word of its own group, which is not the same 
 specifications, and converters use "chia khổ thành phẩm" for the slitting output. The roll pair is **cuộn
 mẹ** and **cuộn con**. The app uses **Số làn** because the same field also counts bag lanes across a web.
 
-Stocked colours, for `tui_ngcs` only (`catalog.md §4`):
+Stocked colours, for `tui_ngcs` only (`catalog.md §3`):
 
 | Code | Label |
 | :--- | :--- |
@@ -569,7 +569,7 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `action/create_receive_voucher` | Lập phiếu thu | The button that opens the compose drawer for a `PT` receipt voucher. |
 | `action/create_pay_voucher` | Tạo phiếu chi | The button that opens the compose drawer for a `PC` payment voucher. |
 | `action/create_voucher` | Lập phiếu | The single button on `/money` that opens the compose drawer, where `Loại phiếu` picks receipt, payment, or transfer. |
-| `action/transfer_voucher` | Chuyển quỹ | The chip, title, and submit label of the internal transfer drawer (`cash_transfer` in [money.md §1.3](money.md)). |
+| `action/transfer_voucher` | Chuyển quỹ | The chip, title, and submit label of the internal transfer drawer (`cash_transfer` in [money.md §1.2](money.md)). |
 | `refusal/ask_accountant_release_deposit` | Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn | Shown on a draft order that carries a posted `PT` when the signed-in role may not unlink it; sales sees this instead of an unlink action ([money.md §4](money.md)). |
 
 ## 11. Parties
