@@ -330,8 +330,8 @@ describe("accountBoard", () => {
       [],
     );
     expect(board.items.map((item) => item.account)).toEqual(["sacom", "acb", "vietcom", "cash"]);
-    expect(board.items[0]).toEqual({ account: "sacom", inTotal: 500, outTotal: 120, balance: 380 });
-    expect(board.items[3]).toEqual({ account: "cash", inTotal: 80, outTotal: 0, balance: 80 });
+    expect(board.items[0]).toEqual({ account: "sacom", openingBalance: 0, inTotal: 500, outTotal: 120, balance: 380 });
+    expect(board.items[3]).toEqual({ account: "cash", openingBalance: 0, inTotal: 80, outTotal: 0, balance: 80 });
     expect(board.total).toBe(460);
   });
 
@@ -356,9 +356,22 @@ describe("accountBoard", () => {
     ]);
     const vietcom = after.items.find((item) => item.account === "vietcom");
     const cash = after.items.find((item) => item.account === "cash");
-    expect(vietcom).toEqual({ account: "vietcom", inTotal: 1000, outTotal: 300, balance: 700 });
-    expect(cash).toEqual({ account: "cash", inTotal: 300, outTotal: 0, balance: 300 });
+    expect(vietcom).toEqual({ account: "vietcom", openingBalance: 0, inTotal: 1000, outTotal: 300, balance: 700 });
+    expect(cash).toEqual({ account: "cash", openingBalance: 0, inTotal: 300, outTotal: 0, balance: 300 });
     expect(after.total).toBe(before.total);
+  });
+
+  it("adds the opening balance to the recorded net without moving the card total", () => {
+    const vouchers = [voucher({ id: "r", kind: "receive", state: "posted", account: "vietcom", amount: 1000 })];
+    const board = accountBoard(vouchers, [], { vietcom: 250000 });
+    expect(board.items.find((item) => item.account === "vietcom")).toEqual({
+      account: "vietcom",
+      openingBalance: 250000,
+      inTotal: 1000,
+      outTotal: 0,
+      balance: 251000,
+    });
+    expect(board.total).toBe(251000);
   });
 
   it("lets an account go below zero when v3 recorded more out than in", () => {

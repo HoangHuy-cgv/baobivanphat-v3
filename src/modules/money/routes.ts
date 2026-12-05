@@ -4,6 +4,7 @@ import { routeParam } from "../platform/public.ts";
 import { moneyBoard } from "./service/board.ts";
 import { closeBlowingMonth, readBlowingClose } from "./service/blowing-close.ts";
 import { createBlowingPayout } from "./service/blowing-payout.ts";
+import { listOpeningBalancesRoute, setOpeningBalanceRoute } from "./service/opening-balances.ts";
 import { cancelFilmSale, createFilmSale, listFilmSales, updateFilmSale } from "./service/blowing-sales.ts";
 import {
   cancelFilmPurchase,
@@ -29,6 +30,19 @@ export const gates: ApiGateEntry[] = [{ path: "/api/money/*", handler: passwordG
 
 export const routes: ApiRoute[] = [
   { method: "GET", path: "/api/money/board", access: "employee", handler: (c) => moneyBoard(c.env, c.req.raw) },
+
+  {
+    method: "GET",
+    path: "/api/money/opening-balances",
+    access: "employee",
+    handler: (c) => listOpeningBalancesRoute(c.env, c.req.raw),
+  },
+  {
+    method: "PUT",
+    path: "/api/money/opening-balances/:account",
+    access: "employee",
+    handler: (c) => setOpeningBalanceRoute(c.env, c.req.raw, routeParam(c, "account")),
+  },
 
   {
     method: "GET",

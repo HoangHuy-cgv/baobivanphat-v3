@@ -125,6 +125,14 @@ export {
 } from "./service/film-trade.ts";
 export { cancelTransferRecord, type CashTransferRow, createTransferRecord, listTransferRecords, readTransferRecord } from "./service/transfers.ts";
 export {
+  emptyOpeningBalances,
+  listOpeningBalances,
+  type OpeningBalanceMap,
+  type OpeningBalanceRow,
+  parseOpeningBalance,
+  setOpeningBalance,
+} from "./service/opening-balances.ts";
+export {
   type CashVoucherRow,
   type FilmSaleAllocation,
   type ScrapSaleInput,

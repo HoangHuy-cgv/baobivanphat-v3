@@ -221,6 +221,10 @@ export const ACTION_MATRIX = {
     allow: ["director", "accountant"],
     scoped: [],
   },
+  set_opening_balance: {
+    allow: ["director", "accountant"],
+    scoped: [],
+  },
   see_every_draft_and_order: {
     allow: ["director", "workshop_manager", "accountant"],
     scoped: [],

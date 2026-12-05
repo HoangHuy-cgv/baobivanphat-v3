@@ -48,6 +48,7 @@ Conforms to ERPNext Role Permissions model: permissions are strictly explicit (`
 | Record money-in cash voucher (`PT`) | yes | no | yes | draft only | no |
 | Cancel own `draft` `PT` / Approve `PT` & `Phân bổ` | yes | no | yes | own `draft` cancel | no |
 | Record cash out voucher (`PC`) & `Máy thổi` 50/50 | yes (posts at once) | no | yes (`unapproved`) | no | no |
+| Set an account opening balance (`set_opening_balance`) | yes | no | yes | no | no |
 | Record blowing film output, film sale, expense, and derived month close | yes | no | yes | no | no |
 | Record / cancel a Vạn Phát film purchase (`film_purchase`, including the Tuệ Nhi-to-Vạn Phát direction) | yes | no | yes | no | no |
 | Record / cancel a Tuệ Nhi customer film sale (`tue_nhi_film_sale`) | yes | no | yes | no | no |

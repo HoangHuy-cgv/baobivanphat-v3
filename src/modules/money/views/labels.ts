@@ -102,6 +102,7 @@ const ERROR_LABEL: Record<UiErrorCode, string> = {
   invalid_counter_account: labelFor("error", "invalid_counter_account"),
   voucher_not_found: labelFor("error", "voucher_not_found"),
   invalid_account: labelFor("error", "invalid_account"),
+  invalid_opening_balance: labelFor("error", "invalid_opening_balance"),
   invalid_unit: labelFor("error", "invalid_unit"),
   invalid_kind: labelFor("error", "invalid_kind"),
   voucher_not_editable: labelFor("error", "voucher_not_editable"),

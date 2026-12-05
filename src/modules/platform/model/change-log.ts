@@ -11,6 +11,7 @@ const CHANGE_ENTITIES = [
   "cash_voucher",
   "cash_voucher_line",
   "cash_transfer",
+  "account_opening_balance",
   "blowing_film_sale",
   "film_purchase",
   "sales_tool_charge",

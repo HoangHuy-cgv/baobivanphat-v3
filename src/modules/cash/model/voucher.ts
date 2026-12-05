@@ -99,6 +99,7 @@ export const MONEY_ERROR_CODES = [
   "invalid_counter_account",
   "voucher_not_found",
   "invalid_account",
+  "invalid_opening_balance",
   "invalid_unit",
   "invalid_kind",
   "voucher_not_editable",

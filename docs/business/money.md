@@ -91,9 +91,9 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 
 * `inTotal` is the sum of `posted` `PT` on the account plus `posted` transfers whose `to_account` is the account.
 * `outTotal` is the sum of `posted` `PC` on the account plus `posted` transfers whose `from_account` is the account.
-* `balance = inTotal - outTotal`, and the card total is the sum of the four balances, so a transfer never changes it.
+* `balance = openingBalance + inTotal - outTotal`, and the card total is the sum of the four balances, so a transfer never changes it.
 * A `draft` or `unapproved` voucher and a cancelled voucher or transfer move nothing. The unit does not matter: a `blowing_machine` voucher still moves money through a `Vạn Phát` account (§6).
-* v3 stores an opening balance per account, so `balance` is the opening balance plus the net of what v3 recorded since go-live. Recording the opening balance per account is a decided rule; the entry work is tracked in `docs/BACKLOG.md`.
+* v3 stores one opening balance per account (`account_opening_balance`, default `0`), so `balance` is the opening balance plus the net of what v3 recorded since go-live. Only the Director and the Accountant set an opening balance, and every change writes one `change_log` row (`entity = 'account_opening_balance'`, `field = 'opening_balance'`).
 
 ### 1.5 Receivable debts (`Phải thu`)
 

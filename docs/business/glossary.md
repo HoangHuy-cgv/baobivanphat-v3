@@ -565,11 +565,13 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `field/counter_account` | Tài khoản nhận | The account money arrives in: `paid_to` on a receipt and the target account of an internal transfer. |
 | `field/amount` | Số tiền | The voucher amount field. |
 | `field/unallocated_amount` | Còn chưa phân bổ | The part of a posted `PT` not yet allocated to a document. |
+| `field/opening_balance` | Số dư đầu kỳ | The stored opening balance of one cash or bank account; the account balance is the opening balance plus the recorded net ([money.md §1.4](money.md)). |
 | `cash_category/unspecified` | Khác | The neutral category text when a category is printed with no kind. A receipt and a payment still each carry their own `other`. |
 | `action/create_receive_voucher` | Lập phiếu thu | The button that opens the compose drawer for a `PT` receipt voucher. |
 | `action/create_pay_voucher` | Tạo phiếu chi | The button that opens the compose drawer for a `PC` payment voucher. |
 | `action/create_voucher` | Lập phiếu | The single button on `/money` that opens the compose drawer, where `Loại phiếu` picks receipt, payment, or transfer. |
 | `action/transfer_voucher` | Chuyển quỹ | The chip, title, and submit label of the internal transfer drawer (`cash_transfer` in [money.md §1.2](money.md)). |
+| `action/set_opening_balance` | Lưu số dư đầu kỳ | The button that stores an account's opening balance on the `/money` accounts tab ([money.md §1.4](money.md)). |
 | `refusal/ask_accountant_release_deposit` | Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn | Shown on a draft order that carries a posted `PT` when the signed-in role may not unlink it; sales sees this instead of an unlink action ([money.md §4](money.md)). |
 
 ## 11. Parties
@@ -1079,6 +1081,7 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/duplicate_phone` | Số điện thoại đã được đăng ký | Phone number taken |
 | `error/director_not_assignable` | Không thể gán vai trò Giám đốc từ màn hình | Director chair cannot be assigned |
 | `error/invalid_voucher_amount` | Số tiền chứng từ phải lớn hơn 0 | Voucher amount must be positive |
+| `error/invalid_opening_balance` | Số dư đầu kỳ phải là số nguyên không âm | An opening balance is negative, fractional, or missing |
 | `error/allocation_exceeds_amount` | Tổng tiền phân bổ vượt quá số tiền của phiếu | Sum of allocations exceeds voucher amount |
 | `error/over_refund_exceeds_credit` | Số tiền hoàn vượt quá số thu dư hoặc chưa phân bổ | Refund exceeds available unallocated/overpaid balance |
 | `error/no_permission_refund` | Chỉ Giám đốc mới được duyệt phiếu chi hoàn cọc | Only Director approves refund PC |
