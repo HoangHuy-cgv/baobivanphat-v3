@@ -190,6 +190,7 @@ export function buildOrderView(
     designFileKey: order.designFileKey,
     state: order.state,
     createdAt: order.createdAt.toISOString(),
+    updatedAt: order.updatedAt.toISOString(),
     hasLiveChildren: order.liveChildren.length > 0,
     invoiced: order.invoiced,
     invoiceNumber: order.invoiceNumber,

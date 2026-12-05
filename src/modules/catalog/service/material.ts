@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
-import { isInputError, allocateCode, listChanges, recordChange, recordFields, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import { isInputError, allocateCode, listChanges, recordChange, recordFields, staleEditResponse, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import { isRecord } from "../model/record.ts";
 import {
@@ -50,6 +50,7 @@ function toRow(row: typeof material.$inferSelect): MaterialRow {
     lengthMm: row.lengthMm,
     heightMm: row.heightMm,
     ply: row.ply,
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
@@ -155,7 +156,15 @@ export async function updateMaterialMaster(
   const current = await db.select().from(material).where(eq(material.id, materialId)).get();
   if (!current) return json({ error: "material_not_found" }, 404);
   try {
-    const input = parseMaterialInput(patchOver(current, await readJson(request)));
+    const raw = await readJson(request);
+    const stale = staleEditResponse(
+      typeof raw === "object" && raw !== null
+        ? (raw as Record<string, unknown>).updatedAt
+        : undefined,
+      current.updatedAt,
+    );
+    if (stale) return stale;
+    const input = parseMaterialInput(patchOver(current, raw));
     const changes = materialChanges(inputOf(current), input);
     if (changes.length === 0) return json({ material: toRow(current), changed: 0 }, 200);
     await db

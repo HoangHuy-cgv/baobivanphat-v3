@@ -19,6 +19,7 @@ type ToolChargeRow = {
   approvedBy: string | null;
   approvedAt: number | null;
   createdAt: number;
+  updatedAt: number;
 };
 
 function toView(row: ToolChargeRow): ToolChargeView {
@@ -40,6 +41,7 @@ function toView(row: ToolChargeRow): ToolChargeView {
     approvedBy: row.approvedBy,
     approvedAt: row.approvedAt === null ? null : new Date(Number(row.approvedAt) * 1000).toISOString(),
     createdAt: new Date(Number(row.createdAt) * 1000).toISOString(),
+    updatedAt: new Date(Number(row.updatedAt) * 1000).toISOString(),
   };
 }
 
@@ -56,7 +58,7 @@ export async function readChargesForOrders(
       "c.print_tool_id as printToolId, p.code as printToolCode, p.product as printToolProduct, " +
       "c.amount as amount, c.vat_rate as vatRate, c.vat_amount as vatAmount, c.total as total, " +
       "c.state as state, c.charge_month as chargeMonth, c.note as note, c.created_by as createdBy, " +
-      "c.approved_by as approvedBy, c.approved_at as approvedAt, c.created_at as createdAt " +
+      "c.approved_by as approvedBy, c.approved_at as approvedAt, c.created_at as createdAt, c.updated_at as updatedAt " +
       "from sales_tool_charge c left join print_tool p on p.id = c.print_tool_id " +
       `where c.sales_order_id in (${marks}) order by c.created_at, c.code`,
   )

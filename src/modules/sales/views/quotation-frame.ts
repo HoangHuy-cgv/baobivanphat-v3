@@ -454,6 +454,7 @@ export type QuoteDraftLine = QuoteSpecDraft & {
 
 export type QuoteDraft = {
   quotationId: string | null;
+  updatedAt: string | null;
   customerId: string;
   brand: string;
   productGroup: ProductGroup;
@@ -524,6 +525,7 @@ export function emptyQuoteLine(group: ProductGroup): QuoteDraftLine {
 export function emptyQuoteDraft(): QuoteDraft {
   return {
     quotationId: null,
+    updatedAt: null,
     customerId: "",
     brand: "",
     productGroup: "laminated_pouch",
@@ -568,6 +570,7 @@ export function quoteDraftFromView(view: QuotationView): QuoteDraft {
   const first = mappedLines[0];
   return {
     quotationId: view.id,
+    updatedAt: view.updatedAt,
     customerId: view.customer.id,
     brand: view.brand ?? "",
     productGroup: view.productGroup,

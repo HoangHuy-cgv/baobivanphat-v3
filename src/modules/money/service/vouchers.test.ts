@@ -1110,3 +1110,53 @@ describe("money voucher service (Stage 3 PT receipts & allocations)", () => {
   });
 
 });
+
+describe("optimistic locking on draft voucher edits", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    ({ db, env } = freshDatabase("v3-money-lock-"));
+    db.exec("pragma foreign_keys = on");
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+        `('${CUSTOMER}', 'DT-00001', 'Khach A', 'khach a', 1, 'prepaid', '${SELLER}', 0, 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, state, created_at, updated_at) values ` +
+        `('${ORDER_1}', 'DH-2611-001', '${CUSTOMER}', 'prepaid', 8, 'draft', 1, 1)`,
+    );
+  });
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    signIn("sales", SELLER);
+    const drafted = await readJson(
+      await createCashReceiptVoucher(
+        env,
+        req({ partnerId: CUSTOMER, orderId: ORDER_1, account: "cash", amount: 5_000_000 }),
+      ),
+    );
+    expect(drafted.status).toBe(201);
+    const voucherId = drafted.voucher!.id;
+    const row = db.prepare("select updated_at as updatedAt from cash_voucher where id = ?").get(voucherId) as {
+      updatedAt: number;
+    };
+    const fresh = new Date(row.updatedAt * 1000).toISOString();
+    const editBody = (updatedAt?: string): unknown => ({
+      amount: 6_000_000,
+      allocations: [{ referenceType: "sales_order", referenceId: ORDER_1, allocatedAmount: 6_000_000 }],
+      ...(updatedAt === undefined ? {} : { updatedAt }),
+    });
+
+    signIn("accountant");
+    const saved = await readJson(await updateDraftVoucher(env, req(editBody(fresh)), voucherId));
+    expect(saved.status).toBe(200);
+
+    db.prepare("update cash_voucher set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, voucherId);
+    const stale = await readJson(await updateDraftVoucher(env, req(editBody(fresh)), voucherId));
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const legacy = await readJson(await updateDraftVoucher(env, req(editBody(undefined)), voucherId));
+    expect(legacy.status).toBe(200);
+  });
+});

@@ -53,6 +53,7 @@ export type PartnerRow = PartnerSnapshot & {
   code: string;
   taxCode: string | null;
   status: PartnerStatus;
+  updatedAt: string;
 };
 
 export type FieldChange = {

@@ -57,6 +57,7 @@ export type MaterialRow = {
   lengthMm: number | null;
   heightMm: number | null;
   ply: number | null;
+  updatedAt: string;
 };
 
 export type FieldChange = {

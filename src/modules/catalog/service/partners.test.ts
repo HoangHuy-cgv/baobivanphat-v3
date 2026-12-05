@@ -334,3 +334,50 @@ describe("sales partner scoping and partial PATCH preservation", () => {
     expect(await readError(deactivated)).toBe("partner_not_found");
   });
 });
+
+describe("optimistic locking on partner edits", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    holders.session = null;
+    const opened = openDatabase();
+    db = opened.db;
+    env = opened.env;
+  });
+
+  function storedUpdatedAt(partnerId: string): string {
+    const row = db.prepare("select updated_at as updatedAt from partner where id = ?").get(partnerId) as {
+      updatedAt: number;
+    };
+    return new Date(row.updatedAt * 1000).toISOString();
+  }
+
+  function patchRequest(partnerId: string, body: unknown): Request {
+    return new Request(`http://local/api/catalog/partners/${partnerId}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    signIn("director");
+    const created = await createPartnerMaster(env, request({ ...supplier, name: "Xưởng Minh Long" }));
+    expect(created.status).toBe(201);
+    const createdBody = (await created.json()) as { partner: { id: string } };
+    const partnerId = createdBody.partner.id;
+    const fresh = storedUpdatedAt(partnerId);
+
+    const saved = await updatePartnerMaster(env, patchRequest(partnerId, { name: "Xưởng Minh Long Mới", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid", updatedAt: fresh }), partnerId);
+    expect(saved.status).toBe(200);
+
+    db.prepare("update partner set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, partnerId);
+    const stale = await updatePartnerMaster(env, patchRequest(partnerId, { name: "Tên cũ", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid", updatedAt: fresh }), partnerId);
+    expect(stale.status).toBe(409);
+    expect(await readError(stale)).toBe("concurrent_edit");
+
+    const legacy = await updatePartnerMaster(env, patchRequest(partnerId, { name: "Tên không token", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid" }), partnerId);
+    expect(legacy.status).toBe(200);
+  });
+});

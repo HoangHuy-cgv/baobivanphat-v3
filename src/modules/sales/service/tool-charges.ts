@@ -7,7 +7,7 @@ import {
   hoChiMinhMonth,
   MoneyError,
 } from "../../cash/public.ts";
-import { isInputError, allocateCode, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, allocateCode, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { SalesError } from "../model/order.ts";
 import {
   chargeOrderRefusal,
@@ -155,6 +155,8 @@ export async function updateToolCharge(
     if (raw === null) {
       throw new SalesError("invalid_tool_charge", "a tool charge is an object");
     }
+    const staleCharge = staleEditResponse(raw.updatedAt, current.updatedAt);
+    if (staleCharge) return staleCharge;
     const amount = amountOf(raw);
     const printToolId =
       typeof raw.printToolId === "string" ? raw.printToolId.trim() : current.printToolId;

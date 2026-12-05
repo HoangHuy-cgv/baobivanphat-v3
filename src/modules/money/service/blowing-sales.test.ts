@@ -257,3 +257,52 @@ describe("blowing film sales", () => {
     expect(missing).toMatchObject({ status: 400, error: "invalid_partner" });
   });
 });
+
+describe("optimistic locking on film sale edits", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    ({ db, env } = freshDatabase("v3-blowing-sales-lock-"));
+    db.exec("pragma foreign_keys = on");
+    db.exec(
+      `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
+        `('${FILM}', 'NVL-00090', 'Mang thoi PE', 'mang thoi pe', 'film', 'kg', 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, is_supplier, status, created_at, updated_at) values ` +
+        `('${PARTNER}', 'DT-00326', 'Tuệ Nhi', 'tuệ nhi', 1, 'prepaid', 0, 'active', 1, 1)`,
+    );
+    signIn("accountant");
+  });
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    const created = await answered(
+      await createFilmSale(env, request({ buyer: "van_phat", materialId: FILM, quantity: 100, unitPrice: 10_000 }), NOW),
+    );
+    expect(created.status).toBe(201);
+    const sale = created.sale as { id: string };
+    const row = db.prepare("select updated_at as updatedAt from blowing_film_sale where id = ?").get(sale.id) as {
+      updatedAt: number;
+    };
+    const fresh = new Date(row.updatedAt * 1000).toISOString();
+    const editBody = (updatedAt?: string): unknown => ({
+      buyer: "van_phat",
+      materialId: FILM,
+      quantity: 200,
+      unitPrice: 11_000,
+      reason: "gia moi",
+      ...(updatedAt === undefined ? {} : { updatedAt }),
+    });
+
+    const saved = await answered(await updateFilmSale(env, request(editBody(fresh), "PATCH"), sale.id, NOW));
+    expect(saved.status).toBe(200);
+
+    db.prepare("update blowing_film_sale set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, sale.id);
+    const stale = await answered(await updateFilmSale(env, request(editBody(fresh), "PATCH"), sale.id, NOW));
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const legacy = await answered(await updateFilmSale(env, request(editBody(undefined), "PATCH"), sale.id, NOW));
+    expect(legacy.status).toBe(200);
+  });
+});

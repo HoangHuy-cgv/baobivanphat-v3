@@ -130,6 +130,7 @@ export type WorkOrderView = {
   createdAt: string;
   approvedAt: string | null;
   doneAt: string | null;
+  updatedAt: string;
   materials: WorkOrderMaterialView[];
   stages: WorkOrderStageView[];
   issues: WorkOrderIssueView[];

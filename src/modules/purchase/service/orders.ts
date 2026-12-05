@@ -9,6 +9,7 @@ import {
   type CatalogMaterial,
 } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
+import { staleEditResponse } from "../../platform/public.ts";
 import { loadOrderView, type OrderView } from "../../sales/public.ts";
 import {
   cancelPurchaseOrderRecord,
@@ -263,17 +264,27 @@ async function guarded(
   request: Request,
   id: string,
   run: (session: PurchaseSession, record: PurchaseOrderRecord, body: Record<string, unknown>) => Promise<void>,
+  opts?: { staleEdit?: boolean },
 ): Promise<Response> {
   return withSession(env, request, { screen: true }, async (session) => {
     const record = await loadPurchaseOrder(env, id);
     if (!allowed(session, originAction(record.origin))) return json({ error: "no_permission" }, 403);
-    await run(session, record, await readBody(request));
+    const body = await readBody(request);
+    if (opts?.staleEdit === true) {
+      const stale = staleEditResponse(body.updatedAt, record.updatedAt);
+      if (stale) return stale;
+    }
+    await run(session, record, body);
     return respondWithOrder(env, record.id);
   });
 }
 
 export function editPurchaseOrder(env: Env, request: Request, id: string): Promise<Response> {
-  return guarded(env, request, id, async (session, record, body) => {
+  return guarded(
+    env,
+    request,
+    id,
+    async (session, record, body) => {
     const reason = requiredReason(body.reason);
     const order = await linkedOrder(env, record.salesOrderId);
     const rawLines = rawLinesOf(body);
@@ -285,7 +296,9 @@ export function editPurchaseOrder(env: Env, request: Request, id: string): Promi
     }
     const note = Object.hasOwn(body, "note") ? optionalText(body.note) : record.note;
     await editPurchaseOrderRecord(env, session.actor, record, { note, lines }, reason);
-  });
+    },
+    { staleEdit: true },
+  );
 }
 
 export function closePurchaseOrder(env: Env, request: Request, id: string): Promise<Response> {

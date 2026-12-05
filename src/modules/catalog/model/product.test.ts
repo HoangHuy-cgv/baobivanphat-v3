@@ -350,6 +350,7 @@ describe("derivation", () => {
       accessorySteps: ["fit_spout"],
       status: "active",
       bom: [],
+      updatedAt: "2026-11-15T00:00:00.000Z",
     };
     expect("hasSpout" in row).toBe(false);
     expect("hasTag" in row).toBe(false);

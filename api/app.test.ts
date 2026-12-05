@@ -166,8 +166,7 @@ describe("csrf origin check", () => {
   });
 });
 
-describe("security headers", () => {
-  it("ride on a 200 JSON response", async () => {
+describe("security headers", () => {  it("ride on a 200 JSON response", async () => {
     const response = await securityTestApp().request("/api/open");
     expect(response.status).toBe(200);
     expectSecurityHeaders(response);

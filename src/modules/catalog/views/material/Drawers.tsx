@@ -406,6 +406,7 @@ export function MaterialForm({
     <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
       {creating ? null : <input type="hidden" name="id" value={material.id} />}
+      {creating ? null : <input type="hidden" name="updatedAt" value={material.updatedAt} />}
 
       <div className="drawer-form__body">
         <label className="field">

@@ -1157,6 +1157,8 @@ Every business rejection maps one English code to one Vietnamese refusal message
 | `error/not_scrap_material` | Mặt hàng không phải phế liệu | A scrap sale names an item whose catalog group is not `scrap` or whose unit is not `kg` |
 | `error/scrap_sale_not_found` | Không tìm thấy nghiệp vụ bán phế liệu | A scrap sale id names no paired stock adjustment and `PT` voucher |
 | `error/scrap_sale_linked` | Phiếu này thuộc nghiệp vụ bán phế liệu, chỉ hủy từ Kho | A scrap-sale `PT` cannot be cancelled directly from money; cancel its scrap sale on `/inventory` instead |
+| `refusal/concurrent_edit` | Dữ liệu đã có người khác cập nhật, vui lòng tải lại rồi thử lại | A PATCH edit names a stale `updatedAt` token, so the newer saved version is kept |
+| `refusal/too_many_requests` | Quá nhiều yêu cầu trong thời gian ngắn, vui lòng thử lại sau | A client exceeds the API rate limit and must wait for the `Retry-After` window |
 
 ## 26. Name fields
 

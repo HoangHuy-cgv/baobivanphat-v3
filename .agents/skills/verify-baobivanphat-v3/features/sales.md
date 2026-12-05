@@ -11,6 +11,7 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 - `sales-tool-charge` charge a post-sale cylinder cost approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)). Proved by `tests/e2e/tool-charge.spec.ts` (`@S10`).
 - `sales-csv-export` download every currently filtered row (all pages, not just the visible page) as a UTF-8 BOM `.csv` that opens cleanly in Excel, with RFC 4180 escaping and spreadsheet formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`). Proved by `tests/e2e/table-csv-export.spec.ts` (`@CSV1`).
 - `sales-invoice-note` record an optional invoice number note (`Số hóa đơn`) alongside the `invoiced` flag on a confirmed order: the trimmed note persists with the flag, clears to NULL when un-marked, and both re-read after reload ([glossary.md §10](../../../docs/business/glossary.md)). Proved by `tests/e2e/sales.spec.ts` (`@S3` accountant toggle plus reload re-read).
+- `sales-concurrent-edit` when two people save the same order, the newer save stays and the older screen shows a Vietnamese reload notice instead of overwriting it.
 
 ## How to get to it (user POV)
 
@@ -34,5 +35,6 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 ## Gotchas
 
 - A refusal keeps the same sidebar and adds a Không có quyền alert, so `--expect-heading` alone will not catch it.
+- Two people editing the same order race safely: the first save wins, the second save answers with a reload notice and changes nothing.
 - The workshop manager cannot create, edit, confirm, or cancel an order.
 - A short run bills short and an overrun bills the overrun; the produced quantity, not the ordered one, drives the collectible amount.

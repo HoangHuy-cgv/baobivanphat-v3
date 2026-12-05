@@ -2,7 +2,7 @@ import { asc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import { listSalespeople, type ActionCode } from "../../access/public.ts";
-import { InputError, isInputError, allocateCode, listChanges, recordFields, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, listChanges, recordFields, staleEditResponse, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import {
   PartnerError,
@@ -57,6 +57,7 @@ function toRow(row: typeof partner.$inferSelect, redactSupplier = false): Partne
     shippingAddress: row.shippingAddress,
     brands: Array.isArray(row.brandsJson) ? row.brandsJson : [],
     status: row.status,
+    updatedAt: row.updatedAt.toISOString(),
     customer:
       row.isCustomer && row.customerPaymentMode !== null
         ? { paymentMode: row.customerPaymentMode, salespersonId: row.salespersonId }
@@ -215,7 +216,15 @@ export async function updatePartnerMaster(
   try {
     const actions = actionsFor(session);
     const before = snapshotOf(current);
-    const resolvedRaw = resolvePartnerPatchRaw(await readJson(request), before, actions);
+    const raw = await readJson(request);
+    const stale = staleEditResponse(
+      typeof raw === "object" && raw !== null
+        ? (raw as Record<string, unknown>).updatedAt
+        : undefined,
+      current.updatedAt,
+    );
+    if (stale) return stale;
+    const resolvedRaw = resolvePartnerPatchRaw(raw, before, actions);
     const input = parsePartnerInput(resolvedRaw);
     if (
       session.role === "sales" &&

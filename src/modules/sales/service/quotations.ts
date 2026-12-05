@@ -9,7 +9,7 @@ import {
   parseProductInput,
   readCustomer,
 } from "../../catalog/public.ts";
-import { InputError, isInputError, allocateCode, listChanges, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, listChanges, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { quotation, quotationLine } from "../schema.ts";
 import {
   isCustomOwnedGroup,
@@ -211,6 +211,8 @@ export async function updateQuotation(
     if (raw === null) {
       throw new QuotationError("invalid_spec", "quotation payload must be an object");
     }
+    const staleQuotation = staleEditResponse(raw.updatedAt, bundle.row.updatedAt);
+    if (staleQuotation) return staleQuotation;
     if (session.role === "sales" && typeof raw.customerId === "string") {
       const nextProbe = await readCustomer(env, raw.customerId);
       if (

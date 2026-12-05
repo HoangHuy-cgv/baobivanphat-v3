@@ -524,7 +524,7 @@ export default function ProductionPage() {
             void run(() =>
               apiFetch(`/api/production/orders/${selected.id}`, {
                 method: "PATCH",
-                json: { lines: lines.map((line) => ({ ...line, quantity: String(line.quantity) })) },
+                json: { updatedAt: selected.updatedAt, lines: lines.map((line) => ({ ...line, quantity: String(line.quantity) })) },
               }),
             )
           }
@@ -532,7 +532,7 @@ export default function ProductionPage() {
             void run(() =>
               apiFetch(`/api/production/orders/${selected.id}`, {
                 method: "PATCH",
-                json: { laminateTarget: target === null ? null : String(target) },
+                json: { updatedAt: selected.updatedAt, laminateTarget: target === null ? null : String(target) },
               }),
             )
           }

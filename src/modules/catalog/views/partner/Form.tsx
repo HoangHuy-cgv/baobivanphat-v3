@@ -386,6 +386,9 @@ export function PartnerForm({
     <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
       {partner === null ? null : <input type="hidden" name="id" value={partner.id} />}
+      {partner === null ? null : (
+        <input type="hidden" name="updatedAt" value={partner.updatedAt} />
+      )}
       <div className="drawer-form__body">
         <PartnerIdentityFields scope={scope} partner={partner} />
         {isSales ? (

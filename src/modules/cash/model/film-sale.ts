@@ -40,6 +40,7 @@ export type FilmSaleView = {
   state: FilmSaleState;
   note: string | null;
   createdAt: string;
+  updatedAt: string;
   month: string;
 };
 

@@ -131,6 +131,7 @@ describe("print tool master", () => {
       product: "Túi cà phê 250g",
       partnerId: PARTNER_ID,
       location: "vanphat",
+      updatedAt: expect.any(String),
     });
     const stored = db
       .prepare("select code, product, partner_id, location from print_tool")
@@ -174,6 +175,7 @@ describe("print tool master", () => {
         product: "Túi mì gói",
         partnerId: null,
         location: "kien_tam",
+        updatedAt: expect.any(String),
       },
     ]);
   });
@@ -374,6 +376,7 @@ describe("print tool master", () => {
       product: "Túi cà phê 500g",
       partnerId: OTHER_CUSTOMER_ID,
       location: "trang_tin",
+      updatedAt: expect.any(String),
     });
 
     const rows = (await history(id)).map(({ field, before, after }) => ({ field, before, after }));
@@ -586,4 +589,54 @@ describe("print tool master", () => {
     expect((await refused.json()) as { error?: string }).toEqual({ error: "print_tool_not_found" });
   });
 
+});
+
+describe("optimistic locking on print tool edits", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    holders.session = null;
+    const opened = openDatabase();
+    db = opened.db;
+    env = opened.env;
+  });
+
+  function toolRequest(id: string, body: unknown): Request {
+    return request("PATCH", `http://local/api/catalog/print-tools/${id}`, body);
+  }
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    signIn("director");
+    const created = await createPrintToolMaster(env, request("POST", "http://local/api/catalog/print-tools", tool));
+    expect(created.status).toBe(201);
+    const printToolId = await readId(created);
+    const row = db.prepare("select updated_at as updatedAt from print_tool where id = ?").get(printToolId) as {
+      updatedAt: number;
+    };
+    const fresh = new Date(row.updatedAt * 1000).toISOString();
+
+    const saved = await updatePrintToolMaster(
+      env,
+      toolRequest(printToolId, { ...tool, code: "G4010806", product: "Túi cà phê 500g", updatedAt: fresh }),
+      printToolId,
+    );
+    expect(saved.status).toBe(200);
+
+    db.prepare("update print_tool set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, printToolId);
+    const stale = await updatePrintToolMaster(
+      env,
+      toolRequest(printToolId, { ...tool, code: "G4010806", product: "Tên cũ", updatedAt: fresh }),
+      printToolId,
+    );
+    expect(stale.status).toBe(409);
+    expect(await readError(stale)).toBe("concurrent_edit");
+
+    const legacy = await updatePrintToolMaster(
+      env,
+      toolRequest(printToolId, { ...tool, code: "G4010806", product: "Không token" }),
+      printToolId,
+    );
+    expect(legacy.status).toBe(200);
+  });
 });

@@ -1,7 +1,7 @@
 import { asc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
-import { InputError, isInputError, listChanges, recordFields, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import { InputError, isInputError, listChanges, recordFields, staleEditResponse, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import {
   parsePrintToolCreateInput,
   parsePrintToolEditInput,
@@ -26,6 +26,7 @@ function toRow(row: typeof printTool.$inferSelect): PrintToolRow {
     product: row.product,
     partnerId: row.partnerId,
     location: row.location,
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
@@ -114,7 +115,15 @@ export async function updatePrintToolMaster(
   const current = await db.select().from(printTool).where(eq(printTool.id, printToolId)).get();
   if (!current) return json({ error: "print_tool_not_found" }, 404);
   try {
-    const input = parsePrintToolEditInput(await readJson(request), toRow(current));
+    const raw = await readJson(request);
+    const stale = staleEditResponse(
+      typeof raw === "object" && raw !== null
+        ? (raw as Record<string, unknown>).updatedAt
+        : undefined,
+      current.updatedAt,
+    );
+    if (stale) return stale;
+    const input = parsePrintToolEditInput(raw, toRow(current));
     if (
       input.partnerId !== null &&
       input.partnerId !== current.partnerId &&

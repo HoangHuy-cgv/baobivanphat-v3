@@ -1076,3 +1076,32 @@ describe("receipt double-post guard", () => {
     expect(ledger()).toEqual([{ move: "receipt", quantity_micros: 400_000_000 }]);
   });
 });
+
+describe("optimistic locking on purchase order edits", () => {
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    const order = await orderPurchase();
+    const lineId = order.lines[0]?.id ?? "";
+    const payload = (updatedAt?: string): unknown => ({
+      reason: "doi so luong",
+      ...(updatedAt === undefined ? {} : { updatedAt }),
+      lines: [
+        { id: lineId, kind: "printed_film", salesOrderLineId: ROLL_LINE, materialId: FILM, quantity: 1100, unitPrice: 5500 },
+      ],
+    });
+    const row = db.prepare("select updated_at as updatedAt from purchase_order where id = ?").get(order.id) as {
+      updatedAt: number;
+    };
+    const fresh = new Date(row.updatedAt * 1000).toISOString();
+
+    signIn("accountant");
+    const saved = await answered(await editPurchaseOrder(env, req(payload(fresh)), order.id));
+    expect(saved.status).toBe(200);
+
+    db.prepare("update purchase_order set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, order.id);
+    const stale = await answered(await editPurchaseOrder(env, req(payload(fresh)), order.id));
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const legacy = await answered(await editPurchaseOrder(env, req(payload(undefined)), order.id));
+    expect(legacy.status).toBe(200);
+  });
+});

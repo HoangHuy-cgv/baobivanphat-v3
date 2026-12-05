@@ -1,4 +1,5 @@
 import type { Env } from "../../platform/public.ts";
+import { staleEditResponse } from "../../platform/public.ts";
 import { allocateCode, listChanges } from "../../platform/public.ts";
 import { listMaterials, readBomLines, readProducts, type CatalogMaterial, type CatalogProduct } from "../../catalog/public.ts";
 import type { StockUnit } from "../../supply/public.ts";
@@ -263,6 +264,8 @@ export function editWorkOrder(env: Env, request: Request, id: string): Promise<R
       throw new ProductionError("invalid_work_order_state", "only a draft work order edits its material quantities");
     }
     const body = await readBody(request);
+    const stale = staleEditResponse(body.updatedAt, context.order.updatedAt);
+    if (stale) return stale;
     const catalog = context.catalogMaterials;
     const seconds = Math.floor(Date.now() / 1000);
     if (Array.isArray(body.lines)) {

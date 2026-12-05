@@ -239,3 +239,36 @@ describe("post-sale tool charge service", () => {
     expect(await createCharge(0)).toMatchObject({ status: 400, error: "invalid_tool_charge" });
   });
 });
+
+describe("optimistic locking on tool charge edits", () => {
+  function storedUpdatedAt(chargeId: string): string {
+    const row = db.prepare("select updated_at as updatedAt from sales_tool_charge where id = ?").get(chargeId) as {
+      updatedAt: number;
+    };
+    return new Date(row.updatedAt * 1000).toISOString();
+  }
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    const created = await createCharge();
+    expect(created.status).toBe(201);
+    const chargeId = String((created.charge as { id: string }).id);
+    const fresh = storedUpdatedAt(chargeId);
+
+    signIn("accountant");
+    const saved = await answered(
+      await updateToolCharge(env, request({ amount: 2_000_000, updatedAt: fresh }, "PATCH"), ORDER, chargeId, NOW),
+    );
+    expect(saved.status).toBe(200);
+
+    db.prepare("update sales_tool_charge set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, chargeId);
+    const stale = await answered(
+      await updateToolCharge(env, request({ amount: 3_000_000, updatedAt: fresh }, "PATCH"), ORDER, chargeId, NOW),
+    );
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const legacy = await answered(
+      await updateToolCharge(env, request({ amount: 4_000_000 }, "PATCH"), ORDER, chargeId, NOW),
+    );
+    expect(legacy.status).toBe(200);
+  });
+});

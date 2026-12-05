@@ -1,6 +1,7 @@
 import { EMPLOYEE_LABEL, LABEL as ACCESS_LABEL } from "../../access/public.ts";
 import type { CatalogActionData } from "./catalog-action.ts";
 import { STATUS_LABEL, TERM } from "./labels.ts";
+import { labelFor } from "../../../labels/index.ts";
 
 export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
   if (actionData.unlock !== undefined) {
@@ -34,6 +35,13 @@ export function ActionStrip({ actionData }: { actionData: CatalogActionData }) {
           </p>
         ) : null}
       </>
+    );
+  }
+  if (actionData.error === "concurrent_edit") {
+    return (
+      <p className="strip strip--danger" role="alert" data-testid="conflict-notice">
+        {labelFor("refusal", "concurrent_edit")}
+      </p>
     );
   }
   if (actionData.error === "price_refused") {

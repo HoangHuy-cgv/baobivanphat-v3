@@ -137,6 +137,7 @@ export type EditLine = CreateLine & {
 export type EditDraft = {
   orderId: string;
   state: OrderState;
+  updatedAt: string;
   customerId: string;
   lockCustomer: boolean;
   brand: string;
@@ -547,6 +548,7 @@ export function draftFromOrder(order: OrderView): EditDraft {
   return {
     orderId: order.id,
     state: order.state,
+    updatedAt: order.updatedAt,
     customerId: order.customer.id,
     lockCustomer: order.state === "sale" || order.orderPaid > 0,
     brand: order.brand ?? "",
