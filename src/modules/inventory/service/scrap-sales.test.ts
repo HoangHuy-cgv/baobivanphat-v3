@@ -219,6 +219,45 @@ describe("scrap sale paired stock and voucher", () => {
     expect(first.voucherCode).toMatch(/^PT-/);
   });
 
+  it("filters the scrap sale list by warehouse with zero cross-warehouse leakage", async () => {
+    const vanPhat = await answered(
+      await createScrapSale(env, request({ materialId: SCRAP, warehouse: "van_phat", quantity: 10, amount: 50000, account: "cash" }), NOW),
+    );
+    expect(vanPhat.status).toBe(201);
+    const blowing = await answered(
+      await createScrapSale(env, request({ materialId: SCRAP, warehouse: "blowing_machine", quantity: 5, amount: 20000, account: "sacom" }), NOW),
+    );
+    expect(blowing.status).toBe(201);
+
+    type SaleView = { id: string; warehouse: string; quantity: number };
+    const listedVan = await answered(
+      await listScrapSales(env, new Request("http://local/api/inventory/scrap-sales?warehouse=van_phat")),
+    );
+    expect(listedVan.status).toBe(200);
+    const vanSales = (listedVan as unknown as { sales: SaleView[] }).sales;
+    expect(vanSales).toHaveLength(1);
+    expect(vanSales[0]).toMatchObject({ warehouse: "van_phat", quantity: 10 });
+
+    const listedBlowing = await answered(
+      await listScrapSales(env, new Request("http://local/api/inventory/scrap-sales?warehouse=blowing_machine")),
+    );
+    expect(listedBlowing.status).toBe(200);
+    const blowingSales = (listedBlowing as unknown as { sales: SaleView[] }).sales;
+    expect(blowingSales).toHaveLength(1);
+    expect(blowingSales[0]).toMatchObject({ warehouse: "blowing_machine", quantity: 5 });
+
+    const listedAll = await answered(await listScrapSales(env, new Request("http://local/api/inventory/scrap-sales")));
+    expect(listedAll.status).toBe(200);
+    expect((listedAll as unknown as { sales: SaleView[] }).sales).toHaveLength(2);
+  });
+
+  it("refuses an unknown warehouse on the scrap sale list", async () => {
+    const refused = await answered(
+      await listScrapSales(env, new Request("http://local/api/inventory/scrap-sales?warehouse=kho_khac")),
+    );
+    expect(refused).toMatchObject({ status: 400, error: "invalid_warehouse" });
+  });
+
   it("requires sign-in", async () => {
     signOut();
     const denied = await answered(

@@ -28,16 +28,22 @@ function formatMoney(value: number): string {
 export function ScrapSalePanel({
   sales,
   canSell,
+  defaultWarehouse = "van_phat",
+  bare = false,
+  openerRef,
   onChanged,
 }: {
   sales: ScrapSaleView[];
   canSell: boolean;
+  defaultWarehouse?: "van_phat" | "blowing_machine";
+  bare?: boolean;
+  openerRef?: { current: (() => void) | null };
   onChanged: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
   const [viewId, setViewId] = useState<string | null>(null);
   const [materials, setMaterials] = useState<ScrapMaterial[]>([]);
-  const [warehouse, setWarehouse] = useState<"van_phat" | "blowing_machine">("van_phat");
+  const [warehouse, setWarehouse] = useState<"van_phat" | "blowing_machine">(defaultWarehouse);
   const [materialId, setMaterialId] = useState("");
   const [quantity, setQuantity] = useState("");
   const [amount, setAmount] = useState("");
@@ -51,6 +57,8 @@ export function ScrapSalePanel({
 
   const view = sales.find((entry) => entry.id === viewId) ?? null;
 
+  if (openerRef !== undefined) openerRef.current = openCreate;
+
   async function openCreate(): Promise<void> {
     setError(null);
     setSaved(false);
@@ -63,7 +71,7 @@ export function ScrapSalePanel({
     );
     setMaterials(options);
     if (options.length > 0 && options[0] !== undefined) setMaterialId(options[0].id);
-    setWarehouse("van_phat");
+    setWarehouse(defaultWarehouse);
     setQuantity("");
     setAmount("");
     setAccount("cash");
@@ -129,6 +137,7 @@ export function ScrapSalePanel({
 
   return (
     <section className="catalog-section" aria-label={labelFor("field", "scrap_sale")}>
+      {bare ? null : (
       <div className="catalog-toolbar">
         <h2 className="catalog-section__title">{labelFor("field", "scrap_sale")}</h2>
         {canSell ? (
@@ -137,6 +146,7 @@ export function ScrapSalePanel({
           </button>
         ) : null}
       </div>
+      )}
       <table className="catalog-table" data-testid="inventory-scrap-table">
         <thead>
           <tr>

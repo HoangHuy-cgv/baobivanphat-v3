@@ -86,6 +86,10 @@ export function identityOf(
     name: itemName(material, product),
     code: itemCode(material, product),
     unit,
-    group: stockGroupOf(warehouse, product?.productGroup ?? null),
+    group: stockGroupOf(warehouse, {
+      productGroup: product?.productGroup ?? null,
+      materialGroup: material?.group ?? null,
+      isPair: materialId !== null && productId !== null,
+    }),
   };
 }

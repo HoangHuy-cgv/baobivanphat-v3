@@ -129,6 +129,23 @@ export default function ShellLayout() {
                       </span>
                       <span className="nav__label">Chứng từ</span>
                     </NavLink>
+                    {me.screens.includes("inventory") ? (
+                      <NavLink
+                        to="/blowing-inventory"
+                        className={({ isActive }) =>
+                          isActive
+                            ? "nav__item nav__item--blowing nav__item--active"
+                            : "nav__item nav__item--blowing"
+                        }
+                        data-screen="blowing-inventory"
+                        data-testid="nav-blowing-inventory"
+                      >
+                        <span className="nav__icon">
+                          <ScreenIcon screen="inventory" />
+                        </span>
+                        <span className="nav__label">{SCREEN_LABEL.inventory}</span>
+                      </NavLink>
+                    ) : null}
                   </div>
                 );
               }

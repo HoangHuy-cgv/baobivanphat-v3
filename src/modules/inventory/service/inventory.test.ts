@@ -68,10 +68,10 @@ async function answered(response: Response): Promise<Record<string, unknown>> {
   return (await response.json()) as Record<string, unknown>;
 }
 
-function material(id: string, name: string, unit: string): void {
+function material(id: string, name: string, unit: string, group = "film"): void {
   db.exec(
     `insert into material (id, code, name, name_key, material_group, material_unit, status, created_at, updated_at) values ` +
-      `('${id}', 'NVL-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', 'film', '${unit}', 'active', 1, 1)`,
+      `('${id}', 'NVL-${id}', '${name}', '${name.toLocaleLowerCase("vi")}', '${group}', '${unit}', 'active', 1, 1)`,
   );
 }
 
@@ -363,14 +363,16 @@ describe("stock balance", () => {
     expect(rowOf(rows, "m-split", "blowing_machine").minStock).toBe(3);
   });
 
-  it("reports scrap in the group of the warehouse that produced it", async () => {
-    material("m-scrap", "Phe lieu", "kg");
+  it("reports scrap as scrap in van_phat and as blowing_machine in the blowing warehouse", async () => {
+    material("m-scrap", "Phe lieu", "kg", "scrap");
     ledger({ materialId: "m-scrap", unit: "kg", micros: 4_000_000, move: "scrap_in" });
     ledger({ materialId: "m-scrap", warehouse: "blowing_machine", unit: "kg", micros: 2_000_000, move: "scrap_in" });
-    const vanPhat = await balance("?group=material");
+    const vanPhat = await balance("?group=scrap");
+    expect(vanPhat.map((row) => row.id)).toEqual(["m-scrap"]);
+    expect(rowOf(vanPhat, "m-scrap").group).toBe("scrap");
     const blowing = await balance("?group=blowing_machine");
-    expect(vanPhat.map((row) => row.id)).toContain("m-scrap");
-    expect(blowing.map((row) => row.id)).toContain("m-scrap");
+    expect(blowing.map((row) => row.id)).toEqual(["m-scrap"]);
+    expect(rowOf(blowing, "m-scrap", "blowing_machine").group).toBe("blowing_machine");
   });
 
   it("reports a ready-made pouch as the pouch group and a blowing stock as its own group", async () => {
@@ -384,6 +386,73 @@ describe("stock balance", () => {
     expect(rows[0]?.group).toBe("pouch_ngcs");
     const blowing = await balance("?group=blowing_machine");
     expect(blowing.map((row) => row.id)).toEqual(["m-2"]);
+  });
+
+  it("ignores an unknown group instead of refusing the balance", async () => {
+    material("m-1", "Mang PET", "meter");
+    ledger({ materialId: "m-1", unit: "meter", micros: 1_000_000 });
+    const rows = await balance("?group=khong_co_nhom_nay");
+    expect(rows.map((row) => row.id)).toEqual(["m-1"]);
+  });
+});
+
+describe("stock groups (Van Phat split)", () => {
+  beforeEach(() => {
+    material("m-printed", "Mang in 888", "meter", "film");
+    material("m-plain", "Mang PE", "meter", "film");
+    material("m-glue", "Keo ghep", "kg", "chemical");
+    material("m-spout", "Voi 10mm", "piece", "accessory");
+    material("m-carton", "Thung carton", "piece", "packaging");
+    material("m-scr", "Phe lieu mang", "kg", "scrap");
+    product("p-1", "Tui NGCS lon");
+    ledger({ materialId: "m-printed", productId: "p-1", unit: "meter", micros: 9_000_000 });
+    ledger({ materialId: "m-plain", unit: "meter", micros: 8_000_000 });
+    ledger({ materialId: "m-glue", unit: "kg", micros: 7_000_000 });
+    ledger({ materialId: "m-spout", unit: "piece", micros: 6_000_000 });
+    ledger({ materialId: "m-carton", unit: "piece", micros: 5_000_000 });
+    ledger({ materialId: "m-scr", unit: "kg", micros: 4_000_000, move: "scrap_in" });
+    ledger({ productId: "p-1", unit: "piece", micros: 3_000_000 });
+    ledger({ materialId: "m-plain", warehouse: "blowing_machine", unit: "meter", micros: 2_000_000 });
+  });
+
+  it("classifies printed film, bulk film, supplies, and scrap without a schema change", async () => {
+    const rows = await balance();
+    expect(rowOf(rows, "m-printed:p-1").group).toBe("printed_film");
+    expect(rowOf(rows, "m-printed:p-1").name).toContain("Tui NGCS lon");
+    expect(rowOf(rows, "m-plain").group).toBe("plain_film");
+    expect(rowOf(rows, "m-glue").group).toBe("supplies");
+    expect(rowOf(rows, "m-spout").group).toBe("supplies");
+    expect(rowOf(rows, "m-carton").group).toBe("supplies");
+    expect(rowOf(rows, "m-scr").group).toBe("scrap");
+    expect(rowOf(rows, "p-1").group).toBe("pouch_ngcs");
+    expect(rowOf(rows, "m-plain", "blowing_machine").group).toBe("blowing_machine");
+  });
+
+  it("filters each of the six groups with zero cross-group leakage", async () => {
+    const printed = await balance("?group=printed_film");
+    expect(printed.map((row) => row.id)).toEqual(["m-printed:p-1"]);
+    const plain = await balance("?group=plain_film");
+    expect(plain.map((row) => row.id)).toEqual(["m-plain"]);
+    const supplies = await balance("?group=supplies");
+    expect(supplies.map((row) => row.id).sort()).toEqual(["m-carton", "m-glue", "m-spout"]);
+    const scrap = await balance("?group=scrap");
+    expect(scrap.map((row) => row.id)).toEqual(["m-scr"]);
+    const pouch = await balance("?group=pouch_ngcs");
+    expect(pouch.map((row) => row.id)).toEqual(["p-1"]);
+    const blowing = await balance("?group=blowing_machine");
+    expect(blowing.map((row) => row.id)).toEqual(["m-plain"]);
+  });
+
+  it("keeps group=material as an alias matching all four Van Phat sub-groups", async () => {
+    const rows = await balance("?group=material");
+    expect(rows.map((row) => row.id).sort()).toEqual([
+      "m-carton",
+      "m-glue",
+      "m-plain",
+      "m-printed:p-1",
+      "m-scr",
+      "m-spout",
+    ]);
   });
 });
 

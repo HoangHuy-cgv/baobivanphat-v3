@@ -11,4 +11,12 @@ export const routes: RouteObject[] = [
         loader: module.inventoryLoader,
       })),
   },
+  {
+    path: "blowing-inventory",
+    lazy: () =>
+      import("./views/InventoryPage.tsx").then((module) => ({
+        Component: module.BlowingInventoryPage,
+        loader: module.blowingInventoryLoader,
+      })),
+  },
 ];
