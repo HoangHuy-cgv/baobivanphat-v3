@@ -59,3 +59,12 @@ Dev servers on :5175/:5176 killed, port 5175 answers `000`, no vite
 processes remain, `feat/table-csv-export` worktree never created; the
 temporary `main` before-screenshot worktree was removed with
 `git worktree remove --force` + `prune`.
+
+## CI history
+
+- Run `47550896579` (head `a839c34c`): scope/check/browser 3/3/
+  browser_gate green; `evidence` failed only on PR body wording (the
+  `docs/proof/` path was wrapped in backticks so the gate could not see
+  it). Fixed the `Bằng chứng` line via REST PATCH (verified locally with
+  `PR_UI=true node scripts/check-pr-evidence.mjs` → `evidence OK`) and
+  recorded here; awaiting the fresh synchronize run.
