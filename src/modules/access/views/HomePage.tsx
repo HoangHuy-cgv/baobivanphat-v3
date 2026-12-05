@@ -1,40 +1,27 @@
-import { Link, useOutletContext } from "react-router";
+import { Navigate, useOutletContext } from "react-router";
 
-import { ScreenIcon } from "./icons.tsx";
-import { SCREEN_LABEL } from "./labels.ts";
 import { SCREEN_PATH } from "./screens.ts";
 import type { Me } from "./ShellLayout.tsx";
 
 export default function HomePage() {
   const me = useOutletContext<Me>();
+  const targetScreen = me.screens.includes("sales")
+    ? "sales"
+    : me.screens.find((screen) => SCREEN_PATH[screen] !== undefined);
+  const targetPath = targetScreen !== undefined ? SCREEN_PATH[targetScreen] : undefined;
+
+  if (targetPath !== undefined) {
+    return <Navigate to={targetPath} replace />;
+  }
+
   return (
-    <main className="page">
+    <div className="page page--home">
       <header className="page__header">
-        <h1 className="page__title" data-testid="home-title">Trang chủ</h1>
+        <h1 className="page__title sr-only" data-testid="home-title">Trang chủ</h1>
         <p className="page__role">
           Xin chào, {me.employee.name} · {me.employee.roleLabel}
         </p>
       </header>
-      <div className="cards">
-        {me.screens.map((screen) => {
-          const path = SCREEN_PATH[screen];
-          return path === undefined ? (
-            <span key={screen} className="card card--off" data-screen={screen} aria-disabled="true">
-              <span className="card__icon">
-                <ScreenIcon screen={screen} />
-              </span>
-              <span className="card__label">{SCREEN_LABEL[screen]}</span>
-            </span>
-          ) : (
-            <Link key={screen} className="card card--link" to={path} data-screen={screen}>
-              <span className="card__icon">
-                <ScreenIcon screen={screen} />
-              </span>
-              <span className="card__label">{SCREEN_LABEL[screen]}</span>
-            </Link>
-          );
-        })}
-      </div>
-    </main>
+    </div>
   );
 }

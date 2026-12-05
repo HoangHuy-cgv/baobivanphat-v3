@@ -65,9 +65,9 @@ test("A1 first sign-in: refuse access until the temporary password is changed", 
     expect(changedResponse.status()).toBe(200);
     changed = true;
 
-    await expect(page).toHaveURL("/");
-    await expect(page.getByTestId("home-title")).toHaveText("Trang chủ");
-    await expect(page.locator(".page__role")).toContainText(HOME_NAME);
+    await expect(page).toHaveURL(/\/sales$/);
+    await expect(page.getByTestId("sales-title")).toBeVisible();
+    await expect(page.locator(".sidebar__name")).toContainText(HOME_NAME);
   } finally {
     if (changed) {
       const restored = await page.evaluate(
