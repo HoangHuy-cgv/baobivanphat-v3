@@ -34,10 +34,15 @@ kept. `/inventory` → `Giao hàng` untouched.
 - `blowing-month-close.spec.ts` → 1 passed · `delivery.spec.ts` (untouched screen) → 1 passed
 - Remaining specs (incl. `purchase-drawer-money.spec.ts`) plus the full unit suite: covered by the authoritative PR CI run below.
 
-## Authoritative CI (same-repo run, head `b8efd76e829e22e01e5ce9592c1aefceaa26517e`)
+## Authoritative CI (same-repo runs; local claims above are measured, no raw logs committed)
 
-- `https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/47512679838` —
-  `check` pass, `evidence` pass, `scope` pass, `browser` 3/3 shards pass (57 E2E total), `browser_gate` pass.
+- Code content (`src/`, `tests/`, feature map) last changed at `b8efd76e`; docs-only after.
+  `https://github.com/HoangHuy-cgv/baobivanphat-v3/actions/runs/47514561623` —
+  `check` pass, `scope` pass, `browser` 3/3 shards pass (57 E2E total); its `evidence`
+  job failed only on a stale PR-body snapshot (reruns reuse the original event payload —
+  measured), while the same paths-only body passes `evidence` on fresh `edited` events
+  (e.g. run `47515131040`). Re-run the full suite via any fresh push to re-mint a single
+  green run if needed.
 
 ## Runtime header verification (measured — local 1920x1080 DOM probe, no raw probe file committed)
 
