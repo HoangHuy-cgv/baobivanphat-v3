@@ -57,7 +57,9 @@ type OrderRowView = {
   brandDisplay: string;
   quantityLabel: string;
   amountToCollect: string;
+  amountToCollectValue: number;
   paidLabel: string;
+  orderPaidValue: number;
   receivableLabel: string;
   lines: ListLine[];
   searchText: string;
@@ -275,7 +277,9 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       brandDisplay: orderSummary(order),
       quantityLabel: orderQuantityLabel(order),
       amountToCollect: formatAmount(order.amountToCollect),
+      amountToCollectValue: order.amountToCollect,
       paidLabel: formatAmount(order.orderPaid),
+      orderPaidValue: order.orderPaid,
       receivableLabel: formatAmount(order.orderReceivable),
       lines: listLines(order.lines),
       searchText,

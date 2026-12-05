@@ -1,6 +1,6 @@
 import { labelFor } from "../../../labels/index.ts";
-import { CatalogTable, SmartDate } from "../../platform/public.ts";
-import { formatMoney, formatNumber, printJobTone } from "./format.ts";
+import { CatalogTable, formatTableMoney, Pagination, SmartDate, useTablePage } from "../../platform/public.ts";
+import { formatNumber, printJobTone } from "./format.ts";
 import type { SilkQueueItem, SilkQueueOrderLine } from "./types.ts";
 
 export function SilkPurchaseTab({
@@ -29,14 +29,20 @@ export function SilkPurchaseTab({
     return matchSupplier || matchLines;
   });
 
+  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
+    useTablePage(filtered.length, `silk:${query}`);
+  const visible = filtered.slice(start, start + pageSize);
+
   return (
     <section className="catalog-section">
       <CatalogTable
         testId="silk-purchase-table"
-        wrapClassName="table-wrap--scroll"
+        wrapRef={wrapRef}
+        padY={padY}
         total={filtered.length}
+        label={labelFor("print_type", "silk_screen")}
         headers={[
-          <th scope="col" key="select" className="center" style={{ width: 44 }}>
+          <th scope="col" key="select" className="center">
             <span className="sr-only">Chọn</span>
           </th>,
           <th scope="col" key="date">{labelFor("field", "date")}</th>,
@@ -47,8 +53,20 @@ export function SilkPurchaseTab({
           <th scope="col" key="line-amount" className="num">{labelFor("money", "line_amount")}</th>,
           <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
         ]}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "44px" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "16%" }} />
+            <col style={{ width: "23%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "auto" }} />
+          </colgroup>
+        }
       >
-        {filtered.map((item) => {
+        {visible.map((item) => {
           if (item.kind === "order_line") {
             const isSelected = selectedLineIds.has(item.salesOrderLineId);
             return (
@@ -66,19 +84,19 @@ export function SilkPurchaseTab({
                     aria-label={`Chọn ${item.productName}`}
                   />
                 </td>
-                <td><SmartDate at={item.createdAt} /></td>
-                <td>{item.salesOrder.customer.name}</td>
-                <td>{item.productName}</td>
+                <td className="cell-muted"><SmartDate at={item.createdAt} /></td>
+                <td className="cell-primary" title={item.salesOrder.customer.name}>{item.salesOrder.customer.name}</td>
+                <td title={item.productName}>{item.productName}</td>
                 <td className="num">
                   {formatNumber(item.quantity)} {labelFor("unit", item.unit)}
                 </td>
                 <td className="num">
-                  {item.unitPrice !== null ? formatMoney(item.unitPrice) : "—"}
+                  {formatTableMoney(item.unitPrice) ?? <span className="cell-faint">—</span>}
                 </td>
                 <td className="num">
-                  {item.lineAmount !== null ? formatMoney(item.lineAmount) : "—"}
+                  {formatTableMoney(item.lineAmount) ?? <span className="cell-faint">—</span>}
                 </td>
-                <td className="center">—</td>
+                <td className="center"><span className="cell-faint">—</span></td>
               </tr>
             );
           }
@@ -88,6 +106,8 @@ export function SilkPurchaseTab({
           const totalReturned = job.lines.reduce((acc, l) => acc + l.returned, 0);
           const customerName = job.lines[0]?.customer?.name ?? job.supplier.name;
           const unit = job.lines[0]?.unit ?? "piece";
+          const productNames = job.lines.map((l) => l.name).join(", ");
+          const unitLabel = labelFor("unit", unit);
 
           return (
             <tr
@@ -96,33 +116,40 @@ export function SilkPurchaseTab({
               data-testid={`silk-job-row-${job.id}`}
               onClick={() => onSelectJob(job.id)}
             >
-              <td className="center">—</td>
-              <td><SmartDate at={job.createdAt} /></td>
-              <td>{customerName}</td>
-              <td>{job.lines.map((l) => l.name).join(", ")}</td>
+              <td className="center"><span className="cell-faint">—</span></td>
+              <td className="cell-muted"><SmartDate at={job.createdAt} /></td>
+              <td className="cell-primary" title={customerName}>{customerName}</td>
+              <td title={productNames}>{productNames}</td>
               <td className="num">
-                <div>
-                  {formatNumber(totalSent)} {labelFor("unit", unit)}
-                </div>
                 {totalReturned > 0 ? (
-                  <div className="inline-progress">
-                    <div className="inline-progress__bar">
-                      <div
+                  <span
+                    className="purchase-qty-inline"
+                    title={`Đã trả ${formatNumber(totalReturned)} / ${formatNumber(totalSent)} ${unitLabel}`}
+                  >
+                    <span>
+                      {formatNumber(totalSent)} {unitLabel}
+                    </span>
+                    <span className="inline-progress__bar">
+                      <span
                         className={`inline-progress__fill${totalReturned >= totalSent ? " inline-progress__fill--complete" : ""}`}
                         style={{
                           width: `${Math.min(100, Math.round((totalReturned / Math.max(1, totalSent)) * 100))}%`,
                         }}
                       />
-                    </div>
-                  </div>
-                ) : null}
+                    </span>
+                  </span>
+                ) : (
+                  <>
+                    {formatNumber(totalSent)} {unitLabel}
+                  </>
+                )}
               </td>
               <td className="num">
-                {job.lines[0]?.unitPrice !== null && job.lines[0]?.unitPrice !== undefined
-                  ? formatMoney(job.lines[0].unitPrice)
-                  : "—"}
+                {formatTableMoney(job.lines[0]?.unitPrice) ?? <span className="cell-faint">—</span>}
               </td>
-              <td className="num">{formatMoney(job.amount)}</td>
+              <td className="num">
+                {formatTableMoney(job.amount) ?? <span className="cell-faint">—</span>}
+              </td>
               <td className="center">
                 <span className={`status-pill status-pill--${printJobTone(job.state)}`}>
                   {labelFor("print_job_state", job.state)}
@@ -132,6 +159,13 @@ export function SilkPurchaseTab({
           );
         })}
       </CatalogTable>
+      <Pagination
+        testId="silk-purchase-pagination"
+        safePage={safePage}
+        pageCount={pageCount}
+        pageItems={pageItems}
+        onPageChange={setPage}
+      />
     </section>
   );
 }

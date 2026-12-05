@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useLoaderData, useNavigation, useRevalidator, useSearchParams } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, readJson, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
 import { readScreenMe, ScreenRefusal, type Role } from "../../access/public.ts";
 import { OrderPurchaseTab } from "./OrderPurchaseTab.tsx";
 import {
@@ -419,19 +419,13 @@ export default function PurchasePage() {
         </div>
 
         <div className="catalog-toolbar__actions">
-          <div
-            className="catalog-search"
-            onBlur={commitDraft}
-            onKeyDown={commitOnEnter}
-          >
-            <input
-              type="search"
-              className="field__input catalog-search__input"
+          <div onBlur={commitDraft} onKeyDown={commitOnEnter} style={{ display: "contents" }}>
+            <SearchField
+              testId="purchase-search-input"
+              searchLabel="Tìm theo tên"
               placeholder="Tìm theo tên..."
-              aria-label="Tìm theo tên"
-              value={query}
-              onChange={(e) => stageQuery(e.target.value)}
-              data-testid="purchase-search-input"
+              query={query}
+              onQuery={stageQuery}
             />
           </div>
 
@@ -439,7 +433,8 @@ export default function PurchasePage() {
             <div className="seg-group" role="group" aria-label="Lọc đơn vị">
               <button
                 type="button"
-                className={`seg-btn${unitFilter === "all" ? " seg-btn--active" : ""}`}
+                className="seg-btn"
+                aria-pressed={unitFilter === "all"}
                 onClick={() => setUnitFilter("all")}
                 data-testid="filter-unit-all"
               >
@@ -447,7 +442,8 @@ export default function PurchasePage() {
               </button>
               <button
                 type="button"
-                className={`seg-btn${unitFilter === "van_phat" ? " seg-btn--active" : ""}`}
+                className="seg-btn"
+                aria-pressed={unitFilter === "van_phat"}
                 onClick={() => setUnitFilter("van_phat")}
                 data-testid="filter-unit-van-phat"
               >
@@ -455,7 +451,8 @@ export default function PurchasePage() {
               </button>
               <button
                 type="button"
-                className={`seg-btn${unitFilter === "may_thoi" ? " seg-btn--active" : ""}`}
+                className="seg-btn"
+                aria-pressed={unitFilter === "may_thoi"}
                 onClick={() => setUnitFilter("may_thoi")}
                 data-testid="filter-unit-may-thoi"
               >

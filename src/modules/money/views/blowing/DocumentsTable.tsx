@@ -1,8 +1,7 @@
-import { CatalogTable, Pagination, SmartDate, matchesQuery, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, Pagination, SmartDate, formatTableMoney, matchesQuery, useTablePage } from "../../../platform/public.ts";
 import type { FilmSaleView, FilmTradeView } from "../../../cash/public.ts";
 import type { BlowingOutputView } from "../../../inventory/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { formatDong } from "../labels.ts";
 
 const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
 
@@ -17,7 +16,9 @@ export function BlowingDocumentsTable({
   outputs,
   sales,
   trades,
+  month,
   docTab = "all",
+  sellerFilter = null,
   query,
   onOpenSale,
   onOpenTrade,
@@ -25,7 +26,9 @@ export function BlowingDocumentsTable({
   outputs: readonly BlowingOutputView[];
   sales: readonly FilmSaleView[];
   trades: readonly FilmTradeView[];
+  month: string;
   docTab?: BlowingDocTab;
+  sellerFilter?: "van_phat" | "tue_nhi" | null;
   query: string;
   onOpenSale: (saleId: string) => void;
   onOpenTrade: (tradeId: string) => void;
@@ -60,7 +63,10 @@ export function BlowingDocumentsTable({
       labelFor("film_purchase_seller", entry.row.seller),
     ]);
   });
-  const page = useTablePage(filtered.length, `blowing-documents-${docTab}-${query}`);
+  const page = useTablePage(
+    filtered.length,
+    `blowing-documents:${month}:${docTab}:${sellerFilter ?? "all"}:${query}`,
+  );
   const visible = filtered.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section" data-testid="blowing-documents-wrap">
@@ -81,13 +87,13 @@ export function BlowingDocumentsTable({
         ]}
         colgroup={
           <colgroup>
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "28%" }} />
             <col style={{ width: "10%" }} />
-            <col style={{ width: "15%" }} />
-            <col style={{ width: "24%" }} />
             <col style={{ width: "10%" }} />
-            <col style={{ width: "11%" }} />
             <col style={{ width: "10%" }} />
-            <col style={{ width: "9%" }} />
+            <col style={{ width: "10%" }} />
             <col style={{ width: "11%" }} />
           </colgroup>
         }
@@ -95,22 +101,24 @@ export function BlowingDocumentsTable({
         {visible.map((entry) => {
           if (entry.kind === "output") {
             const row = entry.row;
+            const description = `${row.materialName}${row.note === null ? "" : ` · ${row.note}`}`;
             return (
               <tr key={`output-${row.id}`} className="catalog-table__row" data-testid="blowing-output-row">
-                <td>{<SmartDate at={row.createdAt} />}</td>
-                <td>{row.code}</td>
-                <td>{row.materialName}{row.note === null ? "" : ` · ${row.note}`}</td>
+                <td className="cell-muted"><SmartDate at={row.createdAt} /></td>
+                <td className="cell-primary">{row.code}</td>
+                <td title={description}>{description}</td>
                 <td className="num">{QUANTITY.format(row.quantity)} kg</td>
                 <td className="center"><span className="doc-pill">Sản lượng</span></td>
-                <td className="num cell-faint">—</td>
-                <td className="num cell-faint">—</td>
-                <td className="num cell-faint">—</td>
+                <td className="num"><span className="cell-faint">—</span></td>
+                <td className="num"><span className="cell-faint">—</span></td>
+                <td className="num"><span className="cell-faint">—</span></td>
               </tr>
             );
           }
           if (entry.kind === "trade") {
             const row = entry.row;
             const canceled = row.state === "cancel";
+            const description = `${labelFor("film_purchase_seller", row.seller)}${row.partnerName === null ? "" : ` · ${row.partnerName}`} · ${row.materialName}${row.note === null ? "" : ` · ${row.note}`}`;
             return (
               <tr
                 key={`trade-${row.id}`}
@@ -119,28 +127,24 @@ export function BlowingDocumentsTable({
                 data-trade-id={row.id}
                 onClick={() => onOpenTrade(row.id)}
               >
-                <td>{<SmartDate at={row.createdAt} />}</td>
-                <td>{row.code}</td>
-                <td>
-                  {labelFor("film_purchase_seller", row.seller)}
-                  {row.partnerName === null ? "" : ` · ${row.partnerName}`}
-                  {` · ${row.materialName}`}
-                  {row.note === null ? "" : ` · ${row.note}`}
-                </td>
+                <td className="cell-muted"><SmartDate at={row.createdAt} /></td>
+                <td className="cell-primary">{row.code}</td>
+                <td title={description}>{description}</td>
                 <td className="num">{QUANTITY.format(row.quantity)} kg</td>
                 <td className="center">
                   <span className={`doc-pill ${canceled ? "doc-pill--cancel" : "doc-pill--purchase"}`}>
                     {canceled ? labelFor("cash_voucher_state", "cancel") : labelFor("action", "record_film_purchase")}
                   </span>
                 </td>
-                <td className="num">{formatDong(row.unitPrice)}</td>
-                <td className="num">{formatDong(row.vat)}</td>
-                <td className="num">{formatDong(row.total)}</td>
+                <td className="num">{formatTableMoney(row.unitPrice) ?? <span className="cell-faint">—</span>}</td>
+                <td className="num">{formatTableMoney(row.vat) ?? <span className="cell-faint">—</span>}</td>
+                <td className="num">{formatTableMoney(row.total) ?? <span className="cell-faint">—</span>}</td>
               </tr>
             );
           }
           const row = entry.row;
           const canceled = row.state === "cancel";
+          const description = `${labelFor("field", "film_seller")}: ${labelFor("film_sale_buyer", row.seller ?? row.buyer)} · ${row.materialName} · Khách hàng: ${(row.customerName ?? row.partnerName) ?? "Vạn Phát (nội bộ)"}${row.note === null ? "" : ` · ${row.note}`}`;
           return (
             <tr
               key={`sale-${row.id}`}
@@ -149,24 +153,18 @@ export function BlowingDocumentsTable({
               data-sale-id={row.id}
               onClick={() => onOpenSale(row.id)}
             >
-              <td>{<SmartDate at={row.createdAt} />}</td>
-              <td>{row.code}</td>
-              <td>
-                {labelFor("field", "film_seller")}: {labelFor("film_sale_buyer", row.seller ?? row.buyer)}
-                {` · ${row.materialName}`}
-                <br />
-                Khách hàng: {(row.customerName ?? row.partnerName) ?? "Vạn Phát (nội bộ)"}
-                {row.note === null ? "" : ` · ${row.note}`}
-              </td>
+              <td className="cell-muted"><SmartDate at={row.createdAt} /></td>
+              <td className="cell-primary">{row.code}</td>
+              <td title={description}>{description}</td>
               <td className="num">{QUANTITY.format(row.quantity)} kg</td>
               <td className="center">
                 <span className={`doc-pill ${canceled ? "doc-pill--cancel" : "doc-pill--sale"}`}>
                   {canceled ? labelFor("cash_voucher_state", "cancel") : labelFor("action", "create_film_sale")}
                 </span>
               </td>
-              <td className="num">{formatDong(row.unitPrice)}</td>
-              <td className="num">{formatDong(row.vat)}</td>
-              <td className="num">{formatDong(row.total)}</td>
+              <td className="num">{formatTableMoney(row.unitPrice) ?? <span className="cell-faint">—</span>}</td>
+              <td className="num">{formatTableMoney(row.vat) ?? <span className="cell-faint">—</span>}</td>
+              <td className="num">{formatTableMoney(row.total) ?? <span className="cell-faint">—</span>}</td>
             </tr>
           );
         })}

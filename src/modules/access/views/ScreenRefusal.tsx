@@ -5,7 +5,7 @@ import { LABEL, SCREEN_LABEL, TERM } from "./labels.ts";
 
 export default function ScreenRefusal({ screen }: { screen: ScreenCode }) {
   return (
-    <main className="page" data-testid="screen-refusal" data-screen={screen}>
+    <div className="page" data-testid="screen-refusal" data-screen={screen}>
       <header className="page__header">
         <h1 className="page__title">{SCREEN_LABEL[screen]}</h1>
       </header>
@@ -23,6 +23,6 @@ export default function ScreenRefusal({ screen }: { screen: ScreenCode }) {
           ←
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

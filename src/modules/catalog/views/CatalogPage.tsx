@@ -154,7 +154,9 @@ export default function CatalogPage() {
     if (draft === null) return;
     const base = baseParams();
     const next = nextCatalogParams(base, { query: draft });
-    if (next.toString() !== base.toString()) setParams(next, { replace: true });
+    if (next.toString() === base.toString()) return;
+    next.delete("page");
+    setParams(next, { replace: true });
   }
 
   function commitOnEnter(event: { key: string }): void {
@@ -170,7 +172,9 @@ export default function CatalogPage() {
     const base = baseParams();
     const fullPatch = draft === null ? patch : { ...patch, query: draft };
     const next = nextCatalogParams(base, fullPatch);
-    if (next.toString() !== base.toString()) setParams(next, opts);
+    if (next.toString() === base.toString()) return;
+    next.delete("page");
+    setParams(next, opts);
   }
 
   if (data.screen === "refused") {
@@ -193,7 +197,7 @@ export default function CatalogPage() {
     actions.includes("unlock_locked_account") || actions.includes("create_employee");
 
   return (
-    <main className="page page--catalog">
+    <div className="page page--catalog">
       <div className="catalog-tabs-bar">
         <h1 className="page__title sr-only" data-testid="catalog-title">{labelFor("screen", "catalog")}</h1>
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
@@ -319,6 +323,6 @@ export default function CatalogPage() {
         )}
         <ChangeLog history={actionData?.history} />
       </div>
-    </main>
+    </div>
   );
 }

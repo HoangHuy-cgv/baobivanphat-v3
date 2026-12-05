@@ -1,7 +1,16 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, SmartDate, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  CatalogTable,
+  Drawer,
+  formatTableMoney,
+  Pagination,
+  SmartDate,
+  tryReadJson,
+  useTablePage,
+} from "../../platform/public.ts";
 import { isOneOf, STOCK_WAREHOUSES } from "../../supply/public.ts";
 import type { ScrapSaleView } from "./shapes.ts";
 import { stockErrorLabel } from "./StockCardDrawer.tsx";
@@ -56,6 +65,8 @@ export function ScrapSalePanel({
   const [saved, setSaved] = useState(false);
 
   const view = sales.find((entry) => entry.id === viewId) ?? null;
+  const page = useTablePage(sales.length, `scrap:${defaultWarehouse}`);
+  const visible = sales.slice(page.start, page.start + page.pageSize);
 
   if (openerRef !== undefined) openerRef.current = openCreate;
 
@@ -147,58 +158,70 @@ export function ScrapSalePanel({
         ) : null}
       </div>
       )}
-      <table className="catalog-table" data-testid="inventory-scrap-table">
-        <thead>
-          <tr>
-            <th scope="col">{labelFor("field", "date")}</th>
-            <th scope="col">{labelFor("field", "warehouse")}</th>
-            <th scope="col">{labelFor("field", "stock_item")}</th>
-            <th scope="col" className="num">{labelFor("field", "quantity")}</th>
-            <th scope="col" className="num">{labelFor("field", "amount")}</th>
-            <th scope="col">{labelFor("field", "scrap_stock_code")}</th>
-            <th scope="col">{labelFor("field", "scrap_voucher_code")}</th>
-            <th scope="col" className="center">{labelFor("field", "status")}</th>
+      <CatalogTable
+        testId="inventory-scrap-table"
+        wrapRef={page.wrapRef}
+        padY={page.padY}
+        total={sales.length}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "12%" }} />
+          </colgroup>
+        }
+        headers={[
+          <th scope="col" key="date">{labelFor("field", "date")}</th>,
+          <th scope="col" key="warehouse">{labelFor("field", "warehouse")}</th>,
+          <th scope="col" key="stock-item">{labelFor("field", "stock_item")}</th>,
+          <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
+          <th scope="col" key="amount" className="num">{labelFor("field", "amount")}</th>,
+          <th scope="col" key="scrap-stock-code">{labelFor("field", "scrap_stock_code")}</th>,
+          <th scope="col" key="scrap-voucher-code">{labelFor("field", "scrap_voucher_code")}</th>,
+          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+        ]}
+      >
+        {visible.map((row) => (
+          <tr
+            key={row.id}
+            className="catalog-table__row"
+            data-testid={`inventory-scrap-row-${row.id}`}
+            onClick={() => {
+              setViewId(row.id);
+              setConfirmingCancel(false);
+              setError(null);
+              setOpen(true);
+            }}
+          >
+            <td className="cell-muted">
+              <SmartDate at={row.createdAt} />
+            </td>
+            <td>{labelFor("accounting_unit", row.warehouse)}</td>
+            <td className="cell-primary" title={row.materialName}>{row.materialName}</td>
+            <td className="num">{formatNumber(row.quantity)} kg</td>
+            <td className="num">{formatTableMoney(row.amount) ?? <span className="cell-faint">—</span>}</td>
+            <td>{row.stockCode}</td>
+            <td>{row.voucherCode}</td>
+            <td className="center">
+              <span className={`money-status money-status--${row.state}`}>
+                {labelFor("cash_voucher_state", row.state)}
+              </span>
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          {sales.length === 0 ? (
-            <tr>
-              <td colSpan={8} className="catalog-table__empty">
-                {labelFor("empty", "list")}
-              </td>
-            </tr>
-          ) : (
-            sales.map((row) => (
-            <tr
-              key={row.id}
-              className="catalog-table__row"
-              data-testid={`inventory-scrap-row-${row.id}`}
-              onClick={() => {
-                setViewId(row.id);
-                setConfirmingCancel(false);
-                setError(null);
-                setOpen(true);
-              }}
-            >
-              <td>
-                <SmartDate at={row.createdAt} />
-              </td>
-              <td>{labelFor("accounting_unit", row.warehouse)}</td>
-              <td>{row.materialName}</td>
-              <td className="num">{formatNumber(row.quantity)} kg</td>
-              <td className="num">{formatMoney(row.amount)}</td>
-              <td>{row.stockCode}</td>
-              <td>{row.voucherCode}</td>
-              <td className="center">
-                <span className={`money-status money-status--${row.state}`}>
-                  {labelFor("cash_voucher_state", row.state)}
-                </span>
-              </td>
-            </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+        ))}
+      </CatalogTable>
+      <Pagination
+        safePage={page.safePage}
+        pageCount={page.pageCount}
+        pageItems={page.pageItems}
+        onPageChange={page.setPage}
+        testId="inventory-scrap-pagination"
+      />
       {open ? (
         <Drawer
           isOpen

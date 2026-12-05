@@ -11,7 +11,7 @@ The floor board: one card per work order across four columns (`Lệnh sản xu�
 
 ## How to get to it (user POV)
 
-- Sign in as director, workshop manager, or accountant; open the Sản xuất sidebar entry; the four board columns appear with the filter tabs (Tất cả, Ưu tiên, Tạm dừng, Chờ tất toán, Bù kho), the search box, and + Tạo lệnh.
+- Sign in as director, workshop manager, or accountant; open the Sản xuất sidebar entry; the four board columns appear with the filter tabs (Tất cả, Ưu tiên, Tạm dừng, Chờ tất toán, Bù kho), the search box, and Tạo lệnh.
 
 ## Driving it with control-v3
 

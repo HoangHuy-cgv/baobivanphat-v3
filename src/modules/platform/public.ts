@@ -24,6 +24,7 @@ export { Drawer, DrawerFooter } from "./views/Drawer.tsx";
 export { Pagination, getPageItems } from "./views/Pagination.tsx";
 export { SearchField } from "./views/SearchField.tsx";
 export { formatDocumentDate, formatSmartDate } from "./views/date.ts";
+export { formatTableMoney } from "./views/format.ts";
 export { SmartDate } from "./views/SmartDate.tsx";
 export { useFitPagination } from "./views/fit-page.ts";
 export { matchesQuery, useTablePage } from "./views/table-page.ts";

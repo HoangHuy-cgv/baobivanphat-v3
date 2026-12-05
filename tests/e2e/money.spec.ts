@@ -90,7 +90,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(page.getByTestId("money-total-receivable")).toHaveAttribute("aria-label", /Tổng phải thu/);
   await expect(page.getByTestId("money-open-compose")).toHaveText("Lập phiếu");
   await expect(page.getByTestId("money-ledger-table")).toContainText(customerName);
-  await expect(page.getByTestId("money-ledger-table")).toContainText("3.000.000 đ");
+  await expect(page.getByTestId("money-ledger-table")).toContainText("3.000.000");
 
   const printedDate = page.getByTestId("money-ledger-row").first().locator(".smart-date");
   await expect(printedDate.locator(".smart-date__screen")).toBeVisible();
@@ -158,7 +158,7 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
 
   const accountRow = page.locator('tr[data-account="sacom"]');
   await expect(accountRow).toBeVisible();
-  await expect(accountRow).toContainText("3.000.000 đ");
+  await expect(accountRow).toContainText("3.000.000");
   await accountRow.click();
   await expect(page.locator('tr[data-detail="true"]')).toContainText(customerName);
 });
@@ -257,7 +257,7 @@ test("a draft link opens Sổ quỹ and the create drawer opens", { tag: ["@Y10"
   await expect(page.getByRole("dialog").getByTestId("money-allocate-order")).toHaveCount(0);
   await expect(page.getByTestId("money-ledger-table")).toContainText(supplierName);
   await expect(page.getByTestId("money-ledger-table")).toContainText("NCC hoàn tiền");
-  await expect(page.getByTestId("money-ledger-table")).toContainText("500.000 đ");
+  await expect(page.getByTestId("money-ledger-table")).toContainText("500.000");
 
   await page.getByRole("dialog").getByRole("button", { name: "Đóng" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -537,7 +537,7 @@ test("M1 accountant receipt posts to ledger and survives reload with code/status
     await page.goto("/money");
     const ledger = page.getByTestId("money-ledger-table");
     await expect(ledger).toContainText(customerName);
-    await expect(ledger).toContainText("2.500.000 đ");
+    await expect(ledger).toContainText("2.500.000");
     await expect(ledger).toContainText("Đã ghi sổ");
     await page.screenshot({ path: `${test.info().outputDir}/m1-receipt-posted-ledger.png`, fullPage: false });
   });
@@ -546,7 +546,7 @@ test("M1 accountant receipt posts to ledger and survives reload with code/status
     await page.reload();
     const ledger = page.getByTestId("money-ledger-table");
     await expect(ledger).toContainText(customerName);
-    await expect(ledger).toContainText("2.500.000 đ");
+    await expect(ledger).toContainText("2.500.000");
 
     await ledger.getByTestId("money-ledger-row").filter({ hasText: customerName }).first().click();
     const drawer = page.getByRole("dialog");
@@ -568,7 +568,7 @@ test("M1 accountant receipt posts to ledger and survives reload with code/status
     await page.goto("/money");
     await page.getByTestId("money-tab-accounts").click();
     const sacomRow = page.locator('tr[data-account="sacom"]');
-    await expect(sacomRow).toContainText("2.500.000 đ");
+    await expect(sacomRow).toContainText("2.500.000");
   });
 });
 

@@ -1,20 +1,4 @@
-.page--sales {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  gap: 8px;
-}
-
 .order-pill {
-  display: inline-block;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  font-size: var(--text-compact);
-  font-weight: var(--weight-semibold);
-  line-height: 1.2;
-  white-space: nowrap;
   color: var(--text-muted);
 }
 
@@ -27,13 +11,13 @@
   color: var(--success, #34d399);
 }
 
-.order-pill--draft,
 .order-pill--pending_deposit,
 .order-pill--quote-pending_price,
 .order-pill--pt-draft {
   color: var(--warning, #fbbf24);
 }
 
+.order-pill--cancel,
 .order-pill--quote-rejected,
 .order-pill--quote-expired,
 .order-pill--quote-cancel,
@@ -462,18 +446,6 @@
   flex-shrink: 0;
 }
 
-.page--sales .catalog-section .table-wrap--scroll {
-  overflow-y: auto;
-}
-
-.page--sales .catalog-section .table-wrap--scroll .catalog-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--canvas);
-  box-shadow: inset 0 -1px 0 var(--border-hairline);
-}
-
 .order-choices {
   display: flex;
   gap: 8px;
@@ -556,25 +528,6 @@
 .order-tool dd {
   margin: 0;
 }
-
-.catalog-history {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.catalog-history > li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  color: var(--text-muted);
-}
-
-
-
 
 .sales-alert {
   padding: 10px 12px;

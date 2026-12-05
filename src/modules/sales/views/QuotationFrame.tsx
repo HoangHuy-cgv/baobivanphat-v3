@@ -8,10 +8,9 @@ import {
   Drawer,
   Pagination,
   SearchField,
-  getPageItems,
   readJson,
   SmartDate,
-  useFitPagination,
+  useTablePage,
   type ChangeRecord,
 } from "../../platform/public.ts";
 import { allowsDecimalQuantity } from "../model/order.ts";
@@ -32,7 +31,6 @@ import {
 import {
   DEFAULT_QUOTATION_TAB,
   nextQuotationParams,
-  readQuotationPage,
   readQuotationQuery,
   readQuotationTab,
 } from "./quotation-frame-url.ts";
@@ -190,12 +188,9 @@ export function QuotationFrame({
 
   const allRows = projectQuotations(quotations, query);
   const rows = allRows.filter((row) => row.tab === tab);
-  const fitting = tab !== "pending_price";
-  const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
-  const page = readQuotationPage(params);
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const safePage = Math.min(page, pageCount);
-  const visibleRows = fitting ? rows.slice((safePage - 1) * pageSize, safePage * pageSize) : rows;
+  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
+    useTablePage(rows.length, `${tab}:${query}`);
+  const visibleRows = rows.slice(start, start + pageSize);
 
   const activeQuote =
     drawer.kind === "view" || drawer.kind === "edit"
@@ -278,9 +273,20 @@ export function QuotationFrame({
       <section className="catalog-section">
         <CatalogTable
           testId="quotations-table"
-          wrapRef={fitting ? wrapRef : undefined}
-          wrapClassName={tab === "pending_price" ? "table-wrap--scroll" : undefined}
-          total={visibleRows.length}
+          wrapRef={wrapRef}
+          padY={padY}
+          total={rows.length}
+          colgroup={
+            <colgroup>
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "22%" }} />
+              <col style={{ width: "13%" }} />
+              <col style={{ width: "11%" }} />
+              <col style={{ width: "21%" }} />
+              <col style={{ width: "10%" }} />
+              <col style={{ width: "13%" }} />
+            </colgroup>
+          }
           headers={[
             <th scope="col" key="date">{labelFor("field", "date")}</th>,
             <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
@@ -288,7 +294,7 @@ export function QuotationFrame({
             <th scope="col" key="print-type">{labelFor("field", "print_type")}</th>,
             <th scope="col" key="product">{labelFor("entity", "product")}</th>,
             <th scope="col" key="expires">Hạn xin giá</th>,
-            <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+            <th scope="col" key="status">{labelFor("field", "status")}</th>,
           ]}
         >
           {visibleRows.map((row) => (
@@ -299,17 +305,16 @@ export function QuotationFrame({
               onClick={() => {
                 void openView(row.id);
               }}
-              style={{
-                ["--row-pad-y" as string]: `${tab === "pending_price" ? 12 : padY}px`,
-              }}
             >
-              <td><SmartDate at={row.createdAt} /></td>
-              <td>{row.customerName}</td>
-              <td>{row.groupLabel}</td>
+              <td className="cell-muted"><SmartDate at={row.createdAt} /></td>
+              <td className="cell-primary" title={row.customerName}>{row.customerName}</td>
+              <td title={row.groupLabel}>{row.groupLabel}</td>
               <td>{row.printLabel}</td>
-              <td>{row.lineCountLabel}</td>
-              <td>{row.expiresAt ? <SmartDate at={row.expiresAt} /> : "—"}</td>
-              <td className="center">
+              <td title={row.lineCountLabel}>{row.lineCountLabel}</td>
+              <td className={row.expiresAt ? "cell-muted" : "cell-faint"}>
+                {row.expiresAt ? <SmartDate at={row.expiresAt} /> : "—"}
+              </td>
+              <td>
                 <span className={`order-pill order-pill--quote-${row.state}`}>
                   {row.stateLabel}
                 </span>
@@ -317,15 +322,13 @@ export function QuotationFrame({
             </tr>
           ))}
         </CatalogTable>
-        {tab === "pending_price" ? null : (
-          <Pagination
-            safePage={safePage}
-            pageCount={pageCount}
-            pageItems={getPageItems(safePage, pageCount)}
-            onPageChange={(next) => go({ page: next })}
-            testId="quote-pagination"
-          />
-        )}
+        <Pagination
+          safePage={safePage}
+          pageCount={pageCount}
+          pageItems={pageItems}
+          onPageChange={setPage}
+          testId="quote-pagination"
+        />
       </section>
 
       <Drawer

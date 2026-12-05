@@ -1,6 +1,6 @@
 import { labelFor } from "../../../labels/index.ts";
-import { CatalogTable, SmartDate } from "../../platform/public.ts";
-import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
+import { CatalogTable, formatTableMoney, Pagination, SmartDate, useTablePage } from "../../platform/public.ts";
+import { formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView, StockUnitFilter } from "./types.ts";
 
 export function StockPurchaseTab({
@@ -29,12 +29,18 @@ export function StockPurchaseTab({
     return matchSupplier || matchLines;
   });
 
+  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
+    useTablePage(filtered.length, `stock:${unitFilter}:${query}`);
+  const visible = filtered.slice(start, start + pageSize);
+
   return (
     <section className="catalog-section">
       <CatalogTable
         testId="stock-purchase-table"
-        wrapClassName="table-wrap--scroll"
+        wrapRef={wrapRef}
+        padY={padY}
         total={filtered.length}
+        label={labelFor("entity", "material")}
         headers={[
           <th scope="col" key="date">{labelFor("field", "date")}</th>,
           <th scope="col" key="material">{labelFor("entity", "material")}</th>,
@@ -44,12 +50,25 @@ export function StockPurchaseTab({
           <th scope="col" key="unit" className="center">{labelFor("accounting_unit", "unit")}</th>,
           <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
         ]}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "11%" }} />
+          </colgroup>
+        }
       >
-        {filtered.map((order) => {
+        {visible.map((order) => {
           const totalOrdered = order.lines.reduce((acc, l) => acc + l.quantity, 0);
           const totalNetReceived = order.lines.reduce((acc, l) => acc + l.netReceived, 0);
           const ratio = totalOrdered > 0 ? Math.min(100, Math.round((totalNetReceived / totalOrdered) * 100)) : 0;
           const unit = order.lines[0]?.unit ?? "kg";
+          const materialNames = order.lines.map((l) => l.name).join(", ");
+          const unitLabel = labelFor("unit", unit);
 
           return (
             <tr
@@ -58,23 +77,26 @@ export function StockPurchaseTab({
               data-testid={`stock-order-row-${order.id}`}
               onClick={() => onSelectOrder(order.id)}
             >
-              <td><SmartDate at={order.createdAt} /></td>
-              <td>{order.lines.map((l) => l.name).join(", ")}</td>
+              <td className="cell-muted"><SmartDate at={order.createdAt} /></td>
+              <td className="cell-primary" title={materialNames}>{materialNames}</td>
               <td className="num">
-                <div>
-                  {formatNumber(totalOrdered)} {labelFor("unit", unit)}
-                </div>
-                <div className="inline-progress">
-                  <div className="inline-progress__bar">
-                    <div
+                <span
+                  className="purchase-qty-inline"
+                  title={`Đã nhận ${formatNumber(totalNetReceived)} / ${formatNumber(totalOrdered)} ${unitLabel}`}
+                >
+                  <span>
+                    {formatNumber(totalOrdered)} {unitLabel}
+                  </span>
+                  <span className="inline-progress__bar">
+                    <span
                       className={`inline-progress__fill${ratio >= 100 ? " inline-progress__fill--complete" : ""}`}
                       style={{ width: `${ratio}%` }}
                     />
-                  </div>
-                </div>
+                  </span>
+                </span>
               </td>
-              <td>{order.supplier.name}</td>
-              <td className="num">{formatMoney(order.amount)}</td>
+              <td title={order.supplier.name}>{order.supplier.name}</td>
+              <td className="num">{formatTableMoney(order.amount) ?? <span className="cell-faint">—</span>}</td>
               <td className="center">
                 {order.unit === "blowing_machine"
                   ? labelFor("accounting_unit", "blowing_machine")
@@ -89,6 +111,13 @@ export function StockPurchaseTab({
           );
         })}
       </CatalogTable>
+      <Pagination
+        testId="stock-purchase-pagination"
+        safePage={safePage}
+        pageCount={pageCount}
+        pageItems={pageItems}
+        onPageChange={setPage}
+      />
     </section>
   );
 }

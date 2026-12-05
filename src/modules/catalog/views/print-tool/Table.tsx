@@ -28,15 +28,23 @@ export function PrintToolTable({
       total={total}
       label="Danh sách trục in"
       headers={[
-        <th scope="col" key="print-tool-code" style={{ width: "140px" }}>
+        <th scope="col" key="print-tool-code">
           {TERM.print_tool_code}
         </th>,
         <th scope="col" key="product">{LABEL.product}</th>,
         <th scope="col" key="customer">{LABEL.customer}</th>,
-        <th scope="col" key="print-tool-location" style={{ width: "160px" }}>
+        <th scope="col" key="print-tool-location">
           {TERM.print_tool_location}
         </th>,
       ]}
+      colgroup={
+        <colgroup>
+          <col style={{ width: "16%" }} />
+          <col style={{ width: "34%" }} />
+          <col style={{ width: "32%" }} />
+          <col style={{ width: "18%" }} />
+        </colgroup>
+      }
     >
       {printTools.map((tool) => {
         const customer = partners.find((partner) => partner.id === tool.partnerId);
@@ -53,8 +61,12 @@ export function PrintToolTable({
             <td>
               <code className="code">{tool.code}</code>
             </td>
-            <td>{tool.product}</td>
-            <td data-testid="print-tool-customer">{customer ? customer.name : ""}</td>
+            <td title={tool.product}>
+              <span className="cell-primary">{tool.product}</span>
+            </td>
+            <td data-testid="print-tool-customer" title={customer?.name}>
+              {customer ? <span className="cell-muted">{customer.name}</span> : ""}
+            </td>
             <td>{PRINT_TOOL_LOCATION_LABEL[tool.location]}</td>
           </tr>
         );

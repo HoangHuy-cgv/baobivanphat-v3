@@ -20,8 +20,6 @@
   input:not([type]),
   select,
   textarea,
-  .field__input,
-  .catalog-search__input,
   .order-add .field__input,
   .unit-box__input,
   .quote-customer-brand-row > select,

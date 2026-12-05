@@ -1,15 +1,15 @@
-import { CatalogTable, Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, Pagination, SmartDate, formatTableMoney, useTablePage } from "../../../platform/public.ts";
 import type { AccountBalance, FinancialAccount, LedgerRow, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { accountLabel, categoryLabel, formatDong, ledgerSubject } from "../labels.ts";
+import { accountLabel, categoryLabel, ledgerSubject } from "../labels.ts";
 
 type AccountTxn = {
   id: string;
   rawDate: string;
   subject: string;
   category: string;
-  inAmount: string;
-  outAmount: string;
+  inAmount: string | null;
+  outAmount: string | null;
   voucherId: string | null;
 };
 
@@ -26,8 +26,8 @@ function txnsForAccount(
       rawDate: v.createdAt,
       subject: ledgerSubject(v) || "—",
       category: categoryLabel(v.category, v.kind),
-      inAmount: v.kind === "receive" ? formatDong(v.amount) : "—",
-      outAmount: v.kind === "pay" ? formatDong(v.amount) : "—",
+      inAmount: v.kind === "receive" ? formatTableMoney(v.amount) : null,
+      outAmount: v.kind === "pay" ? formatTableMoney(v.amount) : null,
       voucherId: v.id,
     });
   }
@@ -41,8 +41,8 @@ function txnsForAccount(
         ? `Chuyển từ ${accountLabel(t.fromAccount)}`
         : `Chuyển tới ${accountLabel(t.toAccount)}`,
       category: labelFor("action", "transfer_voucher"),
-      inAmount: isIncoming ? formatDong(t.amount) : "—",
-      outAmount: isIncoming ? "—" : formatDong(t.amount),
+      inAmount: isIncoming ? formatTableMoney(t.amount) : null,
+      outAmount: isIncoming ? null : formatTableMoney(t.amount),
       voucherId: null,
     });
   }
@@ -74,6 +74,7 @@ export function AccountsTable({
       <CatalogTable
         testId="money-accounts-table"
         wrapRef={page.wrapRef}
+        wrapClassName={openAccount !== null ? "catalog-table-wrap--expanded" : undefined}
         padY={page.padY}
         total={accounts.length}
         headers={[
@@ -85,17 +86,21 @@ export function AccountsTable({
         ]}
         colgroup={
           <colgroup>
-            <col style={{ width: "32%" }} />
-            <col style={{ width: "20%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "16%" }} />
-            <col style={{ width: "16%" }} />
+            <col style={{ width: "40%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "14%" }} />
           </colgroup>
         }
       >
         {visible.flatMap((item) => {
           const open = item.account === openAccount;
+          const account = accountLabel(item.account);
           const txns = txnsForAccount(item.account, vouchers, transfers);
+          const inText = formatTableMoney(item.inTotal);
+          const outText = formatTableMoney(item.outTotal);
+          const balanceText = formatTableMoney(item.balance);
           const parentRow = (
             <tr
               key={item.account}
@@ -105,19 +110,35 @@ export function AccountsTable({
               aria-expanded={open}
               onClick={() => onToggle(open ? null : item.account)}
             >
-              <td>
+              <td className="cell-primary" title={account}>
                 <span className="tree-caret" aria-hidden="true">
                   {open ? "▾" : "▸"}
                 </span>
-                {accountLabel(item.account)}
+                {account}
               </td>
-              <td className="cell-muted">{`${txns.length} giao dịch`}</td>
-              <td className="num tone-primary">{formatDong(item.inTotal)}</td>
-              <td className="num tone-danger">{formatDong(item.outTotal)}</td>
+              <td><span className="cell-muted">{`${txns.length} giao dịch`}</span></td>
               <td className="num">
-                <span className={item.balance >= 0 ? "tone-success" : "tone-danger"}>
-                  {formatDong(item.balance)}
-                </span>
+                {inText !== null ? (
+                  <span className="tone-primary">{inText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+              <td className="num">
+                {outText !== null ? (
+                  <span className="tone-danger">{outText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+              <td className="num">
+                {balanceText !== null ? (
+                  <span className={item.balance >= 0 ? "tone-success" : "tone-danger"}>
+                    {balanceText}
+                  </span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
               </td>
             </tr>
           );
@@ -133,23 +154,23 @@ export function AccountsTable({
               }}
               style={txn.voucherId !== null ? { cursor: "pointer" } : undefined}
             >
-              <td>
+              <td title={txn.subject}>
                 <span className="child-branch" aria-hidden="true">
                   ↳
                 </span>
                 <span className="child-date"><SmartDate at={txn.rawDate} /></span>
                 {txn.subject}
               </td>
-              <td>{txn.category}</td>
+              <td title={txn.category}>{txn.category}</td>
               <td className="num">
-                {txn.inAmount === "—" ? (
+                {txn.inAmount === null ? (
                   <span className="cell-faint">—</span>
                 ) : (
                   <span className="tone-primary">{txn.inAmount}</span>
                 )}
               </td>
               <td className="num">
-                {txn.outAmount === "—" ? (
+                {txn.outAmount === null ? (
                   <span className="cell-faint">—</span>
                 ) : (
                   <span className="tone-danger">{txn.outAmount}</span>

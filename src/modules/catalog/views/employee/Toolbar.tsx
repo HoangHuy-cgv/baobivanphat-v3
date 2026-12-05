@@ -31,7 +31,7 @@ export function EmployeeToolbar({
           onClick={openCreate}
           data-testid="open-create-employee"
         >
-          + {EMPLOYEE_LABEL.create_employee}
+          {EMPLOYEE_LABEL.create_employee}
         </button>
       ) : null}
       <Drawer

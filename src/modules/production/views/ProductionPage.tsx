@@ -292,7 +292,7 @@ export default function ProductionPage() {
   };
 
   return (
-    <main className="page page--production">
+    <div className="page page--production">
       <div className="catalog-toolbar">
         <h1 className="page__title sr-only">{labelFor("screen", "production")}</h1>
         <div className="tabs" role="tablist" aria-label={labelFor("screen", "production")}>
@@ -330,7 +330,7 @@ export default function ProductionPage() {
                 setDrawer({ kind: "create" });
               }}
             >
-              {`+ ${labelFor("action", "create_work_order")}`}
+              {labelFor("action", "create_work_order")}
             </button>
           ) : null}
         </div>
@@ -580,7 +580,7 @@ export default function ProductionPage() {
           }
         />
       ) : null}
-    </main>
+    </div>
   );
 }
 

@@ -143,7 +143,7 @@ export default function ShellLayout() {
                         <span className="nav__icon">
                           <ScreenIcon screen="inventory" />
                         </span>
-                        <span className="nav__label">{SCREEN_LABEL.inventory}</span>
+                        <span className="nav__label">Kho máy thổi</span>
                       </NavLink>
                     ) : null}
                   </div>

@@ -30,5 +30,8 @@ export function nextPurchaseParams(
     if (patch.query === "") next.delete("q");
     else next.set("q", patch.query);
   }
+  if (patch.tab !== undefined || patch.query !== undefined) {
+    next.delete("page");
+  }
   return next;
 }

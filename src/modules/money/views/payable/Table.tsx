@@ -1,7 +1,7 @@
-import { CatalogTable, Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, Pagination, SmartDate, formatTableMoney, useTablePage } from "../../../platform/public.ts";
 import type { PayableDocument, PayablePartner } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { formatDong, supplierKindLabel } from "../labels.ts";
+import { supplierKindLabel } from "../labels.ts";
 
 function partnerInvoiceSummary(docs: readonly PayableDocument[]): { label: string; tone: "success" | "muted" | "none" } {
   if (docs.length === 0) return { label: "—", tone: "none" };
@@ -31,6 +31,7 @@ export function PayableTable({
       <CatalogTable
         testId="money-payable-table"
         wrapRef={page.wrapRef}
+        wrapClassName={openPartnerId !== null ? "catalog-table-wrap--expanded" : undefined}
         padY={page.padY}
         total={partners.length}
         headers={[
@@ -43,18 +44,19 @@ export function PayableTable({
         ]}
         colgroup={
           <colgroup>
-            <col style={{ width: "28%" }} />
-            <col style={{ width: "18%" }} />
-            <col style={{ width: "14%" }} />
-            <col style={{ width: "13%" }} />
-            <col style={{ width: "14%" }} />
-            <col style={{ width: "13%" }} />
+            <col style={{ width: "36%" }} />
+            <col style={{ width: "17%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "12%" }} />
           </colgroup>
         }
       >
         {visible.flatMap((partner) => {
           const open = partner.partnerId === openPartnerId;
           const invoiceSummary = partnerInvoiceSummary(partner.documents);
+          const partnerPayableText = formatTableMoney(partner.payable);
           const parentRow = (
             <tr
               key={partner.partnerId}
@@ -63,16 +65,22 @@ export function PayableTable({
               aria-expanded={open}
               onClick={() => onToggle(open ? null : partner.partnerId)}
             >
-              <td>
+              <td className="cell-primary" title={partner.name}>
                 <span className="tree-caret" aria-hidden="true">
                   {open ? "▾" : "▸"}
                 </span>
                 {partner.name}
               </td>
               <td>{supplierKindLabel(partner.supplierKind)}</td>
-              <td className="num">{formatDong(partner.totalBilled)}</td>
-              <td className="num">{formatDong(partner.totalPaid)}</td>
-              <td className="num tone-danger">{formatDong(partner.payable)}</td>
+              <td className="num">{formatTableMoney(partner.totalBilled) ?? <span className="cell-faint">—</span>}</td>
+              <td className="num">{formatTableMoney(partner.totalPaid) ?? <span className="cell-faint">—</span>}</td>
+              <td className="num">
+                {partnerPayableText !== null ? (
+                  <span className="tone-danger">{partnerPayableText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
               <td className="center">
                 {invoiceSummary.tone === "success" ? (
                   <span className="tone-success">{invoiceSummary.label}</span>
@@ -85,14 +93,17 @@ export function PayableTable({
             </tr>
           );
           if (!open) return [parentRow];
-          const childRows = partner.documents.map((doc) => (
+          const childRows = partner.documents.map((doc) => {
+            const billedText = formatTableMoney(doc.amount);
+            const payableText = formatTableMoney(doc.payable);
+            return (
             <tr
               key={doc.id}
               className="catalog-table__child"
               data-detail="true"
               data-testid="money-payable-doc"
             >
-              <td>
+              <td title={doc.summary}>
                 <span className="child-branch" aria-hidden="true">
                   ↳
                 </span>
@@ -106,9 +117,21 @@ export function PayableTable({
                     : labelFor("sales_order_state", "not_full")}
                 </span>
               </td>
-              <td className="num cell-muted">{formatDong(doc.amount)}</td>
-              <td className="num">{formatDong(doc.paid)}</td>
-              <td className="num tone-danger">{formatDong(doc.payable)}</td>
+              <td className="num">
+                {billedText !== null ? (
+                  <span className="cell-muted">{billedText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+              <td className="num">{formatTableMoney(doc.paid) ?? <span className="cell-faint">—</span>}</td>
+              <td className="num">
+                {payableText !== null ? (
+                  <span className="tone-danger">{payableText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
               <td className="center">
                 <span className={doc.invoiced ? "tone-success" : "cell-muted"}>
                   {doc.invoiced
@@ -117,7 +140,8 @@ export function PayableTable({
                 </span>
               </td>
             </tr>
-          ));
+            );
+          });
           return [parentRow, ...childRows];
         })}
       </CatalogTable>

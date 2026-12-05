@@ -1,18 +1,21 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-const FIT_SAFETY_BUFFER = 2;
+const FIT_SAFETY_BUFFER = 6;
 const ROW_BASE = 49;
 const ROW_CONTENT = 21;
+const MIN_PAD_Y = 10;
+const MAX_PAD_Y = 16;
 const MIN_ROWS = 8;
 const MAX_ROWS = 30;
 const THEAD_FALLBACK = 37;
-const FALLBACK = { pageSize: 19, padY: 14 };
+const FALLBACK = { pageSize: 14, padY: 12 };
 
 export function computeFit(availH: number, theadH: number): { pageSize: number; padY: number } {
   const avail = availH - theadH - FIT_SAFETY_BUFFER;
   if (avail <= 0) return { pageSize: MIN_ROWS, padY: 0 };
   const pageSize = Math.min(MAX_ROWS, Math.max(MIN_ROWS, Math.floor(avail / ROW_BASE)));
-  return { pageSize, padY: Math.max(0, (avail / pageSize - ROW_CONTENT - 1) / 2) };
+  const rawPad = (avail / pageSize - ROW_CONTENT - 1) / 2;
+  return { pageSize, padY: Math.min(MAX_PAD_Y, Math.max(MIN_PAD_Y, rawPad)) };
 }
 
 type FitRow = { content: number; detail: boolean };
@@ -21,37 +24,36 @@ export function fitRows(
   availH: number,
   theadH: number,
   rows: readonly FitRow[],
-  previousPageSize?: number,
+  _previousPageSize?: number,
 ): { pageSize: number; padY: number } {
   const avail = availH - theadH - FIT_SAFETY_BUFFER;
   if (avail <= 0) return { pageSize: MIN_ROWS, padY: 0 };
-  const reserved = rows.filter((row) => row.detail).reduce((sum, row) => sum + row.content, 0);
-  const usable = Math.max(0, avail - reserved);
+  const detailRows = rows.filter((row) => row.detail);
   const contents = rows
     .filter((row) => !row.detail && row.content > 0 && row.content < 80)
     .map((row) => row.content);
-  const estimate = computeFit(availH, theadH).pageSize;
-  let fitted = 0;
-  let used = 0;
-  for (const content of contents) {
-    if (fitted > 0 && used + content > usable) break;
-    fitted += 1;
-    used += content;
-  }
-  let pageSize = previousPageSize ?? estimate;
-  if (contents.length === 0) pageSize = estimate;
-  else if (fitted < contents.length) pageSize = Math.max(1, fitted);
-  const slots = Math.max(pageSize, 1);
-  const contentForPad =
-    contents.length === 0
-      ? ROW_CONTENT * slots
-      : contents.length < slots
-        ? (used / contents.length) * slots
-        : used;
-  return {
-    pageSize,
-    padY: Math.max(0, (usable - contentForPad) / (2 * slots)),
-  };
+  const detailContent = detailRows.reduce((sum, row) => sum + row.content, 0);
+  const detailMinHeight = detailRows.reduce(
+    (sum, row) => sum + Math.max(ROW_BASE, row.content + 2 * MIN_PAD_Y),
+    0,
+  );
+  const usable = Math.max(0, avail - detailMinHeight);
+  const minRowStep = (c: number) => Math.max(ROW_BASE, c + 2 * MIN_PAD_Y);
+  const avgStep =
+    contents.length > 0
+      ? contents.reduce((s, c) => s + minRowStep(c), 0) / contents.length
+      : ROW_BASE;
+  const minPage = detailRows.length > 0 ? 1 : MIN_ROWS;
+  const pageSize = Math.min(MAX_ROWS, Math.max(minPage, Math.floor(usable / avgStep)));
+  const totalSlots = pageSize + detailRows.length;
+  const avgContent =
+    contents.length > 0
+      ? contents.reduce((s, c) => s + c, 0) / contents.length
+      : ROW_CONTENT;
+  const totalContent = detailContent + avgContent * pageSize;
+  const rawPad = (avail - totalContent) / (2 * Math.max(1, totalSlots));
+  const padY = Math.min(MAX_PAD_Y, Math.max(MIN_PAD_Y, rawPad));
+  return { pageSize, padY };
 }
 
 export function useFitPagination(active: boolean, watch = "") {

@@ -463,46 +463,33 @@ test("Q2 Offset plate fee carry, reject, cancel, cross-book, and warehouse refus
 
 });
 
-type QueueScrollProbe = {
-  scrollTop: number;
-  scrollHeight: number;
-  clientHeight: number;
-  headerTop: number;
-  wrapTop: number;
-  firstRowTop: number;
-  position: string;
-  top: string;
+type QueueLayoutProbe = {
+  wrapScrollHeight: number;
+  wrapClientHeight: number;
   pageScrollHeight: number;
   pageClientHeight: number;
+  rowHeights: number[];
 };
 
-function readQueueScroll(page: Page): Promise<QueueScrollProbe> {
+function readQueueLayout(page: Page): Promise<QueueLayoutProbe> {
   return page.evaluate(() => {
     const wrapEl = document.querySelector<HTMLElement>(
-      ".page--sales .catalog-section .table-wrap--scroll",
+      ".page--sales .catalog-section .catalog-table-wrap",
     );
-    if (!wrapEl) throw new Error("no .table-wrap--scroll on the queue tab");
-    const cell = wrapEl.querySelector<HTMLElement>(".catalog-table thead th");
-    if (!cell) throw new Error("no header cell inside the queue table");
-    const firstRow = wrapEl.querySelector<HTMLElement>(".catalog-table tbody tr");
-    const style = getComputedStyle(cell);
+    if (!wrapEl) throw new Error("no .catalog-table-wrap on the queue tab");
+    const rows = [...wrapEl.querySelectorAll<HTMLElement>(".catalog-table tbody tr")];
     const root = document.scrollingElement as HTMLElement;
     return {
-      scrollTop: wrapEl.scrollTop,
-      scrollHeight: wrapEl.scrollHeight,
-      clientHeight: wrapEl.clientHeight,
-      headerTop: Math.round(cell.getBoundingClientRect().top * 100) / 100,
-      wrapTop: Math.round(wrapEl.getBoundingClientRect().top * 100) / 100,
-      firstRowTop: Math.round((firstRow?.getBoundingClientRect().top ?? 0) * 100) / 100,
-      position: style.position,
-      top: style.top,
+      wrapScrollHeight: wrapEl.scrollHeight,
+      wrapClientHeight: wrapEl.clientHeight,
       pageScrollHeight: root.scrollHeight,
       pageClientHeight: root.clientHeight,
+      rowHeights: rows.map((row) => Math.round(row.getBoundingClientRect().height * 100) / 100),
     };
   });
 }
 
-test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls at 1280", { tag: ["@Q4"] }, async ({
+test("Q4 Chờ tính giá fits viewport with uniform rows and paginates at 1280", { tag: ["@Q4"] }, async ({
   browser,
   request,
 }) => {
@@ -555,45 +542,81 @@ test("Q4 Chờ tính giá sticky header holds while the queue table body scrolls
   await sales.setViewportSize({ width: 1280, height: 900 });
   await sales.goto("/quotations");
   await sales.getByTestId("quote-tab-pending").click();
-  const wrap = sales.locator(".page--sales .catalog-section .table-wrap--scroll");
-  await expect(wrap).toBeVisible();
+
+  await expect(sales.locator(".page--sales .catalog-section .table-wrap--scroll")).toHaveCount(0);
+  const pagination = sales.getByTestId("quote-pagination");
+  await expect(pagination).toBeVisible();
+  await expect(pagination.locator(".pagination-bar")).toBeVisible();
+
   const queueRows = sales.getByTestId("quotations-table").locator("tbody tr");
-  expect(await queueRows.count(), "pending queue carries the 30 quotations").toBeGreaterThanOrEqual(30);
-
-  const before = await readQueueScroll(sales);
-  expect(
-    before.scrollHeight - before.clientHeight,
-    "the pending queue overflows its wrapper",
-  ).toBeGreaterThanOrEqual(200);
-  expect(
-    Math.abs(before.headerTop - before.wrapTop),
-    "header sits on the wrapper top before scrolling",
-  ).toBeLessThanOrEqual(2);
-  expect(before.pageScrollHeight, "the page itself does not scroll").toBeLessThanOrEqual(
-    before.pageClientHeight,
-  );
-  await captureInto(sales, "q4-sticky-header-before");
-
-  const box = await wrap.boundingBox();
-  if (!box) throw new Error("the queue wrapper has no box to hover");
-  await sales.mouse.move(box.x + box.width / 2, box.y + Math.min(80, box.height / 2));
-  await sales.mouse.wheel(0, 200);
+  await expect(queueRows.first()).toBeVisible();
   await expect
-    .poll(async () => (await readQueueScroll(sales)).scrollTop, { message: "the wheel scrolled the queue" })
-    .toBeGreaterThan(0);
+    .poll(
+      async () => {
+        const probe = await readQueueLayout(sales);
+        const count = probe.rowHeights.length;
+        return (
+          count >= 8 &&
+          count < 30 &&
+          probe.wrapScrollHeight <= probe.wrapClientHeight &&
+          probe.pageScrollHeight <= probe.pageClientHeight
+        );
+      },
+      { message: "page 1 fits viewport without vertical overflow" },
+    )
+    .toBe(true);
 
-  const after = await readQueueScroll(sales);
-  expect(after.scrollTop, "the queue scrolled by 200px").toBe(200);
-  expect(after.firstRowTop, "body rows travel above the sticky header").toBeLessThan(after.wrapTop);
-  expect(
-    Math.abs(after.headerTop - after.wrapTop),
-    "header stays on the wrapper top after scrolling 200px",
-  ).toBeLessThanOrEqual(2);
-  expect(after.position).toBe("sticky");
-  expect(after.top).toBe("0px");  expect(after.pageScrollHeight, "the page still does not scroll").toBeLessThanOrEqual(
-    after.pageClientHeight,
+  const page1 = await readQueueLayout(sales);
+  const page1Count = await queueRows.count();
+  expect(page1Count, "page 1 shows a fitted slice of the 30 quotations").toBeGreaterThanOrEqual(8);
+  expect(page1Count, "page 1 is paginated below all 30 rows").toBeLessThan(30);
+  expect(page1.wrapScrollHeight, "table wrapper has no vertical overflow on page 1").toBeLessThanOrEqual(
+    page1.wrapClientHeight,
   );
-  await captureInto(sales, "q4-sticky-header-after");
+  expect(page1.pageScrollHeight, "the page has no vertical overflow on page 1").toBeLessThanOrEqual(
+    page1.pageClientHeight,
+  );
+  expect(page1.rowHeights.length).toBe(page1Count);
+  const minHeight1 = Math.min(...page1.rowHeights);
+  const maxHeight1 = Math.max(...page1.rowHeights);
+  expect(maxHeight1 - minHeight1, "page 1 rows share uniform single-line height").toBeLessThanOrEqual(2);
+  await captureInto(sales, "q4-pagination-page1");
+
+  const firstRowPage1 = (await queueRows.first().innerText()).trim();
+  await pagination.getByRole("button", { name: "2", exact: true }).click();
+  await expect(sales).toHaveURL(/page=2/);
+  await expect
+    .poll(async () => (await queueRows.first().innerText()).trim(), {
+      message: "page 2 shows a different first row",
+    })
+    .not.toBe(firstRowPage1);
+  await expect
+    .poll(
+      async () => {
+        const probe = await readQueueLayout(sales);
+        return (
+          probe.rowHeights.length > 0 &&
+          probe.wrapScrollHeight <= probe.wrapClientHeight &&
+          probe.pageScrollHeight <= probe.pageClientHeight
+        );
+      },
+      { message: "page 2 fits viewport without vertical overflow" },
+    )
+    .toBe(true);
+
+  const page2 = await readQueueLayout(sales);
+  expect(page2.rowHeights.length, "page 2 renders rows").toBeGreaterThan(0);
+  expect(page2.wrapScrollHeight, "table wrapper has no vertical overflow on page 2").toBeLessThanOrEqual(
+    page2.wrapClientHeight,
+  );
+  expect(page2.pageScrollHeight, "the page has no vertical overflow on page 2").toBeLessThanOrEqual(
+    page2.pageClientHeight,
+  );
+  const minHeight2 = Math.min(...page2.rowHeights);
+  const maxHeight2 = Math.max(...page2.rowHeights);
+  expect(maxHeight2 - minHeight2, "page 2 rows share uniform single-line height").toBeLessThanOrEqual(2);
+  expect((await queueRows.first().innerText()).trim()).not.toBe(firstRowPage1);
+  await captureInto(sales, "q4-pagination-page2");
 
   await sales.context().close();
 });
