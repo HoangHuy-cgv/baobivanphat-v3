@@ -15,8 +15,6 @@ reader, and `src/labels/labels.ts` is generated from that file.
 A row whose Label cell is `-` declares a concept with no printed text and produces no
 registry entry.
 
-A view imports the accessor, never the registry:
-
 ```ts
 import { labelFor, labelMap } from "../../../labels/index.ts";
 ```
@@ -43,8 +41,6 @@ A union member with no row fails `tsc` at that line. That is the coverage check.
 2. Run `pnpm labels` and `pnpm check`. A browser spec that asserts the old text fails
    until it is updated, which is the outside observer that catches a rename nobody
    approved.
-
-A rename that changes the meaning, not only the wording, also needs a decision row.
 
 The registry is generated, so a hand edit to it fails `pnpm check` with the line that
 differs. Edit the glossary instead.

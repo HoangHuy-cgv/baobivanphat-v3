@@ -13,7 +13,6 @@
     - Vòi 22 mm (`spout_22`).
     - Dập quai xách nhựa (`fit_handle`).
     - In lụa thương hiệu riêng của khách lên phôi túi có sẵn.
-- **Hành vi trên web:** Xem hình ảnh thực tế, chọn dung tích + loại vòi, bấm "Nhận bảng giá sỉ qua Zalo" hoặc gọi Hotline.
 
 ### Dòng 2: Túi đặt riêng & Cuộn màng tự động (Custom Laminated Pouches & Rolls)
 - **Đặc điểm:** Sản xuất may đo theo thiết kế thương hiệu của khách hàng, in trục ống đồng từ 1 - 8 màu.
@@ -25,7 +24,6 @@
   - Cuộn màng đóng gói tự động (`laminated_roll`).
 - **Cấu trúc màng ghép phổ biến:**
   - `BOPP/PE`, `BOPP/MPET/PE`, `PET/AL/PE`, `PA/PE` (hút chân không).
-- **Hành vi trên web:** Xem thư viện mẫu túi thực tế theo ngành, tải bảng thông số kỹ thuật, gửi form yêu cầu báo giá (kích thước, số lượng, file maquette).
 
 ### Dòng 3: Túi màng đơn (Single-film Pouches / Túi nilon, hột xoài, quai ép)
 - **Đặc điểm:** Hàng sản xuất theo kg, phục vụ đóng gói bán lẻ, chợ, thời trang.
@@ -52,7 +50,7 @@
 
 ---
 
-## 4. Ma trận tương thích & mặc định quy cách túi (Option A, đã chốt)
+## 3. Ma trận tương thích & mặc định quy cách túi (Option A, đã chốt)
 
 Một túi là 5 trường (style, seal, closure, features, group). Huy chốt ma trận này ngày
 2026-11-26; màn hình `Xin giá` ép đúng ma trận này, model từ chối tổ hợp trái nhóm/kiểu,
