@@ -57,21 +57,7 @@ Source: [Cloudflare Workers limits](https://developers.cloudflare.com/workers/pl
 [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/),
 read 2026-11-17. Re-read the limits page before promising a capacity.
 
-## 4. Vendor skills
-
-No Cloudflare skills are vendored in this repo. The shared `cf-cli`,
-`workers-best-practices`, and `workers-development` skills moved to MausBot's global
-skills (upstream `cloudflare/skills`), so `skills-lock.json` stays empty.
-
-Drizzle: `npx drizzle-kit skills` exists only in `drizzle-kit@rc` (v1 beta). The project stays on the
-stable Drizzle line, so the skill is not installed; installing it would teach v1 commands to a v0
-project. Revisit when Drizzle v1 is stable.
-better-auth phone login: no dedicated skill; use the official page
-<https://better-auth.com/docs/plugins/phone-number> read 2026-11-03.
-
-The repo-local skill is `.agents/skills/verify-baobivanphat-v3/`.
-
-## 5. Official documentation
+## 4. Official documentation
 
 Read the source, not memory. Start at the index for the layer.
 
@@ -88,7 +74,7 @@ Read the source, not memory. Start at the index for the layer.
 | Hono | <https://hono.dev/llms.txt> |
 | React Router | <https://reactrouter.com/> (no `llms.txt` found on 2026-11-03) |
 
-## 6. CLI
+## 5. CLI
 
 Cloudflare's official guidance says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
 config. `cf` is beta (1.0.0-beta.27), installed as a devDependency, so `pnpm exec cf <command>` and `pnpm dev`
@@ -104,7 +90,7 @@ command index.
 Use `cf cli search "<task>"` and `cf <command> --help` before writing a command. Do not translate a Wrangler
 command from memory. Source: the `cf` CLI command index, upstream 2026-10-31.
 
-## 7. Risks, in order
+## 6. Risks, in order
 
 1. **10 ms CPU.** No SSR and no heavy per-request work. Measure a cold request before adding middleware.
 2. **D1 reads.** The stock ledger is the largest table. Every filter gets an index; a report without one is a
