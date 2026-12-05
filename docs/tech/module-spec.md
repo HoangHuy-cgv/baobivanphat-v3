@@ -44,4 +44,5 @@ rendered date, on screen and on print. Layout, design tokens, and the desktop br
 component cannot enforce is a review rule: a screen that copies a wrapper or formats a date by hand
 is a review defect. The module architecture check refuses an import that crosses a module boundary.
 
+* **Screen headers**: Follow the `/sales` rule — keep page `h1` `sr-only` (accessible name checked by `tests/unit/ui-page-titles.test.ts`), place tabs/filters/CTA on row 1, and omit `(N)` badge counts on tab labels.
 * **Testability**: Place stable `data-testid` attributes on interactive elements for Playwright specs and `scripts/control-v3.mjs`.

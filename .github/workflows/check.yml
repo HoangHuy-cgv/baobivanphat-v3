@@ -47,17 +47,13 @@ jobs:
           node-version: 26
           cache: pnpm
       # Markdown cannot break the compiler, the linter, the build or vitest, so a
-      # docs-only pull request runs the four doc checks that can catch it.
+      # docs-only pull request runs the three doc checks that can catch it.
       - if: needs.scope.outputs.docs-only != 'true'
         run: pnpm install --frozen-lockfile
       - if: needs.scope.outputs.docs-only != 'true'
         run: pnpm check
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
       - if: needs.scope.outputs.docs-only == 'true'
         run: node scripts/check.mjs --docs-only
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
 
   browser:
     runs-on: ubuntu-latest
