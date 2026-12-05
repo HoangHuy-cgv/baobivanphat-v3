@@ -21,6 +21,40 @@ const begun = Date.now();
 const state = { port: 0, baseUrl: "", stateDir: "" };
 const shell = process.platform === "win32";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const SIGNAL_EXIT_CODE = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+const activeChildren = new Set();
+let shuttingDown = false;
+let shutdownPromise = null;
+
+function trackChild(child) {
+  activeChildren.add(child);
+  const release = () => activeChildren.delete(child);
+  child.once("close", release);
+  child.once("error", release);
+  return child;
+}
+
+function cleanupAll(graceMs = 5000) {
+  if (shutdownPromise !== null) return shutdownPromise;
+  const children = [...activeChildren];
+  activeChildren.clear();
+  shutdownPromise = Promise.allSettled(children.map((child) => stop(child, graceMs)));
+  return shutdownPromise;
+}
+
+function handleSignal(signal) {
+  shuttingDown = true;
+  const exitCode = SIGNAL_EXIT_CODE[signal] ?? 1;
+  if (shutdownPromise !== null) return;
+  console.error(`e2e received ${signal}, cleaning up child processes...`);
+  cleanupAll(5000).finally(() => {
+    process.exit(exitCode);
+  });
+}
+
+for (const signal of Object.keys(SIGNAL_EXIT_CODE)) {
+  process.on(signal, () => handleSignal(signal));
+}
 
 function probe(port) {
   return new Promise((resolve) => {
@@ -61,19 +95,22 @@ function tag(chunk, stream) {
   }
 }
 async function start() {
-  const child = spawn("pnpm", ["exec", "vite", "--host", "127.0.0.1", "--port", String(state.port), "--strictPort"], {
-    cwd: root,
-    shell,
-    detached: process.platform !== "win32",
-    stdio: ["ignore", "pipe", "pipe"],
-    env: {
-      ...process.env,
-      CF_STATE_DIR: state.stateDir,
-      E2E_BASE_URL: state.baseUrl,
-      VERIFY_BASE_URL: state.baseUrl,
-      DB_BASE_URL: state.baseUrl,
-    },
-  });
+  if (shuttingDown) throw new Error("e2e interrupted");
+  const child = trackChild(
+    spawn("pnpm", ["exec", "vite", "--host", "127.0.0.1", "--port", String(state.port), "--strictPort"], {
+      cwd: root,
+      shell,
+      detached: process.platform !== "win32",
+      stdio: ["ignore", "pipe", "pipe"],
+      env: {
+        ...process.env,
+        CF_STATE_DIR: state.stateDir,
+        E2E_BASE_URL: state.baseUrl,
+        VERIFY_BASE_URL: state.baseUrl,
+        DB_BASE_URL: state.baseUrl,
+      },
+    }),
+  );
   let taken = false;
   const watch = (chunk, stream) => {
     if (isPortTaken(chunk)) taken = true;
@@ -83,6 +120,10 @@ async function start() {
   child.stderr.on("data", (c) => watch(c, process.stderr));
   const deadline = Date.now() + 120000;
   for (;;) {
+    if (shuttingDown) {
+      await stop(child, 5000);
+      throw new Error("e2e interrupted");
+    }
     if (taken) {
       await stop(child);
       throw new PortTakenError(state.port);
@@ -103,15 +144,23 @@ async function start() {
   }
   return child;
 }
-function migrate() {
-  const r = spawnSync(process.execPath, [path.join(root, "scripts", "db-migrate.mjs")], {
-    cwd: root,
-    shell,
-    stdio: "inherit",
-    env: { ...process.env, DB_BASE_URL: state.baseUrl },
+async function migrate() {
+  if (shuttingDown) throw new Error("e2e interrupted");
+  const child = trackChild(
+    spawn(process.execPath, [path.join(root, "scripts", "db-migrate.mjs")], {
+      cwd: root,
+      shell,
+      detached: process.platform !== "win32",
+      stdio: "inherit",
+      env: { ...process.env, DB_BASE_URL: state.baseUrl },
+    }),
+  );
+  const code = await new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (status) => resolve(status ?? 1));
   });
-  if ((r.status ?? 1) !== 0) {
-    throw new Error(`e2e migrate failed with exit ${r.status ?? 1}`);
+  if (code !== 0) {
+    throw new Error(`e2e migrate failed with exit ${code}`);
   }
 }
 async function dbInfo(base, name = databaseName) {
@@ -132,6 +181,9 @@ async function dbInfo(base, name = databaseName) {
 async function waitForDatabase(base, child, name = databaseName, timeoutMs = 120000) {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
+    if (shuttingDown) {
+      throw new Error("e2e interrupted");
+    }
     if (child && child.exitCode !== null) {
       throw new Error(`e2e server exited with code ${child.exitCode} before database ${name} appeared`);
     }
@@ -144,30 +196,45 @@ async function waitForDatabase(base, child, name = databaseName, timeoutMs = 120
   }
 }
 async function test(args) {
+  if (shuttingDown) return 1;
   console.log(`e2e server ${state.baseUrl} state ${state.stateDir}`);
   const dev = await dbInfo("http://localhost:5173");
   if (dev) console.log(`dev db ${dev.name} ${dev.uuid}`);
   const globalTimeout = Number(process.env.E2E_GLOBAL_TIMEOUT_MS ?? 25 * 60 * 1000);
-  const r = spawnSync(
-    "pnpm",
-    ["exec", "playwright", "test", "--global-timeout", String(globalTimeout), ...args],
-    {
-      cwd: root,
-      shell,
-      stdio: "inherit",
-      timeout: globalTimeout + 120000,
-      env: {
-        ...process.env,
-        VERIFY_BASE_URL: state.baseUrl,
+  const child = trackChild(
+    spawn(
+      "pnpm",
+      ["exec", "playwright", "test", "--global-timeout", String(globalTimeout), ...args],
+      {
+        cwd: root,
+        shell,
+        detached: process.platform !== "win32",
+        stdio: "inherit",
+        env: {
+          ...process.env,
+          VERIFY_BASE_URL: state.baseUrl,
+        },
       },
-    },
+    ),
   );
-  if (r.signal) {
-    console.error(`e2e playwright did not exit ${globalTimeout / 1000}s after its own global timeout and was killed (${r.signal})`);
+  let timedOut = false;
+  const hardTimeout = setTimeout(() => {
+    timedOut = true;
+    void stop(child, 5000);
+  }, globalTimeout + 120000);
+  hardTimeout.unref?.();
+  const r = await new Promise((resolve, reject) => {
+    child.once("error", reject);
+    child.once("close", (status, signal) => resolve({ status, signal }));
+  }).finally(() => {
+    clearTimeout(hardTimeout);
+  });
+  if (timedOut || r.signal) {
+    console.error(`e2e playwright did not exit ${globalTimeout / 1000}s after its own global timeout and was killed (${r.signal ?? "SIGTERM"})`);
   }
   return r.status ?? 1;
 }
-async function stop(child) {
+async function stop(child, graceMs = 8000) {
   if (!child || child.pid === undefined) return;
   if (process.platform === "win32") {
     spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], { stdio: "ignore" });
@@ -178,14 +245,18 @@ async function stop(child) {
   const groupAlive = () => {
     try { process.kill(-child.pid, 0); return true; } catch { return false; }
   };
+  const childExited = () => child.exitCode !== null || child.signalCode !== null;
+  if (childExited() && !groupAlive()) return;
   const signalGroup = (sig) => {
     try { process.kill(-child.pid, sig); } catch {}
     try { child.kill(sig); } catch {}
   };
   signalGroup("SIGTERM");
-  const deadline = Date.now() + 8000;
-  while (Date.now() < deadline && (child.exitCode === null || groupAlive())) await sleep(250);
-  signalGroup("SIGKILL");
+  const deadline = Date.now() + graceMs;
+  while (Date.now() < deadline && (!childExited() || groupAlive())) await sleep(200);
+  if (!childExited() || groupAlive()) {
+    signalGroup("SIGKILL");
+  }
 }
 const argv = process.argv.slice(2);
 const separator = argv.indexOf("--");
@@ -198,6 +269,7 @@ const startPort =
 async function boot() {
   let attemptPort = startPort;
   for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (shuttingDown) throw new Error("e2e interrupted");
     await resolve(attemptPort);
     try {
       return await start();
@@ -212,21 +284,32 @@ let server;
 try {
   server = await boot();
 } catch (e) {
-  console.error(e instanceof Error ? e.message : e);
-  process.exit(1);
+  if (!shuttingDown) {
+    console.error(e instanceof Error ? e.message : e);
+    await cleanupAll(5000);
+    process.exit(1);
+  }
 }
 let code = 1;
 try {
   const info = await waitForDatabase(state.baseUrl, server);
   console.log(`e2e db ${info.name} ${info.uuid}`);
-  migrate();
+  await migrate();
   code = await test(playwrightArgs);
 } catch (e) {
-  console.error(e instanceof Error ? e.message : e);
+  if (!shuttingDown) {
+    console.error(e instanceof Error ? e.message : e);
+  }
   code = 1;
 } finally {
-  await stop(server);
-  server.unref?.();
+  if (shutdownPromise !== null) {
+    await shutdownPromise;
+  } else {
+    await cleanupAll(8000);
+  }
+  server?.unref?.();
 }
-console.log(`e2e done in ${Math.round((Date.now() - begun) / 1000)}s exit ${code}`);
-process.exit(code);
+if (!shuttingDown) {
+  console.log(`e2e done in ${Math.round((Date.now() - begun) / 1000)}s exit ${code}`);
+  process.exit(code);
+}

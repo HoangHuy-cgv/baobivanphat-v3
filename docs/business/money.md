@@ -10,30 +10,13 @@ Conforms to ERPNext `Payment Entry` and `Payment Entry Reference`:
 * Parent header: `cash_voucher` records transaction fundamentals (amount, direction, party, account, dimension).
 * Child lines: `cash_voucher_line` records specific document debt allocations (`allocated_amount`).
 
-### 1.1 Header fields (`cash_voucher`)
-
-| Field | Type | Invariant & Semantic Meaning |
-| :--- | :--- | :--- |
-| `code` | `string` | Unique document ID: `PT-YYMM-NNN` (Money-in) or `PC-YYMM-NNN` (Money-out). Never edited or reused. |
-| `kind` | `enum` | Direction: `receive` (Cash in) or `pay` (Cash out). |
-| `category` | `enum` | Purpose: the closed registry in §1.4, 6 `receive` codes and 14 `pay` codes. |
-| `partner_id` | `uuid` | Optional foreign key to `partner`; §1.4 says which categories require, allow, or refuse one. |
-| `employee_id` | `uuid` | Optional foreign key to `employee`; required for `salary`, optional for `advance_return` and `staff_advance`, null otherwise. |
-| `account` | `enum` | Financial account: `cash` (factory safe), `sacom`, `acb`, `vietcom`. |
-| `unit` | `enum` | Profit dimension: `van_phat` (General factory) or `blowing_machine` (Blowing team, resin `PO`/`PN`, blowing `PT`/`PC`; customer orders fulfill under `van_phat`). |
-| `amount` | `number` | Total voucher value ($\text{amount} > 0$). |
-| `state` | `enum` | State: `draft` \| `posted` \| `cancel`, plus `unapproved` for the Director approval gate; §2.1 owns the approval and today's bridge. |
-| `note` | `string` | Narrative explanation of transaction. |
-
-### 1.2 Allocation lines (`cash_voucher_line`)
+### 1.1 Allocation lines (`cash_voucher_line`)
 
 * `cash_voucher_id`: Parent voucher foreign key.
 * `reference_type`: Target document type (`sales_order` in `draft` or `sale`, `purchase_order`, `receipt`, `print_job`, or `cash_voucher` for `Hoàn khách` refunding an unallocated `PT`).
 * `reference_id`: Target document ID. The stored link is the UUID.
 * `allocated_amount`: Amount allocated to this target ($\text{allocated\_amount} > 0$).
 * An allocation row shows its target by the stored link, never by a document code; the `Phải thu` order subtable shows no `DH-YYMM-NNN` code.
-
-> **Deposit Allocation & Staging**: Because `prepaid` sales orders start in `draft` and require Gate 1 before `draft -> sale` (`Chốt đơn`), minimal `cash_voucher` (`PT` receipt) & `cash_voucher_line` allocation tables live in `src/modules/money/` starting in Stage 3 (`UI-SALES` reads/allocates deposits via the `money` module `public.ts` barrel; Stage 5 builds `/money` UI + `PC` + `Máy thổi`). `order_paid` sums strictly **`state === 'posted'`** `PT` allocations (never unapproved `draft` `PT`s), and `APPROVE_VOUCHER` refuses any `PT` line targeting a `cancel`led order or mismatched `partner_id`. Unconverted `Xin giá` (`quotation`) records never accept `PT` allocations.
 
 **Allocation Invariant**:
 $$\sum \text{allocated\_amount} \le \text{amount}$$
@@ -42,7 +25,7 @@ $$\sum \text{allocated\_amount} \le \text{amount}$$
 $$\text{unallocated\_amount} = \text{amount} - \sum \text{allocated\_amount} - \sum \text{refund\_lines\_targeting\_pt}$$
 *Unallocated funds remain directly on the `PT` voucher (`category = 'customer_receipt'`) for future order allocation (`Accountant`/`Director` only). No separate `wallet` table exists. A refund line subtracts whether it is `draft` or `posted`; a cancelled one does not.*
 
-### 1.3 Internal transfer (`cash_transfer`, `TR`)
+### 1.2 Internal transfer (`cash_transfer`, `TR`)
 
 A transfer moves cash between two accounts of one unit. It earns nothing and spends nothing, so it is one document, not a receipt plus a payment, and it lives in its own table rather than borrowing a `cash_voucher` category. That way no total can drift into counting it: the revenue, expense, and fund sums below read `cash_voucher` only and are correct by construction.
 
@@ -61,9 +44,9 @@ A transfer moves cash between two accounts of one unit. It earns nothing and spe
 * `accountant` and `director` record one. `sales` is refused.
 * Cancelling is the posted-voucher rule: `accountant` or `director`, with a reason written to `change_log`.
 
-### 1.4 Cash category registry
+### 1.3 Cash category registry
 
-`category` is the voucher reason printed as `Lý do nộp` on form `01-TT` (`Phiếu thu`) or `Lý do chi` on form `02-TT` (`Phiếu chi`) of Thông tư 99/2025/TT-BTC, effective 2026-01-01. It is a closed registry, never free text. The registry follows ERPNext v16 `Payment Entry` rather than inventing a second document model: `kind` maps to `payment_type` (`receive` / `pay`; an internal transfer is the separate `cash_transfer` document of §1.3, equivalent to ERPNext `Internal Transfer`, and never a category), the party maps to `party_type` (`Customer`, `Supplier`, `Employee`, or none), `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category itself is a v3 business reason; ERPNext has no category field.
+`category` is the voucher reason printed as `Lý do nộp` on form `01-TT` (`Phiếu thu`) or `Lý do chi` on form `02-TT` (`Phiếu chi`) of Thông tư 99/2025/TT-BTC, effective 2026-01-01. It is a closed registry, never free text. The registry follows ERPNext v16 `Payment Entry` rather than inventing a second document model: `kind` maps to `payment_type` (`receive` / `pay`; an internal transfer is the separate `cash_transfer` document of §1.2, equivalent to ERPNext `Internal Transfer`, and never a category), the party maps to `party_type` (`Customer`, `Supplier`, `Employee`, or none), `account` maps to `paid_to` on a receipt and `paid_from` on a payment, and `cash_voucher_line` maps to `Payment Entry Reference`. The category itself is a v3 business reason; ERPNext has no category field.
 
 The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC chart of accounts for regular enterprises. `Reference account` is the account of that chart the external app usually books the counter side to. It is a display note only: v3 keeps no journal, ledger account, tax report, or e-invoice, never posts to the account, and never derives a total from it. The accountant decides the actual booking in the external app.
 
@@ -102,7 +85,7 @@ The external accounting app keeps its books on the Thông tư 99/2025/TT-BTC cha
 * No list shows a document code; the stored link is the reference.
 * The endpoint shapes, pagination envelope, draft edit rules, and error statuses live in `src/modules/money/routes.ts` and the services it calls.
 
-### 1.5 Account totals (`Tài khoản`)
+### 1.4 Account totals (`Tài khoản`)
 
 Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 recorded moving through it. The server computes the numbers; no screen sums them itself.
 
@@ -110,9 +93,9 @@ Each of the four accounts (`sacom`, `acb`, `vietcom`, `cash`) shows what v3 reco
 * `outTotal` is the sum of `posted` `PC` on the account plus `posted` transfers whose `from_account` is the account.
 * `balance = inTotal - outTotal`, and the card total is the sum of the four balances, so a transfer never changes it.
 * A `draft` or `unapproved` voucher and a cancelled voucher or transfer move nothing. The unit does not matter: a `blowing_machine` voucher still moves money through a `Vạn Phát` account (§6).
-* v3 stores no opening balance, so `balance` is the net of what v3 recorded since go-live, not the bank statement balance, and it can be negative. Whether to record an opening balance per account is an open operator question.
+* v3 stores an opening balance per account, so `balance` is the opening balance plus the net of what v3 recorded since go-live. Recording the opening balance per account is a decided rule; the entry work is tracked in `docs/BACKLOG.md`.
 
-### 1.6 Receivable debts (`Phải thu`)
+### 1.5 Receivable debts (`Phải thu`)
 
 `Phải thu` groups a partner's live orders and shows `Tổng phát sinh`, `Đã thu`, and `Còn phải thu`. A dual-role partner is never netted: its customer debt and its supplier payable stay two separate rows. Each open debt shows the number of days owed, counted from the order date, and the oldest debt sorts first. No aging buckets are built.
 
@@ -151,7 +134,7 @@ With the approval gate live, every `PC` an accountant records leaves the safe an
 * `unapproved` is immutable in amount, party, account, unit, and allocation. A correction is a Director cancel with a reason, then a new voucher. Its Vietnamese label is `cash_voucher_state/unapproved` in [glossary.md §2.3](glossary.md).
 * `PT` is unchanged: a Sales `PT` waits in `draft` for the accountant or the Director, and posts on approval.
 * Month close refuses while an `unapproved` voucher is dated in the month (§6).
-* The refund guard counts draft, unapproved, and posted refunds (§1.2, §4).
+* The refund guard counts draft, unapproved, and posted refunds (§1.1, §4).
 
 ---
 
@@ -217,7 +200,7 @@ When a confirmed order (`sale`) with collected deposits is cancelled (`cancel`) 
 $$\text{Kết quả tháng} = \text{doanh thu hóa đơn bán màng cho Vạn Phát và Tuệ Nhi} - \text{chi phí hóa đơn (nhựa, điện, nước, lương, khác)}$$
 Money collected or paid in the month does not change the result. `Quỹ Máy thổi` is the running balance of `posted` `PT` minus `PC` tagged `blowing_machine`, including payouts and contributions. It is a fund balance, not a bank balance, and it does not have to reach zero.
 
-**Close locks the numbers.** `Director` or `Accountant` closes one month after it ends, when no `draft` or `unapproved` `blowing_machine` voucher exists in it. The close stores revenue, cost, result, and each owner's 50/50 share (odd `1đ` to `Vạn Phát`), then locks the month against creating, posting, editing, cancelling, or unlinking `blowing_machine` documents dated in it. A zero-result month still closes and locks. Closing creates no cash voucher and changes no fund. The closed numbers never change afterwards.
+**Close locks the numbers.** `Director` or `Accountant` closes one month after it ends, when no `draft` or `unapproved` `blowing_machine` voucher exists in it. A document belongs to the ICT month (`Asia/Ho_Chi_Minh`) of its `created_at`; an existing document keeps its original month when edited, posted, cancelled, or unlinked. The close stores revenue, cost, result, and each owner's 50/50 share: `result = revenue - cost`, `vp_share = sign(result) × ceil(|result| / 2)` (the odd `1đ` goes to `Vạn Phát`), `tn_share = result - vp_share`, both shares signed. It then locks the month against creating, posting, editing, cancelling, or unlinking `blowing_machine` documents dated in it. A zero-result month still closes and locks. Closing creates no cash voucher and changes no fund. The closed numbers never change afterwards.
 
 **Payout and contribution are separate cash events.**
 * Profit share: each owner's half is a `due-to`. A payout is a `PC` (`other`) tagged `blowing_machine` and `settlement_month`. `Vạn Phát`'s payout is an internal reallocation; `Tuệ Nhi`'s payout is real cash leaving the account. A payout may be smaller than the share, and the rest stays due.
@@ -234,45 +217,10 @@ Money collected or paid in the month does not change the result. `Quỹ Máy th�
 * Neither flow has a price list: the purchase copy copies the sale's money fields. Revenue of every posted film sale stays on `blowing_film_sale`; the close below still reads only that table. A partner `PT` receipt voucher of category `film_sale_receipt` allocates to posted film sales of the same partner and clears the blowing receivable line by line; an over-allocation is refused.
 * Plastic, electricity, water, and salary each create one separate `cash_voucher` on `blowing_machine`. Plastic uses `raw_material_purchase`, electricity and water use `operations`, and salary uses `salary` with an employee.
 * **Blowing debt on the boards.** A resell to a credit-mode partner opens a `blowing_machine` receivable for the full total on its channel (`van_phat` for situation (b), `tue_nhi` for situation (c)); prepaid and postpaid partners open none. A `film_sale_receipt` `PT` from the same partner allocates to posted sales and clears the receivable line by line. Blowing payables read purchase orders with `unit = blowing_machine`, net of received quantity, posted supplier payments, and allocated `supplier_payment` lines; direct cash costs never enter the payable because they are vouchers, not supplier documents.
-* `GET /api/money/board` carries both next to the factory boards (append `?month=YYYY-MM` to scope tier 1 to that month; omitted means the current ICT month): `blowingReceivables: { total, partners[] }` with per-partner `code, name, role, paymentMode, channel, totalBilled, totalPaid, receivable` and per-sale `id, code, createdAt, daysOwed, state, quantity, amountToCollect, paid, receivable`, `blowingPayables: { total, partners[] }` with the same partner shape as `payables` plus `unit` on each document, and `blowingInternalDebts: { total, sellers[] }` with per-seller `seller, total` and per-sale `id, code, createdAt, customerId, customerName, quantity, amountToCollect` (tier-1 memo for the selected month only: seller owes Máy thổi; customer `null` reads `Vạn Phát (nội bộ)`).
 * `POST /api/money/blowing/close` accepts `{ month }`. It ignores any body `revenue` or `cost`. Revenue is the sum of posted film sale subtotals before VAT in the ICT month. Cost is the sum of posted non-settlement blowing payment vouchers in that month, including other operating costs. Payouts and contributions carry `settlement_month` and never change the result.
 
 ---
 
 ## 7. Refusal cases summary
 
-| HTTP Code | Error Key | Refusal Condition |
-| :--- | :--- | :--- |
-| `400` | `invalid_voucher_amount` | Voucher amount $\le 0$. |
-| `400` | `invalid_counter_account` | A transfer names the same account twice. |
-| `400` | `allocation_exceeds_amount` | Sum of line allocations exceeds voucher amount. |
-| `400` | `allocation_exceeds_payable` | Draft and posted `supplier_payment` allocations on one `PO` or `IN` would exceed its amount. |
-| `400` | `over_refund_exceeds_credit` | Customer refund exceeds available overpaid/unallocated balance. |
-| `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
-| `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | An accessory stage report attempted on a `prepaid` or `postpaid` order that still has a receivable. |
-| `403` | `no_permission_refund` | Non-Director attempting to approve a `customer_refund` PC. |
-| `400` | `invalid_voucher_state` | Attempting to allocate or modify a cancelled voucher. |
-| `400` | `settled_month_locked` | Attempting to create, post, edit, cancel, allocate, or unlink a `blowing_machine` document inside a settled month |
-| `400` | `invalid_film_sale` | Film sale buyer, material, kilogram quantity, price, or subtotal is invalid |
-| `404` | `film_sale_not_found` | Film sale ID does not exist |
-| `400` | `invalid_film_sale_state` | Editing or cancelling a film sale outside `posted` |
-| `400` | `invalid_account` | Account is not one of `cash`, `sacom`, `acb`, `vietcom`. |
-| `400` | `invalid_unit` | Accounting unit is not `van_phat` or `blowing_machine`. |
-| `400` | `invalid_category` | Category is not in the registry for this voucher kind. |
-| `400` | `invalid_kind` | A ledger filter names a kind other than `receive` or `pay`. |
-| `400` | `voucher_not_editable` | Edit attempted on a posted, unapproved, or cancelled voucher. |
-| `400` | `invalid_page` | Page or limit is outside the accepted range. |
-| `400` | `invalid_span` | A ledger filter names a time span other than `today`, `week`, `month`, or `all`. |
-| `400` | `invalid_reference` | An allocation line names a reference type the money desk cannot resolve. |
-| `400` | `invalid_allocation` | Allocation is malformed or points at a different partner. |
-| `400` | `invalid_partner` | Partner is missing, inactive, or the wrong role for the category. |
-| `400` | `invalid_employee` | A salary voucher names no employee. |
-| `400` | `refund_target_missing` | A refund names neither an overpaid order nor an unallocated receipt. |
-| `400` | `missing_reason` | A posted cancel or unlink carries no reason. |
-| `400` | `invalid_order_state` | Allocation or refund targets a cancelled order, or a post-sale tool charge targets a completed order. |
-| `400` | `self_approval` | The creator of a post-sale tool charge attempts to approve their own draft. |
-| `400` | `invalid_tool_charge_state` | A post-sale tool charge outside `draft` is edited, approved, or cancelled. |
-| `404` | `tool_charge_not_found` | A post-sale charge ID names no charge on the order. |
-| `404` | `order_not_found` | An allocation or refund names a missing sales order. |
-| `404` | `voucher_not_found` | A detail, edit, or allocation names a missing voucher. |
+Refusal cases live in [glossary.md](glossary.md) (`error/` and `refusal/` namespaces); the codes are named inline where each rule raises them.

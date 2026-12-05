@@ -18,13 +18,12 @@ Independent request-for-price workflow strictly for **uncataloged custom specs (
   * **Bulk group (`single_film_pouch`)**: Requires one quote-level `Thương hiệu` (`400 missing_brand`; different brands split into separate quotes). Lines under that shared brand **may carry different sizes/pouch specs**, each priced with its own `unit_price` and `MOQ`; converted `Product` rows keep `product.customer_id = null`.
 * **Existing SKU vs New Product Line**:
   * Either selects an existing unpriced catalog `product_id` (`selling_price === null`, inheriting its name & spec; only for eligible `Xin giá` groups, never `tui_ngcs`),
-  * OR captures new uncataloged `product_name` (`1..200` chars, unique folded `name_key` checked immediately on quote creation/update against existing `product` rows -> `409 duplicate_name`) plus full physical `spec_json` including `material_spec` (validated against `catalog.md §4`).
+  * OR captures new uncataloged `product_name` (`1..200` chars, unique folded `name_key` checked immediately on quote creation/update against existing `product` rows -> `409 duplicate_name`) plus full physical `spec_json` including `material_spec` (validated against `catalog.md §3`).
 * **Print & Tool Capture**:
   * `rotogravure`: Header stores `has_cylinder` (`Đã có trục | Chưa có trục`) and `color_count` (`Số màu`, integer $\ge 1$ mandatory when `Chưa có trục`). On pricing, when `Chưa có trục`, QLSX/Director enters `cylinder_unit_price` and `cylinder_quantity` defaults from `color_count` (`Trục in = cylinder_quantity × cylinder_unit_price`). When `Đã có trục`, `cylinder_quantity = 0`.
   * `offset`: QLSX/Director enters optional one-time lump-sum `plate_fee` (`Khuôn in`).
   * `silk_screen` / `no_print`: Zero cylinder or plate fields (`cylinder_quantity = 0`, `plate_fee = 0`).
 * **Quantity & Precision**: `quantity_micros` and quoted `moq_micros` follow the unit table in [glossary.md §3](glossary.md); a `piece` line is a whole integer and `kg` or `meter` allows decimals (`400 invalid_quantity`).
-* **Schema Anchor (`quotation` & `quotation_line`)**: Header carries `id`, `code`, `customer_id`, `brand`, `product_group`, `print_type`, `has_cylinder`, `color_count`, `cylinder_quantity`, `cylinder_unit_price`, `plate_fee`, `design_file_key`, `note`, `state`, `rejection_reason`, `priced_at`, `expires_at`, `created_by`, `created_at`, `updated_at`. Line carries `id`, `quotation_id`, `product_id` (nullable), `product_name`, `quantity_micros`, `moq_micros`, `unit_price`, `spec_json`.
 
 ### 1.2 State machine & conversion
 
@@ -276,36 +275,4 @@ Deducts finished stock from warehouse and delivers finished goods to the custome
 
 ## 5. Refusal cases summary
 
-| HTTP Code | Error Key | Refusal Condition |
-| :--- | :--- | :--- |
-| `404` | `quotation_not_found` | Requested quotation ID does not exist. |
-| `400` | `invalid_quotation_state` | Action disallowed in current quotation state. |
-| `400` | `quotation_not_convertible` | Quotation is not `priced`, past 15-day expiry, or already converted. |
-| `400` | `invalid_moq` | Quoted `MOQ` is `<= 0` or fractional on integer `piece` group. |
-| `400` | `below_moq` | Requested order/conversion quantity is lower than quoted MOQ. |
-| `400` | `missing_reason` | Confirmed edit, quote reject, or voucher cancel missing required reason. |
-| `400` | `invalid_customer` | Partner not found, lacks customer role, or inactive. |
-| `400` | `invalid_customer_product` | Custom product belongs to another customer (`product.customer_id`). |
-| `400` | `empty_order` | Order or quotation contains zero item lines. |
-| `400` | `line_missing_price` | Order/quotation line lacks a positive unit price. |
-| `400` | `invalid_quantity` | Non-positive quantity or decimal quantity on integer `piece` group. |
-| `400` | `invalid_unit_price` | Invalid price (`<= 0`) or `sales` setting `tui_ngcs` below catalog `selling_price`. |
-| `400` | `invalid_tool_charge` | Unauthorized or mismatched cylinder/plate fee on direct/reprint order. |
-| `400` | `mixed_product_group` | Lines mix multiple `product_group` values in one quote/order. |
-| `400` | `mixed_print_type` | Lines mix incompatible `print_type` values in one quote/order. |
-| `400` | `mixed_spec` | Custom `laminated_pouch`/`laminated_roll` lines mix differing physical specs in one quote/order. |
-| `400` | `product_not_saleable` | Inactive product, missing `tui_ngcs` BOM at confirm, or missing custom BOM at `/route` / `SX`. A custom `PO` line with no BOM film is `invalid_purchase_line`. |
-| `400` | `missing_brand` | Bulk order/quote or custom product name lacks `Thương hiệu` (`brand`). |
-| `400` | `missing_route` | Laminated pouch lacks `Tuyến` before `PO`/`SX`, or `combine`/`trading` rule violated. |
-| `400` | `missing_design_file` | Printed order missing `design_file_key` at Confirm (including `reprint` without fallback). |
-| `400` | `amount_below_paid` | Edit drops `amount_to_collect` below collected `order_paid`. |
-| `400` | `print_tool_unpaid` | Gate 1 triggered without 100% cylinder prepayment. |
-| `400` | `gate1_prepaid_unpaid` | Gate 1 triggered without Gate 1 deposit on prepaid account. |
-| `400` | `gate2_receivable_unpaid` | An accessory stage report attempted while receivable remains on a `prepaid` or `postpaid` order. |
-| `400` | `delivery_unpaid` | A `prepaid` or `postpaid` delivery would post while `order_paid < amount_to_collect`. |
-| `400` | `line_locked_by_child` | Attempting to edit line/design after live `PO`, `SX`, `IN`, or `PX` child exists. |
-| `400` | `price_locked_after_sale` | Attempting to edit a line `unit_price` or the tooling charge on a `sale` order, with or without a reason. |
-| `409` | `live_children` | Cancelling confirmed `sale` order while live child docs exist (lists children newest-first). |
-| `400` | `work_order_has_output` | Attempting to cancel `SX` after step output has been recorded. |
-| `400` | `negative_stock` | Issuance, `IN` dispatch, or `PX` delivery would drive stock below zero. |
-| `400` | `silk_job_pending` | Attempting to deliver goods while the silk print job is outstanding. |
+Refusal cases live in [glossary.md](glossary.md) (`error/` and `refusal/` namespaces); the codes are named inline where each rule raises them.

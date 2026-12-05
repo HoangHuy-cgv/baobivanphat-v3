@@ -325,16 +325,108 @@ function attachCollectors(page, sink) {
   });
 }
 
-export async function withScreen(target, options, run) {
-  const reached = await reach();
-  if (!reached.reachable) throw new ControlError(unreachableMessage());
-  const { chromium, devices } = await import("@playwright/test");
+const SIGNAL_EXIT_CODE = { SIGHUP: 129, SIGINT: 130, SIGTERM: 143 };
+const activeBrowsers = new Set();
+let signalHandlersInstalled = false;
+let shutdownPromise = null;
+
+async function closeBrowserSafely(browser, timeoutMs = 4000) {
+  const proc = typeof browser.process === "function" ? browser.process() : null;
+  let timer;
+  try {
+    await Promise.race([
+      browser.close().catch(() => {}),
+      new Promise((resolve) => {
+        timer = setTimeout(resolve, timeoutMs);
+        timer.unref?.();
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+  if (proc && proc.exitCode === null && proc.signalCode === null) {
+    try {
+      proc.kill("SIGKILL");
+    } catch {}
+  }
+}
+
+function handleBrowserSignal(signal) {
+  const exitCode = SIGNAL_EXIT_CODE[signal] ?? 1;
+  if (shutdownPromise !== null) return;
+  const browsers = [...activeBrowsers];
+  activeBrowsers.clear();
+  shutdownPromise = Promise.allSettled(
+    browsers.map((browser) => closeBrowserSafely(browser)),
+  ).finally(() => {
+    process.exit(exitCode);
+  });
+}
+
+const boundSignalHandlers = Object.keys(SIGNAL_EXIT_CODE).map((signal) => [
+  signal,
+  () => handleBrowserSignal(signal),
+]);
+
+function installSignalHandlers() {
+  if (signalHandlersInstalled) return;
+  signalHandlersInstalled = true;
+  for (const [signal, listener] of boundSignalHandlers) {
+    process.on(signal, listener);
+  }
+}
+
+function uninstallSignalHandlers() {
+  if (!signalHandlersInstalled || activeBrowsers.size > 0) return;
+  signalHandlersInstalled = false;
+  for (const [signal, listener] of boundSignalHandlers) {
+    process.off(signal, listener);
+  }
+}
+
+export async function launchManagedBrowser(options = {}) {
+  const { chromium } = await import("@playwright/test");
   let browser;
   try {
-    browser = await chromium.launch();
+    browser = await chromium.launch({
+      handleSIGINT: false,
+      handleSIGTERM: false,
+      handleSIGHUP: false,
+      ...options,
+    });
   } catch {
     throw new ControlError(browserMessage());
   }
+  if (shutdownPromise !== null) {
+    await closeBrowserSafely(browser);
+    throw new ControlError("browser launch interrupted by signal");
+  }
+  activeBrowsers.add(browser);
+  installSignalHandlers();
+  const release = () => {
+    activeBrowsers.delete(browser);
+    uninstallSignalHandlers();
+  };
+  browser.once?.("disconnected", release);
+  return {
+    browser,
+    async close() {
+      activeBrowsers.delete(browser);
+      try {
+        await browser.close();
+      } finally {
+        uninstallSignalHandlers();
+      }
+    },
+  };
+}
+
+export async function withScreen(target, options, run) {
+  const reached = await reach();
+  if (!reached.reachable) throw new ControlError(unreachableMessage());
+  const { devices } = await import("@playwright/test");
+  const managed = await launchManagedBrowser();
+  const { browser } = managed;
   try {
     const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
     const context = await browser.newContext({
@@ -363,6 +455,6 @@ export async function withScreen(target, options, run) {
     assertExpectations(landed.result, options, landed.bodyText);
     return await run(page, landed.result, sink);
   } finally {
-    await browser.close();
+    await managed.close();
   }
 }

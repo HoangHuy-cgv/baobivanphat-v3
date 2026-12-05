@@ -94,9 +94,4 @@ Desktop screens (`8` nav hubs): `Danh mục` (`/catalog`: `director`, `workshop_
 
 ## 4. Refusal cases summary
 
-| HTTP Code | Error Key | Refusal Condition |
-| :--- | :--- | :--- |
-| `403` | `no_permission` | Actor lacks explicit action permission in matrix. |
-| `400` | `second_role` | Attempting to assign multiple roles to one user. |
-| `409` | `duplicate_phone` | Phone number already registered to another employee. |
-| `400` | `director_not_assignable` | Attempting to assign Director role via staff management screen. |
+Refusal cases live in [glossary.md](glossary.md) (`error/` and `refusal/` namespaces); the codes are named inline where each rule raises them.

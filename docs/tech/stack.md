@@ -9,7 +9,7 @@ auth cookie.
 ```
 app/            Vite + React + TypeScript, built to static files
 api/            one Worker entry, routes under /api/*
-src/modules/    the modules in [docs/tech/module-spec.md §2](module-spec.md#2-directory-layout--discovery)
+src/modules/    the modules in [docs/tech/module-spec.md §1](module-spec.md#1-directory-layout--discovery)
 ```
 
 The Worker serves the built SPA through Static Assets and handles `/api/*`. Static Assets are free and do
@@ -26,57 +26,16 @@ not spend a Worker request. No server rendering, no VPS, no Docker, no Redis, an
 | **3. Frontend** | Internal Admin UI | React 19 + Vite SPA + React Router + plain CSS | Internal ERP needs no SEO/SSR; serves the desktop web screens for the five roles (`director`, `workshop_manager`, `accountant`, `sales`, `warehouse`) |
 | **4. Security & Observability** | Auth, Edge Protection & Audit | Cloudflare WAF/DDoS + `better-auth` (phone + password lockout) + Workers Logs + D1 `change_log` & `sign_in_attempt` | Built-in bot/spam protection at Cloudflare Edge plus append-only business audit trail inside D1 |
 
-| Layer | Choice |
-| :--- | :--- |
-| Compute | Cloudflare Workers + Static Assets |
-| Database | D1, one database, one region |
-| ORM and migrations | Drizzle, including the better-auth tables |
-| Files | R2 bound as `MEDIA`: return photos and delivery proof photos today (proof photos expire after 90 days); print design files as permanent `design-file-*` objects |
-| Auth | better-auth, phone number plus password, lockout in the app |
-| UI | React, React Router data mode, plain CSS |
-| API router | Hono |
-| Package manager | pnpm 12.16.1, pinned in `package.json` |
-| Deploy | `cf` CLI |
-| Browser acceptance | Playwright Test (`tests/e2e/`), driven screen by screen from the user-POV map in `.agents/skills/verify-baobivanphat-v3/features/` |
-
 Rejected for now: Pages, SSR, Queues, Durable Objects, Hyperdrive, Tailwind, a component kit, or self-hosted VPS/Docker/Postgres/Redis. Add one only with a decision row that names the need.
-
-## 1.1 Build-phase sign-in
-
-While the app is being built, the sign-in wall is off: `cloudflare.config.ts` sets `DEV_AUTH_BYPASS` only for
-the dev environment, and `POST /api/dev/session` opens a session with no password typed. Called with no body
-it opens the director; called with a phone it opens that employee, refuses an inactive one, signs in with the
-seed password, resets it only when it no longer matches, and always clears the forced change. Every other rule
-still holds, so an anonymous API call is still refused: the bypass logs a real session in, it does not widen
-an anonymous one. The browser specs open role sessions through `establishSession` in `tests/e2e/fixture.ts`
-instead of typing the sign-in screens; only the first-sign-in and lockout specs type passwords, because they
-own those flows.
-
-`app/main.tsx` calls that route once before the router starts, and skips it on `/sign-in`, so the sign-in
-screen stays usable for the browser specs. A production build carries no `DEV_AUTH_BYPASS`, so the route
-answers 404, the call costs one request, and the wall returns with no code change. Bringing the wall back in
-dev means setting that env entry to `undefined`.
-
-`POST /api/dev/seed` lives in `src/modules/fixture/routes.ts`. It clears the product and print-tool masters,
-then writes the three baseline print tools from `src/modules/catalog/service/reset.ts`. It clears supplier
-documents, cash voucher lines and vouchers, transfers, film sales, month closes, stock adjustments, blowing
-output, minimum-stock rows, and the stock ledger. Cash lines are deleted before their vouchers. The ledger
-and output resets drop only their no-delete triggers inside one atomic batch and recreate those triggers
-before returning, so normal app paths stay append-only. Without the reset, a document from one spec changes
-the next spec's payable, account, stock, or month-lock state. `api/dev-seed.test.ts` classifies every migrated
-table as reset-owned or deliberately preserved, so a new table needs an explicit owner.
-
 ## 2. Versions
 
-Read the pinned versions from `package.json` and `pnpm-lock.yaml`; do not restate them here. The
-toolchain measured on 2026-11-03 is Node 26.13.0 and pnpm 12.16.1.
+Read the pinned versions from `package.json` and `pnpm-lock.yaml`; do not restate them here.
 
 Install with `pnpm install` and commit `pnpm-lock.yaml`. Pin the manager in `package.json` as
 `"packageManager": "pnpm@12.16.1"`. A major or architecture bump is a decision row; a patch or minor
-bump is not. npm stays only as the bootstrap that installed pnpm, because Node 26 here has no Corepack.
+bump is not.
 
-Playwright 1.64.1 drives Chromium 1248, already in `%LOCALAPPDATA%\ms-playwright` on this machine
-(measured 2026-11-03). A fresh machine runs `pnpm exec playwright install chromium` once; the download is
+A fresh machine runs `pnpm exec playwright install chromium` once; the download is
 about 150 MB and is never committed.
 
 Cloudflare Workers Builds supports pnpm and reads the same `packageManager` field; its build image defaults
@@ -100,7 +59,9 @@ read 2026-11-17. Re-read the limits page before promising a capacity.
 
 ## 4. Vendor skills
 
-No vendor skill is installed. `skills-lock.json` is empty; that is the vendoring record.
+No Cloudflare skills are vendored in this repo. The shared `cf-cli`,
+`workers-best-practices`, and `workers-development` skills moved to MausBot's global
+skills (upstream `cloudflare/skills`), so `skills-lock.json` stays empty.
 
 Drizzle: `npx drizzle-kit skills` exists only in `drizzle-kit@rc` (v1 beta). The project stays on the
 stable Drizzle line, so the skill is not installed; installing it would teach v1 commands to a v0
@@ -108,8 +69,7 @@ project. Revisit when Drizzle v1 is stable.
 better-auth phone login: no dedicated skill; use the official page
 <https://better-auth.com/docs/plugins/phone-number> read 2026-11-03.
 
-The repo-local skill is `.agents/skills/verify-baobivanphat-v3/`. `skills-lock.json` lists the
-skills the skills tool installed, and it is empty.
+The repo-local skill is `.agents/skills/verify-baobivanphat-v3/`.
 
 ## 5. Official documentation
 
@@ -130,7 +90,7 @@ Read the source, not memory. Start at the index for the layer.
 
 ## 6. CLI
 
-Cloudflare's official skill says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
+Cloudflare's official guidance says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
 config. `cf` is beta (1.0.0-beta.27), installed as a devDependency, so `pnpm exec cf <command>` and `pnpm dev`
 use it without a global install.
 
@@ -142,7 +102,7 @@ A Worker secret is not missing: `cf workers secrets update` sets one. Measured 2
 command index.
 
 Use `cf cli search "<task>"` and `cf <command> --help` before writing a command. Do not translate a Wrangler
-command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
+command from memory. Source: the `cf` CLI command index, upstream 2026-10-31.
 
 ## 7. Risks, in order
 
@@ -153,23 +113,3 @@ command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
 4. **`cf` beta.** A command can change. Preview with `--dry-run`; keep the exact command in the PR.
 5. **pnpm build scripts.** pnpm may block a dependency's install script. Approve only the package that needs
    it; never allow all. A blocked native binary shows up as a build error, not an install warning.
-
-## 8. Open
-
-- CI runs on GitHub-hosted `ubuntu-latest`; no workflow reads `CI_RUNNER` (removed in PR #197).
-- On main pushes, `scope` runs first and checks whether the SHA belongs to a merged PR. A merged PR skips `check` and browser with no GitHub `deploy` job; Cloudflare Workers Builds triggers on the main push. A direct push runs `check` and the scoped browser job. A manual dispatch runs `check` and the browser suite in one job. Workflow-only changes stay in the push filter so the post-merge classification is visible.
-- Code checks: `pnpm check`, listed in [AGENTS.md](../../AGENTS.md#commands).
-- Local D1 migrations: `pnpm db:migrate` (listed in [AGENTS.md](../../AGENTS.md#commands)) applies `drizzle/*.sql` through the dev server. The `.sql` files are hand-written and applied in file order; `drizzle/meta` snapshots are not kept, so `drizzle-kit generate` is not the path. `cf d1 migrations apply`
-  needs a D1 database ID: it rejects a database name, a binding name, and the hashed filename of the local state
-  (measured 2026-11-03).
-- Production D1 migrations: Cloudflare Workers Builds runs
-  `node scripts/d1-migrate-production.mjs` in `bash scripts/cloudflare/build-production.sh` after the D1 bookmark and before `cf build`. It resolves the
-  `baobivanphat-v3` database ID with `cf d1 list --name`, prints whether `d1_migrations` exists and what it
-  holds, the pending list from `cf d1 migrations list <id> --dir drizzle`, and the data preconditions in
-  `scripts/lib/d1-migrations.mjs` for pending risky files. It fails before applying when the bookkeeping
-  table is missing while application tables exist, a pending file is not newer than the last applied one, or
-  a precondition fails. Otherwise it runs `cf d1 migrations apply <id> --dir drizzle` and prints
-  `pending after apply:` which must be empty. The build needs only `CLOUDFLARE_API_TOKEN` and
-  `CLOUDFLARE_ACCOUNT_ID` from the production environment.
-- `cf` 1.0.0-beta.27 is installed as a devDependency and runs through pnpm; it is not on PATH, so run
-  `pnpm exec cf <command>` or a package script instead of `cf`.

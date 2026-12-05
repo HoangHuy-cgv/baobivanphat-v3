@@ -26,7 +26,7 @@ Warehouse drafts counts; Accountant or Director posts on Desktop (`/purchase`):
 * **Inactive items stay readable.** A material or product that leaves the active list keeps its stock card and full ledger history; a saved card link (`/inventory?card=<item>&warehouse=<unit>`) still opens it, and the card offers no count or adjustment. A count that names an inactive item is refused `item_inactive`.
 * **Supplier Returns (`is_return = true`: `Phiếu trả hàng`).**
   * Goods rejected after `receipt_done` are returned via `Phiếu trả hàng` pointing to `return_against`, requiring `Lý do trả` (`Sai quy cách | Hư hỏng | Lỗi in`). The draft saves without a photo; posting requires one `<= 5 MiB` proof photo stored in Cloudflare R2, and posting without it is refused `400 missing_proof_photo` with the return still a draft.
-  * Deducts warehouse stock and lowers the parent `PO` net received quantity; the payable follows that quantity once the `PO` settles on net received ([money.md §5](money.md) owns the basis). Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.4](money.md) owns the registry).
+  * Deducts warehouse stock and lowers the parent `PO` net received quantity; the payable follows that quantity once the `PO` settles on net received ([money.md §5](money.md) owns the basis). Excess return credits offset future payables or are refunded in cash as a `PT` `receive` voucher with category `supplier_refund` (`NCC hoàn tiền`), the supplier named as partner and no allocation ([money.md §1.3](money.md) owns the registry).
 
 ---
 
@@ -126,29 +126,6 @@ $$\text{lanes} = \left\lfloor \frac{\text{web\_width\_mm}}{\text{finished\_width
 
 ## 5. Refusal cases summary
 
-| HTTP Code | Error Key | Refusal Condition |
-| :--- | :--- | :--- |
-| `400` | `negative_stock` | Movement would drive stock balance below zero. |
-| `400` | `negative_book_balance` | A count names an item × warehouse whose ledger balance is already below zero. |
-| `400` | `silk_job_pending` | Attempting to deliver goods while the silk print job is outstanding. |
-| `400` | `invalid_lanes` | Input web width is narrower than finished web width. |
-| `400` | `invalid_return_qty` | Returned quantity exceeds original receipt, delivered, or sent allowance. |
-| `400` | `insufficient_raw_material` | Material issue attempted with insufficient stock. |
-| `400` | `po_has_posted_receipts` | Attempting to cancel `PO` while `receipt_done` `PN` exists. |
-| `400` | `print_job_has_returns` | Attempting to cancel `sent` `IN` after returns or write-offs were recorded. |
-| `400` | `po_has_payments` | Attempting to cancel `PO` while posted `PC` allocations remain linked. |
-| `400` | `purchase_order_locked` | Editing `PO` lines after a `receipt_done` `PN` posted. |
-| `400` | `invalid_purchase_order_state` | Closing a `PO` that is not `partial_receipt`, or acting on a cancelled or received `PO`. |
-| `400` | `invalid_receipt_state` | Posting or cancelling a `PN` that is not `receipt_draft`. |
-| `400` | `invalid_purchase_line` | A `PO` or `IN` line does not fit its origin, sales line, or BOM film. |
-| `400` | `invalid_origin` | `origin` is not `order` or `stock`, or the sales-order link does not match it. |
-| `400` | `invalid_return_reason` | `Lý do trả` is not `wrong_spec`, `damaged`, or `print_error`. |
-| `400` | `missing_proof_photo` | `Phiếu trả hàng` names no uploaded R2 photo. |
-| `400` | `invalid_photo` | The upload is not a JPEG, PNG, or WebP image. |
-| `413` | `photo_too_large` | The upload is larger than 5 MiB. |
-| `400` | `invalid_print_job_state` | Sending, returning, or cancelling an `IN` in the wrong state. |
-| `400` | `print_qty_exceeds_order` | Live `IN` jobs would send more than the sales line ordered. |
-| `400` | `missing_print_price` | Returning good output on an `IN` line that has no unit price. |
-| `400` | `silk_supplier_missing` | No active Cơ sở in Thanh Tùng `silk` supplier exists for the `IN`, or the request names a different counterparty. |
+Refusal cases live in [glossary.md](glossary.md) (`error/` and `refusal/` namespaces); the codes are named inline where each rule raises them.
 
 `silk_job_pending` is thrown by the `PX` confirm while any silk print job line for the order is unreturned.
