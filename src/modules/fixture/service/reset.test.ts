@@ -386,13 +386,13 @@ describe("the dev seed fixture reset", () => {
     const preserved = [...PRESERVED_TABLES].sort();
     const preservedNames = new Set<string>(preserved);
 
-    expect(owned).toHaveLength(36);
+    expect(owned).toHaveLength(37);
     expect(preserved).toHaveLength(10);
-    expect(new Set(owned).size).toBe(36);
+    expect(new Set(owned).size).toBe(37);
     expect(new Set(preserved).size).toBe(10);
     expect(owned.filter((table) => preservedNames.has(table))).toEqual([]);
-    expect(new Set([...owned, ...preserved]).size).toBe(46);
+    expect(new Set([...owned, ...preserved]).size).toBe(47);
     expect(tables).toEqual([...owned, ...preserved].sort());
-    expect(tables).toHaveLength(46);
+    expect(tables).toHaveLength(47);
   });
 });

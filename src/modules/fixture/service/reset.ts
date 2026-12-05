@@ -2,7 +2,7 @@ import { seedPrintToolBaseline } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
 
 const WIPE_GROUPS = [
-  ["film_purchase", "scrap_sale", "cash_voucher_line", "cash_voucher", "cash_transfer", "blowing_film_sale", "blowing_month_close"],
+  ["film_purchase", "scrap_sale", "cash_voucher_line", "cash_voucher", "cash_transfer", "account_opening_balance", "blowing_film_sale", "blowing_month_close"],
   ["stock_ledger_entry"],
   ["delivery_line", "delivery"],
   ["work_order_step_scrap", "work_order_step", "work_order_stage", "work_order_material", "work_order_issue", "work_order_flag", "work_order"],
