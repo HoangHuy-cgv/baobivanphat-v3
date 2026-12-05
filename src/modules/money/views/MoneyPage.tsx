@@ -79,9 +79,9 @@ export default function MoneyPage() {
     go({ ...route, focus: { mode: "compose", document: defaultDoc } });
   }
 
-  function handleToggleInvoice(orderId: string, invoiced: boolean) {
+  function handleToggleInvoice(orderId: string, invoiced: boolean, invoiceNumber?: string | null) {
     invoiceFetcher.submit(
-      { command: JSON.stringify({ kind: "toggle-invoiced", orderId, invoiced }) },
+      { command: JSON.stringify({ kind: "toggle-invoiced", orderId, invoiced, invoiceNumber: invoiceNumber ?? null }) },
       { method: "post" },
     );
   }

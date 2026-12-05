@@ -555,6 +555,7 @@ export type OrderView = {
   createdAt: string;
   hasLiveChildren: boolean;
   invoiced: boolean;
+  invoiceNumber: string | null;
   note: string | null;
   hasPendingPlateFee: boolean;
   tool: { cylinderQuantity: number; cylinderUnitPrice: number; plateFee: number };

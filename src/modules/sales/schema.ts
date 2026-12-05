@@ -97,6 +97,7 @@ export const salesOrder = sqliteTable(
     designFileAt: integer("design_file_at", { mode: "timestamp" }),
     state: text("state").notNull().default("draft"),
     invoiced: integer("invoiced", { mode: "boolean" }).notNull().default(false),
+    invoiceNumber: text("invoice_number"),
     note: text("note"),
     cylinderQuantity: integer("cylinder_quantity").notNull().default(0),
     cylinderUnitPrice: integer("cylinder_unit_price").notNull().default(0),

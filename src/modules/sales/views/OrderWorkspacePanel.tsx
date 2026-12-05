@@ -398,6 +398,7 @@ export function OrderWorkspacePanel({
             <span>
               Hóa đơn GTGT:{" "}
               <strong>{order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}</strong>
+              {order.invoiceNumber ? ` · ${order.invoiceNumber}` : null}
             </span>
             {permissions.canToggleInvoiced ? (
               <Form method="post">
@@ -405,6 +406,15 @@ export function OrderWorkspacePanel({
                 <input type="hidden" name="id" value={order.id} />
                 <input type="hidden" name="orderId" value={order.id} />
                 <input type="hidden" name="invoiced" value={order.invoiced ? "false" : "true"} />
+                <input
+                  type="text"
+                  name="invoiceNumber"
+                  defaultValue={order.invoiceNumber ?? ""}
+                  placeholder={labelFor("invoice", "invoice_number")}
+                  aria-label={labelFor("invoice", "invoice_number")}
+                  data-testid="sales-invoice-number-input"
+                  disabled={pending}
+                />
                 <button
                   type="submit"
                   className="button button--ghost"

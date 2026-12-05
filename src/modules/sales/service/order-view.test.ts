@@ -18,6 +18,7 @@ const ORDER: StoredOrder = {
   createdAt: new Date("2026-11-01T00:00:00Z"),
   liveChildren: [],
   invoiced: false,
+  invoiceNumber: null,
   note: null,
   cylinderQuantity: 0,
   cylinderUnitPrice: 0,

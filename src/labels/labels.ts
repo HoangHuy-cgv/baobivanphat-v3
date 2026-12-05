@@ -521,6 +521,7 @@ export const LABELS = {
   invoice: {
     all_issued: "Đã xuất đủ",
     all_received: "Đã có đủ",
+    invoice_number: "Số hóa đơn",
     issued: "Đã xuất",
     not_issued: "Chưa xuất",
     not_received: "Chưa có",

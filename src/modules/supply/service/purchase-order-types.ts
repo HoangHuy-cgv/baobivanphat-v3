@@ -76,6 +76,7 @@ export type PurchaseOrderRecord = {
   unit: PurchaseUnit;
   vatRate: number;
   invoiced: boolean;
+  invoiceNumber: string | null;
   note: string | null;
   closedAt: Date | null;
   cancelledAt: Date | null;

@@ -47,6 +47,7 @@ function groupPayables(
       summary: document.summary,
       received: document.received,
       invoiced: document.invoiced,
+      invoiceNumber: document.invoiceNumber ?? null,
       amount: document.amount,
       paid: settled,
       payable,

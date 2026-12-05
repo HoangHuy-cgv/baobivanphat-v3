@@ -699,6 +699,37 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(history.lines?.[0]?.history.length).toBeGreaterThanOrEqual(2);
   });
 
+  it("persists, trims, and clears the invoice number note alongside the invoiced flag", async () => {
+    const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
+    seedPostedReceipt(draft.id, CUSTOMER_PREPAID, 5_076_000, 1);
+    signIn("sales", SELLER);
+    expect((await answered(await confirmOrder(env, request(undefined), draft.id))).status).toBe(200);
+
+    signIn("director");
+    const marked = await answered(
+      await toggleOrderInvoiced(env, request({ invoiced: true, invoiceNumber: "  0001234  " }), draft.id),
+    );
+    expect(marked.status).toBe(200);
+    expect(marked.order?.invoiced).toBe(true);
+    expect(marked.order?.invoiceNumber).toBe("0001234");
+
+    const kept = await answered(await toggleOrderInvoiced(env, request({ invoiced: true }), draft.id));
+    expect(kept.status).toBe(200);
+    expect(kept.order?.invoiceNumber).toBe("0001234");
+
+    const cleared = await answered(await toggleOrderInvoiced(env, request({ invoiced: false }), draft.id));
+    expect(cleared.status).toBe(200);
+    expect(cleared.order?.invoiced).toBe(false);
+    expect(cleared.order?.invoiceNumber).toBeNull();
+    expect(
+      db.prepare("select invoiced, invoice_number from sales_order where id = ?").get(draft.id),
+    ).toEqual({ invoiced: 0, invoice_number: null });
+
+    const history = await answered(await orderHistory(env, request(undefined), draft.id));
+    const fields = ((history.history ?? []) as { field: string }[]).map((entry) => entry.field);
+    expect(fields).toContain("invoice_number");
+  });
+
   it("lets sales attach design on reprint when no v3 history exists, and resolves prior sale design automatically", async () => {
     const first = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }], {
       designFileKey: "design/old.png",

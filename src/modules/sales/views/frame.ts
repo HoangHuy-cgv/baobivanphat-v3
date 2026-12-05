@@ -61,6 +61,7 @@ type OrderRowView = {
   paidLabel: string;
   orderPaidValue: number;
   receivableLabel: string;
+  invoiceNumber: string | null;
   lines: ListLine[];
   searchText: string;
 };
@@ -281,6 +282,7 @@ export function projectOrders(orders: OrderView[], query: string): OrderRowView[
       paidLabel: formatAmount(order.orderPaid),
       orderPaidValue: order.orderPaid,
       receivableLabel: formatAmount(order.orderReceivable),
+      invoiceNumber: order.invoiceNumber ?? null,
       lines: listLines(order.lines),
       searchText,
     });

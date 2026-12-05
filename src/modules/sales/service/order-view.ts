@@ -42,6 +42,7 @@ export type StoredOrder = {
   createdAt: Date;
   liveChildren: LiveChild[];
   invoiced: boolean;
+  invoiceNumber: string | null;
   note: string | null;
   cylinderQuantity: number;
   cylinderUnitPrice: number;
@@ -191,6 +192,7 @@ export function buildOrderView(
     createdAt: order.createdAt.toISOString(),
     hasLiveChildren: order.liveChildren.length > 0,
     invoiced: order.invoiced,
+    invoiceNumber: order.invoiceNumber,
     note: order.note,
     hasPendingPlateFee: options.hasPendingPlateFee ?? false,
     tool,

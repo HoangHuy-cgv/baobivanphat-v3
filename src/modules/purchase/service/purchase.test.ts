@@ -262,6 +262,40 @@ describe("purchase order refusals", () => {
     expect(stored.cancelled_at).not.toBeNull();
   });
 
+  it("persists, trims, and clears the invoice number note on a purchase order", async () => {
+    const order = await orderPurchase();
+    signIn("accountant");
+    const badType = await answered(
+      await togglePurchaseOrderInvoiced(env, req({ invoiced: true, invoiceNumber: 123 }), order.id),
+    );
+    expect(badType).toMatchObject({ status: 400, error: "invalid_purchase_order_state" });
+
+    const marked = await answered(
+      await togglePurchaseOrderInvoiced(env, req({ invoiced: true, invoiceNumber: "  0005678  " }), order.id),
+    );
+    expect(marked.status).toBe(200);
+    expect(
+      db.prepare("select invoiced, invoice_number from purchase_order where id = ?").get(order.id),
+    ).toEqual({ invoiced: 1, invoice_number: "0005678" });
+    const read = po(await answered(await getPurchaseOrder(env, req(), order.id)));
+    expect((read as unknown as { invoiceNumber: string | null }).invoiceNumber).toBe("0005678");
+
+    const kept = await answered(await togglePurchaseOrderInvoiced(env, req({ invoiced: true }), order.id));
+    expect(kept.status).toBe(200);
+    expect(db.prepare("select invoice_number from purchase_order where id = ?").get(order.id)).toEqual({
+      invoice_number: "0005678",
+    });
+
+    const cleared = await answered(await togglePurchaseOrderInvoiced(env, req({ invoiced: false }), order.id));
+    expect(cleared.status).toBe(200);
+    expect(db.prepare("select invoiced, invoice_number from purchase_order where id = ?").get(order.id)).toEqual({
+      invoiced: 0,
+      invoice_number: null,
+    });
+    const changes = await listChanges(env, "purchase_order", order.id);
+    expect(changes.map((entry) => entry.field)).toContain("invoice_number");
+  });
+
   it("refuses an id that names no receipt", async () => {
     signIn("accountant");
     const posted = await answered(await postReceipt(env, req(), "receipt-missing"));
@@ -960,6 +994,32 @@ describe("silk print jobs", () => {
     const invoiced = await answered(await togglePrintJobInvoiced(env, req({ invoiced: true }), job.id));
     expect(invoiced).toMatchObject({ status: 400, error: "invalid_print_job_state" });
     expect(db.prepare("select state, invoiced from print_job where id = ?").get(job.id)).toEqual({ state: "cancel", invoiced: 0 });
+  });
+
+  it("persists, trims, and clears the invoice number note on a print job", async () => {
+    const job = await sentJob();
+    const badType = await answered(
+      await togglePrintJobInvoiced(env, req({ invoiced: true, invoiceNumber: 123 }), job.id),
+    );
+    expect(badType).toMatchObject({ status: 400, error: "invalid_print_job_state" });
+
+    const marked = await answered(
+      await togglePrintJobInvoiced(env, req({ invoiced: true, invoiceNumber: "  0009999  " }), job.id),
+    );
+    expect(marked.status).toBe(200);
+    expect(db.prepare("select invoiced, invoice_number from print_job where id = ?").get(job.id)).toEqual({
+      invoiced: 1,
+      invoice_number: "0009999",
+    });
+    const read = await answered(await getPrintJob(env, req(), job.id));
+    expect((read.printJob as unknown as { invoiceNumber: string | null }).invoiceNumber).toBe("0009999");
+
+    const cleared = await answered(await togglePrintJobInvoiced(env, req({ invoiced: false }), job.id));
+    expect(cleared.status).toBe(200);
+    expect(db.prepare("select invoiced, invoice_number from print_job where id = ?").get(job.id)).toEqual({
+      invoiced: 0,
+      invoice_number: null,
+    });
   });
 
   it("refuses to cancel a print job that already recorded returns", async () => {

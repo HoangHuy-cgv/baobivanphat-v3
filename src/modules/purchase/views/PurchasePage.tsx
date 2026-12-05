@@ -234,10 +234,10 @@ export default function PurchasePage() {
     refresh();
   };
 
-  const handleTogglePoInvoiced = async (orderId: string, invoiced: boolean) => {
+  const handleTogglePoInvoiced = async (orderId: string, invoiced: boolean, invoiceNumber?: string | null | undefined) => {
     const res = await apiFetch(`/api/purchase/orders/${orderId}/invoiced`, {
       method: "POST",
-      json: { invoiced },
+      json: { invoiced, ...(invoiceNumber === undefined ? {} : { invoiceNumber }) },
     });
     if (!res.ok) {
       const body = await tryReadJson<{ error?: string }>(res);

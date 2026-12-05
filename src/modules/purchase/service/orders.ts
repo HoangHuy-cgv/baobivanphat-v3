@@ -306,13 +306,21 @@ export function cancelPurchaseOrder(env: Env, request: Request, id: string): Pro
   });
 }
 
+function parseInvoiceNumber(value: unknown, code: "invalid_purchase_order_state"): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== "string") throw new SupplyError(code, "invoiceNumber is text or null");
+  const trimmed = value.trim();
+  return trimmed === "" ? null : trimmed;
+}
+
 export function togglePurchaseOrderInvoiced(env: Env, request: Request, id: string): Promise<Response> {
   return withSession(env, request, { screen: true, action: "see_supplier_prices_and_payables" }, async (session) => {
     const record = await loadPurchaseOrder(env, id);
     const body = await readBody(request);
     if (typeof body.invoiced !== "boolean") throw new SupplyError("invalid_purchase_order_state", "invoiced is true or false");
     if (record.state === "cancel") throw new SupplyError("invalid_purchase_order_state", `${record.code} is cancelled`);
-    await setPurchaseOrderInvoiced(env, session.actor, record, body.invoiced);
+    await setPurchaseOrderInvoiced(env, session.actor, record, body.invoiced, parseInvoiceNumber(body.invoiceNumber, "invalid_purchase_order_state"));
     return respondWithOrder(env, record.id);
   });
 }

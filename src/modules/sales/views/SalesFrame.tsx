@@ -412,6 +412,7 @@ export function SalesFrame({
               { header: labelFor("field", "status"), value: (row) => row.faceLabel },
               { header: labelFor("money", "goods_amount"), value: (row) => row.amountToCollectValue },
               { header: labelFor("money", "order_paid"), value: (row) => row.orderPaidValue },
+              { header: labelFor("invoice", "invoice_number"), value: (row) => row.invoiceNumber },
             ] satisfies CsvColumn<(typeof rows)[number]>[]
           }
         />

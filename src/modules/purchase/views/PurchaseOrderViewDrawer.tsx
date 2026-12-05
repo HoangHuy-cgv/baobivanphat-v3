@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { Drawer, SmartDate } from "../../platform/public.ts";
 import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
@@ -25,7 +25,7 @@ export function PurchaseOrderViewDrawer({
   onOpenReturn: (orderId: string, receiptId?: string) => void;
   onCloseShort: (orderId: string) => Promise<void>;
   onCancelOrder: (orderId: string, reason: string) => Promise<void>;
-  onToggleInvoiced?: (orderId: string, invoiced: boolean) => Promise<void>;
+  onToggleInvoiced?: (orderId: string, invoiced: boolean, invoiceNumber?: string | null | undefined) => Promise<void>;
 }) {
   const [cancelling, setCancelling] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -33,6 +33,7 @@ export function PurchaseOrderViewDrawer({
   const [receiveLines, setReceiveLines] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const invoiceInputRef = useRef<HTMLInputElement>(null);
 
   if (!isOpen || !order) return null;
 
@@ -278,14 +279,28 @@ export function PurchaseOrderViewDrawer({
         ) : null}
 
         {onToggleInvoiced && order.state !== "cancel" ? (
-          <label className="purchase-checkbox-label">
+          <div className="purchase-invoice-row">
+            <label className="purchase-checkbox-label">
+              <input
+                type="checkbox"
+                checked={order.invoiced}
+                data-testid="po-toggle-invoiced"
+                onChange={(e) => onToggleInvoiced(order.id, e.target.checked, invoiceInputRef.current?.value ?? null)}
+              />
+              {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
+              {order.invoiceNumber ? ` · ${order.invoiceNumber}` : null}
+            </label>
             <input
-              type="checkbox"
-              checked={order.invoiced}
-              onChange={(e) => onToggleInvoiced(order.id, e.target.checked)}
+              key={`${order.id}:${order.invoiceNumber ?? ""}`}
+              ref={invoiceInputRef}
+              type="text"
+              className="purchase-table-input"
+              defaultValue={order.invoiceNumber ?? ""}
+              placeholder={labelFor("invoice", "invoice_number")}
+              aria-label={labelFor("invoice", "invoice_number")}
+              data-testid="po-invoice-number-input"
             />
-            {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
-          </label>
+          </div>
         ) : null}
 
         {errorMsg ? (

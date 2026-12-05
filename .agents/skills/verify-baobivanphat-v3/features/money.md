@@ -8,6 +8,7 @@ The cash hub: ledger, receivables, payables, and accounts on one screen, with vo
 - `cash-receivable` expand receivables per open debt with days owed, oldest first ([money.md §1](../../../docs/business/money.md)).
 - `cash-blowing` track blowing-machine revenue, cost, monthly result, and fund on its own screen ([money.md §6](../../../docs/business/money.md)).
 - `cash-csv-export` download every currently filtered row of the ledger, receivables, payables, and accounts tables as a UTF-8 BOM `.csv` with RFC 4180 escaping and formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`).
+- `cash-invoice-note` enter the optional invoice number note (`Số hóa đơn`) on the receivables table when marking an order invoiced; the payables table displays each stored note, and both CSVs carry the `Số hóa đơn` column ([glossary.md §10](../../../docs/business/glossary.md)).
 - `cash-opening-balance` set each account's stored opening balance on the accounts tab; the account balance reads opening plus the recorded net, and every change writes one `change_log` row ([money.md §1.4](../../../docs/business/money.md)).
 
 ## How to get to it (user POV)

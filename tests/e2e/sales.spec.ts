@@ -568,6 +568,8 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     await accountant.goto(`/sales?open=${rotoId}`);
     await accountant.getByTestId("sales-linked-docs").locator("summary").click();
     await expect(accountant.getByTestId("sales-toggle-invoiced")).toBeVisible();
+    await accountant.getByTestId("sales-invoice-number-input").fill("0001234");
+    await snapArtifact(accountant, "before-invoice-number-note");
     const [invRes] = await Promise.all([
       accountant.waitForResponse(
         (res) =>
@@ -578,6 +580,15 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     ]);
     expect(invRes.status()).toBe(200);
     await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("Đã xuất hóa đơn");
+    await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("0001234");
+    await snapArtifact(accountant, "after-invoice-number-note");
+  });
+
+  await test.step("Invoice number note survives reload", async () => {
+    await accountant.goto(`/sales?open=${rotoId}`);
+    await accountant.getByTestId("sales-linked-docs").locator("summary").click();
+    await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("0001234");
+    await expect(accountant.getByTestId("sales-invoice-number-input")).toHaveValue("0001234");
   });
 
   await test.step("Customer product ownership enforcement: rotoCustA owned by custA refused on custB", async () => {

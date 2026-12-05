@@ -157,18 +157,33 @@ export async function toggleOrderInvoiced(
     const raw = await readJsonRecord(request);
     const invoiced =
       raw !== null && typeof raw.invoiced === "boolean" ? raw.invoiced : !bundle.order.invoiced;
-    if (invoiced !== bundle.order.invoiced) {
+    let invoiceNumber = bundle.order.invoiceNumber;
+    if (!invoiced) {
+      invoiceNumber = null;
+    } else if (raw !== null && Object.hasOwn(raw, "invoiceNumber")) {
+      invoiceNumber = textOrNull(raw.invoiceNumber);
+    }
+    if (invoiced !== bundle.order.invoiced || invoiceNumber !== bundle.order.invoiceNumber) {
       await dbFor(env)
         .update(salesOrder)
-        .set({ invoiced, updatedAt: new Date() })
+        .set({ invoiced, invoiceNumber, updatedAt: new Date() })
         .where(eq(salesOrder.id, bundle.order.id));
-      await recordFields(env, session.actor, "sales_order", bundle.order.id, [
-        {
+      const fields: { field: string; before: string; after: string }[] = [];
+      if (invoiced !== bundle.order.invoiced) {
+        fields.push({
           field: "invoiced",
           before: String(bundle.order.invoiced),
           after: String(invoiced),
-        },
-      ]);
+        });
+      }
+      if (invoiceNumber !== bundle.order.invoiceNumber) {
+        fields.push({
+          field: "invoice_number",
+          before: bundle.order.invoiceNumber ?? "",
+          after: invoiceNumber ?? "",
+        });
+      }
+      await recordFields(env, session.actor, "sales_order", bundle.order.id, fields);
     }
     return reloadOrder(env, orderId);
   } catch (error) {

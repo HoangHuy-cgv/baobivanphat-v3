@@ -174,7 +174,7 @@ export type MoneyCommand =
     }
   | { kind: "cancel-film-purchase"; purchaseId: string; reason: string }
   | { kind: "close-blowing-month"; month: string }
-  | { kind: "toggle-invoiced"; orderId: string; invoiced: boolean };
+  | { kind: "toggle-invoiced"; orderId: string; invoiced: boolean; invoiceNumber?: string | null | undefined };
 
 export type ComposeContext = {
   parties: readonly PartyOption[];

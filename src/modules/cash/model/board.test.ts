@@ -30,6 +30,7 @@ function order(id: string, code: string, receivable = 100): ReceivablePartner["o
     state: "sale",
     summary: "Tui An",
     invoiced: false,
+    invoiceNumber: null,
     delivered: false,
     amountToCollect: receivable,
     paid: 0,

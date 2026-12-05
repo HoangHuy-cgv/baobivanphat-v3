@@ -71,7 +71,11 @@ export const salesIntents: SalesIntentTable = {
     intent: "invoiced",
     method: "POST",
     path: (id) => `/api/sales/orders/${id}/invoiced`,
-    body: (form) => JSON.stringify({ invoiced: form.get("invoiced") === "true" }),
+    body: (form) =>
+      JSON.stringify({
+        invoiced: form.get("invoiced") === "true",
+        ...(form.has("invoiceNumber") ? { invoiceNumber: form.get("invoiceNumber") } : {}),
+      }),
   },
   "cancel-draft": {
     intent: "cancel-draft",

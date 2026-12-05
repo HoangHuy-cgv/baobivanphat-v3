@@ -59,6 +59,7 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
     createdAt: "2026-11-10T04:00:00.000Z",
     hasLiveChildren: false,
     invoiced: false,
+    invoiceNumber: null,
     note: null,
     hasPendingPlateFee: false,
     tool: { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 0 },
