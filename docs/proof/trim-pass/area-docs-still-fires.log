@@ -1,3 +1,0 @@
-$ node scripts/check-area-docs.mjs src/modules/sales/views/QuotationFrame.tsx
-::error::area src/modules/ changed (src/modules/sales/views/QuotationFrame.tsx) without updating src/modules/AGENTS.md
-exit=1 (expect 1: gate still fires)
