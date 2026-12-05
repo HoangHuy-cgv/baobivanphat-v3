@@ -29,10 +29,10 @@ User-POV map of the screens a person touches in Bao Bì Vạn Phát v3. One file
 
 - [Sign in](sign-in.md) — `/sign-in` — Đăng nhập — `tests/e2e/first-sign-in.spec.ts`, `tests/e2e/sign-in-lockout.spec.ts`
 - [Catalog](catalog.md) — `/catalog` — Danh mục — `tests/e2e/partner-master.spec.ts`, `tests/e2e/partner-authority.spec.ts`, `tests/e2e/product-master.spec.ts`, `tests/e2e/product-bom.spec.ts`, `tests/e2e/material-master.spec.ts`, `tests/e2e/employee-master.spec.ts`, `tests/e2e/print-tool-master.spec.ts`, `tests/e2e/catalog-screen-access.spec.ts`, `tests/e2e/concurrent-edit.spec.ts`
-- [Sales orders](sales.md) — `/sales` — Đơn hàng — `tests/e2e/sales.spec.ts`, `tests/e2e/tool-charge.spec.ts`, `tests/e2e/sales-edit-history.spec.ts`, `tests/e2e/offline-graceful.spec.ts`
+- [Sales orders](sales.md) — `/sales` — Đơn hàng — `tests/e2e/sales.spec.ts`, `tests/e2e/tool-charge.spec.ts`, `tests/e2e/sales-edit-history.spec.ts`, `tests/e2e/offline-graceful.spec.ts`, `tests/e2e/table-csv-export.spec.ts`
 - [Quotation requests](quotations.md) — `/quotations` — Xin giá — `tests/e2e/quotations.spec.ts`
 - [Purchasing](purchase.md) — `/purchase` — Mua hàng — `tests/e2e/purchase.spec.ts`, `tests/e2e/purchase-drawer-money.spec.ts`, `tests/e2e/purchase-tui-ngcs-guard.spec.ts`, `tests/e2e/purchase-validation.spec.ts`
 - [Production](production.md) — `/production` — Sản xuất — `tests/e2e/production-board.spec.ts`
 - [Inventory](inventory.md) — `/inventory` — Kho — `tests/e2e/inventory.spec.ts`, `tests/e2e/delivery.spec.ts`
-- [Money](money.md) — `/money` — Tài chính — `tests/e2e/money.spec.ts`
+- [Money](money.md) — `/money` — Tài chính — `tests/e2e/money.spec.ts`, `tests/e2e/money-opening-balances.spec.ts`
 - [Blowing](blowing.md) — `/blowing` — Máy thổi — `tests/e2e/film-trades.spec.ts`, `tests/e2e/blowing-month-close.spec.ts`

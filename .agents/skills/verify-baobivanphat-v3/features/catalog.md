@@ -30,4 +30,4 @@ The master-data hub: partners, materials, products with BOM, print cylinders, an
 - Sales sees only its own customers on the single Đối tác tab; every other tab is hidden, not disabled.
 - Warehouse gets the refusal screen, and the catalog list endpoints refuse it the same way.
 - A product keeps its BOM per product; the silk-screen print price lives on the product for `tui_ngcs` only, and per-kilogram versus per-piece follows the BOM unit — rotogravure cylinder pricing lives on the print tool, not the product.
-- Two people editing the same partner, material, product, or print tool row race safely: the first save wins, the second save answers with a reload notice and changes nothing (`tests/e2e/concurrent-edit.spec.ts`).
+- Two people editing the same partner, material, product, or print tool row race safely: the first save wins, the second save answers with a reload notice and changes nothing. The on-screen reload notice is proved end to end for a partner row (`tests/e2e/concurrent-edit.spec.ts` `@C9`); material, product, and print-tool endpoints prove the same fresh-200 / stale-409 / omitted-token contract in unit tests.
