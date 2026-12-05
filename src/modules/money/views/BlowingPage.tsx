@@ -121,6 +121,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
   function handleMonth(nextMonth: string): void {
     updateParams((next) => {
       next.set("month", nextMonth);
+      next.delete("page");
       next.delete("open");
       next.delete("compose");
       next.delete("panel");
@@ -199,7 +200,7 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
   }
 
   return (
-    <main className={view === "documents" ? "page money-page money-page--docs" : "page money-page"} data-testid="blowing-page">
+    <div className={view === "documents" ? "page money-page money-page--docs" : "page money-page"} data-testid="blowing-page">
       <h1 className="page__title sr-only" data-testid="blowing-title">
         {view === "documents" ? labelFor("screen", "blowing_documents") : labelFor("screen", "blowing_cashbook")}
       </h1>
@@ -315,33 +316,35 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
               query={query}
               onQuery={setQuery}
             />
-            <button
-              type="button"
-              className="money-span__chip"
-              data-testid="blowing-seller-all"
-              aria-pressed={sellerFilter === null}
-              onClick={() => setSellerFilter(null)}
-            >
-              Tất cả
-            </button>
-            <button
-              type="button"
-              className="money-span__chip"
-              data-testid="blowing-seller-van-phat"
-              aria-pressed={sellerFilter === "van_phat"}
-              onClick={() => setSellerFilter(sellerFilter === "van_phat" ? null : "van_phat")}
-            >
-              Vạn Phát
-            </button>
-            <button
-              type="button"
-              className="money-span__chip"
-              data-testid="blowing-seller-tue-nhi"
-              aria-pressed={sellerFilter === "tue_nhi"}
-              onClick={() => setSellerFilter(sellerFilter === "tue_nhi" ? null : "tue_nhi")}
-            >
-              Tuệ Nhi
-            </button>
+            <div className="seg-group" role="group" aria-label={labelFor("field", "film_seller")}>
+              <button
+                type="button"
+                className="seg-btn"
+                data-testid="blowing-seller-all"
+                aria-pressed={sellerFilter === null}
+                onClick={() => setSellerFilter(null)}
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                className="seg-btn"
+                data-testid="blowing-seller-van-phat"
+                aria-pressed={sellerFilter === "van_phat"}
+                onClick={() => setSellerFilter(sellerFilter === "van_phat" ? null : "van_phat")}
+              >
+                Vạn Phát
+              </button>
+              <button
+                type="button"
+                className="seg-btn"
+                data-testid="blowing-seller-tue-nhi"
+                aria-pressed={sellerFilter === "tue_nhi"}
+                onClick={() => setSellerFilter(sellerFilter === "tue_nhi" ? null : "tue_nhi")}
+              >
+                Tuệ Nhi
+              </button>
+            </div>
             <button
               type="button"
               className="button button--primary"
@@ -379,13 +382,21 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
         </p>
       ) : null}
       {view === "cash" ? (
-        <BlowingTable rows={visibleRows} query={query} month={resolved.month} onOpen={handleOpen} />
+        <BlowingTable
+          rows={visibleRows}
+          query={query}
+          month={resolved.month}
+          statusFilter={statusFilter}
+          onOpen={handleOpen}
+        />
       ) : (
         <BlowingDocumentsTable
           outputs={desk.outputs}
           sales={visibleSales}
           trades={visibleTrades}
+          month={resolved.month}
           docTab={docTab}
+          sellerFilter={sellerFilter}
           query={query}
           onOpenSale={handleOpenSale}
           onOpenTrade={handleOpenTrade}
@@ -450,6 +461,6 @@ export default function BlowingPage({ mode = "cash" }: { mode?: "cash" | "docume
           onClose={handleCloseDrawer}
         />
       ) : null}
-    </main>
+    </div>
   );
 }

@@ -1,89 +1,8 @@
-.page--purchase {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  padding: 0;
-  gap: 8px;
-  background: var(--canvas);
-}
-
-.seg-group {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 3px;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  gap: 2px;
-}
-
-.seg-btn {
-  height: 28px;
-  padding: 0 14px;
-  background: transparent;
-  border: none;
-  border-radius: var(--radius-sm);
-  color: var(--text-muted);
-  font-family: var(--font);
-  font-size: var(--text-compact);
-  font-weight: var(--weight-medium);
-  cursor: pointer;
-  transition: all var(--duration-fast) var(--easing);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-}
-
-.seg-btn:hover {
-  color: var(--text);
-}
-
-.seg-btn--active {
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  font-weight: var(--weight-semibold);
-}
-
-.page--purchase .catalog-section .table-wrap--scroll {
-  overflow-y: auto;
-}
-
-.page--purchase .catalog-section .table-wrap--scroll .catalog-table thead th {
-  position: sticky;
-  top: 0;
-  background: var(--canvas);
-  z-index: 1;
-}
-
-.purchase-row--need {
-  background: rgba(251, 191, 36, 0.02);
-}
-
-.purchase-row--need:hover {
-  background: rgba(251, 191, 36, 0.04);
-}
-
 .purchase-empty {
   padding: 64px 16px;
   text-align: center;
   color: var(--text-muted);
   font-size: var(--text-base);
-}
-
-.status-pill {
-  display: inline-block;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: var(--text-compact);
-  font-weight: var(--weight-semibold);
-  line-height: 1.2;
-  white-space: nowrap;
 }
 
 .status-pill--success {
@@ -106,24 +25,28 @@
   color: var(--primary-text);
 }
 
-.inline-progress {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-  margin-top: 2px;
+.purchase-qty-inline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  max-width: 100%;
+  height: 21px;
+  vertical-align: middle;
 }
 
 .inline-progress__bar {
+  display: inline-block;
+  width: 24px;
   height: 3px;
-  width: 100%;
-  max-width: 90px;
+  flex-shrink: 0;
   background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;
   overflow: hidden;
 }
 
 .inline-progress__fill {
+  display: block;
   height: 100%;
   background: var(--primary);
   border-radius: 999px;
@@ -132,27 +55,6 @@
 
 .inline-progress__fill--complete {
   background: var(--success);
-}
-
-.sales-print {
-  width: 32px;
-  height: 32px;
-  border: 0;
-  background: transparent;
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  cursor: pointer;
-  padding: 0;
-  border-radius: var(--radius-sm);
-  transition: background var(--duration-fast) var(--easing), color var(--duration-fast) var(--easing);
-}
-
-.sales-print:hover {
-  background: var(--hover);
-  color: var(--text);
 }
 
 .purchase-drawer-status-bar {

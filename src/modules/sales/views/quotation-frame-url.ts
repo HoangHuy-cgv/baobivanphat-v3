@@ -32,10 +32,12 @@ export function nextQuotationParams(
   if (patch.tab !== undefined) {
     if (patch.tab === DEFAULT_QUOTATION_TAB) next.delete("tab");
     else next.set("tab", patch.tab);
+    next.delete("page");
   }
   if (patch.query !== undefined) {
     if (patch.query === "") next.delete("q");
     else next.set("q", patch.query);
+    next.delete("page");
   }
   if (patch.page !== undefined) {
     if (patch.page <= 1) next.delete("page");

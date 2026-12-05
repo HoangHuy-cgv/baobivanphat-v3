@@ -34,7 +34,7 @@ export function PrintToolToolbar({
           onClick={openCreate}
           data-testid="open-create-print-tool"
         >
-          + {TERM.create_print_tool}
+          {TERM.create_print_tool}
         </button>
       ) : null}
       <Drawer isOpen={open} title={TERM.create_print_tool} onClose={closeCreate}>

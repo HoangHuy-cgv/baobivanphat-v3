@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import { LABELS } from "../../../labels/labels.ts";
@@ -7,7 +8,9 @@ import type { ScrapSaleView } from "./shapes.ts";
 
 function render(sales: ScrapSaleView[]): string {
   return renderToStaticMarkup(
-    <ScrapSalePanel sales={sales} canSell={false} onChanged={async () => {}} />,
+    <MemoryRouter>
+      <ScrapSalePanel sales={sales} canSell={false} onChanged={async () => {}} />
+    </MemoryRouter>,
   );
 }
 

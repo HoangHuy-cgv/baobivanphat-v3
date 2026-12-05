@@ -1,6 +1,6 @@
 import { labelFor } from "../../../labels/index.ts";
-import { CatalogTable, SmartDate } from "../../platform/public.ts";
-import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
+import { CatalogTable, formatTableMoney, Pagination, SmartDate, useTablePage } from "../../platform/public.ts";
+import { formatNumber, purchaseOrderTone } from "./format.ts";
 import type { OrderQueueItem, OrderQueueNeed } from "./types.ts";
 
 export function OrderPurchaseTab({
@@ -28,12 +28,18 @@ export function OrderPurchaseTab({
     return matchSupplier || matchCustomer || matchLines;
   });
 
+  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
+    useTablePage(filtered.length, `order:${query}`);
+  const visible = filtered.slice(start, start + pageSize);
+
   return (
     <section className="catalog-section">
       <CatalogTable
         testId="order-purchase-table"
-        wrapClassName="table-wrap--scroll"
+        wrapRef={wrapRef}
+        padY={padY}
         total={filtered.length}
+        label={labelFor("entity", "purchase_order")}
         headers={[
           <th scope="col" key="date">{labelFor("field", "date")}</th>,
           <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
@@ -43,37 +49,54 @@ export function OrderPurchaseTab({
           <th scope="col" key="amount" className="num">{labelFor("field", "amount")}</th>,
           <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
         ]}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "24%" }} />
+            <col style={{ width: "13%" }} />
+            <col style={{ width: "14%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "11%" }} />
+          </colgroup>
+        }
       >
-        {filtered.map((item) => {
+        {visible.map((item) => {
           if (item.kind === "need") {
             const totalQty = item.lines.reduce((acc, l) => acc + l.quantity, 0);
             const unit = item.lines[0]?.unit ? ` ${labelFor("unit", item.lines[0].unit)}` : "";
+            const productNames = item.lines.map((l) => l.name).join(", ");
+            const isMissingRoute = item.blockedBy === "missing_route";
             return (
               <tr
                 key={`need-${item.salesOrder.id}`}
-                className="catalog-table__row purchase-row--need"
+                className={isMissingRoute ? undefined : "catalog-table__row"}
                 data-testid={`need-row-${item.salesOrder.id}`}
+                onClick={isMissingRoute ? undefined : () => onCreateFromNeed(item)}
               >
-                <td><SmartDate at={item.createdAt} /></td>
-                <td>{item.salesOrder.customer.name}</td>
-                <td>{item.lines.map((l) => l.name).join(", ")}</td>
+                <td className="cell-muted"><SmartDate at={item.createdAt} /></td>
+                <td className="cell-primary" title={item.salesOrder.customer.name}>{item.salesOrder.customer.name}</td>
+                <td title={productNames}>{productNames}</td>
                 <td className="num">
                   {formatNumber(totalQty)}
                   {unit}
                 </td>
-                <td>—</td>
-                <td className="num">—</td>
+                <td><span className="cell-faint">—</span></td>
+                <td className="num"><span className="cell-faint">—</span></td>
                 <td className="center">
-                  {item.blockedBy === "missing_route" ? (
+                  {isMissingRoute ? (
                     <span className="status-pill status-pill--warning">
                       {labelFor("error", "missing_route")}
                     </span>
                   ) : (
                     <button
                       type="button"
-                      className="button button--secondary purchase-btn-inline"
+                      className="button button--secondary table-action-btn"
                       data-testid="need-create-po-btn"
-                      onClick={() => onCreateFromNeed(item)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onCreateFromNeed(item);
+                      }}
                     >
                       {labelFor("action", "create_purchase_order")}
                     </button>
@@ -88,6 +111,7 @@ export function OrderPurchaseTab({
           const totalNetReceived = order.lines.reduce((acc, l) => acc + l.netReceived, 0);
           const ratio = totalOrdered > 0 ? Math.min(100, Math.round((totalNetReceived / totalOrdered) * 100)) : 0;
           const unit = order.lines[0]?.unit ? ` ${labelFor("unit", order.lines[0].unit)}` : "";
+          const productNames = order.lines.map((l) => l.name).join(", ");
 
           return (
             <tr
@@ -96,25 +120,30 @@ export function OrderPurchaseTab({
               data-testid={`po-row-${order.id}`}
               onClick={() => onSelectOrder(order.id)}
             >
-              <td><SmartDate at={order.createdAt} /></td>
-              <td>{order.customer?.name ?? "—"}</td>
-              <td>{order.lines.map((l) => l.name).join(", ")}</td>
+              <td className="cell-muted"><SmartDate at={order.createdAt} /></td>
+              <td className="cell-primary" title={order.customer?.name || undefined}>
+                {order.customer?.name ?? <span className="cell-faint">—</span>}
+              </td>
+              <td title={productNames}>{productNames}</td>
               <td className="num">
-                <div>
-                  {formatNumber(totalOrdered)}
-                  {unit}
-                </div>
-                <div className="inline-progress">
-                  <div className="inline-progress__bar">
-                    <div
+                <span
+                  className="purchase-qty-inline"
+                  title={`Đã nhận ${formatNumber(totalNetReceived)} / ${formatNumber(totalOrdered)}${unit}`}
+                >
+                  <span>
+                    {formatNumber(totalOrdered)}
+                    {unit}
+                  </span>
+                  <span className="inline-progress__bar">
+                    <span
                       className={`inline-progress__fill${ratio >= 100 ? " inline-progress__fill--complete" : ""}`}
                       style={{ width: `${ratio}%` }}
                     />
-                  </div>
-                </div>
+                  </span>
+                </span>
               </td>
-              <td>{order.supplier.name}</td>
-              <td className="num">{formatMoney(order.amount)}</td>
+              <td title={order.supplier.name}>{order.supplier.name}</td>
+              <td className="num">{formatTableMoney(order.amount) ?? <span className="cell-faint">—</span>}</td>
               <td className="center">
                 <span className={`status-pill status-pill--${purchaseOrderTone(order.state)}`}>
                   {labelFor("purchase_order_state", order.state)}
@@ -124,6 +153,13 @@ export function OrderPurchaseTab({
           );
         })}
       </CatalogTable>
+      <Pagination
+        testId="order-purchase-pagination"
+        safePage={safePage}
+        pageCount={pageCount}
+        pageItems={pageItems}
+        onPageChange={setPage}
+      />
     </section>
   );
 }

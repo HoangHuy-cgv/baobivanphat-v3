@@ -10,7 +10,7 @@ The pricing queue for items with no catalog price: sales or accounting requests,
 
 ## How to get to it (user POV)
 
-- Sign in as sales, accountant, or director; open the Xin giá sidebar entry; the pending-price queue appears with its pinned header.
+- Sign in as sales, accountant, or director; open the Xin giá sidebar entry; the pending-price queue opens fitted to the viewport with pagination when rows exceed one screen.
 
 ## Driving it with control-v3
 

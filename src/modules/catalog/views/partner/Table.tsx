@@ -33,13 +33,21 @@ export function PartnerTable({
       headers={[
         <th scope="col" key="partner">{LABEL.partner}</th>,
         <th scope="col" key="partner-class">{labelFor("field", "partner_class")}</th>,
-        <th scope="col" key="terms" style={{ width: "150px" }}>
+        <th scope="col" key="terms">
           Điều khoản
         </th>,
-        <th scope="col" key="salesperson" style={{ width: "180px" }}>
+        <th scope="col" key="salesperson">
           Phụ trách
         </th>,
       ]}
+      colgroup={
+        <colgroup>
+          <col style={{ width: "40%" }} />
+          <col style={{ width: "20%" }} />
+          <col style={{ width: "18%" }} />
+          <col style={{ width: "22%" }} />
+        </colgroup>
+      }
     >
       {partners.map((partner) => {
         const roles = rolesOf(partner);
@@ -47,6 +55,7 @@ export function PartnerTable({
           (person) => person.id === partner.customer?.salespersonId,
         );
         const listClass = partnerListClass(partner);
+        const termsLabel = partnerTermsLabel(partner, redactSupplier);
         return (
           <tr
             key={partner.id}
@@ -58,16 +67,22 @@ export function PartnerTable({
             data-partner-status={partner.status}
             onClick={() => onSelect(partner)}
           >
-            <td>
-              <span className="partner-table__name">{partner.name}</span>
+            <td title={partner.name}>
+              <span className="cell-primary">{partner.name}</span>
             </td>
-            <td>{listClass === "none" ? "—" : PARTNER_LIST_LABEL[listClass]}</td>
             <td>
-              <span className="partner-table__terms">
-                {partnerTermsLabel(partner, redactSupplier)}
-              </span>
+              {listClass === "none" ? (
+                <span className="cell-faint">—</span>
+              ) : (
+                PARTNER_LIST_LABEL[listClass]
+              )}
             </td>
-            <td>{salesperson ? salesperson.name : "—"}</td>
+            <td title={termsLabel === "—" ? undefined : termsLabel}>
+              {termsLabel === "—" ? <span className="cell-faint">—</span> : termsLabel}
+            </td>
+            <td title={salesperson?.name}>
+              {salesperson ? salesperson.name : <span className="cell-faint">—</span>}
+            </td>
           </tr>
         );
       })}

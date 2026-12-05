@@ -1,7 +1,16 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router";
 
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, CatalogTable, Drawer, SmartDate, tryReadJson } from "../../platform/public.ts";
+import {
+  apiFetch,
+  CatalogTable,
+  Drawer,
+  Pagination,
+  SmartDate,
+  tryReadJson,
+  useTablePage,
+} from "../../platform/public.ts";
 import type {
   DeliveryBoard,
   DeliveryCandidate,
@@ -98,10 +107,24 @@ export function DeliveryPanel({
   onChanged: () => Promise<void>;
 }) {
   const [tab, setTab] = useState<"candidates" | "notes">("candidates");
+  const [, setParams] = useSearchParams();
   const [draftOrderId, setDraftOrderId] = useState<string | null>(null);
   const [noteId, setNoteId] = useState<string | null>(null);
   const candidate = board.candidates.find((entry) => entry.orderId === draftOrderId) ?? null;
   const note = board.notes.find((entry) => entry.id === noteId) ?? null;
+
+  function selectTab(nextTab: "candidates" | "notes") {
+    setTab(nextTab);
+    setParams(
+      (prev) => {
+        if (!prev.has("page")) return prev;
+        const next = new URLSearchParams(prev);
+        next.delete("page");
+        return next;
+      },
+      { replace: true },
+    );
+  }
 
   return (
     <>
@@ -112,7 +135,7 @@ export function DeliveryPanel({
           className="tabs__tab"
           aria-selected={tab === "candidates"}
           data-testid="delivery-tab-candidates"
-          onClick={() => setTab("candidates")}
+          onClick={() => selectTab("candidates")}
         >
           {labelFor("field", "delivery_candidates")}
         </button>
@@ -122,98 +145,15 @@ export function DeliveryPanel({
           className="tabs__tab"
           aria-selected={tab === "notes"}
           data-testid="delivery-tab-notes"
-          onClick={() => setTab("notes")}
+          onClick={() => selectTab("notes")}
         >
           {labelFor("field", "delivery_notes")}
         </button>
       </div>
       {tab === "candidates" ? (
-        <section className="catalog-section">
-          <CatalogTable
-            testId="delivery-candidates-table"
-            total={board.candidates.length}
-            headers={[
-              <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
-              <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
-              <th scope="col" key="payment">{labelFor("field", "payment_mode")}</th>,
-              <th scope="col" key="product">{labelFor("field", "product_name")}</th>,
-              <th scope="col" key="ordered" className="num">{labelFor("field", "quantity")}</th>,
-              <th scope="col" key="produced" className="num">{labelFor("field", "produced_quantity")}</th>,
-              <th scope="col" key="delivered" className="num">{labelFor("field", "delivered_quantity")}</th>,
-              <th scope="col" key="deliverable" className="num">{labelFor("field", "deliverable_quantity")}</th>,
-              <th scope="col" key="blocked" className="center">{labelFor("field", "status")}</th>,
-            ]}
-          >
-            {board.candidates.map((entry) => (
-              <tr
-                key={entry.orderId}
-                className="catalog-table__row"
-                data-testid={`delivery-candidate-${entry.orderId}`}
-                data-blocked={entry.blocked ?? "ready"}
-                onClick={() => setDraftOrderId(entry.orderId)}
-              >
-                <td>{entry.orderCode}</td>
-                <td>{entry.customerName}</td>
-                <td>{labelFor("payment_mode", entry.paymentMode)}</td>
-                <td>{lineProducts(entry.lines)}</td>
-                <td className="num">{quantities(entry.lines.map((line) => line.ordered))}</td>
-                <td className="num">{quantities(entry.lines.map((line) => line.produced))}</td>
-                <td className="num">{quantities(entry.lines.map((line) => line.delivered))}</td>
-                <td className="num">{quantities(entry.lines.map((line) => line.deliverable))}</td>
-                <td className="center">
-                  <span
-                    className={`inventory-pill inventory-pill--${entry.blocked === null ? "success" : "danger"}`}
-                  >
-                    {entry.blocked === null
-                      ? labelFor("delivery_block", "ready")
-                      : labelFor("delivery_block", entry.blocked)}
-                  </span>
-                </td>
-              </tr>
-            ))}
-          </CatalogTable>
-        </section>
+        <DeliveryCandidatesTable candidates={board.candidates} onSelect={setDraftOrderId} />
       ) : (
-        <section className="catalog-section">
-          <CatalogTable
-            testId="delivery-notes-table"
-            total={board.notes.length}
-            headers={[
-              <th scope="col" key="code">{labelFor("field", "delivery_code")}</th>,
-              <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
-              <th scope="col" key="state">{labelFor("field", "status")}</th>,
-              <th scope="col" key="created">{labelFor("field", "created_date")}</th>,
-              <th scope="col" key="photo">{labelFor("field", "proof_photo")}</th>,
-            ]}
-          >
-            {board.notes.map((entry) => (
-              <tr
-                key={entry.id}
-                className="catalog-table__row"
-                data-testid={`delivery-note-${entry.id}`}
-                onClick={() => setNoteId(entry.id)}
-              >
-                <td>{entry.code}</td>
-                <td>{entry.orderCode}</td>
-                <td>{labelFor("delivery_state", entry.state)}</td>
-                <td>
-                  <SmartDate at={entry.createdAt} />
-                </td>
-                <td>
-                  {entry.photoKey === null ? (
-                    "—"
-                  ) : (
-                    <img
-                      className="inventory-delivery__thumb"
-                      src={"/api/inventory/photos/" + encodeURIComponent(entry.photoKey)}
-                      alt=""
-                    />
-                  )}
-                </td>
-              </tr>
-            ))}
-          </CatalogTable>
-        </section>
+        <DeliveryNotesTable notes={board.notes} onSelect={setNoteId} />
       )}
       {candidate === null ? null : (
         <CandidateDrawer
@@ -222,7 +162,7 @@ export function DeliveryPanel({
           onClose={() => setDraftOrderId(null)}
           onSaved={async () => {
             await onChanged();
-            setTab("notes");
+            selectTab("notes");
             setDraftOrderId(null);
           }}
         />
@@ -235,6 +175,163 @@ export function DeliveryPanel({
         />
       )}
     </>
+  );
+}
+
+function DeliveryCandidatesTable({
+  candidates,
+  onSelect,
+}: {
+  candidates: DeliveryCandidate[];
+  onSelect: (orderId: string) => void;
+}) {
+  const page = useTablePage(candidates.length, "delivery-candidates");
+  const visible = candidates.slice(page.start, page.start + page.pageSize);
+
+  return (
+    <section className="catalog-section">
+      <CatalogTable
+        testId="delivery-candidates-table"
+        wrapRef={page.wrapRef}
+        padY={page.padY}
+        total={candidates.length}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "11%" }} />
+            <col style={{ width: "10%" }} />
+          </colgroup>
+        }
+        headers={[
+          <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
+          <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
+          <th scope="col" key="payment">{labelFor("field", "payment_mode")}</th>,
+          <th scope="col" key="product">{labelFor("field", "product_name")}</th>,
+          <th scope="col" key="ordered" className="num">{labelFor("field", "quantity")}</th>,
+          <th scope="col" key="produced" className="num">{labelFor("field", "produced_quantity")}</th>,
+          <th scope="col" key="delivered" className="num">{labelFor("field", "delivered_quantity")}</th>,
+          <th scope="col" key="deliverable" className="num">{labelFor("field", "deliverable_quantity")}</th>,
+          <th scope="col" key="blocked" className="center">{labelFor("field", "status")}</th>,
+        ]}
+      >
+        {visible.map((entry) => {
+          const products = lineProducts(entry.lines);
+          return (
+            <tr
+              key={entry.orderId}
+              className="catalog-table__row"
+              data-testid={`delivery-candidate-${entry.orderId}`}
+              data-blocked={entry.blocked ?? "ready"}
+              onClick={() => onSelect(entry.orderId)}
+            >
+              <td>{entry.orderCode}</td>
+              <td className="cell-primary" title={entry.customerName}>{entry.customerName}</td>
+              <td>{labelFor("payment_mode", entry.paymentMode)}</td>
+              <td title={products}>{products}</td>
+              <td className="num">{quantities(entry.lines.map((line) => line.ordered))}</td>
+              <td className="num">{quantities(entry.lines.map((line) => line.produced))}</td>
+              <td className="num">{quantities(entry.lines.map((line) => line.delivered))}</td>
+              <td className="num">{quantities(entry.lines.map((line) => line.deliverable))}</td>
+              <td className="center">
+                <span
+                  className={`inventory-pill inventory-pill--${entry.blocked === null ? "success" : "danger"}`}
+                >
+                  {entry.blocked === null
+                    ? labelFor("delivery_block", "ready")
+                    : labelFor("delivery_block", entry.blocked)}
+                </span>
+              </td>
+            </tr>
+          );
+        })}
+      </CatalogTable>
+      <Pagination
+        safePage={page.safePage}
+        pageCount={page.pageCount}
+        pageItems={page.pageItems}
+        onPageChange={page.setPage}
+        testId="delivery-candidates-pagination"
+      />
+    </section>
+  );
+}
+
+function DeliveryNotesTable({
+  notes,
+  onSelect,
+}: {
+  notes: DeliveryNoteView[];
+  onSelect: (noteId: string) => void;
+}) {
+  const page = useTablePage(notes.length, "delivery-notes");
+  const visible = notes.slice(page.start, page.start + page.pageSize);
+
+  return (
+    <section className="catalog-section">
+      <CatalogTable
+        testId="delivery-notes-table"
+        wrapRef={page.wrapRef}
+        padY={page.padY}
+        total={notes.length}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "22%" }} />
+            <col style={{ width: "20%" }} />
+            <col style={{ width: "18%" }} />
+          </colgroup>
+        }
+        headers={[
+          <th scope="col" key="code">{labelFor("field", "delivery_code")}</th>,
+          <th scope="col" key="order">{labelFor("field", "order_code")}</th>,
+          <th scope="col" key="state">{labelFor("field", "status")}</th>,
+          <th scope="col" key="created">{labelFor("field", "created_date")}</th>,
+          <th scope="col" key="photo">{labelFor("field", "proof_photo")}</th>,
+        ]}
+      >
+        {visible.map((entry) => (
+          <tr
+            key={entry.id}
+            className="catalog-table__row"
+            data-testid={`delivery-note-${entry.id}`}
+            onClick={() => onSelect(entry.id)}
+          >
+            <td className="cell-primary">{entry.code}</td>
+            <td>{entry.orderCode}</td>
+            <td>{labelFor("delivery_state", entry.state)}</td>
+            <td className="cell-muted">
+              <SmartDate at={entry.createdAt} />
+            </td>
+            <td>
+              {entry.photoKey === null ? (
+                "—"
+              ) : (
+                <img
+                  className="inventory-delivery__thumb"
+                  src={"/api/inventory/photos/" + encodeURIComponent(entry.photoKey)}
+                  alt=""
+                  title={labelFor("field", "proof_photo")}
+                />
+              )}
+            </td>
+          </tr>
+        ))}
+      </CatalogTable>
+      <Pagination
+        safePage={page.safePage}
+        pageCount={page.pageCount}
+        pageItems={page.pageItems}
+        onPageChange={page.setPage}
+        testId="delivery-notes-pagination"
+      />
+    </section>
   );
 }
 

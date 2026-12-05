@@ -411,7 +411,7 @@ test("Y13 blowing film sale reload re-reads the stored row and amount", { tag: [
   await page.reload();
   await expect(page.getByText(code).first()).toBeVisible();
   await expect(page.getByTestId("blowing-sale-row").filter({ hasText: code }).first()).toContainText(
-    "1.080.000 đ",
+    "1.080.000",
   );
   await page.screenshot({ path: path.join(test.info().outputDir, "film-trades-sale-reload-reread.png"), fullPage: true });
 

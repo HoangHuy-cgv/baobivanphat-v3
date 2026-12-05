@@ -31,7 +31,7 @@ export function MaterialToolbar({
           onClick={openCreate}
           data-testid="open-create-material"
         >
-          + {TERM.create_material}
+          {TERM.create_material}
         </button>
       ) : null}
       <Drawer isOpen={open} title={TERM.create_material} onClose={closeCreate}>

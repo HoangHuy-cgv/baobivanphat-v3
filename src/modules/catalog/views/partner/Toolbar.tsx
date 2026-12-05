@@ -39,7 +39,7 @@ export function PartnerToolbar({
           onClick={openCreate}
           data-testid="open-create-partner"
         >
-          + {TERM.create_partner}
+          {TERM.create_partner}
         </button>
       ) : null}
       <Drawer isOpen={open} title={TERM.create_partner} onClose={closeCreate}>

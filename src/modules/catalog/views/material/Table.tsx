@@ -31,6 +31,14 @@ export function MaterialTable({
         <th scope="col" key="material-spec">{labelFor("field", "material_spec")}</th>,
         <th scope="col" key="unit">{labelFor("field", "unit")}</th>,
       ]}
+      colgroup={
+        <colgroup>
+          <col style={{ width: "36%" }} />
+          <col style={{ width: "22%" }} />
+          <col style={{ width: "28%" }} />
+          <col style={{ width: "14%" }} />
+        </colgroup>
+      }
     >
       {materials.map((material) => (
         <tr
@@ -42,10 +50,26 @@ export function MaterialTable({
           data-item-id={material.id}
           onClick={() => onSelect(material)}
         >
-          <td>{material.name}</td>
-          <td>{material.group === null ? "—" : MATERIAL_GROUP_LABEL[material.group]}</td>
-          <td>{material.spec ?? "—"}</td>
-          <td>{material.unit === null ? "—" : MATERIAL_UNIT_LABEL[material.unit]}</td>
+          <td title={material.name}>
+            <span className="cell-primary">{material.name}</span>
+          </td>
+          <td>
+            {material.group === null ? (
+              <span className="cell-faint">—</span>
+            ) : (
+              MATERIAL_GROUP_LABEL[material.group]
+            )}
+          </td>
+          <td title={material.spec ?? undefined}>
+            {material.spec ?? <span className="cell-faint">—</span>}
+          </td>
+          <td>
+            {material.unit === null ? (
+              <span className="cell-faint">—</span>
+            ) : (
+              MATERIAL_UNIT_LABEL[material.unit]
+            )}
+          </td>
         </tr>
       ))}
     </CatalogTable>

@@ -12,6 +12,7 @@ import { readScreenMe, ScreenRefusal } from "../../access/public.ts";
 import {
   apiFetch,
   CatalogTable,
+  formatTableMoney,
   Pagination,
   readJson,
   SearchField,
@@ -162,11 +163,6 @@ function formatNumber(value: number | null): string {
   return new Intl.NumberFormat("vi-VN").format(value);
 }
 
-function formatValue(value: number | null): string {
-  if (value === null) return "—";
-  return `${new Intl.NumberFormat("vi-VN").format(value)} đ`;
-}
-
 export default function InventoryPage() {
   return <InventoryWorkspace scope="van_phat" />;
 }
@@ -198,12 +194,11 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const rows = balance?.rows ?? [];
   const scopedScrapSales = data.allowed ? data.scrapSales.filter((entry) => entry.warehouse === scope) : [];
   const showsTable = view === "stock";
-  const page = useTablePage(rows.length, `${scope}:${period}:${view}:${group}:${search}`);
-  const visible = rows.slice(page.start, page.start + page.pageSize);
   const busy = navigation.state === "loading" || openingCardId !== null;
 
   function setView(next: { view?: InventoryView; period?: InventoryPeriod; group?: StockGroup; search?: string }) {
     const query = new URLSearchParams(params);
+    query.delete("page");
     const nextView = next.view ?? view;
     const nextPeriod = next.period ?? period;
     const nextGroup = next.group ?? group;
@@ -249,9 +244,11 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   }
 
   return (
-    <main className="page page--inventory" data-testid="inventory-page">
+    <div className="page page--inventory" data-testid="inventory-page">
       <div className="catalog-toolbar">
-        <h1 className="page__title sr-only" data-testid="inventory-title">{labelFor("screen", "inventory")}</h1>
+        <h1 className="page__title sr-only" data-testid="inventory-title">
+          {isBlowing ? "Kho máy thổi" : labelFor("screen", "inventory")}
+        </h1>
         {isBlowing ? (
           <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
             <button
@@ -370,74 +367,14 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
         />
       ) : null}
       {showsTable ? (
-      <section className="catalog-section" aria-busy={busy}>
-        <CatalogTable
-          testId="inventory-table"
-          wrapRef={page.wrapRef}
-          padY={page.padY}
-          total={rows.length}
-          headers={[
-            <th scope="col" key="stock-item">{labelFor("field", "stock_item")}</th>,
-            <th scope="col" key="unit">{labelFor("field", "unit")}</th>,
-            <th scope="col" key="opening-quantity" className="num">{labelFor("field", "opening_quantity")}</th>,
-            <th scope="col" key="in-quantity" className="num">{labelFor("field", "in_quantity")}</th>,
-            <th scope="col" key="out-quantity" className="num">{labelFor("field", "out_quantity")}</th>,
-            <th scope="col" key="closing-quantity" className="num">{labelFor("field", "closing_quantity")}</th>,
-            <th scope="col" key="incoming-quantity" className="num">{labelFor("field", "incoming_quantity")}</th>,
-            <th scope="col" key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
-            <th scope="col" key="closing-value" className="num">{labelFor("field", "closing_value")}</th>,
-            <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
-          ]}
-          colgroup={
-            <colgroup>
-              <col style={{ width: "23%" }} />
-              <col style={{ width: "8%" }} />
-              <col style={{ width: "9%" }} />
-              <col style={{ width: "8%" }} />
-              <col style={{ width: "8%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "8%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "10%" }} />
-              <col style={{ width: "6%" }} />
-            </colgroup>
-          }
-        >
-          {visible.map((row) => (
-            <tr
-              key={`${row.id}|${row.warehouse}`}
-              className="catalog-table__row"
-              data-testid={`inventory-row-${row.id}`}
-              data-warehouse={row.warehouse}
-              onClick={() => {
-                void loadCard(row);
-              }}
-            >
-              <td>{row.name}</td>
-              <td>{labelFor("unit", row.unit)}</td>
-              <td className="num">{formatNumber(row.openingQuantity)}</td>
-              <td className="num">{formatNumber(row.inQuantity)}</td>
-              <td className="num">{formatNumber(row.outQuantity)}</td>
-              <td className="num">{formatNumber(row.closingQuantity)}</td>
-              <td className="num">{row.incomingQuantity === 0 ? "—" : formatNumber(row.incomingQuantity)}</td>
-              <td className="num">{formatValue(row.unitPrice)}</td>
-              <td className="num">{formatValue(row.closingValue)}</td>
-              <td className="center">
-                <span className={`inventory-pill inventory-pill--${statusTone(row.status)}`}>
-                  {labelFor("stock_status", row.status)}
-                </span>
-              </td>
-            </tr>
-          ))}
-        </CatalogTable>
-        <Pagination
-          safePage={page.safePage}
-          pageCount={page.pageCount}
-          pageItems={page.pageItems}
-          onPageChange={page.setPage}
-          testId="inventory-pagination"
+        <StockBalanceTable
+          rows={rows}
+          queryKey={`${scope}:${period}:${group}:${search}`}
+          busy={busy}
+          onSelectRow={(row) => {
+            void loadCard(row);
+          }}
         />
-      </section>
       ) : null}
       {view === "scrap" && data.canSellScrap ? (
         <ScrapSalePanel
@@ -468,6 +405,90 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           onAdjusted={() => refreshAfterAdjust(card)}
         />
       )}
-    </main>
+    </div>
+  );
+}
+
+function StockBalanceTable({
+  rows,
+  queryKey,
+  busy,
+  onSelectRow,
+}: {
+  rows: StockBalanceRow[];
+  queryKey: string;
+  busy: boolean;
+  onSelectRow: (row: StockBalanceRow) => void;
+}) {
+  const page = useTablePage(rows.length, queryKey);
+  const visible = rows.slice(page.start, page.start + page.pageSize);
+
+  return (
+    <section className="catalog-section" aria-busy={busy}>
+      <CatalogTable
+        testId="inventory-table"
+        wrapRef={page.wrapRef}
+        padY={page.padY}
+        total={rows.length}
+        headers={[
+          <th scope="col" key="stock-item">{labelFor("field", "stock_item")}</th>,
+          <th scope="col" key="unit">{labelFor("field", "unit")}</th>,
+          <th scope="col" key="opening-quantity" className="num">{labelFor("field", "opening_quantity")}</th>,
+          <th scope="col" key="in-quantity" className="num">{labelFor("field", "in_quantity")}</th>,
+          <th scope="col" key="out-quantity" className="num">{labelFor("field", "out_quantity")}</th>,
+          <th scope="col" key="closing-quantity" className="num">{labelFor("field", "closing_quantity")}</th>,
+          <th scope="col" key="incoming-quantity" className="num">{labelFor("field", "incoming_quantity")}</th>,
+          <th scope="col" key="unit-price" className="num">{labelFor("field", "unit_price")}</th>,
+          <th scope="col" key="closing-value" className="num">{labelFor("field", "closing_value")}</th>,
+          <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
+        ]}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "9%" }} />
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "10%" }} />
+            <col style={{ width: "9%" }} />
+          </colgroup>
+        }
+      >
+        {visible.map((row) => (
+          <tr
+            key={`${row.id}|${row.warehouse}`}
+            className="catalog-table__row"
+            data-testid={`inventory-row-${row.id}`}
+            data-warehouse={row.warehouse}
+            onClick={() => onSelectRow(row)}
+          >
+            <td className="cell-primary" title={row.name}>{row.name}</td>
+            <td>{labelFor("unit", row.unit)}</td>
+            <td className="num">{formatNumber(row.openingQuantity)}</td>
+            <td className="num">{formatNumber(row.inQuantity)}</td>
+            <td className="num">{formatNumber(row.outQuantity)}</td>
+            <td className="num">{formatNumber(row.closingQuantity)}</td>
+            <td className="num">{row.incomingQuantity === 0 ? "—" : formatNumber(row.incomingQuantity)}</td>
+            <td className="num">{formatTableMoney(row.unitPrice) ?? <span className="cell-faint">—</span>}</td>
+            <td className="num">{formatTableMoney(row.closingValue) ?? <span className="cell-faint">—</span>}</td>
+            <td className="center">
+              <span className={`inventory-pill inventory-pill--${statusTone(row.status)}`}>
+                {labelFor("stock_status", row.status)}
+              </span>
+            </td>
+          </tr>
+        ))}
+      </CatalogTable>
+      <Pagination
+        safePage={page.safePage}
+        pageCount={page.pageCount}
+        pageItems={page.pageItems}
+        onPageChange={page.setPage}
+        testId="inventory-pagination"
+      />
+    </section>
   );
 }

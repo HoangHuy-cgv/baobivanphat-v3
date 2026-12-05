@@ -33,9 +33,18 @@ export function EmployeePanel({
           <th scope="col" key="employee">{EMPLOYEE_LABEL.employee}</th>,
           <th scope="col" key="phone-number">{EMPLOYEE_LABEL.phone_number}</th>,
           <th scope="col" key="role">{EMPLOYEE_LABEL.role}</th>,
-          <th scope="col" key="status" className="center" style={{ width: "140px" }}>{EMPLOYEE_LABEL.status}</th>,
-          <th scope="col" key="action" className="center" style={{ width: "120px" }}>{EMPLOYEE_LABEL.action}</th>,
+          <th scope="col" key="status" className="center">{EMPLOYEE_LABEL.status}</th>,
+          <th scope="col" key="action" className="center">{EMPLOYEE_LABEL.action}</th>,
         ]}
+        colgroup={
+          <colgroup>
+            <col style={{ width: "28%" }} />
+            <col style={{ width: "18%" }} />
+            <col style={{ width: "22%" }} />
+            <col style={{ width: "16%" }} />
+            <col style={{ width: "16%" }} />
+          </colgroup>
+        }
       >
         {employees.map((employee) => (
           <tr
@@ -45,8 +54,8 @@ export function EmployeePanel({
             data-employee-id={employee.id}
             onClick={() => onSelect(employee)}
           >
-            <td>
-              <span className="partner-table__name">{employee.name}</span>
+            <td title={employee.name}>
+              <span className="cell-primary">{employee.name}</span>
             </td>
             <td>{employee.phone}</td>
             <td>{ROLE_LABEL[employee.role]}</td>
@@ -72,8 +81,7 @@ export function EmployeePanel({
                   <input type="hidden" name="phone" value={employee.phone} />
                   <button
                     type="submit"
-                    className="button button--secondary"
-                    style={{ padding: "4px 10px", fontSize: "12px", height: "auto" }}
+                    className="button button--secondary table-action-btn"
                     aria-label={EMPLOYEE_LABEL.unlock_locked_account}
                     title={EMPLOYEE_LABEL.unlock_locked_account}
                     data-testid="unlock-account"
@@ -82,7 +90,7 @@ export function EmployeePanel({
                   </button>
                 </Form>
               ) : (
-                <span style={{ color: "var(--text-muted)" }}>—</span>
+                <span className="cell-faint">—</span>
               )}
             </td>
           </tr>

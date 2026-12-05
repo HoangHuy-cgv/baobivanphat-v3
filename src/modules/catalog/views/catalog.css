@@ -92,13 +92,6 @@
   color: var(--text-body);
 }
 
-.page--catalog {
-  flex: 1;
-  min-height: 0;
-  overflow: hidden;
-  gap: 8px;
-}
-
 .catalog-panel {
   flex: 1;
   min-height: 0;
@@ -112,27 +105,6 @@
 .catalog-panel--fit {
   overflow: hidden;
   padding-bottom: 0;
-}
-
-.partner-table__name {
-  font-weight: var(--weight-medium);
-  color: var(--text);
-}
-
-.partner-table__terms {
-  color: var(--text);
-}
-
-.status-badge {
-  display: inline;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  font-size: var(--text-base);
-  font-weight: var(--weight-medium);
-  line-height: 1.2;
-  white-space: nowrap;
 }
 
 .status-badge--active {

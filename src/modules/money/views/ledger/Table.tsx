@@ -1,18 +1,20 @@
-import { CatalogTable, Pagination, SmartDate, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, Pagination, SmartDate, formatTableMoney, useTablePage } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import type { LedgerRow } from "../../../cash/public.ts";
-import { accountLabel, categoryLabel, formatDong, ledgerSubject, stateLabel } from "../labels.ts";
+import type { LedgerRow, TimeSpan } from "../../../cash/public.ts";
+import { accountLabel, categoryLabel, ledgerSubject, stateLabel } from "../labels.ts";
 
 export function LedgerTable({
   rows,
   query,
+  span = "all",
   onOpen,
 }: {
   rows: readonly LedgerRow[];
   query: string;
+  span?: TimeSpan;
   onOpen: (voucherId: string) => void;
 }) {
-  const page = useTablePage(rows.length, query);
+  const page = useTablePage(rows.length, `${span}:${query}`);
   const visible = rows.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section money-sheet" data-testid="money-ledger">
@@ -32,48 +34,56 @@ export function LedgerTable({
         ]}
         colgroup={
           <colgroup>
-            <col style={{ width: "11%" }} />
-            <col style={{ width: "25%" }} />
-            <col style={{ width: "17%" }} />
-            <col style={{ width: "13%" }} />
-            <col style={{ width: "13%" }} />
-            <col style={{ width: "11%" }} />
+            <col style={{ width: "8%" }} />
+            <col style={{ width: "31%" }} />
+            <col style={{ width: "15%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "12%" }} />
+            <col style={{ width: "12%" }} />
             <col style={{ width: "10%" }} />
           </colgroup>
         }
       >
-        {visible.map((row) => (
-          <tr
-            key={row.id}
-            className="catalog-table__row"
-            data-testid="money-ledger-row"
-            onClick={() => onOpen(row.id)}
-          >
-            <td>{<SmartDate at={row.createdAt} />}</td>
-            <td>{ledgerSubject(row) || "—"}</td>
-            <td>{categoryLabel(row.category, row.kind)}</td>
-            <td className="num">
-              {row.kind === "receive" ? (
-                <span className="tone-primary">{formatDong(row.amount)}</span>
-              ) : (
-                <span className="cell-faint">—</span>
-              )}
-            </td>
-            <td className="num">
-              {row.kind === "pay" ? (
-                <span className="tone-danger">{formatDong(row.amount)}</span>
-              ) : (
-                <span className="cell-faint">—</span>
-              )}
-            </td>
-            <td>{accountLabel(row.account)}</td>
-            <td className="center">
-              <span className={`money-status money-status--${row.state}`}>
-                {stateLabel(row.state)}
-              </span>
-            </td>
-          </tr>
-        ))}
+        {visible.map((row) => {
+          const subject = ledgerSubject(row);
+          const category = categoryLabel(row.category, row.kind);
+          const receiveText = row.kind === "receive" ? formatTableMoney(row.amount) : null;
+          const payText = row.kind === "pay" ? formatTableMoney(row.amount) : null;
+          return (
+            <tr
+              key={row.id}
+              className="catalog-table__row"
+              data-testid="money-ledger-row"
+              onClick={() => onOpen(row.id)}
+            >
+              <td className="cell-muted"><SmartDate at={row.createdAt} /></td>
+              <td className={subject ? "cell-primary" : undefined} title={subject || undefined}>
+                {subject || <span className="cell-faint">—</span>}
+              </td>
+              <td title={category}>{category}</td>
+              <td className="num">
+                {receiveText !== null ? (
+                  <span className="tone-primary">{receiveText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+              <td className="num">
+                {payText !== null ? (
+                  <span className="tone-danger">{payText}</span>
+                ) : (
+                  <span className="cell-faint">—</span>
+                )}
+              </td>
+              <td>{accountLabel(row.account)}</td>
+              <td className="center">
+                <span className={`money-status money-status--${row.state}`}>
+                  {stateLabel(row.state)}
+                </span>
+              </td>
+            </tr>
+          );
+        })}
       </CatalogTable>
       <Pagination
         safePage={page.safePage}

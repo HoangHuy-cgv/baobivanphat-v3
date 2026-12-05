@@ -6,11 +6,11 @@ import {
   CatalogTable,
   ChangeLog,
   Drawer,
+  formatTableMoney,
   Pagination,
   SearchField,
-  getPageItems,
   SmartDate,
-  useFitPagination,
+  useTablePage,
   type ChangeRecord,
 } from "../../platform/public.ts";
 import type { OrderView, ProductGroup } from "../model/order.ts";
@@ -43,7 +43,6 @@ import {
 import {
   DEFAULT_SALES_TAB,
   nextSalesParams,
-  readSalesPage,
   readSalesQuery,
   readSalesTab,
 } from "./sales-frame-url.ts";
@@ -274,12 +273,10 @@ export function SalesFrame({
 
   const allRows = projectOrders(displayOrders, query);
   const rows = allRows.filter((row) => row.tab === tab);
-  const fitting = tab !== "open";
-  const { wrapRef, pageSize, padY } = useFitPagination(fitting, `${tab}:${query}:${rows.length}`);
-  const page = readSalesPage(params);
-  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
-  const safePage = Math.min(page, pageCount);
-  const visibleRows = fitting ? rows.slice((safePage - 1) * pageSize, safePage * pageSize) : rows;
+  const showStatus = tab === "open";
+  const { wrapRef, padY, pageSize, safePage, pageCount, start, setPage, pageItems } =
+    useTablePage(rows.length, `${tab}:${query}`);
+  const visibleRows = rows.slice(start, start + pageSize);
 
   const activeOrder =
     drawer.kind === "view" || drawer.kind === "edit"
@@ -356,54 +353,83 @@ export function SalesFrame({
       <section className="catalog-section">
         <CatalogTable
           testId="sales-table"
-          wrapRef={fitting ? wrapRef : undefined}
-          wrapClassName={tab === "open" ? "table-wrap--scroll" : undefined}
-          total={visibleRows.length}
+          wrapRef={wrapRef}
+          padY={padY}
+          total={rows.length}
+          colgroup={
+            showStatus ? (
+              <colgroup>
+                <col style={{ width: "8%" }} />
+                <col style={{ width: "20%" }} />
+                <col style={{ width: "26%" }} />
+                <col style={{ width: "10%" }} />
+                <col style={{ width: "12%" }} />
+                <col style={{ width: "12%" }} />
+                <col style={{ width: "12%" }} />
+              </colgroup>
+            ) : (
+              <colgroup>
+                <col style={{ width: "8%" }} />
+                <col style={{ width: "23%" }} />
+                <col style={{ width: "33%" }} />
+                <col style={{ width: "12%" }} />
+                <col style={{ width: "12%" }} />
+                <col style={{ width: "12%" }} />
+              </colgroup>
+            )
+          }
           headers={[
             <th scope="col" key="date">{labelFor("field", "date")}</th>,
             <th scope="col" key="customer">{labelFor("entity", "customer")}</th>,
             <th scope="col" key="brand">{labelFor("entity", "brand")}</th>,
             <th scope="col" key="quantity" className="num">{labelFor("field", "quantity")}</th>,
-            <th scope="col" key="status" className="center">{labelFor("field", "status")}</th>,
-            <th scope="col" key="amount-to-collect" className="num">{labelFor("money", "amount_to_collect")}</th>,
+            ...(showStatus ? [<th scope="col" key="status">{labelFor("field", "status")}</th>] : []),
+            <th scope="col" key="amount-to-collect" className="num">{labelFor("money", "goods_amount")}</th>,
             <th scope="col" key="order-paid" className="num">{labelFor("money", "order_paid")}</th>,
-            <th scope="col" key="order-receivable" className="num">{labelFor("money", "order_receivable")}</th>,
           ]}
         >
-          {visibleRows.map((row) => (
-            <tr
-              key={row.id}
-              className="catalog-table__row"
-              data-testid={`sales-row-${row.code}`}
-              onClick={() => {
-                void openSalesView(loader, row.id);
-              }}
-              style={{ ["--row-pad-y" as string]: `${tab === "open" ? 12 : padY}px` }}
-            >
-              <td><SmartDate at={row.createdAt} /></td>
-              <td>{row.customerName}</td>
-              <td>{row.brandDisplay}</td>
-              <td className="num">{row.quantityLabel}</td>
-              <td className="center">
-                <span className={`order-pill order-pill--${row.face}`}>
-                  {row.faceLabel}
-                </span>
-              </td>
-              <td className="num">{row.amountToCollect}</td>
-              <td className="num">{row.paidLabel}</td>
-              <td className="num">{row.receivableLabel}</td>
-            </tr>
-          ))}
+          {visibleRows.map((row) => {
+            const totalText = formatTableMoney(row.amountToCollectValue);
+            const paidText = formatTableMoney(row.orderPaidValue);
+            return (
+              <tr
+                key={row.id}
+                className="catalog-table__row"
+                data-testid={`sales-row-${row.code}`}
+                onClick={() => {
+                  void openSalesView(loader, row.id);
+                }}
+              >
+                <td className="cell-muted"><SmartDate at={row.createdAt} /></td>
+                <td className="cell-primary" title={row.customerName}>{row.customerName}</td>
+                <td title={row.brandDisplay}>{row.brandDisplay}</td>
+                <td className="num">
+                  {row.quantityLabel === "—" ? <span className="cell-faint">—</span> : row.quantityLabel}
+                </td>
+                {showStatus ? (
+                  <td>
+                    <span className={`order-pill order-pill--${row.face}`}>
+                      {row.faceLabel}
+                    </span>
+                  </td>
+                ) : null}
+                <td className="num">
+                  {totalText === null ? <span className="cell-faint">—</span> : totalText}
+                </td>
+                <td className="num">
+                  {paidText === null ? <span className="cell-faint">—</span> : paidText}
+                </td>
+              </tr>
+            );
+          })}
         </CatalogTable>
-        {tab === "open" ? null : (
-          <Pagination
-            safePage={safePage}
-            pageCount={pageCount}
-            pageItems={getPageItems(safePage, pageCount)}
-            onPageChange={(next) => go({ page: next })}
-            testId="sales-pagination"
-          />
-        )}
+        <Pagination
+          safePage={safePage}
+          pageCount={pageCount}
+          pageItems={pageItems}
+          onPageChange={setPage}
+          testId="sales-pagination"
+        />
       </section>
 
       <Drawer

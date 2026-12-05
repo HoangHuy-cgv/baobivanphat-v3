@@ -128,7 +128,7 @@ export default function MoneyPage() {
   ];
 
   return (
-    <main className="page money-page" data-testid="money-page">
+    <div className="page money-page" data-testid="money-page">
       <h1 className="page__title sr-only" data-testid="money-title">{labelFor("screen", "money")}</h1>
       <div className="money-filter">
         <div className="money-span" role="group" aria-label="Khoảng thời gian">
@@ -219,6 +219,7 @@ export default function MoneyPage() {
         <LedgerTable
           rows={resolved.rows}
           query={resolved.query}
+          span={span}
           onOpen={(voucherId) => go({ ...route, focus: { mode: "view", voucherId } })}
         />
       ) : null}
@@ -226,6 +227,7 @@ export default function MoneyPage() {
         <ReceivableTable
           lines={resolved.lines}
           query={resolved.query}
+          span={span}
           openPartnerId={openPartnerId}
           togglingOrderId={togglingOrderId}
           onToggle={setOpenPartnerId}
@@ -273,6 +275,6 @@ export default function MoneyPage() {
           onRoute={go}
         />
       ) : null}
-    </main>
+    </div>
   );
 }
