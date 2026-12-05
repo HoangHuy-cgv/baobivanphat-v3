@@ -1,5 +1,5 @@
 $ node scripts/run-e2e.mjs tests/e2e/inventory.spec.ts
-[e2e-server]   VITE v8.3.5  ready in 3335 ms
+[e2e-server]   VITE v8.3.5  ready in 3326 ms
 [e2e-server]   ➜  Local:   http://127.0.0.1:5175/
 [e2e-server] The Cloudflare Vite plugin detected this dev session is running in an AI agent.
 [e2e-server] The Local Explorer API is available at http://127.0.0.1:5175/cdn-cgi/local/explorer/api
@@ -86,11 +86,11 @@ e2e server http://127.0.0.1:5175 state /home/huy/dev/worktrees/inv-groups/.cloud
 
 Running 4 tests using 1 worker
 
-  ✓  1 [chromium] › tests/e2e/inventory.spec.ts:56:1 › I1-I3 balance, stock card, and direct count @I1 @I3 (10.5s)
-  ✓  2 [chromium] › tests/e2e/inventory.spec.ts:160:1 › I4 count-reload-reread: a -5 count survives reload with balance and movement row @I4 (5.2s)
-  ✓  3 [chromium] › tests/e2e/inventory.spec.ts:219:1 › I5 scrap sale pairs a posted PT with the stock deduction across reload and cancel @I5 (6.2s)
-  ✓  4 [chromium] › tests/e2e/inventory.spec.ts:321:1 › I-access the warehouse role is refused @A3 (1.4s)
+  ✓  1 [chromium] › tests/e2e/inventory.spec.ts:67:1 › I1-I3 balance, stock card, and direct count @I1 @I3 (14.9s)
+  ✓  2 [chromium] › tests/e2e/inventory.spec.ts:171:1 › I4 count-reload-reread: a -5 count survives reload with balance and movement row @I4 (5.5s)
+  ✓  3 [chromium] › tests/e2e/inventory.spec.ts:230:1 › I5 scrap sale pairs a posted PT with the stock deduction across reload and cancel @I5 (7.4s)
+  ✓  4 [chromium] › tests/e2e/inventory.spec.ts:329:1 › I-access the warehouse role is refused @A3 (1.9s)
 
-  4 passed (23.8s)
-e2e done in 42s exit 0
+  4 passed (30.7s)
+e2e done in 49s exit 0
 exit=0

@@ -53,6 +53,17 @@ async function seedStock(
   expect(adjustment.status).toBe(201);
 }
 
+async function readScrapClosing(page: Page, itemId: string): Promise<number> {
+  const balance = await api(page, "GET", "/api/inventory/stock-balance?period=all&group=scrap");
+  expect(balance.status).toBe(200);
+  const rows = must(
+    balance.rows as Array<{ id: string; warehouse: string; closingQuantity: number }> | undefined,
+    "rows",
+  );
+  const row = rows.find((entry) => entry.id === itemId && entry.warehouse === "van_phat");
+  return must(row, "scrap row").closingQuantity;
+}
+
 test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, async ({ page }) => {
   await resetFixture(page.request);
   await establishSession(page, DIRECTOR);
@@ -234,8 +245,8 @@ test("I5 scrap sale pairs a posted PT with the stock deduction across reload and
     await expect(page.getByTestId("inventory-tab-printed_film")).toHaveAttribute("aria-selected", "true");
     await page.getByTestId("inventory-view-scrap").click();
     await expect(page.getByTestId("inventory-view-scrap")).toHaveAttribute("aria-selected", "true");
-    const row = page.getByTestId(`inventory-row-${scrapId}`);
-    await expect(row).toContainText("100");
+    await expect(page.getByTestId("inventory-table")).toHaveCount(0);
+    expect(await readScrapClosing(page, scrapId)).toBe(100);
 
     await page.getByTestId("inventory-scrap-open").click();
     const drawer = page.getByRole("dialog");
@@ -265,7 +276,7 @@ test("I5 scrap sale pairs a posted PT with the stock deduction across reload and
     await page.screenshot({ path: path.join(test.info().outputDir, "scrap-sale-created-1920.png"), fullPage: false });
     await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
 
-    await expect(row).toContainText("70");
+    expect(await readScrapClosing(page, scrapId)).toBe(70);
     const saleRow = page.getByTestId("inventory-scrap-table").getByRole("row", { name: new RegExp(voucherCode) });
     await expect(saleRow).toBeVisible();
     await expect(saleRow).toContainText("Đã ghi sổ");
@@ -273,9 +284,7 @@ test("I5 scrap sale pairs a posted PT with the stock deduction across reload and
 
   await test.step("reload re-reads the deducted stock and the paired KK/PT row", async () => {
     await page.reload();
-    const row = page.getByTestId(`inventory-row-${scrapId}`);
-    await expect(row).toContainText(scrapName);
-    await expect(row).toContainText("70");
+    expect(await readScrapClosing(page, scrapId)).toBe(70);
     const saleRow = page.getByTestId("inventory-scrap-table").getByRole("row", { name: new RegExp(voucherCode) });
     await expect(saleRow).toBeVisible();
     await saleRow.click();
@@ -302,11 +311,10 @@ test("I5 scrap sale pairs a posted PT with the stock deduction across reload and
     expect(cancelled.status()).toBe(200);
     await drawer.getByRole("button", { name: "Đóng", exact: true }).click();
 
-    const row = page.getByTestId(`inventory-row-${scrapId}`);
-    await expect(row).toContainText("100");
+    expect(await readScrapClosing(page, scrapId)).toBe(100);
 
     await page.reload();
-    await expect(page.getByTestId(`inventory-row-${scrapId}`)).toContainText("100");
+    expect(await readScrapClosing(page, scrapId)).toBe(100);
     const reloaded = page.getByTestId("inventory-scrap-table").getByRole("row", { name: new RegExp(voucherCode) });
     await expect(reloaded).toContainText("Đã hủy");
 

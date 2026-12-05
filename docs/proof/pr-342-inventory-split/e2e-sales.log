@@ -1,5 +1,5 @@
 $ node scripts/run-e2e.mjs tests/e2e/sales.spec.ts
-[e2e-server]   VITE v8.3.5  ready in 3375 ms
+[e2e-server]   VITE v8.3.5  ready in 3907 ms
 [e2e-server]   ➜  Local:   http://127.0.0.1:5175/
 [e2e-server] The Cloudflare Vite plugin detected this dev session is running in an AI agent.
 [e2e-server] The Local Explorer API is available at http://127.0.0.1:5175/cdn-cgi/local/explorer/api
@@ -86,12 +86,12 @@ e2e server http://127.0.0.1:5175 state /home/huy/dev/worktrees/inv-groups/.cloud
 
 Running 5 tests using 1 worker
 
-  ✓  1 [chromium] › tests/e2e/sales.spec.ts:182:1 › S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant Ghi sổ -> Chốt đơn @S1 @S2 (11.5s)
-  ✓  2 [chromium] › tests/e2e/sales.spec.ts:311:1 › S4 postpaid create-confirm-reload-reread: stored name/qty/status survive a fresh load @S4 (9.7s)
-  ✓  3 [chromium] › tests/e2e/sales.spec.ts:385:1 › S5 design upload create-confirm-reload-reread: stored design-file key and readable design link @S5 (9.4s)
-  ✓  4 [chromium] › tests/e2e/sales.spec.ts:471:1 › S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation @S2 @S3 (10.7s)
-  ✓  5 [chromium] › tests/e2e/sales.spec.ts:611:3 › draft cancel 2-step (UI ACT-01) › S6 draft cancel needs 2-step confirm: 1st click shows confirm without posting, abort keeps draft, confirm cancels @S6 (8.0s)
+  ✓  1 [chromium] › tests/e2e/sales.spec.ts:182:1 › S1-S2-Gate1 prepaid draft -> Chờ cọc -> sales draft PT -> accountant Ghi sổ -> Chốt đơn @S1 @S2 (11.8s)
+  ✓  2 [chromium] › tests/e2e/sales.spec.ts:311:1 › S4 postpaid create-confirm-reload-reread: stored name/qty/status survive a fresh load @S4 (10.8s)
+  ✓  3 [chromium] › tests/e2e/sales.spec.ts:385:1 › S5 design upload create-confirm-reload-reread: stored design-file key and readable design link @S5 (10.7s)
+  ✓  4 [chromium] › tests/e2e/sales.spec.ts:471:1 › S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager commercial lock, and book isolation @S2 @S3 (10.9s)
+  ✓  5 [chromium] › tests/e2e/sales.spec.ts:611:3 › draft cancel 2-step (UI ACT-01) › S6 draft cancel needs 2-step confirm: 1st click shows confirm without posting, abort keeps draft, confirm cancels @S6 (8.8s)
 
-  5 passed (50.0s)
-e2e done in 68s exit 0
+  5 passed (53.8s)
+e2e done in 73s exit 0
 exit=0

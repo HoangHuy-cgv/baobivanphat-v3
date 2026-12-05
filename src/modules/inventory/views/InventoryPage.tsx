@@ -197,7 +197,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const board = data.allowed ? data.board : null;
   const rows = balance?.rows ?? [];
   const scopedScrapSales = data.allowed ? data.scrapSales.filter((entry) => entry.warehouse === scope) : [];
-  const showsTable = view === "stock" || (view === "scrap" && !isBlowing);
+  const showsTable = view === "stock";
   const page = useTablePage(rows.length, `${scope}:${period}:${view}:${group}:${search}`);
   const visible = rows.slice(page.start, page.start + page.pageSize);
   const busy = navigation.state === "loading" || openingCardId !== null;
