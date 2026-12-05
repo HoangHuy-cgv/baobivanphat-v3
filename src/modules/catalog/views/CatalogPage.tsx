@@ -195,7 +195,7 @@ export default function CatalogPage() {
   return (
     <main className="page page--catalog">
       <div className="catalog-tabs-bar">
-        <h1 className="page__title" data-testid="catalog-title">{labelFor("screen", "catalog")}</h1>
+        <h1 className="page__title sr-only" data-testid="catalog-title">{labelFor("screen", "catalog")}</h1>
         <div className="tabs" role="tablist" data-testid="catalog-tabs">
           {CATALOG_TABS.filter((item) => {
             if (isSales) return item.id === "partner";
