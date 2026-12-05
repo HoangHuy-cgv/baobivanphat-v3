@@ -62,6 +62,7 @@ export type ReceivableOrder = {
   state: string;
   summary: string;
   invoiced: boolean;
+  invoiceNumber: string | null;
   delivered: boolean;
   amountToCollect: number;
   paid: number;
@@ -88,6 +89,7 @@ export type PayableDocument = {
   summary: string;
   received: boolean;
   invoiced: boolean;
+  invoiceNumber: string | null;
   amount: number;
   paid: number;
   payable: number;

@@ -45,6 +45,7 @@ export function PayableTable({
             { header: "Tổng phát sinh", value: (row) => (row.document === null ? row.partner.totalBilled : row.document.amount) },
             { header: labelFor("money", "paid_amount"), value: (row) => (row.document === null ? row.partner.totalPaid : row.document.paid) },
             { header: labelFor("money", "payable"), value: (row) => (row.document === null ? row.partner.payable : row.document.payable) },
+            { header: labelFor("invoice", "invoice_number"), value: (row) => row.document?.invoiceNumber ?? null },
           ] satisfies CsvColumn<(typeof exportRows)[number]>[]
         }
       />
@@ -158,6 +159,7 @@ export function PayableTable({
                     ? labelFor("invoice", "received")
                     : labelFor("invoice", "not_received")}
                 </span>
+                {doc.invoiceNumber ? <span className="cell-muted"> · {doc.invoiceNumber}</span> : null}
               </td>
             </tr>
             );

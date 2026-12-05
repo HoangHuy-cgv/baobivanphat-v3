@@ -55,6 +55,7 @@ export function groupReceivables(
       state: order.state,
       summary: orderSummary(order),
       invoiced: order.invoiced,
+      invoiceNumber: order.invoiceNumber ?? null,
       delivered: order.full,
       amountToCollect: order.amountToCollect,
       paid: order.amountToCollect - order.orderReceivable,

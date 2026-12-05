@@ -59,6 +59,7 @@ export async function createPurchaseOrderRecord(
     unit: input.unit,
     vatRate: 8,
     invoiced: false,
+    invoiceNumber: null,
     note: input.note,
     closedAt: null,
     cancelledAt: null,
@@ -264,10 +265,15 @@ export async function setPurchaseOrderInvoiced(
   actor: Actor,
   record: PurchaseOrderRecord,
   invoiced: boolean,
+  invoiceNumber: string | null | undefined = undefined,
   now: Date = new Date(),
 ): Promise<void> {
   await assertBlowingMonthOpen(env, record.unit, record.createdAt);
-  await dbFor(env).update(purchaseOrder).set({ invoiced, updatedAt: now }).where(eq(purchaseOrder.id, record.id));
+  const nextNumber = invoiced ? (invoiceNumber === undefined ? record.invoiceNumber : invoiceNumber) : null;
+  await dbFor(env)
+    .update(purchaseOrder)
+    .set({ invoiced, invoiceNumber: nextNumber, updatedAt: now })
+    .where(eq(purchaseOrder.id, record.id));
   await recordChange(env, actor, {
     entity: "purchase_order",
     entityId: record.id,
@@ -275,4 +281,13 @@ export async function setPurchaseOrderInvoiced(
     before: String(record.invoiced),
     after: String(invoiced),
   });
+  if (nextNumber !== record.invoiceNumber) {
+    await recordChange(env, actor, {
+      entity: "purchase_order",
+      entityId: record.id,
+      field: "invoice_number",
+      before: record.invoiceNumber ?? "",
+      after: nextNumber ?? "",
+    });
+  }
 }

@@ -10,6 +10,7 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 - `po-return` send wrong goods back through a drawer with a reason and a small proof photo ([supply.md §1.2](../../../docs/business/supply.md)).
 - `po-silk-job` run silk-screen print jobs to the outside shop with dispatch slip, returns, and payable on good returns ([supply.md §3](../../../docs/business/supply.md)).
 - `po-csv-export` download every currently filtered row of the order, silk, and stock queues as a UTF-8 BOM `.csv` with RFC 4180 escaping and formula-injection neutralization ([glossary.md §28](../../../docs/business/glossary.md), `action/export_csv`).
+- `po-invoice-note` record an optional invoice number note (`Số hóa đơn`) alongside the `invoiced` flag on a purchase order or print job: the trimmed note persists with the flag, clears to NULL when un-marked, and the money payable board displays it ([glossary.md §10](../../../docs/business/glossary.md)).
 
 ## How to get to it (user POV)
 

@@ -93,6 +93,7 @@ function assemble(
     unit: parsePurchaseUnit(order.unit),
     vatRate: order.vatRate,
     invoiced: order.invoiced,
+    invoiceNumber: order.invoiceNumber ?? null,
     note: order.note,
     closedAt: order.closedAt,
     cancelledAt: order.cancelledAt,

@@ -336,7 +336,7 @@ export async function moneyAction({ request }: ActionFunctionArgs): Promise<Resp
   if (command.kind === "toggle-invoiced") {
     const response = await apiFetch(`/api/sales/orders/${command.orderId}/invoiced`, {
       method: "POST",
-      json: { invoiced: command.invoiced },
+      json: { invoiced: command.invoiced, invoiceNumber: command.invoiceNumber ?? null },
     });
     if (response.status === 401) return redirect("/sign-in");
     if (response.status === 409) return redirect("/change-password");

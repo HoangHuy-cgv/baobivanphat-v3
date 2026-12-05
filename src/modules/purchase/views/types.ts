@@ -113,6 +113,7 @@ export type PurchaseOrderView = {
   supplier: { id: string; code: string; name: string };
   unit: "van_phat" | "blowing_machine";
   invoiced: boolean;
+  invoiceNumber: string | null;
   note: string | null;
   createdAt: string;
   subtotal: number;
@@ -155,6 +156,7 @@ export type PrintJobView = {
   state: "job_draft" | "sent" | "partial" | "closed" | "cancel";
   supplier: { id: string; code: string; name: string };
   invoiced: boolean;
+  invoiceNumber: string | null;
   note: string | null;
   createdAt: string;
   sentAt: string | null;

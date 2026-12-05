@@ -209,7 +209,13 @@ export function togglePrintJobInvoiced(env: Env, request: Request, id: string): 
     const body = await readBody(request);
     if (typeof body.invoiced !== "boolean") throw new SupplyError("invalid_print_job_state", "invoiced is true or false");
     if (record.state === "cancel") throw new SupplyError("invalid_print_job_state", `${record.code} is cancelled`);
-    await setPrintJobInvoiced(env, session.actor, record, body.invoiced);
+    const rawNumber = body.invoiceNumber;
+    let invoiceNumber: string | null | undefined;
+    if (rawNumber === undefined) invoiceNumber = undefined;
+    else if (rawNumber === null) invoiceNumber = null;
+    else if (typeof rawNumber === "string") invoiceNumber = rawNumber.trim() === "" ? null : rawNumber.trim();
+    else throw new SupplyError("invalid_print_job_state", "invoiceNumber is text or null");
+    await setPrintJobInvoiced(env, session.actor, record, body.invoiced, invoiceNumber);
     return respondWithJob(env, record.id);
   });
 }

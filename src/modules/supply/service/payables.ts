@@ -12,6 +12,7 @@ export type SupplierDocument = {
   summary: string;
   received: boolean;
   invoiced: boolean;
+  invoiceNumber: string | null;
   cancelled: boolean;
   amount: number;
 };
@@ -35,6 +36,7 @@ export async function listSupplierDocuments(env: Env): Promise<SupplierDocument[
       summary: summaryOf(order.lines.map((line) => line.name)),
       received: order.state === "received",
       invoiced: order.invoiced,
+      invoiceNumber: order.invoiceNumber ?? null,
       cancelled: order.state === "cancel",
       amount: order.amount,
     })),
@@ -48,6 +50,7 @@ export async function listSupplierDocuments(env: Env): Promise<SupplierDocument[
       summary: summaryOf(job.lines.map((line) => line.name)),
       received: job.state === "closed",
       invoiced: job.invoiced,
+      invoiceNumber: job.invoiceNumber ?? null,
       cancelled: job.state === "cancel",
       amount: job.amount,
     })),

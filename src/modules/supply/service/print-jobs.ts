@@ -37,6 +37,7 @@ export type PrintJobRecord = {
   supplierId: string;
   state: PrintJobState;
   invoiced: boolean;
+  invoiceNumber: string | null;
   note: string | null;
   sentAt: Date | null;
   createdBy: string;
@@ -72,6 +73,7 @@ function toRecord(job: JobRow, lineRows: readonly LineRow[]): PrintJobRecord {
     supplierId: job.supplierId,
     state,
     invoiced: job.invoiced,
+    invoiceNumber: job.invoiceNumber ?? null,
     note: job.note,
     sentAt: job.sentAt,
     createdBy: job.createdBy,
@@ -145,6 +147,7 @@ export async function createPrintJobRecord(
     supplierId: input.supplierId,
     state,
     invoiced: false,
+    invoiceNumber: null,
     note: input.note,
     sentAt: input.send ? now : null,
     createdBy,
@@ -299,9 +302,14 @@ export async function setPrintJobInvoiced(
   actor: Actor,
   record: PrintJobRecord,
   invoiced: boolean,
+  invoiceNumber: string | null | undefined = undefined,
   now: Date = new Date(),
 ): Promise<void> {
-  await dbFor(env).update(printJob).set({ invoiced, updatedAt: now }).where(eq(printJob.id, record.id));
+  const nextNumber = invoiced ? (invoiceNumber === undefined ? record.invoiceNumber : invoiceNumber) : null;
+  await dbFor(env)
+    .update(printJob)
+    .set({ invoiced, invoiceNumber: nextNumber, updatedAt: now })
+    .where(eq(printJob.id, record.id));
   await recordChange(env, actor, {
     entity: "print_job",
     entityId: record.id,
@@ -309,4 +317,13 @@ export async function setPrintJobInvoiced(
     before: String(record.invoiced),
     after: String(invoiced),
   });
+  if (nextNumber !== record.invoiceNumber) {
+    await recordChange(env, actor, {
+      entity: "print_job",
+      entityId: record.id,
+      field: "invoice_number",
+      before: record.invoiceNumber ?? "",
+      after: nextNumber ?? "",
+    });
+  }
 }

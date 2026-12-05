@@ -46,6 +46,7 @@ function order(patch: Partial<OrderView> & Pick<OrderView, "id">): OrderView {
     createdAt: "2026-11-01T00:00:00.000Z",
     hasLiveChildren: false,
     invoiced: false,
+    invoiceNumber: null,
     note: null,
     hasPendingPlateFee: false,
     tool: { cylinderQuantity: 0, cylinderUnitPrice: 0, plateFee: 0 },
