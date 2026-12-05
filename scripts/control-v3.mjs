@@ -11,6 +11,7 @@ import {
   baseUrl,
   browserMessage,
   browserStatus, exportSessionState,
+  launchManagedBrowser,
   plan,
   postDevSession,
   reach,
@@ -681,13 +682,9 @@ async function runMeasure(rest) {
   }
   const reached = await reach();
   if (!reached.reachable) throw new ControlError(unreachableMessage());
-  const { chromium, devices } = await import("@playwright/test");
-  let browser;
-  try {
-    browser = await chromium.launch();
-  } catch {
-    throw new ControlError(browserMessage());
-  }
+  const { devices } = await import("@playwright/test");
+  const managed = await launchManagedBrowser();
+  const { browser } = managed;
   try {
     const viewport = options.viewport ?? { name: "desktop", width: 1920, height: 1080 };
     const context = await browser.newContext({
@@ -765,7 +762,7 @@ async function runMeasure(rest) {
       },
     });
   } finally {
-    await browser.close();
+    await managed.close();
   }
 }
 
