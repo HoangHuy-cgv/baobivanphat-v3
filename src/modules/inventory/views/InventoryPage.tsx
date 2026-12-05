@@ -30,7 +30,9 @@ import { ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import { StockCardDrawer, stockErrorLabel } from "./StockCardDrawer.tsx";
 import type { DeliveryBoard, ScrapSaleView, StockBalanceRow, StockBalanceView, StockCardView } from "./shapes.ts";
 
-export type InventoryView = "stock" | "delivery";
+export type InventoryView = "stock" | "delivery" | "scrap";
+
+export type InventoryScope = "van_phat" | "blowing_machine";
 
 export type InventoryLoaderData =
   | { allowed: false }
@@ -46,7 +48,9 @@ export type InventoryLoaderData =
     };
 
 function readView(params: URLSearchParams): InventoryView {
-  return params.get("view") === "delivery" ? "delivery" : "stock";
+  const value = params.get("view");
+  if (value === "delivery" || value === "scrap") return value;
+  return "stock";
 }
 
 function readPeriod(params: URLSearchParams): InventoryPeriod {
@@ -54,29 +58,41 @@ function readPeriod(params: URLSearchParams): InventoryPeriod {
   return member(INVENTORY_PERIODS, value) ? value : "month";
 }
 
-/** Tabs on Kho Van Phat: the six reporting groups. `material` stays an API alias only, not a tab. */
-export const STOCK_TABS: readonly StockGroup[] = [
+/** Stock tabs on Kho Van Phat: the four Van Phat/pouch groups. `material` stays an API alias only, not a tab. */
+export const VAN_PHAT_STOCK_TABS: readonly StockGroup[] = [
   "printed_film",
   "plain_film",
   "supplies",
-  "scrap",
   "pouch_ngcs",
-  "blowing_machine",
 ];
 
-function readGroup(params: URLSearchParams): StockGroup {
+function readStockTab(params: URLSearchParams): StockGroup {
   const value = params.get("group");
-  return member(STOCK_TABS, value) ? value : "printed_film";
+  return member(VAN_PHAT_STOCK_TABS, value) ? value : "printed_film";
 }
 
-export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<InventoryLoaderData> {
+function resolveView(params: URLSearchParams, scope: InventoryScope, canSellScrap: boolean): InventoryView {
+  const raw = readView(params);
+  if ((raw === "scrap" && !canSellScrap) || (scope === "blowing_machine" && raw === "delivery")) return "stock";
+  return raw;
+}
+
+function resolveGroup(params: URLSearchParams, scope: InventoryScope, view: InventoryView): StockGroup {
+  if (scope === "blowing_machine") return "blowing_machine";
+  if (view === "scrap") return "scrap";
+  return readStockTab(params);
+}
+
+async function loadInventory(request: Request, scope: InventoryScope): Promise<InventoryLoaderData> {
   const me = await readScreenMe("inventory");
   if (me === null) return { allowed: false };
 
+  const canSellScrap = me.actions.includes("record_scrap_sale");
   const url = new URL(request.url);
+  const view = resolveView(url.searchParams, scope, canSellScrap);
   const query = new URLSearchParams({
     period: readPeriod(url.searchParams),
-    group: readGroup(url.searchParams),
+    group: resolveGroup(url.searchParams, scope, view),
   });
   const search = (url.searchParams.get("search") ?? "").trim();
   if (search !== "") query.set("search", search);
@@ -84,9 +100,8 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
   const response = await apiFetch(`/api/inventory/stock-balance?${query.toString()}`);
   if (!response.ok) return { allowed: false };
   const balance = await readJson<StockBalanceView>(response);
-  const view = readView(url.searchParams);
   let board: DeliveryBoard | null = null;
-  if (view === "delivery") {
+  if (scope === "van_phat" && view === "delivery") {
     const boardResponse = await apiFetch("/api/inventory/deliveries");
     if (boardResponse.ok) board = await readJson<DeliveryBoard>(boardResponse);
   }
@@ -94,7 +109,7 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
   let cardError: string | null = null;
   const cardId = (url.searchParams.get("card") ?? "").trim();
   if (cardId !== "") {
-    const warehouse = url.searchParams.get("warehouse") ?? "van_phat";
+    const warehouse = url.searchParams.get("warehouse") ?? scope;
     const cardResponse = await apiFetch(
       `/api/inventory/stock-card/${encodeURIComponent(cardId)}?warehouse=${encodeURIComponent(warehouse)}`,
     );
@@ -105,20 +120,28 @@ export async function inventoryLoader({ request }: LoaderFunctionArgs): Promise<
     }
   }
   let scrapSales: ScrapSaleView[] = [];
-  if (me.actions.includes("record_scrap_sale")) {
+  if (canSellScrap) {
     const scrapResponse = await apiFetch("/api/inventory/scrap-sales");
     if (scrapResponse.ok) scrapSales = (await readJson<{ sales: ScrapSaleView[] }>(scrapResponse)).sales;
   }
   return {
     allowed: true,
     canAdjust: me.actions.includes("record_stock_adjustment"),
-    canSellScrap: me.actions.includes("record_scrap_sale"),
+    canSellScrap,
     balance,
     board,
     card,
     cardError,
     scrapSales,
   };
+}
+
+export function inventoryLoader({ request }: LoaderFunctionArgs): Promise<InventoryLoaderData> {
+  return loadInventory(request, "van_phat");
+}
+
+export function blowingInventoryLoader({ request }: LoaderFunctionArgs): Promise<InventoryLoaderData> {
+  return loadInventory(request, "blowing_machine");
 }
 
 function groupLabel(group: StockGroup): string {
@@ -145,6 +168,14 @@ function formatValue(value: number | null): string {
 }
 
 export default function InventoryPage() {
+  return <InventoryWorkspace scope="van_phat" />;
+}
+
+export function BlowingInventoryPage() {
+  return <InventoryWorkspace scope="blowing_machine" />;
+}
+
+function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const data = useLoaderData<typeof inventoryLoader>();
   const revalidator = useRevalidator();
   const navigation = useNavigation();
@@ -153,14 +184,20 @@ export default function InventoryPage() {
   const [cardError, setCardError] = useState<string | null>(data.allowed ? data.cardError : null);
   const [openingCardId, setOpeningCardId] = useState<string | null>(null);
 
+  const isBlowing = scope === "blowing_machine";
   const period = readPeriod(params);
-  const group = readGroup(params);
-  const view = readView(params);
+  const rawView = readView(params);
+  const canSell = data.allowed ? data.canSellScrap : false;
+  const view: InventoryView =
+    (rawView === "scrap" && !canSell) || (isBlowing && rawView === "delivery") ? "stock" : rawView;
+  const group = resolveGroup(params, scope, view);
   const search = params.get("search") ?? "";
   const balance = data.allowed ? data.balance : null;
   const board = data.allowed ? data.board : null;
   const rows = balance?.rows ?? [];
-  const page = useTablePage(rows.length, `${period}:${group}:${search}`);
+  const scopedScrapSales = data.allowed ? data.scrapSales.filter((entry) => entry.warehouse === scope) : [];
+  const showsTable = view === "stock" || (view === "scrap" && !isBlowing);
+  const page = useTablePage(rows.length, `${scope}:${period}:${view}:${group}:${search}`);
   const visible = rows.slice(page.start, page.start + page.pageSize);
   const busy = navigation.state === "loading" || openingCardId !== null;
 
@@ -174,7 +211,8 @@ export default function InventoryPage() {
     else query.set("view", nextView);
     if (nextPeriod === "month") query.delete("period");
     else query.set("period", nextPeriod);
-    if (nextGroup === "printed_film") query.delete("group");
+    if (isBlowing || nextView === "scrap") query.delete("group");
+    else if (nextGroup === "printed_film") query.delete("group");
     else query.set("group", nextGroup);
     if (nextSearch.trim() === "") query.delete("search");
     else query.set("search", nextSearch);
@@ -213,29 +251,71 @@ export default function InventoryPage() {
     <main className="page page--inventory" data-testid="inventory-page">
       <h1 className="page__title" data-testid="inventory-title">{labelFor("screen", "inventory")}</h1>
       <div className="catalog-toolbar">
-        <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
-          <button
-            type="button"
-            role="tab"
-            className="tabs__tab"
-            aria-selected={view === "stock"}
-            data-testid="inventory-view-stock"
-            onClick={() => setView({ view: "stock" })}
-          >
-            {labelFor("screen", "inventory")}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            className="tabs__tab"
-            aria-selected={view === "delivery"}
-            data-testid="inventory-view-delivery"
-            onClick={() => setView({ view: "delivery" })}
-          >
-            {labelFor("screen", "delivery")}
-          </button>
-        </div>
-        {view === "stock" ? (
+        {isBlowing ? (
+          <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
+            <button
+              type="button"
+              role="tab"
+              className="tabs__tab"
+              aria-selected={view === "stock"}
+              data-testid="blowing-inventory-view-stock"
+              onClick={() => setView({ view: "stock" })}
+            >
+              {labelFor("entity", "stock_balance")}
+            </button>
+            {data.canSellScrap ? (
+              <button
+                type="button"
+                role="tab"
+                className="tabs__tab"
+                aria-selected={view === "scrap"}
+                data-testid="blowing-inventory-view-scrap"
+                onClick={() => setView({ view: "scrap" })}
+              >
+                {labelFor("stock_group", "scrap")}
+              </button>
+            ) : null}
+          </div>
+        ) : (
+          <div className="tabs" role="tablist" aria-label={labelFor("screen", "inventory")}>
+            {VAN_PHAT_STOCK_TABS.map((id) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                className="tabs__tab"
+                aria-selected={view === "stock" && group === id}
+                data-testid={`inventory-tab-${id}`}
+                onClick={() => setView({ view: "stock", group: id })}
+              >
+                {groupLabel(id)}
+              </button>
+            ))}
+            <button
+              type="button"
+              role="tab"
+              className="tabs__tab"
+              aria-selected={view === "delivery"}
+              data-testid="inventory-view-delivery"
+              onClick={() => setView({ view: "delivery" })}
+            >
+              {labelFor("screen", "delivery")}
+            </button>
+            {data.canSellScrap ? (
+              <button
+                type="button"
+                role="tab"
+                className="tabs__tab"
+                aria-selected={view === "scrap"}
+                data-testid="inventory-view-scrap"
+                onClick={() => setView({ view: "scrap" })}
+              >
+                {labelFor("stock_group", "scrap")}
+              </button>
+            ) : null}
+          </div>
+        )}
+        {showsTable ? (
           <div className="catalog-toolbar__actions">
             <div className="seg-group" role="group" aria-label={labelFor("field", "stock_period")}>
               {INVENTORY_PERIODS.map((id) => (
@@ -261,36 +341,20 @@ export default function InventoryPage() {
           </div>
         ) : null}
       </div>
-      {view === "stock" ? (
-        <div className="tabs" role="tablist" aria-label={labelFor("field", "product_group")}>
-          {STOCK_TABS.map((id) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              className="tabs__tab"
-              aria-selected={group === id}
-              data-testid={`inventory-tab-${id}`}
-              onClick={() => setView({ group: id })}
-            >
-              {groupLabel(id)}
-            </button>
-          ))}
-        </div>
-      ) : null}
       {cardError === null ? null : (
         <p className="strip strip--danger" role="alert" data-testid="inventory-card-error">
           {stockErrorLabel(cardError)}
         </p>
       )}
-      {view === "delivery" ? (
+      {view === "delivery" && !isBlowing ? (
         <DeliveryPanel
           board={board ?? { candidates: [], notes: [] }}
           onChanged={async () => {
             revalidator.revalidate();
           }}
         />
-      ) : (
+      ) : null}
+      {showsTable ? (
       <section className="catalog-section" aria-busy={busy}>
         <CatalogTable
           testId="inventory-table"
@@ -359,11 +423,12 @@ export default function InventoryPage() {
           testId="inventory-pagination"
         />
       </section>
-      )}
-      {data.canSellScrap ? (
+      ) : null}
+      {view === "scrap" && data.canSellScrap ? (
         <ScrapSalePanel
-          sales={data.scrapSales}
+          sales={scopedScrapSales}
           canSell={data.canSellScrap}
+          defaultWarehouse={scope}
           onChanged={async () => {
             revalidator.revalidate();
           }}

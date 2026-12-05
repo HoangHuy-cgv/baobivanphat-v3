@@ -130,12 +130,13 @@ test("I1-I3 balance, stock card, and direct count", { tag: ["@I1", "@I3"] }, asy
   await page.getByTestId("inventory-adjust-cancel").click();
   await page.getByRole("button", { name: "Đóng" }).click();
 
-  await page.getByTestId("inventory-tab-blowing_machine").click();
+  await page.getByTestId("nav-blowing-inventory").click();
   const resinRow = page.getByTestId(`inventory-row-${resinId}`);
   await expect(resinRow).toBeVisible();
   await expect(resinRow).toContainText("40");
   await expect(resinRow).toContainText("Đủ hàng");
 
+  await page.goto("/inventory");
   await page.getByTestId("inventory-tab-pouch_ngcs").click();
   await expect(page.getByTestId("inventory-table")).toContainText("Chưa có dữ liệu");
 
@@ -231,8 +232,8 @@ test("I5 scrap sale pairs a posted PT with the stock deduction across reload and
   await test.step("records a scrap sale through the UI: stock drops, KK+PT row appears", async () => {
     await page.goto("/inventory");
     await expect(page.getByTestId("inventory-tab-printed_film")).toHaveAttribute("aria-selected", "true");
-    await page.getByTestId("inventory-tab-scrap").click();
-    await expect(page.getByTestId("inventory-tab-scrap")).toHaveAttribute("aria-selected", "true");
+    await page.getByTestId("inventory-view-scrap").click();
+    await expect(page.getByTestId("inventory-view-scrap")).toHaveAttribute("aria-selected", "true");
     const row = page.getByTestId(`inventory-row-${scrapId}`);
     await expect(row).toContainText("100");
 
