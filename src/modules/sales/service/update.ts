@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { labelFor } from "../../../labels/index.ts";
 import { readCustomer, readProducts, type CatalogProduct } from "../../catalog/public.ts";
 import { readPaidAmountsForOrders } from "../../cash/public.ts";
-import { isInputError, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { salesOrder, salesOrderLine } from "../schema.ts";
 import {
   CUSTOM_OWNED_GROUPS,
@@ -289,6 +289,8 @@ async function editSaleOrDraft(
   body: Record<string, unknown>,
   mode: "draft" | "sale",
 ): Promise<Response> {
+  const stale = staleEditResponse(body.updatedAt, bundle.order.updatedAt);
+  if (stale) return stale;
   if (mode === "sale") {
     if (!allowed(session, SALE_ACTION)) return forbidden();
     if (bundle.order.liveChildren.length > 0) {

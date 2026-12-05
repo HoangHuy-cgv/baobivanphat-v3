@@ -116,6 +116,7 @@ export type PurchaseOrderView = {
   invoiceNumber: string | null;
   note: string | null;
   createdAt: string;
+  updatedAt: string;
   subtotal: number;
   vat: number;
   amount: number;

@@ -128,6 +128,7 @@ export function workOrderView(
     createdAt: order.createdAt.toISOString(),
     approvedAt: order.approvedAt === null ? null : order.approvedAt.toISOString(),
     doneAt: order.doneAt === null ? null : order.doneAt.toISOString(),
+    updatedAt: order.updatedAt.toISOString(),
     materials: materialRows,
     stages: stageRows(context, extras.targetOf),
     issues: issueRows,

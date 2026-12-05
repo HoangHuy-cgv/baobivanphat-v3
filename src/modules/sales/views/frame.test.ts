@@ -57,6 +57,7 @@ function makeOrder(overrides: Partial<OrderView> = {}): OrderView {
     designFileKey: "designs/dh-001.png",
     state: "draft",
     createdAt: "2026-11-10T04:00:00.000Z",
+    updatedAt: "2026-11-10T04:00:00.000Z",
     hasLiveChildren: false,
     invoiced: false,
     invoiceNumber: null,

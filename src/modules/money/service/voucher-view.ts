@@ -117,6 +117,7 @@ export async function buildVoucherView(
     postedByName: poster?.name ?? null,
     postedAt: row.postedAt ? row.postedAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
     lines: lineViews,
     history,
   };

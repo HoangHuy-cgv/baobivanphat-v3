@@ -716,3 +716,68 @@ describe("Xin giá (quotation) service & make_sales_order conversion", () => {
     expect(db.prepare("select state from quotation where id = ?").get(quote.id)).toEqual({ state: "cancel" });
   });
 });
+
+describe("optimistic locking on quotation edits", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  const linePayload = {
+    productName: "Tui mang don 25kg",
+    quantity: 25.5,
+    pouchStyle: "flat_open_bag",
+    sealType: "none",
+    closure: "open",
+    features: [],
+    lengthMm: 400,
+    widthMm: 250,
+    thicknessMic: 70,
+  };
+
+  const quotationPayload = {
+    customerId: CUSTOMER_POSTPAID,
+    productGroup: "single_film_pouch",
+    printType: "no_print",
+    lines: [linePayload],
+  };
+
+  beforeEach(() => {
+    ({ db, env } = freshDatabase("v3-quote-lock-"));
+    db.exec("pragma foreign_keys = on");
+    db.exec(
+      `insert into partner (id, code, name, name_key, is_customer, customer_payment_mode, salesperson_id, is_supplier, status, created_at, updated_at) values ` +
+        `('${CUSTOMER_POSTPAID}', 'DT-00001', 'Khach Bao Bi A', 'khach bao bi a', 1, 'postpaid', '${SELLER}', 0, 'active', 1, 1)`,
+    );
+    db.exec(
+      `insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, width_mm, thickness_mic, bottom_gusset_mm, size_class, colour, selling_price, status, created_at, updated_at) values ` +
+        `('${UNPRICED_NGCS}', 'SP-00001', 'Tui NGCS tim Nho', 'tui ngcs tim nho', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 200, 700, 350, 200, 140, 60, 40, 'small', 'purple', null, 'active', 1, 1), ` +
+        `('${PRICED_NGCS}', 'SP-00002', 'Tui NGCS do Lon', 'tui ngcs do lon', 'tui_ngcs', 'silk_screen', 'stand_up_pouch', 'back_center', 'spout', '[]', 'none', 200, 700, 350, 240, 160, 60, 40, 'large', 'red', 9400, 'active', 1, 1)`,
+    );
+  });
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    signIn("sales", SELLER);
+    const created = await read(await createQuotation(env, req(quotationPayload)));
+    expect(created.status).toBe(201);
+    const quoteId = must(created.quotation, "quotation").id;
+    const row = db.prepare("select updated_at as updatedAt from quotation where id = ?").get(quoteId) as {
+      updatedAt: number;
+    };
+    const fresh = new Date(row.updatedAt * 1000).toISOString();
+
+    const saved = await read(
+      await updateQuotation(env, req({ ...quotationPayload, note: "ghi chu moi", updatedAt: fresh }, "PATCH"), quoteId),
+    );
+    expect(saved.status).toBe(200);
+
+    db.prepare("update quotation set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, quoteId);
+    const stale = await read(
+      await updateQuotation(env, req({ ...quotationPayload, note: "ghi chu cu", updatedAt: fresh }, "PATCH"), quoteId),
+    );
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const legacy = await read(
+      await updateQuotation(env, req({ ...quotationPayload, note: "khong token" }, "PATCH"), quoteId),
+    );
+    expect(legacy.status).toBe(200);
+  });
+});

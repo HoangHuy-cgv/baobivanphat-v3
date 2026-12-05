@@ -30,6 +30,7 @@ function createProductPayload(form: FormData): string {
 }
 
 function updateProductPayload(form: FormData): string {
+  const updatedAt = form.get("updatedAt");
   return JSON.stringify({
     name: String(form.get("name") ?? ""),
     cutPitchMm: numberField(form, "cutPitchMm"),
@@ -43,6 +44,7 @@ function updateProductPayload(form: FormData): string {
     sizeClass: String(form.get("sizeClass") ?? ""),
     colour: String(form.get("colour") ?? ""),
     sellingPrice: numberField(form, "sellingPrice"),
+    ...(typeof updatedAt === "string" && updatedAt !== "" ? { updatedAt } : {}),
   });
 }
 

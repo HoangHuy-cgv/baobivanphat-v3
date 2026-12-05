@@ -40,6 +40,7 @@ type PrintToolCreateInput = {
 export type PrintToolRow = PrintToolInput & {
   id: string;
   code: string;
+  updatedAt: string;
 };
 
 export type FieldChange = {

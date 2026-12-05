@@ -16,6 +16,12 @@ export {
   type RetentionSummary,
 } from "./service/media-retention.ts";
 export { readIdempotencyKey, tryClaimIdempotencyKey } from "./service/idempotency.ts";
+export {
+  CONCURRENT_EDIT_CODE,
+  isStaleVersion,
+  parseVersionToken,
+  staleEditResponse,
+} from "./service/optimistic-lock.ts";
 export { createCredentialUser, handleAuth, MIN_PASSWORD_LENGTH, readSession, resetCredentialPassword, revokeUserSessions } from "./service/auth.ts";
 export type { ChangeRecord } from "./service/change-log.ts";
 export { CatalogTable } from "./views/CatalogTable.tsx";

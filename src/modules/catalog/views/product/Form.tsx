@@ -24,6 +24,7 @@ export function ProductForm({
     <Form method="post" className="partner-drawer-form" data-testid={scope}>
       <input type="hidden" name="intent" value={intent} />
       {product === null ? null : <input type="hidden" name="id" value={product.id} />}
+      {product === null ? null : <input type="hidden" name="updatedAt" value={product.updatedAt} />}
       <div className="drawer-form__body">
         <ProductFields scope={scope} product={product} partners={partners} />
       </div>

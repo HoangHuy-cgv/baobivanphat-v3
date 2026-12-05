@@ -132,6 +132,7 @@ export type ProductRow = ProductInput & {
   accessorySteps: AccessoryStep[];
   status: "active" | "inactive";
   bom: readonly BomLineRow[];
+  updatedAt: string;
 };
 
 export type FieldChange = {

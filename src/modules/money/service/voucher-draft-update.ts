@@ -12,7 +12,7 @@ import {
   updateVoucherDraftFields,
   updateVoucherLineAmount,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordChange, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { assertSupplierTargetsValid, parseSupplierAllocations } from "./payables.ts";
 import {
   assertFilmSaleTargetsValid,
@@ -50,6 +50,8 @@ export async function updateDraftVoucher(
     if (!raw || typeof raw !== "object") {
       throw new MoneyError("invalid_voucher_amount", "edit payload must be an object");
     }
+    const staleVoucher = staleEditResponse(raw.updatedAt, current.updatedAt);
+    if (staleVoucher) return staleVoucher;
     const kind = current.kind === "receive" ? "receive" : "pay";
     const category = parseCategoryOf(kind, current.category);
     const amount = Object.hasOwn(raw, "amount") ? parseVoucherAmount(raw.amount) : current.amount;

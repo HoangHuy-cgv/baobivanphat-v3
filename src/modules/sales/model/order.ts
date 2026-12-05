@@ -553,6 +553,7 @@ export type OrderView = {
   designFileKey: string | null;
   state: OrderState;
   createdAt: string;
+  updatedAt: string;
   hasLiveChildren: boolean;
   invoiced: boolean;
   invoiceNumber: string | null;

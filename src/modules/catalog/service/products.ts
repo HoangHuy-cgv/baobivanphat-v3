@@ -2,7 +2,7 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 
 import type { ActionCode } from "../../access/public.ts";
-import { InputError, isInputError, allocateCode, listChanges, prepareChangeStatement, recordChange, recordFields, type Actor, type ChangeRecord, type Env,  } from "../../platform/public.ts";
+import { InputError, isInputError, allocateCode, listChanges, prepareChangeStatement, recordChange, recordFields, staleEditResponse, type Actor, type ChangeRecord, type Env,  } from "../../platform/public.ts";
 import { isNameKeyConflict, nameKey } from "../model/name.ts";
 import { isRecord } from "../model/record.ts";
 import {
@@ -149,6 +149,7 @@ function toRow(row: typeof product.$inferSelect, bom: readonly BomLineRow[]): Pr
     accessorySteps: accessorySteps(input),
     status: row.status === "inactive" ? "inactive" : "active",
     bom,
+    updatedAt: row.updatedAt.toISOString(),
   };
 }
 
@@ -302,6 +303,13 @@ export async function updateProductMaster(
   if (!current) return json({ error: "product_not_found" }, 404);
   try {
     const raw = await readJson(request);
+    const stale = staleEditResponse(
+      typeof raw === "object" && raw !== null
+        ? (raw as Record<string, unknown>).updatedAt
+        : undefined,
+      current.updatedAt,
+    );
+    if (stale) return stale;
     if (raw === null || typeof raw !== "object") {
       throw new ProductError("invalid_name", "a product save is an object");
     }

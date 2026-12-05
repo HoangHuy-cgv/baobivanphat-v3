@@ -981,3 +981,37 @@ describe("Đơn hàng create, Gate 1 & postpaid receivables", () => {
     expect(db.prepare("select count(*) as total from sales_order").get()).toEqual({ total: 0 });
   });
 });
+
+describe("optimistic locking on sales order edits", () => {
+  function storedUpdatedAt(orderId: string): string {
+    const row = db
+      .prepare("select updated_at as updatedAt from sales_order where id = ?")
+      .get(orderId) as { updatedAt: number };
+    return new Date(row.updatedAt * 1000).toISOString();
+  }
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    const draft = await draftOf([{ productId: PRICED_NGCS, quantity: 1000 }]);
+    const fresh = storedUpdatedAt(draft.id);
+
+    signIn("sales", SELLER);
+    const saved = await answered(
+      await updateOrder(env, request({ note: "ghi chu moi", updatedAt: fresh }), draft.id),
+    );
+    expect(saved).toMatchObject({ status: 200 });
+
+    db.prepare("update sales_order set updated_at = ? where id = ?").run(
+      Date.parse(fresh) / 1000 + 60,
+      draft.id,
+    );
+    const stale = await answered(
+      await updateOrder(env, request({ note: "ghi chu cu", updatedAt: fresh }), draft.id),
+    );
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const legacy = await answered(
+      await updateOrder(env, request({ note: "ghi chu khong token" }), draft.id),
+    );
+    expect(legacy).toMatchObject({ status: 200 });
+  });
+});

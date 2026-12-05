@@ -89,3 +89,28 @@ describe("product price guard on save", () => {
     expect(stored()).toEqual({ name: "Tên mới", selling_price: 9500 });
   });
 });
+
+describe("optimistic locking on product edits", () => {
+  function storedUpdatedAt(): string {
+    const row = db.prepare("select updated_at as updatedAt from product where id = ?").get(PRODUCT) as {
+      updatedAt: number;
+    };
+    return new Date(row.updatedAt * 1000).toISOString();
+  }
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    const fresh = storedUpdatedAt();
+
+    signIn("workshop_manager");
+    const saved = await updateProductMaster(env, patch({ name: "Tên mới", updatedAt: fresh }), PRODUCT);
+    expect(saved.status).toBe(200);
+
+    db.prepare("update product set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, PRODUCT);
+    const stale = await updateProductMaster(env, patch({ name: "Tên cũ", updatedAt: fresh }), PRODUCT);
+    expect(stale.status).toBe(409);
+    expect(((await stale.json()) as { error?: string }).error).toBe("concurrent_edit");
+
+    const legacy = await updateProductMaster(env, patch({ name: "Tên không token" }), PRODUCT);
+    expect(legacy.status).toBe(200);
+  });
+});

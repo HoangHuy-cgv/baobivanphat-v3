@@ -20,6 +20,7 @@ export type ToolChargeView = {
   approvedBy: string | null;
   approvedAt: string | null;
   createdAt: string;
+  updatedAt: string;
 };
 
 export function chargeTotals(amount: number): {

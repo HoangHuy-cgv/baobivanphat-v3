@@ -8,6 +8,7 @@ The floor board: one card per work order across four columns (`Lệnh sản xu�
 - `wo-stock` rebuild inventory with a stock work order carrying no customer order ([flow.md §3.1](../../../docs/business/flow.md)).
 - `wo-issue` issue on Phát and move the order forward only when stock covers every line ([flow.md §3.2](../../../docs/business/flow.md)).
 - `wo-board` one card per order at its current stage, claimed active or waiting, with pause, completion ticks, and rework as a new order ([flow.md §3.3](../../../docs/business/flow.md)).
+- `wo-concurrent-edit` when two people save the same work order draft, the newer save stays and the older screen shows a Vietnamese reload notice instead of overwriting it.
 
 ## How to get to it (user POV)
 
@@ -27,3 +28,4 @@ The floor board: one card per work order across four columns (`Lệnh sản xu�
 - Claimed means active; the claim timestamp owns the distinction, never the reported output.
 - An accessory report on a prepaid or postpaid order waits for its receivable to clear; the accessories card shows Khóa instead of Nhận; stock runs never wait.
 - Pause moves the card to the top of its waiting queue; closing runs once every step reported.
+- Two people editing the same work order draft race safely: the first save wins, the second save answers with a reload notice and changes nothing.

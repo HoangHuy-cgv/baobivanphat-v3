@@ -136,6 +136,7 @@ function isUiErrorCode(code: string): code is UiErrorCode {
 }
 
 export function moneyErrorLabel(code: MoneyErrorCode | string): string {
+  if (code === "concurrent_edit") return labelFor("refusal", "concurrent_edit");
   if (isUiErrorCode(code)) return ERROR_LABEL[code];
   return UNKNOWN_ERROR;
 }

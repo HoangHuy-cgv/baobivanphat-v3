@@ -102,6 +102,7 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
     invoiceNumber: record.invoiceNumber ?? null,
     note: record.note,
     createdAt: record.createdAt.toISOString(),
+    updatedAt: record.updatedAt.toISOString(),
     amount: record.amount,
     paid,
     payable: record.state === "cancel" ? 0 : record.amount - paid,

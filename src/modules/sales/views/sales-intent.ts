@@ -53,6 +53,7 @@ export const salesIntents: SalesIntentTable = {
         ...(form.has("plateFee") ? { plateFee: form.get("plateFee") } : {}),
         note: form.get("note"),
         lines: form.get("lines") === null ? undefined : jsonField(form, "lines", []),
+        ...(form.has("updatedAt") ? { updatedAt: String(form.get("updatedAt") ?? "") } : {}),
       }),
   },
   confirm: {
@@ -115,6 +116,7 @@ export const salesIntents: SalesIntentTable = {
         amount: String(form.get("amount") ?? ""),
         printToolId: String(form.get("printToolId") ?? ""),
         note: String(form.get("note") ?? ""),
+        ...(form.has("updatedAt") ? { updatedAt: String(form.get("updatedAt") ?? "") } : {}),
       }),
   },
   "approve-tool-charge": {
@@ -180,7 +182,18 @@ export const salesIntents: SalesIntentTable = {
     method: "PATCH",
     path: (id) => `/api/sales/quotations/${id}`,
     historyBase: "/api/sales/quotations",
-    body: (form) => String(form.get("payload") ?? "{}"),
+    body: (form) => {
+      const raw = String(form.get("payload") ?? "{}");
+      let payload: Record<string, unknown>;
+      try {
+        payload = JSON.parse(raw) as Record<string, unknown>;
+      } catch {
+        return raw;
+      }
+      const updatedAt = form.get("updatedAt");
+      if (typeof updatedAt === "string" && updatedAt !== "") payload.updatedAt = updatedAt;
+      return JSON.stringify(payload);
+    },
   },
   "price-quote": {
     intent: "price-quote",

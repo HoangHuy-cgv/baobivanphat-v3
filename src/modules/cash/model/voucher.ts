@@ -204,6 +204,7 @@ export type VoucherView = {
   postedByName: string | null;
   postedAt: string | null;
   createdAt: string;
+  updatedAt: string;
   lines: VoucherLineView[];
   history: VoucherHistoryEntry[];
 };

@@ -203,5 +203,6 @@ export type QuotationView = {
   convertedOrderId: string | null;
   convertedOrderCode: string | null;
   createdAt: string;
+  updatedAt: string;
   lines: QuotationLineView[];
 };

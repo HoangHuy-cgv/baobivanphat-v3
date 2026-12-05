@@ -291,3 +291,37 @@ describe("material detail fields", () => {
     expect(await readError(edited)).toBe("material_not_found");
   });
 });
+
+describe("optimistic locking on material edits", () => {
+  let db: DatabaseSync;
+  let env: Env;
+
+  beforeEach(() => {
+    holders.session = null;
+    const opened = openDatabase();
+    db = opened.db;
+    env = opened.env;
+  });
+
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    signIn("accountant");
+    const created = await createMaterialMaster(env, post({ name: "Màng PET" }));
+    expect(created.status).toBe(201);
+    const createdBody = (await created.json()) as { material: MaterialBody };
+    const materialId = createdBody.material.id;
+    const fresh = new Date(
+      (db.prepare("select updated_at as updatedAt from material where id = ?").get(materialId) as { updatedAt: number }).updatedAt * 1000,
+    ).toISOString();
+
+    const saved = await updateMaterialMaster(env, patch(materialId, { name: "Màng PET mới", updatedAt: fresh }), materialId);
+    expect(saved.status).toBe(200);
+
+    db.prepare("update material set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, materialId);
+    const stale = await updateMaterialMaster(env, patch(materialId, { name: "Tên cũ", updatedAt: fresh }), materialId);
+    expect(stale.status).toBe(409);
+    expect(await readError(stale)).toBe("concurrent_edit");
+
+    const legacy = await updateMaterialMaster(env, patch(materialId, { name: "Tên không token" }), materialId);
+    expect(legacy.status).toBe(200);
+  });
+});

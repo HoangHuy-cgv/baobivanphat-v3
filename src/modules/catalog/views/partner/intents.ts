@@ -6,6 +6,7 @@ function partnerPayload(form: FormData): string {
   const contactNameRaw = form.get("contactName");
   const contactPhoneRaw = form.get("contactPhone");
   const shippingAddressRaw = form.get("shippingAddress");
+  const updatedAtRaw = form.get("updatedAt");
   const payload: Record<string, unknown> = {
     name: String(form.get("name") ?? ""),
     fullName: fullNameRaw === null ? undefined : String(fullNameRaw),
@@ -15,6 +16,7 @@ function partnerPayload(form: FormData): string {
     shippingAddress: shippingAddressRaw === null ? undefined : String(shippingAddressRaw),
     roles,
   };
+  if (typeof updatedAtRaw === "string" && updatedAtRaw !== "") payload.updatedAt = updatedAtRaw;
   if (roles.includes("customer")) {
     payload.customerPaymentMode = String(form.get("customerPaymentMode") ?? "");
     payload.salespersonId = String(form.get("salespersonId") ?? "");

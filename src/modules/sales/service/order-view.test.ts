@@ -81,6 +81,7 @@ function charge(overrides: Partial<ToolChargeView> = {}): ToolChargeView {
     approvedBy: "director",
     approvedAt: "2026-11-15T00:00:00.000Z",
     createdAt: "2026-11-15T00:00:00.000Z",
+    updatedAt: "2026-11-15T00:00:00.000Z",
     ...overrides,
   };
 }

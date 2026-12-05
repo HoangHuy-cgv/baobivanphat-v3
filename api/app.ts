@@ -40,6 +40,60 @@ function withSecurityHeaders(response: Response): Response {
 
 const UNSAFE_METHODS: ReadonlySet<string> = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
+export type RateLimitConfig = { authMax: number; mutateMax: number; windowMs: number };
+
+const DEFAULT_RATE_LIMITS: RateLimitConfig = { authMax: 60, mutateMax: 600, windowMs: 60_000 };
+
+let rateLimitConfig: RateLimitConfig = { ...DEFAULT_RATE_LIMITS };
+
+const rateLimitBuckets = new Map<string, number[]>();
+
+export function configureRateLimits(next: Partial<RateLimitConfig>): void {
+  rateLimitConfig = { ...rateLimitConfig, ...next };
+}
+
+export function resetRateLimits(): void {
+  rateLimitConfig = { ...DEFAULT_RATE_LIMITS };
+  rateLimitBuckets.clear();
+}
+
+function clientKey(context: { req: { raw: Request } }): string {
+  const headers = context.req.raw.headers;
+  const connecting = headers.get("cf-connecting-ip")?.trim();
+  if (connecting) return connecting.toLowerCase();
+  const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim().toLowerCase();
+  if (forwarded) return forwarded;
+  return "local";
+}
+
+function rateLimitBucket(path: string, method: string): "auth" | "mutate" | null {
+  if (!isApiPath(path)) return null;
+  if (method === "POST" && (/^\/api\/auth\//.test(path) || path === "/api/access/unlock")) {
+    return "auth";
+  }
+  if (UNSAFE_METHODS.has(method) && !/^\/api\/dev\//.test(path)) return "mutate";
+  return null;
+}
+
+function takeRateLimitSlot(bucket: string, key: string, now: number): number | null {
+  const { authMax, mutateMax, windowMs } = rateLimitConfig;
+  const max = bucket === "auth" ? authMax : mutateMax;
+  const mapKey = `${bucket}:${key}`;
+  const seen = rateLimitBuckets.get(mapKey) ?? [];
+  const fresh = seen.filter((at) => now - at < windowMs);
+  if (fresh.length >= max) {
+    rateLimitBuckets.set(mapKey, fresh);
+    const oldest = fresh[0] ?? now;
+    return Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+  }
+  fresh.push(now);
+  if (rateLimitBuckets.size > 10_000 && !rateLimitBuckets.has(mapKey)) {
+    rateLimitBuckets.clear();
+  }
+  rateLimitBuckets.set(mapKey, fresh);
+  return null;
+}
+
 function isApiPath(path: string): boolean {
   return path === "/api" || path.startsWith("/api/");
 }
@@ -74,8 +128,17 @@ function hostAllowed(origin: URL, hosts: string[]): boolean {
 export function createApp(modules: ModuleRoutes[]) {
   const app = new Hono<{ Bindings: Env }>();
   app.use(async (context, next) => {
+    const bucket = rateLimitBucket(context.req.path, context.req.method.toUpperCase());
+    if (bucket !== null) {
+      const retryAfter = takeRateLimitSlot(bucket, clientKey(context), Date.now());
+      if (retryAfter !== null) {
+        context.header("Retry-After", String(retryAfter));
+        return withSecurityHeaders(context.json({ error: "too_many_requests" }, 429));
+      }
+    }
     await next();
     context.res = withSecurityHeaders(context.res);
+    return;
   });
   app.use(async (context, next) => {
     const method = context.req.method.toUpperCase();

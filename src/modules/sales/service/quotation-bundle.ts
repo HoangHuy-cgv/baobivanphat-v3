@@ -116,6 +116,7 @@ export async function buildQuotationView(
     convertedOrderId: row.convertedOrderId,
     convertedOrderCode,
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
     lines: lineViews,
   };
 }

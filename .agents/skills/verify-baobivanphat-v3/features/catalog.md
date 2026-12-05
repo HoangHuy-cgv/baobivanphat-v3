@@ -1,6 +1,6 @@
 # Catalog (Danh mục)
 
-The master-data hub: partners, materials, products with BOM, print cylinders, and employees on one screen with five tabs. Proving specs: `tests/e2e/partner-master.spec.ts`, `tests/e2e/partner-authority.spec.ts`, `tests/e2e/product-master.spec.ts`, `tests/e2e/product-bom.spec.ts`, `tests/e2e/material-master.spec.ts`, `tests/e2e/employee-master.spec.ts`, `tests/e2e/print-tool-master.spec.ts`, `tests/e2e/catalog-screen-access.spec.ts`.
+The master-data hub: partners, materials, products with BOM, print cylinders, and employees on one screen with five tabs. Proving specs: `tests/e2e/partner-master.spec.ts`, `tests/e2e/partner-authority.spec.ts`, `tests/e2e/product-master.spec.ts`, `tests/e2e/product-bom.spec.ts`, `tests/e2e/material-master.spec.ts`, `tests/e2e/employee-master.spec.ts`, `tests/e2e/print-tool-master.spec.ts`, `tests/e2e/catalog-screen-access.spec.ts`, `tests/e2e/concurrent-edit.spec.ts`.
 
 ## Sub-features
 
@@ -9,6 +9,7 @@ The master-data hub: partners, materials, products with BOM, print cylinders, an
 - `catalog-product` keep pouch products with full spec, selling price, and a bill of materials per product.
 - `catalog-print-tool` keep rotogravure cylinders (`Trục in`) with size-class pricing.
 - `catalog-employee` keep employees with roles, workshop assignment, and active status.
+- `catalog-concurrent-edit` when two people save the same master row, the newer save stays and the older screen shows a Vietnamese reload notice instead of overwriting it.
 
 ## How to get to it (user POV)
 
@@ -29,3 +30,4 @@ The master-data hub: partners, materials, products with BOM, print cylinders, an
 - Sales sees only its own customers on the single Đối tác tab; every other tab is hidden, not disabled.
 - Warehouse gets the refusal screen, and the catalog list endpoints refuse it the same way.
 - A product keeps its BOM per product; the silk-screen print price lives on the product for `tui_ngcs` only, and per-kilogram versus per-piece follows the BOM unit — rotogravure cylinder pricing lives on the print tool, not the product.
+- Two people editing the same partner, material, product, or print tool row race safely: the first save wins, the second save answers with a reload notice and changes nothing (`tests/e2e/concurrent-edit.spec.ts`).

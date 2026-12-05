@@ -22,7 +22,7 @@ import {
   type FilmSaleRow,
   type FilmSaleView,
 } from "../../cash/public.ts";
-import { isInputError, recordChange, recordFields, textOrNull, type Env } from "../../platform/public.ts";
+import { isInputError, recordChange, recordFields, staleEditResponse, textOrNull, type Env } from "../../platform/public.ts";
 import { parseMicros, parsePrice, SupplyError } from "../../supply/public.ts";
 import { forbidden, json, permissionLevel, readJsonRecord, sessionFor, unauthorized } from "./session.ts";
 import { moneyFail } from "./vouchers.ts";
@@ -53,6 +53,7 @@ function saleView(
     state: parseFilmSaleState(row.state),
     note: row.note,
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
     month: hoChiMinhMonth(row.createdAt),
   };
 }
@@ -162,6 +163,8 @@ export async function updateFilmSale(
     await assertBlowingMonthOpen(env, "blowing_machine", current.createdAt);
     const raw = await readJsonRecord(request);
     if (raw === null || typeof raw !== "object") throw new MoneyError("invalid_film_sale", "film sale payload required");
+    const staleSale = staleEditResponse(raw.updatedAt, current.updatedAt);
+    if (staleSale) return staleSale;
     const reason = textOrNull(raw.reason);
     if (reason === null) throw new MoneyError("missing_reason", "editing a posted film sale requires a reason");
     const input = await parseSaleCreate(env, raw);

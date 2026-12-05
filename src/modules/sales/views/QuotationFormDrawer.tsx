@@ -209,6 +209,7 @@ export function QuotationFormDrawer({
     <Form method="post" className="order-create">
       <input type="hidden" name="intent" value={mode === "edit" ? "update-quote" : "create-quote"} />
       {draft.quotationId ? <input type="hidden" name="id" value={draft.quotationId} /> : null}
+      {draft.updatedAt ? <input type="hidden" name="updatedAt" value={draft.updatedAt} /> : null}
       <input type="hidden" name="payload" value={buildQuotePayload(draft)} />
 
       <div className="drawer-form__body quote-v1-stack">

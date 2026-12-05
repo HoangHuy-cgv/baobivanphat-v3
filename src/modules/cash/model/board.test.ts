@@ -156,6 +156,7 @@ describe("blowing slice", () => {
     state: "posted",
     note: null,
     createdAt: "2026-09-15T03:00:00.000Z",
+    updatedAt: "2026-09-15T03:00:00.000Z",
     month: "2026-09",
   };
 

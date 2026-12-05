@@ -263,6 +263,7 @@ export function OrderFormBody({
         <>
           <input type="hidden" name="id" value={editDraft.orderId} />
           <input type="hidden" name="orderId" value={editDraft.orderId} />
+          <input type="hidden" name="updatedAt" value={editDraft.updatedAt} />
         </>
       ) : null}
       <input type="hidden" name="customerId" value={postFields.customerId} />

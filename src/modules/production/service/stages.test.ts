@@ -26,7 +26,7 @@ vi.mock("./board.ts", async (importOriginal) => {
 });
 
 import { productionBoard } from "./board.ts";
-import { approveWorkOrder, cancelWorkOrder, closeWorkOrder, createWorkOrder, issueMaterial } from "./orders.ts";
+import { approveWorkOrder, cancelWorkOrder, closeWorkOrder, createWorkOrder, editWorkOrder, issueMaterial } from "./orders.ts";
 import {
   addStageOutput,
   claimWorkOrder,
@@ -638,5 +638,29 @@ describe("board and role access", () => {
     expect((await answered(await approveWorkOrder(env, request(), id))).status).toBe(403);
     expect((await answered(await closeWorkOrder(env, request(), id))).status).toBe(403);
     expect((db.prepare("select count(*) as total from work_order").get() as { total: number }).total).toBe(1);
+  });
+});
+
+describe("optimistic locking on work order edits", () => {
+  it("accepts a fresh token, rejects a stale token with 409, and lets an omitted token through", async () => {
+    const id = seedOrder({ state: "draft" });
+    const row = db.prepare("select updated_at as updatedAt from work_order where id = ?").get(id) as {
+      updatedAt: number;
+    };
+    const fresh = new Date(row.updatedAt * 1000).toISOString();
+    const editBody = (updatedAt?: string): unknown => ({
+      note: "ghi chu lenh",
+      ...(updatedAt === undefined ? {} : { updatedAt }),
+    });
+
+    const saved = await answered(await editWorkOrder(env, request(editBody(fresh)), id));
+    expect(saved.status).toBe(200);
+
+    db.prepare("update work_order set updated_at = ? where id = ?").run(Date.parse(fresh) / 1000 + 60, id);
+    const stale = await answered(await editWorkOrder(env, request(editBody(fresh)), id));
+    expect(stale).toMatchObject({ status: 409, error: "concurrent_edit" });
+
+    const legacy = await answered(await editWorkOrder(env, request(editBody(undefined)), id));
+    expect(legacy.status).toBe(200);
   });
 });
