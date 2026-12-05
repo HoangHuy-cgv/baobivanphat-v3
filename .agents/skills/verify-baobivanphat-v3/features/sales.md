@@ -1,6 +1,6 @@
 # Sales orders (Đơn hàng)
 
-The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstanding and Nháp otherwise, and confirming moves it to sale once the checks pass. Proving spec: `tests/e2e/sales.spec.ts`.
+The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstanding and Nháp otherwise, and confirming moves it to sale once the checks pass. Proving specs: `tests/e2e/sales.spec.ts`, `tests/e2e/tool-charge.spec.ts` (`@S10` post-sale cylinder charge and Gate 2), `tests/e2e/sales-edit-history.spec.ts` (`@S4` human edit vs automatic settlement).
 
 ## Sub-features
 
@@ -8,11 +8,11 @@ The commercial hub: a draft reads Chờ cọc while a prepaid deposit is outstan
 - `sales-confirm` confirm to sale after the commercial checks and Gate 1 ([flow.md §2.2](../../../docs/business/flow.md)).
 - `sales-offline-refusal` refuse an offline mutation with the documented text, keep the drawer open, and commit nothing ([roles.md §3.2](../../../docs/business/roles.md)); a forged design file is refused the same way, drawer open. Proved by `tests/e2e/offline-graceful.spec.ts` (`@OFFLINE`).
 - `sales-cylinder-gate` hold a rotogravure order until its cylinder money posts ([flow.md §2.2](../../../docs/business/flow.md)).
-- `sales-tool-charge` charge a post-sale cylinder cost approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)).
+- `sales-tool-charge` charge a post-sale cylinder cost approved by a second person on an open order ([money.md §3.1](../../../docs/business/money.md)). Proved by `tests/e2e/tool-charge.spec.ts` (`@S10`).
 
 ## How to get to it (user POV)
 
-- Sign in as director, sales, or accountant; open the Đơn hàng sidebar entry; the list of drafts and sales appears.
+- Sign in as director, sales, or accountant; open the Đơn hàng sidebar entry; the list of drafts and sales appears. The workshop manager opens the same screen read-only with the Tuyến switch.
 
 ## Driving it with control-v3
 

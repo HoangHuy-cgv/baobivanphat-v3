@@ -1,6 +1,6 @@
 # Purchasing (Mua hàng)
 
-The buying hub: order-driven and stock purchase orders, goods receipt into stock, supplier returns with photo proof, and the silk-print shop flow. Proving spec: `tests/e2e/purchase.spec.ts`.
+The buying hub: order-driven and stock purchase orders, goods receipt into stock, supplier returns with photo proof, and the silk-print shop flow. Proving specs: `tests/e2e/purchase.spec.ts`, `tests/e2e/purchase-drawer-money.spec.ts`, `tests/e2e/purchase-tui-ngcs-guard.spec.ts`, `tests/e2e/purchase-validation.spec.ts` (drawer guards; its third case asserts the `/production` drawer guard).
 
 ## Sub-features
 
@@ -12,7 +12,7 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 
 ## How to get to it (user POV)
 
-- Sign in as accountant or director; open the Mua hàng sidebar entry; the purchase board appears with its print tab.
+- Sign in as accountant or director; open the Mua hàng sidebar entry; the purchase board appears with its three tabs (Mua theo đơn, Gia công in lụa, Mua vật tư kho).
 
 ## Driving it with control-v3
 
@@ -26,7 +26,8 @@ The buying hub: order-driven and stock purchase orders, goods receipt into stock
 
 ## Gotchas
 
-- Every live purchase line carries fixed VAT shown on the money drawer; the drawer preserves the board amounts.
+- Every live purchase line carries fixed VAT shown on the money drawer; the drawer echoes the board amounts.
+- A missing supplier or an empty line list holds the drawer with its refusal; a short `tui_ngcs` order never appears in the Mua theo đơn queue.
 - A return draft saves without its photo, but posting is refused until the photo is attached.
 - Cancelling is refused while received quantity remains or posted allocations exist.
 - A received PO leaves the board queue by design, so a reload-reread journey must stop at partial receipt.

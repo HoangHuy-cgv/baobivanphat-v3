@@ -89,7 +89,7 @@ node scripts/control-v3.mjs session --phone 0901000004
 
 ### `maintain`
 
-`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens `/`, every screen that sidebar offers, and `/sign-in`. The sidebar entries are discovered at runtime; `/` and `/sign-in` are fixed anchors. It prints the screen each one lands on and the label the sidebar promised (`declared`). Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass.
+`node scripts/control-v3.mjs maintain` signs in, reads the sidebar, and opens `/` (which redirects to `/sales`), every screen that sidebar offers, and `/sign-in`. The sidebar entries are discovered at runtime; `/` and `/sign-in` are fixed anchors. It prints the screen each one lands on and the label the sidebar promised (`declared`). Each result carries `screenSource`: `heading`, `nav`, or `title`. A `title` fallback means the route refused or its loader failed, so the command exits `1`. A run that discovers no screen at all also fails, because a pass that drove nothing is worse than no pass.
 
 `maintain` checks reachability and reports sidebar labels beside landed screens. It does not fail on a label mismatch, and it does not prove feature-map drift, business behavior, or a multi-step flow. It writes no evidence files, so redirect its JSON and record the exit code when the run is part of a handover.
 

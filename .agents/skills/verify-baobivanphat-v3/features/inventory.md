@@ -1,13 +1,13 @@
 # Inventory (Kho)
 
-The stock hub: one signed movement per item and warehouse, manual counts that stay visible, and delivery notes that leave the factory against the order. Proving spec: `tests/e2e/inventory.spec.ts`.
+The stock hub: one signed movement per item and warehouse, manual counts that stay visible, and delivery notes that leave the factory against the order. Proving specs: `tests/e2e/inventory.spec.ts`, `tests/e2e/delivery.spec.ts` (`@D1` slip draft, photo, confirm, and refusal).
 
 ## Sub-features
 
 - `stock-ledger` track one signed movement per item and warehouse with a visible balance ([supply.md §2](../../../docs/business/supply.md)).
-- `stock-groups` split the Vạn Phát balance into four stock tabs — Màng in (`printed_film`, ledger rows carrying both material and product; the default tab), Màng NVL (`plain_film`, bulk `film` material with no product), Vật tư (`supplies`: `chemical`, `accessory`, and `packaging` material), and Túi NGCS (`pouch_ngcs`) — with Phế liệu (`scrap`) as an independent single-table tab holding only the Bán phế liệu panel, gated on `record_scrap_sale`. Máy thổi stock (`blowing_machine`) lives on the dedicated `/blowing-inventory` screen (nav entry inside the Máy thổi group below Chứng từ) with its own Tồn kho and Phế liệu tabs; `group=material` stays a valid filter matching all four Vạn Phát sub-groups ([glossary.md §14](../../../docs/business/glossary.md)).
+- `stock-groups` split the Vạn Phát balance into four stock tabs — Màng in (`printed_film`, ledger rows carrying both material and product; the default tab), Màng NVL (`plain_film`, bulk `film` material with no product), Vật tư (`supplies`: `chemical`, `accessory`, and `packaging` material), and Túi NGCS (`pouch_ngcs`) — with Phế liệu (`scrap`) as an independent single-table tab holding only the Bán phế liệu panel, gated on `record_scrap_sale`. Máy thổi stock (`blowing_machine`) lives on the dedicated `/blowing-inventory` screen (nav entry inside the Máy thổi group below Chứng từ) with its own Tồn kho and Phế liệu tabs; `group=material` stays an API-only filter alias (matching printed, plain, supplies, and scrap — not the tabs), never a tab ([glossary.md §14](../../../docs/business/glossary.md)).
 - `stock-count` count manually with the observed quantity and the signed difference kept on record ([supply.md §2](../../../docs/business/supply.md)).
-- `scrap-sale` sell scrap kilograms for cash with a paired posted `PT`, re-readable and cancellable as a pair; the list accepts `?warehouse=van_phat|blowing_machine` and never mixes the two warehouses — each page scopes its own list (`/inventory` shows `van_phat`, `/blowing-inventory` shows `blowing_machine`) ([supply.md §2](../../../docs/business/supply.md)).
+- `scrap-sale` sell scrap kilograms for cash with a paired posted `PT`, re-readable and cancellable as a pair; each page scopes its own list client-side (`/inventory` shows `van_phat`, `/blowing-inventory` shows `blowing_machine`) and never mixes the two warehouses ([supply.md §2](../../../docs/business/supply.md)).
 - `stock-delivery` deliver per order with readiness guards and the signed slip on file ([flow.md §4](../../../docs/business/flow.md)).
 
 ## How to get to it (user POV)

@@ -14,10 +14,12 @@ that file — this page does not repeat them.
 
 Temporary password `VanPhat!2026` until changed.
 
-Route aliases accepted by `control-v3`: `sign-in`, `catalog`, `quotations`, `sales`,
-`sales-order-create`, `money`, `blowing`, `purchase`, `production`, `inventory`.
+`control-v3` takes any route path (a bare name gains its leading `/`; there is
+no alias table). Known routes: `/`, `/sign-in`, `/change-password`, `/catalog`,
+`/quotations`, `/sales`, `/purchase`, `/production`, `/inventory`,
+`/blowing-inventory`, `/money`, `/blowing`, `/blowing-documents`.
 
-A route alias resolving is not evidence that a shipped flow works.
+A route resolving is not evidence that a shipped flow works.
 
 `control-v3` signs in through `POST /api/dev/session`, so its report says `auth: dev-session`.
 That is a bypass, not a sign-in. Prove sign-in, lockout, and role authorization through `/sign-in`
