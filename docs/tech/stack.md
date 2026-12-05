@@ -59,8 +59,9 @@ read 2026-11-17. Re-read the limits page before promising a capacity.
 
 ## 4. Vendor skills
 
-Vendored Cloudflare skills live in `.agents/skills/` and are pinned in `skills-lock.json`:
-`cf-cli`, `workers-best-practices`, `workers-development` (upstream `cloudflare/skills`).
+No Cloudflare skills are vendored in this repo. The shared `cf-cli`,
+`workers-best-practices`, and `workers-development` skills moved to MausBot's global
+skills (upstream `cloudflare/skills`), so `skills-lock.json` stays empty.
 
 Drizzle: `npx drizzle-kit skills` exists only in `drizzle-kit@rc` (v1 beta). The project stays on the
 stable Drizzle line, so the skill is not installed; installing it would teach v1 commands to a v0
@@ -89,7 +90,7 @@ Read the source, not memory. Start at the index for the layer.
 
 ## 6. CLI
 
-Cloudflare's official skill says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
+Cloudflare's official guidance says: a new project uses `cf`, not Wrangler, and does not create a Wrangler
 config. `cf` is beta (1.0.0-beta.27), installed as a devDependency, so `pnpm exec cf <command>` and `pnpm dev`
 use it without a global install.
 
@@ -101,7 +102,7 @@ A Worker secret is not missing: `cf workers secrets update` sets one. Measured 2
 command index.
 
 Use `cf cli search "<task>"` and `cf <command> --help` before writing a command. Do not translate a Wrangler
-command from memory. Source: `cf-cli` skill, upstream 2026-10-31.
+command from memory. Source: the `cf` CLI command index, upstream 2026-10-31.
 
 ## 7. Risks, in order
 
