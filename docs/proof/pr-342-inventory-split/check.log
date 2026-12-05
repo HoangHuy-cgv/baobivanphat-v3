@@ -64,7 +64,7 @@ computing gzip size...
 .cloudflare/output/v0/workers/default/bundle/assets/factory-CzN80WYw.js                         287.66 kB │ gzip:  65.21 kB │ map:   703.94 kB
 .cloudflare/output/v0/workers/default/bundle/index.js                                         1,689.41 kB │ gzip: 367.30 kB │ map: 3,320.56 kB
 
-[32m✓ built in 403ms[39m
+[32m✓ built in 319ms[39m
 [36mvite v8.3.5 [32mbuilding client environment for production...[36m[39m
 transforming...
 ✓ 1029 modules transformed.
@@ -84,7 +84,7 @@ computing gzip size...
 .cloudflare/output/v0/workers/default/assets/assets/entry-DlXXv-jq.js             0.46 kB │ gzip:  0.30 kB
 .cloudflare/output/v0/workers/default/assets/assets/entry-CQHuUpZB.js             0.48 kB │ gzip:  0.32 kB
 .cloudflare/output/v0/workers/default/assets/assets/entry-C0DI3jYS.js             0.65 kB │ gzip:  0.34 kB
-.cloudflare/output/v0/workers/default/assets/assets/entry-ORW0_3wX.js             0.69 kB │ gzip:  0.36 kB
+.cloudflare/output/v0/workers/default/assets/assets/entry-CckWXuBD.js             0.69 kB │ gzip:  0.36 kB
 .cloudflare/output/v0/workers/default/assets/assets/entry-B9eGp9eM.js             1.23 kB │ gzip:  0.46 kB
 .cloudflare/output/v0/workers/default/assets/assets/preload-helper-BLdHbfdN.js    1.51 kB │ gzip:  0.79 kB
 .cloudflare/output/v0/workers/default/assets/assets/labels-hUfCrApC.js            2.36 kB │ gzip:  0.88 kB
@@ -99,14 +99,14 @@ computing gzip size...
 .cloudflare/output/v0/workers/default/assets/assets/BlowingPage-DeYY0_h9.js      30.13 kB │ gzip:  5.93 kB
 .cloudflare/output/v0/workers/default/assets/assets/ProductionPage-BoI9Ea1T.js   30.52 kB │ gzip:  6.18 kB
 .cloudflare/output/v0/workers/default/assets/assets/InventoryPage-DjoDA5Wu.js    41.53 kB │ gzip:  8.73 kB
-.cloudflare/output/v0/workers/default/assets/assets/SalesPage-CTBogHLt.js        49.30 kB │ gzip: 12.08 kB
+.cloudflare/output/v0/workers/default/assets/assets/SalesPage-BoxCAQxW.js        49.22 kB │ gzip: 12.03 kB
 .cloudflare/output/v0/workers/default/assets/assets/QuotationPage-CNIvCgb9.js    51.71 kB │ gzip: 13.35 kB
 .cloudflare/output/v0/workers/default/assets/assets/PurchasePage-BZpLrEHv.js     54.89 kB │ gzip: 11.17 kB
 .cloudflare/output/v0/workers/default/assets/assets/CatalogPage-BhpdnJIb.js      70.58 kB │ gzip: 14.02 kB
 .cloudflare/output/v0/workers/default/assets/assets/public-Yx-wTuIK.js          159.46 kB │ gzip: 51.96 kB
-.cloudflare/output/v0/workers/default/assets/assets/index-CdXBo7sx.js           209.28 kB │ gzip: 65.88 kB
+.cloudflare/output/v0/workers/default/assets/assets/index-iNMdgCUH.js           209.28 kB │ gzip: 65.88 kB
 
-[32m✓ built in 580ms[39m
+[32m✓ built in 211ms[39m
 ◆  Build complete
 exit 0
 
@@ -118,25 +118,25 @@ $ pnpm exec vitest run
 
 [2m Test Files [22m [1m[32m113 passed[39m[22m[90m (113)[39m
 [2m      Tests [22m [1m[32m1007 passed[39m[22m[90m (1007)[39m
-[2m   Start at [22m 16:10:37
-[2m   Duration [22m 15.90s[2m (import 64%, tests 28%, transform 5%, setup 2%, worker 1%)[22m
+[2m   Start at [22m 16:23:50
+[2m   Duration [22m 13.44s[2m (import 64%, tests 28%, transform 5%, setup 2%, worker 1%)[22m
 
-[2m     Import [22m [33m375 modules were evaluated 4325 times[39m[2m · 89.69s total, 64% of tracked time[22m
-[2m            [22m [2m~4.66s faster with [22m[33misolate: false[39m[2m — shared modules are evaluated once per worker instead of once per file[22m
+[2m     Import [22m [33m375 modules were evaluated 4317 times[39m[2m · 76.42s total, 64% of tracked time[22m
+[2m            [22m [2m~3.98s faster with [22m[33misolate: false[39m[2m — shared modules are evaluated once per worker instead of once per file[22m
 [2m            [22m [2mlearn more: https://vitest.dev/guide/improving-performance#test-isolation[22m
 
 exit 0
 
 == summary
-  pass  comments  184 ms
-  pass  architecture  94 ms
-  pass  labels  47 ms
-  pass  refusal codes  141 ms
-  pass  features  40 ms
-  pass  binding types  1834 ms
-  pass  typecheck  1172 ms
-  pass  lint  8450 ms
-  pass  build  4601 ms
-  pass  unit tests  16631 ms
-  pass  TOTAL  33194 ms
+  pass  comments  202 ms
+  pass  architecture  103 ms
+  pass  labels  46 ms
+  pass  refusal codes  151 ms
+  pass  features  31 ms
+  pass  binding types  1857 ms
+  pass  typecheck  1113 ms
+  pass  lint  5224 ms
+  pass  build  2771 ms
+  pass  unit tests  13816 ms
+  pass  TOTAL  25314 ms
 exit=0
