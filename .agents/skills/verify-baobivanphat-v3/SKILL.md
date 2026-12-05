@@ -124,7 +124,7 @@ The handover to the operator is visual. CI uploads screenshots of failing browse
 The last message and the PR body carry the confirmed done-check and one artifact:
 
 1. `Điều kiện đúng đã chốt:` the done-check Huy confirmed in the brief.
-2. `Bằng chứng:` the command and exit code, plus the screenshot or video, attached to the OpenBot reply with `openbot.attach_files_to_response`.
+2. `Bằng chứng:` the command and exit code, plus the screenshot or video, attached to the PR or handover response.
 
 For an interaction change, add the before/after image. A reader who cannot read code must be able to answer yes or no from those two lines and the artifact.
 

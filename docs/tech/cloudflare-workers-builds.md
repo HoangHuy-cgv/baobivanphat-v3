@@ -147,12 +147,9 @@ Cloudflare Workers Builds Free: 3,000 build minutes/month, 1 concurrent build,
 20-minute timeout, 2 vCPU / 8 GB / 20 GB, 90-day logs. The production build is
 expected at 3–5 minutes; 60 builds ≈ 180–300 minutes.
 
-## 5. Bot visibility
+## 5. Build visibility
 
-Workers Builds posts a GitHub check run. A failed `"Workers Builds: baobivanphat-v3"`
-check run now wakes OpenBot through `openbot-event.yml` (`check_run` completed +
-`failure`), which posts the commit, the run link, and the build summary to the
-deploy-failed routine. The check run links to Cloudflare build history;
-`gh run view` cannot read those logs. Reading full Cloudflare build logs still
-requires a Cloudflare API token (API token in the Vault) before relying on Dev
-to fix a failed Cloudflare build unattended.
+Workers Builds posts a GitHub check run named `"Workers Builds: baobivanphat-v3"`
+on each built commit. The check run links to Cloudflare build history;
+`gh run view` cannot read those logs. Reading full Cloudflare build logs
+requires a Cloudflare API token (stored in the Vault).
