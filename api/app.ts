@@ -68,8 +68,10 @@ function clientKey(context: { req: { raw: Request } }): string {
 
 function rateLimitBucket(path: string, method: string): "auth" | "mutate" | null {
   if (!isApiPath(path)) return null;
-  if (method === "POST" && (/^\/api\/access\//.test(path) || /^\/api\/dev\//.test(path))) return "auth";
-  if (UNSAFE_METHODS.has(method)) return "mutate";
+  if (method === "POST" && (/^\/api\/auth\//.test(path) || path === "/api/access/unlock")) {
+    return "auth";
+  }
+  if (UNSAFE_METHODS.has(method) && !/^\/api\/dev\//.test(path)) return "mutate";
   return null;
 }
 

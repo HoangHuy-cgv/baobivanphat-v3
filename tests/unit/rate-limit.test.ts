@@ -8,8 +8,10 @@ function limitTestApp() {
   return createApp([
     {
       routes: [
-        { method: "POST", path: "/api/access/sign-in", access: "public", handler: writeHandler },
+        { method: "POST", path: "/api/auth/sign-in/phone-number", access: "public", handler: writeHandler },
+        { method: "POST", path: "/api/access/unlock", access: "public", handler: writeHandler },
         { method: "POST", path: "/api/sales/orders", access: "public", handler: writeHandler },
+        { method: "POST", path: "/api/dev/seed", access: "public", handler: writeHandler },
         { method: "GET", path: "/api/sales/orders", access: "public", handler: writeHandler },
       ],
     },
@@ -22,12 +24,12 @@ describe("api rate limiting", () => {
     configureRateLimits({ authMax: 2, windowMs: 60_000 });
     try {
       const app = limitTestApp();
-      expect((await app.request("/api/access/sign-in", { method: "POST" })).status).toBe(200);
-      expect((await app.request("/api/access/sign-in", { method: "POST" })).status).toBe(200);
-      const limited = await app.request("/api/access/sign-in", { method: "POST" });
-      expect(limited.status).toBe(429);
-      expect(limited.headers.get("Retry-After")).toMatch(/^[1-9][0-9]*$/);
-      expect(await limited.json()).toEqual({ error: "too_many_requests" });
+      expect((await app.request("/api/auth/sign-in/phone-number", { method: "POST" })).status).toBe(200);
+      expect((await app.request("/api/auth/sign-in/phone-number", { method: "POST" })).status).toBe(200);
+      const locked = await app.request("/api/access/unlock", { method: "POST" });
+      expect(locked.status).toBe(429);
+      expect(locked.headers.get("Retry-After")).toMatch(/^[1-9][0-9]*$/);
+      expect(await locked.json()).toEqual({ error: "too_many_requests" });
     } finally {
       resetRateLimits();
     }
@@ -63,6 +65,20 @@ describe("api rate limiting", () => {
       expect((await app.request("/api/sales/orders", { method: "POST", ...second })).status).toBe(200);
       resetRateLimits();
       expect((await app.request("/api/sales/orders", { method: "POST", ...first })).status).toBe(200);
+    } finally {
+      resetRateLimits();
+    }
+  });
+
+  it("leaves dev-only seed and session routes unlimited so test harnesses never trip it", async () => {
+    resetRateLimits();
+    configureRateLimits({ authMax: 1, mutateMax: 1, windowMs: 60_000 });
+    try {
+      const app = limitTestApp();
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const seeded = await app.request("/api/dev/seed", { method: "POST" });
+        expect(seeded.status).toBe(200);
+      }
     } finally {
       resetRateLimits();
     }

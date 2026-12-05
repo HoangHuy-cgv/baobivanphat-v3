@@ -40,9 +40,12 @@ column and the change is a director-only single field.
 ## API rate limiting (giới hạn tần suất truy cập)
 
 `api/app.ts` carries an in-memory per-client sliding-window limiter in
-front of the CSRF check: POSTs to auth/dev paths share one bucket
-(60/min), every other unsafe `/api/*` method shares the mutation bucket
-(600/min), reads and preflights are unlimited. Over the limit answers
+front of the CSRF check: POSTs to credential endpoints (`/api/auth/*`,
+`/api/access/unlock`) share one bucket (60/min), every other unsafe
+`/api/*` method shares the mutation bucket (600/min), and reads,
+preflights, and dev-only `/api/dev/*` seed/session routes are unlimited
+(the dev routes answer 404 outside a dev instance, so no production
+attack surface is exempted). Over the limit answers
 `429 {"error":"too_many_requests"}` with a `Retry-After` seconds header
 plus the standard security headers. `configureRateLimits` /
 `resetRateLimits` make the buckets testable; no binding or migration.
