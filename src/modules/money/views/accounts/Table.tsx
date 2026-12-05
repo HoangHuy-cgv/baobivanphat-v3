@@ -1,4 +1,4 @@
-import { CatalogTable, Pagination, SmartDate, formatTableMoney, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import type { AccountBalance, FinancialAccount, LedgerRow, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, ledgerSubject } from "../labels.ts";
@@ -69,8 +69,61 @@ export function AccountsTable({
 }) {
   const page = useTablePage(accounts.length, query);
   const visible = accounts.slice(page.start, page.start + page.pageSize);
+  const exportRows = accounts
+    .flatMap((item) => {
+      const rows: Array<{
+        account: FinancialAccount;
+        date: string;
+        subject: string;
+        category: string;
+        inbound: number | null;
+        outbound: number | null;
+      }> = [];
+      for (const voucher of vouchers) {
+        if (voucher.account !== item.account) continue;
+        rows.push({
+          account: item.account,
+          date: voucher.createdAt.slice(0, 10),
+          subject: ledgerSubject(voucher) || "—",
+          category: categoryLabel(voucher.category, voucher.kind),
+          inbound: voucher.kind === "receive" ? voucher.amount : null,
+          outbound: voucher.kind === "pay" ? voucher.amount : null,
+        });
+      }
+      for (const transfer of transfers) {
+        if (transfer.toAccount !== item.account && transfer.fromAccount !== item.account) continue;
+        const incoming = transfer.toAccount === item.account;
+        rows.push({
+          account: item.account,
+          date: transfer.createdAt.slice(0, 10),
+          subject: incoming
+            ? `Chuyển từ ${accountLabel(transfer.fromAccount)}`
+            : `Chuyển tới ${accountLabel(transfer.toAccount)}`,
+          category: labelFor("action", "transfer_voucher"),
+          inbound: incoming ? transfer.amount : null,
+          outbound: incoming ? null : transfer.amount,
+        });
+      }
+      return rows;
+    })
+    .sort((left, right) => right.date.localeCompare(left.date));
   return (
     <section className="catalog-section money-sheet" data-testid="money-accounts">
+      <ExportCsvButton
+        testId="export-accounts-csv"
+        filename="tai-khoan.csv"
+        rows={exportRows}
+        columns={
+          [
+            { header: labelFor("field", "account"), value: (row) => accountLabel(row.account) },
+            { header: labelFor("field", "date"), value: (row) => row.date },
+            { header: "Nội dung", value: (row) => row.subject },
+            { header: labelFor("field", "cash_category"), value: (row) => row.category },
+            { header: labelFor("cash_kind", "receive"), value: (row) => row.inbound },
+            { header: labelFor("cash_kind", "pay"), value: (row) => row.outbound },
+          ] satisfies CsvColumn<(typeof exportRows)[number]>[]
+        }
+      />
       <CatalogTable
         testId="money-accounts-table"
         wrapRef={page.wrapRef}

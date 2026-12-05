@@ -1,5 +1,5 @@
 import { labelFor } from "../../../labels/index.ts";
-import { CatalogTable, formatTableMoney, Pagination, SmartDate, useTablePage } from "../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, formatTableMoney, Pagination, SmartDate, useTablePage, type CsvColumn } from "../../platform/public.ts";
 import { formatNumber, printJobTone } from "./format.ts";
 import type { SilkQueueItem, SilkQueueOrderLine } from "./types.ts";
 
@@ -35,6 +35,40 @@ export function SilkPurchaseTab({
 
   return (
     <section className="catalog-section">
+      <ExportCsvButton
+        testId="export-silk-purchase-csv"
+        filename="gia-cong-in-lua.csv"
+        rows={filtered}
+        columns={
+          [
+            { header: labelFor("field", "date"), value: (item) => item.createdAt.slice(0, 10) },
+            {
+              header: labelFor("entity", "customer"),
+              value: (item) => (item.kind === "order_line" ? item.salesOrder.customer.name : (item.printJob.lines[0]?.customer?.name ?? item.printJob.supplier.name)),
+            },
+            {
+              header: labelFor("entity", "product"),
+              value: (item) => (item.kind === "order_line" ? item.productName : item.printJob.lines.map((line) => line.name).join(", ")),
+            },
+            {
+              header: labelFor("field", "quantity"),
+              value: (item) => (item.kind === "order_line" ? item.quantity : item.printJob.lines.reduce((sum, line) => sum + line.sent, 0)),
+            },
+            {
+              header: labelFor("field", "unit_price"),
+              value: (item) => (item.kind === "order_line" ? item.unitPrice : (item.printJob.lines[0]?.unitPrice ?? null)),
+            },
+            {
+              header: labelFor("money", "line_amount"),
+              value: (item) => (item.kind === "order_line" ? item.lineAmount : item.printJob.amount),
+            },
+            {
+              header: labelFor("field", "status"),
+              value: (item) => (item.kind === "order_line" ? null : labelFor("print_job_state", item.printJob.state)),
+            },
+          ] satisfies CsvColumn<(typeof filtered)[number]>[]
+        }
+      />
       <CatalogTable
         testId="silk-purchase-table"
         wrapRef={wrapRef}

@@ -1,4 +1,4 @@
-import { CatalogTable, Pagination, SmartDate, formatTableMoney, useTablePage } from "../../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import type { LedgerRow, TimeSpan } from "../../../cash/public.ts";
 import { accountLabel, categoryLabel, ledgerSubject, stateLabel } from "../labels.ts";
@@ -18,6 +18,22 @@ export function LedgerTable({
   const visible = rows.slice(page.start, page.start + page.pageSize);
   return (
     <section className="catalog-section money-sheet" data-testid="money-ledger">
+      <ExportCsvButton
+        testId="export-ledger-csv"
+        filename="so-quy.csv"
+        rows={rows}
+        columns={
+          [
+            { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
+            { header: "Đối tượng / Nội dung", value: (row) => ledgerSubject(row) },
+            { header: labelFor("field", "cash_category"), value: (row) => categoryLabel(row.category, row.kind) },
+            { header: labelFor("cash_kind", "receive"), value: (row) => (row.kind === "receive" ? row.amount : null) },
+            { header: labelFor("cash_kind", "pay"), value: (row) => (row.kind === "pay" ? row.amount : null) },
+            { header: labelFor("field", "account"), value: (row) => accountLabel(row.account) },
+            { header: labelFor("field", "status"), value: (row) => stateLabel(row.state) },
+          ] satisfies CsvColumn<(typeof rows)[number]>[]
+        }
+      />
       <CatalogTable
         testId="money-ledger-table"
         wrapRef={page.wrapRef}

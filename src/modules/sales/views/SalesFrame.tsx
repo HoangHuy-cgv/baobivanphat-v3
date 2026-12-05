@@ -6,12 +6,14 @@ import {
   CatalogTable,
   ChangeLog,
   Drawer,
+  ExportCsvButton,
   formatTableMoney,
   Pagination,
   SearchField,
   SmartDate,
   useTablePage,
   type ChangeRecord,
+  type CsvColumn,
 } from "../../platform/public.ts";
 import type { OrderView, ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
@@ -396,6 +398,23 @@ export function SalesFrame({
       </div>
 
       <section className="catalog-section">
+        <ExportCsvButton
+          testId="export-sales-csv"
+          filename="don-hang.csv"
+          rows={rows}
+          columns={
+            [
+              { header: labelFor("field", "date"), value: (row) => row.createdAt.slice(0, 10) },
+              { header: "Mã đơn", value: (row) => row.code },
+              { header: labelFor("entity", "customer"), value: (row) => row.customerName },
+              { header: labelFor("entity", "brand"), value: (row) => row.brandDisplay },
+              { header: labelFor("field", "quantity"), value: (row) => row.quantityLabel },
+              { header: labelFor("field", "status"), value: (row) => row.faceLabel },
+              { header: labelFor("money", "goods_amount"), value: (row) => row.amountToCollectValue },
+              { header: labelFor("money", "order_paid"), value: (row) => row.orderPaidValue },
+            ] satisfies CsvColumn<(typeof rows)[number]>[]
+          }
+        />
         <CatalogTable
           testId="sales-table"
           wrapRef={wrapRef}

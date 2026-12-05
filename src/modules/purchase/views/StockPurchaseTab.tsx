@@ -1,5 +1,5 @@
 import { labelFor } from "../../../labels/index.ts";
-import { CatalogTable, formatTableMoney, Pagination, SmartDate, useTablePage } from "../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, formatTableMoney, Pagination, SmartDate, useTablePage, type CsvColumn } from "../../platform/public.ts";
 import { formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView, StockUnitFilter } from "./types.ts";
 
@@ -35,6 +35,25 @@ export function StockPurchaseTab({
 
   return (
     <section className="catalog-section">
+      <ExportCsvButton
+        testId="export-stock-purchase-csv"
+        filename="mua-vat-tu-kho.csv"
+        rows={filtered}
+        columns={
+          [
+            { header: labelFor("field", "date"), value: (order) => order.createdAt.slice(0, 10) },
+            { header: labelFor("entity", "material"), value: (order) => order.lines.map((line) => line.name).join(", ") },
+            { header: labelFor("field", "quantity"), value: (order) => order.lines.reduce((sum, line) => sum + line.quantity, 0) },
+            { header: labelFor("entity", "supplier"), value: (order) => order.supplier.name },
+            { header: labelFor("field", "amount"), value: (order) => order.amount },
+            {
+              header: labelFor("accounting_unit", "unit"),
+              value: (order) => (order.unit === "blowing_machine" ? labelFor("accounting_unit", "blowing_machine") : labelFor("accounting_unit", "van_phat")),
+            },
+            { header: labelFor("field", "status"), value: (order) => labelFor("purchase_order_state", order.state) },
+          ] satisfies CsvColumn<(typeof filtered)[number]>[]
+        }
+      />
       <CatalogTable
         testId="stock-purchase-table"
         wrapRef={wrapRef}
