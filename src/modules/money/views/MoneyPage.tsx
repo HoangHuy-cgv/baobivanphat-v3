@@ -12,15 +12,9 @@ import { LedgerDrawer } from "./ledger/Drawer.tsx";
 import { LedgerTable } from "./ledger/Table.tsx";
 import { PayableTable } from "./payable/Table.tsx";
 import { ReceivableTable } from "./receivable/Table.tsx";
-import { assemble, decodeLens, href, resolve, type CashKindFilter, type ComposeDocument, type MoneyRoute } from "./lens.ts";
+import { assemble, decodeLens, href, resolve, type ComposeDocument, type MoneyRoute } from "./lens.ts";
 import { LEDGER_FILTERS, MONEY_TABS, TIME_SPAN_LABEL, formatDong, moneyErrorLabel } from "./labels.ts";
 import { moneyAction, moneyLoader } from "./post.ts";
-
-const DIRECTION_FILTERS: readonly { id: CashKindFilter; label: string }[] = [
-  { id: "all", label: labelFor("time_span", "all") },
-  { id: "receive", label: labelFor("cash_kind", "receive") },
-  { id: "pay", label: labelFor("cash_kind", "pay") },
-];
 
 export default function MoneyPage() {
   const desk = useLoaderData<typeof moneyLoader>();
@@ -159,29 +153,8 @@ export default function MoneyPage() {
             onQuery={setQuery}
           />
           {resolved.surface === "cashbook" ? (
-            <>
-              <div className="seg-group" role="group" aria-label={labelFor("field", "cash_kind")}>
-                {DIRECTION_FILTERS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className="seg-btn"
-                    aria-pressed={resolved.kind === item.id}
-                    onClick={() =>
-                      go({
-                        surface: "cashbook",
-                        kind: item.id,
-                        state: resolved.state,
-                        focus: { mode: "shut" },
-                      })
-                    }
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-              <div className="seg-group" role="group" aria-label={labelFor("field", "status")}>
-                {LEDGER_FILTERS.map((filter) => (
+            <div className="seg-group" role="group" aria-label={labelFor("field", "status")}>
+              {LEDGER_FILTERS.map((filter) => (
                   <button
                     key={filter.id}
                     type="button"
@@ -200,7 +173,6 @@ export default function MoneyPage() {
                   </button>
                 ))}
               </div>
-            </>
           ) : null}
           <button
             type="button"

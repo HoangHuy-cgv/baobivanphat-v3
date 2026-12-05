@@ -16,7 +16,7 @@ The only anonymous screen that matters: phone number plus password, lockout afte
 
 - Open the anonymous screen: `node scripts/control-v3.mjs open /sign-in --phone none --expect-heading "Đăng nhập"` — exits `0`, lands on Đăng nhập with an anonymous session (measured 2026-12-01).
 - Prove lockout and first-password-change through the form, as `first-sign-in.spec.ts` and `sign-in-lockout.spec.ts` do; a dev session cannot prove them.
-- Drive the forced password change as a first-time user: sign in with the issued phone number and temporary password, land on `/change-password`, fill current, new, and confirm password, submit, and land on `/`; `first-sign-in.spec.ts` proves the full round trip including the second sign-in with the new password.
+- Drive the forced password change as a first-time user: sign in with the issued phone number and temporary password, land on `/change-password`, fill current, new, and confirm password, submit, and land on `/sales` (roles without `/sales` access fall back to their first available screen, or a greeting when they have none); `first-sign-in.spec.ts` proves the full round trip including the second sign-in with the new password.
 
 ## Gotchas
 

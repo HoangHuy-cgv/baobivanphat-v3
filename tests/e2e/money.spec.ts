@@ -171,7 +171,7 @@ test("director navigates to /blowing via sidebar link and reads 4 static KPI car
   await establishSession(page, DIRECTOR);
   await page.goto("/");
 
-  await expect(page.locator('.card[data-screen="blowing"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/sales$/);
   await page.locator('.nav__item[data-screen="blowing"]').click();
   await expect(page).toHaveURL("/blowing");
 
