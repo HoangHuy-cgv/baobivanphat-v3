@@ -8,6 +8,12 @@ import path from "node:path";
 const root = path.resolve(import.meta.dirname, "..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
+function stripComments(src) {
+  return src
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:\\])\/\/.*$/gm, "$1");
+}
+
 const glossary = read("docs/business/glossary.md");
 const codesIn = (namespace) =>
   new Set([...glossary.matchAll(new RegExp(`^\\| \\\`${namespace}/([a-z0-9_]+)\\\``, "gm"))].map((m) => m[1]));
@@ -37,10 +43,13 @@ const walk = (dir, out = []) => {
 
 const isSource = (p) => /\.(ts|tsx)$/.test(p) && !/\.(test|spec)\.tsx?$/.test(p) && path.basename(p) !== "labels.ts";
 const sources = ["src", "api", "app"].flatMap((dir) => walk(dir)).filter(isSource);
-const tests = walk("src").concat(walk("tests")).filter((p) => /\.(test|spec)\.tsx?$/.test(p));
+const tests = walk("src")
+  .concat(walk("tests"))
+  .concat(walk("api"))
+  .filter((p) => /\.(test|spec)\.tsx?$/.test(p));
 
-const sourceText = sources.map(read).join("\n");
-const testText = tests.map(read).join("\n");
+const sourceText = sources.map((p) => stripComments(read(p))).join("\n");
+const testText = tests.map((p) => stripComments(read(p))).join("\n");
 const word = (code) => new RegExp(`(^|[^A-Za-z0-9_])${code}([^A-Za-z0-9_]|$)`, "m");
 const emitted = (code) => word(code).test(sourceText);
 const tested = (code) => word(code).test(testText);

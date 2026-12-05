@@ -377,6 +377,39 @@ if (statSync(e2eDir, { throwIfNoEntry: false })) {
   }
 }
 
+// Glossary §16 banned identifiers: v3 code never uses the v1-era state and
+// item names. Word boundaries keep the match exact; comments are stripped so
+// a note explaining the ban does not trip it, but string literals still fail.
+const LEGACY_IDENTIFIERS = [
+  "cho_coc",
+  "giao_hang",
+  "da_giao",
+  "quai_nhua",
+  "gan_quai_nhua",
+  "mang_nvl",
+  "tui_btp",
+  "tui_tp",
+  "tui_tron",
+  "waiting_materials",
+];
+const legacyRe = new RegExp(
+  `(^|[^A-Za-z0-9_])(${LEGACY_IDENTIFIERS.join("|")})([^A-Za-z0-9_]|$)`,
+  "gm",
+);
+for (const top of ["src", "api", "app"]) {
+  const topDir = path.join(root, top);
+  if (!statSync(topDir, { throwIfNoEntry: false })) continue;
+  for (const file of walkFiles(topDir, (entry) => /\.(ts|tsx)$/.test(entry))) {
+    const rel = path.relative(root, file).replaceAll("\\", "/");
+    const clean = stripComments(readFileSync(file, "utf8"));
+    for (const match of clean.matchAll(legacyRe)) {
+      failures.push(
+        `${rel}:${lineAt(clean, match.index)}: uses banned legacy identifier "${match[2]}". Use the docs/business/glossary.md §16 replacement instead.`,
+      );
+    }
+  }
+}
+
 if (failures.length > 0) {
   console.error("Architecture check failed:\n" + failures.map((f) => `- ${f}`).join("\n"));
   process.exit(1);

@@ -19,4 +19,5 @@ jobs:
         with:
           node-version: 26
       - run: node scripts/check-features.mjs
+      - run: node scripts/check-refusals.mjs
       - run: node scripts/gen-labels.mjs --check

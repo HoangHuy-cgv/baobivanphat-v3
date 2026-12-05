@@ -77,13 +77,26 @@ describe("money RBAC deny-by-default (SEC-08)", () => {
     ).resolves.toBe(201);
   });
 
-  it("leaves no allow-list check behind in money service gates", async () => {
-    const { readFileSync, readdirSync } = await import("node:fs");
+  it("leaves no allow-list check behind in any module service gate", async () => {
+    const { readFileSync, readdirSync, statSync } = await import("node:fs");
     const { join } = await import("node:path");
-    const dir = new URL(".", import.meta.url).pathname;
-    const offenders = readdirSync(dir)
-      .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
-      .filter((file) => readFileSync(join(dir, file), "utf8").includes('=== "deny"'));
+    const modulesDir = join(new URL(".", import.meta.url).pathname, "..", "..");
+    const offenders: string[] = [];
+    for (const mod of readdirSync(modulesDir).sort()) {
+      const dir = join(modulesDir, mod, "service");
+      let entries: string[];
+      try {
+        entries = statSync(dir).isDirectory() ? readdirSync(dir) : [];
+      } catch {
+        continue;
+      }
+      for (const file of entries) {
+        if (!file.endsWith(".ts") || file.endsWith(".test.ts")) continue;
+        if (readFileSync(join(dir, file), "utf8").includes('=== "deny"')) {
+          offenders.push(`${mod}/service/${file}`);
+        }
+      }
+    }
     expect(offenders).toEqual([]);
   });
 });

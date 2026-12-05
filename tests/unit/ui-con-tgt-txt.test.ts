@@ -1,9 +1,24 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+
+function allModuleCss(): string[] {
+  const found: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir).sort()) {
+      const full = path.join(dir, entry);
+      if (statSync(full).isDirectory()) walk(full);
+      else if (entry.endsWith(".css")) found.push(path.relative(repoRoot, full).replaceAll("\\", "/"));
+    }
+  };
+  walk(path.join(repoRoot, "src", "modules"));
+  return found;
+}
+
+const AUDITED = allModuleCss();
 
 function source(rel: string): string {
   return readFileSync(path.join(repoRoot, rel), "utf8").replace(/\r\n/g, "\n");
@@ -58,18 +73,12 @@ function stripPrintBlocks(css: string): string {
   return out;
 }
 
-const AUDITED = [
-  "src/modules/platform/public.css",
-  "src/modules/access/views/screens.css",
-  "src/modules/money/views/money.css",
-  "src/modules/sales/views/sales.css",
-  "src/modules/purchase/public.css",
-  "src/modules/catalog/views/catalog.css",
-  "src/modules/production/public.css",
-];
-
 describe("UI CON-01: faint text meets WCAG AA on dark surfaces", () => {
   const css = () => source("src/modules/platform/public.css");
+
+  it("audits every module stylesheet instead of a hardcoded subset", () => {
+    expect(AUDITED.length).toBeGreaterThanOrEqual(13);
+  });
 
   it("uses a faint token at least 4.5:1 against canvas, card and section", () => {
     const faint = varValue(css(), "--text-faint");

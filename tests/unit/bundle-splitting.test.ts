@@ -9,7 +9,14 @@ function readSource(relative: string): string {
   return readFileSync(path.join(root, relative), "utf8");
 }
 
-const featureModules = ["catalog", "inventory", "money", "production", "purchase", "sales"];
+const featureModules: string[] = readdirSync(path.join(root, "src", "modules"))
+  .filter(
+    (entry) =>
+      entry !== "access" &&
+      statSync(path.join(root, "src", "modules", entry)).isDirectory() &&
+      existsSync(path.join(root, "src", "modules", entry, "entry.tsx")),
+  )
+  .sort();
 
 const clientAssetsDir = path.join(root, ".cloudflare/output/v0/workers/default/assets");
 
@@ -51,6 +58,11 @@ describe("route-level code splitting", () => {
     const source = readSource("src/modules/access/entry.tsx");
     expect(source).toContain("shell");
     expect(source).toContain("publicRoutes");
+  });
+
+  it("discovers every feature entry instead of a hardcoded subset", () => {
+    expect(featureModules.length).toBeGreaterThanOrEqual(6);
+    expect(featureModules).toContain("sales");
   });
 
   it.each(featureModules)("loads the %s screen through route lazy()", (mod) => {

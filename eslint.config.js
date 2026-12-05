@@ -14,6 +14,33 @@ const languageOptions = {
   },
 };
 
+const noUnsafeBlankTarget = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      unsafe: 'Links with target="_blank" must set rel to include "noreferrer" or "noopener" so the opened page cannot reach window.opener.',
+    },
+  },
+  create(context) {
+    return {
+      JSXOpeningElement(node) {
+        const target = node.attributes.find(
+          (attr) => attr.type === "JSXAttribute" && attr.name.name === "target",
+        );
+        if (!target || target.value?.type !== "Literal" || target.value.value !== "_blank") return;
+        const rel = node.attributes.find(
+          (attr) => attr.type === "JSXAttribute" && attr.name.name === "rel",
+        );
+        const ok =
+          rel?.value?.type === "Literal" &&
+          typeof rel.value.value === "string" &&
+          /(noreferrer|noopener)/.test(rel.value.value);
+        if (!ok) context.report({ node: target, messageId: "unsafe" });
+      },
+    };
+  },
+};
 const noTestSkip = {
   meta: {
     type: "problem",
@@ -81,6 +108,7 @@ export default [
       local: {
         rules: {
           "no-test-skip": noTestSkip,
+          "no-unsafe-blank-target": noUnsafeBlankTarget,
         },
       },
     },
@@ -120,6 +148,35 @@ export default [
       "no-debugger": "error",
       "no-constant-binary-expression": "error",
       "no-self-compare": "error",
+    },
+  },
+  {
+    files: ["src/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+    languageOptions,
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          // #no-dangerous-sinks
+          selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+          message:
+            "dangerouslySetInnerHTML is banned. Render text or elements, or pass sanitized markup through a reviewed helper.",
+        },
+        {
+          selector: "MemberExpression[property.name='innerHTML']",
+          message:
+            "innerHTML is banned. Render through React, or pass sanitized markup through a reviewed helper.",
+        },
+        {
+          selector: "CallExpression[callee.name='eval']",
+          message: "eval is banned. Parse with a typed decoder instead.",
+        },
+        {
+          selector: "NewExpression[callee.name='Function']",
+          message: "new Function is banned. Use a typed function instead.",
+        },
+      ],
+      "local/no-unsafe-blank-target": "error",
     },
   },
   {
@@ -182,9 +239,17 @@ export default [
                 "**/schema/**",
                 "**/schema",
                 "**/schema.ts",
+                "**/routes/**",
+                "**/routes",
+                "**/routes.ts",
               ],
               message:
-                "Browser views cannot import server service/ or schema.ts directly. Fetch via HTTP routes ('../routes.ts') or import pure types/helpers from '../model/' or '../public.ts'.",
+                "Browser views cannot import server service/, schema.ts, or routes.ts directly. Fetch over HTTP with apiFetch from platform/public.ts, or import pure types/helpers from '../model/' or '../public.ts'.",
+            },
+            {
+              group: ["**/labels/labels", "**/labels/labels.ts"],
+              message:
+                "Views cannot import the labels table directly. Import labelFor or labelMap from 'src/labels/index.ts', or the module's own './labels.ts'.",
             },
             ...boundaryRootPatterns,
           ],
@@ -199,11 +264,37 @@ export default [
       "no-restricted-imports": [
         "error",
         {
+          paths: [
+            {
+              name: "drizzle-orm",
+              message:
+                "Pure domain model/ cannot import drizzle-orm. Keep SQL in service/ and schema.ts; model/ holds pure types and calculators.",
+            },
+            {
+              name: "hono",
+              message:
+                "Pure domain model/ cannot import hono. Keep HTTP wiring in routes.ts; model/ holds pure types and calculators.",
+            },
+          ],
           patterns: [
             {
               group: ["**/views/**", "**/public*", "**/*.tsx"],
               message:
                 "Pure domain model/ cannot import UI views, .tsx, or public barrels (Dune 1-way dependency).",
+            },
+            {
+              group: [
+                "**/service/**",
+                "**/service",
+                "**/schema/**",
+                "**/schema",
+                "**/schema.ts",
+                "**/routes/**",
+                "**/routes",
+                "**/routes.ts",
+              ],
+              message:
+                "Pure domain model/ cannot import server service/, schema.ts, or routes.ts. Model/ holds pure types and calculators; reach the database through service/ callers.",
             },
             ...boundaryRootPatterns,
           ],

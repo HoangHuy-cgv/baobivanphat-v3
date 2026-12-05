@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { LABELS } from "../../../labels/labels.ts";
+import { labelFor } from "../../../labels/index.ts";
 import { ScrapSalePanel } from "./ScrapSalePanel.tsx";
 import type { ScrapSaleView } from "./shapes.ts";
 
@@ -31,7 +31,7 @@ describe("ScrapSalePanel", () => {
   it("shows the standard empty row when there are no scrap sales", () => {
     const html = render([]);
     expect(html).toContain("catalog-table__empty");
-    expect(html).toContain(LABELS.empty.list);
+    expect(html).toContain(labelFor("empty", "list"));
     expect(html).toContain('colSpan="8"');
     expect(html).not.toContain("inventory-scrap-row-");
   });
@@ -46,8 +46,8 @@ describe("ScrapSalePanel", () => {
 
   it("expands the KK/PT headers and detail labels to full terms", () => {
     const html = render([SALE]);
-    expect(html).toContain(LABELS.field.scrap_stock_code);
-    expect(html).toContain(LABELS.field.scrap_voucher_code);
+    expect(html).toContain(labelFor("field", "scrap_stock_code"));
+    expect(html).toContain(labelFor("field", "scrap_voucher_code"));
     expect(html).not.toContain("<th>KK</th>");
     expect(html).not.toContain("<th>PT</th>");
     expect(html).not.toContain("<dt>KK</dt>");
