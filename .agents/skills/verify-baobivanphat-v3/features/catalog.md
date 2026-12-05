@@ -28,4 +28,4 @@ The master-data hub: partners, materials, products with BOM, print cylinders, an
 
 - Sales sees only its own customers on the single Đối tác tab; every other tab is hidden, not disabled.
 - Warehouse gets the refusal screen, and the catalog list endpoints refuse it the same way.
-- A product keeps its BOM per product; a rotogravure price lives on the product for `tui_ngcs` and per kilogram for `single_film_pouch`.
+- A product keeps its BOM per product; the silk-screen print price lives on the product for `tui_ngcs` only, and per-kilogram versus per-piece follows the BOM unit — rotogravure cylinder pricing lives on the print tool, not the product.

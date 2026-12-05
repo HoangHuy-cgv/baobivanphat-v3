@@ -5,7 +5,7 @@ Read this when a helper's signature or exit behaviour matters. The procedure is 
 
 | Helper | Invocation | What it does |
 | :--- | :--- | :--- |
-| `scripts/control-v3.mjs` | `node scripts/control-v3.mjs doctor\|open\|snapshot\|console\|network-log\|maintain\|session` | Probe, sign in or export session state, audit console/network, capture PNG + ARIA evidence |
+| `scripts/control-v3.mjs` | `node scripts/control-v3.mjs doctor\|open\|snapshot\|console\|network-log\|maintain\|labels\|measure\|session` | Probe, sign in or export session state, audit console/network, compare nav labels, time interactions, capture PNG + ARIA evidence |
 | `agent-browser` | `agent-browser --session v3 --state <session.json> open\|snapshot -i\|click\|fill\|screenshot` | Exploration and interactive debugging only; final evidence is a spec or `control-v3` artifact |
 | `scripts/run-e2e.mjs` | `pnpm test:e2e [spec] [-g <title>]` | Boot an isolated server, migrate, run Playwright, tear down |
 | `scripts/db-migrate.mjs` | `node scripts/db-migrate.mjs` | Apply `drizzle/*.sql` to `DB_BASE_URL` through the local D1 explorer |

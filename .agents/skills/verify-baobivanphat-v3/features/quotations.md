@@ -4,7 +4,7 @@ The pricing queue for items with no catalog price: sales or accounting requests,
 
 ## Sub-features
 
-- `quote-request` request pricing in multiple lines strictly for uncataloged or unpriced items in one group and one print type ([flow.md §1](../../../docs/business/flow.md)).
+- `quote-request` request pricing in multiple lines for uncataloged items or catalog products with no selling price yet, in one group and one print type ([flow.md §1](../../../docs/business/flow.md)).
 - `quote-price` price each line with quantity as workshop or director, or reject it ([flow.md §1](../../../docs/business/flow.md)).
 - `quote-convert` convert an accepted quote to a product plus a draft sales order ([flow.md §1.2](../../../docs/business/flow.md)).
 
@@ -25,5 +25,5 @@ The pricing queue for items with no catalog price: sales or accounting requests,
 
 ## Gotchas
 
-- Adding the first line locks the other product groups; a request stays in one group.
+- Adding the first line locks the other product groups and the print type; a request stays in one group.
 - Rotogravure lines carry their cylinder state and colour count; a quote confirms only for an active customer.
