@@ -352,20 +352,22 @@ export function QuotationPricingPanel({
 
       {quote.printType === "rotogravure" && quote.hasCylinder === false ? (
         <div className="quote-pricing-tool-row">
-          <div className="quote-inline-unit">
+          <label className="quote-inline-unit">
+            <span className="quote-inline-unit__label">Giá trục chưa VAT</span>
             <input
               type="text"
               inputMode="numeric"
               aria-label={labelFor("field", "print_tool_price")}
               data-testid="quote-price-cyl-unit"
               className="quote-inline-unit__input num"
-              placeholder="Trục chưa VAT"
+              placeholder="0"
               value={formatThousands(cylPriceInput)}
               onChange={(event) => onCylPriceChange(formatThousands(event.target.value))}
             />
             <span className="quote-inline-unit__unit">đ</span>
-          </div>
-          <div className="quote-inline-unit">
+          </label>
+          <label className="quote-inline-unit">
+            <span className="quote-inline-unit__label">Số lượng trục</span>
             <input
               type="number"
               min={1}
@@ -373,30 +375,31 @@ export function QuotationPricingPanel({
               aria-label="Số lượng trục"
               data-testid="quote-price-cyl-qty"
               className="quote-inline-unit__input num"
-              placeholder="SL trục"
+              placeholder="1"
               value={cylQtyInput || String(quote.colorCount ?? 1)}
               onChange={(event) => onCylQtyChange(event.target.value)}
             />
             <span className="quote-inline-unit__unit">trục</span>
-          </div>
+          </label>
         </div>
       ) : null}
 
       {quote.printType === "offset" ? (
-        <div className="quote-pricing-tool-row">
-          <div className="quote-inline-unit">
+        <div className="quote-pricing-tool-row quote-pricing-tool-row--single">
+          <label className="quote-inline-unit">
+            <span className="quote-inline-unit__label">{labelFor("field", "plate_fee")}</span>
             <input
               type="text"
               inputMode="numeric"
               aria-label={labelFor("field", "plate_fee")}
               data-testid="quote-price-plate-fee"
               className="quote-inline-unit__input num"
-              placeholder={labelFor("field", "plate_fee")}
+              placeholder="0"
               value={formatThousands(plateFeeInput)}
               onChange={(event) => onPlateFeeChange(formatThousands(event.target.value))}
             />
             <span className="quote-inline-unit__unit">đ</span>
-          </div>
+          </label>
         </div>
       ) : null}
 

@@ -607,24 +607,47 @@ function BoardCardButton({
   onPause: (orderId: string) => void;
 }) {
   const progress = progressOf(card);
-  const tone = card.active ? "is-active" : card.paused || card.priority ? "is-flagged" : "";
+  const isComplete = progress !== null && progress >= 100;
+  const tone = [
+    card.active ? "is-active" : "",
+    !card.active && (card.paused || card.priority) ? "is-flagged" : "",
+    card.paused ? "is-paused" : "",
+    !card.paused && card.priority ? "is-priority" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   return (
     <article
-      className={`production-card ${tone}`}
+      className={tone ? `production-card ${tone}` : "production-card"}
       data-testid={`production-card-${card.id}`}
       onClick={() => onOpen(card.id)}
       title={card.paused && card.pauseReason !== null ? card.pauseReason : undefined}
     >
       <div className="production-card__row">
-        <span className="production-card__code" data-testid={`production-card-code-${card.id}`}>
-          {card.orderCode}
+        <span className="production-card__code-wrap">
+          {card.active ? <span className="production-card__dot" aria-hidden="true" /> : null}
+          <span className="production-card__code" data-testid={`production-card-code-${card.id}`}>
+            {card.orderCode}
+          </span>
+          {card.paused ? (
+            <span className="production-card__flag is-paused">
+              {labelFor("job_card_state", "paused")}
+            </span>
+          ) : card.priority ? (
+            <span className="production-card__flag is-priority">
+              {labelFor("production_badge", "priority")}
+            </span>
+          ) : null}
         </span>
         <span className="production-card__meta">{card.customerName ?? labelFor("production_filter", "stock")}</span>
       </div>
       <div className="production-card__name">{card.productName}</div>
       <div className="production-card__row" onClick={(event) => event.stopPropagation()}>
         <div className="production-card__meter">
-          <span className="production-card__output" data-testid={`production-card-output-${card.id}`}>
+          <span
+            className={`production-card__output${isComplete ? " is-complete" : ""}`}
+            data-testid={`production-card-output-${card.id}`}
+          >
             {card.column === "draft"
               ? formatQuantity(card.quantity, card.unit)
               : card.targetQuantity === null
@@ -633,7 +656,10 @@ function BoardCardButton({
           </span>
           {progress === null ? null : (
             <span className="production-card__bar">
-              <span className="production-card__fill" style={{ width: `${progress}%` }} />
+              <span
+                className={`production-card__fill${isComplete ? " is-complete" : ""}`}
+                style={{ width: `${progress}%` }}
+              />
             </span>
           )}
         </div>

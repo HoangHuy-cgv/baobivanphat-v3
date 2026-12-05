@@ -17,7 +17,7 @@ import type { OrderView, ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
-import { designFileUrl, isDesignPdf, isStoredDesignFile, uploadDesignFile, uploadErrorMessage } from "./MediaThumb.tsx";
+import { designFileUrl, isDesignPdf, uploadDesignFile, uploadErrorMessage } from "./MediaThumb.tsx";
 import { OrderWorkspacePanel, ProgressBars, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
@@ -70,6 +70,51 @@ function AlertBox({ alert }: { alert: FrameAlert }) {
         </ul>
       ) : null}
     </div>
+  );
+}
+
+function OrderThumbContent({ designFileKey }: { designFileKey: string | null }) {
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (!designFileKey) {
+    return <span className="order-thumb__name">{labelFor("field", "design_file_empty")}</span>;
+  }
+
+  if (isDesignPdf(designFileKey)) {
+    return (
+      <>
+        <svg viewBox="0 0 40 50" width="32" height="40" className="order-thumb__pouch" aria-hidden="true">
+          <rect x="4" y="3" width="32" height="44" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="M12 18 H28 M12 26 H28 M12 34 H22" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+        </svg>
+        <span className="order-thumb__name">{designFileKey}</span>
+      </>
+    );
+  }
+
+  if (!imgFailed) {
+    return (
+      <>
+        <img
+          src={designFileUrl(designFileKey)}
+          alt={designFileKey}
+          className="order-thumb__img"
+          onError={() => setImgFailed(true)}
+        />
+        <span className="order-thumb__name">{designFileKey}</span>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <svg viewBox="0 0 48 64" width="34" height="46" className="order-thumb__pouch" aria-hidden="true">
+        <rect x="6" y="4" width="36" height="56" rx="4" fill="none" stroke="currentColor" strokeWidth="1.5" />
+        <line x1="6" y1="14" x2="42" y2="14" stroke="currentColor" strokeWidth="1" strokeDasharray="3 2" />
+        <circle cx="24" cy="34" r="8" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+      <span className="order-thumb__name">{designFileKey}</span>
+    </>
   );
 }
 
@@ -578,12 +623,15 @@ export function SalesFrame({
                         if (activeOrder.designFileKey) setZoomKey(activeOrder.designFileKey);
                       }}
                     >
-                      {activeOrder.designFileKey ?? labelFor("field", "design_file_empty")}
+                      <OrderThumbContent
+                        key={activeOrder.designFileKey ?? "empty"}
+                        designFileKey={activeOrder.designFileKey}
+                      />
                     </button>
                     {viewActions(activeOrder, actions).design ? (
                       <button
                         type="button"
-                        className="sales-inline-link"
+                        className="sales-inline-link sales-design-col__action"
                         onClick={() => {
                           setDesignKeyInput(activeOrder.designFileKey ?? "");
                           setDesignEdit((open) => !open);
@@ -753,15 +801,20 @@ export function SalesFrame({
         >
           <div className="design-zoom__frame" onClick={(event) => event.stopPropagation()}>
             <p>{zoomKey}</p>
-            {isStoredDesignFile(zoomKey) ? (
-              isDesignPdf(zoomKey) ? (
-                <a className="button" href={designFileUrl(zoomKey)} target="_blank" rel="noreferrer">
-                  Mở file
-                </a>
-              ) : (
-                <img src={designFileUrl(zoomKey)} alt="Ảnh thiết kế" className="quote-media-preview-img" />
-              )
-            ) : null}
+            {isDesignPdf(zoomKey) ? (
+              <a className="button" href={designFileUrl(zoomKey)} target="_blank" rel="noreferrer">
+                Mở file
+              </a>
+            ) : (
+              <img
+                src={designFileUrl(zoomKey)}
+                alt="Ảnh thiết kế"
+                className="quote-media-preview-img"
+                onError={(event) => {
+                  event.currentTarget.style.display = "none";
+                }}
+              />
+            )}
             <button type="button" className="button" onClick={() => setZoomKey(null)}>
               {labelFor("action", "close")}
             </button>
