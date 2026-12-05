@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   useLoaderData,
   useNavigation,
@@ -183,6 +183,7 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
   const [card, setCard] = useState<StockCardView | null>(data.allowed ? data.card : null);
   const [cardError, setCardError] = useState<string | null>(data.allowed ? data.cardError : null);
   const [openingCardId, setOpeningCardId] = useState<string | null>(null);
+  const scrapOpener = useRef<(() => void) | null>(null);
 
   const isBlowing = scope === "blowing_machine";
   const period = readPeriod(params);
@@ -315,8 +316,20 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
             ) : null}
           </div>
         )}
-        {showsTable ? (
+        {showsTable || (view === "scrap" && data.canSellScrap) ? (
           <div className="catalog-toolbar__actions">
+            {view === "scrap" && data.canSellScrap ? (
+              <button
+                type="button"
+                className="button button--primary"
+                data-testid="inventory-scrap-open"
+                onClick={() => scrapOpener.current?.()}
+              >
+                {labelFor("field", "scrap_sale")}
+              </button>
+            ) : null}
+            {showsTable ? (
+            <>
             <div className="seg-group" role="group" aria-label={labelFor("field", "stock_period")}>
               {INVENTORY_PERIODS.map((id) => (
                 <button
@@ -338,6 +351,8 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
               query={search}
               onQuery={(value) => setView({ search: value })}
             />
+            </>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -429,6 +444,8 @@ function InventoryWorkspace({ scope }: { scope: InventoryScope }) {
           sales={scopedScrapSales}
           canSell={data.canSellScrap}
           defaultWarehouse={scope}
+          bare
+          openerRef={scrapOpener}
           onChanged={async () => {
             revalidator.revalidate();
           }}

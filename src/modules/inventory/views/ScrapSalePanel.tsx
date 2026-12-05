@@ -29,11 +29,15 @@ export function ScrapSalePanel({
   sales,
   canSell,
   defaultWarehouse = "van_phat",
+  bare = false,
+  openerRef,
   onChanged,
 }: {
   sales: ScrapSaleView[];
   canSell: boolean;
   defaultWarehouse?: "van_phat" | "blowing_machine";
+  bare?: boolean;
+  openerRef?: { current: (() => void) | null };
   onChanged: () => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
@@ -52,6 +56,8 @@ export function ScrapSalePanel({
   const [saved, setSaved] = useState(false);
 
   const view = sales.find((entry) => entry.id === viewId) ?? null;
+
+  if (openerRef !== undefined) openerRef.current = openCreate;
 
   async function openCreate(): Promise<void> {
     setError(null);
@@ -131,6 +137,7 @@ export function ScrapSalePanel({
 
   return (
     <section className="catalog-section" aria-label={labelFor("field", "scrap_sale")}>
+      {bare ? null : (
       <div className="catalog-toolbar">
         <h2 className="catalog-section__title">{labelFor("field", "scrap_sale")}</h2>
         {canSell ? (
@@ -139,6 +146,7 @@ export function ScrapSalePanel({
           </button>
         ) : null}
       </div>
+      )}
       <table className="catalog-table" data-testid="inventory-scrap-table">
         <thead>
           <tr>

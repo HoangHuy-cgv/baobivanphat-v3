@@ -291,7 +291,7 @@ export function SalesFrame({
   return (
     <div className="page page--sales">
       <div className="catalog-toolbar">
-        <h1 className="page__title" data-testid="sales-title">{labelFor("screen", "sales")}</h1>
+        <h1 className="page__title sr-only" data-testid="sales-title">{labelFor("screen", "sales")}</h1>
         <div className="tabs" role="tablist" aria-label="Trạng thái đơn hàng">
           {SALES_TABS.map((item) => (
             <button
