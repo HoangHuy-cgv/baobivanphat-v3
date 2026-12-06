@@ -1,6 +1,7 @@
 import path from "node:path";
 
 import { establishSession, expect, expectViewportFit, resetFixture, test } from "./fixture.ts";
+import type { Page } from "./fixture.ts";
 
 const WAREHOUSE = "0901000001";
 const ACCOUNTANT = "0901000002";
@@ -10,6 +11,23 @@ const TINY_PNG = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
   "base64",
 );
+
+async function ensureCatalogSupplier(page: Page, name: string): Promise<string> {
+  const created = await page.request.post("/api/catalog/partners", {
+    data: { name, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "credit" },
+  });
+  if (created.status() === 201) {
+    const { partner } = (await created.json()) as { partner: { id: string } };
+    return partner.id;
+  }
+  expect(created.status()).toBe(409);
+  const listed = await page.request.get("/api/catalog/partners");
+  expect(listed.status()).toBe(200);
+  const { partners } = (await listed.json()) as { partners: Array<{ id: string; name: string }> };
+  const found = partners.find((entry) => entry.name === name);
+  expect(found).toBeDefined();
+  return (found as { id: string }).id;
+}
 
 test.use({ viewport: { width: 1920, height: 1080 } });
 
@@ -42,11 +60,9 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   expect(customerRes.status()).toBe(201);
   const { partner: customer } = (await customerRes.json()) as { partner: { id: string } };
 
-  const supplierRes = await page.request.post("/api/catalog/partners", {
-    data: { name: `NCC ${stamp}`, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "credit" },
-  });
-  expect(supplierRes.status()).toBe(201);
-  const { partner: supplier } = (await supplierRes.json()) as { partner: { id: string } };
+  const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
+
+  const stockSupplierId = await ensureCatalogSupplier(page, "SUNGDO");
 
   const silkSupplierRes = await page.request.post("/api/catalog/partners", {
     data: { name: `In Thanh Tung ${stamp}`, roles: ["supplier"], supplierKind: "silk", supplierPaymentMode: "credit" },
@@ -117,17 +133,17 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await needRow.getByTestId("need-create-po-btn").click();
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
-  const supplierSelect = page.getByTestId("po-supplier-select");
-  await expect(supplierSelect).toBeVisible();
+  const supplierChip = page.getByTestId(`po-supplier-chip-${supplier.id}`);
+  await expect(supplierChip).toBeVisible();
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_create_po_1920.png"), fullPage: true, animations: "disabled" });
-  await supplierSelect.selectOption(supplier.id);
+  await supplierChip.click();
 
   await page.getByTestId("po-create-submit-btn").click();
 
   await expect(page.getByTestId("order-purchase-table")).toBeVisible();
   const poRow = page.locator(`tr[data-testid^="po-row-"]`).first();
   await expect(poRow).toBeVisible();
-  await expect(poRow).toContainText(`NCC ${stamp}`);
+  await expect(poRow).toContainText("TRANG TÍN");
 
   await poRow.click();
 
@@ -281,10 +297,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
 
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("silk-dispatch-submit-btn")).toBeVisible();
-  const silkSupplierSelect = page.getByTestId("silk-supplier-select");
-  await expect(silkSupplierSelect).toBeVisible();
-  await expect(silkSupplierSelect.locator("option")).toHaveCount(1);
-  await expect(silkSupplierSelect).toContainText(`In Thanh Tung ${stamp}`);
+  await expect(page.getByTestId("silk-supplier-name")).toHaveText(`In Thanh Tung ${stamp}`);
   await page.screenshot({ path: path.join(test.info().outputDir, "purchase_drawer_silk_dispatch_1920.png"), fullPage: true, animations: "disabled" });
   await page.getByTestId("silk-dispatch-submit-btn").click();
 
@@ -309,7 +322,7 @@ test("purchase hub: director and accountant access, 3 tabs, PO lifecycle, silk s
   await page.getByTestId("stock-create-po-btn").click();
   await expect(page.locator(".drawer-panel")).toBeVisible();
   await expect(page.getByTestId("po-create-submit-btn")).toBeVisible();
-  await page.getByTestId("po-supplier-select").selectOption(supplier.id);
+  await page.getByTestId(`po-supplier-chip-${stockSupplierId}`).click();
   await page.getByTestId("po-create-submit-btn").click();
 
   await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
@@ -339,11 +352,7 @@ test("PO order-driven create-receive-reload-reread: stored supplier/line/status 
   expect(customerRes.status()).toBe(201);
   const { partner: customer } = (await customerRes.json()) as { partner: { id: string } };
 
-  const supplierRes = await page.request.post("/api/catalog/partners", {
-    data: { name: `NCC Reread ${stamp}`, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "credit" },
-  });
-  expect(supplierRes.status()).toBe(201);
-  const { partner: supplier } = (await supplierRes.json()) as { partner: { id: string } };
+  const supplier = { id: await ensureCatalogSupplier(page, "TRANG TÍN") };
 
   const materialRes = await page.request.post("/api/catalog/materials", {
     data: { name: `Mang Reread ${stamp}`, group: "film", unit: "kg" },
@@ -396,7 +405,7 @@ test("PO order-driven create-receive-reload-reread: stored supplier/line/status 
     await expect(needRow).toBeVisible();
     await needRow.getByTestId("need-create-po-btn").click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
-    await page.getByTestId("po-supplier-select").selectOption(supplier.id);
+    await page.getByTestId(`po-supplier-chip-${supplier.id}`).click();
     const [created] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -408,7 +417,7 @@ test("PO order-driven create-receive-reload-reread: stored supplier/line/status 
     expect(created.status()).toBe(201);
     const poRow = page.locator(`tr[data-testid^="po-row-"]`).first();
     await expect(poRow).toBeVisible();
-    await expect(poRow).toContainText(`NCC Reread ${stamp}`);
+    await expect(poRow).toContainText("TRANG TÍN");
     poId = (await poRow.getAttribute("data-testid"))?.replace(/^po-row-/, "") ?? "";
     expect(poId).not.toBe("");
     await page.screenshot({ path: path.join(test.info().outputDir, "purchase-reread-created-1920.png"), fullPage: false });
@@ -439,7 +448,7 @@ test("PO order-driven create-receive-reload-reread: stored supplier/line/status 
     await page.reload();
     const poRow = page.locator(`tr[data-testid="po-row-${poId}"]`);
     await expect(poRow).toBeVisible();
-    await expect(poRow).toContainText(`NCC Reread ${stamp}`);
+    await expect(poRow).toContainText("TRANG TÍN");
     await expect(poRow).toContainText("Nhận một phần");
     await poRow.click();
     await expect(page.locator(".drawer-panel")).toBeVisible();

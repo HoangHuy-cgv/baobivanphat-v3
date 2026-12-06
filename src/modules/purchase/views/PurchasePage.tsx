@@ -154,7 +154,7 @@ export default function PurchasePage() {
     origin: "order" | "stock";
     salesOrderId?: string | undefined;
     supplierId: string;
-    unit: "van_phat" | "blowing_machine";
+    unit?: "van_phat" | "blowing_machine" | undefined;
     note?: string | undefined;
     lines: Array<{
       kind: "printed_film" | "plain_film" | "accessory" | "pouch";
@@ -360,6 +360,9 @@ export default function PurchasePage() {
       origin: "order",
       salesOrderId: need.salesOrder.id,
       customerName: need.salesOrder.customer.name,
+      orderType: need.salesOrder.orderType,
+      route: need.salesOrder.route,
+      designFileKey: need.salesOrder.designFileKey,
       initialLines: need.lines.map((l) => ({
         materialId: l.materialId ?? "",
         quantity: String(l.quantity),
@@ -533,6 +536,9 @@ export default function PurchasePage() {
           origin={drawer.origin}
           salesOrderId={drawer.salesOrderId}
           customerName={drawer.customerName}
+          orderType={drawer.orderType}
+          route={drawer.route}
+          designFileKey={drawer.designFileKey}
           initialLines={drawer.initialLines}
           suppliers={options.suppliers}
           materials={options.materials}

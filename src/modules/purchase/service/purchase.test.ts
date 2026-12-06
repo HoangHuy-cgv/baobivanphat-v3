@@ -339,6 +339,51 @@ describe("order-driven purchase orders", () => {
     expect(silk).toEqual([expect.objectContaining({ kind: "order_line", unitPrice: 1000 })]);
   });
 
+  it("carries the creator short name and the source order header on the view", async () => {
+    db.exec(
+      `insert into "user" (id, name, email, email_verified, created_at, updated_at) values ('user-employee-accountant', 'Hoàng', 'accountant@x.invalid', 0, 0, 0);` +
+        `insert into employee (id, code, name, full_name, phone, role, must_change_password, user_id, status, created_at) values ` +
+        `('employee-accountant', 'NV-00001', 'Hoàng', 'Nguyễn Văn Hoàng', '0901000002', 'accountant', 0, 'user-employee-accountant', 'active', 1)`,
+    );
+    db.exec(
+      `insert into product (id, code, name, name_key, product_group, print_type, pouch_style, seal_type, closure, features, handle_type, cut_pitch_mm, web_width_mm, finished_width_mm, length_mm, width_mm, thickness_mic, bottom_gusset_mm, side_gusset_mm, size_class, colour, selling_price, silk_print_price, customer_id, pending_plate_fee, status, created_at, updated_at) values ` +
+        `('product-pouch', 'SP-00003', 'Tui ghep', 'tui ghep', 'laminated_pouch', 'rotogravure', 'stand_up_pouch', 'none', 'open', '[]', 'none', null, 700, 350, null, null, 60, null, null, null, null, 50000, null, null, 0, 'active', 3, 3)`,
+    );
+    db.exec(
+      `insert into sales_order (id, code, customer_id, payment_mode, vat_rate, order_type, design_file_key, state, created_at, updated_at) values ` +
+        `('order-pouch', 'DH-2611-003', '${CUSTOMER}', 'postpaid', 8, 'new_print', 'design/pouch.png', 'sale', 3, 3)`,
+    );
+    db.exec(
+      `insert into sales_order_line (id, order_id, product_id, product_name, product_group, print_type, route, quantity, quantity_micros, unit_price, spec_json, created_at, updated_at) values ` +
+        `('sol-pouch', 'order-pouch', 'product-pouch', 'Tui ghep', 'laminated_pouch', 'rotogravure', 'combine', 100, 100000000, 50000, '{}', 3, 3)`,
+    );
+    signIn("accountant");
+    const created = await answered(
+      await createPurchaseOrder(
+        env,
+        req({
+          origin: "order",
+          salesOrderId: "order-pouch",
+          supplierId: SUPPLIER,
+          lines: [{ kind: "pouch", salesOrderLineId: "sol-pouch", quantity: 100, unitPrice: 50000 }],
+        }),
+      ),
+    );
+    expect(created.status).toBe(201);
+    const stored = (
+      await answered(await getPurchaseOrder(env, req(), (created.order as Po).id))
+    ).order as Po & {
+      createdByName: string | null;
+      orderType: string | null;
+      route: string | null;
+      designFileKey: string | null;
+    };
+    expect(stored.createdByName).toBe("Hoàng");
+    expect(stored.orderType).toBe("new_print");
+    expect(stored.route).toBe("combine");
+    expect(stored.designFileKey).toBe("design/pouch.png");
+  });
+
   it("refuses foreign suppliers, wrong kinds, and sales staff", async () => { // @P2 https://github.com/HoangHuy-cgv/baobivanphat-v3/pull/117
     signIn("accountant");
     const base = { origin: "order", salesOrderId: ORDER, supplierId: SUPPLIER };

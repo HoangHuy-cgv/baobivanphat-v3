@@ -21,6 +21,9 @@ function orderHead(order: OrderView) {
     createdAt: order.createdAt,
     customer: order.customer,
     brand: order.brand,
+    orderType: order.orderType,
+    route: order.route,
+    designFileKey: order.designFileKey,
     summary: orderSummary(order),
   };
 }

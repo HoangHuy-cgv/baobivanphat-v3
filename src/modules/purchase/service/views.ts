@@ -1,7 +1,8 @@
 import { listSupplierAllocations, postedSupplierPaid } from "../../cash/public.ts";
+import { listEmployeeNames } from "../../access/public.ts";
 import { listPartners, readProducts, type CatalogPartner } from "../../catalog/public.ts";
 import type { Env } from "../../platform/public.ts";
-import { readOrderCodes, readOrderCustomerIds } from "../../sales/public.ts";
+import { readOrderCodes, readOrderCustomerIds, readOrderPurchaseHeaders, type OrderPurchaseHeader } from "../../sales/public.ts";
 import {
   lineAmount,
   printOutstandingMicros,
@@ -18,6 +19,8 @@ type ViewContext = {
   paid: Map<string, number>;
   orderCodes: Map<string, string>;
   orderCustomers: Map<string, { id: string; name: string }>;
+  orderHeaders: Map<string, OrderPurchaseHeader>;
+  creatorNames: Map<string, string>;
   materialSpecs: Map<string, string | null>;
 };
 
@@ -26,12 +29,14 @@ export async function loadViewContext(
   salesOrderIds: readonly string[],
   productIds: readonly string[] = [],
 ): Promise<ViewContext> {
-  const [partners, allocations, orderCodes, customerIds, products] = await Promise.all([
+  const [partners, allocations, orderCodes, customerIds, products, orderHeaders, employeeNames] = await Promise.all([
     listPartners(env),
     listSupplierAllocations(env),
     readOrderCodes(env, [...new Set(salesOrderIds)]),
     readOrderCustomerIds(env, [...new Set(salesOrderIds)]),
     readProducts(env, [...new Set(productIds)]),
+    readOrderPurchaseHeaders(env, [...new Set(salesOrderIds)]),
+    listEmployeeNames(env),
   ]);
   const partnersMap = new Map(partners.map((partner) => [partner.id, partner]));
   const orderCustomers = new Map(
@@ -46,6 +51,8 @@ export async function loadViewContext(
     paid: postedSupplierPaid(allocations),
     orderCodes,
     orderCustomers,
+    orderHeaders,
+    creatorNames: new Map(employeeNames.map((entry) => [entry.id, entry.name])),
     materialSpecs,
   };
 }
@@ -82,6 +89,7 @@ export function receiptView(entry: ReceiptRecord) {
 export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewContext) {
   const paid = context.paid.get(`purchase_order:${record.id}`) ?? 0;
   const open = record.state === "ordered" || record.state === "partial_receipt";
+  const header = record.salesOrderId === null ? undefined : context.orderHeaders.get(record.salesOrderId);
   const subtotal = record.lines.reduce(
     (sum, line) => sum + lineAmount(purchaseLineBasis(record.state, line), line.unitPrice),
     0,
@@ -101,6 +109,11 @@ export function purchaseOrderView(record: PurchaseOrderRecord, context: ViewCont
     invoiced: record.invoiced,
     invoiceNumber: record.invoiceNumber ?? null,
     note: record.note,
+    createdBy: record.createdBy,
+    createdByName: context.creatorNames.get(record.createdBy) ?? null,
+    orderType: header?.orderType ?? null,
+    route: header?.route ?? null,
+    designFileKey: header?.designFileKey ?? null,
     createdAt: record.createdAt.toISOString(),
     updatedAt: record.updatedAt.toISOString(),
     amount: record.amount,

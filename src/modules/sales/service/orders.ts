@@ -12,7 +12,9 @@ import { InputError, isInputError, allocateCode, type Env } from "../../platform
 import { quotation, quotationLine, salesOrder, salesOrderLine } from "../schema.ts";
 import {
   SalesError,
+  isSingleRoute,
   microsToQuantity,
+  orderProductGroup,
   parseOrderState,
   parseOrderType,
   parsePaymentMode,
@@ -23,6 +25,7 @@ import {
   type PaymentMode,
   type OrderView,
   type PrintType,
+  type Route,
   type LiveChild,
   type ProductGroup,
   type SalesErrorCode,
@@ -338,6 +341,60 @@ export async function readOrderCodes(
     .where(inArray(salesOrder.id, unique))
     .all();
   for (const row of rows) out.set(row.id, row.code);
+  return out;
+}
+
+export type OrderPurchaseHeader = {
+  id: string;
+  orderType: OrderType | null;
+  route: Route | null;
+  designFileKey: string | null;
+};
+
+export async function readOrderPurchaseHeaders(
+  env: Env,
+  orderIds: readonly string[],
+): Promise<Map<string, OrderPurchaseHeader>> {
+  const out = new Map<string, OrderPurchaseHeader>();
+  const unique = [...new Set(orderIds.filter((id) => id !== ""))];
+  if (unique.length === 0) return out;
+  const db = dbFor(env);
+  const [orders, lines] = await Promise.all([
+    db
+      .select({ id: salesOrder.id, orderType: salesOrder.orderType, designFileKey: salesOrder.designFileKey })
+      .from(salesOrder)
+      .where(inArray(salesOrder.id, unique))
+      .all(),
+    db
+      .select({ orderId: salesOrderLine.orderId, productGroup: salesOrderLine.productGroup, printType: salesOrderLine.printType, route: salesOrderLine.route })
+      .from(salesOrderLine)
+      .where(inArray(salesOrderLine.orderId, unique))
+      .all(),
+  ]);
+  const byOrder = new Map<string, { productGroup: ProductGroup; printType: PrintType; route: Route | null }[]>();
+  for (const line of lines) {
+    const group = byOrder.get(line.orderId) ?? [];
+    group.push({
+      productGroup: line.productGroup as ProductGroup,
+      printType: line.printType as PrintType,
+      route: line.route as Route | null,
+    });
+    byOrder.set(line.orderId, group);
+  }
+  for (const order of orders) {
+    const routed = byOrder.get(order.id) ?? [];
+    const group = orderProductGroup(routed);
+    const route =
+      group === "laminated_pouch" && routed.length > 0 && isSingleRoute(routed)
+        ? (routed[0]?.route ?? null)
+        : null;
+    out.set(order.id, {
+      id: order.id,
+      orderType: order.orderType as OrderType | null,
+      route,
+      designFileKey: order.designFileKey,
+    });
+  }
   return out;
 }
 
