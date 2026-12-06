@@ -22,8 +22,6 @@ export const INACTIVE_SUPPLIERS = [
   "ĐÔNG VÂN MIỀN NAM",
 ] as const;
 
-const KNOWN_SUPPLIERS = new Set<string>([...FILM_SUPPLIERS, ...STOCK_SUPPLIERS, SILK_SUPPLIER, ...INACTIVE_SUPPLIERS]);
-
 function inListedOrder(names: readonly string[], suppliers: SupplierOption[]): SupplierOption[] {
   const byName = new Map(suppliers.map((supplier) => [supplier.name, supplier]));
   return names.flatMap((name) => {
@@ -32,25 +30,16 @@ function inListedOrder(names: readonly string[], suppliers: SupplierOption[]): S
   });
 }
 
-function extraSuppliers(names: readonly string[], suppliers: SupplierOption[]): SupplierOption[] {
-  const listed = new Set<string>(names);
-  return suppliers
-    .filter((supplier) => !listed.has(supplier.name) && !KNOWN_SUPPLIERS.has(supplier.name))
-    .sort((left, right) => left.name.localeCompare(right.name, "vi"));
-}
-
 function activeMaterials(suppliers: SupplierOption[]): SupplierOption[] {
   return suppliers.filter((supplier) => supplier.supplierKind === "material");
 }
 
 export function orderFilmSuppliers(suppliers: SupplierOption[]): SupplierOption[] {
-  const materials = activeMaterials(suppliers);
-  return [...inListedOrder(FILM_SUPPLIERS, materials), ...extraSuppliers(FILM_SUPPLIERS, materials)];
+  return inListedOrder(FILM_SUPPLIERS, activeMaterials(suppliers));
 }
 
 export function stockMaterialSuppliers(suppliers: SupplierOption[]): SupplierOption[] {
-  const materials = activeMaterials(suppliers);
-  return [...inListedOrder(STOCK_SUPPLIERS, materials), ...extraSuppliers(STOCK_SUPPLIERS, materials)];
+  return inListedOrder(STOCK_SUPPLIERS, activeMaterials(suppliers));
 }
 
 function scopedMaterials(supplierName: string, materials: MaterialOption[]): MaterialOption[] | null {

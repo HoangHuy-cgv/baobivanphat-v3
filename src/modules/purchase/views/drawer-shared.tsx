@@ -47,15 +47,17 @@ export function PurchaseLedgerRows({
   vat,
   total,
   paid,
+  isCancelled = false,
   testPrefix,
 }: {
   subtotal: number;
   vat: number;
   total: number;
   paid?: number | undefined;
+  isCancelled?: boolean | undefined;
   testPrefix: string;
 }) {
-  const payable = total - (paid ?? 0);
+  const payable = isCancelled ? 0 : total - (paid ?? 0);
   return (
     <>
       <span className="order-pay__label">Tạm tính</span>
@@ -83,7 +85,9 @@ export function PurchaseLedgerRows({
           <div className="order-pay__rule" />
 
           <span className="order-pay__label order-pay__label--payable">{labelFor("money", "payable")}</span>
-          <span className="num order-pay__label--payable">{formatMoney(payable)}</span>
+          <span className="num order-pay__label--payable" data-testid={`${testPrefix}-payable`}>
+            {formatMoney(payable)}
+          </span>
         </>
       )}
     </>

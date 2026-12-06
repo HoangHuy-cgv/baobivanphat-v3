@@ -47,9 +47,16 @@ describe("purchase supplier groups", () => {
     expect(stockMaterialSuppliers(suppliers).map((entry) => entry.name)).toEqual([...STOCK_SUPPLIERS]);
   });
 
-  it("keeps a supplier outside the catalog selectable instead of stranding it", () => {
-    const suppliers = [supplier("NCC lạ"), supplier("TRANG TÍN")];
-    expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual(["TRANG TÍN", "NCC lạ"]);
+  it("hides suppliers outside the catalog from both chip rows", () => {
+    const suppliers = [
+      supplier("TRANG TÍN"),
+      supplier("SUNGDO"),
+      supplier("NCC lạ"),
+      supplier("MỘC ẤN"),
+      supplier("BAO BÌ AB"),
+    ];
+    expect(orderFilmSuppliers(suppliers).map((entry) => entry.name)).toEqual(["TRANG TÍN"]);
+    expect(stockMaterialSuppliers(suppliers).map((entry) => entry.name)).toEqual(["SUNGDO"]);
   });
 
   it("scopes SUNGDO to chemicals and VÒI ACCESS to accessories", () => {

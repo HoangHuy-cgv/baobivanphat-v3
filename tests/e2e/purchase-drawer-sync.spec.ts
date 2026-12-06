@@ -4,6 +4,18 @@ import { establishSession, expect, resetFixture, test } from "./fixture.ts";
 
 const DIRECTOR = "0901000003";
 
+const FILM_CATALOG = ["TRANG TÍN", "KIẾN TÂM", "TUỆ NHI"];
+
+const STOCK_CATALOG = [
+  "SUNGDO",
+  "DONG YUN",
+  "TIẾN PHÁT",
+  "KIM MINH",
+  "VÒI ACCESS",
+  "TẠ MINH",
+  "DAO LINH ĐẠT THÀNH",
+];
+
 const money = (value: number) => `${new Intl.NumberFormat("vi-VN").format(value)} đ`;
 
 test.use({ viewport: { width: 1920, height: 1080 } });
@@ -23,23 +35,29 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
   expect(customerRes.status()).toBe(201);
   const { partner: customer } = (await customerRes.json()) as { partner: { id: string } };
 
-  const filmSupplierRes = await page.request.post("/api/catalog/partners", {
-    data: { name: "TRANG TÍN", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid" },
-  });
-  expect(filmSupplierRes.status()).toBe(201);
-  const { partner: filmSupplier } = (await filmSupplierRes.json()) as { partner: { id: string } };
+  async function ensureSupplier(name: string): Promise<string> {
+    const created = await page.request.post("/api/catalog/partners", {
+      data: { name, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid" },
+    });
+    if (created.status() === 201) {
+      const { partner } = (await created.json()) as { partner: { id: string } };
+      return partner.id;
+    }
+    expect(created.status()).toBe(409);
+    const listed = await page.request.get("/api/catalog/partners");
+    expect(listed.status()).toBe(200);
+    const { partners } = (await listed.json()) as { partners: Array<{ id: string; name: string }> };
+    const found = partners.find((entry) => entry.name === name);
+    expect(found).toBeDefined();
+    return (found as { id: string }).id;
+  }
 
-  const stockSupplierRes = await page.request.post("/api/catalog/partners", {
-    data: { name: "SUNGDO", roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid" },
-  });
-  expect(stockSupplierRes.status()).toBe(201);
-  const { partner: stockSupplier } = (await stockSupplierRes.json()) as { partner: { id: string } };
-
-  const extraSupplierRes = await page.request.post("/api/catalog/partners", {
-    data: { name: `NCC Phu ${stamp}`, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "postpaid" },
-  });
-  expect(extraSupplierRes.status()).toBe(201);
-  const { partner: extraSupplier } = (await extraSupplierRes.json()) as { partner: { id: string } };
+  const filmIds = new Map<string, string>();
+  for (const name of FILM_CATALOG) filmIds.set(name, await ensureSupplier(name));
+  const stockIds = new Map<string, string>();
+  for (const name of STOCK_CATALOG) stockIds.set(name, await ensureSupplier(name));
+  await ensureSupplier(`NCC Phu ${stamp}`);
+  await ensureSupplier("MỘC ẤN");
 
   const keoRes = await page.request.post("/api/catalog/materials", {
     data: { name: `Keo Drawer ${stamp}`, group: "chemical", unit: "kg" },
@@ -94,7 +112,7 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
     },
   });
   expect(orderRes.status()).toBe(201);
-  const { order: salesOrder } = (await orderRes.json()) as { order: { id: string } };
+  const { order: salesOrder } = (await orderRes.json()) as { order: { id: string; code: string } };
 
   expect((await page.request.post(`/api/sales/orders/${salesOrder.id}/confirm`)).status()).toBe(200);
   const routeRes = await page.request.post(`/api/sales/orders/${salesOrder.id}/route`, {
@@ -102,14 +120,20 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
   });
   expect(routeRes.status()).toBe(200);
 
-  await test.step("order mode create: film chips, meta, thumb, and 3-row ledger", async () => {
+  await test.step("order mode create: exact film trio, no stray chips", async () => {
     await page.goto("/purchase");
     const needRow = page.getByTestId(`need-row-${salesOrder.id}`);
     await expect(needRow).toBeVisible();
     await needRow.getByTestId("need-create-po-btn").click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
 
-    const filmChip = page.getByTestId(`po-supplier-chip-${filmSupplier.id}`);
+    const filmChips = page.locator('.drawer-panel [data-testid^="po-supplier-chip-"]');
+    await expect(filmChips).toHaveCount(3);
+    await expect(filmChips).toHaveText(FILM_CATALOG);
+    await expect(page.locator(".drawer-panel")).not.toContainText(`NCC Phu ${stamp}`);
+    await expect(page.locator(".drawer-panel")).not.toContainText("MỘC ẤN");
+
+    const filmChip = page.getByTestId(`po-supplier-chip-${filmIds.get("TRANG TÍN")}`);
     await expect(filmChip).toBeVisible();
     await expect(filmChip).toHaveText("TRANG TÍN");
 
@@ -137,7 +161,7 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
   });
 
   let poId = "";
-  await test.step("order mode view: supplier title, meta, note, thumb, and 5-row ledger", async () => {
+  await test.step("order mode view: supplier title, meta, note, thumb, 5-row ledger, expanded docs", async () => {
     const poRow = page.locator(`tr[data-testid^="po-row-"]`).first();
     await expect(poRow).toBeVisible();
     poId = (await poRow.getAttribute("data-testid"))?.replace(/^po-row-/, "") ?? "";
@@ -165,9 +189,14 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
     await expect(page.getByTestId("po-subtotal")).toHaveText(money(25_000_000));
     await expect(page.getByTestId("po-vat")).toHaveText(money(2_000_000));
     await expect(page.getByTestId("po-amount")).toHaveText(money(27_000_000));
+    await expect(page.getByTestId("po-payable")).toHaveText(money(27_000_000));
 
     const docs = page.getByTestId("po-view-docs");
     await expect(docs).not.toHaveAttribute("open", "");
+    await docs.locator("summary").click();
+    await expect(docs).toHaveAttribute("open", "");
+    await expect(docs.getByTestId("purchase-docs-code")).toContainText(salesOrder.code);
+    await expect(docs.getByTestId("po-toggle-invoiced")).toBeVisible();
 
     await page.screenshot({
       path: path.join(test.info().outputDir, "purchase_drawer_sync_view_order.png"),
@@ -177,39 +206,54 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
     await page.locator(".drawer-header__close").click();
   });
 
-  await test.step("stock mode create: warehouse chips filter materials, no unit chips", async () => {
+  let stockPoId = "";
+  await test.step("stock mode create: exact warehouse 7-chip grid, lock dims the rest", async () => {
     await page.getByTestId("purchase-tab-stock").click();
     await expect(page.getByTestId("stock-purchase-table")).toBeVisible();
     await page.getByTestId("stock-create-po-btn").click();
     await expect(page.locator(".drawer-panel")).toBeVisible();
 
-    const stockChip = page.getByTestId(`po-supplier-chip-${stockSupplier.id}`);
+    const stockChips = page.locator('.drawer-panel [data-testid^="po-supplier-chip-"]');
+    await expect(stockChips).toHaveCount(7);
+    await expect(stockChips).toHaveText(STOCK_CATALOG);
+    await expect(page.locator(".drawer-panel")).not.toContainText(`NCC Phu ${stamp}`);
+    await expect(page.locator(".drawer-panel")).not.toContainText("MỘC ẤN");
+    await expect(page.locator(".drawer-panel")).not.toContainText("Vạn Phát");
+
+    const stockChip = page.getByTestId(`po-supplier-chip-${stockIds.get("SUNGDO")}`);
     await expect(stockChip).toBeVisible();
     await expect(stockChip).toHaveText("SUNGDO");
-    await expect(page.locator(".drawer-panel")).not.toContainText("Vạn Phát");
 
     await stockChip.click();
     const options = await page.getByTestId("po-line-material-0").locator("option").allTextContents();
-    expect(options).toEqual([`Keo Drawer ${stamp}`]);
+    expect(options).toContain(`Keo Drawer ${stamp}`);
+    expect(options).not.toContain(`Voi Drawer ${stamp}`);
+    expect(options).not.toContain(`Mang Ghep Drawer ${stamp}`);
 
     await page.getByTestId("po-line-qty-0").fill("40");
     await expect(page.getByTestId("po-unlock-supplier")).toBeVisible();
-    await page.getByTestId("po-unlock-supplier").click();
-    const extraChip = page.getByTestId(`po-supplier-chip-${extraSupplier.id}`);
-    await expect(extraChip).toBeEnabled();
-    await extraChip.click();
-    const unlockedOptions = await page.getByTestId("po-line-material-0").locator("option").allTextContents();
-    expect([...unlockedOptions].sort()).toEqual(
-      [`Keo Drawer ${stamp}`, `Voi Drawer ${stamp}`, `Mang Ghep Drawer ${stamp}`].sort(),
-    );
+    await expect(page.locator(".drawer-panel .quote-chip.is-locked")).toHaveCount(6);
+    for (const name of STOCK_CATALOG.filter((entry) => entry !== "SUNGDO")) {
+      await expect(page.getByTestId(`po-supplier-chip-${stockIds.get(name)}`)).toBeDisabled();
+    }
 
-    await stockChip.click();
     await page.screenshot({
       path: path.join(test.info().outputDir, "purchase_drawer_sync_create_stock.png"),
       fullPage: true,
       animations: "disabled",
     });
 
+    await page.getByTestId("po-unlock-supplier").click();
+    await expect(page.locator(".drawer-panel .quote-chip.is-locked")).toHaveCount(0);
+    const dongYunChip = page.getByTestId(`po-supplier-chip-${stockIds.get("DONG YUN")}`);
+    await expect(dongYunChip).toBeEnabled();
+    await dongYunChip.click();
+    const unlockedOptions = await page.getByTestId("po-line-material-0").locator("option").allTextContents();
+    expect(unlockedOptions).toEqual(
+      expect.arrayContaining([`Keo Drawer ${stamp}`, `Voi Drawer ${stamp}`, `Mang Ghep Drawer ${stamp}`]),
+    );
+
+    await stockChip.click();
     const [created] = await Promise.all([
       page.waitForResponse(
         (response) =>
@@ -219,9 +263,12 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
       page.getByTestId("po-create-submit-btn").click(),
     ]);
     expect(created.status()).toBe(201);
+    const createdBody = (await created.json()) as { order: { id: string } };
+    stockPoId = createdBody.order.id;
+    expect(stockPoId).not.toBe("");
   });
 
-  await test.step("stock mode view: creator-only meta and 5-row ledger", async () => {
+  await test.step("stock mode view: creator-only meta, 5-row ledger, expanded invoice docs", async () => {
     const stockRow = page.locator(`tr[data-testid^="stock-order-row-"]`).first();
     await expect(stockRow).toBeVisible();
     await stockRow.click();
@@ -236,6 +283,13 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
     await expect(page.getByTestId("po-subtotal")).toHaveText(money(50_000_000));
     await expect(page.getByTestId("po-vat")).toHaveText(money(4_000_000));
     await expect(page.getByTestId("po-amount")).toHaveText(money(54_000_000));
+    await expect(page.getByTestId("po-payable")).toHaveText(money(54_000_000));
+
+    const docs = page.getByTestId("po-view-docs");
+    await docs.locator("summary").click();
+    await expect(docs).toHaveAttribute("open", "");
+    await expect(docs.getByTestId("purchase-docs-code")).toHaveCount(0);
+    await expect(docs.getByTestId("po-toggle-invoiced")).toBeVisible();
 
     await page.screenshot({
       path: path.join(test.info().outputDir, "purchase_drawer_sync_view_stock.png"),
@@ -243,5 +297,23 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
       animations: "disabled",
     });
     await page.locator(".drawer-header__close").click();
+  });
+
+  await test.step("cancelling the stock PO from the view drawer zeroes its payable", async () => {
+    const stockRow = page.getByTestId(`stock-order-row-${stockPoId}`);
+    await expect(stockRow).toBeVisible();
+    await stockRow.click();
+    await expect(page.locator(".drawer-panel")).toBeVisible();
+    await page.getByTestId("po-cancel-open-btn").click();
+    await page.getByTestId("po-cancel-reason-input").fill("NCC ngung cung ung");
+    await page.getByTestId("po-cancel-submit-btn").click();
+    await expect(page.locator(".drawer-panel")).toBeHidden();
+    await expect(page.getByTestId(`stock-order-row-${stockPoId}`)).toHaveCount(0);
+
+    const stored = (await (await page.request.get(`/api/purchase/orders/${stockPoId}`)).json()) as {
+      order: { state: string; payable: number };
+    };
+    expect(stored.order.state).toBe("cancel");
+    expect(stored.order.payable).toBe(0);
   });
 });

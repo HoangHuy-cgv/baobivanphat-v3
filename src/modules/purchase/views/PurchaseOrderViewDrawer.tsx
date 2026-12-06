@@ -213,6 +213,7 @@ export function PurchaseOrderViewDrawer({
                 vat={order.vat}
                 total={order.amount}
                 paid={order.paid}
+                isCancelled={order.state === "cancel"}
                 testPrefix="po"
               />
             </div>
@@ -225,6 +226,7 @@ export function PurchaseOrderViewDrawer({
                 vat={order.vat}
                 total={order.amount}
                 paid={order.paid}
+                isCancelled={order.state === "cancel"}
                 testPrefix="po"
               />
             </div>
@@ -340,7 +342,9 @@ export function PurchaseOrderViewDrawer({
             {isOrderOrigin && order.salesOrderCode ? (
               <div className="purchase-docs-row">
                 <span>Đơn hàng nguồn</span>
-                <span className="purchase-docs-code">{order.salesOrderCode}</span>
+                <span className="purchase-docs-code" data-testid="purchase-docs-code">
+                  {order.salesOrderCode}
+                </span>
               </div>
             ) : null}
             {onToggleInvoiced && order.state !== "cancel" ? (
