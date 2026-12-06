@@ -309,6 +309,18 @@ export function withBrandInName(productName: string, brand: string, isCustom: bo
   return `${name} - ${cleanBrand}`;
 }
 
+export function shortProductName(
+  productName: string,
+  brand: string | null | undefined,
+): string {
+  const clean = brand?.trim() ?? "";
+  if (clean === "") return productName;
+  const suffix = ` - ${clean}`;
+  return productName.endsWith(suffix)
+    ? productName.slice(0, -suffix.length)
+    : productName;
+}
+
 type QuotationRowView = {
   id: string;
   code: string;

@@ -22,10 +22,11 @@ import {
   emptyQuoteLine,
   isCustomQuoteGroup,
   nameHasBrand,
-  needsBottomGusset as hasBottomGusset,
-  needsSideGusset as hasSideGusset,
+  needsBottomGusset,
+  needsSideGusset,
   parseLayerChips,
   quoteQtyLabel,
+  shortProductName,
   toggleLaminatedMaterial,
   uiClosureOf,
   withBrandInName,
@@ -177,8 +178,8 @@ export function QuotationFormDrawer({
   }
 
   const pouchOptions = QUOTE_POUCH_OPTIONS_BY_GROUP[draft.productGroup] ?? [];
-  const needsBottomGusset = hasBottomGusset(spec.pouchStyle);
-  const needsSideGusset = hasSideGusset(spec.pouchStyle);
+  const needsBottom = needsBottomGusset(spec.pouchStyle);
+  const needsSide = needsSideGusset(spec.pouchStyle);
   const layerChips = parseLayerChips(spec.materialSpec);
   const qtyStep = allowsDecimalQuantity(draft.productGroup) ? "any" : "1";
   const qtyMin = allowsDecimalQuantity(draft.productGroup) ? "0.000001" : "1";
@@ -383,7 +384,7 @@ export function QuotationFormDrawer({
                   value={spec.widthMm}
                   onChange={(widthMm) => patchSpec({ widthMm })}
                 />
-                {needsBottomGusset ? (
+                {needsBottom ? (
                   <DimCell
                     label="Đáy"
                     testId="quote-spec-bottom-gusset"
@@ -391,7 +392,7 @@ export function QuotationFormDrawer({
                     onChange={(bottomGussetMm) => patchSpec({ bottomGussetMm })}
                   />
                 ) : null}
-                {needsSideGusset ? (
+                {needsSide ? (
                   <DimCell
                     label="Hông"
                     testId="quote-spec-side-gusset"
@@ -569,10 +570,7 @@ export function QuotationFormDrawer({
             </thead>
             <tbody>
               {draft.lines.map((line, index) => {
-                const brandSuffix = draft.brand.trim() !== "" ? ` - ${draft.brand.trim()}` : "";
-                const shortName = line.productName.endsWith(brandSuffix)
-                  ? line.productName.slice(0, -brandSuffix.length)
-                  : line.productName;
+                const shortName = shortProductName(line.productName, draft.brand);
                 return (
                   <tr key={line.key} data-testid={`quote-line-item-${index}`}>
                     <td className="order-line__name">
