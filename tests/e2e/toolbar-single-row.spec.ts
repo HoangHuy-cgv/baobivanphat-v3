@@ -11,17 +11,39 @@ async function expectSingleRowToolbar(page: Page, csvTestId: string): Promise<vo
     const barRect = bar.getBoundingClientRect();
     const csvRect = csv.getBoundingClientRect();
     const doc = document.documentElement;
+    const controls = [...bar.querySelectorAll<HTMLElement>("button, input")].filter(
+      (el) => el.getBoundingClientRect().height > 0,
+    );
+    const rowBands = new Set(
+      controls.map((el) => Math.round(el.getBoundingClientRect().top / 8)),
+    ).size;
+    const wrappedControls = controls
+      .filter((el) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+          if ((node.textContent ?? "").trim() === "") continue;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          if (range.getClientRects().length > 1) return true;
+        }
+        return false;
+      })
+      .map((el) => (el.textContent ?? "").trim());
     return {
       wrap: getComputedStyle(bar).flexWrap,
       barHeight: Math.round(barRect.height),
       barOverflow: bar.scrollWidth - bar.clientWidth,
+      rowBands,
+      wrappedControls,
       csvInsideBar: csvRect.top >= barRect.top - 1 && csvRect.bottom <= barRect.bottom + 1,
       docOverflow: doc.scrollWidth - doc.clientWidth,
     };
   }, csvTestId);
   expect(metrics, `${csvTestId} and its toolbar render`).not.toBeNull();
   expect(metrics?.wrap, `${csvTestId} toolbar must not wrap`).toBe("nowrap");
-  expect(metrics?.barHeight ?? 0, `${csvTestId} toolbar is a single row`).toBeLessThanOrEqual(64);
+  expect(metrics?.barHeight ?? 0, `${csvTestId} toolbar is one ~40px row`).toBeLessThanOrEqual(44);
+  expect(metrics?.rowBands ?? 2, `${csvTestId} controls share one row band`).toBe(1);
+  expect(metrics?.wrappedControls ?? ["unknown"], `${csvTestId} control labels stay on one line`).toEqual([]);
   expect(metrics?.barOverflow ?? 1, `${csvTestId} toolbar must not clip horizontally`).toBeLessThanOrEqual(0);
   expect(metrics?.csvInsideBar, `${csvTestId} sits inside the toolbar row`).toBe(true);
   expect(metrics?.docOverflow ?? 1, "page must not overflow horizontally").toBeLessThanOrEqual(0);

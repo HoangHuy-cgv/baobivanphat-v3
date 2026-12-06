@@ -50,6 +50,7 @@
   font-family: var(--font);
   font-size: var(--text-base);
   font-weight: var(--weight-semibold);
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -78,9 +79,9 @@
   }
 
   .money-filter__tabs,
+  .money-filter > .money-span,
   .money-filter__tools > .button,
-  .money-filter__tools > .seg-group,
-  .money-filter__tools > .money-span {
+  .money-filter__tools > .seg-group {
     flex-shrink: 0;
   }
 
