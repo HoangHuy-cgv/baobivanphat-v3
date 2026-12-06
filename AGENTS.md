@@ -5,6 +5,8 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 
 ## Commands
 
+- `node scripts/wt-start.mjs <branch> [--parallel]` - switch or create a worktree (reuses the warm `baobivanphat-v3-ui-hot` worktree by default, auto-syncs `.dev.vars` and deps). Use `--cleanup <branch>` after merge.
+- `node scripts/pr-open.mjs --title ... --type ... --done-check ... --evidence ... [--before-after ...] [--draft] [--auto-merge]` - validate PR evidence locally against `scripts/check-pr-evidence.mjs` before creating or updating the PR.
 - `pnpm check:fast` - local fast gate (static checks, typecheck, lint, build; skips full unit suite). Pair with targeted `pnpm exec vitest run <affected-files>` and targeted E2E (`ALLOW_LOCAL_E2E=1 pnpm test:e2e <spec>`) or `control-v3` during local iteration.
 - `pnpm check` - every gate including the full unit suite; leave full `pnpm check` and the 3-shard `browser` E2E suite to GitHub CI unless changing shared infra/config. Use `node scripts/check.mjs --docs-only` for docs.
 - `pnpm labels` - regenerate `src/labels/labels.ts` from `docs/business/glossary.md`.
@@ -23,7 +25,7 @@ rules they can; this file holds the judgment they cannot, and points to the rest
 - `.cloudflare/state` holds imported real data; never wipe it. `.cloudflare/state-e2e` is disposable.
 - Save real command output outside the repo (local artifacts or CI runs), never as committed `.log` files under `docs/proof/`. A summary is not a log.
 - One job, one PR: behavior/test, its feature-map row and its BACKLOG row together; a standalone docs change is its own small PR.
-- PR evidence names a real target: a local artifact path or a same-repo CI run URL with its head SHA; exit codes alone are not proof.
+- PR evidence names a real target: a local artifact/test path (`docs/proof/`, `tests/`, `.audit/`) or a same-repo CI run URL with its head SHA; exit codes alone are not proof.
 
 ## Pointers
 

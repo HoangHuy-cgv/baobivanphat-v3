@@ -70,16 +70,13 @@ jobs:
         shell: bash
     strategy:
       fail-fast: false
-      matrix:
-        # For multiple runners, set shardIndex to 1..M and shardTotal to M.
-        # The equivalent direct command is pnpm test:e2e -- --shard=N/M.
-        shardIndex: [1, 2, 3]
-        shardTotal: [3]
+      matrix: ${{ fromJson(needs.scope.outputs.browser-matrix) }}
     env:
       BETTER_AUTH_SECRET: ${{ secrets.BETTER_AUTH_SECRET }}
       DEV_SEED_KEY: ${{ secrets.DEV_SEED_KEY }}
       # A base only: scripts/run-e2e.mjs adds a per-run offset and retries a taken port.
       E2E_PORT: 51${{ matrix.shardIndex }}5
+      BROWSER_SPECS: ${{ needs.scope.outputs.browser-specs }}
     steps:
       - name: Refuse fork PRs
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.fork
@@ -112,7 +109,14 @@ jobs:
           test -n "$DEV_SEED_KEY" || { echo "missing repository secret DEV_SEED_KEY"; exit 1; }
           printf 'BETTER_AUTH_SECRET=%s\nDEV_SEED_KEY=%s\n' "$BETTER_AUTH_SECRET" "$DEV_SEED_KEY" > .dev.vars
       - name: Run the browser shard
-        run: pnpm test:e2e -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+        run: |
+          if [ -n "$BROWSER_SPECS" ]; then
+            echo "Targeted single-module UI E2E: $BROWSER_SPECS"
+            # shellcheck disable=SC2086
+            pnpm test:e2e -- $BROWSER_SPECS
+          else
+            pnpm test:e2e -- --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+          fi
       - name: Upload screenshots of failing browser tests
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
@@ -177,6 +181,9 @@ jobs:
     outputs:
       verify: ${{ steps.classify.outputs.verify }}
       browser: ${{ steps.changed.outputs.browser }}
+      browser-mode: ${{ steps.changed.outputs.browser-mode }}
+      browser-matrix: ${{ steps.changed.outputs.browser-matrix }}
+      browser-specs: ${{ steps.changed.outputs.browser-specs }}
       code-push: ${{ steps.changed.outputs.code-push }}
       ui: ${{ steps.changed.outputs.ui }}
       light: ${{ steps.changed.outputs.light }}
@@ -246,6 +253,13 @@ jobs:
           echo "ui=$ui" >> "$GITHUB_OUTPUT"
           echo "light=$light" >> "$GITHUB_OUTPUT"
           echo "docs-only=$docs_only" >> "$GITHUB_OUTPUT"
+          if [ "$browser" = "true" ] && [ "$EVENT_NAME" = "pull_request" ]; then
+            printf '%s\n' "$changed" | node scripts/ci-scope.mjs >> "$GITHUB_OUTPUT"
+          else
+            echo "browser-mode=full" >> "$GITHUB_OUTPUT"
+            echo 'browser-matrix={"shardIndex":[1,2,3],"shardTotal":[3]}' >> "$GITHUB_OUTPUT"
+            echo "browser-specs=" >> "$GITHUB_OUTPUT"
+          fi
       - id: classify
         env:
           EVENT_NAME: ${{ github.event_name }}

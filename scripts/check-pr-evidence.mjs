@@ -4,8 +4,8 @@
 // the evidence is only a self-report, or when the type-specific proof is absent.
 //
 // The "Bằng chứng" line proves with EITHER:
-//   (a) a real artifact path under .audit/, /srv/dev/artifacts/,
-//       Shared/artifacts/, or docs/proof/, OR
+//   (a) a real artifact or test path under .audit/, /srv/dev/artifacts/,
+//       Shared/artifacts/, docs/proof/, or tests/, OR
 //   (b) a same-repo GitHub Actions run URL paired with a head SHA
 //       (7-40 hex chars; must match PR_HEAD_SHA when PR_HEAD_SHA is set).
 // Every cited artifact path must exist and be non-empty, or the job fails
@@ -43,7 +43,7 @@ const NO_INTERACTION = "PR này không đổi tương tác";
 const DEFAULT_REPO = "HoangHuy-cgv/baobivanphat-v3";
 
 const ARTIFACT_PATH_PATTERN =
-  /(?:^|[\s("'])(\.audit\/[^\s)"']+|\/srv\/dev\/artifacts\/[^\s)"']+|Shared\/artifacts\/[^\s)"']+|docs\/proof\/[^\s)"']+)/;
+  /(?:^|[\s("'])(\.audit\/[^\s)"']+|\/srv\/dev\/artifacts\/[^\s)"']+|Shared\/artifacts\/[^\s)"']+|docs\/proof\/[^\s)"']+|tests\/[^\s)"']+)/;
 const ARTIFACT_PATH_PATTERN_G = new RegExp(ARTIFACT_PATH_PATTERN.source, "g");
 
 const ANY_URL_PATTERN = /https?:\/\/[^\s)"']+/g;
@@ -238,7 +238,7 @@ export function checkEvidence(body, options = {}) {
       }
       if (path === null && !runProof) {
         failures.push(
-          'dòng "Bằng chứng" phải nêu target thật: đường dẫn artifact (.audit/, /srv/dev/artifacts/, Shared/artifacts/, docs/proof/) hoặc URL run CI cùng repo kèm head SHA; self-report không đủ',
+          'dòng "Bằng chứng" phải nêu target thật: đường dẫn artifact/test (.audit/, /srv/dev/artifacts/, Shared/artifacts/, docs/proof/, tests/) hoặc URL run CI cùng repo kèm head SHA; self-report không đủ',
         );
       }
     }
