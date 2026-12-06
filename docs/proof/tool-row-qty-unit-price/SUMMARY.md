@@ -59,4 +59,12 @@ trên state dùng một lần của worktree và `state-e2e`).
 
 ## Lịch sử CI
 
-- Chờ lượt chạy `synchronize` đầu tiên trên head SHA của PR.
+- Run `synchronize` đầu tiên trên head `b78aacc5` (push nhánh, run
+  47591299416): scope✓, check✓, browser (2,3)✓ (3,3)✓; browser (1,3)
+  fail một lần ở `concurrent-edit` C9 (lệch token, không chạm code đổi
+  này) rồi pass khi chạy lại; evidence fail vì thân PR thiếu các dòng
+  mẫu — đã sửa thân PR qua REST PATCH.
+- Run 47591758909 (sửa thân PR, cùng head `b78aacc5`): scope✓,
+  evidence✓, browser_gate✓; check/browser skipped vì không đổi code.
+- Commit này kích một lượt `synchronize` mới để lấy một run xanh toàn
+  bộ; URL run và head SHA cuối ghi trong thân PR.
