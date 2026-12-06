@@ -37,22 +37,22 @@ export function PurchaseOrderViewDrawer({
 
   if (!isOpen || !order) return null;
 
-  const handleStartReceive = () => {
+  const remainingLines = (): Record<string, string> => {
     const init: Record<string, string> = {};
     for (const l of order.lines) {
       init[l.id] = String(Math.max(0, l.quantity - l.netReceived));
     }
-    setReceiveLines(init);
+    return init;
+  };
+
+  const handleStartReceive = () => {
+    setReceiveLines(remainingLines());
     setErrorMsg("");
     setReceiving(true);
   };
 
   const handleFillAllRemaining = () => {
-    const init: Record<string, string> = {};
-    for (const l of order.lines) {
-      init[l.id] = String(Math.max(0, l.quantity - l.netReceived));
-    }
-    setReceiveLines(init);
+    setReceiveLines(remainingLines());
   };
 
   const handleSubmitReceive = async (closeShort = false) => {
