@@ -83,9 +83,13 @@
   color: var(--text-faint);
   font-weight: var(--weight-medium);
   text-align: left;
-  padding-bottom: 8px;
+  padding: 0 0 10px 12px;
   border-bottom: 1px solid var(--border);
   font-size: var(--text-compact);
+}
+
+.purchase-drawer-lines-table th:first-child {
+  padding-left: 0;
 }
 
 .purchase-drawer-lines-table th.num {
@@ -93,19 +97,23 @@
 }
 
 .purchase-drawer-lines-table td {
-  padding: 8px 0;
+  padding: 10px 0 10px 12px;
   border-bottom: 1px solid var(--border-hairline);
   vertical-align: middle;
   color: var(--text);
 }
 
+.purchase-drawer-lines-table td:first-child {
+  padding-left: 0;
+}
+
 .purchase-table-input {
-  height: 30px;
+  height: 34px;
   width: 100%;
   min-width: 0;
-  padding: 0 8px;
+  padding: 0 10px;
   background: var(--canvas);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   color: var(--text);
   font: inherit;
@@ -482,11 +490,15 @@
 }
 
 .purchase-cell--input {
-  width: 120px;
+  width: 136px;
 }
 
 .purchase-cell--input-sm {
-  width: 100px;
+  width: 112px;
+}
+
+.purchase-drawer-lines-table .purchase-select {
+  height: 34px;
 }
 
 .purchase-lines-list {
