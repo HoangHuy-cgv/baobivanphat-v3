@@ -80,6 +80,12 @@ describe("parseGroupedInput", () => {
     }
   });
 
+  it("keeps pasted dot decimals with one fractional digit", () => {
+    expect(parseGroupedInput("120.5", true)).toBe("120.5");
+    expect(parseGroupedInput("1.5", true)).toBe("1.5");
+    expect(parseGroupedInput("0.5", true)).toBe("0.5");
+  });
+
   it("keeps wire exact when backspacing inside grouped digits", () => {
     expect(parseGroupedInput("1.00", true)).toBe("100");
     expect(formatGroupedInput(parseGroupedInput("1.00", true), true)).toBe("100");

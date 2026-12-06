@@ -35,5 +35,11 @@ export function parseGroupedInput(input: string, allowDecimal: boolean): string 
     const cleanDec = rest.join("").replace(/\D/g, "");
     return cleanDec === "" && input.endsWith(",") ? `${cleanInt}.` : `${cleanInt}.${cleanDec}`;
   }
+  const dotParts = input.split(".");
+  if (dotParts.length === 2 && dotParts[1]!.length <= 1) {
+    const cleanInt = dotParts[0]!.replace(/\D/g, "");
+    const cleanDec = dotParts[1]!.replace(/\D/g, "");
+    return cleanDec === "" && input.endsWith(".") ? `${cleanInt}.` : `${cleanInt}.${cleanDec}`;
+  }
   return input.replace(/\D/g, "");
 }
