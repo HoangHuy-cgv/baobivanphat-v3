@@ -27,7 +27,7 @@ import {
   type FrameAlert,
 } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, ORDER_TYPE_LABEL, PRINT_TYPE_LABEL } from "./labels.ts";
-import { uploadDesignFile, uploadErrorMessage } from "./MediaThumb.tsx";
+import { useDesignUpload } from "./MediaThumb.tsx";
 import { OrderPaySheet } from "./order-pay-sheet.tsx";
 import type { OptionCustomer, OptionProduct } from "./types.ts";
 
@@ -65,23 +65,11 @@ export function OrderFormBody({
   onCancel,
 }: SharedFormProps) {
   const brandListId = useId();
-  const [uploadingDesign, setUploadingDesign] = useState(false);
-  const [uploadDesignError, setUploadDesignError] = useState<string | null>(null);
-
-  const handleDesignUpload = async (file: File | undefined) => {
-    if (!file) return;
-    setUploadingDesign(true);
-    setUploadDesignError(null);
-    try {
-      onDraft({ ...draft, designFileKey: await uploadDesignFile(file) });
-    } catch (error) {
-      setUploadDesignError(
-        error instanceof Error ? uploadErrorMessage(error.message) : labelFor("error", "photo_upload_failed"),
-      );
-    } finally {
-      setUploadingDesign(false);
-    }
-  };
+  const {
+    uploading: uploadingDesign,
+    uploadError: uploadDesignError,
+    handleFile: handleDesignUpload,
+  } = useDesignUpload((key) => onDraft({ ...draft, designFileKey: key }));
   const [addProductId, setAddProductId] = useState("");
   const [addQty, setAddQty] = useState("");
   const [noPrintSelected, setNoPrintSelected] = useState(false);

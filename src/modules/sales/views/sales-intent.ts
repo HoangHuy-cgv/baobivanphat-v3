@@ -213,7 +213,8 @@ export const salesIntents: SalesIntentTable = {
     method: "POST",
     path: (id) => `/api/sales/quotations/${id}/cancel`,
     body: (form) => JSON.stringify({ reason: String(form.get("reason") ?? "") }),
-  },  "convert-quote": {
+  },
+  "convert-quote": {
     intent: "convert-quote",
     method: "POST",
     path: (id) => `/api/sales/quotations/${id}/convert`,

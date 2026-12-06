@@ -19,7 +19,7 @@ import type { OrderView, ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
-import { designFileUrl, isDesignPdf, uploadDesignFile, uploadErrorMessage } from "./MediaThumb.tsx";
+import { designFileUrl, isDesignPdf, useDesignUpload } from "./MediaThumb.tsx";
 import { OrderWorkspacePanel, ProgressBars, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
@@ -216,23 +216,11 @@ export function SalesFrame({
   const [designEdit, setDesignEdit] = useState(false);
   const [designKeyInput, setDesignKeyInput] = useState("");
   const [zoomKey, setZoomKey] = useState<string | null>(null);
-  const [uploadingDesign, setUploadingDesign] = useState(false);
-  const [uploadDesignError, setUploadDesignError] = useState<string | null>(null);
-
-  const handleDesignUpload = async (file: File | undefined) => {
-    if (!file) return;
-    setUploadingDesign(true);
-    setUploadDesignError(null);
-    try {
-      setDesignKeyInput(await uploadDesignFile(file));
-    } catch (error) {
-      setUploadDesignError(
-        error instanceof Error ? uploadErrorMessage(error.message) : labelFor("error", "photo_upload_failed"),
-      );
-    } finally {
-      setUploadingDesign(false);
-    }
-  };
+  const {
+    uploading: uploadingDesign,
+    uploadError: uploadDesignError,
+    handleFile: handleDesignUpload,
+  } = useDesignUpload(setDesignKeyInput);
   const [toolChargeOpen, setToolChargeOpen] = useState(false);
 
   const [workspaceState, setWorkspaceState] = useState<{

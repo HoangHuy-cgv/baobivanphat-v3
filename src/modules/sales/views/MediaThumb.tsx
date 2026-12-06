@@ -46,6 +46,28 @@ export function uploadErrorMessage(code: string): string {
   return labelFor("error", "photo_upload_failed");
 }
 
+export function useDesignUpload(onKey: (key: string) => void) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const handleFile = async (file: File | undefined) => {
+    if (!file) return;
+    setUploading(true);
+    setUploadError(null);
+    try {
+      onKey(await uploadDesignFile(file));
+    } catch (error) {
+      setUploadError(
+        error instanceof Error ? uploadErrorMessage(error.message) : labelFor("error", "photo_upload_failed"),
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return { uploading, uploadError, handleFile };
+}
+
 export function MediaThumb({
   printType,
   designFileKey,
@@ -58,21 +80,7 @@ export function MediaThumb({
   onDesignChange?: (key: string) => void;
 }) {
   const [loadError, setLoadError] = useState(false);
-  const [uploading, setUploading] = useState(false);
-  const [uploadError, setUploadError] = useState<string | null>(null);
-
-  const handleFile = async (file: File | undefined) => {
-    if (!file) return;
-    setUploading(true);
-    setUploadError(null);
-    try {
-      onDesignChange?.(await uploadDesignFile(file));
-    } catch (error) {
-      setUploadError(uploadErrorMessage(error instanceof Error ? error.message : ""));
-    } finally {
-      setUploading(false);
-    }
-  };
+  const { uploading, uploadError, handleFile } = useDesignUpload((key) => onDesignChange?.(key));
 
   if (printType === "no_print") {
     return (
