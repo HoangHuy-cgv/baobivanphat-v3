@@ -132,15 +132,17 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   await expect(childRow).not.toContainText("DH-");
   await expect(childRow).toContainText("· 0 ngày");
 
-  const invoiceToggle = childRow.getByTestId(`order-invoice-${order.id}`);
-  await expect(invoiceToggle).toBeVisible();
-  await expect(invoiceToggle).toHaveAttribute("aria-checked", "false");
-  await invoiceToggle.click();
-  await expect(invoiceToggle).toHaveAttribute("aria-checked", "true");
+  const invoiceChip = childRow.getByTestId(`order-invoice-${order.id}`);
+  await expect(invoiceChip).toBeVisible();
+  await expect(invoiceChip).toContainText("Chưa xuất");
+  await invoiceChip.click();
+  await childRow.getByTestId(`order-invoice-number-${order.id}`).fill("0001284");
+  await childRow.getByTestId(`order-invoice-save-${order.id}`).click();
+  await expect(childRow.getByTestId(`order-invoice-${order.id}`)).toContainText("0001284");
 
   await page.reload();
   await page.locator(`tr[data-partner="${customer.id}"]`).click();
-  await expect(page.getByTestId(`order-invoice-${order.id}`)).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId(`order-invoice-${order.id}`)).toContainText("0001284");
 
   await page.screenshot({ path: `${test.info().outputDir}/money-receivable-expanded.png`, fullPage: true });
 
@@ -148,7 +150,51 @@ test("director opens Tài chính on Sổ quỹ and can read every tab", { tag: [
   for (const name of PAYABLE_COLUMNS) {
     await expect(page.getByRole("columnheader", { name, exact: true })).toBeVisible();
   }
-  await expect(page.getByText("Chưa có dữ liệu")).toBeVisible();
+
+  const supplierName = `NCC Minh Phát ${stamp}`;
+  const supplierReply = await page.request.post("/api/catalog/partners", {
+    data: { name: supplierName, roles: ["supplier"], supplierKind: "material", supplierPaymentMode: "credit" },
+  });
+  expect(supplierReply.status()).toBe(201);
+  const { partner: supplier } = (await supplierReply.json()) as { partner: { id: string } };
+
+  const poMatReply = await page.request.post("/api/catalog/materials", {
+    data: { name: `Màng PO ${stamp}`, group: "film", unit: "kg" },
+  });
+  expect(poMatReply.status()).toBe(201);
+  const { material: payableMaterial } = (await poMatReply.json()) as { material: { id: string } };
+
+  const poReply = await page.request.post("/api/purchase/orders", {
+    data: {
+      origin: "stock",
+      supplierId: supplier.id,
+      lines: [{ kind: "plain_film", materialId: payableMaterial.id, quantity: "1000", unit: "kg", unitPrice: 25000 }],
+    },
+  });
+  expect(poReply.status()).toBe(201);
+  const { order: purchaseOrder } = (await poReply.json()) as { order: { id: string } };
+
+  await page.reload();
+  await page.getByTestId("money-tab-payable").click();
+  const payablePartnerRow = page.getByTestId("money-payable-partner").filter({ hasText: supplierName });
+  await expect(payablePartnerRow).toBeVisible();
+  await payablePartnerRow.click();
+
+  const payableChild = page.getByTestId("money-payable-doc").first();
+  await expect(payableChild).toBeVisible();
+  const payableChip = payableChild.getByTestId(`payable-invoice-${purchaseOrder.id}`);
+  await expect(payableChip).toBeVisible();
+  await expect(payableChip).toContainText("Chưa có");
+  await payableChip.click();
+  await payableChild.getByTestId(`payable-invoice-number-${purchaseOrder.id}`).fill("0005678");
+  await payableChild.getByTestId(`payable-invoice-save-${purchaseOrder.id}`).click();
+  await expect(payableChip).toContainText("0005678");
+
+  await page.reload();
+  await page.getByTestId("money-tab-payable").click();
+  await page.getByTestId("money-payable-partner").filter({ hasText: supplierName }).click();
+  await expect(page.getByTestId(`payable-invoice-${purchaseOrder.id}`)).toContainText("0005678");
+
   await page.screenshot({ path: `${test.info().outputDir}/money-payable.png`, fullPage: true });
 
   await page.getByTestId("money-tab-accounts").click();

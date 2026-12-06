@@ -54,6 +54,13 @@ export default function MoneyPage() {
     typeof toggleParsed.orderId === "string"
       ? toggleParsed.orderId
       : null;
+  const togglingDocId =
+    toggleParsed !== null &&
+    typeof toggleParsed === "object" &&
+    "documentId" in toggleParsed &&
+    typeof toggleParsed.documentId === "string"
+      ? toggleParsed.documentId
+      : null;
 
   function go(next: MoneyRoute) {
     navigate(href(next));
@@ -82,6 +89,26 @@ export default function MoneyPage() {
   function handleToggleInvoice(orderId: string, invoiced: boolean, invoiceNumber?: string | null) {
     invoiceFetcher.submit(
       { command: JSON.stringify({ kind: "toggle-invoiced", orderId, invoiced, invoiceNumber: invoiceNumber ?? null }) },
+      { method: "post" },
+    );
+  }
+
+  function handleTogglePayableInvoice(
+    documentId: string,
+    referenceType: "purchase_order" | "print_job",
+    invoiced: boolean,
+    invoiceNumber?: string | null,
+  ) {
+    invoiceFetcher.submit(
+      {
+        command: JSON.stringify({
+          kind: "toggle-payable-invoiced",
+          documentId,
+          referenceType,
+          invoiced,
+          invoiceNumber: invoiceNumber ?? null,
+        }),
+      },
       { method: "post" },
     );
   }
@@ -249,7 +276,9 @@ export default function MoneyPage() {
           partners={resolved.partners}
           query={resolved.query}
           openPartnerId={openPayablePartnerId}
+          togglingDocId={togglingDocId}
           onToggle={setOpenPayablePartnerId}
+          onToggleInvoice={handleTogglePayableInvoice}
         />
       ) : null}
       {resolved.surface === "accounts" ? (
