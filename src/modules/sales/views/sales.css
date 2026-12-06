@@ -113,7 +113,7 @@
 
 .order-summary {
   display: grid;
-  grid-template-columns: 124px minmax(0, 1fr);
+  grid-template-columns: 142px minmax(0, 1fr);
   column-gap: 20px;
   align-items: stretch;
 }
@@ -123,7 +123,7 @@
   position: static;
   width: 100%;
   flex: 1 1 0;
-  min-height: 120px;
+  min-height: 148px;
   height: auto;
   aspect-ratio: auto;
   cursor: pointer;
@@ -174,20 +174,21 @@
 }
 
 .order-summary .order-pay {
-  justify-self: stretch;
+  justify-self: end;
   width: 100%;
+  max-width: 345px;
   grid-template-columns: minmax(0, 1fr) max-content;
-  justify-content: stretch;
-  column-gap: 16px;
+  justify-content: end;
+  column-gap: 20px;
 }
 
 .order-summary .order-pay__label {
-  text-align: left;
+  text-align: right;
 }
 
 .order-summary .sales-due-label {
   width: 100%;
-  justify-content: flex-start;
+  justify-content: flex-end;
 }
 
 .order-pay {
@@ -661,8 +662,54 @@
 }
 
 .order-line--tool td {
-  border-top: 1px dashed var(--border);
   color: var(--text-muted);
+}
+
+.order-drawer-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.order-drawer-meta__sep {
+  color: var(--text-faint);
+}
+
+.order-type-text {
+  font-weight: var(--weight-semibold);
+}
+
+.order-type-text--new_print {
+  color: #60a5fa;
+}
+
+.order-type-text--reprint {
+  color: #2dd4bf;
+}
+
+.order-type-text--reprint_edit {
+  color: var(--warning);
+}
+
+.order-note-inline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: var(--radius-md);
+  background: rgba(245, 185, 53, 0.06);
+  border: 1px solid rgba(245, 185, 53, 0.18);
+  font-size: var(--text-sm);
+  color: var(--text);
+}
+
+.order-note-inline strong {
+  color: var(--warning);
+  font-size: var(--text-xs);
+  white-space: nowrap;
 }
 
 .order-design-box {
@@ -672,31 +719,49 @@
 }
 
 .sales-design-col {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
   min-height: 0;
 }
 
 .sales-design-col__action {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
+  z-index: 1;
   height: 24px;
-  line-height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(14, 16, 20, 0.78);
+  backdrop-filter: blur(6px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
   color: var(--text-muted);
   text-decoration: none;
   font-size: var(--text-xs);
   font-weight: var(--weight-medium);
-  transition: color var(--duration-fast) var(--easing);
+  transition: color var(--duration-fast) var(--easing),
+              border-color var(--duration-fast) var(--easing),
+              background-color var(--duration-fast) var(--easing);
 }
 
 .sales-design-col__action:hover {
-  color: var(--primary-text);
-  text-decoration: underline;
+  color: var(--text);
+  border-color: rgba(255, 255, 255, 0.28);
+  background: rgba(20, 23, 29, 0.92);
+  text-decoration: none;
+}
+
+.sales-advance-chip {
+  border-color: rgba(245, 185, 53, 0.35);
+  color: var(--warning);
+}
+
+.sales-advance-chip:hover {
+  background: rgba(245, 185, 53, 0.14);
 }
 
 .sales-actions-minimal {
@@ -847,6 +912,68 @@
   justify-content: space-between;
   gap: 8px;
   padding: 6px 0;
+}
+
+.sales-invoice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text-muted);
+  font-family: inherit;
+}
+
+.sales-invoice-pill:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.sales-invoice-pill.is-issued {
+  border-color: var(--success-border);
+  background: var(--success-wash);
+  color: var(--success);
+}
+
+.sales-invoice-pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sales-invoice-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+.sales-invoice-edit input[type="text"] {
+  width: 120px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--primary);
+  background: var(--card);
+  color: var(--text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.sales-invoice-edit input[type="text"]::placeholder {
+  color: var(--text-faint);
+}
+
+.sales-invoice-edit .button {
+  height: 28px;
+  padding: 0 10px;
+  font-size: var(--text-xs);
 }
 
 .sales-voucher-list {

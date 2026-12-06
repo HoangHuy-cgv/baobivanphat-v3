@@ -563,11 +563,12 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     ).toBe(403);
   });
 
-  await test.step("Accountant toggles Đã xuất hóa đơn", async () => {
+  await test.step("Accountant sets the invoice number with click-to-edit", async () => {
     accountant = await newPage(browser, ACCOUNTANT_PHONE);
     await accountant.goto(`/sales?open=${rotoId}`);
     await accountant.getByTestId("sales-linked-docs").locator("summary").click();
-    await expect(accountant.getByTestId("sales-toggle-invoiced")).toBeVisible();
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await accountant.getByTestId("sales-invoice-pill").click();
     await accountant.getByTestId("sales-invoice-number-input").fill("0001234");
     await snapArtifact(accountant, "before-invoice-number-note");
     const [invRes] = await Promise.all([
@@ -576,10 +577,10 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
           new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/invoiced` &&
           res.request().method() === "POST",
       ),
-      accountant.getByTestId("sales-toggle-invoiced").click(),
+      accountant.getByTestId("sales-invoice-save").click(),
     ]);
     expect(invRes.status()).toBe(200);
-    await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("Đã xuất hóa đơn");
+    await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("Đã xuất");
     await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("0001234");
     await snapArtifact(accountant, "after-invoice-number-note");
   });
@@ -588,7 +589,38 @@ test("S3 Rotogravure cylinder Gate 1 order, QLSX route switch, workshop_manager 
     await accountant.goto(`/sales?open=${rotoId}`);
     await accountant.getByTestId("sales-linked-docs").locator("summary").click();
     await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("0001234");
+    await accountant.getByTestId("sales-invoice-pill").click();
     await expect(accountant.getByTestId("sales-invoice-number-input")).toHaveValue("0001234");
+  });
+
+  await test.step("Escape exits invoice edit without closing the Order Drawer", async () => {
+    await expect(accountant.getByTestId("sales-invoice-number-input")).toBeVisible();
+    await accountant.getByTestId("sales-invoice-number-input").press("Escape");
+    await expect(accountant.getByTestId("sales-invoice-number-input")).toHaveCount(0);
+    await expect(accountant.getByTestId("sales-invoice-pill")).toBeVisible();
+    await expect(accountant.getByTestId("sales-view-pill")).toHaveText("Đã chốt");
+    await expect(accountant.getByTestId("sales-invoiced-row")).toContainText("0001234");
+  });
+
+  await test.step("Clearing the invoice number and saving empty un-marks the invoice", async () => {
+    await accountant.getByTestId("sales-invoice-pill").click();
+    await expect(accountant.getByTestId("sales-invoice-number-input")).toHaveValue("0001234");
+    await accountant.getByTestId("sales-invoice-number-input").fill("");
+    const [unmarkRes] = await Promise.all([
+      accountant.waitForResponse(
+        (res) =>
+          new URL(res.url()).pathname === `/api/sales/orders/${rotoId}/invoiced` &&
+          res.request().method() === "POST",
+      ),
+      accountant.getByTestId("sales-invoice-save").click(),
+    ]);
+    expect(unmarkRes.status()).toBe(200);
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await expect(accountant.getByTestId("sales-invoiced-row")).not.toContainText("0001234");
+    await accountant.goto(`/sales?open=${rotoId}`);
+    await accountant.getByTestId("sales-linked-docs").locator("summary").click();
+    await expect(accountant.getByTestId("sales-invoice-pill")).toContainText("Chưa xuất");
+    await expect(accountant.getByTestId("sales-invoiced-row")).not.toContainText("0001234");
   });
 
   await test.step("Customer product ownership enforcement: rotoCustA owned by custA refused on custB", async () => {

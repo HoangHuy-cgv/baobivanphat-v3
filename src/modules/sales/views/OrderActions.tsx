@@ -11,14 +11,12 @@ export function OrderActions({
   pending,
   confirmPending,
   onEdit,
-  onToolCharge,
 }: {
   order: OrderView;
   actions: readonly string[];
   pending: boolean;
   confirmPending: boolean;
   onEdit: () => void;
-  onToolCharge: () => void;
 }) {
   const [cancelling, setCancelling] = useState(false);
   const [cancellingDraft, setCancellingDraft] = useState(false);
@@ -30,7 +28,7 @@ export function OrderActions({
   const [reason, setReason] = useState("");
   const can = viewActions(order, actions);
   const hasLeft = can.cancelDraft || can.cancelConfirmed;
-  const hasRight = can.edit || can.confirm || can.toolCharge;
+  const hasRight = can.edit || can.confirm;
   if (!hasLeft && !hasRight) return null;
 
   return (
@@ -125,17 +123,6 @@ export function OrderActions({
 
       {hasRight ? (
         <div className="drawer-footer__actions">
-          {can.toolCharge ? (
-            <button
-              type="button"
-              data-testid="sales-tool-charge-open"
-              className="button"
-              onClick={onToolCharge}
-              disabled={pending}
-            >
-              Tạo phí trục
-            </button>
-          ) : null}
           {can.edit ? (
             <button
               type="button"
