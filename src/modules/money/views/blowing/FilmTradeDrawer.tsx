@@ -9,10 +9,6 @@ import { formatDong, moneyErrorLabel } from "../labels.ts";
 
 const QUANTITY = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 });
 
-function sellerText(trade: FilmTradeView): string {
-  return labelFor("film_purchase_seller", trade.seller);
-}
-
 export function FilmTradeDrawer({
   trade,
   submitting,
@@ -47,7 +43,7 @@ export function FilmTradeDrawer({
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("field", "film_seller")}</dt>
-              <dd>{sellerText(trade)}</dd>
+              <dd>{labelFor("film_purchase_seller", trade.seller)}</dd>
             </div>
             <div className="money-spec-item">
               <dt>{labelFor("entity", "partner")}</dt>

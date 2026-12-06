@@ -5,23 +5,15 @@ import { Drawer } from "../../../platform/public.ts";
 import type { FinancialAccount, FilmBuyer, PayCategory } from "../../../cash/public.ts";
 import type { MaterialOption, PartyOption, PersonOption } from "../types.ts";
 import type { MoneyCommand } from "../commands.ts";
-import { ACCOUNT_CHOICES, accountLabel, formatDong, moneyErrorLabel } from "../labels.ts";
+import { ACCOUNT_CHOICES, accountLabel, formatDong } from "../labels.ts";
 import { AmountBox, ChoiceButtons, ComposeShell, NoteInput, Picker } from "../compose/choices.tsx";
-import { FilmPurchaseBody } from "./FilmTradeForms.tsx";
+import { FilmPurchaseBody, ErrorStrip } from "./FilmTradeForms.tsx";
 
 type FormProps = {
   submitting: boolean;
   error: string | null;
   onClose: () => void;
 };
-
-function ErrorStrip({ error }: { error: string | null }) {
-  return error === null ? null : (
-    <p className="strip strip--danger" role="alert">
-      {moneyErrorLabel(error)}
-    </p>
-  );
-}
 
 export function OutputBody({
   materials,
@@ -94,8 +86,8 @@ export function FilmSaleBody({
           kind: "create-film-sale",
           buyer: seller,
           seller,
-          partnerId: seller === "van_phat" && customerId === "" ? null : customerId === "" ? null : customerId,
-          customerId: seller === "van_phat" && customerId === "" ? null : customerId === "" ? null : customerId,
+          partnerId: customerId === "" ? null : customerId,
+          customerId: customerId === "" ? null : customerId,
           materialId,
           quantity: quantity.trim(),
           unitPrice: price,
