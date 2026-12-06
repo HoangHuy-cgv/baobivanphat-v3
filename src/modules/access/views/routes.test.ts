@@ -118,6 +118,20 @@ describe("route data functions", () => {
     vi.unstubAllGlobals();
   });
 
+  it("maps a factory-role refusal to the no_permission label key", async () => {
+    stubFetch(() => new Response(JSON.stringify({ error: "no_permission" }), { status: 403 }));
+    const form = new FormData();
+    form.set("phoneNumber", "0901000011");
+    form.set("password", "VanPhat!2026");
+    const result = await signInAction({
+      request: new Request("http://localhost:5173/sign-in", { method: "POST", body: form }),
+      params: {},
+      context: {},
+    } as never);
+    expect(result).toEqual({ error: "no_permission" });
+    vi.unstubAllGlobals();
+  });
+
   it("signs out through the API then returns to sign-in", async () => {
     const calls = stubFetch(() => new Response(JSON.stringify({ success: true }), { status: 200 }));
     const result = await signOutAction();

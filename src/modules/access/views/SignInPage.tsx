@@ -5,7 +5,7 @@ import { apiFetch, tryReadJson } from "../../platform/public.ts";
 import { LABEL } from "./labels.ts";
 
 type SignInActionData = {
-  error: "wrong_credentials" | "account_locked" | "inactive_employee";
+  error: "wrong_credentials" | "account_locked" | "inactive_employee" | "no_permission";
 };
 
 export async function signInAction({ request }: ActionFunctionArgs) {
@@ -22,6 +22,7 @@ export async function signInAction({ request }: ActionFunctionArgs) {
   const error = result?.error;
   if (error === "account_locked") return { error } satisfies SignInActionData;
   if (error === "inactive_employee") return { error } satisfies SignInActionData;
+  if (error === "no_permission") return { error } satisfies SignInActionData;
   return { error: "wrong_credentials" } satisfies SignInActionData;
 }
 
