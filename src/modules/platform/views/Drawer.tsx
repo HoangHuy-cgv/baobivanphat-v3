@@ -9,6 +9,7 @@ export function Drawer({
   isOpen,
   title,
   status,
+  subtitle,
   onPrint,
   onClose,
   children,
@@ -16,6 +17,7 @@ export function Drawer({
   isOpen: boolean;
   title: string;
   status?: ReactNode | undefined;
+  subtitle?: ReactNode | undefined;
   onPrint?: (() => void) | undefined;
   onClose: () => void;
   children: ReactNode;
@@ -90,11 +92,14 @@ export function Drawer({
         onClick={(event) => event.stopPropagation()}
       >
         <div className="drawer-header">
-          <div className="drawer-header__titles">
-            <h3 className="drawer-header__title" id={titleId}>
-              {title}
-            </h3>
-            {status}
+          <div className="drawer-header__stack">
+            <div className="drawer-header__titles">
+              <h3 className="drawer-header__title" id={titleId}>
+                {title}
+              </h3>
+              {status}
+            </div>
+            {subtitle}
           </div>
           <div className="drawer-header__actions">
             {onPrint ? (

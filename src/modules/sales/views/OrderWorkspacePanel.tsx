@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Form, Link } from "react-router";
 
-import { ROUTES, type OrderLineView, type OrderView, type Route } from "../model/order.ts";
+import { ROUTES, type OrderView, type Route } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
 import { SmartDate, formatSmartDate } from "../../platform/public.ts";
-import { formatAmount, quantityLabel } from "./frame.ts";
+import { formatAmount } from "./frame.ts";
 import { ACCOUNT_LABEL, PAYMENT_LABEL, ROUTE_LABEL } from "./labels.ts";
 import type { OrderVoucherRow, OrderWorkspaceBody } from "./types.ts";
 
@@ -18,38 +18,6 @@ const VOUCHER_STATE_LABEL: Record<OrderVoucherRow["state"], string> = {
   posted: labelFor("cash_voucher_state", "posted"),
   cancel: labelFor("cash_voucher_state", "cancel"),
 };
-
-export function ProgressBars({ line }: { line: OrderLineView }) {
-  const { ordered, received, produced, delivered, settled, remaining } = line.ledger;
-  if (received === 0 && produced === 0 && delivered === 0) return null;
-  const base = Math.max(ordered, settled, 1);
-  const stages = [
-    { key: "received", label: "Nhận", val: received, fill: "order-progress__fill--received" },
-    { key: "produced", label: "SX", val: produced, fill: "order-progress__fill--produced" },
-    { key: "delivered", label: "Giao", val: delivered, fill: "order-progress__fill--delivered" },
-  ].filter((stage) => stage.val > 0);
-  return (
-    <tr className="order-progress-row">
-      <td colSpan={4}>
-        <div className="order-progress">
-          <span>
-            Đặt {quantityLabel(ordered, line.productGroup)}
-            {stages.map((stage) => ` · ${stage.label} ${quantityLabel(stage.val, line.productGroup)}`)}
-            {` · Còn ${quantityLabel(remaining, line.productGroup)}`}
-          </span>
-          {stages.map((stage) => (
-            <div key={stage.key} className="order-progress__track">
-              <div
-                className={`order-progress__fill ${stage.fill}`}
-                style={{ width: `${Math.min(100, Math.round((stage.val / base) * 100))}%` }}
-              />
-            </div>
-          ))}
-        </div>
-      </td>
-    </tr>
-  );
-}
 
 type AccountCode = keyof typeof ACCOUNT_LABEL;
 
@@ -261,7 +229,7 @@ export function OrderWorkspacePanel({
 
   return (
     <>
-      {showReceiptInline || canShowAllocate || showRouteCard ? (
+      {showReceiptInline || (canShowAllocate && receiptOpen) || showRouteCard ? (
         <div className="sales-actions-minimal" data-testid="sales-next-step">
           {showRouteCard ? (
             <div className="sales-route-block" data-testid="sales-route-block">
@@ -313,6 +281,16 @@ export function OrderWorkspacePanel({
                     {ACCOUNT_LABEL[code]}
                   </button>
                 ))}
+                {canShowAllocate ? (
+                  <button
+                    type="button"
+                    className="sales-advance-chip"
+                    data-testid="sales-open-allocate-pt"
+                    onClick={() => onSubView({ kind: "allocate-pt" })}
+                  >
+                    Dùng ứng trước ({unallocatedReceipts.length})
+                  </button>
+                ) : null}
               </div>
               <div className="sales-receipt-inline__row">
                 <div className="sales-quick-fills">
@@ -358,17 +336,15 @@ export function OrderWorkspacePanel({
                 </button>
               </div>
             </Form>
-          ) : null}
-
-          {canShowAllocate ? (
-            <div className="sales-step-actions">
+          ) : canShowAllocate && receiptOpen ? (
+            <div className="order-choices sales-account-chips">
               <button
                 type="button"
-                className="button"
+                className="sales-advance-chip"
                 data-testid="sales-open-allocate-pt"
                 onClick={() => onSubView({ kind: "allocate-pt" })}
               >
-                Phân bổ ứng trước ({unallocatedReceipts.length})
+                Dùng ứng trước ({unallocatedReceipts.length})
               </button>
             </div>
           ) : null}
@@ -377,7 +353,7 @@ export function OrderWorkspacePanel({
 
       <details
         className="sales-details"
-        open={pendingDraftVouchers.length > 0 || order.quotationId !== null}
+        open={pendingDraftVouchers.length > 0}
         data-testid="sales-linked-docs"
       >
         <summary className="sales-details__title">

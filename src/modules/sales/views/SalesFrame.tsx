@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { Form, useNavigation, useSearchParams } from "react-router";
 
 import type { Role } from "../../access/public.ts";
@@ -20,7 +20,7 @@ import { labelFor } from "../../../labels/index.ts";
 import { OrderActions } from "./OrderActions.tsx";
 import { OrderEdit, OrderFormBody } from "./OrderEdit.tsx";
 import { designFileUrl, isDesignPdf, useDesignUpload } from "./MediaThumb.tsx";
-import { OrderWorkspacePanel, ProgressBars, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
+import { OrderWorkspacePanel, type DrawerSubView } from "./OrderWorkspacePanel.tsx";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
@@ -51,13 +51,43 @@ import {
 } from "./sales-frame-url.ts";
 import {
   CHILD_LABEL,
-  GROUP_LABEL,
   ORDER_TYPE_LABEL,
-  PRINT_TYPE_LABEL,
   ROUTE_LABEL,
 } from "./labels.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import type { OptionCustomer, OptionProduct, OrderWorkspaceBody } from "./types.ts";
+
+function OrderHeaderMeta({ order }: { order: OrderView }) {
+  const parts: ReactNode[] = [];
+  if (order.orderType) {
+    parts.push(
+      <span key="order-type" className={`order-type-text order-type-text--${order.orderType}`}>
+        {ORDER_TYPE_LABEL[order.orderType]}
+      </span>,
+    );
+  }
+  if (order.route) {
+    parts.push(<span key="route">{ROUTE_LABEL[order.route]}</span>);
+  }
+  if (order.salesperson) {
+    parts.push(<span key="salesperson">{order.salesperson}</span>);
+  }
+  if (parts.length === 0) return null;
+  return (
+    <div className="order-drawer-meta" data-testid="sales-view-meta">
+      {parts.map((part, index) => (
+        <Fragment key={index}>
+          {index > 0 ? (
+            <span className="order-drawer-meta__sep" aria-hidden="true">
+              ·
+            </span>
+          ) : null}
+          {part}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
 
 function AlertBox({ alert }: { alert: FrameAlert }) {
   return (
@@ -351,7 +381,9 @@ export function SalesFrame({
     activeOrder !== null &&
     activeWorkspace !== null &&
     activeOrder.state !== "cancel" &&
-    activeWorkspace.permissions.canRecordReceipt &&
+    (activeWorkspace.permissions.canRecordReceipt ||
+      (activeWorkspace.permissions.canAllocateAdvance &&
+        activeWorkspace.unallocatedReceipts.length > 0)) &&
     (activeOrder.state === "draft"
       ? activeOrder.orderPaid < activeOrder.orderTotal
       : activeOrder.orderReceivable > 0);
@@ -548,6 +580,7 @@ export function SalesFrame({
             </span>
           ) : undefined
         }
+        subtitle={activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined}
         onPrint={activeOrder && placedActive ? () => window.print() : undefined}
         onClose={() => {
           setDrawer({ kind: "closed" });
@@ -602,7 +635,6 @@ export function SalesFrame({
                           {formatAmount(line.lineAmount)}
                         </td>
                       </tr>
-                      <ProgressBars line={line} />
                     </Fragment>
                   ))}
                   {activeOrder.toolAmount > 0 ? (
@@ -637,6 +669,13 @@ export function SalesFrame({
                 open={toolChargeOpen}
                 onOpenChange={setToolChargeOpen}
               />
+
+              {activeOrder.note ? (
+                <div className="order-note-inline">
+                  <strong>Ghi chú:</strong>
+                  <span>{activeOrder.note}</span>
+                </div>
+              ) : null}
 
               <div className="order-summary">
                 {activeOrder.printed ? (
@@ -682,7 +721,6 @@ export function SalesFrame({
                               : "order-pay__label"
                         }
                       >
-                        {line.label}
                         {canCollectActive && line.testId === "sales-money-receivable" ? (
                           <button
                             type="button"
@@ -695,6 +733,7 @@ export function SalesFrame({
                             {receiptOpen ? "− Thu tiền" : "+ Thu tiền"}
                           </button>
                         ) : null}
+                        {line.label}
                       </span>
                       <span
                         data-testid={line.testId}
@@ -752,46 +791,6 @@ export function SalesFrame({
                 pending={pending}
                 onSubView={setSubView}
               />
-
-              <details className="sales-details">
-                <summary className="sales-details__title">Trục in & Quy cách</summary>
-                <dl className="order-tool">
-                  <div>
-                    <dt>Nhóm hàng</dt>
-                    <dd>{activeOrder.productGroup ? GROUP_LABEL[activeOrder.productGroup] : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>{labelFor("field", "print_type")}</dt>
-                    <dd>{activeOrder.printType ? PRINT_TYPE_LABEL[activeOrder.printType] : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt>Loại đơn</dt>
-                    <dd>{activeOrder.orderType ? ORDER_TYPE_LABEL[activeOrder.orderType] : "—"}</dd>
-                  </div>
-                  {activeOrder.route ? (
-                    <div>
-                      <dt>Tuyến</dt>
-                      <dd>{ROUTE_LABEL[activeOrder.route]}</dd>
-                    </div>
-                  ) : null}
-                  {activeOrder.brand ? (
-                    <div>
-                      <dt>{labelFor("entity", "brand")}</dt>
-                      <dd>{activeOrder.brand}</dd>
-                    </div>
-                  ) : null}
-                  <div>
-                    <dt>Kinh doanh</dt>
-                    <dd>{activeOrder.salesperson ?? "—"}</dd>
-                  </div>
-                  {activeOrder.note ? (
-                    <div>
-                      <dt>Ghi chú</dt>
-                      <dd>{activeOrder.note}</dd>
-                    </div>
-                  ) : null}
-                </dl>
-              </details>
 
               <details className="sales-details">
                 <summary className="sales-details__title">

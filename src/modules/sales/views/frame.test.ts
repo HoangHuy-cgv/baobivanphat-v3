@@ -238,14 +238,14 @@ describe("sales frame projection and role gates", () => {
     });
     const lines = drawerMoney(rotoOrder);
     expect(lines.map((line) => line.label)).toEqual([
-      "Tiền hàng",
-      "Trục in",
+      "Tạm tính",
       "VAT 8%",
       "Tổng cần thanh toán",
       "Đã thu",
       "Còn phải thu",
       "Cần hoàn khách",
     ]);
+    expect(lines.find((line) => line.label === "Tạm tính")?.value).toBe("18.000.000 đ");
     expect(lines.find((line) => line.label === "VAT 8%")?.value).toBe("1.440.000 đ");
     expect(lines.find((line) => line.label === "Cần hoàn khách")?.value).toBe("560.000 đ");
 

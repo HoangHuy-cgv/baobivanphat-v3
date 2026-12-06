@@ -365,11 +365,13 @@ export function drawerMoney(
   const preVat = order.goods + order.toolAmount + order.toolChargeAmount;
   const vat = order.settlementTotal - preVat;
   const rows: MoneyLine[] = [
-    { label: "Tiền hàng", value: formatAmount(order.goods), strong: false, testId: "sales-money-goods" },
+    {
+      label: "Tạm tính",
+      value: formatAmount(order.goods + order.toolAmount),
+      strong: false,
+      testId: "sales-money-goods",
+    },
   ];
-  if (order.toolAmount > 0) {
-    rows.push({ label: toolRowLabel(order.printType), value: formatAmount(order.toolAmount), strong: false });
-  }
   if (order.toolChargeAmount > 0) {
     rows.push({
       label: labelFor("entity", "sales_tool_charge"),

@@ -32,7 +32,10 @@ export function ToolChargeDrawer({
   if (workspace === null) return null;
   const { permissions, printTools } = workspace;
   const charges = order.toolCharges;
-  if (!permissions.canCreateToolCharge && !permissions.canApproveToolCharge && charges.length === 0) {
+  if (
+    (!permissions.canCreateToolCharge && !permissions.canApproveToolCharge && charges.length === 0) ||
+    (charges.length === 0 && !open)
+  ) {
     return null;
   }
 
