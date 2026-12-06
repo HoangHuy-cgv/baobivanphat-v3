@@ -1,5 +1,5 @@
 import { labelFor } from "../../../labels/index.ts";
-import { formatMoney, formatNumber } from "./format.ts";
+import { formatMoney } from "./format.ts";
 
 export function purchaseDesignFileUrl(key: string): string {
   return key.startsWith("design-file-") ? `/api/sales/designs/${key}` : `/${key.replace(/^\//, "")}`;
@@ -34,12 +34,6 @@ export function PurchaseDesignThumb({ designFileKey }: { designFileKey: string |
       <span className="order-thumb__name">{designFileKey}</span>
     </div>
   );
-}
-
-export function formatInputOnBlur(raw: string): string {
-  const parsed = raw.trim() === "" ? 0 : Number(raw.replace(/\./g, "").replace(/,/g, "."));
-  if (!Number.isFinite(parsed)) return raw;
-  return formatNumber(parsed);
 }
 
 export function PurchaseLedgerRows({

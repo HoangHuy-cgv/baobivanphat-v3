@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, formatSmartDate } from "../../platform/public.ts";
+import { Drawer, formatGroupedInput, formatSmartDate, parseGroupedInput } from "../../platform/public.ts";
 import { errorText, formatQuantity } from "./format.ts";
 import type { ProductionOptionsData } from "./types.ts";
 
@@ -69,7 +69,7 @@ export function CreateWorkOrderDrawer({
   };
 
   const submit = async () => {
-    const amount = Number(quantity);
+    const amount = Number(parseGroupedInput(quantity, true));
     if (!Number.isFinite(amount) || amount <= 0) {
       setError(labelFor("error", "quantity_required"));
       return;
@@ -89,7 +89,7 @@ export function CreateWorkOrderDrawer({
     try {
       setPending(true);
       setError("");
-      const laminateText = laminateTarget.trim();
+      const laminateText = parseGroupedInput(laminateTarget, true).trim();
       await onCreate({
         origin,
         ...(origin === "sales" ? { salesOrderLineId: lineId } : { productId }),
@@ -186,8 +186,8 @@ export function CreateWorkOrderDrawer({
                 aria-label={labelFor("field", "quantity")}
                 placeholder={labelFor("field", "quantity")}
                 inputMode="decimal"
-                value={quantity}
-                onChange={(event) => setQuantity(event.target.value)}
+                value={formatGroupedInput(quantity, true)}
+                onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
               />
               {showLaminate ? (
                 <input
@@ -195,8 +195,8 @@ export function CreateWorkOrderDrawer({
                   aria-label={labelFor("field", "laminate_target")}
                   placeholder={labelFor("field", "laminate_target")}
                   inputMode="decimal"
-                  value={laminateTarget}
-                  onChange={(event) => setLaminateTarget(event.target.value)}
+                  value={formatGroupedInput(laminateTarget, true)}
+                  onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
                 />
               ) : null}
               <textarea

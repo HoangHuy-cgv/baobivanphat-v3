@@ -31,6 +31,7 @@ test("accountant sets the cash opening balance and it persists across reload", {
 
   await page.locator('tr[data-account="cash"]').click();
   await page.getByTestId("money-opening-amount-cash").fill(String(opening));
+  await expect(page.getByTestId("money-opening-amount-cash")).toHaveValue(tableMoney(opening));
   await page.getByTestId("money-opening-reason-cash").fill("Số dư đầu kỳ E2E");
   await page.getByTestId("money-opening-save-cash").click();
   await expect(page.getByTestId("money-opening-value-cash")).toContainText(tableMoney(opening));

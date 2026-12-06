@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer } from "../../platform/public.ts";
-import { formatMoney, formatNumber, parseFormattedNumber, printJobTone } from "./format.ts";
+import { Drawer, formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
+import { formatMoney, formatNumber, printJobTone } from "./format.ts";
 import { SilkJobSlip } from "./PrintSilkJobSlip.tsx";
 import type { PrintJobView } from "./types.ts";
 
@@ -53,10 +53,10 @@ export function SilkJobViewDrawer({
       setErrorMsg("");
 
       const lines = job.lines.map((line) => {
-        const ret = parseFormattedNumber(returnedQtys[line.id] ?? "0");
-        const dmg = parseFormattedNumber(damagedQtys[line.id] ?? "0");
+        const ret = Number(parseGroupedInput(returnedQtys[line.id] ?? "0", true));
+        const dmg = Number(parseGroupedInput(damagedQtys[line.id] ?? "0", true));
         const prcStr = prices[line.id];
-        const prc = prcStr ? parseFormattedNumber(prcStr) : null;
+        const prc = prcStr ? Number(parseGroupedInput(prcStr, true)) : null;
         return {
           lineId: line.id,
           returned: ret,
@@ -179,9 +179,13 @@ export function SilkJobViewDrawer({
                       <input
                         type="text"
                         className="purchase-table-input"
-                        value={returnedQtys[line.id] ?? ""}
+                        inputMode="decimal"
+                        value={formatGroupedInput(returnedQtys[line.id] ?? "", true)}
                         onChange={(e) =>
-                          setReturnedQtys((prev) => ({ ...prev, [line.id]: e.target.value }))
+                          setReturnedQtys((prev) => ({
+                            ...prev,
+                            [line.id]: parseGroupedInput(e.target.value, true),
+                          }))
                         }
                         data-testid={`silk-return-input-${line.id}`}
                       />
@@ -190,9 +194,13 @@ export function SilkJobViewDrawer({
                       <input
                         type="text"
                         className="purchase-table-input"
-                        value={damagedQtys[line.id] ?? ""}
+                        inputMode="decimal"
+                        value={formatGroupedInput(damagedQtys[line.id] ?? "", true)}
                         onChange={(e) =>
-                          setDamagedQtys((prev) => ({ ...prev, [line.id]: e.target.value }))
+                          setDamagedQtys((prev) => ({
+                            ...prev,
+                            [line.id]: parseGroupedInput(e.target.value, true),
+                          }))
                         }
                         data-testid={`silk-damaged-input-${line.id}`}
                       />

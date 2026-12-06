@@ -1,10 +1,9 @@
 import { Fragment, useRef, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer, SmartDate } from "../../platform/public.ts";
+import { Drawer, formatGroupedInput, parseGroupedInput, SmartDate } from "../../platform/public.ts";
 import {
   PurchaseDesignThumb,
   PurchaseLedgerRows,
-  formatInputOnBlur,
 } from "./drawer-shared.tsx";
 import { formatMoney, formatNumber, purchaseOrderTone } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
@@ -263,17 +262,12 @@ export function PurchaseOrderViewDrawer({
                         <input
                           type="text"
                           className="purchase-table-input"
-                          value={receiveLines[line.id] ?? ""}
+                          inputMode="decimal"
+                          value={formatGroupedInput(receiveLines[line.id] ?? "", true)}
                           onChange={(e) =>
                             setReceiveLines((prev) => ({
                               ...prev,
-                              [line.id]: e.target.value,
-                            }))
-                          }
-                          onBlur={(e) =>
-                            setReceiveLines((prev) => ({
-                              ...prev,
-                              [line.id]: formatInputOnBlur(e.target.value),
+                              [line.id]: parseGroupedInput(e.target.value, true),
                             }))
                           }
                           data-testid={`receive-qty-input-${line.id}`}

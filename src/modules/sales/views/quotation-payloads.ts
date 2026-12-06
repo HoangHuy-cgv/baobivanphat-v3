@@ -1,4 +1,5 @@
 import type { QuotationView } from "../model/quotation.ts";
+import { parseGroupedInput } from "../../platform/public.ts";
 import { isCustomQuoteGroup } from "./quotation-frame.ts";
 import { parseThousands, type PriceInputRow } from "./QuotationSpecCockpit.tsx";
 
@@ -55,7 +56,7 @@ export function buildConvertPayload(
   const quantities: Record<string, number> = {};
   for (const line of quote.lines) {
     const raw = convertQty[line.id] ?? String(line.moq ?? line.quantity);
-    quantities[line.id] = Number(raw);
+    quantities[line.id] = Number(parseGroupedInput(raw, true));
   }
   return JSON.stringify({
     ...(quote.productGroup === "single_film_pouch" ? { brand: convertBrand } : {}),

@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
+import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
 import { Drawer } from "../../../platform/public.ts";
 import type { MoneyCommand } from "../commands.ts";
 import type { MaterialOption, PartyOption } from "../types.ts";
@@ -74,8 +75,8 @@ export function FilmPurchaseBody({ materials, parties, submitting, error, onClos
         aria-label={labelFor("field", "quantity")}
         data-testid="film-purchase-quantity"
         placeholder="0"
-        value={quantity}
-        onChange={(event) => setQuantity(event.target.value)}
+        value={formatGroupedInput(quantity, true)}
+        onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
       />
       <AmountBox
         label={labelFor("field", "unit_price")}

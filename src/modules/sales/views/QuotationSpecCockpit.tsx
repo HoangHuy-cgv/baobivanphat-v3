@@ -364,15 +364,14 @@ export function QuotationPricingPanel({
           <label className="quote-inline-unit">
             <span className="quote-inline-unit__label">Số lượng trục</span>
             <input
-              type="number"
-              min={1}
-              step={1}
+              type="text"
+              inputMode="numeric"
               aria-label="Số lượng trục"
               data-testid="quote-price-cyl-qty"
               className="quote-inline-unit__input num"
               placeholder="1"
-              value={cylQtyInput || String(quote.colorCount ?? 1)}
-              onChange={(event) => onCylQtyChange(event.target.value)}
+              value={formatThousands(cylQtyInput || String(quote.colorCount ?? 1))}
+              onChange={(event) => onCylQtyChange(String(parseThousands(event.target.value)))}
             />
             <span className="quote-inline-unit__unit">trục</span>
           </label>

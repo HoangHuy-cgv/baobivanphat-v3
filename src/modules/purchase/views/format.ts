@@ -11,12 +11,6 @@ export function formatMoney(amount: number | null | undefined): string {
   return `${formatNumber(amount)} đ`;
 }
 
-export function parseFormattedNumber(input: string): number {
-  const cleaned = input.replace(/\./g, "").replace(/,/g, ".").trim();
-  const num = Number(cleaned);
-  return Number.isNaN(num) ? 0 : num;
-}
-
 export function purchaseOrderTone(state: PurchaseOrderView["state"]): "warning" | "success" | "danger" | "muted" {
   switch (state) {
     case "ordered":

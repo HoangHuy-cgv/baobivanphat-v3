@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFetcher } from "react-router";
-import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatTableMoney, useTablePage, type CsvColumn } from "../../../platform/public.ts";
+import { CatalogTable, ExportCsvButton, Pagination, SmartDate, formatGroupedInput, formatTableMoney, parseGroupedInput, useTablePage, type CsvColumn } from "../../../platform/public.ts";
 import type { AccountBalance, FinancialAccount, LedgerRow, MoneyRole, TransferView } from "../../../cash/public.ts";
 import { labelFor } from "../../../../labels/index.ts";
 import { accountLabel, categoryLabel, ledgerSubject, moneyErrorLabel } from "../labels.ts";
@@ -326,8 +326,8 @@ function OpeningBalanceForm({ account, current }: { account: FinancialAccount; c
           type="text"
           inputMode="numeric"
           data-testid={`money-opening-amount-${account}`}
-          value={amount}
-          onChange={(event) => setAmount(event.target.value)}
+          value={formatGroupedInput(amount, false)}
+          onChange={(event) => setAmount(parseGroupedInput(event.target.value, false))}
           onClick={(event) => event.stopPropagation()}
         />
       </label>

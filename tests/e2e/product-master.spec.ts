@@ -88,7 +88,14 @@ const form = page.getByTestId("create-product");
   await setInput(form, "sideGussetMm", values.sideGussetMm ?? "");
   await setSelect(form, "sizeClass", values.sizeClass ?? "");
   await setSelect(form, "colour", values.colour ?? "");
-  await setInput(form, "sellingPrice", values.sellingPrice ?? "");
+  if (values.sellingPrice !== undefined) {
+    await form.getByTestId(`${scope}-selling-price`).fill(values.sellingPrice);
+    await expect(form.getByTestId(`${scope}-selling-price`)).toHaveValue(
+      values.sellingPrice === ""
+        ? ""
+        : new Intl.NumberFormat("vi-VN").format(Number(values.sellingPrice)),
+    );
+  }
 }
 
 async function submitCreate(page: Page, values: ProductValues): Promise<PageResponse> {
@@ -608,7 +615,8 @@ test("C3 product master", { tag: ["@C3"] }, async ({ browser, request }) => {
   await page.getByRole("button", { name: "Sửa" }).click();
   const editForm = page.getByTestId("edit-product");
   await editForm.locator('input[name="name"]').fill(editedName);
-  await editForm.locator('input[name="sellingPrice"]').fill("9400");
+  await editForm.getByTestId("edit-product-selling-price").fill("9400");
+  await expect(editForm.getByTestId("edit-product-selling-price")).toHaveValue("9.400");
   await shot(page, "56-price-before-save", editForm);
   const [priceResponse] = await Promise.all([
     page.waitForResponse(

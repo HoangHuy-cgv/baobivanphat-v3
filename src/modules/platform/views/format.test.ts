@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatTableMoney } from "./format.ts";
+import { formatGroupedInput, formatTableMoney, parseGroupedInput } from "./format.ts";
 
 describe("formatTableMoney", () => {
   it("returns null for zero, null, undefined, and NaN", () => {
@@ -12,5 +12,46 @@ describe("formatTableMoney", () => {
   it("formats positive and negative amounts with vi-VN grouping", () => {
     expect(formatTableMoney(9720000)).toBe("9.720.000");
     expect(formatTableMoney(-120000000)).toBe("-120.000.000");
+  });
+});
+
+describe("formatGroupedInput", () => {
+  it("returns empty for empty input", () => {
+    expect(formatGroupedInput("", false)).toBe("");
+    expect(formatGroupedInput("", true)).toBe("");
+  });
+
+  it("groups integer input with vi-VN separators", () => {
+    expect(formatGroupedInput("1000", false)).toBe("1.000");
+    expect(formatGroupedInput("9720000", false)).toBe("9.720.000");
+    expect(formatGroupedInput("1.000", false)).toBe("1.000");
+  });
+
+  it("keeps decimals with comma separator and grouped integer part", () => {
+    expect(formatGroupedInput("1200.5", true)).toBe("1.200,5");
+    expect(formatGroupedInput("1200.", true)).toBe("1.200,");
+    expect(formatGroupedInput("0.25", true)).toBe("0,25");
+  });
+
+  it("round-trips through parseGroupedInput", () => {
+    expect(parseGroupedInput(formatGroupedInput("9720000", false), false)).toBe("9720000");
+    expect(parseGroupedInput(formatGroupedInput("1200.5", true), true)).toBe("1200.5");
+  });
+});
+
+describe("parseGroupedInput", () => {
+  it("returns empty for empty input", () => {
+    expect(parseGroupedInput("", false)).toBe("");
+    expect(parseGroupedInput("", true)).toBe("");
+  });
+
+  it("strips grouping dots from integer input", () => {
+    expect(parseGroupedInput("1.000", false)).toBe("1000");
+    expect(parseGroupedInput("1.000", true)).toBe("1000");
+  });
+
+  it("converts comma decimals to canonical dot decimals", () => {
+    expect(parseGroupedInput("1.200,5", true)).toBe("1200.5");
+    expect(parseGroupedInput("1.200,", true)).toBe("1200.");
   });
 });

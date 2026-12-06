@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { labelFor, labelMap } from "../../../labels/index.ts";
-import { Drawer, SmartDate } from "../../platform/public.ts";
-import { formatQuantity, unitText } from "./format.ts";
+import { Drawer, formatGroupedInput, parseGroupedInput, SmartDate } from "../../platform/public.ts";
+import { formatQuantity } from "./format.ts";
 import type { MaterialOption, ProductionRights, WorkOrderHistoryView, WorkOrderView } from "./types.ts";
 
 function stateTone(state: WorkOrderView["state"]): string {
@@ -77,6 +77,12 @@ export function WorkOrderDrawer({
     !order.paused &&
     order.stages.length > 0;
   const [correctStage, setCorrectStage] = useState(order.stages[0]?.stage ?? "");
+  const [correctQty, setCorrectQty] = useState("");
+  const [issueMaterialId, setIssueMaterialId] = useState("");
+  const [issueQty, setIssueQty] = useState("");
+  const [materialQtys, setMaterialQtys] = useState<Record<string, string>>(() =>
+    Object.fromEntries(order.materials.map((line) => [line.materialId, String(line.plannedQuantity)])),
+  );
   const running = order.state === "ready" || order.state === "in_progress";
   const showCancel = order.canCancel && rights.cancel;
   const showApprove = order.canApprove && rights.create;
@@ -191,8 +197,7 @@ export function WorkOrderDrawer({
                 data-testid="production-correct-form"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const data = new FormData(event.currentTarget);
-                  onCorrectOutput(String(data.get("stage") ?? correctStage), Number(data.get("quantity") ?? 0));
+                  onCorrectOutput(correctStage, Number(parseGroupedInput(correctQty, true)));
                 }}
               >
                 <select
@@ -214,6 +219,8 @@ export function WorkOrderDrawer({
                   aria-label={labelFor("field", "stage_total")}
                   placeholder={labelFor("field", "stage_total")}
                   inputMode="decimal"
+                  value={formatGroupedInput(correctQty, true)}
+                  onChange={(event) => setCorrectQty(parseGroupedInput(event.target.value, true))}
                 />
                 <button type="submit" className="button button--secondary" data-testid="production-correct-submit">
                   {labelFor("action", "correct_step")}
@@ -226,7 +233,7 @@ export function WorkOrderDrawer({
                 data-testid="production-laminate-form"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const text = laminateTarget.trim();
+                  const text = parseGroupedInput(laminateTarget, true).trim();
                   onSaveLaminateTarget(text === "" ? null : Number(text));
                 }}
               >
@@ -235,9 +242,9 @@ export function WorkOrderDrawer({
                   data-testid="production-laminate-target"
                   aria-label={labelFor("field", "laminate_target")}
                   inputMode="decimal"
-                  value={laminateTarget}
+                  value={formatGroupedInput(laminateTarget, true)}
                   disabled={!order.canApprove}
-                  onChange={(event) => setLaminateTarget(event.target.value)}
+                  onChange={(event) => setLaminateTarget(parseGroupedInput(event.target.value, true))}
                 />
                 {order.canApprove ? (
                   <button type="submit" className="button button--secondary" data-testid="production-laminate-save">
@@ -322,23 +329,26 @@ export function WorkOrderDrawer({
                           data-testid={`production-material-qty-${line.materialId}`}
                           aria-label={labelFor("field", "planned_quantity")}
                           placeholder={labelFor("field", "planned_quantity")}
-                          defaultValue={String(line.plannedQuantity)}
+                          value={formatGroupedInput(materialQtys[line.materialId] ?? "", true)}
+                          onChange={(event) =>
+                            setMaterialQtys((current) => ({
+                              ...current,
+                              [line.materialId]: parseGroupedInput(event.target.value, true),
+                            }))
+                          }
                           inputMode="decimal"
-                          name={`qty-${line.materialId}`}
-                          form="production-material-form"
                         />
                       ) : (
                         <>
-                          {String(line.plannedQuantity)}{" "}
-                          <span className="production-unit">{unitText(line.unit)}</span>
+                          {formatQuantity(line.plannedQuantity, line.unit)}
                         </>
                       )}
                     </td>
                     <td className="num">
-                      {String(line.issuedQuantity)} <span className="production-unit">{unitText(line.unit)}</span>
+                      {formatQuantity(line.issuedQuantity, line.unit)}
                     </td>
                     <td className="num">
-                      {String(line.returnedQuantity)} <span className="production-unit">{unitText(line.unit)}</span>
+                      {formatQuantity(line.returnedQuantity, line.unit)}
                     </td>
                   </tr>
                 ))}
@@ -350,11 +360,10 @@ export function WorkOrderDrawer({
                 data-testid="production-material-form"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const data = new FormData(event.currentTarget);
                   onSaveMaterials(
                     order.materials.map((line) => ({
                       materialId: line.materialId,
-                      quantity: Number(data.get(`qty-${line.materialId}`) ?? line.plannedQuantity),
+                      quantity: Number(parseGroupedInput(materialQtys[line.materialId] ?? "", true)),
                     })),
                   );
                 }}
@@ -373,10 +382,9 @@ export function WorkOrderDrawer({
                 data-testid="production-issue-form"
                 onSubmit={(event) => {
                   event.preventDefault();
-                  const data = new FormData(event.currentTarget);
                   onIssue({
-                    materialId: String(data.get("materialId") ?? ""),
-                    quantity: Number(data.get("quantity") ?? 0),
+                    materialId: issueMaterialId,
+                    quantity: Number(parseGroupedInput(issueQty, true)),
                   });
                 }}
               >
@@ -384,7 +392,8 @@ export function WorkOrderDrawer({
                   name="materialId"
                   data-testid="production-issue-material"
                   aria-label={labelFor("entity", "material")}
-                  defaultValue=""
+                  value={issueMaterialId}
+                  onChange={(event) => setIssueMaterialId(event.target.value)}
                 >
                   <option value="">{labelFor("action", "pick_material")}</option>
                   {materials.map((material) => (
@@ -399,6 +408,8 @@ export function WorkOrderDrawer({
                   aria-label={labelFor("field", "quantity")}
                   placeholder={labelFor("field", "quantity")}
                   inputMode="decimal"
+                  value={formatGroupedInput(issueQty, true)}
+                  onChange={(event) => setIssueQty(parseGroupedInput(event.target.value, true))}
                 />
                 <button type="submit" className="button button--secondary" data-testid="production-issue-submit">
                   {labelFor("action", "issue_material")}

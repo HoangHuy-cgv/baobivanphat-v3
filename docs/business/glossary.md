@@ -575,6 +575,14 @@ Ledger and voucher field labels. The grid's `Đơn vị` field takes its label f
 | `action/set_opening_balance` | Lưu số dư đầu kỳ | The button that stores an account's opening balance on the `/money` accounts tab ([money.md §1.4](money.md)). |
 | `refusal/ask_accountant_release_deposit` | Nhờ Kế toán hoặc Giám đốc gỡ phân bổ phiếu thu trước khi hủy đơn | Shown on a draft order that carries a posted `PT` when the signed-in role may not unlink it; sales sees this instead of an unlink action ([money.md §4](money.md)). |
 
+### 10.1 Number display rule
+
+Every quantity, unit price, and monetary amount on screen uses Vietnamese thousand separators (`.`
+grouping, `,` decimals, e.g. `1.200,5 kg`, `9.720.000 đ`). Editable inputs format while typing and
+parse back to the canonical wire value (`.` decimals, no grouping), so business math, rounding, and
+API payloads never change. Codes, phone numbers, invoice numbers, dates, and dimensions in mm/mic
+(where separators do not apply) stay unformatted.
+
 ## 11. Parties
 
 | Code | Label | Meaning |

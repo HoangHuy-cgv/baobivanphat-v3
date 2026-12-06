@@ -150,6 +150,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
   await test.step("Variant 1: Bún Bò (3000) -> auto-appends brand \"Hương Việt\"", async () => {
     await sales.getByTestId("quote-new-name").fill(`Túi Bún Bò ${stamp}`);
     await sales.getByTestId("quote-new-qty").fill("3000");
+    await expect(sales.getByTestId("quote-new-qty")).toHaveValue("3.000");
     await sales.getByTestId("quote-add-new-btn").click();
     await expect(sales.getByTestId("quote-line-item-0")).toContainText(`Túi Bún Bò ${stamp} - Hương Việt`);
     await expect(sales.getByTestId("quote-group-laminated_roll")).toBeDisabled();
@@ -158,6 +159,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
   await test.step("Variant 2: Hủ Tiếu (2000) sharing exact identical physical spec", async () => {
     await sales.getByTestId("quote-new-name").fill(`Túi Hủ Tiếu ${stamp}`);
     await sales.getByTestId("quote-new-qty").fill("2000");
+    await expect(sales.getByTestId("quote-new-qty")).toHaveValue("2.000");
     await sales.getByTestId("quote-add-new-btn").click();
     await expect(sales.getByTestId("quote-line-item-1")).toContainText(`Túi Hủ Tiếu ${stamp} - Hương Việt`);
     await sales.getByTestId("quote-design-input").fill("design/bun-bo-hu-tieu.png");
@@ -240,6 +242,7 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await sales.getByTestId("quote-convert-open").click();
     await expect(sales.getByTestId("quote-convert-form")).toBeVisible();
     await sales.getByTestId("quote-convert-qty-1").fill("2000");
+    await expect(sales.getByTestId("quote-convert-qty-1")).toHaveValue("2.000");
     const [belowMoqRes] = await Promise.all([
       sales.waitForResponse(
         (res) =>
@@ -252,7 +255,9 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(sales.getByTestId("quote-view-alert")).toContainText("MOQ");
 
     await sales.getByTestId("quote-convert-qty-0").fill("3000");
+    await expect(sales.getByTestId("quote-convert-qty-0")).toHaveValue("3.000");
     await sales.getByTestId("quote-convert-qty-1").fill("3500");
+    await expect(sales.getByTestId("quote-convert-qty-1")).toHaveValue("3.500");
     const [convertRes] = await Promise.all([
       sales.waitForResponse(
         (res) =>
@@ -308,7 +313,8 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
 
     const editor = director.getByTestId("bom-editor");
     await editor.getByTestId("bom-material-0").selectOption(film.id);
-    await editor.getByTestId("bom-quantity-0").fill("1.2");
+    await editor.getByTestId("bom-quantity-0").fill("1,2");
+    await expect(editor.getByTestId("bom-quantity-0")).toHaveValue("1,2");
     const [bomRes] = await Promise.all([
       director.waitForResponse(
         (res) =>

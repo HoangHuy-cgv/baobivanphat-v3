@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useLoaderData, useRevalidator } from "react-router";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, formatGroupedInput, parseGroupedInput, readJson, SearchField, tryReadJson } from "../../platform/public.ts";
 import { can, readScreenMe, ScreenRefusal, type ActionCode, type Role } from "../../access/public.ts";
 import { CreateWorkOrderDrawer, type CreatePayload, type ReworkTarget } from "./CreateWorkOrderDrawer.tsx";
 import { WorkOrderDrawer } from "./WorkOrderDrawer.tsx";
@@ -394,8 +394,10 @@ export default function ProductionPage() {
               <input
                 data-testid="production-report-qty"
                 inputMode="decimal"
-                value={report.quantity}
-                onChange={(event) => setReport({ ...report, quantity: event.target.value })}
+                value={formatGroupedInput(report.quantity, true)}
+                onChange={(event) =>
+                  setReport({ ...report, quantity: parseGroupedInput(event.target.value, true) })
+                }
               />
             </label>
             <label className="production-modal__field">
@@ -403,8 +405,10 @@ export default function ProductionPage() {
               <input
                 data-testid="production-report-scrap"
                 inputMode="decimal"
-                value={report.scrapQuantity}
-                onChange={(event) => setReport({ ...report, scrapQuantity: event.target.value })}
+                value={formatGroupedInput(report.scrapQuantity, true)}
+                onChange={(event) =>
+                  setReport({ ...report, scrapQuantity: parseGroupedInput(event.target.value, true) })
+                }
               />
             </label>
             <label className="production-modal__field">

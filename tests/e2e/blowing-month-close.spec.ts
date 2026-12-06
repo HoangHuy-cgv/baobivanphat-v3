@@ -108,6 +108,7 @@ test("Y11 blowing documents derive and lock the month close", { tag: ["@Y11"] },
   await dialog.getByTestId("blowing-doc-kind-output").click();
   await dialog.getByTestId("blowing-output-material").selectOption(materialId);
   await dialog.getByTestId("blowing-output-quantity").fill("120.5");
+  await expect(dialog.getByTestId("blowing-output-quantity")).toHaveValue("120,5");
   await dialog.getByTestId("blowing-output-note").fill("Sản lượng cuối ngày");
   await dialog.getByRole("button", { name: "Nhập sản lượng", exact: true }).click();
   await expect(dialog).toHaveCount(0);

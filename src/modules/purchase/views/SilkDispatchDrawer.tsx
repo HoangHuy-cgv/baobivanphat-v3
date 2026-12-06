@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
 import { isThanhTung } from "../../catalog/public.ts";
-import { Drawer } from "../../platform/public.ts";
+import { Drawer, formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
 import type { PrintUnit } from "../../supply/public.ts";
-import { formatMoney, formatNumber, parseFormattedNumber } from "./format.ts";
+import { formatMoney, formatNumber } from "./format.ts";
 import type { SupplierOption } from "./types.ts";
 
 export function SilkDispatchDrawer({
@@ -59,9 +59,9 @@ export function SilkDispatchDrawer({
       setErrorMsg("");
 
       const lines = selectedLines.map((line) => {
-        const qty = parseFormattedNumber(line.quantity);
+        const qty = Number(parseGroupedInput(line.quantity, true));
         const priceStr = prices[line.salesOrderLineId];
-        const price = priceStr ? parseFormattedNumber(priceStr) : null;
+        const price = priceStr ? Number(parseGroupedInput(priceStr, true)) : null;
         return {
           salesOrderLineId: line.salesOrderLineId,
           quantity: qty,
@@ -133,12 +133,13 @@ export function SilkDispatchDrawer({
                     <input
                       type="text"
                       className="purchase-table-input"
+                      inputMode="decimal"
                       placeholder={labelFor("field", "silk_print_price")}
-                      value={prices[line.salesOrderLineId] ?? ""}
+                      value={formatGroupedInput(prices[line.salesOrderLineId] ?? "", true)}
                       onChange={(e) =>
                         setPrices((prev) => ({
                           ...prev,
-                          [line.salesOrderLineId]: e.target.value,
+                          [line.salesOrderLineId]: parseGroupedInput(e.target.value, true),
                         }))
                       }
                       data-testid={`silk-line-price-${line.salesOrderLineId}`}

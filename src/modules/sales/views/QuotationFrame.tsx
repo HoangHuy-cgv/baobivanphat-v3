@@ -6,7 +6,9 @@ import {
   CatalogTable,
   ChangeLog,
   Drawer,
+  formatGroupedInput,
   Pagination,
+  parseGroupedInput,
   SearchField,
   readJson,
   SmartDate,
@@ -477,16 +479,24 @@ export function QuotationFrame({
                       ) : null}
                       <div className="quote-inline-unit quote-inline-unit--flex">
                         <input
-                          type="number"
-                          min={allowsDecimalQuantity(activeQuote.productGroup) ? "0.000001" : "1"}
-                          step={allowsDecimalQuantity(activeQuote.productGroup) ? "any" : "1"}
+                          type="text"
+                          inputMode={allowsDecimalQuantity(activeQuote.productGroup) ? "decimal" : "numeric"}
                           aria-label={`Số lượng đặt ${line.productName}`}
                           data-testid={`quote-convert-qty-${index}`}
                           className="quote-inline-unit__input num"
                           placeholder={`MOQ ${line.moq ?? line.quantity}`}
-                          value={convertQty[line.id] ?? String(line.moq ?? line.quantity)}
+                          value={formatGroupedInput(
+                            convertQty[line.id] ?? String(line.moq ?? line.quantity),
+                            allowsDecimalQuantity(activeQuote.productGroup),
+                          )}
                           onChange={(event) =>
-                            setConvertQty({ ...convertQty, [line.id]: event.target.value })
+                            setConvertQty({
+                              ...convertQty,
+                              [line.id]: parseGroupedInput(
+                                event.target.value,
+                                allowsDecimalQuantity(activeQuote.productGroup),
+                              ),
+                            })
                           }
                         />
                         <span className="quote-inline-unit__unit">
