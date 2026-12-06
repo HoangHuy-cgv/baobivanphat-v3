@@ -70,6 +70,24 @@ export async function purchaseAction() {
   return null;
 }
 
+function findActivePo(
+  board: PurchaseBoardData,
+  drawer: DrawerState,
+  selectedPoOverride: PurchaseOrderView | null,
+): PurchaseOrderView | null {
+  if (drawer.kind !== "view_order" && drawer.kind !== "return_order") return null;
+  if (selectedPoOverride !== null && selectedPoOverride.id === drawer.orderId) {
+    return selectedPoOverride;
+  }
+  return (
+    board.orderQueue
+      .filter((item): item is OrderQueuePurchaseOrder => item.kind === "purchase_order")
+      .map((item) => item.order)
+      .concat(board.stockOrders)
+      .find((o) => o.id === drawer.orderId) ?? null
+  );
+}
+
 export default function PurchasePage() {
   const data = useLoaderData<typeof purchaseLoader>();
   const revalidator = useRevalidator();
@@ -354,18 +372,7 @@ export default function PurchasePage() {
     });
   };
 
-  const activePo =
-    (drawer.kind === "view_order" || drawer.kind === "return_order") &&
-    selectedPoOverride &&
-    selectedPoOverride.id === drawer.orderId
-      ? selectedPoOverride
-      : drawer.kind === "view_order" || drawer.kind === "return_order"
-        ? (board.orderQueue
-            .filter((item): item is OrderQueuePurchaseOrder => item.kind === "purchase_order")
-            .map((item) => item.order)
-            .concat(board.stockOrders)
-            .find((o) => o.id === drawer.orderId) ?? null)
-        : null;
+  const activePo = findActivePo(board, drawer, selectedPoOverride);
 
   const activeJob =
     drawer.kind === "view_silk" || drawer.kind === "return_silk"
