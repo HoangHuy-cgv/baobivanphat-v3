@@ -316,8 +316,8 @@ function resolveBlowingFocus(
   focus: { mode: "shut" } | { mode: "view"; voucherId: string } | { mode: "compose"; document: ComposeDocument },
   role: MoneyRole,
 ): ResolvedBlowingFocus {
-  if (!focus || focus.mode === "shut" || focus.mode === "compose") {
-    return focus ?? { mode: "shut" };
+  if (focus.mode === "shut" || focus.mode === "compose") {
+    return focus;
   }
   const row = rows.find((item) => item.id === focus.voucherId);
   if (row === undefined) return { mode: "missing" };

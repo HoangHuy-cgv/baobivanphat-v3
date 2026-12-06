@@ -19,7 +19,7 @@ function customerParties(parties: readonly PartyOption[]): readonly PartyOption[
   return parties.filter((party) => party.stands.includes("customer"));
 }
 
-function ErrorStrip({ error }: { error: string | null }) {
+export function ErrorStrip({ error }: { error: string | null }) {
   return error === null ? null : (
     <p className="strip strip--danger" role="alert">
       {moneyErrorLabel(error)}
