@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Form } from "react-router";
 
+import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
 import type { MaterialRow } from "../../model/material.ts";
 import { bomUnits, type BomLineRow } from "../../model/bom.ts";
 import type { ProductRow } from "../../model/product.ts";
@@ -49,7 +50,7 @@ function BomLineList({ product }: { product: ProductRow }) {
             <code className="bom-line__code">{line.code}</code>
           </span>
           <span className="bom-line__qty">
-            {line.quantity} {unit}
+            {formatGroupedInput(line.quantity, true)} {unit}
           </span>
         </li>
       ))}
@@ -97,11 +98,13 @@ function BomEditor({
             <input
               className="catalog-unit-box__input catalog-unit-box__input--num"
               name={`quantity-${index}`}
-              value={line.quantity}
+              value={formatGroupedInput(line.quantity, true)}
               inputMode="decimal"
               placeholder="0"
               aria-label={TERM.bom_quantity}
-              onChange={(event) => update(index, { quantity: event.target.value })}
+              onChange={(event) =>
+                update(index, { quantity: parseGroupedInput(event.target.value, true) })
+              }
               data-testid={`bom-quantity-${index}`}
             />
             <span className="catalog-unit-box__suffix">{unit}</span>

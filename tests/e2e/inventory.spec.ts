@@ -254,6 +254,8 @@ test("I5 scrap sale pairs a posted PT with the stock deduction across reload and
     await drawer.getByTestId("inventory-scrap-material").selectOption(scrapId);
     await drawer.getByTestId("inventory-scrap-quantity").fill("30");
     await drawer.getByTestId("inventory-scrap-amount").fill("150000");
+    await expect(drawer.getByTestId("inventory-scrap-quantity")).toHaveValue("30");
+    await expect(drawer.getByTestId("inventory-scrap-amount")).toHaveValue("150.000");
     await drawer.getByTestId("inventory-scrap-account").selectOption("sacom");
     await drawer.getByTestId("inventory-scrap-note").fill("Ban phe lieu dot 1");
     const [created] = await Promise.all([

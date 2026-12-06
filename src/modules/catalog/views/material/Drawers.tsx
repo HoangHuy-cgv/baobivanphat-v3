@@ -12,7 +12,7 @@ import {
 } from "../../model/material.ts";
 import { isOneOf } from "../../model/record.ts";
 import { labelFor } from "../../../../labels/index.ts";
-import { DrawerFooter } from "../../../platform/public.ts";
+import { DrawerFooter, formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
 import {
   MATERIAL_GROUP_LABEL,
   MATERIAL_UNIT_LABEL,
@@ -34,21 +34,22 @@ function MaterialAttrNumber({
   label: string;
   value: number | null;
 }) {
+  const [raw, setRaw] = useState(value === null ? "" : String(value));
   return (
     <div className="catalog-unit-box">
       <label className="catalog-unit-box__prefix" htmlFor={`${scope}-${field}`}>
         {label}
       </label>
+      <input type="hidden" name={name} value={raw} />
       <input
         className="catalog-unit-box__input catalog-unit-box__input--num"
-        type="number"
-        min={1}
-        step={1}
+        type="text"
+        inputMode="numeric"
         id={`${scope}-${field}`}
-        name={name}
         aria-label={label}
         placeholder="0"
-        defaultValue={value ?? ""}
+        value={formatGroupedInput(raw, false)}
+        onChange={(event) => setRaw(parseGroupedInput(event.target.value, false))}
         data-testid={`${scope}-${field}`}
       />
     </div>
@@ -98,7 +99,7 @@ export function MaterialViewDrawer({
           {material.packKg !== null ? (
             <div className="catalog-spec-item">
               <dt>{TERM.pack_kg}</dt>
-              <dd className="num">{material.packKg}</dd>
+              <dd className="num">{formatGroupedInput(String(material.packKg), false)}</dd>
             </div>
           ) : null}
           {material.mixNote !== null ? (

@@ -88,7 +88,10 @@ async function saveBom(
     const line = lines[index] as { materialId: string; quantity: string };
     if (index > 0) await editor.getByTestId("bom-add-line").click();
     await editor.getByTestId(`bom-material-${index}`).selectOption(line.materialId);
-    await editor.getByTestId(`bom-quantity-${index}`).fill(line.quantity);
+    await editor.getByTestId(`bom-quantity-${index}`).fill(line.quantity.replace(".", ","));
+    await expect(editor.getByTestId(`bom-quantity-${index}`)).toHaveValue(
+      line.quantity.replace(".", ","),
+    );
   }
   const [response] = await Promise.all([
     page.waitForResponse(
@@ -206,8 +209,8 @@ test("C4 current BOM: in-place edit and a repeated save", { tag: ["@C4"] }, asyn
   const firstList = page.getByTestId("bom-lines");
   await expect(firstList).toContainText(film.code);
   await expect(firstList).toContainText(ink.code);
-  await expect(firstList).toContainText("1.5");
-  await expect(firstList).toContainText("0.25");
+  await expect(firstList).toContainText("1,5");
+  await expect(firstList).toContainText("0,25");
   await expect(page.getByTestId("bom-line")).toHaveCount(2);
 
   const afterFirst = await listBom(page, product.id);
@@ -220,8 +223,8 @@ test("C4 current BOM: in-place edit and a repeated save", { tag: ["@C4"] }, asyn
   await openProductDrawer(page, product.code);
   const editedList = page.getByTestId("bom-lines");
   await expect(editedList).toContainText(glue.code);
-  await expect(editedList).toContainText("1.6");
-  await expect(editedList).not.toContainText("1.5");
+  await expect(editedList).toContainText("1,6");
+  await expect(editedList).not.toContainText("1,5");
   await expect(page.getByTestId("bom-line")).toHaveCount(3);
   const afterEdit = await listBom(page, product.id);
   expect(linesOf(afterEdit)).toEqual(
@@ -244,7 +247,7 @@ test("C4 current BOM: in-place edit and a repeated save", { tag: ["@C4"] }, asyn
   await page.reload();
   expect(await listBom(page, product.id)).toEqual(beforeUnknown);
   await openProductDrawer(page, product.code);
-  await expect(page.getByTestId("bom-lines")).not.toContainText("1.5");
+  await expect(page.getByTestId("bom-lines")).not.toContainText("1,5");
   console.log(
     "63: an in-place save replaced 1.5, a repeated save changed nothing, and an unknown material left the stored lines",
   );

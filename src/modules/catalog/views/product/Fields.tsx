@@ -1,5 +1,6 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
+import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
 import type { PartnerRow } from "../../model/partner.ts";
 import {
   CLOSURES,
@@ -76,6 +77,7 @@ function SizeNumber({
   name,
   unit,
   value,
+  grouped = false,
 }: {
   scope: string;
   field: string;
@@ -83,17 +85,38 @@ function SizeNumber({
   name: string;
   unit: string;
   value: string | number;
+  grouped?: boolean;
 }) {
+  const [raw, setRaw] = useState(value === "" ? "" : String(value));
+  if (!grouped) {
+    return (
+      <div className="catalog-unit-box">
+        <span className="catalog-unit-box__prefix">{label}</span>
+        <input
+          className="catalog-unit-box__input catalog-unit-box__input--num"
+          type="number"
+          name={name}
+          aria-label={label}
+          placeholder="0"
+          defaultValue={value}
+          data-testid={`${scope}-${field}`}
+        />
+        <span className="catalog-unit-box__suffix">{unit}</span>
+      </div>
+    );
+  }
   return (
     <div className="catalog-unit-box">
       <span className="catalog-unit-box__prefix">{label}</span>
+      <input type="hidden" name={name} value={raw} />
       <input
         className="catalog-unit-box__input catalog-unit-box__input--num"
-        type="number"
-        name={name}
+        type="text"
+        inputMode="numeric"
         aria-label={label}
         placeholder="0"
-        defaultValue={value}
+        value={formatGroupedInput(raw, false)}
+        onChange={(event) => setRaw(parseGroupedInput(event.target.value, false))}
         data-testid={`${scope}-${field}`}
       />
       <span className="catalog-unit-box__suffix">{unit}</span>
@@ -305,6 +328,7 @@ function ProductSizeFields({ scope, product }: { scope: string; product: Product
         name="sellingPrice"
         unit="đ"
         value={product?.sellingPrice ?? ""}
+        grouped
       />
     </div>
   );

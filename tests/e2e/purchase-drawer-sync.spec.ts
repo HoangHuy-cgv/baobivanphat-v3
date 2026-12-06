@@ -231,6 +231,8 @@ test("purchase drawer sync: film and warehouse chips, meta, thumb, and thousand 
     expect(options).not.toContain(`Mang Ghep Drawer ${stamp}`);
 
     await page.getByTestId("po-line-qty-0").fill("40");
+    await expect(page.getByTestId("po-line-qty-0")).toHaveValue("40");
+    await expect(page.getByTestId("po-line-price-0")).toHaveValue("50.000");
     await expect(page.getByTestId("po-unlock-supplier")).toBeVisible();
     await expect(page.locator(".drawer-panel .quote-chip.is-locked")).toHaveCount(6);
     for (const name of STOCK_CATALOG.filter((entry) => entry !== "SUNGDO")) {

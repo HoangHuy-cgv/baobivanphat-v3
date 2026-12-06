@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../../labels/index.ts";
+import { formatGroupedInput, parseGroupedInput } from "../../../platform/public.ts";
 import { Drawer } from "../../../platform/public.ts";
 import type { FinancialAccount, FilmBuyer, PayCategory } from "../../../cash/public.ts";
 import type { MaterialOption, PartyOption, PersonOption } from "../types.ts";
@@ -49,8 +50,8 @@ export function OutputBody({
           aria-label={labelFor("field", "blowing_output")}
           data-testid="blowing-output-quantity"
           placeholder="0"
-          value={quantity}
-          onChange={(event) => setQuantity(event.target.value)}
+          value={formatGroupedInput(quantity, true)}
+          onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
         />
         <NoteInput value={note} onChange={setNote} testId="blowing-output-note" />
       </ComposeShell>
@@ -136,8 +137,8 @@ export function FilmSaleBody({
           aria-label={labelFor("field", "quantity")}
           data-testid="blowing-sale-quantity"
           placeholder="0"
-          value={quantity}
-          onChange={(event) => setQuantity(event.target.value)}
+          value={formatGroupedInput(quantity, true)}
+          onChange={(event) => setQuantity(parseGroupedInput(event.target.value, true))}
         />
         <AmountBox
           label={labelFor("field", "unit_price")}

@@ -190,6 +190,9 @@ async function openReport(page: Page, orderId: string): Promise<void> {
 async function reportSave(page: Page, orderId: string, quantity: string): Promise<void> {
   await openReport(page, orderId);
   await page.getByTestId("production-report-qty").fill(quantity);
+  await expect(page.getByTestId("production-report-qty")).toHaveValue(
+    new Intl.NumberFormat("vi-VN").format(Number(quantity)),
+  );
   await page.getByTestId("production-report-save").click();
   await expect(page.getByTestId("production-report-modal")).toHaveCount(0);
 }

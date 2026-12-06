@@ -129,18 +129,16 @@ export function OrderWorkspacePanel({
               ))}
             </select>
             <input
-              type="number"
-              name="allocatedAmount"
-              min={1}
-              max={selected.unallocatedAmount}
-              step={1}
+              type="text"
+              inputMode="numeric"
               aria-label="Số tiền phân bổ"
               placeholder="Số tiền phân bổ (đ)"
               data-testid="sales-alloc-amount"
               className="field__input num"
-              value={currentAmount}
-              onChange={(event) => setAllocAmount(event.target.value)}
+              value={formatViInt(currentAmount)}
+              onChange={(event) => setAllocAmount(parseViInt(event.target.value))}
             />
+            <input type="hidden" name="allocatedAmount" value={currentAmount} />
             <div className="drawer-footer">
               <button type="button" className="button button--ghost" onClick={() => onSubView(null)}>
                 {labelFor("action", "cancel")}

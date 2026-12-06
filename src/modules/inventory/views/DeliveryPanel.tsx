@@ -7,7 +7,9 @@ import {
   CatalogTable,
   Drawer,
   ExportCsvButton,
+  formatGroupedInput,
   Pagination,
+  parseGroupedInput,
   SmartDate,
   tryReadJson,
   useTablePage,
@@ -70,6 +72,12 @@ function formatMoney(value: number): string {
 
 function quantities(values: readonly string[]): string {
   if (values.length === 1) return values[0] ?? "";
+  const total = values.reduce((sum, value) => sum + Number(value), 0);
+  return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(total);
+}
+
+function quantitiesText(values: readonly string[]): string {
+  if (values.length === 1) return formatGroupedInput(values[0] ?? "", true);
   const total = values.reduce((sum, value) => sum + Number(value), 0);
   return new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 6 }).format(total);
 }
@@ -290,10 +298,10 @@ function DeliveryCandidatesTable({
               <td className="cell-primary" title={entry.customerName}>{entry.customerName}</td>
               <td>{labelFor("payment_mode", entry.paymentMode)}</td>
               <td title={products}>{products}</td>
-              <td className="num">{quantities(entry.lines.map((line) => line.ordered))}</td>
-              <td className="num">{quantities(entry.lines.map((line) => line.produced))}</td>
-              <td className="num">{quantities(entry.lines.map((line) => line.delivered))}</td>
-              <td className="num">{quantities(entry.lines.map((line) => line.deliverable))}</td>
+              <td className="num">{quantitiesText(entry.lines.map((line) => line.ordered))}</td>
+              <td className="num">{quantitiesText(entry.lines.map((line) => line.produced))}</td>
+              <td className="num">{quantitiesText(entry.lines.map((line) => line.delivered))}</td>
+              <td className="num">{quantitiesText(entry.lines.map((line) => line.deliverable))}</td>
               <td className="center">
                 <span
                   className={`inventory-pill inventory-pill--${entry.blocked === null ? "success" : "danger"}`}
@@ -484,11 +492,14 @@ function CandidateDrawer({
                 <input
                   type="text"
                   inputMode="decimal"
-                  value={amounts[line.lineId] ?? ""}
+                  value={formatGroupedInput(amounts[line.lineId] ?? "", true)}
                   aria-label={labelFor("field", "deliverable_quantity")}
                   data-testid={`delivery-line-qty-${line.lineId}`}
                   onChange={(event) =>
-                    setAmounts((current) => ({ ...current, [line.lineId]: event.target.value }))
+                    setAmounts((current) => ({
+                      ...current,
+                      [line.lineId]: parseGroupedInput(event.target.value, true),
+                    }))
                   }
                 />
                 <span className="inventory-unit-input__unit">{labelFor("unit", line.unit)}</span>
@@ -614,7 +625,7 @@ function NoteDrawer({
                   <tr key={`${note.id}-${String(index)}`}>
                     <td>{line.productName}</td>
                     <td className="num">
-                      {line.quantity} {labelFor("unit", line.unit)}
+                      {formatGroupedInput(String(line.quantity), true)} {labelFor("unit", line.unit)}
                     </td>
                     <td className="num">{formatMoney(line.unitPrice)}</td>
                   </tr>

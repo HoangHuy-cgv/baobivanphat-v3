@@ -1,6 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, formatSmartDate, readJson, SmartDate, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, Drawer, formatGroupedInput, formatSmartDate, parseGroupedInput, readJson, SmartDate, tryReadJson } from "../../platform/public.ts";
 import { formatNumber } from "./format.ts";
 import type { PurchaseOrderView } from "./types.ts";
 
@@ -108,7 +108,7 @@ export function PurchaseReturnDrawer({
 
       const lines = order.lines
         .map((line) => {
-          const qty = Number(quantities[line.id]) || 0;
+          const qty = Number(parseGroupedInput(quantities[line.id] ?? "", true)) || 0;
           return { lineId: line.id, quantity: qty };
         })
         .filter((l) => l.quantity > 0);
@@ -214,9 +214,13 @@ export function PurchaseReturnDrawer({
                     <input
                       type="text"
                       className="purchase-table-input"
-                      value={quantities[line.id] ?? ""}
+                      inputMode="decimal"
+                      value={formatGroupedInput(quantities[line.id] ?? "", true)}
                       onChange={(e) =>
-                        setQuantities((prev) => ({ ...prev, [line.id]: e.target.value }))
+                        setQuantities((prev) => ({
+                          ...prev,
+                          [line.id]: parseGroupedInput(e.target.value, true),
+                        }))
                       }
                       data-testid={`return-qty-input-${line.id}`}
                     />

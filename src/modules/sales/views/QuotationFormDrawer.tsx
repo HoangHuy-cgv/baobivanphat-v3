@@ -3,6 +3,7 @@ import { Form } from "react-router";
 
 import { PRINT_TYPES, allowsDecimalQuantity, type PrintType, type ProductGroup } from "../model/order.ts";
 import { labelFor } from "../../../labels/index.ts";
+import { formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
 import { MediaThumb } from "./MediaThumb.tsx";
 import type { FrameAlert } from "./frame.ts";
 import { GROUP_LABEL, GROUP_UNIT, PRINT_TYPE_LABEL } from "./labels.ts";
@@ -181,8 +182,6 @@ export function QuotationFormDrawer({
   const needsBottom = needsBottomGusset(spec.pouchStyle);
   const needsSide = needsSideGusset(spec.pouchStyle);
   const layerChips = parseLayerChips(spec.materialSpec);
-  const qtyStep = allowsDecimalQuantity(draft.productGroup) ? "any" : "1";
-  const qtyMin = allowsDecimalQuantity(draft.productGroup) ? "0.000001" : "1";
   const resolvedPreviewName =
     isCustomGroup && draft.primaryName.trim() !== "" && draft.brand.trim() !== "" && !nameHasBrand(draft.primaryName, draft.brand)
       ? withBrandInName(draft.primaryName, draft.brand, true)
@@ -481,15 +480,19 @@ export function QuotationFormDrawer({
 
             <div className="quote-inline-unit quote-new-qty-box">
               <input
-                type="number"
-                min={qtyMin}
-                step={qtyStep}
+                type="text"
+                inputMode={allowsDecimalQuantity(draft.productGroup) ? "decimal" : "numeric"}
                 aria-label="Số lượng dự kiến"
                 data-testid="quote-new-qty"
                 className="quote-inline-unit__input num"
                 placeholder={defaultQtyFor(draft.productGroup)}
-                value={draft.primaryQty}
-                onChange={(event) => onDraft({ ...draft, primaryQty: event.target.value })}
+                value={formatGroupedInput(draft.primaryQty, allowsDecimalQuantity(draft.productGroup))}
+                onChange={(event) =>
+                  onDraft({
+                    ...draft,
+                    primaryQty: parseGroupedInput(event.target.value, allowsDecimalQuantity(draft.productGroup)),
+                  })
+                }
               />
               <span className="quote-inline-unit__unit">{GROUP_UNIT[draft.productGroup]}</span>
             </div>
@@ -535,14 +538,15 @@ export function QuotationFormDrawer({
                   ))}
                 </select>
                 <input
-                  type="number"
-                  min={qtyMin}
-                  step={qtyStep}
+                  type="text"
+                  inputMode={allowsDecimalQuantity(draft.productGroup) ? "decimal" : "numeric"}
                   aria-label="Số lượng dòng có sẵn"
                   data-testid="quote-existing-qty"
                   className="field__input num"
-                  value={existingQty}
-                  onChange={(event) => setExistingQty(event.target.value)}
+                  value={formatGroupedInput(existingQty, allowsDecimalQuantity(draft.productGroup))}
+                  onChange={(event) =>
+                    setExistingQty(parseGroupedInput(event.target.value, allowsDecimalQuantity(draft.productGroup)))
+                  }
                 />
                 <button
                   type="button"

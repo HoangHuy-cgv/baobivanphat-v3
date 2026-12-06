@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { labelFor } from "../../../labels/index.ts";
-import { apiFetch, Drawer, SmartDate, tryReadJson } from "../../platform/public.ts";
+import { apiFetch, Drawer, formatGroupedInput, parseGroupedInput, SmartDate, tryReadJson } from "../../platform/public.ts";
 import type { StockCardView } from "./shapes.ts";
 
 export function stockErrorLabel(code: string): string {
@@ -164,11 +164,11 @@ export function StockCardDrawer({
                 <input
                   type="text"
                   inputMode="decimal"
-                  value={actual}
+                  value={formatGroupedInput(actual, true)}
                   placeholder={labelFor("field", "actual_quantity")}
                   aria-label={labelFor("field", "actual_quantity")}
                   data-testid="inventory-adjust-input"
-                  onChange={(event) => setActual(event.target.value)}
+                  onChange={(event) => setActual(parseGroupedInput(event.target.value, true))}
                 />
                 <span className="inventory-unit-input__unit">{unitLabel}</span>
               </div>

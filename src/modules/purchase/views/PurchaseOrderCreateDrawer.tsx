@@ -1,8 +1,8 @@
 import { Fragment, useState } from "react";
 import { labelFor } from "../../../labels/index.ts";
-import { Drawer } from "../../platform/public.ts";
-import { PurchaseDesignThumb, PurchaseLedgerRows, formatInputOnBlur } from "./drawer-shared.tsx";
-import { formatMoney, parseFormattedNumber } from "./format.ts";
+import { Drawer, formatGroupedInput, parseGroupedInput } from "../../platform/public.ts";
+import { PurchaseDesignThumb, PurchaseLedgerRows } from "./drawer-shared.tsx";
+import { formatMoney } from "./format.ts";
 import {
   materialsForSupplier,
   orderFilmSuppliers,
@@ -146,14 +146,8 @@ export function PurchaseOrderCreateDrawer({
           const mat = materials.find((m) => m.id === value);
           return { ...line, materialId: value, name: mat?.name ?? "" };
         }
-        return { ...line, [key]: value };
+        return { ...line, [key]: parseGroupedInput(value, true) };
       }),
-    );
-  };
-
-  const handleLineBlur = (index: number, key: "quantity" | "unitPrice", value: string) => {
-    setLines((prev) =>
-      prev.map((line, idx) => (idx !== index ? line : { ...line, [key]: formatInputOnBlur(value) })),
     );
   };
 
@@ -173,8 +167,8 @@ export function PurchaseOrderCreateDrawer({
 
       const payloadLines = lines.map((l) => {
         const mat = materials.find((m) => m.id === l.materialId);
-        const qty = parseFormattedNumber(l.quantity);
-        const price = parseFormattedNumber(l.unitPrice);
+        const qty = Number(l.quantity);
+        const price = Number(l.unitPrice);
 
         if (origin === "order") {
           return {
@@ -216,7 +210,7 @@ export function PurchaseOrderCreateDrawer({
   };
 
   const goodsTotal = lines.reduce(
-    (acc, l) => acc + parseFormattedNumber(l.quantity) * parseFormattedNumber(l.unitPrice),
+    (acc, l) => acc + Number(l.quantity) * Number(l.unitPrice),
     0,
   );
   const vatTotal = Math.round(goodsTotal * 0.08);
@@ -297,8 +291,8 @@ export function PurchaseOrderCreateDrawer({
           </thead>
           <tbody>
             {lines.map((line, idx) => {
-              const qtyNum = parseFormattedNumber(line.quantity);
-              const priceNum = parseFormattedNumber(line.unitPrice);
+              const qtyNum = Number(line.quantity);
+              const priceNum = Number(line.unitPrice);
               const lineTotal = qtyNum * priceNum;
               return (
                 <tr key={`line-${idx}`}>
@@ -329,11 +323,11 @@ export function PurchaseOrderCreateDrawer({
                     <input
                       type="text"
                       className="purchase-table-input num"
+                      inputMode="decimal"
                       placeholder={labelFor("field", "quantity")}
                       aria-label={labelFor("field", "quantity")}
-                      value={line.quantity}
+                      value={formatGroupedInput(line.quantity, true)}
                       onChange={(e) => handleLineChange(idx, "quantity", e.target.value)}
-                      onBlur={(e) => handleLineBlur(idx, "quantity", e.target.value)}
                       data-testid={`po-line-qty-${idx}`}
                     />
                   </td>
@@ -341,11 +335,11 @@ export function PurchaseOrderCreateDrawer({
                     <input
                       type="text"
                       className="purchase-table-input num"
+                      inputMode="decimal"
                       placeholder={labelFor("field", "unit_price")}
                       aria-label={labelFor("field", "unit_price")}
-                      value={line.unitPrice}
+                      value={formatGroupedInput(line.unitPrice, true)}
                       onChange={(e) => handleLineChange(idx, "unitPrice", e.target.value)}
-                      onBlur={(e) => handleLineBlur(idx, "unitPrice", e.target.value)}
                       data-testid={`po-line-price-${idx}`}
                     />
                   </td>
