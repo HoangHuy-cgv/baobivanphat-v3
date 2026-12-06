@@ -378,7 +378,7 @@ export function ScrapSalePanel({
                     <dd className="num-tabular">{formatMoney(view.amount)}</dd>
                   </div>
                   <div className="money-spec-item">
-                    <dt>Trạng thái</dt>
+                    <dt>{labelFor("field", "status")}</dt>
                     <dd>{view.state === "posted" ? labelFor("cash_voucher_state", "posted") : labelFor("cash_voucher_state", "cancel")}</dd>
                   </div>
                   {view.cancelReason === null ? null : (
