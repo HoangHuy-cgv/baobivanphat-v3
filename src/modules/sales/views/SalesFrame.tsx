@@ -31,6 +31,7 @@ import {
   sheetElementId,
   type SalesPrintDoc,
 } from "./order-print.tsx";
+import { downloadOrderSheetPdf } from "./sales-pdf-model.ts";
 import { openSalesView, type SalesViewLoader } from "./sales-view-loader.ts";
 import { ToolChargeDrawer } from "./ToolChargeDrawer.tsx";
 import {
@@ -585,6 +586,11 @@ export function SalesFrame({
         }
         subtitle={activeOrder ? <OrderHeaderMeta order={activeOrder} /> : undefined}
         onPrint={activeOrder && placedActive ? () => printSalesSheet(printDoc) : undefined}
+        onDownloadPdf={
+          activeOrder && placedActive
+            ? () => void downloadOrderSheetPdf(printDoc, activeOrder)
+            : undefined
+        }
         onClose={() => {
           setDrawer({ kind: "closed" });
           setSubView(null);

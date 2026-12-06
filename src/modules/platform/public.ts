@@ -54,6 +54,17 @@ export {
   type IsolatedPrintKind,
 } from "./views/print/print-service.ts";
 export {
+  bankBulletLines,
+  companyLetterheadLines,
+  exportPdfModel,
+  pdfFilenameFor,
+  renderPdfModel,
+  type PdfAlign,
+  type PdfDocModel,
+  type PdfOrientation,
+  type PdfSheetFilenameKind,
+} from "./views/print/pdf-export.ts";
+export {
   BANK,
   capitalizeWords,
   COMPANY,

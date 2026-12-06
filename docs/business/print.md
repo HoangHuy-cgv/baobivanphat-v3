@@ -78,3 +78,28 @@ The port omits what v3 cannot supply and never invents it.
   paper form yet.
 - Design appendix rides on `design-file-*` keys and legacy `design/` paths
   only; other image keys print no appendix page.
+
+## 5. One-click PDF download (no print dialog)
+
+Every sheet in §1 also downloads as a one-click vector `.pdf` file from the
+same drawer through the Tải PDF button (the Print action stays for the
+browser print dialog; the silk-shop slip keeps its direct `window.print`).
+The file name is the document code plus an ASCII slug:
+`BG-<…>-bao-gia.pdf`, `DH-<…>-don-dat-hang.pdf`,
+`DH-<…>-hop-dong-mua-ban.pdf`, `DH-<…>-lenh-san-xuat.pdf`,
+`DH-<…>-thong-bao-thanh-toan.pdf`, `DH-<…>-phieu-xuat-kho.pdf`,
+`DH-<…>-bien-ban-doi-soat-cong-no.pdf`, `PO-<…>-don-mua-hang.pdf`.
+
+The PDF is generated entirely in the browser: `pdf-lib` draws vector text
+and tables with the embedded Be Vietnam Pro TTF (the same family as the app
+`woff2`, full Vietnamese diacritics), the logo rasterizes from the SVG mark,
+and the design appendix embeds when its PNG/JPG resolves. The engine and the
+fonts lazy-load on the first click only, so the entry bundle is unchanged;
+there is no Worker CPU cost and no paid service, and the file works offline
+and shares over Zalo like any PDF. Content mirrors the paper sheets: same
+wording, same letterhead, same server-anchored micros totals (rows sum to the
+subtotal, VAT derived, amount in words). Covered by
+`src/modules/sales/views/sales-pdf-model.test.ts`,
+`src/modules/purchase/views/purchase-pdf-model.test.ts`,
+`src/modules/platform/views/print/pdf-export.test.ts` and
+`tests/e2e/pdf-download.spec.ts`.

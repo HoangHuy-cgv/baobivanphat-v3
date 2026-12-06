@@ -47,6 +47,7 @@ import {
 } from "./quotation-frame.ts";
 import { buildConvertPayload, buildPricePayload } from "./quotation-payloads.ts";
 import { printSalesSheet, QuotationPrintSheet, sheetElementId } from "./order-print.tsx";
+import { downloadQuotationPdf } from "./sales-pdf-model.ts";
 import type { SalesActionData } from "./sales-action.ts";
 import type { OptionCustomer, OptionProduct, OrderHistoryBody } from "./types.ts";
 
@@ -389,6 +390,13 @@ export function QuotationFrame({
           !convertOpen &&
           (activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted")
             ? () => printSalesSheet("quotation")
+            : undefined
+        }
+        onDownloadPdf={
+          activeQuote &&
+          !convertOpen &&
+          (activeQuote.effectiveState === "priced" || activeQuote.effectiveState === "converted")
+            ? () => void downloadQuotationPdf(activeQuote)
             : undefined
         }
         onClose={() => {
