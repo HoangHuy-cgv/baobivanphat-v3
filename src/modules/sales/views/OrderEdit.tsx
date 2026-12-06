@@ -111,6 +111,16 @@ export function OrderFormBody({
   const showOffsetPlate =
     activePrint === "offset" && isNewPrint && (hasPendingPlate || Number(draft.plateFee) > 0);
   const toolAmount = draftToolAmount(draft, activePrint);
+  const previewCylQty = Number(draft.cylinderQuantity);
+  const previewCylPrice = Number(draft.cylinderUnitPrice);
+  const previewCylQtyText =
+    activePrint !== "offset" && Number.isInteger(previewCylQty) && previewCylQty > 0
+      ? `${previewCylQty.toLocaleString("vi-VN")} trục`
+      : "—";
+  const previewCylPriceText =
+    activePrint !== "offset" && Number.isInteger(previewCylPrice) && previewCylPrice > 0
+      ? formatAmount(previewCylPrice)
+      : "—";
   const showBulkBrand = activeGroup !== null && !isCustomGroup(activeGroup);
 
   const pricedCatalog = products.filter((product) => product.sellingPrice !== null);
@@ -521,8 +531,9 @@ export function OrderFormBody({
 
           {toolAmount > 0 ? (
             <div className="order-line-edit order-line-edit--tool" data-testid="sales-tool-preview-row">
-              <span>{activePrint === "offset" ? labelFor("work_tool", "plate") : `Trục in (${draft.cylinderQuantity} trục)`}</span>
-              <span className="num sales-hint">—</span>
+              <span>{activePrint === "offset" ? labelFor("work_tool", "plate") : labelFor("entity", "print_tool")}</span>
+              <span className="num">{activePrint === "offset" ? "—" : previewCylQtyText}</span>
+              <span className="num">{activePrint === "offset" ? "—" : previewCylPriceText}</span>
               <span className="num">{formatAmount(toolAmount)}</span>
             </div>
           ) : null}

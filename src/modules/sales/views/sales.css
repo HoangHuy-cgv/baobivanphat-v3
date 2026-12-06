@@ -339,7 +339,8 @@
   text-align: right;
 }
 
-.order-line-edit > :nth-child(3) {
+.order-line-edit > :nth-child(3),
+.order-line-edit > :nth-child(4) {
   text-align: right;
 }
 
@@ -653,6 +654,10 @@
   padding-top: 4px;
   border-top: 1px dashed var(--border);
   color: var(--text-muted);
+}
+
+.order-sheet > .order-line-edit--tool {
+  grid-template-columns: minmax(0, 1fr) 84px 110px 110px;
 }
 
 .order-line--tool td {

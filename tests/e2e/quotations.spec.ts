@@ -275,7 +275,9 @@ test("Q1 Xin giá v1 chip layout + custom multi-variant rotogravure -> QLSX pric
     await expect(sales).toHaveURL(new RegExp(`/sales\\?open=${convertBody.orderId}`));
     await expect(sales.getByTestId("sales-view-pill")).toHaveText("Chờ cọc");
     await expect(sales.getByTestId("sales-gate-banner")).toHaveCount(0);
-    await expect(sales.getByTestId("sales-view-tool-row")).toContainText("Trục in (3 trục)");
+    await expect(sales.getByTestId("sales-view-tool-row")).toContainText("Trục in");
+    await expect(sales.getByTestId("sales-view-tool-row")).toContainText("3 trục");
+    await expect(sales.getByTestId("sales-view-tool-row")).toContainText("2.500.000 đ");
     await expect(sales.getByTestId("sales-view-tool-row")).toContainText("7.500.000 đ");
     await expect(sales.getByTestId("sales-pt-account-cash")).toBeVisible();
     await expect(sales.getByTestId("sales-pt-account-sacom")).toBeVisible();
