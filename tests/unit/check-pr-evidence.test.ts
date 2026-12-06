@@ -221,6 +221,21 @@ describe("check-pr-evidence file existence", () => {
     expect(failures.join("\n")).toContain(missing);
   });
 
+  it("accepts a cited tracked test path that exists and is non-empty", () => {
+    expect(
+      checkEvidence(
+        body({ "Bằng chứng": "pnpm check:fast + tests/unit/check-pr-evidence.test.ts" }),
+      ),
+    ).toEqual([]);
+  });
+
+  it("rejects a cited tracked test path that does not exist", () => {
+    const missing = "tests/e2e/does-not-exist-spec.spec.ts";
+    const failures = checkEvidence(body({ "Bằng chứng": `pnpm check:fast + ${missing}` }));
+    expect(failures.join("\n")).toContain("không tồn tại");
+    expect(failures.join("\n")).toContain(missing);
+  });
+
   it("rejects a missing path even next to a green CI run", () => {
     const missing = `${TMP_DIR}/missing.log`;
     const text = body({
