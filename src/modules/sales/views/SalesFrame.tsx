@@ -615,10 +615,20 @@ export function SalesFrame({
                       <td className="order-line__name">
                         {activeOrder.printType === "offset"
                           ? labelFor("work_tool", "plate")
-                          : `Trục in (${activeOrder.tool.cylinderQuantity} trục)`}
+                          : labelFor("entity", "print_tool")}
                       </td>
-                      <td className="num">—</td>
-                      <td className="num">—</td>
+                      <td className="num">
+                        {activeOrder.printType !== "offset" &&
+                        activeOrder.tool.cylinderQuantity > 0
+                          ? `${activeOrder.tool.cylinderQuantity.toLocaleString("vi-VN")} trục`
+                          : "—"}
+                      </td>
+                      <td className="num">
+                        {activeOrder.printType !== "offset" &&
+                        activeOrder.tool.cylinderUnitPrice > 0
+                          ? formatAmount(activeOrder.tool.cylinderUnitPrice)
+                          : "—"}
+                      </td>
                       <td className="num">{formatAmount(activeOrder.toolAmount)}</td>
                     </tr>
                   ) : null}
