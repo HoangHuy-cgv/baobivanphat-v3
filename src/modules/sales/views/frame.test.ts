@@ -188,7 +188,6 @@ describe("sales frame projection and role gates", () => {
       cancelDraft: false,
       cancelConfirmed: false,
       design: false,
-      toolCharge: false,
     });
 
     const salesActions = [
@@ -204,7 +203,6 @@ describe("sales frame projection and role gates", () => {
       cancelDraft: true,
       cancelConfirmed: false,
       design: true,
-      toolCharge: false,
     });
     expect(viewActions(sale, salesActions)).toEqual({
       edit: false,
@@ -212,7 +210,6 @@ describe("sales frame projection and role gates", () => {
       cancelDraft: false,
       cancelConfirmed: false,
       design: true,
-      toolCharge: false,
     });
 
     const accountantActions = [...salesActions, "update_items_on_confirmed_order"];

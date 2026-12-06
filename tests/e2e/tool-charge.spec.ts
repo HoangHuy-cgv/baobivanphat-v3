@@ -160,24 +160,18 @@ test("S10 accountant creates a post-sale cylinder charge, a different approver p
   });
 
   let charge!: { id: string; code: string };
-  await test.step("accountant creates a draft charge in the sales drawer and the total does not move", async () => {
+  await test.step("accountant creates a draft charge via API and the total does not move", async () => {
     await accountant.goto(`/sales?open=${order.id}`);
     await expect(accountant.getByTestId("sales-money-total")).toHaveText("5.400.000 đ");
-    await accountant.getByTestId("sales-tool-charge-open").click();
-    await accountant.getByTestId("tool-charge-amount").fill("1000000");
-    await accountant.getByTestId("tool-charge-print-tool").selectOption(printToolId);
-    await accountant.getByTestId("tool-charge-note").fill("Trục mới phát sinh sau chốt đơn");
-    const [createdCharge] = await Promise.all([
-      accountant.waitForResponse(
-        (response) =>
-          new URL(response.url()).pathname === `/api/sales/orders/${order.id}/tool-charges` &&
-          response.request().method() === "POST",
-      ),
-      accountant.getByTestId("tool-charge-create").click(),
-    ]);
-    expect(createdCharge.status()).toBe(201);
-    charge = ((await createdCharge.json()) as { charge: { id: string; code: string } }).charge;
+    const createdCharge = await api(accountant, "POST", `/api/sales/orders/${order.id}/tool-charges`, {
+      amount: 1000000,
+      printToolId,
+      note: "Trục mới phát sinh sau chốt đơn",
+    });
+    expect(createdCharge.status).toBe(201);
+    charge = must(createdCharge.charge as { id: string; code: string } | undefined, "charge");
     expect(charge.code).toMatch(/^TC-\d{4}-\d{3}$/);
+    await accountant.goto(`/sales?open=${order.id}`);
     await expect(accountant.getByTestId(`tool-charge-row-${charge.code}`)).toContainText("Chờ duyệt");
     await expect(accountant.getByTestId("sales-money-total")).toHaveText("5.400.000 đ");
     await expect(accountant.getByTestId(`tool-charge-approve-${charge.code}`)).toHaveCount(0);

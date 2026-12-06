@@ -11,7 +11,6 @@ export type SalesViewLoader = {
   setSubView: (view: DrawerSubView) => void;
   setDesignEdit: (open: boolean) => void;
   setZoomKey: (key: string | null) => void;
-  setToolChargeOpen: (open: boolean) => void;
   setWorkspaceState: (state: { orderId: string; data: OrderWorkspaceBody } | null) => void;
   setHistoryState: (state: { orderId: string; entries: ChangeRecord[] } | null) => void;
 };
@@ -23,7 +22,6 @@ export async function openSalesView(loader: SalesViewLoader, orderId: string): P
   loader.setSubView(null);
   loader.setDesignEdit(false);
   loader.setZoomKey(null);
-  loader.setToolChargeOpen(false);
   loader.setWorkspaceState(null);
   loader.setHistoryState(null);
   const target = loader.orders.find((entry) => entry.id === orderId);

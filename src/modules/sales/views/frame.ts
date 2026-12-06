@@ -84,7 +84,6 @@ type ViewActions = {
   cancelDraft: boolean;
   cancelConfirmed: boolean;
   design: boolean;
-  toolCharge: boolean;
 };
 
 export type MoneyLine = {
@@ -327,10 +326,6 @@ export function viewActions(
       !(order.state === "sale" && order.hasLiveChildren) &&
       order.printed &&
       actions.includes("attach_or_replace_design_file"),
-    toolCharge:
-      order.state === "sale" &&
-      !order.completed &&
-      actions.includes("create_tool_charge"),
   };
 }
 

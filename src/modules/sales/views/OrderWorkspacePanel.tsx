@@ -70,6 +70,8 @@ export function OrderWorkspacePanel({
   const [allocVoucherId, setAllocVoucherId] = useState("");
   const [allocAmount, setAllocAmount] = useState("");
   const [reasonText, setReasonText] = useState("");
+  const [editingInvoice, setEditingInvoice] = useState(false);
+  const [invoiceDraft, setInvoiceDraft] = useState("");
 
   if (workspace === null) {
     return null;
@@ -373,34 +375,83 @@ export function OrderWorkspacePanel({
           <div className="sales-doc-row" data-testid="sales-invoiced-row">
             <span>
               Hóa đơn GTGT:{" "}
-              <strong>{order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}</strong>
-              {order.invoiceNumber ? ` · ${order.invoiceNumber}` : null}
-            </span>
-            {permissions.canToggleInvoiced ? (
-              <Form method="post">
-                <input type="hidden" name="intent" value="invoiced" />
-                <input type="hidden" name="id" value={order.id} />
-                <input type="hidden" name="orderId" value={order.id} />
-                <input type="hidden" name="invoiced" value={order.invoiced ? "false" : "true"} />
-                <input
-                  type="text"
-                  name="invoiceNumber"
-                  defaultValue={order.invoiceNumber ?? ""}
-                  placeholder={labelFor("invoice", "invoice_number")}
-                  aria-label={labelFor("invoice", "invoice_number")}
-                  data-testid="sales-invoice-number-input"
-                  disabled={pending}
-                />
+              {editingInvoice && permissions.canToggleInvoiced ? (
+                <Form
+                  method="post"
+                  className="sales-invoice-edit"
+                  onSubmit={() => setEditingInvoice(false)}
+                >
+                  <input type="hidden" name="intent" value="invoiced" />
+                  <input type="hidden" name="id" value={order.id} />
+                  <input type="hidden" name="orderId" value={order.id} />
+                  <input
+                    type="hidden"
+                    name="invoiced"
+                    value={invoiceDraft.trim() === "" ? "false" : "true"}
+                  />
+                  <input type="hidden" name="invoiceNumber" value={invoiceDraft.trim()} />
+                  <input
+                    type="text"
+                    value={invoiceDraft}
+                    onChange={(event) => setInvoiceDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setEditingInvoice(false);
+                    }}
+                    placeholder={labelFor("invoice", "invoice_number")}
+                    aria-label={labelFor("invoice", "invoice_number")}
+                    data-testid="sales-invoice-number-input"
+                    disabled={pending}
+                    autoFocus
+                    onFocus={(event) => event.currentTarget.select()}
+                  />
+                  <button
+                    type="submit"
+                    className="button button--primary"
+                    data-testid="sales-invoice-save"
+                    disabled={pending}
+                  >
+                    Lưu
+                  </button>
+                  <button
+                    type="button"
+                    className="button button--ghost"
+                    data-testid="sales-invoice-cancel"
+                    onClick={() => setEditingInvoice(false)}
+                    disabled={pending}
+                  >
+                    Hủy
+                  </button>
+                </Form>
+              ) : permissions.canToggleInvoiced ? (
                 <button
-                  type="submit"
-                  className="button button--ghost"
-                  data-testid="sales-toggle-invoiced"
+                  type="button"
+                  className={
+                    order.invoiced || order.invoiceNumber
+                      ? "sales-invoice-pill is-issued"
+                      : "sales-invoice-pill"
+                  }
+                  data-testid="sales-invoice-pill"
+                  onClick={() => {
+                    setInvoiceDraft(order.invoiceNumber ?? "");
+                    setEditingInvoice(true);
+                  }}
                   disabled={pending}
                 >
-                  {order.invoiced ? "Bỏ đánh dấu" : "Đánh dấu đã xuất HĐ"}
+                  {order.invoiceNumber
+                    ? `Đã xuất · ${order.invoiceNumber}`
+                    : order.invoiced
+                      ? labelFor("money", "invoiced")
+                      : "Chưa xuất (bấm để nhập số)"}
                 </button>
-              </Form>
-            ) : null}
+              ) : (
+                <strong>
+                  {order.invoiced ? labelFor("money", "invoiced") : labelFor("invoice", "not_issued")}
+                </strong>
+              )}
+              {!editingInvoice && order.invoiceNumber && !permissions.canToggleInvoiced
+                ? ` · ${order.invoiceNumber}`
+                : null}
+            </span>
           </div>
         ) : null}
 

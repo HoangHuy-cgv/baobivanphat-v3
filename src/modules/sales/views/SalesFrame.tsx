@@ -251,7 +251,6 @@ export function SalesFrame({
     uploadError: uploadDesignError,
     handleFile: handleDesignUpload,
   } = useDesignUpload(setDesignKeyInput);
-  const [toolChargeOpen, setToolChargeOpen] = useState(false);
 
   const [workspaceState, setWorkspaceState] = useState<{
     orderId: string;
@@ -313,12 +312,6 @@ export function SalesFrame({
       } else if (actionData.intent === "design") {
         setDesignEdit(false);
       }
-      if (
-        actionData.intent === "create-tool-charge" ||
-        actionData.intent === "update-tool-charge"
-      ) {
-        setToolChargeOpen(false);
-      }
       if (actionData.workspace) {
         setWorkspaceState({
           orderId: actionData.workspace.order.id,
@@ -355,7 +348,6 @@ export function SalesFrame({
     setSubView,
     setDesignEdit,
     setZoomKey,
-    setToolChargeOpen,
     setWorkspaceState,
     setHistoryState,
   };
@@ -666,8 +658,6 @@ export function SalesFrame({
                 order={activeOrder}
                 workspace={activeWorkspace}
                 pending={pending}
-                open={toolChargeOpen}
-                onOpenChange={setToolChargeOpen}
               />
 
               {activeOrder.note ? (
@@ -809,7 +799,6 @@ export function SalesFrame({
                 setEditDraft(draftFromOrder(activeOrder));
                 setDrawer({ kind: "edit", orderId: activeOrder.id });
               }}
-              onToolCharge={() => setToolChargeOpen(true)}
             />
           </div>
         ) : null}
